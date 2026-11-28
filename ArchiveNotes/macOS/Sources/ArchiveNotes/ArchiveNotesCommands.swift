@@ -21,6 +21,8 @@ struct FormatCommands: Commands {
                 Button("Highlight") { formatting?.toggleHighlight() }
                     .keyboardShortcut("h", modifiers: [.command, .shift])
                     .disabled(formatting == nil)
+                Button("Strikethrough") { formatting?.toggleStrikethrough() }
+                    .disabled(formatting == nil)
                 Button("Inline Code") { formatting?.toggleInlineCode() }
                     .keyboardShortcut("c", modifiers: [.command, .option])
                     .disabled(formatting == nil)

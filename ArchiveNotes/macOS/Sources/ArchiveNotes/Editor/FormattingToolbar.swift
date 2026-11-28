@@ -42,6 +42,11 @@ struct FormattingToolbar: View {
                          help: "Highlight (⇧⌘H)") {
                 context.toggleHighlight()
             }
+            toggleButton(systemImage: "strikethrough", active: context.state.isStrikethrough,
+                         identifier: "an.editor.toolbar.strikethrough",
+                         help: "Strikethrough") {
+                context.toggleStrikethrough()
+            }
             toggleButton(systemImage: "chevron.left.forwardslash.chevron.right",
                          active: context.state.isCode,
                          identifier: "an.editor.toolbar.code",

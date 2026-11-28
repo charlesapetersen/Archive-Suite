@@ -399,21 +399,33 @@ struct MarkdownBridgeTests {
         }
     }
 
-    /// An unsupported attribute (underline) applied to a run in the MIDDLE of a paragraph is dropped
-    /// on serialize without mangling the adjacent text or injecting stray Markdown markers.
     @Test @MainActor
-    func unsupportedAttributeMidParagraphDegradesWithoutManglingAdjacent() {
+    func strikethroughOnStyledTextSurvivesSave() {
         let font = NSFont.systemFont(ofSize: 14)
         let result = NSMutableAttributedString()
         let base: [NSAttributedString.Key: Any] = [.font: font, .noteBlockKind: BlockKind.plain]
         result.append(NSAttributedString(string: "Start ", attributes: base))
         var mid = base
-        mid[.strikethroughStyle] = NSUnderlineStyle.single.rawValue   // unsupported (underline is written, W40.notes-underline-highlight)
+        mid[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         result.append(NSAttributedString(string: "middle", attributes: mid))
         result.append(NSAttributedString(string: " end", attributes: base))
 
         let serialized = MarkdownBridge.serialize(result)
-        #expect(serialized == "Start middle end")
+        #expect(serialized == "Start ~~middle~~ end")
+        let reopened = MarkdownBridge.parse(markdown: serialized)
+        #expect(reopened.string == "Start middle end")
+        #expect(reopened.attribute(.strikethroughStyle, at: 6, effectiveRange: nil) as? Int == 1)
+    }
+
+    @Test @MainActor
+    func strikethroughSpansNestedEmphasisAndKeepsLiteralTildes() {
+        let source = #"A ~~one **two** three~~ and \~literal\~ B"#
+        let styled = MarkdownBridge.parse(markdown: source)
+        #expect(styled.string == "A one two three and ~literal~ B")
+        #expect(MarkdownBridge.serialize(styled) == source)
+        let html = MarkdownBridge.parse(markdown: "A<del>!</del>B")
+        #expect(html.string == "A!B")
+        #expect(MarkdownBridge.serialize(html) == "A<s>!</s>B")
     }
 
     /// Inline images round-trip through the bridge as a RELATIVE `assets/…` reference (never
@@ -687,7 +699,7 @@ struct MarkdownBridgeTests {
         let cases: [(String, String)] = [
             ("    code", "&#32;   code"), ("\tx", "&#9;x"), ("2. b", "2\\. b"), ("10) b", "10\\) b"),
             ("---", "\\---"), ("- - -", "\\- - -"), ("- a", "\\- a"), ("+ a", "\\+ a"), ("> q", "\\> q"),
-            ("~~~", "\\~~~"), ("  # h", "  \\# h"), ("-5 degrees", "-5 degrees"), ("2.5 kg", "2.5 kg"),
+            ("~~~", "\\~\\~\\~"), ("  # h", "  \\# h"), ("-5 degrees", "-5 degrees"), ("2.5 kg", "2.5 kg"),
             ("1234567890. x", "1234567890. x")
         ]
         for (line, written) in cases {

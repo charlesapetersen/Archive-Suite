@@ -1026,7 +1026,7 @@ enum MarkdownBridge {
 
     private static func serializeInlineRuns(_ storage: NSAttributedString,
                                             range: NSRange) -> String {
-        var result = TagWriter()
+        var result = InlineWriter()
         storage.enumerateAttributes(in: range) { attrs, runRange, _ in
             let runText = (storage.string as NSString).substring(with: runRange)
 
@@ -1119,9 +1119,61 @@ enum MarkdownBridge {
                 piece = inner
             }
             result.append(piece, underline: InlineTagStyle.underline.isOn(attrs),
-                          highlight: InlineTagStyle.highlight.isOn(attrs))
+                          highlight: InlineTagStyle.highlight.isOn(attrs),
+                          struck: InlineTagStyle.strikethrough.isOn(attrs))
         }
         return result.finished()
+    }
+
+    /// Keep a single strike span across font/link runs so an internal space stays inside
+    /// the delimiters. HTML handles spans whose serialized edges can interfere with Markdown
+    /// delimiter matching, for example a struck link next to a word.
+    private struct InlineWriter {
+        private var text = ""
+        private var pending = TagWriter()
+        private var struck = false
+
+        mutating func append(_ piece: String, underline: Bool = false, highlight: Bool = false,
+                             struck: Bool = false) {
+            if self.struck != struck {
+                flush()
+                self.struck = struck
+            }
+            if struck, piece.contains(where: \.isNewline) {
+                for character in piece {
+                    if character.isNewline {
+                        flush()
+                        text.append(character)
+                    } else {
+                        pending.append(String(character), underline: underline, highlight: highlight)
+                    }
+                }
+            } else {
+                pending.append(piece, underline: underline, highlight: highlight)
+            }
+        }
+
+        mutating func finished() -> String {
+            flush()
+            return text
+        }
+
+        private mutating func flush() {
+            let piece = pending.finished()
+            pending = TagWriter()
+            guard struck,
+                  let first = piece.firstIndex(where: { !$0.isWhitespace }),
+                  let last = piece.lastIndex(where: { !$0.isWhitespace }) else {
+                text += piece
+                return
+            }
+            if piece[first].isLetter || piece[first].isNumber,
+               piece[last].isLetter || piece[last].isNumber {
+                text += MarkdownBridge.wrapEmphasis(piece, in: "~~")
+            } else {
+                text += "\(piece[..<first])<s>\(piece[first...last])</s>\(piece[piece.index(after: last)...])"
+            }
+        }
     }
 
     /// W40.notes-underline-highlight — the runs' text with `<u>`…`</u>` and `<mark>`…`</mark>` around the stretches
@@ -1182,7 +1234,7 @@ enum MarkdownBridge {
         let chars = Array(text)
         for (i, ch) in chars.enumerated() {
             switch ch {
-            case "\\", "*", "_", "`", "[", "]":
+            case "\\", "*", "_", "`", "[", "]", "~":
                 result.append("\\")
                 result.append(ch)
             case "<":

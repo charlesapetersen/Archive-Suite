@@ -55,25 +55,27 @@ extension NSAttributedString.Key {
 
 // MARK: - Underline and highlight (W40.notes-underline-highlight)
 
-/// The two inline styles CommonMark has no syntax for. Notes writes them as the HTML tags most Markdown
-/// renderers show (`<u>`, `<mark>`), which Apple's parser hands back as inline-HTML runs of the tag alone.
+/// Inline styles shared by the editor and the Markdown bridge. Foundation hands HTML tags back as
+/// individual inline-HTML runs.
 enum InlineTagStyle: CaseIterable {
     case underline
     case highlight
+    case strikethrough
 
     var tagName: String {
         switch self {
         case .underline: return "u"
         case .highlight: return "mark"
+        case .strikethrough: return "s"
         }
     }
 
     static let highlightColor = NSColor.systemYellow.withAlphaComponent(0.4)
 
-    /// Whether `chars` hold one of the four tags at `i`, and its length.
+    /// Whether `chars` hold a formatting tag at `i`, and its length.
     nonisolated static func tagLength(in chars: [Character], at i: Int) -> Int? {
         guard chars[i] == "<" else { return nil }
-        for tag in ["<u>", "</u>", "<mark>", "</mark>"] {
+        for tag in ["u", "mark", "s", "del", "strike"].flatMap({ ["<\($0)>", "</\($0)>"] }) {
             let end = i + tag.count
             if end <= chars.count, String(chars[i..<end]).lowercased() == tag { return tag.count }
         }
@@ -100,8 +102,8 @@ enum InlineTagStyle: CaseIterable {
     }
 
     /// A raw-HTML run made only of these tags, open or closed, in any case. Anything else stays raw HTML.
-    static let tagRunPattern = try! NSRegularExpression(pattern: "^(?:</?(?:u|mark)>)+$", options: .caseInsensitive)
-    static let tagPattern = try! NSRegularExpression(pattern: "<(/?)(u|mark)>", options: .caseInsensitive)
+    static let tagRunPattern = try! NSRegularExpression(pattern: "^(?:</?(?:u|mark|s|del|strike)>)+$", options: .caseInsensitive)
+    static let tagPattern = try! NSRegularExpression(pattern: "<(/?)(u|mark|s|del|strike)>", options: .caseInsensitive)
 
     func apply(to storage: NSMutableAttributedString, range: NSRange) {
         switch self {
@@ -110,6 +112,8 @@ enum InlineTagStyle: CaseIterable {
         case .highlight:
             storage.addAttribute(.noteHighlight, value: true, range: range)
             storage.addAttribute(.backgroundColor, value: Self.highlightColor, range: range)
+        case .strikethrough:
+            storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
         }
     }
 
@@ -128,6 +132,8 @@ enum InlineTagStyle: CaseIterable {
                     storage.addAttribute(.backgroundColor, value: NSColor.quaternaryLabelColor, range: r)
                 }
             }
+        case .strikethrough:
+            storage.removeAttribute(.strikethroughStyle, range: range)
         }
     }
 
@@ -135,6 +141,7 @@ enum InlineTagStyle: CaseIterable {
         switch self {
         case .underline: return (attrs[.underlineStyle] as? Int ?? 0) != 0
         case .highlight: return attrs[.noteHighlight] as? Bool == true
+        case .strikethrough: return (attrs[.strikethroughStyle] as? Int ?? 0) != 0
         }
     }
 
@@ -154,13 +161,14 @@ enum InlineTagStyle: CaseIterable {
         var pairs: [(style: InlineTagStyle, open: NSRange, close: NSRange)] = []
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attrs, run, _ in
             if attrs[.noteBlockSeparator] as? Bool == true { opens = [:]; return }
-            guard attrs[.noteRawHTML] as? Bool == true else { return }
+            guard attrs[.noteRawHTML] as? Bool == true, attrs[.noteBlockHTML] as? Bool != true else { return }
             let runText = string.substring(with: run)
             let local = NSRange(location: 0, length: (runText as NSString).length)
             guard tagRunPattern.firstMatch(in: runText, range: local) != nil else { return }
             for match in tagPattern.matches(in: runText, range: local) {
                 let name = (runText as NSString).substring(with: match.range(at: 2)).lowercased()
-                guard let style = allCases.first(where: { $0.tagName == name }) else { continue }
+                guard let style = allCases.first(where: { $0.tagName == name })
+                    ?? (name == "del" || name == "strike" ? .strikethrough : nil) else { continue }
                 let tag = NSRange(location: run.location + match.range.location, length: match.range.length)
                 if match.range(at: 1).length == 0 {
                     opens[name, default: []].append(tag)
@@ -391,6 +399,9 @@ enum MarkdownStyler {
             }
             if inlineIntent.contains(.emphasized) {
                 font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+            }
+            if inlineIntent.contains(.strikethrough) {
+                attrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
             }
             if inlineIntent.contains(.code) {
                 font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)

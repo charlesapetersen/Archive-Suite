@@ -9,6 +9,7 @@ struct FormattingState: Equatable {
     var isCode = false
     var isUnderline = false
     var isHighlight = false
+    var isStrikethrough = false
     var hasLink = false
     var blockKind: BlockKind = .plain
 
@@ -130,6 +131,12 @@ final class FormattingContext: ObservableObject {
     func toggleHighlight() {
         guard let tv = textView, tv.isEditable else { return }
         EditorFormatting.toggleHighlight(tv)
+        updateState()
+    }
+
+    func toggleStrikethrough() {
+        guard let tv = textView, tv.isEditable else { return }
+        EditorFormatting.toggleTagStyle(.strikethrough, textView: tv)
         updateState()
     }
 
@@ -473,10 +480,10 @@ enum EditorFormatting {
         toggleTagStyle(.highlight, textView: textView)
     }
 
-    /// Underline or highlight (W40.notes-underline-highlight): on for the whole selection unless all of it has it
+    /// On for the whole selection unless all of it has the style
     /// already, as Bold is. With no selection it applies to what is typed next. A code block's text is written as it
     /// is, with no tags, so there it does nothing rather than show a style that is gone on reopen.
-    private static func toggleTagStyle(_ style: InlineTagStyle, textView: NSTextView) {
+    static func toggleTagStyle(_ style: InlineTagStyle, textView: NSTextView) {
         guard let storage = textView.textStorage else { return }
         let range = textView.selectedRange()
         if case .codeBlock? = blockKind(at: paragraphRange(for: range, in: storage), in: textView) { return }
@@ -722,6 +729,7 @@ enum EditorFormatting {
             isCode: attrs[.noteInlineCode] as? Bool == true,
             isUnderline: InlineTagStyle.underline.isOn(attrs),
             isHighlight: InlineTagStyle.highlight.isOn(attrs),
+            isStrikethrough: InlineTagStyle.strikethrough.isOn(attrs),
             hasLink: attrs[.link] != nil,
             blockKind: blockKind
         )
