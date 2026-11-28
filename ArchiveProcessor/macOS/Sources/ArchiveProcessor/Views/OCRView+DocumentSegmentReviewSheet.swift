@@ -7,6 +7,7 @@ import ImageIO
 
 struct DocumentSegmentReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
+    @State private var history = ReviewUndoHistory()
     @State private var thumbnailSize: CGFloat = 400
     @State private var focusedIndex: Int = 0
     /// Owner call 33: enclosures whose OCR-proposed cover a split or an edit changed, refreshed when a row's class or
@@ -55,6 +56,26 @@ struct DocumentSegmentReviewSheet: View {
         if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
         if removedCount > 0 { parts.append("\(removedCount) removed") }
         return parts.joined(separator: ", ")
+    }
+
+    private func reviewCoverBinding(_ options: OCRProcessor.EnclosureCoverOptions) -> Binding<String> {
+        let processor = processor
+        let path = options.enclosurePath
+        let choice = history.tracking(Binding(
+            get: { processor.enclosureCoverChoices[path] },
+            set: { processor.enclosureCoverChoices[path] = $0 }
+        ))
+        return Binding(
+            get: {
+                let chosen = processor.enclosureCover(for: path)
+                return options.covers.contains { $0.path == chosen } ? chosen : ""
+            },
+            set: { choice.wrappedValue = $0 }
+        )
+    }
+
+    private var focusedItem: Binding<DocumentReviewItem> {
+        history.tracking($processor.documentReviewItems[focusedIndex])
     }
 
     var body: some View {
@@ -117,7 +138,7 @@ struct DocumentSegmentReviewSheet: View {
                         ForEach(processor.documentReviewItems.indices, id: \.self) { idx in
                             let options = coverOptions[processor.documentReviewItems[idx].fileIndex]
                             DocumentReviewRow(
-                                item: $processor.documentReviewItems[idx],
+                                item: history.tracking($processor.documentReviewItems[idx]),
                                 thumbnailSize: thumbnailSize,
                                 isFocused: idx == focusedIndex,
                                 showDocumentClasses: showDocClasses,
@@ -125,14 +146,7 @@ struct DocumentSegmentReviewSheet: View {
                                 checked: processor.reviewCheckedFileIndices.contains(
                                     processor.documentReviewItems[idx].fileIndex),
                                 coverOptions: options,
-                                coverChoice: options.map { o in
-                                    Binding(
-                                        get: {
-                                            let chosen = processor.enclosureCover(for: o.enclosurePath)
-                                            return o.covers.contains { $0.path == chosen } ? chosen : ""
-                                        },
-                                        set: { processor.setEnclosureCover($0, for: o.enclosurePath) })
-                                }
+                                coverChoice: options.map(reviewCoverBinding)
                             )
                             .id(idx)
                             // A click anywhere in a row, its radios included, makes it the row the keys act on
@@ -157,6 +171,7 @@ struct DocumentSegmentReviewSheet: View {
                     .font(.caption)
                     .foregroundStyle(.primary)
                 Spacer()
+                ReviewUndoButtons(history: history)
                 Button("Cancel") {
                     confirmDiscardRun("Your review progress will be lost.") { processor.cancel() }
                 }
@@ -177,6 +192,7 @@ struct DocumentSegmentReviewSheet: View {
         .focused($keysFocused)
         .onAppear { keysFocused = true; refreshCoverOptions() }
         .onChange(of: coverSignature) { _, _ in refreshCoverOptions() }
+        .onKeyPress(characters: CharacterSet(charactersIn: "zZ")) { history.handleKey($0) }
         .onKeyPress(.upArrow) {
             if focusedIndex > 0 { focusedIndex -= 1 }
             return .handled
@@ -188,56 +204,56 @@ struct DocumentSegmentReviewSheet: View {
         .onKeyPress(.leftArrow) {
             if rotationOnly, focusedIndex < processor.documentReviewItems.count {
                 let current = processor.documentReviewItems[focusedIndex].rotationDegrees
-                processor.documentReviewItems[focusedIndex].rotationDegrees = (current - 90 + 360) % 360
+                focusedItem.rotationDegrees.wrappedValue = (current - 90 + 360) % 360
             }
             return .handled
         }
         .onKeyPress(.rightArrow) {
             if rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].rotationDegrees = (processor.documentReviewItems[focusedIndex].rotationDegrees + 90) % 360
+                focusedItem.rotationDegrees.wrappedValue = (focusedItem.rotationDegrees.wrappedValue + 90) % 360
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "1")) { _ in
             if !rotationOnly, showDocClasses, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].classification = .documentStart
+                focusedItem.classification.wrappedValue = .documentStart
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "2")) { _ in
             if !rotationOnly, showDocClasses, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].classification = .documentContinuation
+                focusedItem.classification.wrappedValue = .documentContinuation
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "xX")) { _ in
             if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].markedForRemoval.toggle()
+                focusedItem.markedForRemoval.wrappedValue.toggle()
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "3")) { _ in
             if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].classification = .boxLabel
+                focusedItem.classification.wrappedValue = .boxLabel
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "4")) { _ in
             if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].classification = .folderLabel
+                focusedItem.classification.wrappedValue = .folderLabel
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "[")) { _ in
             if rotationOnly, focusedIndex < processor.documentReviewItems.count {
                 let current = processor.documentReviewItems[focusedIndex].rotationDegrees
-                processor.documentReviewItems[focusedIndex].rotationDegrees = (current - 90 + 360) % 360
+                focusedItem.rotationDegrees.wrappedValue = (current - 90 + 360) % 360
             }
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "]")) { _ in
             if rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                processor.documentReviewItems[focusedIndex].rotationDegrees = (processor.documentReviewItems[focusedIndex].rotationDegrees + 90) % 360
+                focusedItem.rotationDegrees.wrappedValue = (focusedItem.rotationDegrees.wrappedValue + 90) % 360
             }
             return .handled
         }

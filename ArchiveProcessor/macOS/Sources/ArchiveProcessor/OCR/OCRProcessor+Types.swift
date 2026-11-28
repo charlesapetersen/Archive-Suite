@@ -127,7 +127,7 @@ struct CollectionReviewItem: Identifiable {
 // MARK: - Document Segment Review Item
 
 /// Represents a single file's document_start/document_continuation classification for review.
-struct DocumentReviewItem: Identifiable {
+struct DocumentReviewItem: Identifiable, Equatable {
     let id = UUID()
     let fileIndex: Int
     let fileName: String

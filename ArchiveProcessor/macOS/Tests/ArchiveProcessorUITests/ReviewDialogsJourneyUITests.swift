@@ -67,6 +67,64 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertNotEqual(shapeA, shapeB, "the 90° chosen in Review rotation is baked into photo 3's PDF")
     }
 
+    func testUndoAndRedoReviewDraft() throws {
+        let out = try launch("review-undo", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "YES"
+        ])
+        clickStart()
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertEqual(text(of: turned), "6 pages, 1 rotated")
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(rotation, "rotation is confirmed")
+
+        let review = reviewWindow("Document Segmentation Review", timeout: 120)
+        let undo = review.buttons["ap.review.undo"]
+        let redo = review.buttons["ap.review.redo"]
+        let summary = review.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        press(["x"], summary, reads: "1 removed", "mark the first photo for removal")
+        XCTAssertTrue(undo.isEnabled)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(text(of: summary), "6 new documents, 0 continuations")
+        XCTAssertTrue(redo.isEnabled)
+        press(["3"], summary, reads: "1 box", "make the restored photo a box")
+        XCTAssertFalse(redo.isEnabled, "a new decision replaces the redo branch")
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(review, "segmentation is confirmed")
+
+        let labels = app.sheets.firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        let counts = labels.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS ', ' OR value CONTAINS ', '"
+        )).matching(NSPredicate(format: "label CONTAINS ' box' OR value CONTAINS ' box'")).firstMatch
+        XCTAssertEqual(text(of: counts), "1 box, 0 folders")
+        labels.radioButtons.matching(NSPredicate(format: "label == 'Folder' OR title == 'Folder'")).firstMatch.click()
+        XCTAssertEqual(text(of: counts), "0 boxes, 1 folder")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertEqual(text(of: counts), "1 box, 0 folders")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertEqual(text(of: counts), "0 boxes, 1 folder")
+        shot("review-undo-labels")
+        labels.buttons["Confirm"].click()
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 120))
+        complete.click()
+        waitForDone("review-undo")
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6, "undoing removal kept all six files")
+        expectClassifications(files, [1: "Folder"], run: "review-undo")
+    }
+
     /// W49.proc-s047-cover-select (owner call 33): the reader marks every photo an enclosure of the one before, so all
     /// six chain to photo 1 as their letter. Making photo 1 a Folder in review changes every later cover, so those
     /// proposals drop and photos 3-6 offer "Sent with:" (photo 2, right after the label, has nothing to be sent with).

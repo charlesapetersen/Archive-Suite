@@ -6,6 +6,7 @@ import AppKit
 /// document. Reclassifications are applied back into jobs by the processor.
 struct BoxFolderConfirmSheet: View {
     @ObservedObject var processor: OCRProcessor
+    @State private var history = ReviewUndoHistory()
 
     private var boxCount: Int {
         processor.boxFolderConfirmItems.filter { $0.classification == .boxLabel }.count
@@ -34,7 +35,7 @@ struct BoxFolderConfirmSheet: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(processor.boxFolderConfirmItems.indices, id: \.self) { idx in
-                        BoxFolderConfirmRow(item: $processor.boxFolderConfirmItems[idx])
+                        BoxFolderConfirmRow(item: history.tracking($processor.boxFolderConfirmItems[idx]))
                     }
                 }
                 .padding()
@@ -47,6 +48,7 @@ struct BoxFolderConfirmSheet: View {
                     .font(.caption)
                     .foregroundStyle(.primary)
                 Spacer()
+                ReviewUndoButtons(history: history)
                 Button("Confirm") {
                     processor.confirmBoxFolderReview()
                 }
