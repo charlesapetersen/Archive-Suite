@@ -36,6 +36,21 @@ extension EditorTextView {
             super.insertNewline(sender)
             return
         }
+        if sel.length == 0, sel.location > 0,
+           storage.attribute(.noteVerbatimMarkdown, at: sel.location - 1, effectiveRange: nil) as? Bool == true,
+           sel.location == storage.length
+               || storage.attribute(.noteVerbatimMarkdown, at: sel.location, effectiveRange: nil) as? Bool != true {
+            // Return at the end of a source block starts prose. Otherwise a table would absorb
+            // the next line as a row, even when that line does not contain a pipe.
+            let attributes: [NSAttributedString.Key: Any] = [
+                .noteBlockKind: BlockKind.plain,
+                .font: NSFont.systemFont(ofSize: configuredFontSize),
+                .foregroundColor: NSColor.textColor
+            ]
+            insertStyled(NSAttributedString(string: "\n", attributes: attributes), replacementRange: sel)
+            typingAttributes = attributes
+            return
+        }
         let paraRange = (string as NSString).paragraphRange(for: sel)
         let kind = EditorFormatting.blockKind(at: paraRange, in: self)
         if case .heading? = kind {
@@ -53,7 +68,7 @@ extension EditorTextView {
             }
             return
         }
-        guard case .listItem(let ordered, let depth, let ordinal)? = kind else {
+        guard case .listItem(let ordered, let depth, let ordinal, let checked)? = kind else {
             super.insertNewline(sender)
             return
         }
@@ -72,13 +87,15 @@ extension EditorTextView {
         guard newSel.location <= (string as NSString).length else { return }
         let newParaRange = (string as NSString).paragraphRange(for: newSel)
         let newOrdinal = ordered ? ordinal + 1 : 1
-        let newKind = BlockKind.listItem(ordered: ordered, depth: depth, ordinal: newOrdinal)
+        let newKind = BlockKind.listItem(ordered: ordered, depth: depth, ordinal: newOrdinal,
+                                         checked: checked.map { _ in false })
 
         EditorFormatting.changeAttributes(self, in: newParaRange) { storage in
             storage.addAttribute(.noteBlockKind, value: newKind, range: newParaRange)
             storage.addAttribute(.paragraphStyle, value: MarkdownStyler.listParagraphStyle(depth: depth),
                                  range: newParaRange)
         }
+        typingAttributes = EditorFormatting.typingAttributes(typingAttributes, kind: newKind, fontSize: configuredFontSize)
         // A new empty item at the end is kept as one, as an empty item in the middle is (W49.notes-keep-blank-lines).
         EditorFormatting.keepEmptyLastLineKind(self, kind: newKind)
     }

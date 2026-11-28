@@ -38,6 +38,18 @@ extension NSAttributedString.Key {
     /// the serializer can inspect only the last block rather than mistaking an opener line inside a `<div>` block
     /// for a separate unclosed HTML block.
     static let noteHTMLBlockID = NSAttributedString.Key("an.htmlBlockID")
+    /// Distinguishes adjacent inline tags so recognized tags can sit next to literal HTML.
+    static let noteInlineHTMLID = NSAttributedString.Key("an.inlineHTMLID")
+    /// Editable source within a Markdown table or footnote definition.
+    static let noteVerbatimMarkdown = NSAttributedString.Key("an.verbatimMarkdown")
+    /// Used only while styling a temporary block marker.
+    static let noteSourcePlaceholder = NSAttributedString.Key("an.sourcePlaceholder")
+    static let noteFootnoteReference = NSAttributedString.Key("an.footnoteReference")
+    static let noteFootnoteDefinition = NSAttributedString.Key("an.footnoteDefinition")
+    static let noteHTMLBold = NSAttributedString.Key("an.htmlBold")
+    static let noteHTMLItalic = NSAttributedString.Key("an.htmlItalic")
+    static let noteHTMLScript = NSAttributedString.Key("an.htmlScript")
+    static let noteHTMLLineBreak = NSAttributedString.Key("an.htmlLineBreak")
     /// The newline `MarkdownBridge.endLine` puts before a chip (Bool), which ends a block's text. Where text has
     /// come to follow it (typed above the chip, or the chip left out of a passage) it is a paragraph break, not
     /// a line break (W40.fix-notes-editor-lines).
@@ -57,25 +69,25 @@ extension NSAttributedString.Key {
 
 /// Inline styles shared by the editor and the Markdown bridge. Foundation hands HTML tags back as
 /// individual inline-HTML runs.
-enum InlineTagStyle: CaseIterable {
+enum InlineTagStyle {
     case underline
     case highlight
     case strikethrough
 
-    var tagName: String {
-        switch self {
-        case .underline: return "u"
-        case .highlight: return "mark"
-        case .strikethrough: return "s"
+    static let highlightColor = NSColor.systemYellow.withAlphaComponent(0.4)
+    private static let pairedTagNames = ["u", "mark", "s", "del", "strike", "b", "strong", "i", "em", "sup", "sub"]
+    private static let strippingLiterals = ["<u>", "</u>", "<mark>", "</mark>"]
+
+    static func startsWithFormattingTag(_ text: String) -> Bool {
+        pairedTagNames.contains { text.hasPrefix("<\($0)>") } || ["<br>", "<br/>", "<br />"].contains {
+            text.hasPrefix($0)
         }
     }
 
-    static let highlightColor = NSColor.systemYellow.withAlphaComponent(0.4)
-
-    /// Whether `chars` hold a formatting tag at `i`, and its length.
+    /// Whether `chars` hold an underline or highlight tag at `i`, for search and passage matching.
     nonisolated static func tagLength(in chars: [Character], at i: Int) -> Int? {
         guard chars[i] == "<" else { return nil }
-        for tag in ["u", "mark", "s", "del", "strike"].flatMap({ ["<\($0)>", "</\($0)>"] }) {
+        for tag in strippingLiterals {
             let end = i + tag.count
             if end <= chars.count, String(chars[i..<end]).lowercased() == tag { return tag.count }
         }
@@ -102,8 +114,13 @@ enum InlineTagStyle: CaseIterable {
     }
 
     /// A raw-HTML run made only of these tags, open or closed, in any case. Anything else stays raw HTML.
-    static let tagRunPattern = try! NSRegularExpression(pattern: "^(?:</?(?:u|mark|s|del|strike)>)+$", options: .caseInsensitive)
-    static let tagPattern = try! NSRegularExpression(pattern: "<(/?)(u|mark|s|del|strike)>", options: .caseInsensitive)
+    private static let tagAlternatives = pairedTagNames.joined(separator: "|")
+    private static let tagRunPattern = try! NSRegularExpression(
+        pattern: "^(?:</?(?:\(tagAlternatives))>|<br[ \t]*/?>)+$", options: .caseInsensitive
+    )
+    private static let tagPattern = try! NSRegularExpression(
+        pattern: "<(/?)(\(tagAlternatives))>|(<br[ \t]*/?>)", options: .caseInsensitive
+    )
 
     func apply(to storage: NSMutableAttributedString, range: NSRange) {
         switch self {
@@ -152,43 +169,71 @@ enum InlineTagStyle: CaseIterable {
         }
     }
 
-    /// Turn each matched `<u>`…`</u>` and `<mark>`…`</mark>` read from the file into the style, and remove the
-    /// tags. A tag pairs with the nearest open one of its kind in the same paragraph; one left unpaired stays
-    /// raw HTML, as it was before.
+    /// Style balanced, attribute-free formatting tags in one paragraph. Keep unknown tags and
+    /// unpaired source visible. HTML is never loaded into a browser or HTML document importer.
     static func applyTags(in text: NSMutableAttributedString) {
         let string = text.string as NSString
-        var opens: [String: [NSRange]] = [:]
-        var pairs: [(style: InlineTagStyle, open: NSRange, close: NSRange)] = []
+        var opens: [(name: String, range: NSRange)] = []
+        var pairs: [(name: String, open: NSRange, close: NSRange)] = []
+        var breaks: [(range: NSRange, replacement: NSAttributedString)] = []
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attrs, run, _ in
-            if attrs[.noteBlockSeparator] as? Bool == true { opens = [:]; return }
+            if attrs[.noteBlockSeparator] as? Bool == true { opens.removeAll(); return }
             guard attrs[.noteRawHTML] as? Bool == true, attrs[.noteBlockHTML] as? Bool != true else { return }
             let runText = string.substring(with: run)
             let local = NSRange(location: 0, length: (runText as NSString).length)
             guard tagRunPattern.firstMatch(in: runText, range: local) != nil else { return }
+            let raw = runText as NSString
             for match in tagPattern.matches(in: runText, range: local) {
-                let name = (runText as NSString).substring(with: match.range(at: 2)).lowercased()
-                guard let style = allCases.first(where: { $0.tagName == name })
-                    ?? (name == "del" || name == "strike" ? .strikethrough : nil) else { continue }
                 let tag = NSRange(location: run.location + match.range.location, length: match.range.length)
+                if match.range(at: 3).location != NSNotFound {
+                    var breakAttrs = attrs
+                    breakAttrs.removeValue(forKey: .noteRawHTML)
+                    breakAttrs.removeValue(forKey: .noteInlineHTMLID)
+                    breakAttrs[.noteHTMLLineBreak] = raw.substring(with: match.range)
+                    breaks.append((tag, NSAttributedString(string: "\n", attributes: breakAttrs)))
+                    continue
+                }
+                let name = raw.substring(with: match.range(at: 2)).lowercased()
                 if match.range(at: 1).length == 0 {
-                    opens[name, default: []].append(tag)
-                } else if let open = opens[name]?.popLast(), tag.location > NSMaxRange(open) {
-                    // An empty pair is left as it is: removed, a paragraph of only `<u></u>` would be an empty
-                    // one, which the serializer writes as blank lines.
-                    pairs.append((style, open, tag))
+                    opens.append((name, tag))
+                } else if opens.last?.name == name, let open = opens.popLast()?.range {
+                    // Keep an empty pair visible. It has no text on which to retain its formatting.
+                    if tag.location > NSMaxRange(open) { pairs.append((name, open, tag)) }
                 }
             }
         }
-        guard !pairs.isEmpty else { return }
+        guard !pairs.isEmpty || !breaks.isEmpty else { return }
         text.beginEditing()
         for pair in pairs {
             let start = NSMaxRange(pair.open)
-            pair.style.apply(to: text, range: NSRange(location: start, length: pair.close.location - start))
+            applyHTMLTag(pair.name, to: text, range: NSRange(location: start, length: pair.close.location - start))
         }
-        for tag in pairs.flatMap({ [$0.open, $0.close] }).sorted(by: { $0.location > $1.location }) {
-            text.deleteCharacters(in: tag)
+        let removal = NSAttributedString(string: "")
+        let edits = pairs.flatMap { [($0.open, removal), ($0.close, removal)] } + breaks
+        for (range, replacement) in edits.sorted(by: { $0.0.location > $1.0.location }) {
+            text.replaceCharacters(in: range, with: replacement)
         }
         text.endEditing()
+    }
+
+    private static func applyHTMLTag(_ name: String, to storage: NSMutableAttributedString, range: NSRange) {
+        switch name {
+        case "u": InlineTagStyle.underline.apply(to: storage, range: range)
+        case "mark": InlineTagStyle.highlight.apply(to: storage, range: range)
+        case "s", "del", "strike": InlineTagStyle.strikethrough.apply(to: storage, range: range)
+        case "sup", "sub":
+            storage.addAttributes([.noteHTMLScript: name, .superscript: name == "sup" ? 1 : -1], range: range)
+        case "b", "strong", "i", "em":
+            let bold = name == "b" || name == "strong"
+            let trait: NSFontTraitMask = bold ? .boldFontMask : .italicFontMask
+            storage.addAttribute(bold ? .noteHTMLBold : .noteHTMLItalic, value: name, range: range)
+            storage.enumerateAttribute(.font, in: range) { value, fontRange, _ in
+                guard let font = value as? NSFont else { return }
+                storage.addAttribute(.font, value: NSFontManager.shared.convert(font, toHaveTrait: trait),
+                                     range: fontRange)
+            }
+        default: break
+        }
     }
 }
 
@@ -200,7 +245,7 @@ enum BlockKind: Sendable, Hashable {
     case heading(Int)        // 1–6
     case blockquote
     case codeBlock(String?)  // optional language hint
-    case listItem(ordered: Bool, depth: Int, ordinal: Int)
+    case listItem(ordered: Bool, depth: Int, ordinal: Int, checked: Bool? = nil)
 }
 
 // MARK: - Styler (semantic → visual via AttributedString)
@@ -223,19 +268,42 @@ enum MarkdownStyler {
     @MainActor
     /// `sourceLines`: the Markdown's lines, when it was parsed with source positions (W49.notes-keep-blank-lines).
     static func style(_ source: AttributedString, fontSize: CGFloat = 14,
-                      sourceLines: [Substring]? = nil) -> NSMutableAttributedString {
+                      sourceLines: [Substring]? = nil,
+                      extensions: MarkdownSourceExtensions.Prepared? = nil) -> NSMutableAttributedString {
         let result = NSMutableAttributedString()
         let bodyFont = NSFont.systemFont(ofSize: fontSize)
         var previous: (intent: PresentationIntent?, attrs: [NSAttributedString.Key: Any])?
         var previousEndLine: Int?
-        var htmlBlockID = 0
+        var htmlRunID = 0
+        var taskStates: [Int: Bool] = [:]
+        let hasTaskMarkers = extensions?.hasTaskMarkers == true
 
         for run in source.runs {
-            let runText = String(source[run.range].characters)
+            var runText = String(source[run.range].characters)
             var attrs = buildAttributes(run: run, fontSize: fontSize, bodyFont: bodyFont)
-            if attrs[.noteBlockHTML] as? Bool == true {
-                htmlBlockID += 1
-                attrs[.noteHTMLBlockID] = htmlBlockID
+            if extensions?.isBlockPlaceholder(runText) == true { attrs[.noteSourcePlaceholder] = true }
+            if hasTaskMarkers, let extensions {
+                let kind = attrs[.noteBlockKind] as? BlockKind
+                if case .listItem(let ordered, let depth, let ordinal, _)? = kind,
+                   let listID = run.presentationIntent?.components.first(where: {
+                       if case .listItem = $0.kind { return true }
+                       return false
+                   })?.identity {
+                    if let checked = extensions.consumeTaskMarker(in: &runText, inList: true) {
+                        taskStates[listID] = checked
+                    }
+                    if let checked = taskStates[listID] {
+                        attrs[.noteBlockKind] = BlockKind.listItem(ordered: ordered, depth: depth,
+                                                                 ordinal: ordinal, checked: checked)
+                    }
+                } else {
+                    _ = extensions.consumeTaskMarker(in: &runText, inList: false)
+                }
+            }
+            if attrs[.noteRawHTML] as? Bool == true {
+                htmlRunID += 1
+                let key: NSAttributedString.Key = attrs[.noteBlockHTML] as? Bool == true ? .noteHTMLBlockID : .noteInlineHTMLID
+                attrs[key] = htmlRunID
             }
 
             if let previous, previous.intent != run.presentationIntent {
@@ -297,7 +365,8 @@ enum MarkdownStyler {
         let blank = startLine - endLine - 1
         guard blank >= 2, startLine - 1 <= sourceLines.count,
               sourceLines[endLine..<(startLine - 1)].allSatisfy({ $0.allSatisfy { $0 == " " || $0 == "\t" || $0 == "\r" } }),
-              previous.attrs[.noteRawHTML] as? Bool != true, attrs[.noteRawHTML] as? Bool != true
+              previous.attrs[.noteRawHTML] as? Bool != true || previous.attrs[.noteSourcePlaceholder] as? Bool == true,
+              attrs[.noteRawHTML] as? Bool != true || attrs[.noteSourcePlaceholder] as? Bool == true
         else { return 0 }
         switch (previous.attrs[.noteBlockKind] as? BlockKind ?? .plain, attrs[.noteBlockKind] as? BlockKind ?? .plain) {
         case (.listItem, .listItem), (.blockquote, .blockquote): return 0
@@ -385,7 +454,7 @@ enum MarkdownStyler {
             font = NSFont.monospacedSystemFont(ofSize: fontSize - 1, weight: .regular)
             attrs[.backgroundColor] = NSColor.quaternaryLabelColor
 
-        case .listItem(_, let depth, _):
+        case .listItem(_, let depth, _, _):
             attrs[.paragraphStyle] = listParagraphStyle(depth: depth)
 
         case .plain:

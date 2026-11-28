@@ -195,8 +195,10 @@ enum MarkdownBridge {
             return ParseOutcome(attributed: NSAttributedString(string: ""), failed: false)
         }
 
-        // Pre-extract image references so Apple's parser doesn't strip them.
-        let (cleaned, imageRefs) = extractImageReferences(markdown)
+        // Protect source-bearing Markdown before doing the usual image extraction. Images in
+        // those source blocks are part of the editable Markdown text.
+        let extensions = MarkdownSourceExtensions.prepare(markdown)
+        let (cleaned, imageRefs) = extractImageReferences(extensions.markdown)
 
         // Use Apple's CommonMark parser (AttributedString API) for semantic attributes.
         // Source positions are needed to count blank lines past the first (W49.notes-keep-blank-lines) and so Apple
@@ -209,23 +211,24 @@ enum MarkdownBridge {
             appliesSourcePositionAttributes: countsBlankLines || cleaned.contains("<")
         )
 
-        let semantic: AttributedString
-        if let parsed = try? AttributedString(markdown: cleaned, options: options) {
-            semantic = parsed
-        } else {
+        func rawFallback() -> ParseOutcome {
             return ParseOutcome(attributed: NSAttributedString(string: markdown, attributes: [
                 .font: NSFont.systemFont(ofSize: fontSize),
                 .foregroundColor: NSColor.textColor,
-                .noteBlockKind: BlockKind.plain
+                .noteBlockKind: BlockKind.plain,
+                .noteVerbatimMarkdown: true
             ]), failed: true)
         }
+        guard let semantic = try? AttributedString(markdown: cleaned, options: options) else { return rawFallback() }
 
         let styled = MarkdownStyler.style(semantic, fontSize: fontSize,
-                                          sourceLines: countsBlankLines ? cleaned.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) : nil)
+                                          sourceLines: countsBlankLines ? cleaned.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) : nil,
+                                          extensions: extensions.hasReplacements ? extensions : nil)
 
         if !imageRefs.isEmpty {
             restoreImageAttachments(in: styled, refs: imageRefs, assetStore: assetStore)
         }
+        guard extensions.restoreSource(in: styled, fontSize: fontSize) else { return rawFallback() }
 
         return ParseOutcome(attributed: styled, failed: false)
     }
@@ -268,7 +271,8 @@ enum MarkdownBridge {
             location = i
             guard i == 0 || isNewline(i - 1) else { continue }
             let attrs = text.attributes(at: i, effectiveRange: nil)
-            guard attrs[.noteInlineCode] as? Bool != true, attrs[.noteRawHTML] as? Bool != true else { continue }
+            guard attrs[.noteInlineCode] as? Bool != true, attrs[.noteRawHTML] as? Bool != true,
+                  attrs[.noteVerbatimMarkdown] as? Bool != true else { continue }
             let kind = attrs[.noteBlockKind] as? BlockKind ?? .plain
             switch kind {
             case .plain, .listItem, .blockquote: break   // a quote's empty last lines (W49.notes-keep-trailing-lines)
@@ -397,12 +401,12 @@ enum MarkdownBridge {
             attachStr.addAttribute(.noteImageRelPath, value: ref.path,
                                    range: NSRange(location: 0, length: attachStr.length))
 
-            // Preserve block kind from surrounding context
-            if tokenRange.location > 0,
-               let kind = styled.attribute(.noteBlockKind, at: tokenRange.location - 1,
-                                           effectiveRange: nil) {
-                attachStr.addAttribute(.noteBlockKind, value: kind,
-                                       range: NSRange(location: 0, length: attachStr.length))
+            // Keep the token's paragraph layout even if the image is the item's only character.
+            let tokenAttributes = styled.attributes(at: tokenRange.location, effectiveRange: nil)
+            for key in [NSAttributedString.Key.noteBlockKind, .paragraphStyle] {
+                if let value = tokenAttributes[key] {
+                    attachStr.addAttribute(key, value: value, range: NSRange(location: 0, length: attachStr.length))
+                }
             }
 
             styled.replaceCharacters(in: tokenRange, with: attachStr)
@@ -531,14 +535,14 @@ enum MarkdownBridge {
 
         for (index, para) in paragraphs.enumerated() {
             var kind = para.kind
-            if case .listItem(let ordered, let depth, let ordinal) = kind {
+            if case .listItem(let ordered, let depth, let ordinal, let checked) = kind {
                 // Nested lists have independent numbering. Returning to a parent drops deeper state;
                 // changing marker type starts a new list at that level. Preserve the first ordinal.
                 listState = listState.filter { $0.key <= depth }
                 let previous = listState[depth]
                 let next = ordered && previous?.ordered == true ? (previous!.ordinal + 1) : ordinal
                 listState[depth] = (ordered, next)
-                kind = .listItem(ordered: ordered, depth: depth, ordinal: next)
+                kind = .listItem(ordered: ordered, depth: depth, ordinal: next, checked: checked)
             } else {
                 listState.removeAll()
             }
@@ -614,14 +618,18 @@ enum MarkdownBridge {
                 // (read from the file, or one split with Return) share a kind and arrive here as one run, which
                 // was written as one heading with the second line as text below it.
                 let text = attributed.string as NSString
+                func endsHeading(at i: Int) -> Bool {
+                    [0x0A, 0x0D].contains(text.character(at: i))
+                        && attributed.attribute(.noteHTMLLineBreak, at: i, effectiveRange: nil) == nil
+                }
                 var start = range.location
                 var i = range.location
                 while i < NSMaxRange(range) {
-                    let ch = text.character(at: i)
+                    let boundary = endsHeading(at: i)
                     i += 1
-                    guard ch == 0x0A || ch == 0x0D else { continue }
+                    guard boundary else { continue }
                     // A run of newlines stays with the line it ends.
-                    while i < NSMaxRange(range), [0x0A, 0x0D].contains(text.character(at: i)) { i += 1 }
+                    while i < NSMaxRange(range), endsHeading(at: i) { i += 1 }
                     if i < NSMaxRange(range) {
                         result.append(Para(range: NSRange(location: start, length: i - start), kind: kind))
                         start = i
@@ -773,13 +781,14 @@ enum MarkdownBridge {
             let lang = hint ?? ""
             return "\(fence)\(lang)\n\(trimmed)\n\(fence)\(separatorSuffix)"
 
-        case .listItem(let ordered, let depth, let ordinal):
+        case .listItem(let ordered, let depth, let ordinal, let checked):
             let indent = String(repeating: "    ", count: depth)
             let bullet = ordered ? "\(ordinal). " : "- "
+            let checkbox = checked.map { $0 ? "[x] " : "[ ] " } ?? ""
             // An empty item is `&nbsp;`: `- ` alone is no item (W49.notes-keep-blank-lines).
             let content = trimmed.allSatisfy({ $0 == " " || $0 == "\t" || $0 == "\u{00A0}" }) ? emptyLineMarker
-                : startsWithRawHTML(storage, range: contentRange) ? trimmed : escapingBlockStart(trimmed)
-            return "\(indent)\(bullet)\(content)\(separatorSuffix)"
+                : preservedSource(storage, range: contentRange) == nil ? escapingBlockStart(trimmed) : trimmed
+            return "\(indent)\(bullet)\(checkbox)\(content)\(separatorSuffix)"
 
         case .plain:
             return trimmed + separatorSuffix
@@ -830,13 +839,16 @@ enum MarkdownBridge {
         func newlineWidth(_ k: Int) -> Int {
             let c = text.character(at: k)
             guard c == 0x0A || c == 0x0D,
-                  storage.attribute(.noteRawHTML, at: k, effectiveRange: nil) as? Bool != true else { return 0 }
+                  storage.attribute(.noteRawHTML, at: k, effectiveRange: nil) as? Bool != true,
+                  storage.attribute(.noteHTMLLineBreak, at: k, effectiveRange: nil) == nil,
+                  storage.attribute(.noteVerbatimMarkdown, at: k, effectiveRange: nil) as? Bool != true else { return 0 }
             return c == 0x0D && k + 1 < end && text.character(at: k + 1) == 0x0A ? 2 : 1
         }
         var leading = ""
         var lines = ""
         var breaks = 0          // newlines since the last line of text
         var previousEndsInBlockHTML = false
+        var previousEndsInVerbatim = false
         // An HTML block that a blank line does not end (an unclosed comment, a headerless chip's opener): everything
         // after it is its text, so its Returns are dropped as before (W49 review: written, `&nbsp;` showed as text).
         var previousEndsInOpenHTML = false
@@ -851,15 +863,22 @@ enum MarkdownBridge {
             // Beside an HTML block a hard break is not one: the block can interrupt the paragraph, or swallow the
             // backslash as its own text. Before one the run is written as a paragraph break, as it was before; after
             // one, as a paragraph break and a hard break for each newline more (W49.notes-lines-after-html).
-            let isHTML = startsWithRawHTML(storage, range: piece)
+            let source = preservedSource(storage, range: piece)
             if !lines.isEmpty {
-                lines += isHTML || previousEndsInOpenHTML ? "\n\n"
-                    : previousEndsInBlockHTML ? emptyLines(max(breaks, 1), afterBlockHTML: true)
-                    : breaks == 1 ? "\\\n" : "\n\n" + String(repeating: "\\\n", count: max(breaks - 2, 0))
-            } else if breaks > 0, !isHTML {
+                if previousEndsInVerbatim {
+                    lines += String(repeating: "\n", count: max(breaks + 1, 2))
+                } else if source == .markdown {
+                    lines += String(repeating: "\n", count: max(breaks, 2))
+                } else {
+                    lines += source == .html || previousEndsInOpenHTML ? "\n\n"
+                        : previousEndsInBlockHTML ? emptyLines(max(breaks, 1), afterBlockHTML: true)
+                        : breaks == 1 ? "\\\n" : "\n\n" + String(repeating: "\\\n", count: max(breaks - 2, 0))
+                }
+            } else if breaks > 0, source == nil {
                 lines += String(repeating: "\\\n", count: breaks)
             }
-            lines += isHTML ? serialized : escapingBlockStart(serialized)
+            lines += source == nil ? escapingBlockStart(serialized) : serialized
+            previousEndsInVerbatim = storage.attribute(.noteVerbatimMarkdown, at: upTo - 1, effectiveRange: nil) as? Bool == true
             let endsInBlockHTML = storage.attribute(.noteBlockHTML, at: upTo - 1, effectiveRange: nil) as? Bool == true
             previousEndsInOpenHTML = endsInBlockHTML && !htmlBlockEndsAtABlankLine(storage, endingAt: upTo - 1)
             previousEndsInBlockHTML = endsInBlockHTML && !previousEndsInOpenHTML
@@ -901,7 +920,7 @@ enum MarkdownBridge {
             start = i
         }
         emit(end)
-        return (leading, lines, breaks, previousEndsInBlockHTML, previousEndsInOpenHTML)
+        return (leading, lines, breaks, previousEndsInBlockHTML || previousEndsInVerbatim, previousEndsInOpenHTML)
     }
 
     /// Whether the HTML block ending at `last` is one a blank line ends (CommonMark kinds 6 and 7), or one whose own
@@ -938,14 +957,18 @@ enum MarkdownBridge {
         return "\n\n" + String(repeating: "\\\n", count: count - 1)
     }
 
-    /// Whether the first non-blank character of `range` is raw HTML, whose text is the file's own and must not
-    /// be escaped.
-    private static func startsWithRawHTML(_ storage: NSAttributedString, range: NSRange) -> Bool {
+    private enum PreservedSource: Equatable { case html, markdown }
+
+    /// The first non-blank character can carry source that must be emitted verbatim.
+    private static func preservedSource(_ storage: NSAttributedString, range: NSRange) -> PreservedSource? {
         let text = storage.string as NSString
         var i = range.location
         while i < NSMaxRange(range), [0x20, 0x09].contains(text.character(at: i)) { i += 1 }
-        guard i < NSMaxRange(range) else { return false }
-        return storage.attribute(.noteRawHTML, at: i, effectiveRange: nil) as? Bool == true
+        guard i < NSMaxRange(range) else { return nil }
+        let attrs = storage.attributes(at: i, effectiveRange: nil)
+        if attrs[.noteVerbatimMarkdown] as? Bool == true { return .markdown }
+        if attrs[.noteRawHTML] as? Bool == true { return .html }
+        return nil
     }
 
     /// W40.fix-notes-return-list-quote — `serialized` begins a Markdown paragraph (or a list item's or quote's
@@ -976,11 +999,9 @@ enum MarkdownBridge {
             let isRule = chars[i] == "-" && line.allSatisfy { $0 == "-" || $0 == " " || $0 == "\t" }
             escapeAt = endsMarker(i + 1) || isRule ? i : nil
         case "<":
-            // Typed text, not raw HTML (which is written as it is): `<div>` or `<!--` here starts an HTML block.
-            // The serializer's own `<u>` and `<mark>` cannot (they are not block tags, and never stand alone on
-            // their line), and a typed one is already escaped by `escapeMarkdown`.
-            let rest = String(line[i...])
-            escapeAt = rest.hasPrefix("<u>") || rest.hasPrefix("<mark>") ? nil : i
+            // The writer emits these inline tags alongside their content. A typed tag is
+            // already escaped by escapeMarkdown.
+            escapeAt = InlineTagStyle.startsWithFormattingTag(String(line[i...])) ? nil : i
         case "~":
             escapeAt = line.prefix(3).allSatisfy { $0 == "~" } && line.count >= 3 ? i : nil
         case "=":
@@ -1000,6 +1021,7 @@ enum MarkdownBridge {
     private static func isTypedLineBreak(_ storage: NSAttributedString, at i: Int, in range: NSRange) -> Bool {
         if storage.attribute(.noteHardLineBreak, at: i, effectiveRange: nil) as? Bool == true { return false }
         if storage.attribute(.noteRawHTML, at: i, effectiveRange: nil) as? Bool == true { return false }
+        if storage.attribute(.noteHTMLLineBreak, at: i, effectiveRange: nil) != nil { return false }
         var separator = NSRange(location: 0, length: 0)
         if storage.attribute(.noteBlockSeparator, at: i, longestEffectiveRange: &separator, in: range) as? Bool == true {
             return separator.length == 1
@@ -1027,8 +1049,11 @@ enum MarkdownBridge {
     private static func serializeInlineRuns(_ storage: NSAttributedString,
                                             range: NSRange) -> String {
         var result = InlineWriter()
+        var emittedThrough = range.location
+        let text = storage.string as NSString
         storage.enumerateAttributes(in: range) { attrs, runRange, _ in
-            let runText = (storage.string as NSString).substring(with: runRange)
+            guard runRange.location >= emittedThrough else { return }
+            var runText = text.substring(with: runRange)
 
             // Skip block-header chip characters (already handled by the caller)
             if attrs[.noteBlockSource] is SourceAnchorBox {
@@ -1044,6 +1069,11 @@ enum MarkdownBridge {
                     alt = ""
                 }
                 result.append(InlineImageMarkdown.emit(alt: alt, path: relPath))
+                return
+            }
+
+            if let lineBreak = attrs[.noteHTMLLineBreak] as? String, runText.allSatisfy({ $0 == "\n" }) {
+                result.append(String(repeating: lineBreak, count: runText.count))
                 return
             }
 
@@ -1066,8 +1096,12 @@ enum MarkdownBridge {
             // Check for bold/italic from font traits
             let font = attrs[.font] as? NSFont
             let traits = font.map { NSFontManager.shared.traits(of: $0) } ?? []
-            let isBold = traits.contains(.boldFontMask)
-            let isItalic = traits.contains(.italicFontMask)
+            let bold = traits.contains(.boldFontMask)
+            let italic = traits.contains(.italicFontMask)
+            let htmlBold = bold ? attrs[.noteHTMLBold] as? String : nil
+            let htmlItalic = italic ? attrs[.noteHTMLItalic] as? String : nil
+            let isBold = bold && htmlBold == nil
+            let isItalic = italic && htmlItalic == nil
 
             // Check for link
             let linkURL = attrs[.link]
@@ -1079,13 +1113,26 @@ enum MarkdownBridge {
 
             // Raw HTML is the file's own text, written as it is: escaped, it gained a backslash before each `\`,
             // `*`, `_`, `[` and `]` on every save (W40.fix-notes-editor-lines review).
-            if inCodeBlock || attrs[.noteRawHTML] as? Bool == true {
+            if inCodeBlock || attrs[.noteRawHTML] as? Bool == true || attrs[.noteVerbatimMarkdown] as? Bool == true {
                 result.append(runText)
                 return
             }
-
             var piece = ""
-            if isCode {
+            var isFootnote = false
+            if attrs[.noteFootnoteReference] != nil {
+                var markerRange = NSRange()
+                _ = storage.attribute(.noteFootnoteReference, at: runRange.location,
+                                      longestEffectiveRange: &markerRange, in: range)
+                let marker = text.substring(with: markerRange)
+                if MarkdownFootnoteSyntax.containsOnlyMarkers(marker) {
+                    runText = marker
+                    emittedThrough = NSMaxRange(markerRange)
+                    isFootnote = true
+                }
+            }
+            if isFootnote {
+                piece = runText
+            } else if isCode {
                 piece = wrapInlineCode(runText)
             } else {
                 var inner = escapeMarkdown(runText)
@@ -1118,9 +1165,12 @@ enum MarkdownBridge {
 
                 piece = inner
             }
-            result.append(piece, underline: InlineTagStyle.underline.isOn(attrs),
-                          highlight: InlineTagStyle.highlight.isOn(attrs),
-                          struck: InlineTagStyle.strikethrough.isOn(attrs))
+            let tags = [
+                InlineTagStyle.underline.isOn(attrs) ? "u" : nil,
+                InlineTagStyle.highlight.isOn(attrs) ? "mark" : nil,
+                htmlBold, htmlItalic, attrs[.noteHTMLScript] as? String
+            ].compactMap { $0 }
+            result.append(piece, tags: tags, struck: InlineTagStyle.strikethrough.isOn(attrs))
         }
         return result.finished()
     }
@@ -1133,8 +1183,7 @@ enum MarkdownBridge {
         private var pending = TagWriter()
         private var struck = false
 
-        mutating func append(_ piece: String, underline: Bool = false, highlight: Bool = false,
-                             struck: Bool = false) {
+        mutating func append(_ piece: String, tags: [String] = [], struck: Bool = false) {
             if self.struck != struck {
                 flush()
                 self.struck = struck
@@ -1145,11 +1194,11 @@ enum MarkdownBridge {
                         flush()
                         text.append(character)
                     } else {
-                        pending.append(String(character), underline: underline, highlight: highlight)
+                        pending.append(String(character), tags: tags)
                     }
                 }
             } else {
-                pending.append(piece, underline: underline, highlight: highlight)
+                pending.append(piece, tags: tags)
             }
         }
 
@@ -1176,52 +1225,47 @@ enum MarkdownBridge {
         }
     }
 
-    /// W40.notes-underline-highlight — the runs' text with `<u>`…`</u>` and `<mark>`…`</mark>` around the stretches
-    /// that have the style, outside each run's link, code and emphasis so those are still read inside them. A tag
+    /// Write inline HTML around the stretches that have the style, outside each run's link, code and emphasis.
+    /// A tag
     /// opens and closes where the style starts and ends, not around each run: bold inside underline writes its edge
     /// spaces outside `**`, they reopen as runs of their own, and tags around each run changed the text on the
     /// second save. Tags close before a newline (one closed on the next line is an HTML block there) and around an
     /// image, a hard break and raw text, which do not take the style back from the file.
     private struct TagWriter {
         private var text = ""
-        private var underline = false
-        private var highlight = false
+        private var openTags: [String] = []
 
-        mutating func append(_ piece: String, underline wantU: Bool = false, highlight wantH: Bool = false) {
-            guard wantU || wantH else {
-                closeAll()
+        mutating func append(_ piece: String, tags: [String]) {
+            guard !tags.isEmpty else {
+                transition(to: [])
+                text += piece
+                return
+            }
+            if !piece.contains(where: \.isNewline) {
+                transition(to: tags)
                 text += piece
                 return
             }
             for ch in piece {
-                if ch == "\n" || ch == "\r\n" || ch == "\r" {
-                    closeAll()
+                if ch.isNewline {
+                    transition(to: [])
                 } else {
-                    open(underline: wantU, highlight: wantH)
+                    transition(to: tags)
                 }
                 text.append(ch)
             }
         }
 
         mutating func finished() -> String {
-            closeAll()
+            transition(to: [])
             return text
         }
 
-        private mutating func open(underline wantU: Bool, highlight wantH: Bool) {
-            if underline != wantU {
-                closeAll()
-            } else if highlight && !wantH {
-                text += "</mark>"
-                highlight = false
-            }
-            if wantU && !underline { text += "<u>"; underline = true }
-            if wantH && !highlight { text += "<mark>"; highlight = true }
-        }
-
-        private mutating func closeAll() {
-            if highlight { text += "</mark>"; highlight = false }
-            if underline { text += "</u>"; underline = false }
+        private mutating func transition(to tags: [String]) {
+            let common = zip(openTags, tags).prefix { $0.0 == $0.1 }.count
+            for tag in openTags.dropFirst(common).reversed() { text += "</\(tag)>" }
+            for tag in tags.dropFirst(common) { text += "<\(tag)>" }
+            openTags = tags
         }
     }
 

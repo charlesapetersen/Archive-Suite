@@ -42,6 +42,12 @@ words**.
   or at the end of the note, as a line that is `&nbsp;` alone, and an empty list item as `- &nbsp;`. The raw
   view shows those `&nbsp;` lines; the
   styled view shows them as empty lines.
+  Enter pipe tables and `[^label]` footnotes in Raw Markdown, then switch back to edit the table cells or
+  ⌘-click a footnote reference to jump to its definition. Table column spacing refreshes when you switch
+  back to styled or reopen the note. Create checkboxes with Format ▸ Task List and
+  click a checkbox to change its state. Strikethrough is available in the formatting toolbar and menu.
+  Inline HTML formatting supports bold, italic, underline, highlight, strike, superscript, subscript and
+  line breaks. Other HTML remains visible as source.
 - **Provenance** — paste a page/document link copied from Archive Reader to drop a **source block**
   with a chip that jumps back to (and previews) the exact source; links are GUID-based, so they
   survive the corpus moving to another computer (one re-grant).

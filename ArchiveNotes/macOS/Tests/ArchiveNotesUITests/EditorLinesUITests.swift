@@ -17,6 +17,53 @@ class EditorLinesUITests: NotesFixtureUITestCase {
     private let original = "A plain note with **bold** text and no source blocks."
     private let shown = "A plain note with bold text and no source blocks."
 
+    func testMarkdownConstructsAcrossStyledAndRaw() throws {
+        try withFixture {
+            try requireCanonicalScratchFixtureForStoreWrites()
+            let id = Self.idPlain
+            try loadNote(id)
+            rawToggle.click()
+            XCTAssertTrue(pollUntil(timeout: 6) { self.editorText.contains("**bold**") })
+            try typeIntoEditor("")
+            app.typeKey("a", modifierFlags: .command)
+            editor.typeText("""
+            A ~~draft~~ with <strong>ready</strong>[^archive].
+
+            | Page | Status |
+            | --- | --- |
+            | 42 | Ready |
+
+            [^archive]: Box 17
+
+            - [ ] File the page
+            """)
+            XCTAssertTrue(pollUntil(timeout: 10) { self.editorText.contains("- [ ] File the page") })
+            rawToggle.click()
+            XCTAssertTrue(pollUntil(timeout: 10) {
+                self.editorText.contains("A draft with ready[^archive].") && self.markers().contains("☐@")
+            }, "styled content and checkbox should draw: \(editorText)")
+            XCTAssertTrue(editorText.contains("| 42 | Ready |"))
+            XCTAssertTrue(editorText.contains("[^archive]: Box 17"))
+
+            try typeIntoEditor("")
+            app.activate()
+            app.menuBars.menuBarItems["Format"].click()
+            let toggle = app.menuItems["Toggle Task Completion"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            XCTAssertTrue(toggle.isEnabled)
+            toggle.click()
+            XCTAssertTrue(pollUntil(timeout: 10) {
+                self.markers().contains("☑@") && (self.noteBody(uuid: id) ?? "").contains("- [x] File the page")
+            })
+            try saveShot("W49.notes-editor-constructs")
+            rawToggle.click()
+            XCTAssertTrue(pollUntil(timeout: 6) { self.editorText.contains("- [x] File the page") })
+            XCTAssertTrue(editorText.contains("~~draft~~"))
+            XCTAssertTrue(editorText.contains("<strong>ready</strong>[^archive]"))
+            XCTAssertTrue(editorText.contains("| --- | --- |"))
+        }
+    }
+
     /// Row 8: Returns and Backspaces at the end of the note and between lines, kept across a reselect and a relaunch.
     func testReturnAndBackspaceKeepTheirLinesAcrossReselectAndRelaunch() throws {
         try withFixture {

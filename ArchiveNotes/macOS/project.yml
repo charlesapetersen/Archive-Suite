@@ -25,6 +25,9 @@ settings:
 packages:
   ArchiveCore:
     path: ../../packages/ArchiveCore
+  SwiftCMark:
+    url: https://github.com/swiftlang/swift-cmark.git
+    exactVersion: "0.8.0"
 
 targets:
   ArchiveNotes:
@@ -39,6 +42,10 @@ targets:
         product: ArchiveCore
       - package: ArchiveCore
         product: ArchiveCoreUI
+      - package: SwiftCMark
+        product: cmark-gfm
+      - package: SwiftCMark
+        product: cmark-gfm-extensions
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.archivenotes.app

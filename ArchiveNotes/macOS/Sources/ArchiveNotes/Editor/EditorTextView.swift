@@ -590,7 +590,16 @@ final class EditorTextView: NSTextView {
             clean.removeValue(forKey: .noteHardLineBreak)
             clean.removeValue(forKey: .noteRawHTML)
             clean.removeValue(forKey: .noteBlockHTML)
+            clean.removeValue(forKey: .noteInlineHTMLID)
+            clean.removeValue(forKey: .noteHTMLLineBreak)
             clean.removeValue(forKey: .noteChipLineEnd)
+            if clean[.noteFootnoteDefinition] != nil, !isEditingFootnoteMarker(.noteFootnoteDefinition) {
+                clean.removeValue(forKey: .noteFootnoteDefinition)
+            }
+            if clean[.noteFootnoteReference] != nil, !isEditingFootnoteMarker(.noteFootnoteReference) {
+                clean.removeValue(forKey: .noteFootnoteReference)
+                if clean.removeValue(forKey: .baselineOffset) != nil { clean[.foregroundColor] = NSColor.textColor }
+            }
             // On the empty last line, seeded from the newline before it, the line's own kind is on that newline
             // (W49.notes-keep-blank-lines). It is never typed onward.
             if let kind = clean.removeValue(forKey: .noteNextLineKind) as? BlockKind, let storage = textStorage,
@@ -602,17 +611,77 @@ final class EditorTextView: NSTextView {
         }
     }
 
+    private func isEditingFootnoteMarker(_ key: NSAttributedString.Key) -> Bool {
+        let selected = selectedRange()
+        guard let storage = textStorage, selected.location > 0, selected.location <= storage.length else { return false }
+        let full = NSRange(location: 0, length: storage.length)
+        var marker = NSRange()
+        return storage.attribute(key, at: selected.location - 1, longestEffectiveRange: &marker, in: full) != nil
+            && selected.location > marker.location && NSMaxRange(selected) < NSMaxRange(marker)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         drawListMarkers(in: dirtyRect)
     }
 
-    /// Draw each visible list item's bullet or number in the indent before its first line, and the marker of
-    /// an empty last line the caret is on. Positions come from `firstRect`, the caret rect at the item's start,
-    /// which also exists for the empty last line that no layout fragment covers.
-    private func drawListMarkers(in dirtyRect: NSRect) {
-        guard let storage = textStorage, let window,
-              let layout = textLayoutManager, let content = layout.textContentManager else { return }
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 1 {
+            let point = convert(event.locationInWindow, from: nil)
+            let modifiers = event.modifierFlags.intersection([.shift, .control, .option, .command])
+            if modifiers == .command, jumpToFootnote(at: characterIndexForInsertion(at: point)) { return }
+            if isEditable, modifiers.isEmpty, toggleTaskMarker(at: point) { return }
+        }
+        super.mouseDown(with: event)
+    }
+
+    @discardableResult
+    func jumpToFootnote(at location: Int) -> Bool {
+        guard let storage = textStorage, location >= 0, location < storage.length else { return false }
+        let full = NSRange(location: 0, length: storage.length)
+        var referenceRange = NSRange()
+        guard storage.attribute(.noteFootnoteReference, at: location, longestEffectiveRange: &referenceRange,
+                                in: full) != nil else { return false }
+        let text = storage.string as NSString
+        let reference = MarkdownFootnoteSyntax.markerPattern.matches(in: storage.string, range: referenceRange)
+            .first { NSLocationInRange(location, $0.range) }
+        guard let reference else { return false }
+        let id = MarkdownFootnoteSyntax.identifier(text.substring(with: reference.range))
+        var destination: NSRange?
+        storage.enumerateAttribute(.noteFootnoteDefinition, in: full) { value, range, stop in
+            guard value != nil, NSMaxRange(range) < storage.length, text.character(at: NSMaxRange(range)) == 0x3A,
+                  let marker = MarkdownFootnoteSyntax.markerPattern.firstMatch(in: storage.string, range: range),
+                  marker.range == range, MarkdownFootnoteSyntax.identifier(text.substring(with: range)) == id else { return }
+            destination = range
+            stop.pointee = true
+        }
+        guard let destination else { return false }
+        setSelectedRange(destination)
+        scrollRangeToVisible(destination)
+        return true
+    }
+
+    private func toggleTaskMarker(at point: NSPoint) -> Bool {
+        guard isRichText, let storage = textStorage, let window else { return false }
+        for marker in visibleListMarkers(in: storage) where marker.checked != nil {
+            guard let box = listMarkerRect(marker, in: window), box.contains(point) else { continue }
+            EditorFormatting.toggleTaskCompletion(self, at: marker.location, fontSize: configuredFontSize)
+            return true
+        }
+        return false
+    }
+
+    private func listMarkerRect(_ marker: ListMarkers.Marker, in window: NSWindow) -> NSRect? {
+        let screen = firstRect(forCharacterRange: NSRange(location: marker.location, length: 0), actualRange: nil)
+        guard screen != .zero else { return nil }
+        let line = convert(window.convertFromScreen(screen), from: nil)
+        let padding = textContainer?.lineFragmentPadding ?? 0
+        let start = textContainerOrigin.x + padding + CGFloat(marker.depth) * ListMarkers.levelWidth
+        return NSRect(x: start, y: line.minY, width: ListMarkers.levelWidth - 6, height: max(line.height, 1))
+    }
+
+    private func visibleListMarkers(in storage: NSAttributedString) -> [ListMarkers.Marker] {
+        guard let layout = textLayoutManager, let content = layout.textContentManager else { return [] }
         var range = NSRange(location: 0, length: storage.length)
         if let viewport = layout.textViewportLayoutController.viewportRange {
             let origin = content.documentRange.location
@@ -625,16 +694,16 @@ final class EditorTextView: NSTextView {
                                                     caret: selectedRange()) {
             markers.append(trailing)
         }
+        return markers
+    }
+
+    /// Draw visible bullets, numbers and checkboxes. `firstRect` also locates the empty last line
+    /// when it has no layout fragment of its own.
+    private func drawListMarkers(in dirtyRect: NSRect) {
+        guard let storage = textStorage, let window else { return }
         var drawn: [String] = []
-        let padding = textContainer?.lineFragmentPadding ?? 0
-        for marker in markers {
-            let screen = firstRect(forCharacterRange: NSRange(location: marker.location, length: 0), actualRange: nil)
-            guard screen != .zero else { continue }
-            let line = convert(window.convertFromScreen(screen), from: nil)
-            let textStart = textContainerOrigin.x + padding + CGFloat(marker.depth + 1) * ListMarkers.levelWidth
-            let box = NSRect(x: textStart - ListMarkers.levelWidth, y: line.minY,
-                             width: ListMarkers.levelWidth - 6, height: max(line.height, 1))
-            guard box.intersects(dirtyRect) else { continue }
+        for marker in visibleListMarkers(in: storage) {
+            guard let box = listMarkerRect(marker, in: window), box.intersects(dirtyRect) else { continue }
             let font = (marker.location < storage.length
                 ? storage.attribute(.font, at: marker.location, effectiveRange: nil)
                 : typingAttributes[.font]) as? NSFont ?? NSFont.systemFont(ofSize: configuredFontSize)

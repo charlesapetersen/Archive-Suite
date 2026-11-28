@@ -728,7 +728,7 @@ struct EditorLinesTests {
         for count in 1...3 {
             for (file, suffix) in [("a <b>x</b>", "&nbsp;"), ("a <b>x</b>\n\n# H", "&nbsp;\n\n# H")] {
                 let (tv, storage) = try editor(file)
-                caret(tv, at: NSMaxRange((storage.string as NSString).range(of: "</b>")))
+                caret(tv, at: NSMaxRange((storage.string as NSString).range(of: "a x")))
                 for _ in 0..<count { tv.insertNewline(nil) }
                 let saved = expectKept(tv, storage, "\(count) Returns after \(file.debugDescription)")
                 #expect(saved == "a <b>x</b>" + String(repeating: "\\\n", count: count) + suffix,
@@ -739,6 +739,51 @@ struct EditorLinesTests {
             type(tv, "B")
             _ = expectKept(tv, storage, "\(count) Returns after inline HTML, then text")
         }
+    }
+
+    @Test func taskListCompletionAndReturnWriteBack() throws {
+        let (tv, storage) = try editor("- [ ] Get the file\n- [X] Check labels")
+        #expect(storage.string == "Get the file\nCheck labels")
+        #expect(ListMarkers.markers(in: storage, range: NSRange(location: 0, length: storage.length))
+            .map(\.text) == ["☐", "☑"])
+        EditorFormatting.toggleTaskCompletion(tv, at: 0, fontSize: 14)
+        #expect(MarkdownBridge.serialize(storage) == "- [x] Get the file\n- [x] Check labels")
+        caret(tv, at: storage.length)
+        tv.insertNewline(nil)
+        type(tv, "File it")
+        let saved = expectKept(tv, storage, "Return after a completed task")
+        #expect(saved == "- [x] Get the file\n- [x] Check labels\n- [ ] File it")
+    }
+
+    @Test func returnAtTheEndOfATableStartsProse() throws {
+        let table = "| Page | Note |\n| --- | --- |\n| 42 | scanned |"
+        let (tv, storage) = try editor(table)
+        tv.insertNewline(nil)
+        type(tv, "After the table")
+        #expect(expectKept(tv, storage, "Return after a table") == table + "\n\nAfter the table")
+        let reopened = MarkdownBridge.parse(markdown: MarkdownBridge.serialize(storage))
+        let after = (reopened.string as NSString).range(of: "After the table")
+        #expect(after.location != NSNotFound)
+        if after.location != NSNotFound {
+            #expect(reopened.attribute(.noteVerbatimMarkdown, at: after.location, effectiveRange: nil) == nil)
+        }
+    }
+
+    @Test func editedFootnoteLabelsStillSaveAndNavigate() throws {
+        let (tv, storage) = try editor("See[^old].\n\n[^old]: Box 17")
+        let reference = (storage.string as NSString).range(of: "[^old]")
+        try #require(reference.location != NSNotFound)
+        tv.setSelectedRange(NSRange(location: reference.location + 2, length: 3))
+        type(tv, "new")
+        let definition = (storage.string as NSString).range(of: "[^old]:")
+        try #require(definition.location != NSNotFound)
+        tv.setSelectedRange(NSRange(location: definition.location + 2, length: 3))
+        type(tv, "new")
+        tv.setSelectedRange(NSRange(location: reference.location + 3, length: 1))
+        EditorFormatting.toggleBold(tv, fontSize: 14)
+        #expect(MarkdownBridge.serialize(storage) == "See[^new].\n\n[^new]: Box 17")
+        #expect(tv.jumpToFootnote(at: reference.location + 2))
+        #expect(tv.selectedRange().location == definition.location)
     }
 
     /// Tab and Shift-Tab on an empty last list line indent and outdent what is typed there.

@@ -72,6 +72,13 @@ Owner call 20: keep what I type. Returns typed after text ending in raw HTML rea
 
 Evidence: `verification/evidence/notes/W49.notes-lines-after-html.md`.
 
+## Styled Markdown constructs (W49.notes-editor-constructs)
+
+Pipe tables keep editable source, including escaped pipes, surplus cells and the alignment row.
+Tables at the top level show padded columns and a shaded header. A table or footnote inside a
+quote or list keeps the containing block's source together. Inline HTML with attributes,
+unknown tags and unmatched tags remains visible and inert.
+
 ## Build/test gotchas (XcodeGen + Swift Testing, 2026-07-13)
 
 - **`xcodegen generate` must run AFTER adding files.** XcodeGen expands the globbed source dirs into an

@@ -13,10 +13,19 @@ enum ListMarkers {
         let location: Int
         let text: String
         let depth: Int
+        var checked: Bool? = nil
+        var orderedOrdinal: Int? = nil
     }
 
-    static func text(ordered: Bool, depth: Int, ordinal: Int) -> String {
-        ordered ? "\(ordinal)." : ["•", "◦", "▪"][min(depth, 2)]
+    static func text(ordered: Bool, depth: Int, ordinal: Int, checked: Bool?) -> String {
+        if let checked { return checked ? "☑" : "☐" }
+        return ordered ? "\(ordinal)." : ["•", "◦", "▪"][min(depth, 2)]
+    }
+
+    static func continuesItem(_ storage: NSAttributedString, after boundary: Int) -> Bool {
+        let attrs = storage.attributes(at: boundary, effectiveRange: nil)
+        return attrs[.noteBlockSeparator] as? Bool == true
+            || attrs[.noteHardLineBreak] as? Bool == true || attrs[.noteHTMLLineBreak] != nil
     }
 
     /// The markers of the list items that start inside `range`, numbered as `MarkdownBridge.serialize` writes
@@ -44,11 +53,11 @@ enum ListMarkers {
         let end = NSMaxRange(range)
         while paragraph.location < storage.length, paragraph.location <= end {
             let current = kind(paragraph)
-            if case .listItem(let ordered, let depth, let ordinal)? = current {
+            if case .listItem(let ordered, let depth, let ordinal, let checked)? = current {
                 // A paragraph read from the file after a separator, with its item's own kind, is that item's
                 // second paragraph (the Styler keeps them one newline apart), not a new item.
                 let continues = paragraph.location > 0 && current == previousKind
-                    && storage.attribute(.noteBlockSeparator, at: paragraph.location - 1, effectiveRange: nil) as? Bool == true
+                    && continuesItem(storage, after: paragraph.location - 1)
                 if !continues {
                     levels = levels.filter { $0.key <= depth }
                     let before = levels[depth]
@@ -56,8 +65,9 @@ enum ListMarkers {
                     levels[depth] = (ordered, number)
                     if paragraph.location >= range.location {
                         markers.append(Marker(location: paragraph.location,
-                                              text: Self.text(ordered: ordered, depth: depth, ordinal: number),
-                                              depth: depth))
+                                              text: Self.text(ordered: ordered, depth: depth, ordinal: number,
+                                                              checked: checked),
+                                              depth: depth, checked: checked, orderedOrdinal: ordered ? number : nil))
                     }
                 }
             } else {
@@ -79,7 +89,7 @@ enum ListMarkers {
         let length = storage.length
         let onLine = caret.length == 0 && caret.location == length
         let kept = length > 0 ? storage.attribute(.noteNextLineKind, at: length - 1, effectiveRange: nil) as? BlockKind : nil
-        guard case .listItem(let ordered, let depth, let ordinal)? =
+        guard case .listItem(let ordered, let depth, let ordinal, let checked)? =
                 onLine ? typingAttributes[.noteBlockKind] as? BlockKind : kept
         else { return nil }
         if length > 0 {
@@ -91,12 +101,11 @@ enum ListMarkers {
             // One more than the item above it, when that is an item of the same list and level.
             let lastLine = (storage.string as NSString).paragraphRange(for: NSRange(location: length - 1, length: 0))
             let above = markers(in: storage, range: NSRange(location: lastLine.location, length: 0)).last
-            if let above, above.location == lastLine.location, above.depth == depth, let n = Int(above.text.dropLast()),
-               case .listItem(true, _, _)? = storage.attribute(.noteBlockKind, at: above.location,
-                                                                effectiveRange: nil) as? BlockKind {
+            if let above, above.location == lastLine.location, above.depth == depth, let n = above.orderedOrdinal {
                 number = n + 1
             }
         }
-        return Marker(location: length, text: text(ordered: ordered, depth: depth, ordinal: number), depth: depth)
+        return Marker(location: length, text: text(ordered: ordered, depth: depth, ordinal: number, checked: checked),
+                      depth: depth, checked: checked, orderedOrdinal: ordered ? number : nil)
     }
 }

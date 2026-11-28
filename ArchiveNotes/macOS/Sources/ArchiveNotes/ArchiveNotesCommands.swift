@@ -29,6 +29,8 @@ struct FormatCommands: Commands {
                 Button("Link\u{2026}") { formatting?.insertLink() }
                     .keyboardShortcut("k", modifiers: .command)
                     .disabled(formatting == nil)
+                Button("Go to Footnote") { formatting?.goToFootnote() }
+                    .disabled(formatting?.state.hasFootnoteReference != true)
             }
             Section {
                 Button("Body") { formatting?.setPlain() }
@@ -50,6 +52,10 @@ struct FormatCommands: Commands {
                 Button("Numbered List") { formatting?.toggleOrderedList() }
                     .keyboardShortcut("o", modifiers: [.command, .option])
                     .disabled(formatting == nil)
+                Button("Task List") { formatting?.toggleTaskList() }
+                    .disabled(formatting == nil)
+                Button("Toggle Task Completion") { formatting?.toggleTaskCompletion() }
+                    .disabled(formatting?.state.isTaskList != true)
                 Button("Blockquote") { formatting?.toggleBlockquote() }
                     .keyboardShortcut("q", modifiers: [.command, .option])
                     .disabled(formatting == nil)

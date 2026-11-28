@@ -18,7 +18,7 @@ xcodebuild -scheme ArchiveNotes -configuration Debug -derivedDataPath ./build/DD
 ```
 Prereq: `brew install xcodegen` (or run `ArchiveNotes/bootstrap.sh`, which installs XcodeGen if missing). `-derivedDataPath`
 isolates DerivedData (not the shared user-level Clang cache) — treat it as "separate DerivedData per
-worktree." Notes depends on the local `packages/ArchiveCore` Swift package.
+worktree." Notes depends on the local `packages/ArchiveCore` Swift package and pinned Swift cmark for Markdown source ranges.
 
 ## THE non-negotiable rule (this app writes to your notes — and can touch the corpus)
 - **Only `Core/NotesTagProjector.swift` may write Finder tags**, and only onto a note's **own** `.md`

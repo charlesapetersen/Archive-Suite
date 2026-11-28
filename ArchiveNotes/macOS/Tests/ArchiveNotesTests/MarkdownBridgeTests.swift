@@ -428,6 +428,20 @@ struct MarkdownBridgeTests {
         #expect(MarkdownBridge.serialize(html) == "A<s>!</s>B")
     }
 
+    @Test @MainActor
+    func checkboxSyntaxIsRecognizedOnlyAtTheStartOfAListItem() {
+        let source = "- [ ] unchecked despite [x] in the label\n    - [X] **nested**\n- \\[x] escaped\n\n`[x]`"
+        let styled = MarkdownBridge.parse(markdown: source)
+        let markers = ListMarkers.markers(in: styled, range: NSRange(location: 0, length: styled.length))
+        #expect(markers.map(\.text) == ["☐", "☑", "•"])
+        #expect(styled.string.contains("unchecked despite [x] in the label"))
+        #expect(styled.string.contains("[x] escaped"))
+        let written = MarkdownBridge.serialize(styled)
+        #expect(written.contains("- [ ] unchecked despite \\[x\\] in the label"))
+        #expect(written.contains("    - [x] **nested**"))
+        #expect(MarkdownBridge.parse(markdown: written).string == styled.string)
+    }
+
     /// Inline images round-trip through the bridge as a RELATIVE `assets/…` reference (never
     /// rewritten to an absolute or `file://` path).
     @Test @MainActor

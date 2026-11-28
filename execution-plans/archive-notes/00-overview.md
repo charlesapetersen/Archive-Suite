@@ -581,14 +581,19 @@ then `git show <sha>^:<path>`). These two lists outlive it, so a future reviewer
 
 **Out of scope (deliberate deferrals, not gaps).** Mirroring **author** into Finder tags (date already
 projects as date facets; see the A11 deviation below); a single merged unified-writer signature; unifying the
-page-2 header *builder*; a shared suite-wide storage path; page-within-merged-PDF scroll navigation; editor
-tables/footnotes/task-lists/strikethrough/HTML (undo across the raw toggle shipped: W49.notes-undo-across-toggle); per-block stable GUIDs and the
+page-2 header *builder*; a shared suite-wide storage path; page-within-merged-PDF scroll navigation;
+per-block stable GUIDs and the
 reverse "N extracts derive from this note" index; Scrivener round-trip confirmation; extract
 re-snapshot/refresh; author inheritance (`zotero://open-pdf` page-anchored links shipped: W49.notes-zotero-page-links); Zotero write-back;
 multi-root Reader; Universal-Clipboard cross-Mac confirmation (owner-eye, W8); and the GUI checks documented
 as owner-eye in `scripts/GUI-HARNESS.md` (G2 typing gesture, G6 real Reader launch, G11 real Zotero launch,
 chip-button click gestures — dispatch auto-asserted via spies/DEBUG seams). Wishlist entries for several of
 these are in `ArchiveNotes/POTENTIAL_FEATURES.md`.
+
+**Styled Markdown (W49.notes-editor-constructs).** The editor keeps pipe tables and footnote definitions
+as editable source. Footnote references jump to definitions, task items own their checkbox state, and
+strikethrough and supported inline HTML round-trip through the styled editor. The raw/styled switch
+has shared undo history (W49.notes-undo-across-toggle).
 
 **Deviations (done differently, functionally sound — no work required).** `CoordinatedTagWriter` shared
 across all three apps (vs. "don't share in run 1"); `NotesFilter` dates as `Int?` not `SortDate?` (§16.3);

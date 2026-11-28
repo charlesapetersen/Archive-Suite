@@ -11,6 +11,7 @@ struct FormattingState: Equatable {
     var isHighlight = false
     var isStrikethrough = false
     var hasLink = false
+    var hasFootnoteReference = false
     var blockKind: BlockKind = .plain
 
     var headingLevel: Int? {
@@ -19,16 +20,21 @@ struct FormattingState: Equatable {
     }
 
     var isUnorderedList: Bool {
-        if case .listItem(ordered: false, _, _) = blockKind { return true }
+        if case .listItem(ordered: false, _, _, checked: nil) = blockKind { return true }
         return false
     }
 
     var isOrderedList: Bool {
-        if case .listItem(ordered: true, _, _) = blockKind { return true }
+        if case .listItem(ordered: true, _, _, checked: nil) = blockKind { return true }
         return false
     }
 
     var isBlockquote: Bool { blockKind == .blockquote }
+
+    var isTaskList: Bool {
+        if case .listItem(_, _, _, checked: .some) = blockKind { return true }
+        return false
+    }
 
     var isCodeBlock: Bool {
         if case .codeBlock = blockKind { return true }
@@ -138,6 +144,23 @@ final class FormattingContext: ObservableObject {
         guard let tv = textView, tv.isEditable else { return }
         EditorFormatting.toggleTagStyle(.strikethrough, textView: tv)
         updateState()
+    }
+
+    func toggleTaskList() {
+        guard let tv = textView, tv.isEditable else { return }
+        EditorFormatting.toggleTaskList(tv, fontSize: fontSize)
+        updateState()
+    }
+
+    func toggleTaskCompletion() {
+        guard let tv = textView, tv.isEditable else { return }
+        EditorFormatting.toggleTaskCompletion(tv, at: tv.selectedRange().location, fontSize: fontSize)
+        updateState()
+    }
+
+    func goToFootnote() {
+        guard let tv = textView else { return }
+        tv.jumpToFootnote(at: tv.selectedRange().location)
     }
 
     func toggleInlineCode() {
@@ -572,6 +595,69 @@ enum EditorFormatting {
         toggleList(ordered: true, textView: textView, fontSize: fontSize)
     }
 
+    static func toggleTaskList(_ textView: NSTextView, fontSize: CGFloat) {
+        guard let storage = textView.textStorage else { return }
+        let paragraph = paragraphRange(for: textView.selectedRange(), in: storage)
+        let kind: BlockKind
+        if let current = blockKind(at: paragraph, in: textView),
+           case .listItem(let ordered, let depth, let ordinal, let checked) = current {
+            kind = .listItem(ordered: ordered, depth: depth, ordinal: ordinal, checked: checked == nil ? false : nil)
+            if textView.selectedRange().length == 0, paragraph.length > 0 {
+                updateListItem(textView, storage: storage, paragraph: paragraph,
+                               from: current, to: kind, fontSize: fontSize)
+                return
+            }
+        } else {
+            kind = .listItem(ordered: false, depth: 0, ordinal: 1, checked: false)
+        }
+        applyBlockKind(kind, textView: textView, fontSize: fontSize)
+    }
+
+    static func toggleTaskCompletion(_ textView: NSTextView, at location: Int, fontSize: CGFloat) {
+        guard let storage = textView.textStorage, location <= storage.length else { return }
+        let caret = NSRange(location: location, length: 0)
+        let paragraph = paragraphRange(for: caret, in: storage)
+        let current = paragraph.length == 0 && textView.selectedRange() != caret && storage.length > 0
+            ? storage.attribute(.noteNextLineKind, at: storage.length - 1, effectiveRange: nil) as? BlockKind
+            : blockKind(at: paragraph, in: textView)
+        guard let current, case .listItem(let ordered, let depth, let ordinal, let checked?) = current else { return }
+        let kind = BlockKind.listItem(ordered: ordered, depth: depth, ordinal: ordinal, checked: !checked)
+        if paragraph.length == 0 {
+            // To change the last empty task, put the caret on that line so its next input uses the new state.
+            textView.setSelectedRange(caret)
+            applyBlockKind(kind, textView: textView, fontSize: fontSize)
+            return
+        }
+        updateListItem(textView, storage: storage, paragraph: paragraph, from: current, to: kind, fontSize: fontSize)
+    }
+
+    /// A parsed list item can have several paragraphs. Its separator joins them even when only one is selected.
+    private static func updateListItem(_ textView: NSTextView, storage: NSTextStorage, paragraph: NSRange,
+                                       from current: BlockKind, to kind: BlockKind, fontSize: CGFloat) {
+        let text = storage.string as NSString
+        var start = paragraph.location
+        var end = NSMaxRange(paragraph)
+        func joinsItem(at boundary: Int, next: Int) -> Bool {
+            ListMarkers.continuesItem(storage, after: boundary)
+                && storage.attribute(.noteBlockKind, at: next, effectiveRange: nil) as? BlockKind == current
+        }
+        while start > 0 {
+            let above = text.paragraphRange(for: NSRange(location: start - 1, length: 0))
+            guard joinsItem(at: start - 1, next: above.location) else { break }
+            start = above.location
+        }
+        while end < storage.length, joinsItem(at: end - 1, next: end) {
+            end = NSMaxRange(text.paragraphRange(for: NSRange(location: end, length: 0)))
+        }
+        let item = NSRange(location: start, length: end - start)
+        changeAttributes(textView, in: item) { storage in
+            storage.addAttribute(.noteBlockKind, value: kind, range: item)
+        }
+        if NSLocationInRange(textView.selectedRange().location, item) {
+            textView.typingAttributes = typingAttributes(textView.typingAttributes, kind: kind, fontSize: fontSize)
+        }
+    }
+
     static func toggleBlockquote(_ textView: NSTextView, fontSize: CGFloat) {
         guard let storage = textView.textStorage else { return }
         let paraRange = paragraphRange(for: textView.selectedRange(), in: storage)
@@ -662,8 +748,8 @@ enum EditorFormatting {
         guard let storage = textView.textStorage else { return }
         let paraRange = paragraphRange(for: textView.selectedRange(), in: storage)
         guard let kind = blockKind(at: paraRange, in: textView),
-              case .listItem(let ordered, let depth, let ordinal) = kind else { return }
-        let newKind = BlockKind.listItem(ordered: ordered, depth: depth + 1, ordinal: ordinal)
+              case .listItem(let ordered, let depth, let ordinal, let checked) = kind else { return }
+        let newKind = BlockKind.listItem(ordered: ordered, depth: depth + 1, ordinal: ordinal, checked: checked)
         changeAttributes(textView, in: paraRange) { storage in
             applyBlockKindAndVisuals(storage: storage, range: paraRange, kind: newKind, fontSize: fontSize)
         }
@@ -677,9 +763,9 @@ enum EditorFormatting {
         guard let storage = textView.textStorage else { return }
         let paraRange = paragraphRange(for: textView.selectedRange(), in: storage)
         guard let kind = blockKind(at: paraRange, in: textView),
-              case .listItem(let ordered, let depth, let ordinal) = kind else { return }
+              case .listItem(let ordered, let depth, let ordinal, let checked) = kind else { return }
         if depth > 0 {
-            let newKind = BlockKind.listItem(ordered: ordered, depth: depth - 1, ordinal: ordinal)
+            let newKind = BlockKind.listItem(ordered: ordered, depth: depth - 1, ordinal: ordinal, checked: checked)
             changeAttributes(textView, in: paraRange) { storage in
                 applyBlockKindAndVisuals(storage: storage, range: paraRange, kind: newKind, fontSize: fontSize)
             }
@@ -731,6 +817,7 @@ enum EditorFormatting {
             isHighlight: InlineTagStyle.highlight.isOn(attrs),
             isStrikethrough: InlineTagStyle.strikethrough.isOn(attrs),
             hasLink: attrs[.link] != nil,
+            hasFootnoteReference: attrs[.noteFootnoteReference] != nil,
             blockKind: blockKind
         )
     }
@@ -776,7 +863,7 @@ enum EditorFormatting {
         guard let storage = textView.textStorage else { return }
         let paraRange = paragraphRange(for: textView.selectedRange(), in: storage)
         let current = blockKind(at: paraRange, in: textView)
-        if case .listItem(let ord, _, _) = current, ord == ordered {
+        if case .listItem(let ord, _, _, nil) = current, ord == ordered {
             applyBlockKind(.plain, textView: textView, fontSize: fontSize)
         } else {
             applyBlockKind(.listItem(ordered: ordered, depth: 0, ordinal: 1),
@@ -940,7 +1027,7 @@ enum EditorFormatting {
             storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: range)
             storage.removeAttribute(.paragraphStyle, range: range)
 
-        case .listItem(_, let depth, _):
+        case .listItem(_, let depth, _, _):
             storage.addAttribute(.paragraphStyle, value: MarkdownStyler.listParagraphStyle(depth: depth), range: range)
             storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: range)
             storage.removeAttribute(.backgroundColor, range: range)

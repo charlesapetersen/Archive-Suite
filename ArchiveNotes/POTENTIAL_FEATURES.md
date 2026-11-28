@@ -38,9 +38,6 @@ evidence these are one suite.
 
 ## Lower priority / long-term
 
-- **Richer Markdown editor** — tables, footnotes, task-lists, strikethrough and inline HTML, beyond the shipped
-  construct set. _(`00-overview` §17 out-of-scope.)_ (queued: W49.notes-editor-constructs behind nice-to-have,
-  owner 2026-11-20; undo across the raw/styled toggle shipped as W49.notes-undo-across-toggle)
 - **Per-block stable GUIDs + reverse back-index** — queued: W49.notes-block-ids behind nice-to-have (owner, 2026-11-20, call 28) — give blocks durable per-block identity and build the inverse
   "N extracts derive from this note" index for a source note. _(`00-overview` §17 out-of-scope.)_
 - **Page-within-merged-PDF scroll navigation** — **shipped (W49.notes-preview-scroll, 2026-11-28):** the source-block quick preview loads the full read-only PDF in continuous scroll mode at the linked page, with live page indicator, prev/next page buttons, and one-click return to the linked page.
