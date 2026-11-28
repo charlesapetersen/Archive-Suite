@@ -151,6 +151,17 @@ class Adapter(unittest.TestCase):
         finally:
             os.environ.pop('VLLM_USE_V2_MODEL_RUNNER', None)
 
+    def test_triton_non_constexpr_globals_only_for_deepseek(self):
+        """Job 53897378: vLLM 0.31 deepencoder.py reads non-constexpr global LOG2E in Triton."""
+        os.environ.pop('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS', None)
+        try:
+            F.Vllm(self.cfg(reduce='olmocr'), llm=object())
+            self.assertNotIn('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS', os.environ)
+            v = F.Vllm(self.cfg(reduce='deepseek'), llm=object())
+            self.assertEqual(v.settings()['triton_allow_non_constexpr_globals'], '1')
+        finally:
+            os.environ.pop('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS', None)
+
 
 class Review(unittest.TestCase):
     """The adversarial review's findings, 2026-11-17."""

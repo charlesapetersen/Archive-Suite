@@ -157,6 +157,10 @@ class Vllm:
         self.sampling = sampling_kwargs(cfg)
         if self.engine.get('logits_processors'):
             v1_runner()
+        if self.cfg.get('reduce') == 'deepseek':
+            # Job 53897378: vLLM 0.31 deepencoder.py's _deepencoder_rel_pos_attention_kernel reads module global LOG2E
+            # without tl.constexpr, which Triton rejects unless TRITON_ALLOW_NON_CONSTEXPR_GLOBALS=1.
+            os.environ['TRITON_ALLOW_NON_CONSTEXPR_GLOBALS'] = '1'
         if llm is None:
             from vllm import LLM, SamplingParams
             llm = LLM(**self.engine)
@@ -174,7 +178,8 @@ class Vllm:
                 'chat_kwargs': self.cfg.get('chat_kwargs'),
                 'reduce': self.cfg['reduce'], 'family_run_sha256': sha(__file__), 'family_parse_sha256': sha(P.__file__),
                 'vllm_worker_multiproc_method': os.environ['VLLM_WORKER_MULTIPROC_METHOD'],
-                'vllm_use_v2_model_runner': os.environ.get('VLLM_USE_V2_MODEL_RUNNER')}
+                'vllm_use_v2_model_runner': os.environ.get('VLLM_USE_V2_MODEL_RUNNER'),
+                'triton_allow_non_constexpr_globals': os.environ.get('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS')}
 
     def _generate(self, pages):
         if self.cfg['mode'] == 'chat':
@@ -230,7 +235,8 @@ class MinerU:
                 'client_settings': seen, 'mineru_vl_utils': R.version('mineru-vl-utils'),
                 'family_run_sha256': sha(__file__), 'family_parse_sha256': sha(P.__file__),
                 'vllm_worker_multiproc_method': os.environ['VLLM_WORKER_MULTIPROC_METHOD'],
-                'vllm_use_v2_model_runner': os.environ.get('VLLM_USE_V2_MODEL_RUNNER')}
+                'vllm_use_v2_model_runner': os.environ.get('VLLM_USE_V2_MODEL_RUNNER'),
+                'triton_allow_non_constexpr_globals': os.environ.get('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS')}
 
     def _one(self, blocks, size):
         dicts = [b if isinstance(b, dict) else {k: getattr(b, k, None) for k in ('type', 'bbox', 'angle', 'content')}
