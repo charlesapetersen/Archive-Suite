@@ -28,13 +28,23 @@ targets:
         # Kept equal to Android Capture's versionName / versionCode (W49.suite-companions-readiness).
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
+        ARCHIVE_GIT_SHA: "dev"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Sources/ArchiveCaptureiOS/Info.plist
       properties:
         CFBundleDisplayName: Archive Capture
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ArchiveGitSHA: $(ARCHIVE_GIT_SHA)
         UILaunchScreen: {}
+        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         NSCameraUsageDescription: "Used to photograph documents and send them to the Archive Processor Mac app."
         NSPhotoLibraryAddUsageDescription: "Used to save captured photos to your phone's library as a backup, when you tap Save to phone."
         NSLocalNetworkUsageDescription: "Used to connect to the Archive Processor Mac app on your local network to send captured photos."

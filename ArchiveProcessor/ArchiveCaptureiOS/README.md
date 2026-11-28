@@ -68,20 +68,25 @@ free Apple ID can only install on your own devices). Two routes:
 
 - **TestFlight** (recommended): up to 10,000 testers by email or public link, no device list, builds last 90 days.
   Register the bundle id `com.archiveprocessor.capture.ios` (or your own) under your team, create the app in App
-  Store Connect, then archive and upload:
+  Store Connect, then run the repeatable release script from the repo root:
   ```bash
-  xcodebuild -project ArchiveCaptureiOS.xcodeproj -scheme ArchiveCaptureiOS -configuration Release \
-    -destination 'generic/platform=iOS' -archivePath build/ArchiveCapture.xcarchive -allowProvisioningUpdates \
-    DEVELOPMENT_TEAM=<team id> CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" \
-    CODE_SIGNING_REQUIRED=YES archive
-  xcodebuild -exportArchive -archivePath build/ArchiveCapture.xcarchive -exportPath build/export \
-    -exportOptionsPlist ExportOptions.plist -allowProvisioningUpdates
+  # Build signed .xcarchive and export .ipa (ready for xcrun altool or Xcode Organizer):
+  DEVELOPMENT_TEAM=<team id> release/build-ios-archive.sh 1.0.0
+
+  # Or upload straight to TestFlight during export:
+  DEVELOPMENT_TEAM=<team id> EXPORT_DESTINATION=upload release/build-ios-archive.sh 1.0.0
+
+  # Verify Release generic/platform=iOS compilation + bundle audit without a team:
+  release/build-ios-archive.sh 1.0.0 --unsigned-check
   ```
-  with an `ExportOptions.plist` whose `method` is `app-store-connect` and `destination` is `upload`. Each upload
-  needs a higher `CURRENT_PROJECT_VERSION`. `Info.plist` already declares `ITSAppUsesNonExemptEncryption` so
-  uploads skip the export-compliance question. External testers wait for Apple's beta review of the first build.
-- **Ad hoc**: up to 100 registered devices per year. Add each tester's UDID in the developer portal, export with
-  `method` `release-testing`, and send the `.ipa` (installed through Finder or Apple Configurator).
+  Optional overrides: `BUNDLE_ID`, `BUILD_NUMBER` (defaults to `git rev-list --count HEAD`, increasing on each
+  commit), `EXPORT_METHOD` (`app-store-connect`, `release-testing`, `ad-hoc`, or `development`), `--archive-only`.
+  `Info.plist` already declares `ITSAppUsesNonExemptEncryption = false`, all camera/photo/local-network/Bonjour usage
+  keys, and `PrivacyInfo.xcprivacy` declares the `UserDefaults` required-reason API (`CA92.1`), so uploads clear App
+  Store Connect validation cleanly. External testers wait for Apple's beta review of the first build.
+- **Ad hoc**: up to 100 registered devices per year. Add each tester's UDID in the developer portal, run
+  `DEVELOPMENT_TEAM=<team id> EXPORT_METHOD=release-testing release/build-ios-archive.sh 1.0.0`, and send the
+  exported `.ipa` (installed through Finder or Apple Configurator).
 
 The Cloud relay's iOS OAuth client is bound to the bundle id, so a tester build under a different bundle id needs
 its own client. Wi-Fi and Cable are unaffected.
