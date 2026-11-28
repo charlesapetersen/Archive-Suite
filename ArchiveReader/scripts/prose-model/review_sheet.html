@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Reader prose structure review</title>
+<style>
+  body { margin: 1.5rem auto; max-width: 86rem; padding: 0 1rem; font: 16px/1.5 system-ui; color: #25231f; background: #faf9f5; }
+  h1, h2, h3, p { margin: .5rem 0; }
+  button, select, input, textarea { font: inherit; }
+  button { cursor: pointer; padding: .3rem .65rem; }
+  nav, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
+  #layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+  #view { position: sticky; top: .5rem; }
+  .frame { position: relative; margin: .4rem auto; aspect-ratio: var(--aspect); max-width: 100%; }
+  .canvas { position: absolute; left: 50%; top: 50%; transform-origin: center; }
+  .canvas img { display: block; width: 100%; height: 100%; }
+  .box { position: absolute; box-sizing: border-box; border: 3px solid #b32308; background: #ffa83744; pointer-events: none; }
+  article { background: white; padding: .7rem 1rem; margin-bottom: .8rem; border: 1px solid #d9d4c9; }
+  article:focus-within { border-color: #b32308; }
+  textarea { display: block; box-sizing: border-box; width: 100%; min-height: 3rem; }
+  .context { color: #595650; margin: .25rem 0; white-space: pre-wrap; }
+  .line { white-space: pre-wrap; }
+  .quiet { color: #595650; }
+  @media (max-width: 55rem) { #layout { grid-template-columns: 1fr; } #view { position: static; } }
+</style>
+<header>
+  <h1>Reader prose structure review</h1>
+  <p>For each highlighted line, use the page to decide whether it continues the line before it, starts a paragraph, is a heading, or starts a list item. Use “Can’t tell” if a line is unreadable or out of order. Judge the first line as the start of a selection, even if the document continues from a previous page. Ignore OCR spelling errors.</p>
+  <p class="quiet">Unasked lines use the labels shown below unless a note corrects them. Lines without an agreed label are left out of scoring. Download your answers to save them. Use Load answers to continue from a saved file.</p>
+  <p class="quiet" id="turnSummary"></p>
+</header>
+<nav aria-label="Pages">
+  <button type="button" id="prev">Previous page</button>
+  <label>Page <select id="jump"></select></label>
+  <button type="button" id="next">Next page</button>
+  <button type="button" id="save">Download answers</button>
+  <label>Load answers <input id="load" type="file" accept=".json,application/json"></label>
+  <span id="status" role="status"></span>
+</nav>
+<main id="layout">
+  <section id="view" aria-label="Page image">
+    <div class="controls">
+      <button type="button" id="turn">Turn clockwise</button>
+      <button type="button" id="source" hidden>Show original scan</button>
+      <span class="quiet" id="location"></span>
+    </div>
+    <div id="frame" class="frame">
+      <div id="canvas" class="canvas">
+        <img id="image" alt="Page with the selected line boxed where coordinates are available">
+        <div id="box" class="box" hidden></div>
+      </div>
+    </div>
+  </section>
+  <section id="fields" aria-label="Review questions"></section>
+</main>
+<script id="data" type="application/json">__REVIEW_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#data").textContent);
+const labels = {
+  C: "Continues the previous paragraph or item",
+  P: "Starts a paragraph or standalone text block",
+  H: "Heading or title",
+  I1: "Starts a list item",
+  I2: "Starts a nested item",
+  I3: "Starts a third-level item",
+  I4: "Starts a fourth-level or deeper item",
+  "?": "Can’t tell",
+};
+const get = id => document.getElementById(id);
+const frame = get("frame");
+const canvas = get("canvas");
+const image = get("image");
+const box = get("box");
+const fields = get("fields");
+let answers = freshAnswers();
+let pageIndex = 0;
+let activeLine = 0;
+let source = false;
+
+function freshAnswers() {
+  return {review: data.review, labels: {}, exclude: {}, _notes: {}, _turns: {}};
+}
+function el(tag, text, parent) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (parent) parent.append(node);
+  return node;
+}
+function currentPage() { return data.pages[pageIndex]; }
+function currentTurn() {
+  const p = currentPage();
+  const name = source ? p.source : p.image;
+  return answers._turns[name] ?? (source ? p.sourceTurn : p.turn);
+}
+function layoutImage() {
+  if (!image.naturalWidth) return;
+  const turn = currentTurn();
+  const swapped = turn % 2;
+  const w = swapped ? image.naturalHeight : image.naturalWidth;
+  const h = swapped ? image.naturalWidth : image.naturalHeight;
+  frame.style.setProperty("--aspect", w + "/" + h);
+  frame.style.width = Math.min(get("view").clientWidth, (window.innerHeight * .76) * w / h) + "px";
+  canvas.style.width = frame.clientWidth * image.naturalWidth / w + "px";
+  canvas.style.height = frame.clientWidth * image.naturalHeight / w + "px";
+  canvas.style.transform = "translate(-50%, -50%) rotate(" + (90 * turn) + "deg)";
+}
+function showLine(i) {
+  activeLine = i;
+  const p = currentPage();
+  const rect = p.rows[i].box;
+  box.hidden = source || rect.length !== 4;
+  if (!box.hidden) {
+    ["left", "top", "width", "height"].forEach((s, n) => { box.style[s] = (rect[n] * 100) + "%"; });
+  }
+  const location = "Line " + (i + 1) + " of " + p.rows.length;
+  get("location").textContent = box.hidden
+    ? location + " • about " + Math.round(100 * (i + .5) / p.rows.length) + "% through the OCR’s text order"
+    : location;
+}
+function loadImage() {
+  const p = currentPage();
+  get("source").textContent = source ? "Show OCR pane" : "Show original scan";
+  get("source").hidden = !p.source;
+  const url = "img/" + (source ? p.source : p.image);
+  if (image.getAttribute("src") === url) layoutImage();
+  else image.src = url;
+  showLine(activeLine);
+}
+function note(parent, key, title) {
+  const label = el("label", title, parent);
+  const input = el("textarea", "", label);
+  input.value = answers._notes[key] || "";
+  input.oninput = () => { answers._notes[key] = input.value; };
+}
+function progress() {
+  const total = data.pages.reduce((sum, p) => sum + p.asked.length, 0);
+  const done = data.pages.reduce((sum, p) => sum + p.asked.filter(
+    i => answers.exclude[p.n] || Object.hasOwn(labels, answers.labels[p.n + "/" + i])
+  ).length, 0);
+  get("status").textContent = done + " of " + total + " lines answered or excluded";
+}
+function drawPage(firstLine) {
+  const p = currentPage();
+  fields.replaceChildren();
+  source = false;
+  activeLine = firstLine ?? p.asked[0];
+  loadImage();
+  get("jump").value = pageIndex;
+  get("prev").disabled = pageIndex === 0;
+  get("next").disabled = pageIndex === data.pages.length - 1;
+  el("h2", "Page " + (pageIndex + 1) + " of " + data.pages.length, fields);
+  el("p", p.source ? "Boxes mark lines on the OCR pane. Switch to the original scan to check its structure." : "", fields);
+  const excludeLabel = el("label", "", fields);
+  const exclude = el("input", "", excludeLabel);
+  exclude.type = "checkbox";
+  exclude.checked = answers.exclude[p.n] || false;
+  excludeLabel.append(" Exclude this page if its extraction order makes the review unreliable");
+  exclude.onchange = () => { answers.exclude[p.n] = exclude.checked; progress(); };
+  note(fields, String(p.n), "Optional page note");
+  for (const i of p.asked) {
+    const id = p.n + "/" + i;
+    const article = el("article", "", fields);
+    article.onfocusin = () => showLine(i);
+    const locate = el("button", "Show line " + (i + 1), article);
+    locate.type = "button";
+    locate.onclick = () => showLine(i);
+    if (i > 0) el("p", p.rows[i - 1].text, article).className = "context";
+    el("strong", p.rows[i].text, article).className = "line";
+    if (i + 1 < p.rows.length) el("p", p.rows[i + 1].text, article).className = "context";
+    const label = el("label", " Line type ", article);
+    const select = el("select", "", label);
+    el("option", "Choose one", select).value = "";
+    for (const [key, text] of Object.entries(labels)) el("option", text, select).value = key;
+    select.value = answers.labels[id] || "";
+    select.onchange = () => { answers.labels[id] = select.value; progress(); };
+    note(article, id, "Optional line note");
+  }
+  const unasked = el("details", "", fields);
+  el("summary", "Unasked lines and incoming labels", unasked);
+  const list = el("ul", "", unasked);
+  for (const {row, label} of p.unasked) {
+    el("li", "Line " + (row + 1) + " • " + (labels[label] || "No agreed label") + " • " + p.rows[row].text, list);
+  }
+  progress();
+}
+
+image.onload = layoutImage;
+window.onresize = layoutImage;
+get("turn").onclick = () => {
+  const p = currentPage();
+  answers._turns[source ? p.source : p.image] = (currentTurn() + 1) % 4;
+  layoutImage();
+};
+get("source").onclick = () => { source = !source; loadImage(); };
+get("prev").onclick = () => { pageIndex--; drawPage(); };
+get("next").onclick = () => { pageIndex++; drawPage(); };
+get("jump").onchange = () => { pageIndex = Number(get("jump").value); drawPage(); };
+get("save").onclick = () => {
+  const file = new Blob([JSON.stringify(answers, null, 2) + "\n"], {type: "application/json"});
+  const url = URL.createObjectURL(file);
+  const link = el("a", "", document.body);
+  link.href = url;
+  link.download = "reader-prose-answers.json";
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+};
+get("load").onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const loaded = JSON.parse(await file.text());
+    if (loaded.review !== data.review) throw new Error("These answers are from a different sheet.");
+    const maps = ["labels", "exclude", "_notes", "_turns"];
+    if (!maps.every(key => loaded[key] && typeof loaded[key] === "object" && !Array.isArray(loaded[key]))) {
+      throw new Error("The answer file is incomplete.");
+    }
+    answers = loaded;
+    drawPage(activeLine);
+  } catch (error) {
+    get("status").textContent = error.message;
+  }
+  event.target.value = "";
+};
+const turned = [];
+for (const [i, p] of data.pages.entries()) {
+  el("option", String(i + 1), get("jump")).value = i;
+  if (p.turn) turned.push("page " + (i + 1) + (p.source ? " OCR" : ""));
+  if (p.sourceTurn) turned.push("page " + (i + 1) + " original");
+}
+get("turnSummary").textContent = turned.length ? "Turned upright: " + turned.join(", ") + "." : "The page images needed no extra turns.";
+drawPage();
+</script>
+</html>

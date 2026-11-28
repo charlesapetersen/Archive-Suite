@@ -131,3 +131,50 @@ $B fm rules40.jsonl fm40-img.jsonl 40 img                                # the i
 <lab venv>/bin/python truth_draft.py $C qwen3-vl-8b                      # then gemma3-12b
 python3 score.py $C
 ```
+
+## Follow-up benchmark (W40.reader-prose-more)
+
+The first experiment above still uses `extract`, `render`, `rules` and
+`score.py`. The follow-up uses a separate local directory and a frozen page
+manifest. A later source page means a later scan or searchable page, using
+ArchiveCore's page roles. The typeset OCR companion to the first scan is a
+separate cohort. Its boxes belong to the OCR pane. The review also shows its
+source scan when available.
+
+Use a unique cache directory under `~/Library/Caches/ArchiveSuiteRehearsal`
+and a sorted `paths.txt` of PDFs in the restored `reader-sample` scratch
+tree. From the repository root, run the Swift build, survey, render, Vision
+orientation check and each locally cached model under
+`python3 ops/autonomous/heavy-run.py run --`. Use `build/prosebench` as
+Swift's per-worktree scratch path.
+
+1. Run `prosebench survey paths.txt survey.jsonl`. It takes each isolated
+   page's PDFKit selection in extraction order, computes the same whole-page
+   line spacing as Reader, and records both the geometry and word-guard
+   outcomes. For a typeset OCR pane it selects the transcription body.
+2. Run `select_review.py survey.jsonl review-pages.jsonl`. It groups by
+   document, draws without the rules' structure labels, excludes the previously scored PDFs via
+   `--exclude-paths` with the old `list40.txt`, and freezes a
+   held-out split. Handwriting uses per-page Kind metadata or visually
+   confirmed IDs passed with `--confirmed-handwriting`. Treat the
+   multi-column geometry heuristic as a candidate filter until checked on
+   the scan. Track geometry refusals as coverage outside the label comparison. Keep
+   alignable word-guard refusals in the sample and report them as rules
+   fallback wherever their copied text cannot be mapped back to the rows.
+3. Run `prosebench render-review review-pages.jsonl img` with `img` created
+   first. Run `ocr_orient.swift`'s compiled tool over a list of the resulting
+   PNG paths to create `orientation.tsv`. Record close-call inspections in
+   `orientation-checked.json` as image basename to clockwise quarter turns
+   (0–3). The sheet refuses incomplete checks.
+4. Run `truth_draft.py CACHE qwen3-vl-8b --review` and then the same command
+   with `gemma3-12b`, using the existing MLX-VLM environment. It loads local
+   snapshots only and binds each draft to the manifest digest. Each model
+   sees the numbered OCR rows and the source image, with no rule labels.
+5. Run `review_sheet.py CACHE build` to produce a local `index.html` and its
+   review key. It samples up to 60 disputes across cohorts and features and
+   up to 20 random agreements. Unasked, disputed rows stay unscored. Run
+   `review_sheet.py CACHE fold ANSWERS.json` to create `owner-truth.jsonl`.
+   Read its notes and account for each correction or exclusion before scoring.
+
+Keep the manifest, images, page text, drafts, answer key and answers in the
+local cache. Commit aggregate counts and the measurement card only.

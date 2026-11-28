@@ -14,7 +14,7 @@ import FoundationModels
 
 let args = CommandLine.arguments
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(2) }
-guard args.count >= 4 else { fail("usage: prosebench extract|render|rules|fm IN OUT [N]") }
+guard args.count >= 4 else { fail("usage: prosebench extract|render|rules|fm|survey|render-review IN OUT [N]") }
 
 struct Row: Codable { var t: String; var x: Double; var y: Double; var w: Double; var h: Double }
 struct PageRec: Codable { var id: String; var raw: String; var lines: [Row] }
@@ -226,6 +226,8 @@ switch args[1] {
 case "extract": extract(args[2], args[3])
 case "render": render(args[2], args[3])
 case "rules": rules(args[2], args[3])
+case "survey": survey(args[2], args[3])
+case "render-review": renderReview(args[2], args[3])
 case "fm": await fm(args[2], args[3], args.count > 4 ? Int(args[4]) : nil, images: args.count > 5 ? args[5] : nil)
 default: fail("unknown command \(args[1])")
 }
