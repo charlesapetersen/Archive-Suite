@@ -313,6 +313,7 @@ extension NavigationModel {
         filter.read = AppSettings.defaultReadFilter
         filterSearchText = ""
         fullTextQuery = ""
+        ftsSearchTask?.cancel()
         ftsGeneration += 1
         ftsPaths = nil
         ftsRank = nil

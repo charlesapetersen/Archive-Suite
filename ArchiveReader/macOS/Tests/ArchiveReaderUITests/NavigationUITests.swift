@@ -669,6 +669,21 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertGreaterThanOrEqual(rowCount, 1, "OCR search should keep at least one matching row")
     }
 
+    func testOCRSearchShowsTheIndexedSpellingAfterATypo() throws {
+        waitForRows(minimum: 3, timeout: 10)
+        let ocrField = app.textFields["ar.filter.ocr"]
+        if !ocrField.exists { pressKey("f", modifiers: [.command, .option]) }
+        XCTAssertTrue(ocrField.waitForExistence(timeout: 5), "OCR search field should exist")
+        ocrField.click()
+        ocrField.typeText("Califronia")
+
+        let snippet = table.staticTexts.matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                                                             "california", "california")).firstMatch
+        XCTAssertTrue(snippet.waitForExistence(timeout: 45), "The result should show the indexed spelling.")
+        XCTAssertGreaterThanOrEqual(rowCount, 1)
+        captureScreenshot("w49-fuzzy-ocr-search")
+    }
+
     /// W40.h2 — R-11 (W40.fix-reader-ocr-search-names): the OCR box matches the OCR text only. "NOTEXT" is
     /// in one file name (`IMG_NOTEXT — Fixture.pdf`, an image-only page with no text layer) and in no
     /// body, so once the index answers a body term, the name-only term must list nothing.

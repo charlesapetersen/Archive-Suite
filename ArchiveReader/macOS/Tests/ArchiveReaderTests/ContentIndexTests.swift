@@ -342,6 +342,58 @@ final class ContentIndexTests: XCTestCase {
     }
 
     /// No match → empty paths AND empty snippets (no crash).
+    func testApproximateOCRSearchKeepsOtherTermsAndHighlightsTheMatchedSpelling() async throws {
+        let (index, url) = makeIndex()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await index.open()
+        try await index.upsert(path: "/body.pdf", mtime: 1, name: "report", classification: nil,
+                               body: "A California university wrote about rnodern policies.")
+        try await index.upsert(path: "/other.pdf", mtime: 1, name: "California",
+                               classification: "California", body: "A university on another coast.")
+        try await index.upsert(path: "/unrelated.pdf", mtime: 1, name: "memo", classification: nil,
+                               body: "Another California document.")
+
+        let typo = await index.searchRanked("Califronia university", allowApproximate: true)
+        XCTAssertEqual(typo.paths, ["/body.pdf"])
+        XCTAssertTrue(typo.snippets["/body.pdf"]?.contains(SearchSnippet.openMark + "California"
+                                                          + SearchSnippet.closeMark) == true)
+        let ocr = await index.searchRanked("modern policies", snippetLimit: 0, allowApproximate: true)
+        XCTAssertEqual(ocr.paths, ["/body.pdf"])
+        XCTAssertTrue(ocr.snippets.isEmpty)
+        let filled = await index.snippets("modern policies", for: ocr.paths,
+                                          approximateBranches: ocr.approximateBranches)
+        XCTAssertEqual(filled.attempted, 1)
+        XCTAssertTrue(filled.snippets["/body.pdf"]?.contains(SearchSnippet.openMark + "rnodern"
+                                                            + SearchSnippet.closeMark) == true)
+
+        try await index.upsert(path: "/budget.pdf", mtime: 1, name: "memo", classification: nil,
+                               body: "The budget had a rnodern restriction. Budgets budgets budgets.")
+        let ambiguous = await index.searchRanked("budget modern", allowApproximate: true)
+        XCTAssertEqual(ambiguous.paths, ["/budget.pdf"])
+        let excerpt = try XCTUnwrap(ambiguous.snippets["/budget.pdf"])
+        XCTAssertTrue(excerpt.contains(SearchSnippet.openMark + "rnodern" + SearchSnippet.closeMark))
+        XCTAssertFalse(excerpt.localizedCaseInsensitiveContains(SearchSnippet.openMark + "budgets"
+                                                                 + SearchSnippet.closeMark))
+
+        let rule = await index.searchRanked(expression: index.ocrTextMatchExpression("modern policies"))
+        XCTAssertTrue(rule.paths.isEmpty)
+        let prefix = await index.searchRanked("Californ", allowApproximate: true)
+        XCTAssertEqual(Set(prefix.paths), ["/body.pdf", "/unrelated.pdf"])
+        XCTAssertTrue(prefix.approximateBranches.isEmpty)
+
+        try await index.upsert(path: "/corrected.pdf", mtime: 1, name: "memo", classification: nil, body: "",
+                               userFields: [.sender: "Abernathy"])
+        let corrected = await index.searchRanked("Abernahty", allowApproximate: true)
+        XCTAssertEqual(corrected.paths, ["/corrected.pdf"])
+        let bodyOnly = await index.searchRanked("Abernahty", bodyOnly: true, allowApproximate: true)
+        XCTAssertTrue(bodyOnly.paths.isEmpty)
+
+        try await index.deletePaths(["/body.pdf"])
+        let removed = await index.searchRanked("modern policies", allowApproximate: true)
+        XCTAssertTrue(removed.paths.isEmpty, "The fallback uses the current vocabulary after deletion.")
+        await index.close()
+    }
+
     func testSearchRankedNoMatch() async throws {
         let (idx, url) = makeIndex(); defer { try? FileManager.default.removeItem(at: url) }
         try await idx.open()

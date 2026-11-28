@@ -547,7 +547,7 @@ final class ContentIndexer: ObservableObject {
     func searchRanked(_ query: String, snippetLimit: Int = 300,
                       bodyOnly: Bool = false) async -> ContentIndex.RankedSearch {
         guard let index = await openForQuery() else { return ContentIndex.RankedSearch(paths: [], snippets: [:]) }
-        return await index.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly)
+        return await index.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly, allowApproximate: true)
     }
 
     /// Paths matching a ready-made FTS5 expression (an Advanced Search text rule), bm25 order.
@@ -564,9 +564,10 @@ final class ContentIndexer: ObservableObject {
     }
 
     /// The snippets `searchRanked` left out, for the hits the list is showing (see `ContentIndex.snippets`).
-    func snippets(_ query: String, for paths: [String], bodyOnly: Bool = false) async -> (snippets: [String: String], attempted: Int) {
+    func snippets(_ query: String, for paths: [String], bodyOnly: Bool = false,
+                  approximateBranches: [ContentIndex.ApproximateBranch] = []) async -> (snippets: [String: String], attempted: Int) {
         guard let index = await openForQuery() else { return ([:], 0) }
-        return await index.snippets(query, for: paths, bodyOnly: bodyOnly)
+        return await index.snippets(query, for: paths, bodyOnly: bodyOnly, approximateBranches: approximateBranches)
     }
 
     /// Classification (`Document Start`/`Continuation`/`Box`/`Folder`) per path, where indexed.

@@ -215,7 +215,7 @@ extension NavigationWindowView {
                     .controlSize(.large)
                     .frame(minWidth: 160, idealWidth: 320, maxWidth: 380)
                     .focused($searchFocused)
-                    .help("Search the full OCR text of documents")
+                    .help("Search document OCR text. If the index has no direct match, Reader tries similar spellings.")
                     .accessibilityLabel("Search OCR text")
                     .accessibilityIdentifier("ar.filter.ocr")
                 if model.ftsPaths != nil {

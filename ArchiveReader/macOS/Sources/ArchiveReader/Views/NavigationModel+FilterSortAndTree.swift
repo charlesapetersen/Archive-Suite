@@ -57,6 +57,7 @@ extension NavigationModel {
             // `runFullTextSearch`'s reset, without its task's main-thread recompute, which would undo the
             // background build below (W40.fix-reader-scope-exit-main).
             fullTextQuery = ""
+            ftsSearchTask?.cancel()
             ftsGeneration += 1   // a search still running is dropped
             if sort.first?.field == .relevance, scopeRules?.rankingExpression == nil { sort = LibrarySort.default }
             ftsPaths = nil; ftsRank = nil; ftsSnippets = [:]
@@ -219,7 +220,8 @@ extension NavigationModel {
         } else if q.isEmpty && sort.first?.field == .relevance && scopeRules?.rankingExpression == nil {
             sort = LibrarySort.default   // a scope with text rules keeps its own relevance order
         }
-        Task { [weak self] in
+        ftsSearchTask?.cancel()
+        ftsSearchTask = Task { [weak self] in
             guard let self else { return }
             let result: ContentIndex.RankedSearch? = q.isEmpty
                 ? nil : await self.indexer.searchRanked(q, snippetLimit: self.ftsSnippetLimit, bodyOnly: self.library.usesCatalogue)
@@ -228,7 +230,8 @@ extension NavigationModel {
                 self.ftsPaths = Set(result.paths)
                 self.ftsRank = Dictionary(uniqueKeysWithValues: result.paths.enumerated().map { ($1, $0) })
                 self.ftsSnippets = result.snippets
-                self.snippetFill = SnippetFill(resultGeneration: generation, query: q)
+                self.snippetFill = SnippetFill(resultGeneration: generation, query: q,
+                                               approximateBranches: result.approximateBranches)
             } else {
                 self.ftsPaths = nil
                 self.ftsRank = nil
@@ -294,10 +297,12 @@ extension NavigationModel {
     /// the queue is empty or a newer result replaced the one it was filling.
     func fillSnippets(for generation: Int) async {
         let query = snippetFill.query
+        let approximateBranches = snippetFill.approximateBranches
         while snippetFill.resultGeneration == generation, !snippetFill.pending.isEmpty {
             let batch = Array(snippetFill.pending.suffix(Self.snippetFillBatch).reversed())
             snippetFill.pending.removeLast(batch.count)
-            let filled = await indexer.snippets(query, for: batch, bodyOnly: library.usesCatalogue)
+            let filled = await indexer.snippets(query, for: batch, bodyOnly: library.usesCatalogue,
+                                                approximateBranches: approximateBranches)
             guard snippetFill.resultGeneration == generation, ftsGeneration == generation else { return }
             // What the time budget did not reach goes back on the queue, still first in line.
             snippetFill.pending.append(contentsOf: batch[filled.attempted...].reversed())

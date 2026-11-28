@@ -306,6 +306,7 @@ extension NavigationModel {
         ftsRank = nil
         ftsSnippets = [:]
         if sort.first?.field == .relevance { sort = LibrarySort.default }
+        ftsSearchTask?.cancel()
         ftsGeneration += 1   // R-3 race: invalidate any in-flight OLD-root FTS search so its completion
                              // (which passes the `generation == ftsGeneration` guard) can't repopulate
                              // ftsPaths with stale old-root paths after the new library loads.

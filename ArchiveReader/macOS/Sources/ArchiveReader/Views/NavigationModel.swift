@@ -179,6 +179,7 @@ final class NavigationModel: ObservableObject {
     struct SnippetFill {
         var resultGeneration = 0     // the `ftsGeneration` whose result the fill belongs to
         var query = ""
+        var approximateBranches: [ContentIndex.ApproximateBranch] = []
         var pending: [String] = []
         var queued: Set<String> = []  // in `pending`, or already asked for: never asked twice
         var running = false
@@ -408,6 +409,7 @@ final class NavigationModel: ObservableObject {
                 // (W40.fix-reader-scope-exit-main). A search still running is dropped all the same.
                 if text.trimmingCharacters(in: .whitespaces).isEmpty, self.ftsPaths == nil, self.ftsRank == nil,
                    !(self.sort.first?.field == .relevance && self.scopeRules?.rankingExpression == nil) {
+                    self.ftsSearchTask?.cancel()
                     self.ftsGeneration += 1
                     return
                 }
@@ -628,6 +630,7 @@ final class NavigationModel: ObservableObject {
     let viewStateKey = "ar.viewState"
     let fixtureRootKey = "ARUITestRootPath"
     var ftsGeneration = 0
+    var ftsSearchTask: Task<Void, Never>?
     var selectionPositions: SelectionPositions?
     var subjectSpellingByKey: [String: String] = [:]
     var _tagCloudCache: [(tag: String, count: Int)]?
