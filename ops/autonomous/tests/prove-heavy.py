@@ -20,6 +20,10 @@ helper = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helper)
 PASS = 0
 
+# Codex can pass down a blocked signal mask. This proof starts and cancels only its own
+# scratch processes, which must be able to receive the signals it is testing.
+signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT, signal.SIGHUP})
+
 
 def check(value, label):
     global PASS
@@ -79,6 +83,29 @@ with tempfile.TemporaryDirectory(prefix="heavy work [scratch] ") as scratch:
 
     try:
         check(probe("held").returncode == 1 and not state.exists(), "ownership query is read-only")
+        # The output-file test now launches through require-unsandboxed.sh, which takes the lock
+        # on its behalf. Run the real wrapper with a stand-in for the app in an isolated tree.
+        processor = root / "output-file proof" / "ArchiveProcessor"
+        scripts = processor / "scripts"
+        scripts.mkdir(parents=True)
+        (processor.parent / "ops").symlink_to(ROOT / "ops", target_is_directory=True)
+        for script in ("test-output-file-safety.sh", "require-unsandboxed.sh", "test-child.sh", "test-report-wait.sh"):
+            shutil.copyfile(ROOT / "ArchiveProcessor" / "scripts" / script, scripts / script)
+        stand_in = processor / "macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor"
+        stand_in.parent.mkdir(parents=True)
+        stand_in.write_text(
+            "#!/bin/bash\nset -e\n"
+            f"{shlex.quote(sys.executable)} {shlex.quote(str(HELPER))} held\n"
+            'printf "ALL PASS\\n" > "$OUTPUT_FILE_SAFETY_TEST_OUT"\n'
+        )
+        stand_in.chmod(0o755)
+        command = ["bash", str(scripts / "test-output-file-safety.sh")]
+        p = subprocess.run(command, env=dict(env, CODEX_SANDBOX="seatbelt"), capture_output=True, text=True, timeout=15)
+        check(p.returncode == 3 and "Nothing was launched" in p.stderr and not state.exists(),
+              "output-file-safety refuses a sandboxed launch before entering the lock")
+        p = subprocess.run(command, env=dict(env, CODEX_SANDBOX=""), capture_output=True, text=True, timeout=15)
+        check(p.returncode == 0 and "ALL PASS" in p.stdout,
+              "output-file-safety launches its scratch stand-in under the heavy lock: " + p.stderr)
         log = root / "events"
         command = ("from pathlib import Path; import time; "
                    f"p=Path({str(log)!r}); "
@@ -451,7 +478,6 @@ echo "gate-rc=$GATE_RC"
                    "ops/gui/vm-seed-accessibility.sh",
                    "ArchiveProcessor/scripts/test-controlled-vocabulary.sh",
                    "ArchiveProcessor/scripts/test-thinking-budgets.sh",
-                   "ArchiveProcessor/scripts/test-output-file-safety.sh",
                    "ArchiveProcessor/scripts/test-vision-ocr.sh",
                    "ArchiveProcessor/scripts/test-drive-store.sh",
                    "ArchiveProcessor/scripts/test-drive-transport.sh",

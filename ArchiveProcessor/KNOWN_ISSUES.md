@@ -2,14 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## Model downloads still lean on the retiring Vision OCR release (W49.visionocrkit-release-paths, 2026-11-27)
+## VisionOCRKit still carries the legacy download fallback (W49.visionocrkit-release-paths, 2026-11-27)
 
-- The accurate mode's runtime, layout, hands, scan-layout and page-kind archives are now fetched from Archive Suite's
-  `visionocrkit-models-1` release first, but that release has no files yet, so every download falls back to Vision
-  OCR's `models-1` (`ModelDownloads.Source.published`). Once W42.int-s7-standalone retires that repository, a fresh
-  install could not fetch them. The owner has to publish the five archives byte-identical to the suite's release
-  (a GitHub release is owner-only); the follow-up then drops the fallback.
-  (asked: W49.visionocrkit-drop-legacy-source-owner-ok)
+- Accurate mode fetches its runtime, layout, hands, scan-layout and page-kind archives from Archive Suite's
+  `visionocrkit-models-1` release first. The owner published and verified all five byte-identical archives on
+  2026-11-27. `ModelDownloads.Source.published` still falls back to Vision OCR's `models-1` if the primary fetch
+  fails. (queued: W49.visionocrkit-drop-legacy-source)
 
 ## FIXED (2026-11-27) — The live-capture journey exceeded the heavy lock's memory limit
 
@@ -349,6 +347,7 @@ on the standard route and the mixed-PDF route (W49.proc-stop-saves-inflight), an
   prefetches, and confirmed review answers (per-page segmentation, box/folder, manual tagging, manual segment & tag, and
   collection review) in `postOCRProgress` as they land and reuse them on resume (W49.proc-unified-pipeline-1,
   W49.proc-resume-later-steps). Only calls still in flight at the moment of a crash are asked again.
+  (accepted: fixed history, W49.proc-resume-later-steps)
 
 ## ⚠️ LIMITATION (W47.wh-whole-page-large, 2026-11-20): Qwen3.6 27B reads newspapers whole on a tie measured elsewhere
 
@@ -493,14 +492,11 @@ When label reading needs Gemma, the Processor checks the existing local servers 
   off, or when the app quits. The label card describes the parser fallback
   when no model supplied fields. The field provenance stays `gemma-3-12b` for either local route.
 
-- **Gemma beside a local OCR model swaps models.** With a local model as the gateway, Gemma is asked on that same
-  server first. On mlx-vlm 0.7.4 the server's own switch keeps both models in memory while it loads the next, which
-  does not fit an 18 GB Mac (stopped at 13.0 GB with Qwen3-VL 8B, 12.0 GB with Qwen3.5 4B). With one model at a time
-  (stop the server, start it with the next, as `LocalModelSupervisor` does for app-managed models) a label between
-  pages costs about 9.5 s of switching on top of Gemma's 12–14 s read, and the peak stays at Gemma's 9.8 GiB
-  ([`segbench-results/ct-gemma-swap.md`](segbench-results/ct-gemma-swap.md), which also weighs batching labels and
-  Vision + parser alone). On a server the user runs the app cannot restart it; LM Studio and Ollama are unmeasured.
-  (queued: W49.proc-gemma-external-switch).
+- **Live Capture batches Gemma label reads at Finish when page OCR uses a local model.** During capture, the
+  box and folder cards show Apple Vision and parser proposals. Finish reads the queued labels in one batch, keeps
+  edits, and retains the initial proposals if Gemma fails. This avoids swapping models between pages, a measured
+  cost of about 9.5 s per label before the read ([`segbench-results/ct-gemma-swap.md`](segbench-results/ct-gemma-swap.md)).
+  (accepted: owner's 2026-11-26 call, shipped as W49.proc-gemma-external-switch)
 - **A local address is trusted.** Only a loopback address is asked, but a proxy there that forwards to a cloud model,
   or redirects, cannot be told apart from a local server; Ollama's `-cloud` tags are refused by name. (accepted: a loopback server is the user's own; a forwarding proxy there is their choice).
 - **Process Files has no card.** Its labels are written as proposals (source `label`), to confirm in the Reader's
@@ -527,11 +523,12 @@ When label reading needs Gemma, the Processor checks the existing local servers 
 - **A marker whose own PDF failed to move** and is filed by a later Finish gets the next number after the documents
   already filed, so its run starts after them (the numbering, not the label read). (accepted: a failure path only; the numbers stay unique).
 
-## ⚠️ LIMITATION (W49.storage-pilot, 2026-11-27): what the adoption pilot found in the pre-app archive
-- **An original named with a plain space where its PDF has a no-break space is not paired.** 1,445 of the archive's
-  91,191 PDFs carry U+00A0 in their name where the mirrored JPEG has a space (every sampled Greene Papers file), so
-  adoption reports `original-missing`, keeps no original, and the labels step reads such a folder's labels as unread.
-  (queued: W49.adoption-nbsp-pairing).
+## FIXED (W49.adoption-nbsp-pairing, 2026-11-27) — Adoption pairs originals across spaces and no-break spaces
+
+- The pilot found 1,445 of 91,191 PDFs with U+00A0 in their name where the mirrored JPEG uses a plain space.
+  Adoption now pairs the two spellings and reports ambiguity if both originals exist. The scratch pilot
+  paired and preserved all 12 sampled Greene Papers originals and wrote five Greene labels.
+  (accepted: fixed history, W49.adoption-nbsp-pairing)
 
 ## ⚠️ LIMITATION (W47.ct-backfill, 2026-11-19): Tools ▸ Read Box and Folder Labels
 - **Markers are found by tag or colour only.** This menu command does not run the label classifier, so a box or
@@ -1210,11 +1207,12 @@ Settings › Accounts › Local models on this Mac downloads **Qwen3.5 9B** (rec
 **LightOnOCR-3 4B** (8-bit MLX, handwriting pick), **Gemma 3 12B** (box/folder labels, batched to Finish during local
 runs since `W49.proc-gemma-external-switch`), and **Qwen3.5 4B** (item-field publication dates, `W49.proc-managed-item-fields-text`)
 at the pinned revisions the bench read. `LocalModelSupervisor` installs and runs them one model loaded at a time, under
-the 10 GB memory ceiling. Measured through the app on the 18 GB M3 Pro (`test-local-models.sh`):
-- **Qwen3.5 9B** (`W49.proc-managed-ocr-9b-check`, 2026-11-27): fresh network install 364 s (5.98 GB / 5.57 GiB), first read 26 s (model load included), 7.95 GB peak (bench 99-page peak 9.1 GB).
-- **Qwen3-VL 8B** (`W49.proc-managed-local-ocr`, 2026-11-26): fresh install 43 s (hard-linked bench snapshot, 5.8 GB / 5.4 GiB), first read 27 s (model load included), 7.71 GB peak (bench 99-page peak 8.4 GB).
-- **LightOnOCR-3 4B** (`W49.proc-kind-split-mac-fu`, 2026-11-28): fresh install 196 s (`8bit/` subpath, 5.16 GB / 4.81 GiB), first read 18 s (model load included), 7.24 GB peak (bench 99-page peak 7.9 GB).
-- **Qwen3.5 4B** (`W49.proc-managed-item-fields-text`, 2026-11-28): fresh install 115 s (`lmstudio-community/Qwen3.5-4B-MLX-4bit` at `c43ee1d65576a5d98de1e8405cac93c371a655c1`, 3.06 GB / 2.85 GiB), first text-only item-field publication-date read 10 s (model load included), 4.51 GB peak (bench peak 4.8 GB). Without it downloaded, the text half still falls back to an mlx-vlm server on port 8080.
+the 10 GB memory ceiling. For publication dates, the external mlx-vlm endpoint on port 8080 remains available
+when the managed Qwen3.5 4B model is absent. Measured through the app on the 18 GB M3 Pro (`test-local-models.sh`):
+- **Qwen3.5 9B** (`W49.proc-managed-ocr-9b-check`, 2026-11-27): fresh network install 364 s (5.98 GB / 5.57 GiB), first read 26 s (model load included), 7.95 GB peak (bench 99-page peak 9.1 GB). (accepted: measured installation and read)
+- **Qwen3-VL 8B** (`W49.proc-managed-local-ocr`, 2026-11-26): fresh install 43 s (hard-linked bench snapshot, 5.8 GB / 5.4 GiB), first read 27 s (model load included), 7.71 GB peak (bench 99-page peak 8.4 GB). (accepted: measured installation and read)
+- **LightOnOCR-3 4B** (`W49.proc-kind-split-mac-fu`, 2026-11-28): fresh install 196 s (`8bit/` subpath, 5.16 GB / 4.81 GiB), first read 18 s (model load included), 7.24 GB peak (bench 99-page peak 7.9 GB). (accepted: measured installation and read)
+- **Qwen3.5 4B** (`W49.proc-managed-item-fields-text`, 2026-11-28): fresh install 115 s (`lmstudio-community/Qwen3.5-4B-MLX-4bit` at `c43ee1d65576a5d98de1e8405cac93c371a655c1`, 3.06 GB / 2.85 GiB), first text-only item-field publication-date read 10 s (model load included), 4.51 GB peak (bench peak 4.8 GB). (accepted: measured installation and read)
 
 ## ⚠️ LIMITATION (W41.app-page-kind, 2026-10-16): what choosing each page's reader by its kind does not yet cover
 
