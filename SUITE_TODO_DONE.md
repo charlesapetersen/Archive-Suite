@@ -19788,3 +19788,6 @@ the same three lines and landing them separately would silently revert part of t
   - The styled editor draws editable pipe tables and keeps empty cells, extra cells and escaped pipes. Footnote labels jump to their definitions. Task markers can be clicked or changed from Format, and Return starts an unchecked task. Strikethrough and common inline HTML round-trip through Raw Markdown. Nested table and footnote blocks keep their source visible, as do unmatched and other HTML tags. Table spacing refreshes on reopen or on the switch back to styled.
   - Verified the full Notes smoke suite, a headless render, and the focused Notes VM test for rendering, task completion and the styled/raw save. The VM caught stale Format menu enablement on a caret move, which the final change fixes. All verification used scratch fixtures.
   <!-- /W49.notes-editor-constructs -->
+
+- [x] **W46.gateway-google-models — newer Gemini models on the Stanford gateway** · §Nice-to-have — SUPERSEDED 2026-11-28 (owner). The dating image pass, TABME++ A04 segmentation comparison and held-out rotation arm are part of W46.model-sweep. Use the relay catalogue as offered and check eligible hosted alternatives for models absent from it. The December 1 budget timing still applies to relay spending. The access-request step is retired.
+  <!-- /W46.gateway-google-models -->

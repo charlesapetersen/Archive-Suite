@@ -120,6 +120,11 @@ rule "no-stale-decide-first" \
   'Decide first:' \
   'an item still asking the owner to decide something he has decided'
 
+rule "no-stale-relay-model-request" \
+  'Newer gateway models need the owner to request access|models are requested for the gateway|request newer Google models on the Stanford gateway|draft the access request for the newer Gemini models' \
+  'the 2026-11-28 owner decision uses models already served by the Stanford relay' \
+  'SUPERSEDED|[Hh]istorical|policy-ok'
+
 # Added 2026-08-13 after the THIRD instance of one shape: an item whose spec records a decision NOT to do the
 # work, sitting in the actionable queue with no owner marker (R13d's no-strip default, W25.retry-backend's
 # "Decide first", and W23.m4-fu — caught only by walking the first five items the resolver would offer). The

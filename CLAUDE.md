@@ -209,11 +209,13 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   ahead of the Claude and ChatGPT plan routes and ahead of personal keys. It is real money on a Stanford PTA: up to its
   $50 a month may go to the review, none for its own sake. Personal keys only for what the gateway cannot serve (Azure, Textract, Document AI checks;
   one Gemini 3.7-against-3.8 Flash check on the 96). The
-  $7-per-item rule still applies. Newer gateway models need the owner to request access.
+  $7-per-item rule still applies. **Owner, 2026-11-28:** use models already offered by the Stanford relay.
+  Do not draft or submit requests to add models. For the new-model sweep, check other supported routes
+  when a model is absent from the relay (`W46.model-sweep`).
   **No direct Gemini key (owner, 2026-11-13 walkthrough):** the Processor's own Gemini key (AI Studio prepay) is empty
-  and will not be topped up; no bench or review work plans on it. Gemini goes through the gateway only; newer Google
-  models are requested for the gateway at nice-to-have (`W46.gateway-google-models`). The app's Gemini-key route for
-  users is unchanged.
+  and will not be topped up; no bench or review work plans on it. Use Gemini models already available through the relay.
+  Under `W46.model-sweep`, also screen Gemini models available through OpenRouter or a comparable hosted service
+  on public benchmark inputs. The app still offers its Gemini-key route to users.
   **Exception to 1 Dec 2026 (owner, 2026-11-18):** the owner put $5 on that key while the gateway's November $50 is
   spent. Until the gateway resets on 1 Dec, bench or review work that needs a Gemini model the key serves may use it,
   up to the $5 in all across items; each item records what it spent in its DONE entry and the Daemon Report, and the
