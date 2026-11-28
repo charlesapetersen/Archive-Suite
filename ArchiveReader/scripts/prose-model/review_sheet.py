@@ -110,7 +110,7 @@ def build(cache, dispute_limit):
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     embedded = json.dumps(sheet, ensure_ascii=False).replace("<", "\\u003c")
     (cache / "index.html").write_text(template.replace("__REVIEW_DATA__", embedded), encoding="utf-8")
-    (cache / "review-key.json").write_text(json.dumps({"review": sheet["review"], "pages": key}), encoding="utf-8")
+    (cache / "review-key.json").write_text(json.dumps({"review": sheet["review"], "manifest": digest, "pages": key}), encoding="utf-8")
     print(f"{len(asked)} lines on {len(sheet['pages'])} pages, {len(disputed)} disputes and {len(controls)} controls")
     print(f"{sum(t != 0 for t in turns.values())} of {len(turns)} renders turned")
 
@@ -152,7 +152,8 @@ def fold(cache, answers_path):
                 page_notes[str(i + 1)] = note
         if note := notes.get(str(n)):
             page_notes["_page"] = note
-        records.append({"id": page["id"], "labels": labels, "_notes": page_notes, "excluded": omitted})
+        records.append({"id": page["id"], "review": key["review"], "labels": labels,
+                        "_notes": page_notes, "excluded": omitted})
     write_jsonl(cache / "owner-truth.jsonl", records)
     print(dict(counts))
     print("Read _notes before scoring. Apply corrections or exclude ambiguous rows explicitly.")

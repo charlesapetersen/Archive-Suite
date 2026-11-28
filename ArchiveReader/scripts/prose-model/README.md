@@ -175,6 +175,12 @@ Swift's per-worktree scratch path.
    up to 20 random agreements. Unasked, disputed rows stay unscored. Run
    `review_sheet.py CACHE fold ANSWERS.json` to create `owner-truth.jsonl`.
    Read its notes and account for each correction or exclusion before scoring.
+6. Run `score_review.py CACHE --split tune` to measure the rules and tune
+   candidates. Run `--split held-out` after freezing candidate changes. Supply
+   each candidate's page-label JSONL with `--candidate PATH`. Use
+   `--only-owner` when a candidate belongs to a truth drafter's family.
+   Report both asked-only and all-reference comparisons separately. They
+   describe this stratified sample.
 
 Keep the manifest, images, page text, drafts, answer key and answers in the
 local cache. Commit aggregate counts and the measurement card only.
