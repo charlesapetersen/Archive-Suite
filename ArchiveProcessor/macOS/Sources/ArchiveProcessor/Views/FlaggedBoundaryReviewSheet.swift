@@ -9,6 +9,7 @@ import SwiftUI
 /// until Done, which is enabled only once every flagged gap has one; Escape cancels the run, and nothing is written.
 struct FlaggedBoundaryReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
+    @State private var history = ReviewUndoHistory()
     @FocusState private var keyboardFocused: Bool
 
     private var items: [FlaggedGapItem] { processor.flaggedGapItems }
@@ -32,6 +33,7 @@ struct FlaggedBoundaryReviewSheet: View {
         .focused($keyboardFocused)
         .focusEffectDisabled()
         .onAppear { keyboardFocused = true }
+        .onKeyPress(characters: ["z", "Z"]) { history.handleKey($0) }
         .onKeyPress(characters: ["s", "S"]) { _ in answer(.split); return .handled }
         .onKeyPress(characters: ["j", "J"]) { _ in answer(.join); return .handled }
         .onKeyPress(.leftArrow) { move(-1); return .handled }
@@ -171,6 +173,7 @@ struct FlaggedBoundaryReviewSheet: View {
                 .font(.caption)
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("flaggedReview.answered")
+            ReviewUndoButtons(history: history)
             Button("Done") { processor.confirmFlaggedReview() }
                 .prominentButtonStyle()
                 .disabled(!FlaggedReview.isComplete(items))
@@ -182,8 +185,17 @@ struct FlaggedBoundaryReviewSheet: View {
     /// Record the answer on the gap in view and move to the next unanswered one.
     private func answer(_ a: FlaggedGapAnswer) {
         guard items.indices.contains(focus) else { return }
-        processor.flaggedGapItems[focus].answer = a
-        let next = processor.flaggedGapItems.indices.first { $0 > focus && processor.flaggedGapItems[$0].answer == nil }
+        let index = focus
+        let processor = processor
+        let decision = Binding(
+            get: { processor.flaggedGapItems[index].answer },
+            set: {
+                processor.flaggedGapItems[index].answer = $0
+                processor.flaggedGapFocus = index
+            }
+        )
+        history.tracking(decision).wrappedValue = a
+        let next = processor.flaggedGapItems.indices.first { $0 > index && processor.flaggedGapItems[$0].answer == nil }
             ?? processor.flaggedGapItems.indices.first { processor.flaggedGapItems[$0].answer == nil }
         if let next { processor.flaggedGapFocus = next }
     }
