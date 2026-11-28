@@ -272,6 +272,221 @@ enum TaggingFailureTestDriver {
         p.forgetTaggingProgress()
         check("6 Redo forgets the kept answers", p.activePendingRun?.taggingProgress == nil
               && saves.last?.taggingProgress == nil)
+
+        // 7. W49.proc-resume-later-steps: paid-batch tagging progress, collection identification calls,
+        //    Auto-date prefetches, and confirmed review answers survive JSON round-trip and reuse on resume.
+        let model = route.model
+        let batch0 = OCRProcessor.PendingBatch(
+            batchId: "batches/resume-later-1",
+            provider: .gemini,
+            model: model,
+            thinkingLevel: nil,
+            fileURLs: files,
+            outputDirectory: outDir,
+            enableTagging: true,
+            enableCollectionSegmentation: true,
+            sendPreviousImage: false,
+            submittedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            enableSegmentJSON: false,
+            confirmCollectionIDs: true,
+            taggingMode: .automatic,
+            lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
+            submittedChunkIds: ["batches/resume-later-1"]
+        )
+        let batchNoPostOCR = OCRProcessor.PendingBatch(
+            batchId: "batches/plain-1", provider: .gemini, model: model, thinkingLevel: nil,
+            fileURLs: files, outputDirectory: outDir, enableTagging: false,
+            enableCollectionSegmentation: false, sendPreviousImage: false,
+            submittedAt: Date(timeIntervalSince1970: 1_800_000_000), enableSegmentJSON: false
+        )
+        check("7 PendingBatch.keepsPostOCRProgress reflects post-OCR stages",
+              batch0.keepsPostOCRProgress && !batchNoPostOCR.keepsPostOCRProgress)
+
+        let batchFP0 = OCRProcessor.pendingBatchLifecycleFingerprint(batch0)
+        var batchSaves: [OCRProcessor.PendingBatch] = []
+        p.activePendingRun = nil
+        p.pendingBatchSaveOverride = { batchSaves.append($0) }
+        defer { p.pendingBatchSaveOverride = nil; p.activePendingBatch = nil }
+        p.activePendingBatch = batch0
+
+        // 7a. Paid-batch automatic tagging persistence & reuse
+        let sampleTags = SavedSegmentTags(tags: GeneratedTags(subjectTags: ["Treasury"]),
+                                          entities: nil, dating: nil, fields: nil)
+        p.persistTaggingProgress(sampleTags, key: "seg-k1", sources: [files[0]])
+        check("7a paid batch keeps taggingProgress",
+              p.savedTaggingProgress["seg-k1"]?.tags.subjectTags == ["Treasury"]
+              && batchSaves.last?.taggingProgress?["seg-k1"] != nil)
+        check("7a paid-batch taggingProgress leaves lifecycleFingerprint unchanged",
+              batchFP0 != nil && OCRProcessor.pendingBatchLifecycleFingerprint(batchSaves.last ?? batch0) == batchFP0)
+        let batchDecoded = (try? JSONEncoder().encode(batchSaves.last ?? batch0))
+            .flatMap { try? JSONDecoder().decode(OCRProcessor.PendingBatch.self, from: $0) }
+        check("7a paid-batch taggingProgress survives JSON round-trip",
+              batchDecoded?.taggingProgress?["seg-k1"]?.tags.subjectTags == ["Treasury"])
+        p.forgetTaggingProgress()
+        check("7a Redo forgets paid-batch taggingProgress", p.activePendingBatch?.taggingProgress == nil)
+
+        // 7b. Collection identification LLM calls reused from cache without network
+        let boxTextA = "BOX 14\nJOEL DEAN PAPERS"
+        let boxTextB = "BOX 15\nDEAVER & HANNAFORD"
+        let extKeyA = OCRProcessor.collectionExtractionKey(text: boxTextA, provider: .gemini, model: model)
+        let extKeyB = OCRProcessor.collectionExtractionKey(text: boxTextB, provider: .gemini, model: model)
+        let clusKey = OCRProcessor.collectionClusterKey(names: ["Joel Dean Papers", "Deaver and Hannaford"],
+                                                        provider: .gemini, model: model)
+        check("7b collection keys distinguish distinct box texts", extKeyA != extKeyB)
+        p.persistCollectionExtraction("Joel Dean Papers", key: extKeyA, sources: files)
+        p.persistCollectionExtraction("Deaver and Hannaford", key: extKeyB, sources: files)
+        p.persistCollectionCluster(["Joel Dean Papers": "Joel Dean Papers",
+                                    "Deaver and Hannaford": "Deaver and Hannaford"],
+                                   key: clusKey, sources: files)
+        let cachedSegs = await CollectionSegmenter().segment(
+            files: Array(files.prefix(3)),
+            classifications: [.boxLabel, .documentStart, .boxLabel],
+            texts: [boxTextA, "Body text", boxTextB],
+            provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            savedExtractions: p.savedPostOCRProgress.collectionExtractions ?? [:],
+            savedClusters: p.savedPostOCRProgress.collectionClusters ?? [:],
+            onStatus: { _ in }
+        )
+        check("7b CollectionSegmenter reuses cached extractions and cluster map with zero LLM calls",
+              cachedSegs.map(\.collectionName) == ["Joel Dean Papers", "Deaver and Hannaford"],
+              "\(cachedSegs.map(\.collectionName))")
+
+        // 7c. Auto-date prefetch cache reused by fetchManualSegDate with zero LLM calls
+        let prefInput = DateRoute.Input(text: "Memorandum dated March 14, 1947", near: [],
+                                        pages: [(url: files[0], rotation: 0)])
+        let prefKey = OCRProcessor.autoDatePrefetchKey(
+            localImage: false, provider: .gemini, model: model, dayFirst: false,
+            imageEveryDocument: false, input: prefInput
+        )
+        let cachedDecision = DateRoute.decide(text: "Memorandum dated March 14, 1947", near: [],
+                                              traceRaw: #"{"year": 1947, "quote": "March 14, 1947"}"#,
+                                              image: nil, imageNote: "not sent")
+        p.persistAutoDatePrefetch(cachedDecision, key: prefKey, sources: [files[0]])
+        let postOCRBatchDecoded = (try? JSONEncoder().encode(batchSaves.last ?? batch0))
+            .flatMap { try? JSONDecoder().decode(OCRProcessor.PendingBatch.self, from: $0) }
+        check("7c autoDatePrefetches survives paid-batch JSON and leaves lifecycleFingerprint alone",
+              batchFP0 != nil && OCRProcessor.pendingBatchLifecycleFingerprint(batchSaves.last ?? batch0) == batchFP0
+              && postOCRBatchDecoded?.postOCRProgress?.autoDatePrefetches?[prefKey]?.year == 1947)
+        p.jobs[0].result = OCRResult(text: "Memorandum dated March 14, 1947", classification: .documentStart,
+                                     errorMessage: nil, errorCode: nil)
+        p.manualSegAutoDate = true
+        p.manualSegProvider = .gemini
+        p.manualSegModel = model
+        p.manualSegApiKey = ""
+        p.manualSegImages = [ManualSegImage(fileIndex: 0, url: files[0], rotationDegrees: 0, kind: .document)]
+        p.manualSegConsumed = []
+        p.manualSegRemoved = []
+        p.manualSegCompleted = []
+        p.manualSegDraftTags = SegmentTagData()
+        p.manualSegDateFetching = false
+        await p.fetchManualSegDate(forIndices: [0])
+        check("7c fetchManualSegDate reuses cached Auto-date decision without calling the network",
+              p.manualSegDraftTags.year == "1947" && !p.manualSegDateFetching,
+              "year=\(p.manualSegDraftTags.year)")
+
+        // 7d. Confirmed review answers (full segmentation, box/folder, manual tagging, manual seg+tag, collection)
+        //     apply directly on resume without awaiting the UI sheets again.
+        let stdPaths = files.map { $0.standardizedFileURL.path }
+        p.persistFullSegmentationReview(
+            SavedFullSegmentationReview(
+                filePaths: stdPaths,
+                classifications: [stdPaths[0]: .boxLabel, stdPaths[1]: .documentStart,
+                                  stdPaths[2]: .documentContinuation, stdPaths[3]: .documentStart,
+                                  stdPaths[4]: .documentStart],
+                removedPaths: [],
+                enclosureCovers: [stdPaths[3]: stdPaths[1]]
+            ),
+            sources: files
+        )
+        await p.showFullSegmentationReview(files: files)
+        check("7d showFullSegmentationReview reuses saved answers without awaiting UI",
+              !p.awaitingDocumentReview
+              && p.jobs[0].classification == .boxLabel
+              && p.jobs[2].classification == .documentContinuation
+              && p.enclosureCoverChoices[stdPaths[3]] == stdPaths[1])
+
+        p.persistBoxFolderConfirmation(
+            SavedBoxFolderConfirmation(itemPaths: [stdPaths[0]], classifications: [stdPaths[0]: .folderLabel]),
+            sources: files
+        )
+        await p.showBoxFolderConfirmation(files: files)
+        check("7d showBoxFolderConfirmation reuses saved reclassification without awaiting UI",
+              !p.awaitingBoxFolderConfirmation && p.jobs[0].classification == .folderLabel)
+
+        // Restore boxLabel on page 0 for collection review check
+        p.jobs[0].classification = .boxLabel
+        p.jobs[0].result = p.jobs[0].result?.with(classification: .boxLabel, rotationDegrees: 0)
+        p.jobs[0].result = OCRResult(text: boxTextA, classification: .boxLabel, errorMessage: nil, errorCode: nil)
+        p.persistCollectionReview(
+            SavedCollectionReview(
+                filePaths: stdPaths, hasBoxes: true, noBoxCollectionName: nil,
+                boxClassifications: [stdPaths[0]: .boxLabel],
+                boxCollectionNames: [stdPaths[0]: "Confirmed Dean Papers"]
+            ),
+            sources: files
+        )
+        await p.performCollectionSegmentation(
+            files: files, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, confirmBeforeOrganizing: true
+        )
+        check("7d performCollectionSegmentation reuses saved collection review without awaiting UI",
+              !p.awaitingCollectionConfirmation
+              && p.collectionSegments.first?.collectionName == "Confirmed Dean Papers",
+              "\(p.collectionSegments.map(\.collectionName))")
+
+        // Manual tagging completed review check
+        p.rebuildSegments(files: files)
+        let taggableFirsts = p.segments.filter { !$0.isBox && !$0.isFolder }
+            .compactMap { $0.pdfURLs.first?.standardizedFileURL.path }
+        let savedCards = Dictionary(uniqueKeysWithValues: taggableFirsts.map { path in
+            (path, SavedManualTagCard(
+                firstPagePath: path, year: "1948", month: "4 April", day: "",
+                dateUncertain: false, dateEdited: true, sentWith: "", sentWithUncertain: false,
+                subjectTags: ["Saved Manual Tag"], quality: 2,
+                enclosureCoverFirstPagePath: "", standingDating: nil
+            ))
+        })
+        p.mutatePostOCRProgress(sources: files) { progress in
+            progress.manualTagging = SavedManualTaggingReview(
+                segmentFirstPaths: taggableFirsts, cards: savedCards, completed: true
+            )
+        }
+        await p.performManualTaggingPhase(
+            mode: .human, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, enableSegmentJSON: false
+        )
+        check("7d performManualTaggingPhase reuses completed manual cards without awaiting UI",
+              !p.awaitingManualTagging
+              && p.appliedGeneratedTags[files[1]]?.subjectTags == ["Saved Manual Tag"]
+              && p.appliedGeneratedTags[files[1]]?.year == "1948"
+              && p.appliedGeneratedTags[files[1]]?.quality == 2)
+
+        // Manual segment & tag completed review check
+        p.mutatePostOCRProgress(sources: files) { progress in
+            progress.manualSegmentAndTag = SavedManualSegmentAndTagReview(
+                filePaths: stdPaths,
+                kinds: Dictionary(uniqueKeysWithValues: stdPaths.map { ($0, "document") }),
+                rotations: Dictionary(uniqueKeysWithValues: stdPaths.map { ($0, 0) }),
+                removedPaths: [],
+                completedSegments: [
+                    SavedManualSegmentEntry(
+                        pagePaths: [stdPaths[0], stdPaths[1]], year: "1949", month: "", day: "",
+                        dateUncertain: false, sentWith: "", sentWithUncertain: false,
+                        subjectTags: ["Manual Seg Tag"], quality: 3, standingDating: nil
+                    )
+                ],
+                completed: true
+            )
+        }
+        await p.performManualSegmentAndTag(
+            autoDate: false, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, enableSegmentJSON: false, preOCRed: true, files: files
+        )
+        check("7d performManualSegmentAndTag reuses completed manual segments without awaiting UI",
+              !p.awaitingManualSegTag
+              && p.appliedGeneratedTags[files[0]]?.subjectTags == ["Manual Seg Tag"]
+              && p.appliedGeneratedTags[files[0]]?.year == "1949"
+              && p.jobs[1].classification == .documentContinuation)
     }
 }
 #endif

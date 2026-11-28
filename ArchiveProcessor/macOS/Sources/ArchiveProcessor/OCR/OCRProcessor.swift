@@ -262,6 +262,8 @@ class OCRProcessor: ObservableObject {
     /// manifest save that never reaches the operator's real pending-run file. Nil in normal use.
     var windowTransportOverride: (any WindowTransport)?
     var pendingRunSaveOverride: ((PendingRun) -> Void)?
+    /// Test-only hook for inspecting paid-batch post-OCR progress saves without touching Application Support.
+    var pendingBatchSaveOverride: ((PendingBatch) -> Void)?
     /// `SegmentationProofDriver`'s seam: the real transports from keys it was handed, given the stage's own plan
     /// gate, instead of the Keychain read. Nil in normal use.
     var windowTransportFactory: ((ApproachSpec, PlanRunGate) -> Result<any WindowTransport, WindowStageTransport.Missing>)?
@@ -567,6 +569,12 @@ class OCRProcessor: ObservableObject {
         /// only when the user turned it off (owner call 30, W40.fix-processor-resume-reviews). Nil reads as on. A
         /// review choice, not run identity: outside both fingerprints.
         var reviewWholeRun: Bool? = nil
+        /// W49.proc-resume-later-steps: automatic tagging answers kept across a crash or quit on a paid batch, keyed
+        /// by `taggingProgressKey`. Outside both fingerprints (run progress after OCR, rewritten as it goes).
+        var taggingProgress: [String: SavedSegmentTags]? = nil
+        /// W49.proc-resume-later-steps: collection identification, Auto-date prefetches, and confirmed review answers
+        /// kept across a crash or quit. Outside both fingerprints.
+        var postOCRProgress: PostOCRResumeProgress? = nil
 
         var usesWindowSegmentation: Bool {
             guard enableTagging,
@@ -574,6 +582,12 @@ class OCRProcessor: ObservableObject {
                                                           approach: segmentationApproach ?? .manual)
             else { return false }
             return true
+        }
+
+        /// True when the paid batch runs post-OCR stages whose LLM or review answers should survive a crash or quit
+        /// (W49.proc-resume-later-steps), so the journal stays alive until `runPostOCRStages` finishes.
+        var keepsPostOCRProgress: Bool {
+            usesWindowSegmentation || enableTagging || enableCollectionSegmentation
         }
 
         init(batchId: String, provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
@@ -658,6 +672,8 @@ class OCRProcessor: ObservableObject {
             cascade = try c.decodeIfPresent(OCRCascade.self, forKey: .cascade)
             // A record only: one this build cannot read never blocks resuming the paid batch.
             resolvedSettings = (try? c.decodeIfPresent(ResolvedSettingsSnapshot.self, forKey: .resolvedSettings)) ?? nil
+            taggingProgress = (try? c.decodeIfPresent([String: SavedSegmentTags].self, forKey: .taggingProgress)) ?? nil
+            postOCRProgress = (try? c.decodeIfPresent(PostOCRResumeProgress.self, forKey: .postOCRProgress)) ?? nil
         }
 
         static func parseChunkIDs(_ value: String) -> [String] {
@@ -805,6 +821,9 @@ class OCRProcessor: ObservableObject {
         /// `taggingProgressKey`, so a crash or quit during tagging does not buy them again. Outside the fingerprint for
         /// the reason the window answers are: the run's own progress after OCR, rewritten as it goes.
         var taggingProgress: [String: SavedSegmentTags]? = nil
+        /// W49.proc-resume-later-steps: collection identification, Auto-date prefetches, and confirmed review answers
+        /// kept across a crash or quit. Outside the fingerprint.
+        var postOCRProgress: PostOCRResumeProgress? = nil
         /// Whether the run showed the whole-run page review (the Documents switch at Start), so Resume skips it only
         /// when the user turned it off (owner call 30, W40.fix-processor-resume-reviews). Nil reads as on. A review
         /// choice, not run identity: outside the fingerprint.

@@ -980,8 +980,8 @@ extension OCRProcessor {
             runConfig: runConfig
         )
 
-        // Keep the pending batch if polling was interrupted transiently, so it stays resumable.
-        if monthlySpend == nil, activePendingBatch?.usesWindowSegmentation != true {
+        // Keep the pending batch if polling was interrupted transiently, or while post-OCR stages keep progress.
+        if monthlySpend == nil, activePendingBatch?.keepsPostOCRProgress != true {
             retirePaidBatchJournalIfPollCompleted()
         }
         activeBatch = nil
@@ -1246,7 +1246,7 @@ extension OCRProcessor {
         guard !batchPollInterrupted else { return }
         guard await sweepJobsWithNoBatchResult(
             model: model, outputDirectory: outputDirectory, runConfig: runConfig) else { return }
-        if let batch = activePendingBatch, batch.usesWindowSegmentation, batch.submissionComplete,
+        if let batch = activePendingBatch, batch.keepsPostOCRProgress, batch.submissionComplete,
            batch.completedResults.count == batch.fileURLs.count, !Task.isCancelled {
             persistPendingBatchMutation(
                 failureMessage: "Could not record that batch OCR finished. The paid batch was kept for Resume."

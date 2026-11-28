@@ -131,6 +131,7 @@ extension OCRProcessor {
         let classifications = jobs.map { $0.result?.classification }
         let texts = jobs.map { $0.result?.text ?? "" }
 
+        let savedProgress = savedPostOCRProgress
         let segmenter = CollectionSegmenter()
         collectionSegments = await segmenter.segment(
             files: files,
@@ -142,6 +143,14 @@ extension OCRProcessor {
             apiKey: apiKey,
             gatewayConfig: currentGateway,
             localAgent: currentLocalAgent,
+            savedExtractions: savedProgress.collectionExtractions ?? [:],
+            savedClusters: savedProgress.collectionClusters ?? [:],
+            onExtraction: { [weak self] key, name in
+                self?.persistCollectionExtraction(name, key: key, sources: files)
+            },
+            onCluster: { [weak self] key, map in
+                self?.persistCollectionCluster(map, key: key, sources: files)
+            },
             onStatus: { [weak self] msg in
                 self?.statusMessage = msg
             }
@@ -149,28 +158,67 @@ extension OCRProcessor {
 
         guard !collectionSegments.isEmpty, !Task.isCancelled else { return }
 
-        // If confirmation is requested, build review items and wait for user
+        // If confirmation is requested, build review items and wait for user (unless a resumed run already confirmed them).
         if confirmBeforeOrganizing {
             let hasBoxes = classifications.contains(where: { $0 == .boxLabel })
+            let filePaths = files.map { $0.standardizedFileURL.path }
             buildReviewItems(files: files, classifications: classifications)
             if !hasBoxes {
                 noBoxCollectionName = collectionSegments.first?.collectionName ?? "Uncategorized"
             }
-            statusMessage = "Review collection names before proceeding."
-            awaitingCollectionConfirmation = true
 
-            // Suspend until the user confirms
-            await withCheckedContinuation { continuation in
-                collectionConfirmationContinuation = continuation
-            }
-
-            guard !Task.isCancelled else { return }
-
-            if !hasBoxes {
-                collectionSegments = [CollectionSegment(collectionName: noBoxCollectionName, fileURLs: files)]
+            if let savedReview = savedPostOCRProgress.collectionReview,
+               savedReview.filePaths == filePaths,
+               savedReview.hasBoxes == hasBoxes {
+                if !hasBoxes {
+                    noBoxCollectionName = savedReview.noBoxCollectionName ?? noBoxCollectionName
+                    collectionSegments = [CollectionSegment(collectionName: noBoxCollectionName, fileURLs: files)]
+                } else {
+                    for idx in collectionReviewItems.indices {
+                        let path = collectionReviewItems[idx].fileURL.standardizedFileURL.path
+                        if let cls = savedReview.boxClassifications[path] {
+                            collectionReviewItems[idx].classification = cls
+                        }
+                        if let name = savedReview.boxCollectionNames[path] {
+                            collectionReviewItems[idx].collectionName = name
+                        }
+                    }
+                    applyReviewEdits(files: files, runConfig: runConfig)
+                }
             } else {
-                // Apply user edits: rebuild collectionSegments from reviewItems
-                applyReviewEdits(files: files, runConfig: runConfig)
+                statusMessage = "Review collection names before proceeding."
+                awaitingCollectionConfirmation = true
+
+                // Suspend until the user confirms
+                await withCheckedContinuation { continuation in
+                    collectionConfirmationContinuation = continuation
+                }
+
+                guard !Task.isCancelled else { return }
+
+                if !hasBoxes {
+                    collectionSegments = [CollectionSegment(collectionName: noBoxCollectionName, fileURLs: files)]
+                } else {
+                    // Apply user edits: rebuild collectionSegments from reviewItems
+                    applyReviewEdits(files: files, runConfig: runConfig)
+                }
+                var boxClassifications: [String: DocumentClassification] = [:]
+                var boxCollectionNames: [String: String] = [:]
+                for item in collectionReviewItems {
+                    let path = item.fileURL.standardizedFileURL.path
+                    if let cls = item.classification { boxClassifications[path] = cls }
+                    boxCollectionNames[path] = item.collectionName
+                }
+                persistCollectionReview(
+                    SavedCollectionReview(
+                        filePaths: filePaths,
+                        hasBoxes: hasBoxes,
+                        noBoxCollectionName: hasBoxes ? nil : noBoxCollectionName,
+                        boxClassifications: boxClassifications,
+                        boxCollectionNames: boxCollectionNames
+                    ),
+                    sources: files
+                )
             }
         }
 
@@ -552,6 +600,33 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil,
         showsDocumentClasses: Bool? = nil
     ) async {
+        let filePaths = files.map { $0.standardizedFileURL.path }
+        if let saved = savedPostOCRProgress.fullSegmentationReview, saved.filePaths == filePaths {
+            enclosureCoverChoices = saved.enclosureCovers
+            let removedSet = Set(saved.removedPaths)
+            for (index, url) in files.enumerated() where index < jobs.count {
+                let path = url.standardizedFileURL.path
+                if removedSet.contains(path) {
+                    let sourceURL = jobs[index].sourceURL
+                    if discardGeneratedOutput(for: sourceURL) {
+                        removedSourceURLs.insert(url)
+                        jobs[index].status = .removed
+                    }
+                    continue
+                }
+                if let newCls = saved.classifications[path] {
+                    jobs[index].classification = newCls
+                    if let existingResult = jobs[index].result {
+                        jobs[index].result = existingResult.with(
+                            classification: newCls,
+                            rotationDegrees: existingResult.rotationDegrees
+                        )
+                    }
+                }
+            }
+            return
+        }
+
         documentReviewItems = files.enumerated().map { (index, url) in
             let cls = index < jobs.count ? jobs[index].result?.classification : nil
             let rot = index < jobs.count ? (jobs[index].result?.rotationDegrees ?? 0) : 0
@@ -594,8 +669,11 @@ extension OCRProcessor {
 
         // Apply classification and removal changes back to jobs (rotation is preserved as-is —
         // it was handled in the separate rotation-review pass).
+        var savedClassifications: [String: DocumentClassification] = [:]
+        var savedRemoved: [String] = []
         for item in documentReviewItems {
             guard item.fileIndex < jobs.count else { continue }
+            let path = item.fileURL.standardizedFileURL.path
 
             // Removal: drop this photo from output, tagging, and segments
             if item.markedForRemoval {
@@ -603,11 +681,13 @@ extension OCRProcessor {
                 if discardGeneratedOutput(for: sourceURL) {
                     removedSourceURLs.insert(item.fileURL)
                     jobs[item.fileIndex].status = .removed
+                    savedRemoved.append(path)
                 }
                 continue
             }
 
             let newCls = item.classification
+            if let newCls { savedClassifications[path] = newCls }
             jobs[item.fileIndex].classification = newCls
             if let existingResult = jobs[item.fileIndex].result {
                 jobs[item.fileIndex].result = existingResult.with(
@@ -616,6 +696,15 @@ extension OCRProcessor {
                 )
             }
         }
+        persistFullSegmentationReview(
+            SavedFullSegmentationReview(
+                filePaths: filePaths,
+                classifications: savedClassifications,
+                removedPaths: savedRemoved,
+                enclosureCovers: enclosureCoverChoices
+            ),
+            sources: files
+        )
     }
     /// Present a final confirmation of every box/folder identification (after the rotation
     /// review). Reclassifications are written back into jobs, updating Red/Purple tags.
@@ -639,6 +728,20 @@ extension OCRProcessor {
         // Nothing to confirm — skip the sheet entirely.
         guard !items.isEmpty else { return }
 
+        let itemPaths = items.map { $0.fileURL.standardizedFileURL.path }
+        if let saved = savedPostOCRProgress.boxFolderConfirmation, saved.itemPaths == itemPaths {
+            for item in items {
+                guard !Task.isCancelled else { return }
+                guard jobs.indices.contains(item.fileIndex) else { continue }
+                let path = item.fileURL.standardizedFileURL.path
+                let newCls = saved.classifications[path] ?? item.classification ?? .documentStart
+                if jobs[item.fileIndex].classification != newCls {
+                    await updateReviewedClassification(at: item.fileIndex, to: newCls, runConfig: runConfig)
+                }
+            }
+            return
+        }
+
         boxFolderConfirmItems = items
         statusMessage = "Confirm box and folder identifications."
         awaitingBoxFolderConfirmation = true
@@ -650,14 +753,20 @@ extension OCRProcessor {
         guard !Task.isCancelled else { return }
 
         // Apply any reclassifications (updateClassification handles Red/Purple tag updates).
+        var savedClassifications: [String: DocumentClassification] = [:]
         for item in boxFolderConfirmItems {
             guard !Task.isCancelled else { return }
             guard jobs.indices.contains(item.fileIndex) else { continue }
             let newCls = item.classification ?? .documentStart
+            savedClassifications[item.fileURL.standardizedFileURL.path] = newCls
             if jobs[item.fileIndex].classification != newCls {
                 await updateReviewedClassification(at: item.fileIndex, to: newCls, runConfig: runConfig)
             }
         }
+        persistBoxFolderConfirmation(
+            SavedBoxFolderConfirmation(itemPaths: itemPaths, classifications: savedClassifications),
+            sources: files
+        )
     }
     /// Called by the UI when the user confirms the box/folder review.
     func confirmBoxFolderReview() {

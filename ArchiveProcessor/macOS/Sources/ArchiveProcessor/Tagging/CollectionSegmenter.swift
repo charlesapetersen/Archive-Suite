@@ -28,6 +28,10 @@ class CollectionSegmenter {
         apiKey: String,
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
+        savedExtractions: [String: String] = [:],
+        savedClusters: [String: [String: String]] = [:],
+        onExtraction: ((String, String) -> Void)? = nil,
+        onCluster: ((String, [String: String]) -> Void)? = nil,
         onStatus: @escaping (String) -> Void
     ) async -> [CollectionSegment] {
         guard !files.isEmpty else { return [] }
@@ -52,11 +56,19 @@ class CollectionSegmenter {
 
         for (attempt, idx) in boxIndices.enumerated() {
             let text = idx < texts.count ? texts[idx] : ""
-            let name = await extractCollectionName(
-                from: text, provider: provider, model: model,
-                thinkingLevel: thinkingLevel, apiKey: apiKey,
-                gatewayConfig: gatewayConfig, localAgent: localAgent
-            )
+            let key = OCRProcessor.collectionExtractionKey(text: text, provider: provider, model: model)
+            let name: String
+            if let cached = savedExtractions[key] {
+                name = cached
+            } else {
+                let extracted = await extractCollectionName(
+                    from: text, provider: provider, model: model,
+                    thinkingLevel: thinkingLevel, apiKey: apiKey,
+                    gatewayConfig: gatewayConfig, localAgent: localAgent
+                )
+                name = extracted.name
+                if extracted.answered { onExtraction?(key, name) }
+            }
             boxNames[idx] = name
             onStatus("Identified collection \(attempt + 1)/\(boxIndices.count): \(name)")
         }
@@ -65,12 +77,19 @@ class CollectionSegmenter {
         let uniqueRawNames = Array(Set(boxNames.values))
         let canonicalMap: [String: String]
         if uniqueRawNames.count > 1 {
-            onStatus("Resolving \(uniqueRawNames.count) collection names…")
-            canonicalMap = await clusterCollectionNames(
-                uniqueRawNames, provider: provider, model: model,
-                thinkingLevel: thinkingLevel, apiKey: apiKey,
-                gatewayConfig: gatewayConfig, localAgent: localAgent
-            )
+            let clusterKey = OCRProcessor.collectionClusterKey(names: uniqueRawNames, provider: provider, model: model)
+            if let cached = savedClusters[clusterKey] {
+                canonicalMap = cached
+            } else {
+                onStatus("Resolving \(uniqueRawNames.count) collection names…")
+                let clustered = await clusterCollectionNames(
+                    uniqueRawNames, provider: provider, model: model,
+                    thinkingLevel: thinkingLevel, apiKey: apiKey,
+                    gatewayConfig: gatewayConfig, localAgent: localAgent
+                )
+                canonicalMap = clustered.map
+                if clustered.answered { onCluster?(clusterKey, canonicalMap) }
+            }
         } else {
             let single = uniqueRawNames.first ?? "Unknown"
             canonicalMap = [single: single]
@@ -119,9 +138,9 @@ class CollectionSegmenter {
         apiKey: String,
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil
-    ) async -> String {
+    ) async -> (name: String, answered: Bool) {
         guard !boxText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return "Unknown"
+            return ("Unknown", false)
         }
 
         let prompt = """
@@ -156,9 +175,9 @@ class CollectionSegmenter {
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let name = Self.normalizeCollectionName(raw)
-            return name.isEmpty ? "Unknown" : name
+            return name.isEmpty ? ("Unknown", false) : (name, true)
         } catch {
-            return "Unknown"
+            return ("Unknown", false)
         }
     }
 
@@ -172,7 +191,7 @@ class CollectionSegmenter {
         apiKey: String,
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil
-    ) async -> [String: String] {
+    ) async -> (map: [String: String], answered: Bool) {
         let nameList = names.enumerated().map { "\($0.offset + 1). \"\($0.element)\"" }.joined(separator: "\n")
 
         let prompt = """
@@ -205,11 +224,11 @@ class CollectionSegmenter {
             return parseClusterResponse(response, names: names)
         } catch {
             // Fallback: use trimmed, normalized names
-            return fallbackCluster(names)
+            return (fallbackCluster(names), false)
         }
     }
 
-    private func parseClusterResponse(_ raw: String, names: [String]) -> [String: String] {
+    private func parseClusterResponse(_ raw: String, names: [String]) -> (map: [String: String], answered: Bool) {
         var jsonStr = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if jsonStr.hasPrefix("```") {
             let lines = jsonStr.components(separatedBy: .newlines)
@@ -221,7 +240,7 @@ class CollectionSegmenter {
 
         guard let data = jsonStr.data(using: .utf8),
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
-            return fallbackCluster(names)
+            return (fallbackCluster(names), false)
         }
 
         // Ensure every input name has a mapping, and normalize all canonical values
@@ -232,7 +251,7 @@ class CollectionSegmenter {
         for name in names where result[name] == nil {
             result[name] = Self.normalizeCollectionName(name)
         }
-        return result
+        return (result, true)
     }
 
     /// Simple fallback clustering: trim whitespace, case-insensitive grouping.

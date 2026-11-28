@@ -609,31 +609,79 @@ extension OCRProcessor {
         }
         guard !manual.isEmpty else { return }
 
-        manualTagSegments = manual
-        currentManualIndex = 0
-
-        // Prefetch dates for .autoDate while the user works (in-order, so early segments fill first).
-        var dateTask: Task<Void, Never>? = nil
-        if mode == .autoDate {
-            dateTask = Task { [weak self] in
-                await self?.prefetchManualDates(
-                    provider: provider, model: model,
-                    apiKey: apiKey
-                )
+        let segmentFirstPaths = manual.map { card -> String in
+            segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path ?? ""
+        }
+        let savedManual = savedPostOCRProgress.manualTagging?.segmentFirstPaths == segmentFirstPaths
+            ? savedPostOCRProgress.manualTagging : nil
+        if let savedManual {
+            var segByFirstPath: [String: Int] = [:]
+            for card in manual {
+                if let path = segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path {
+                    segByFirstPath[path] = card.segmentIndex
+                }
+            }
+            for idx in manual.indices {
+                let firstPath = segmentFirstPaths[idx]
+                guard let card = savedManual.cards[firstPath] else { continue }
+                manual[idx].year = card.year
+                manual[idx].month = card.month
+                manual[idx].day = card.day
+                manual[idx].dateUncertain = card.dateUncertain
+                manual[idx].dateEdited = card.dateEdited
+                manual[idx].sentWith = card.sentWith
+                manual[idx].sentWithUncertain = card.sentWithUncertain
+                manual[idx].subjectTags = card.subjectTags
+                manual[idx].quality = card.quality
+                if let standing = card.standingDating {
+                    manual[idx].datingFill = DateRoute.CardFill(
+                        decision: standing, fields: manual[idx].dateComponents, dateUncertain: manual[idx].dateUncertain
+                    )
+                }
+                if savedManual.completed || card.dateEdited || !card.year.isEmpty || card.standingDating != nil {
+                    manual[idx].dateLoading = false
+                }
+                if card.enclosureCoverFirstPagePath.isEmpty {
+                    manual[idx].enclosureOfSegmentIndex = nil
+                    manual[idx].enclosureCoverName = nil
+                } else if let coverSeg = segByFirstPath[card.enclosureCoverFirstPagePath],
+                          coverSeg < manual[idx].segmentIndex {
+                    manual[idx].enclosureOfSegmentIndex = coverSeg
+                    manual[idx].enclosureCoverName = segments[coverSeg].pdfURLs.first?.lastPathComponent
+                }
             }
         }
 
-        statusMessage = "Manual tagging: \(manual.count) segment\(manual.count == 1 ? "" : "s")."
-        isProcessing = false
-        awaitingManualTagging = true
+        manualTagSegments = manual
+        if savedManual?.completed != true {
+            currentManualIndex = savedManual.flatMap { saved in
+                manual.indices.first(where: { saved.cards[segmentFirstPaths[$0]] == nil })
+            } ?? 0
 
-        await withCheckedContinuation { continuation in
-            manualTaggingContinuation = continuation
+            // Prefetch dates for .autoDate while the user works (in-order, so early segments fill first).
+            var dateTask: Task<Void, Never>? = nil
+            if mode == .autoDate {
+                dateTask = Task { [weak self] in
+                    await self?.prefetchManualDates(
+                        provider: provider, model: model,
+                        apiKey: apiKey
+                    )
+                }
+            }
+
+            statusMessage = "Manual tagging: \(manual.count) segment\(manual.count == 1 ? "" : "s")."
+            isProcessing = false
+            awaitingManualTagging = true
+
+            await withCheckedContinuation { continuation in
+                manualTaggingContinuation = continuation
+            }
+
+            dateTask?.cancel()
+            guard !Task.isCancelled else { return }
+            isProcessing = true
+            persistManualTaggingProgress(completed: true)
         }
-
-        dateTask?.cancel()
-        guard !Task.isCancelled else { return }
-        isProcessing = true
 
         let cardBySegment = Dictionary(uniqueKeysWithValues: manualTagSegments.indices.map {
             (manualTagSegments[$0].segmentIndex, $0)
@@ -705,10 +753,39 @@ extension OCRProcessor {
         // (its own text, the neighbouring documents, its first page images).
         let jobBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) }, uniquingKeysWith: { first, _ in first })
         let localImage = activeRunConfig?.dateLocalImage == true
-        var work: [(idx: Int, input: DateRoute.Input?)] = []
+        let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
+            .value.bool ?? false
+        let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+        let savedPrefetches = savedPostOCRProgress.autoDatePrefetches ?? [:]
+        let cardBySegment = Dictionary(uniqueKeysWithValues: manualTagSegments.indices.map {
+            (manualTagSegments[$0].segmentIndex, $0)
+        })
+        var work: [(idx: Int, input: DateRoute.Input?, key: String?, sources: [URL])] = []
         // W47.ct-folder-date-live: each dated card's folder run's confirmed date, step 3b, as Process Files takes it.
         var runsByFolder: [URL: [ContainerRun]] = [:]
         var folderDates: [Int: ContainerFolderDate] = [:]
+        func applyPrefetchedDecision(_ decision: DateRoute.Decision?, at idx: Int) {
+            guard idx < manualTagSegments.count else { return }
+            // W40.processor-date-field: one typed field, so the estimate fills it only while nothing has
+            // been typed there — never a month or day beside a year the user typed meanwhile.
+            if manualTagSegments[idx].dateComponents == TypedDateTags.Components(),
+               !manualTagSegments[idx].dateTextUnreadable, !manualTagSegments[idx].dateEdited {
+                if let decision {
+                    manualTagSegments[idx].dateInheritance = .init(base: decision, folder: folderDates[idx])
+                    manualTagSegments[idx].setDate(fromRoute: decision)
+                } else {
+                    manualTagSegments[idx].dateUncertain = true
+                }
+            }
+            manualTagSegments[idx].dateLoading = false
+            refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: true)
+            let thisSegIndex = manualTagSegments[idx].segmentIndex
+            for enclosure in manualTagSegments.indices
+            where manualTagSegments[enclosure].enclosureOfSegmentIndex == thisSegIndex
+                  && !manualTagSegments[enclosure].dateLoading {
+                refreshManualCardDate(at: enclosure, cardBySegment: cardBySegment, allowRuleFallback: true)
+            }
+        }
         for idx in manualTagSegments.indices {
             let segIndex = manualTagSegments[idx].segmentIndex
             guard segIndex < segments.count else { continue }
@@ -718,58 +795,49 @@ extension OCRProcessor {
             }
             let input = datingInput(for: segIndex, in: segments, jobBySource: jobBySource, localImage: localImage)
             if input != nil { folderDates[idx] = confirmedFolderDate(for: segments[segIndex], runsByFolder: &runsByFolder) }
-            work.append((idx, input))
+            if let input {
+                let key = Self.autoDatePrefetchKey(
+                    localImage: localImage, provider: provider, model: model,
+                    dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input
+                )
+                if let cached = savedPrefetches[key] {
+                    applyPrefetchedDecision(cached, at: idx)
+                    continue
+                }
+                work.append((idx, input, key, segments[segIndex].pdfURLs))
+            } else {
+                work.append((idx, nil, nil, segments[segIndex].pdfURLs))
+            }
         }
         guard !work.isEmpty else { return }
         let backend = DateRoute.Backend(provider: provider, model: model, apiKey: apiKey, gateway: currentGateway,
                                         localAgent: currentLocalAgent)
-        let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
-            .value.bool ?? false
-        let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
-        let cardBySegment = Dictionary(uniqueKeysWithValues: manualTagSegments.indices.map {
-            (manualTagSegments[$0].segmentIndex, $0)
-        })
         let maxConcurrent = min(6, work.count)
         // A document with no text can still use the opt-in local image pass.
-        let task: @Sendable ((idx: Int, input: DateRoute.Input?)) async -> (Int, DateRoute.Decision?) = { w in
-            guard let input = w.input else { return (w.idx, nil) }
-            if localImage { return (w.idx, await DateRoute.runLocal(input, dayFirst: dayFirst)) }
+        let task: @Sendable ((idx: Int, input: DateRoute.Input?, key: String?, sources: [URL])) async -> (Int, DateRoute.Decision?, String?, [URL]) = { w in
+            guard let input = w.input else { return (w.idx, nil, w.key, w.sources) }
+            if localImage { return (w.idx, await DateRoute.runLocal(input, dayFirst: dayFirst), w.key, w.sources) }
             return (w.idx, await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                               dayFirst: dayFirst))
+                                               dayFirst: dayFirst), w.key, w.sources)
         }
 
         // Date concurrently (bounded) and apply each result on the main actor as it arrives (only filling fields
         // the user hasn't already set).
-        await withTaskGroup(of: (Int, DateRoute.Decision?).self) { group in
+        await withTaskGroup(of: (Int, DateRoute.Decision?, String?, [URL]).self) { group in
             var next = 0
             while next < maxConcurrent {
                 let w = work[next]
                 group.addTask { await task(w) }
                 next += 1
             }
-            for await (idx, decision) in group {
+            for await (idx, decision, key, sources) in group {
                 if Task.isCancelled { break }
-                if idx < manualTagSegments.count {
-                    // W40.processor-date-field: one typed field, so the estimate fills it only while nothing has
-                    // been typed there — never a month or day beside a year the user typed meanwhile.
-                    if manualTagSegments[idx].dateComponents == TypedDateTags.Components(),
-                       !manualTagSegments[idx].dateTextUnreadable, !manualTagSegments[idx].dateEdited {
-                        if let decision {
-                            manualTagSegments[idx].dateInheritance = .init(base: decision, folder: folderDates[idx])
-                            manualTagSegments[idx].setDate(fromRoute: decision)
-                        } else {
-                            manualTagSegments[idx].dateUncertain = true
-                        }
-                    }
-                    manualTagSegments[idx].dateLoading = false
-                    refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: true)
-                    let thisSegIndex = manualTagSegments[idx].segmentIndex
-                    for enclosure in manualTagSegments.indices
-                    where manualTagSegments[enclosure].enclosureOfSegmentIndex == thisSegIndex
-                          && !manualTagSegments[enclosure].dateLoading {
-                        refreshManualCardDate(at: enclosure, cardBySegment: cardBySegment, allowRuleFallback: true)
-                    }
+                if let decision, let key,
+                   (localImage ? decision.imageNote != DateRoute.imageFailed
+                               : Self.answeredForResume(names: nil, dating: decision, fields: nil)) {
+                    persistAutoDatePrefetch(decision, key: key, sources: sources)
                 }
+                applyPrefetchedDecision(decision, at: idx)
                 if next < work.count {
                     let w = work[next]
                     group.addTask { await task(w) }
@@ -880,6 +948,9 @@ extension OCRProcessor {
     func advanceManualSegment() {
         if currentManualIndex < manualTagSegments.count,
            !manualTagSegments[currentManualIndex].datesAreValid { return }
+        if currentManualIndex < manualTagSegments.count {
+            persistManualTaggingProgress(completed: false, cardIndices: [currentManualIndex])
+        }
         if currentManualIndex < manualTagSegments.count - 1 {
             currentManualIndex += 1
             refreshManualCardDate(at: currentManualIndex)
@@ -889,6 +960,9 @@ extension OCRProcessor {
     }
     /// UI: go back to the previous manual-tag segment.
     func previousManualSegment() {
+        if currentManualIndex < manualTagSegments.count {
+            persistManualTaggingProgress(completed: false, cardIndices: [currentManualIndex])
+        }
         if currentManualIndex > 0 {
             currentManualIndex -= 1
             refreshManualCardDate(at: currentManualIndex)
@@ -943,25 +1017,71 @@ extension OCRProcessor {
         }
         guard !images.isEmpty else { return }
 
+        let filePaths = images.map { $0.url.standardizedFileURL.path }
+        let savedSeg = savedPostOCRProgress.manualSegmentAndTag?.filePaths == filePaths
+            ? savedPostOCRProgress.manualSegmentAndTag : nil
+        var restoredRemoved: Set<Int> = []
+        var restoredConsumed: Set<Int> = []
+        var restoredCompleted: [CompletedManualSegment] = []
+        if let savedSeg {
+            var indexByPath: [String: Int] = [:]
+            for i in images.indices {
+                let path = images[i].url.standardizedFileURL.path
+                indexByPath[path] = i
+                if let kind = savedSeg.kinds[path] {
+                    images[i].kind = kind == "box" ? .box : (kind == "folder" ? .folder : .document)
+                }
+                if let rot = savedSeg.rotations[path] {
+                    images[i].rotationDegrees = rot
+                }
+            }
+            for path in savedSeg.removedPaths {
+                if let idx = indexByPath[path] { restoredRemoved.insert(idx) }
+            }
+            for entry in savedSeg.completedSegments {
+                let indices = entry.pagePaths.compactMap { indexByPath[$0] }
+                guard !indices.isEmpty else { continue }
+                var data = SegmentTagData()
+                data.year = entry.year
+                data.month = entry.month
+                data.day = entry.day
+                data.dateUncertain = entry.dateUncertain
+                data.sentWith = entry.sentWith
+                data.sentWithUncertain = entry.sentWithUncertain
+                data.subjectTags = entry.subjectTags
+                data.quality = entry.quality
+                if let standing = entry.standingDating {
+                    data.datingFill = DateRoute.CardFill(
+                        decision: standing, fields: data.dateComponents, dateUncertain: data.dateUncertain
+                    )
+                }
+                restoredCompleted.append(CompletedManualSegment(indices: indices, tags: data))
+                restoredConsumed.formUnion(indices)
+            }
+        }
+
         manualSegImages = images
-        manualSegConsumed = []
-        manualSegRemoved = []
-        manualSegCompleted = []
+        manualSegConsumed = restoredConsumed
+        manualSegRemoved = restoredRemoved
+        manualSegCompleted = restoredCompleted
         manualSegTaggingRange = nil
         manualSegDraftTags = SegmentTagData()
         manualSegDateFetching = false
         manualSegFocus = manualSegPendingStart ?? 0
 
-        statusMessage = "Manual segmentation & tagging: \(images.count) image\(images.count == 1 ? "" : "s")."
-        isProcessing = false
-        awaitingManualSegTag = true
+        if savedSeg?.completed != true {
+            statusMessage = "Manual segmentation & tagging: \(images.count) image\(images.count == 1 ? "" : "s")."
+            isProcessing = false
+            awaitingManualSegTag = true
 
-        await withCheckedContinuation { continuation in
-            manualSegContinuation = continuation
+            await withCheckedContinuation { continuation in
+                manualSegContinuation = continuation
+            }
+
+            guard !Task.isCancelled else { return }
+            isProcessing = true
+            persistManualSegmentAndTagProgress(completed: true)
         }
-
-        guard !Task.isCancelled else { return }
-        isProcessing = true
 
         // (a) Removals: drop flagged photos from output, tagging, and segmentation.
         for idx in manualSegRemoved where idx < manualSegImages.count {
@@ -1210,6 +1330,7 @@ extension OCRProcessor {
         manualSegCompleted.append(CompletedManualSegment(indices: indices, tags: manualSegDraftTags))
         manualSegConsumed.formUnion(indices)
         manualSegDraftTags = SegmentTagData()
+        persistManualSegmentAndTagProgress(completed: false)
         if let next = manualSegPendingStart {
             manualSegFocus = next
         } else if let firstVisible = manualSegImages.indices.first(where: { !manualSegConsumed.contains($0) }) {
@@ -1250,33 +1371,46 @@ extension OCRProcessor {
         let near = priorManualDatingDocuments(before: indices.min())
         var decision: DateRoute.Decision? = nil
         if localImage || !segment.combinedText.isEmpty || !near.isEmpty {
-            manualSegDateFetching = true
+            let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
+                .value.bool ?? false
+            let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
             let input = DateRoute.Input(text: DateRoute.ownText(segment), near: near,
                                         pages: Array(pages.prefix(DateRoute.imagePages)))
-            if localImage {
-                decision = await DateRoute.runLocal(input, dayFirst: DateRoute.dayFirstSetting(activeResolvedSettings?.values))
+            let key = Self.autoDatePrefetchKey(
+                localImage: localImage, provider: manualSegProvider, model: model,
+                dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input
+            )
+            if let cached = savedPostOCRProgress.autoDatePrefetches?[key] {
+                decision = cached
             } else {
-                let backend = DateRoute.Backend(provider: manualSegProvider, model: model, apiKey: manualSegApiKey,
-                                                gateway: currentGateway, localAgent: currentLocalAgent)
-                let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
-                    .value.bool ?? false
-                let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
-                // The card starts this in a SwiftUI task, outside the suspended Process Files task.
-                let denyDataCollection = OpenRouterDataPolicy.deny(activeResolvedSettings?.values)
-                if let paidRequestScope {
-                    decision = await paidRequestScope.run(denyDataCollection: denyDataCollection) {
-                        await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                            dayFirst: dayFirst)
-                    }
+                manualSegDateFetching = true
+                if localImage {
+                    decision = await DateRoute.runLocal(input, dayFirst: dayFirst)
                 } else {
-                    decision = await OpenRouterDataPolicy.$denyDataCollection.withValue(denyDataCollection) {
-                        await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                            dayFirst: dayFirst)
+                    let backend = DateRoute.Backend(provider: manualSegProvider, model: model, apiKey: manualSegApiKey,
+                                                    gateway: currentGateway, localAgent: currentLocalAgent)
+                    // The card starts this in a SwiftUI task, outside the suspended Process Files task.
+                    let denyDataCollection = OpenRouterDataPolicy.deny(activeResolvedSettings?.values)
+                    if let paidRequestScope {
+                        decision = await paidRequestScope.run(denyDataCollection: denyDataCollection) {
+                            await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
+                                                dayFirst: dayFirst)
+                        }
+                    } else {
+                        decision = await OpenRouterDataPolicy.$denyDataCollection.withValue(denyDataCollection) {
+                            await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
+                                                dayFirst: dayFirst)
+                        }
                     }
                 }
+                guard !Task.isCancelled else { return }
+                manualSegDateFetching = false
+                if let fetched = decision,
+                   (localImage ? fetched.imageNote != DateRoute.imageFailed
+                               : Self.answeredForResume(names: nil, dating: fetched, fields: nil)) {
+                    persistAutoDatePrefetch(fetched, key: key, sources: urls)
+                }
             }
-            guard !Task.isCancelled else { return }
-            manualSegDateFetching = false
             // W47.ct-folder-date-live: then the folder run's confirmed date, step 3b, as Process Files takes it.
             var runsByFolder: [URL: [ContainerRun]] = [:]
             if let folder = confirmedFolderDate(for: segment, runsByFolder: &runsByFolder) {

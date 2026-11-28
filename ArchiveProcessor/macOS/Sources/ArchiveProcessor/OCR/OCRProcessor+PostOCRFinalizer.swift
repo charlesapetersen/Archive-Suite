@@ -66,10 +66,6 @@ extension OCRProcessor {
         }
         guard !Task.isCancelled else { return stop() }
 
-        if monthlySpend == nil, activePendingBatch?.usesWindowSegmentation == true {
-            retirePaidBatchJournalIfPollCompleted()
-        }
-
         // W49.proc-unified-pipeline-2 — the reviews above settled each page's rotation and class: write the outputs
         // held back since OCR, each once, before tagging writes their tags. Segment & Tag settles both in its own
         // window and writes them there.
@@ -161,6 +157,9 @@ extension OCRProcessor {
         }
         guard !Task.isCancelled else { return false }
 
+        if monthlySpend == nil, activePendingBatch?.keepsPostOCRProgress == true {
+            retirePaidBatchJournalIfPollCompleted()
+        }
         cleanupTempFiles()
         return true
     }

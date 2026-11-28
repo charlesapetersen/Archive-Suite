@@ -714,7 +714,7 @@ extension OCRProcessor {
         guard NewspaperBatch.valid(batch.newspaperManifest, parts: batch.newspaperParts, files: batch.fileURLs.count),
               outputPathsAreValid,
               batch.paidRequestLinks?.keys.allSatisfy({ batch.submittedChunkIds.contains($0) }) ?? true,
-              batch.resultsCollected != true || (batch.submissionComplete && batch.usesWindowSegmentation
+              batch.resultsCollected != true || (batch.submissionComplete && batch.keepsPostOCRProgress
                   && batch.completedResults.count == batch.fileURLs.count),
               mixedPDFOutcomesAreValid(batch.mixedPDFOutcomes, images: batch.fileURLs,
                                        outputDirectory: batch.outputDirectory,
@@ -886,7 +886,7 @@ extension OCRProcessor {
         pendingStateDirectoryFromEnvironment.appendingPathComponent(pendingRunFileName)
     }
     @discardableResult
-    private static func savePendingRun(_ run: PendingRun) -> Bool {
+    static func savePendingRun(_ run: PendingRun) -> Bool {
         guard let data = try? JSONEncoder().encode(run) else { return false }
         // Crash-safe write-then-rename (see savePendingBatch): the incremental per-file manifest is
         // rewritten after every completed file, so a crash mid-write must not corrupt it (Tier-2 rule e).
@@ -1073,7 +1073,7 @@ extension OCRProcessor {
             if let covers { run.enclosureCovers = (run.enclosureCovers ?? [:]).merging(covers) { $1 } }
             activePendingRun = run
             if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
-        } else if let batch = activePendingBatch, batch.usesWindowSegmentation {
+        } else if let batch = activePendingBatch, batch.keepsPostOCRProgress {
             let saved = persistPendingBatchMutation(
                 failureMessage: "Could not save segmentation progress. The paid batch was kept for Resume."
             ) { batch in
@@ -1089,28 +1089,55 @@ extension OCRProcessor {
         return true
     }
 
-    // W49.proc-unified-pipeline-1 (absorbing W49.proc-resume-tagging-progress): `taggingProgressKey` is in
-    // OCRProcessor+PostOCRFinalizer.swift; these write the pending run, so they live beside its private save.
-    /// The answers a resumed run already paid for, keyed by `taggingProgressKey`; empty outside a resumable run.
-    var savedTaggingProgress: [String: SavedSegmentTags] { activePendingRun?.taggingProgress ?? [:] }
+    // W49.proc-unified-pipeline-1 + W49.proc-resume-later-steps: `taggingProgressKey` is in
+    // OCRProcessor+PostOCRFinalizer.swift; these read/write both `PendingRun` and `PendingBatch`.
+    /// The answers a resumed run or paid batch already paid for, keyed by `taggingProgressKey`; empty outside a resumable run.
+    var savedTaggingProgress: [String: SavedSegmentTags] {
+        activePendingRun?.taggingProgress ?? activePendingBatch?.taggingProgress ?? [:]
+    }
 
-    /// Keep one segment's answers in the run's manifest as they land, so a crash or quit during tagging does not buy
-    /// them again. A failed save costs only that: the run goes on, and a resume asks again.
+    /// Keep one segment's answers in the run's or paid batch's manifest as they land, so a crash or quit during tagging
+    /// does not buy them again. A failed save costs only that: the run goes on, and a resume asks again.
     func persistTaggingProgress(_ saved: SavedSegmentTags, key: String, sources: [URL]) {
         // Only into the manifest of the run whose pages these are.
-        guard !Task.isCancelled, var run = activePendingRun, !sources.isEmpty,
-              Set(run.fileURLs).isSuperset(of: sources) else { return }
-        run.taggingProgress = (run.taggingProgress ?? [:]).merging([key: saved]) { $1 }
-        activePendingRun = run
-        if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+        guard !Task.isCancelled, !sources.isEmpty else { return }
+        let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
+        if var run = activePendingRun,
+           Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
+            run.taggingProgress = (run.taggingProgress ?? [:]).merging([key: saved]) { $1 }
+            activePendingRun = run
+            if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+        } else if var batch = activePendingBatch,
+                  Set(batch.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
+            batch.taggingProgress = (batch.taggingProgress ?? [:]).merging([key: saved]) { $1 }
+            if let save = pendingBatchSaveOverride {
+                activePendingBatch = batch
+                save(batch)
+            } else if let persisted = Self.savePendingBatch(batch) {
+                activePendingBatch = persisted
+            } else {
+                activePendingBatch = batch
+            }
+        }
     }
 
     /// A Redo asks every tagging call again, so the answers kept for a resume go with it.
     func forgetTaggingProgress() {
-        guard var run = activePendingRun, run.taggingProgress != nil else { return }
-        run.taggingProgress = nil
-        activePendingRun = run
-        if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+        if var run = activePendingRun, run.taggingProgress != nil {
+            run.taggingProgress = nil
+            activePendingRun = run
+            if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+        } else if var batch = activePendingBatch, batch.taggingProgress != nil {
+            batch.taggingProgress = nil
+            if let save = pendingBatchSaveOverride {
+                activePendingBatch = batch
+                save(batch)
+            } else if let persisted = Self.savePendingBatch(batch) {
+                activePendingBatch = persisted
+            } else {
+                activePendingBatch = batch
+            }
+        }
     }
 
     /// Save a completed OCR result to the pending run on disk, along with the EXACT output-PDF path that
@@ -2032,7 +2059,7 @@ extension OCRProcessor {
         }
         activeBatch = nil
         guard !Task.isCancelled else { return }
-        if monthlySpend == nil, !pending.usesWindowSegmentation {
+        if monthlySpend == nil, !pending.keepsPostOCRProgress {
             retirePaidBatchJournalIfPollCompleted()
         }
 
@@ -3100,7 +3127,7 @@ extension OCRProcessor {
         let spendingLimit = monthlyStopMessage
         monthlyStopMessage = nil
         let collectingPaidBatchLater = activeBatch == nil && activePendingBatch?.effectiveChunkIds.isEmpty == false
-            && (monthlySpend != nil || activePendingBatch?.usesWindowSegmentation == true)
+            && (monthlySpend != nil || activePendingBatch?.keepsPostOCRProgress == true)
         let keepsRecovery = activePendingRun != nil || activePendingMixedPDF != nil || collectingPaidBatchLater
         unavailableOpenRouterRunMessage = nil
         // A Stop pressed while a quit waits for its pages takes the quit back: the run stops and the app stays open.

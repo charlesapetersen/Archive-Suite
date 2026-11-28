@@ -343,11 +343,12 @@ on the standard route and the mixed-PDF route (W49.proc-stop-saves-inflight), an
 - **A crash loses the pages in flight**, at most one per OCR worker (Settings › Parallel OCR workers, default 4);
   a resume reads them again. (accepted: a request whose process dies has no answer to save, and the count is the
   user's own worker setting)
-- **A crash or quit during segmentation review, tagging or collection review starts that step again.** Its OCR is
-  not repeated, and a standard run's automatic tagging answers are kept and reused (W49.proc-unified-pipeline-1,
-  `PendingRun.taggingProgress`), as a window segmenter's are. Still bought again: collection identification's calls,
-  Auto-date's date prefetches and a resumed paid batch's tagging calls (its journal is retired before tagging); review
-  and manual-tagging answers are asked again. (queued: W49.proc-resume-later-steps)
+- **A crash or quit during segmentation review, tagging or collection review resumes without re-buying or re-asking what already landed.** Its OCR is
+  not repeated; both standard runs (`PendingRun`) and paid batches (`PendingBatch`, kept alive through post-OCR stages)
+  persist automatic tagging answers (`taggingProgress`), collection identification extractions and clusters, Auto-date
+  prefetches, and confirmed review answers (per-page segmentation, box/folder, manual tagging, manual segment & tag, and
+  collection review) in `postOCRProgress` as they land and reuse them on resume (W49.proc-unified-pipeline-1,
+  W49.proc-resume-later-steps). Only calls still in flight at the moment of a crash are asked again.
 
 ## ⚠️ LIMITATION (W47.wh-whole-page-large, 2026-11-20): Qwen3.6 27B reads newspapers whole on a tie measured elsewhere
 

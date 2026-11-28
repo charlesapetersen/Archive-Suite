@@ -1,0 +1,321 @@
+import Foundation
+import CryptoKit
+
+// MARK: - Post-OCR resume progress (W49.proc-resume-later-steps)
+//
+// Keeps the remaining post-OCR LLM answers (collection identification, Auto-date prefetches) and
+// user review answers (per-page segmentation review, box/folder confirmation, manual tagging,
+// manual segment & tag, collection review) in the active run's manifest (`PendingRun` or
+// `PendingBatch`) as each one lands, so a crash or quit never buys or asks them again on Resume.
+// All fields live outside the run/lifecycle identity fingerprints, matching `taggingProgress`
+// and `reviewWholeRun`.
+
+struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
+    /// Standardized source file paths in run order, verifying the same page set.
+    let filePaths: [String]
+    /// Confirmed classification per standardized source path.
+    let classifications: [String: DocumentClassification]
+    /// Standardized source paths the user marked for removal.
+    let removedPaths: [String]
+    /// Confirmed enclosure cover choices (`enclosure path -> cover path or ""`).
+    let enclosureCovers: [String: String]
+}
+
+struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {
+    /// Standardized source paths of the box/folder items presented, in order.
+    let itemPaths: [String]
+    /// Confirmed classification per standardized source path.
+    let classifications: [String: DocumentClassification]
+}
+
+struct SavedManualTagCard: Codable, Equatable, Sendable {
+    let firstPagePath: String
+    let year: String
+    let month: String
+    let day: String
+    let dateUncertain: Bool
+    let dateEdited: Bool
+    let sentWith: String
+    let sentWithUncertain: Bool
+    let subjectTags: [String]
+    let quality: Int
+    /// Standardized first-page path of the chosen covering letter (`""` = explicitly none/cleared).
+    let enclosureCoverFirstPagePath: String
+    /// Standing route decision when the card kept the Auto-date fill.
+    let standingDating: DateRoute.Decision?
+}
+
+struct SavedManualTaggingReview: Codable, Equatable, Sendable {
+    /// Segment first-page standardized paths in order, confirming identical segmentation.
+    let segmentFirstPaths: [String]
+    /// Cards persisted as the user advances or finishes, keyed by first-page standardized path.
+    var cards: [String: SavedManualTagCard]
+    /// True once the user finished the manual tagging sheet.
+    var completed: Bool
+}
+
+struct SavedManualSegmentEntry: Codable, Equatable, Sendable {
+    let pagePaths: [String]
+    let year: String
+    let month: String
+    let day: String
+    let dateUncertain: Bool
+    let sentWith: String
+    let sentWithUncertain: Bool
+    let subjectTags: [String]
+    let quality: Int
+    let standingDating: DateRoute.Decision?
+}
+
+struct SavedManualSegmentAndTagReview: Codable, Equatable, Sendable {
+    let filePaths: [String]
+    /// User-edited kinds per standardized path (`"box"`, `"folder"`, `"document"`).
+    var kinds: [String: String]
+    /// User-edited rotations per standardized path.
+    var rotations: [String: Int]
+    /// Standardized source paths marked for removal.
+    var removedPaths: [String]
+    /// Completed document segments committed so far.
+    var completedSegments: [SavedManualSegmentEntry]
+    /// True once the user finished the manual segment & tag window.
+    var completed: Bool
+}
+
+struct SavedCollectionReview: Codable, Equatable, Sendable {
+    let filePaths: [String]
+    let hasBoxes: Bool
+    let noBoxCollectionName: String?
+    let boxClassifications: [String: DocumentClassification]
+    let boxCollectionNames: [String: String]
+}
+
+struct PostOCRResumeProgress: Codable, Equatable, Sendable {
+    /// Extracted raw collection name per box label, keyed by `OCRProcessor.collectionExtractionKey`.
+    var collectionExtractions: [String: String]? = nil
+    /// Canonical clustering map for a sorted set of raw collection names, keyed by `OCRProcessor.collectionClusterKey`.
+    var collectionClusters: [String: [String: String]]? = nil
+    /// Auto-date prefetch decisions (for both manual tagging and manual segment & tag), keyed by `OCRProcessor.autoDatePrefetchKey`.
+    var autoDatePrefetches: [String: DateRoute.Decision]? = nil
+    /// Confirmed per-page segmentation review (`showFullSegmentationReview`).
+    var fullSegmentationReview: SavedFullSegmentationReview? = nil
+    /// Confirmed box/folder review (`showBoxFolderConfirmation`).
+    var boxFolderConfirmation: SavedBoxFolderConfirmation? = nil
+    /// Manual tagging cards and completion state (`performManualTaggingPhase`).
+    var manualTagging: SavedManualTaggingReview? = nil
+    /// Manual segment & tag state (`performManualSegmentAndTag`).
+    var manualSegmentAndTag: SavedManualSegmentAndTagReview? = nil
+    /// Confirmed collection name review (`performCollectionSegmentation`).
+    var collectionReview: SavedCollectionReview? = nil
+
+    var isEmpty: Bool {
+        (collectionExtractions?.isEmpty ?? true)
+            && (collectionClusters?.isEmpty ?? true)
+            && (autoDatePrefetches?.isEmpty ?? true)
+            && fullSegmentationReview == nil
+            && boxFolderConfirmation == nil
+            && manualTagging == nil
+            && manualSegmentAndTag == nil
+            && collectionReview == nil
+    }
+}
+
+extension OCRProcessor {
+    // MARK: - Deterministic keys for cached post-OCR LLM calls
+
+    nonisolated static func collectionExtractionKey(text: String, provider: LLMProvider, model: LLMModel) -> String {
+        let parts = ["v1", "col-extract", provider.rawValue, model.id, String(text.prefix(2000))]
+        let digest = SHA256.hash(data: Data(parts.joined(separator: "\u{0}").utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    nonisolated static func collectionClusterKey(names: [String], provider: LLMProvider, model: LLMModel) -> String {
+        let parts = ["v1", "col-cluster", provider.rawValue, model.id] + names.sorted()
+        let digest = SHA256.hash(data: Data(parts.joined(separator: "\u{0}").utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    nonisolated static func autoDatePrefetchKey(
+        localImage: Bool,
+        provider: LLMProvider,
+        model: LLMModel,
+        dayFirst: Bool,
+        imageEveryDocument: Bool,
+        input: DateRoute.Input
+    ) -> String {
+        var parts = [
+            "v1",
+            localImage ? "local" : "remote",
+            provider.rawValue,
+            model.id,
+            dayFirst ? "dmy" : "mdy",
+            imageEveryDocument ? "img-all" : "img-auto",
+            input.text
+        ]
+        for n in input.near {
+            parts.append("near:\(n.label):\(n.dist):\(n.file ?? ""):\(n.text)")
+        }
+        for p in input.pages {
+            parts.append("page:\(p.url.standardizedFileURL.path):\(p.rotation)")
+        }
+        let digest = SHA256.hash(data: Data(parts.joined(separator: "\u{0}").utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: - Unified post-OCR progress storage (PendingRun + PendingBatch)
+
+    var savedPostOCRProgress: PostOCRResumeProgress {
+        activePendingRun?.postOCRProgress ?? activePendingBatch?.postOCRProgress ?? PostOCRResumeProgress()
+    }
+
+    /// Persist a post-OCR progress update into the active run or paid-batch manifest. Best-effort:
+    /// a failed save leaves the run moving and only means a later resume asks that step again.
+    func mutatePostOCRProgress(sources: [URL], _ mutate: (inout PostOCRResumeProgress) -> Void) {
+        guard !Task.isCancelled, !sources.isEmpty else { return }
+        let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
+        if var run = activePendingRun,
+           Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
+            var progress = run.postOCRProgress ?? PostOCRResumeProgress()
+            mutate(&progress)
+            run.postOCRProgress = progress.isEmpty ? nil : progress
+            activePendingRun = run
+            if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+        } else if var batch = activePendingBatch,
+                  Set(batch.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
+            var progress = batch.postOCRProgress ?? PostOCRResumeProgress()
+            mutate(&progress)
+            batch.postOCRProgress = progress.isEmpty ? nil : progress
+            if let save = pendingBatchSaveOverride {
+                activePendingBatch = batch
+                save(batch)
+            } else if let saved = Self.savePendingBatch(batch) {
+                activePendingBatch = saved
+            } else {
+                activePendingBatch = batch
+            }
+        }
+    }
+
+    func persistCollectionExtraction(_ name: String, key: String, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.collectionExtractions = (progress.collectionExtractions ?? [:]).merging([key: name]) { $1 }
+        }
+    }
+
+    func persistCollectionCluster(_ map: [String: String], key: String, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.collectionClusters = (progress.collectionClusters ?? [:]).merging([key: map]) { $1 }
+        }
+    }
+
+    func persistAutoDatePrefetch(_ decision: DateRoute.Decision, key: String, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.autoDatePrefetches = (progress.autoDatePrefetches ?? [:]).merging([key: decision]) { $1 }
+        }
+    }
+
+    func persistFullSegmentationReview(_ saved: SavedFullSegmentationReview, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.fullSegmentationReview = saved
+        }
+    }
+
+    func persistBoxFolderConfirmation(_ saved: SavedBoxFolderConfirmation, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.boxFolderConfirmation = saved
+        }
+    }
+
+    func persistCollectionReview(_ saved: SavedCollectionReview, sources: [URL]) {
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.collectionReview = saved
+        }
+    }
+
+    /// Persist the current manual-tagging cards (called as the user steps through cards and on Finish).
+    func persistManualTaggingProgress(completed: Bool, cardIndices: [Int]? = nil) {
+        guard !manualTagSegments.isEmpty else { return }
+        let segmentFirstPaths = manualTagSegments.compactMap { card -> String? in
+            guard card.segmentIndex < segments.count else { return nil }
+            return segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path
+        }
+        guard segmentFirstPaths.count == manualTagSegments.count else { return }
+        let sources = manualTagSegments.flatMap { card -> [URL] in
+            card.segmentIndex < segments.count ? segments[card.segmentIndex].pdfURLs : []
+        }
+        let targetIndices = cardIndices ?? Array(manualTagSegments.indices)
+        mutatePostOCRProgress(sources: sources) { progress in
+            var review = progress.manualTagging?.segmentFirstPaths == segmentFirstPaths
+                ? progress.manualTagging!
+                : SavedManualTaggingReview(segmentFirstPaths: segmentFirstPaths, cards: [:], completed: false)
+            for idx in targetIndices where manualTagSegments.indices.contains(idx) {
+                let m = manualTagSegments[idx]
+                guard m.segmentIndex < segments.count,
+                      let firstPath = segments[m.segmentIndex].pdfURLs.first?.standardizedFileURL.path else { continue }
+                let coverPath = m.enclosureOfSegmentIndex.flatMap { c in
+                    c < segments.count ? segments[c].pdfURLs.first?.standardizedFileURL.path : nil
+                } ?? ""
+                review.cards[firstPath] = SavedManualTagCard(
+                    firstPagePath: firstPath,
+                    year: m.year,
+                    month: m.month,
+                    day: m.day,
+                    dateUncertain: m.dateUncertain,
+                    dateEdited: m.dateEdited,
+                    sentWith: m.sentWith,
+                    sentWithUncertain: m.sentWithUncertain,
+                    subjectTags: m.subjectTags,
+                    quality: m.quality,
+                    enclosureCoverFirstPagePath: coverPath,
+                    standingDating: m.standingDating
+                )
+            }
+            if completed { review.completed = true }
+            progress.manualTagging = review
+        }
+    }
+
+    /// Persist the current manual segment & tag progress (called on each committed segment and on Finish).
+    func persistManualSegmentAndTagProgress(completed: Bool) {
+        guard !manualSegImages.isEmpty else { return }
+        let filePaths = manualSegImages.map { $0.url.standardizedFileURL.path }
+        let sources = manualSegImages.map(\.url)
+        var kinds: [String: String] = [:]
+        var rotations: [String: Int] = [:]
+        for img in manualSegImages {
+            let path = img.url.standardizedFileURL.path
+            kinds[path] = img.kind == .box ? "box" : (img.kind == .folder ? "folder" : "document")
+            rotations[path] = img.rotationDegrees
+        }
+        let removedPaths = manualSegRemoved.sorted().compactMap { idx -> String? in
+            manualSegImages.indices.contains(idx) ? manualSegImages[idx].url.standardizedFileURL.path : nil
+        }
+        let entries: [SavedManualSegmentEntry] = manualSegCompleted.compactMap { seg in
+            let paths = seg.indices.compactMap { idx -> String? in
+                manualSegImages.indices.contains(idx) ? manualSegImages[idx].url.standardizedFileURL.path : nil
+            }
+            guard !paths.isEmpty else { return nil }
+            return SavedManualSegmentEntry(
+                pagePaths: paths,
+                year: seg.tags.year,
+                month: seg.tags.month,
+                day: seg.tags.day,
+                dateUncertain: seg.tags.dateUncertain,
+                sentWith: seg.tags.sentWith,
+                sentWithUncertain: seg.tags.sentWithUncertain,
+                subjectTags: seg.tags.subjectTags,
+                quality: seg.tags.quality,
+                standingDating: seg.tags.standingDating
+            )
+        }
+        mutatePostOCRProgress(sources: sources) { progress in
+            progress.manualSegmentAndTag = SavedManualSegmentAndTagReview(
+                filePaths: filePaths,
+                kinds: kinds,
+                rotations: rotations,
+                removedPaths: removedPaths,
+                completedSegments: entries,
+                completed: completed
+            )
+        }
+    }
+}
