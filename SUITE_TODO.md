@@ -844,8 +844,6 @@ Owner, 2026-11-13: eight points on the Reader, filed as given. The first is a bu
 
 ### Archive Reader — holistic pre-user-testing review (owner, 2026-11-25)
 
-- [ ] **W49.reader-model-split — Split monolithic `NavigationModel.swift` and large Reader views into focused coordinators [M]** (lane: reader) (uses: build) (blocked-on: W46.nice-to-have) — Owner, 2026-11-25 pre-user-testing review (1.1 maintainability refactor, no behavior change). Split `NavigationModel.swift` (3,381 LOC), `AppKitTableView.swift` (1,979 LOC), `ArchiveLibrary.swift` (1,769 LOC), `DocumentViewerModel.swift` (1,374 LOC), and `NavigationWindowView.swift` (1,156 LOC) into focused coordinators/sub-models to reduce view invalidation fan-out and compiler type-check pressure. Verify clean build and full unit suite.
-
 
 
 ## Archive Notes — owner requests (2026-10-28)
