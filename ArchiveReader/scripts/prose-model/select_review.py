@@ -94,7 +94,7 @@ def has_column_bands(rows):
 
 
 def cohort(page, handwritten):
-    if page["kind"] == "handwritten" or page["id"] in handwritten:
+    if page.get("kind") == "handwritten" or page["id"] in handwritten:
         return "handwritten"
     if page["pane"] != "text" and has_column_bands(page["rows"]):
         return "columns-candidate"
@@ -140,6 +140,11 @@ def main():
     picked = []
     for group in ("handwritten", "columns-candidate", "later-source", "ocr-pane", "first-source"):
         candidates = [p for p in pool if cohort(p, confirmed) == group]
+        if group == "later-source":
+            # Legacy two-page PDFs may have a synthetic OCR leaf that
+            # ArchiveCore cannot pair. Prefer later physical pages, then
+            # verify the source images before counting this cohort.
+            candidates.sort(key=lambda p: p["pageIndex"] == 1)
         selected = []
         for page in candidates:
             path = page["path"]
