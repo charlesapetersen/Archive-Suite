@@ -7,7 +7,8 @@ import ImageIO
 
 struct DocumentSegmentReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
-    @State private var history = ReviewUndoHistory()
+    @State private var localHistory = ReviewUndoHistory()
+    private var history: ReviewUndoHistory { processor.earlyPageReview?.history ?? localHistory }
     @State private var thumbnailSize: CGFloat = 400
     @State private var focusedIndex: Int = 0
     /// Owner call 33: enclosures whose OCR-proposed cover a split or an edit changed, refreshed when a row's class or
@@ -63,7 +64,7 @@ struct DocumentSegmentReviewSheet: View {
         let path = options.enclosurePath
         let choice = history.tracking(Binding(
             get: { processor.enclosureCoverChoices[path] },
-            set: { processor.enclosureCoverChoices[path] = $0 }
+            set: { processor.setDraftEnclosureCover($0, for: path) }
         ))
         return Binding(
             get: {

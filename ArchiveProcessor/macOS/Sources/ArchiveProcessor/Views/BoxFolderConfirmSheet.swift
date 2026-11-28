@@ -6,7 +6,16 @@ import AppKit
 /// document. Reclassifications are applied back into jobs by the processor.
 struct BoxFolderConfirmSheet: View {
     @ObservedObject var processor: OCRProcessor
-    @State private var history = ReviewUndoHistory()
+    @State private var localHistory = ReviewUndoHistory()
+    private var history: ReviewUndoHistory { processor.earlyPageReview?.history ?? localHistory }
+
+    private func reviewItem(_ item: DocumentReviewItem) -> Binding<DocumentReviewItem> {
+        let processor = processor
+        return history.tracking(Binding(
+            get: { processor.boxFolderConfirmItems.first { $0.id == item.id } ?? item },
+            set: { processor.setBoxFolderReviewItem($0) }
+        ), labelRowID: item.id)
+    }
 
     private var boxCount: Int {
         processor.boxFolderConfirmItems.filter { $0.classification == .boxLabel }.count
@@ -34,8 +43,8 @@ struct BoxFolderConfirmSheet: View {
 
             ScrollView {
                 LazyVStack(spacing: 8) {
-                    ForEach(processor.boxFolderConfirmItems.indices, id: \.self) { idx in
-                        BoxFolderConfirmRow(item: history.tracking($processor.boxFolderConfirmItems[idx]))
+                    ForEach(processor.boxFolderConfirmItems) { item in
+                        BoxFolderConfirmRow(item: reviewItem(item))
                     }
                 }
                 .padding()
@@ -48,6 +57,9 @@ struct BoxFolderConfirmSheet: View {
                     .font(.caption)
                     .foregroundStyle(.primary)
                 Spacer()
+                if processor.canReopenSegmentationReview {
+                    Button("Back to Segmentation") { processor.reopenSegmentationReview() }
+                }
                 ReviewUndoButtons(history: history)
                 Button("Confirm") {
                     processor.confirmBoxFolderReview()

@@ -19,6 +19,8 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
     let removedPaths: [String]
     /// Confirmed enclosure cover choices (`enclosure path -> cover path or ""`).
     let enclosureCovers: [String: String]
+    /// The per-page choices are durable, but label confirmation can still reopen the draft.
+    var awaitingBoxConfirmation: Bool? = nil
 }
 
 struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {

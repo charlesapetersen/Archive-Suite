@@ -124,6 +124,15 @@ struct CollectionReviewItem: Identifiable {
     var rotationDegrees: Int = 0
 }
 
+/// The adjacent reviews share draft decisions until label confirmation.
+@MainActor
+final class EarlyPageReview {
+    let history = ReviewUndoHistory()
+    var hasShownLabels = false
+    var labelsConfirmed = false
+    var labelProposals: [UUID: DocumentClassification] = [:]
+}
+
 // MARK: - Document Segment Review Item
 
 /// Represents a single file's document_start/document_continuation classification for review.

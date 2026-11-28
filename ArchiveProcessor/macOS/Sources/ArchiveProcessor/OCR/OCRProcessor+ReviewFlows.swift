@@ -414,29 +414,148 @@ extension OCRProcessor {
             rebuildCollectionSegments(files: files)
         }
     }
-    /// Continue the combined review in the same window so its draft history can step back to rotation.
+    /// Continue the adjacent reviews without releasing the pipeline until the labels are decided.
     func confirmDocumentReview() {
+        guard awaitingDocumentReview else { return }
         if reviewRotationOnly, pendingRotationReviewBaseline != nil {
             if documentReviewItems.allSatisfy(applyPendingReviewRotation) {
                 prepareFullSegmentationReview(files: documentReviewFiles, runConfig: activeRunConfig)
                 return
             }
+        } else if let earlyPageReview {
+            if presentDraftLabelReview() { return }
+            if earlyPageReview.hasShownLabels, !persistDraftPageReview(confirmedLabels: []) { return }
         }
+        closeDocumentReview()
+    }
+
+    private func closeDocumentReview() {
         awaitingDocumentReview = false
         documentReviewContinuation?.resume()
         documentReviewContinuation = nil
     }
 
     func setDocumentReviewItem(_ item: DocumentReviewItem, at index: Int) {
-        guard awaitingDocumentReview, documentReviewItems.indices.contains(index),
-              documentReviewItems[index].id == item.id else { return }
-        // A rotation undo from the segmentation stage revises the same durable result that Confirm saved.
-        if !reviewRotationOnly, item.rotationDegrees != documentReviewItems[index].rotationDegrees,
-           !applyPendingReviewRotation(item) {
-            confirmDocumentReview()
+        guard awaitingDocumentReview || (awaitingBoxFolderConfirmation && earlyPageReview?.hasShownLabels == true),
+              documentReviewItems.indices.contains(index), documentReviewItems[index].id == item.id,
+              jobs.indices.contains(item.fileIndex), jobs[item.fileIndex].sourceURL == item.fileURL else { return }
+        let previous = documentReviewItems[index]
+        // A rotation undo from segmentation revises the same durable result that Confirm saved.
+        if !reviewRotationOnly, item.rotationDegrees != previous.rotationDegrees, !applyPendingReviewRotation(item) {
+            failToSaveDraftPageReview()
             return
         }
+
         documentReviewItems[index] = item
+        let changesSegmentation = previous.classification != item.classification
+            || previous.markedForRemoval != item.markedForRemoval
+        if !replaySegmentationDecision(persist: changesSegmentation) { documentReviewItems[index] = previous }
+    }
+
+    func setDraftEnclosureCover(_ choice: String?, for path: String) {
+        let previous = enclosureCoverChoices[path]
+        enclosureCoverChoices[path] = choice
+        if !replaySegmentationDecision() { enclosureCoverChoices[path] = previous }
+    }
+
+    private func replaySegmentationDecision(persist: Bool = true) -> Bool {
+        guard let review = earlyPageReview, review.hasShownLabels, review.history.isReplaying else { return true }
+        // A decision that was already confirmed must survive an interruption after changing it.
+        guard !persist || persistDraftPageReview() else { return false }
+        reopenSegmentationReview()
+        return true
+    }
+
+    var canReopenSegmentationReview: Bool {
+        awaitingBoxFolderConfirmation && earlyPageReview?.hasShownLabels == true && documentReviewContinuation != nil
+    }
+
+    func reopenSegmentationReview() {
+        guard canReopenSegmentationReview else { return }
+        awaitingBoxFolderConfirmation = false
+        prepareFullSegmentationReview(files: documentReviewFiles, runConfig: activeRunConfig)
+    }
+
+    private func presentDraftLabelReview() -> Bool {
+        guard let review = earlyPageReview else { return false }
+        let labels = documentReviewItems.filter {
+            !$0.markedForRemoval && jobs.indices.contains($0.fileIndex) && jobs[$0.fileIndex].result != nil
+            && ($0.classification == .boxLabel || $0.classification == .folderLabel)
+        }
+        guard !labels.isEmpty else { return false }
+        guard persistDraftPageReview() else { return true }
+        review.hasShownLabels = true
+        let proposals = Dictionary(uniqueKeysWithValues: labels.compactMap { item in
+            item.classification.map { (item.id, $0) }
+        })
+        let displaced = Set(review.labelProposals.keys.filter { review.labelProposals[$0] != proposals[$0] })
+        review.history.discardLabelEdits(for: displaced)
+        let previousChoices = Dictionary(uniqueKeysWithValues: boxFolderConfirmItems.map { ($0.id, $0) })
+        boxFolderConfirmItems = labels.map { candidate in
+            guard review.labelProposals[candidate.id] == candidate.classification,
+                  let choice = previousChoices[candidate.id] else { return candidate }
+            var retained = candidate
+            retained.classification = choice.classification
+            return retained
+        }
+        review.labelProposals = proposals
+        statusMessage = "Confirm box and folder identifications."
+        awaitingDocumentReview = false
+        awaitingBoxFolderConfirmation = true
+        return true
+    }
+
+    /// Save the accepted draft without deleting a PDF or dropping its held reading. SavePendingRun
+    /// atomically publishes the revised version, so an interrupted run resumes the current branch.
+    private func persistDraftPageReview(confirmedLabels: [DocumentReviewItem]? = nil) -> Bool {
+        let filePaths = documentReviewFiles.map { $0.standardizedFileURL.path }
+        guard !filePaths.isEmpty, var run = activePendingRun,
+              Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: filePaths) else {
+            failToSaveDraftPageReview()
+            return false
+        }
+
+        var progress = run.postOCRProgress ?? PostOCRResumeProgress()
+        var classifications: [String: DocumentClassification] = [:]
+        var removedPaths: [String] = []
+        for item in documentReviewItems {
+            let path = item.fileURL.standardizedFileURL.path
+            if item.markedForRemoval { removedPaths.append(path) }
+            classifications[path] = item.classification
+        }
+        progress.fullSegmentationReview = SavedFullSegmentationReview(
+            filePaths: filePaths,
+            classifications: classifications,
+            removedPaths: removedPaths,
+            enclosureCovers: confirmedReviewCovers(),
+            awaitingBoxConfirmation: confirmedLabels == nil ? true : nil
+        )
+        progress.boxFolderConfirmation = confirmedLabels.map { labels in
+            let paths = labels.map { $0.fileURL.standardizedFileURL.path }
+            let classes = Dictionary(zip(paths, labels.map { $0.classification ?? .documentStart }),
+                                     uniquingKeysWith: { _, latest in latest })
+            return SavedBoxFolderConfirmation(itemPaths: paths, classifications: classes)
+        }
+        run.postOCRProgress = progress
+        guard Self.savePendingRun(run) else {
+            failToSaveDraftPageReview()
+            return false
+        }
+        activePendingRun = run
+        return true
+    }
+
+    private func failToSaveDraftPageReview() {
+        cancel()
+        statusMessage = "Could not save the review. Resume the run to continue from its last saved decisions."
+    }
+
+    func setBoxFolderReviewItem(_ item: DocumentReviewItem) {
+        if awaitingDocumentReview, earlyPageReview?.history.isReplaying == true,
+           !reviewRotationOnly, !presentDraftLabelReview() { return }
+        guard awaitingBoxFolderConfirmation,
+              let index = boxFolderConfirmItems.firstIndex(where: { $0.id == item.id }) else { return }
+        boxFolderConfirmItems[index] = item
     }
 
     private func applyPendingReviewRotation(_ item: DocumentReviewItem) -> Bool {
@@ -651,7 +770,9 @@ extension OCRProcessor {
         showsDocumentClasses: Bool? = nil
     ) async {
         let filePaths = files.map { $0.standardizedFileURL.path }
-        if let saved = savedPostOCRProgress.fullSegmentationReview, saved.filePaths == filePaths {
+        let savedReview = savedPostOCRProgress.fullSegmentationReview.flatMap { $0.filePaths == filePaths ? $0 : nil }
+        let savedDraft = savedReview?.awaitingBoxConfirmation == true ? savedReview : nil
+        if let saved = savedReview, savedDraft == nil {
             enclosureCoverChoices = saved.enclosureCovers
             let removedSet = Set(saved.removedPaths)
             for (index, url) in files.enumerated() where index < jobs.count {
@@ -677,21 +798,29 @@ extension OCRProcessor {
             return
         }
 
+        if let savedDraft { enclosureCoverChoices = savedDraft.enclosureCovers }
+        let removed = Set(savedDraft?.removedPaths ?? [])
         documentReviewItems = files.enumerated().map { (index, url) in
-            let cls = index < jobs.count ? jobs[index].result?.classification : nil
+            let path = url.standardizedFileURL.path
+            let cls = savedDraft?.classifications[path] ?? (index < jobs.count ? jobs[index].result?.classification : nil)
             let rot = index < jobs.count ? (jobs[index].result?.rotationDegrees ?? 0) : 0
             return DocumentReviewItem(
                 fileIndex: index,
                 fileName: url.lastPathComponent,
                 fileURL: url,
                 classification: cls,
-                rotationDegrees: rot
+                rotationDegrees: rot,
+                markedForRemoval: removed.contains(path)
             )
         }
 
         prepareFullSegmentationReview(files: files, runConfig: runConfig, showsDocumentClasses: showsDocumentClasses)
         await withCheckedContinuation { continuation in
             documentReviewContinuation = continuation
+            if savedDraft != nil {
+                earlyPageReview?.hasShownLabels = true
+                _ = presentDraftLabelReview()
+            }
         }
         finishFullSegmentationReview(files: files)
     }
@@ -713,16 +842,22 @@ extension OCRProcessor {
         awaitingDocumentReview = true
     }
 
-    private func finishFullSegmentationReview(files: [URL]) {
-        let filePaths = files.map { $0.standardizedFileURL.path }
+    private func confirmedReviewCovers() -> [String: String] {
         // A choice the review did not show as valid (hidden by a later edit) is cleared, so a later change can never
         // bring back a cover the user did not see when confirming.
+        var choices = enclosureCoverChoices
         let shown = enclosureCoverOptions().values
         for (enclosure, cover) in effectiveEnclosureCovers where !cover.isEmpty {
             if !shown.contains(where: { $0.enclosurePath == enclosure && $0.covers.contains { $0.path == cover } }) {
-                enclosureCoverChoices[enclosure] = ""
+                choices[enclosure] = ""
             }
         }
+        return choices
+    }
+
+    private func finishFullSegmentationReview(files: [URL]) {
+        let filePaths = files.map { $0.standardizedFileURL.path }
+        enclosureCoverChoices = confirmedReviewCovers()
         documentReviewFiles = []
 
         guard !Task.isCancelled else { return }
@@ -789,7 +924,9 @@ extension OCRProcessor {
         guard !items.isEmpty else { return }
 
         let itemPaths = items.map { $0.fileURL.standardizedFileURL.path }
-        if let saved = savedPostOCRProgress.boxFolderConfirmation, saved.itemPaths == itemPaths {
+        let presentedAndConfirmed = earlyPageReview?.labelsConfirmed == true
+            && boxFolderConfirmItems.map(\.fileURL) == items.map(\.fileURL)
+        if !presentedAndConfirmed, let saved = savedPostOCRProgress.boxFolderConfirmation, saved.itemPaths == itemPaths {
             for item in items {
                 guard !Task.isCancelled else { return }
                 guard jobs.indices.contains(item.fileIndex) else { continue }
@@ -802,12 +939,14 @@ extension OCRProcessor {
             return
         }
 
-        boxFolderConfirmItems = items
-        statusMessage = "Confirm box and folder identifications."
-        awaitingBoxFolderConfirmation = true
+        if !presentedAndConfirmed {
+            boxFolderConfirmItems = items
+            statusMessage = "Confirm box and folder identifications."
+            awaitingBoxFolderConfirmation = true
 
-        await withCheckedContinuation { continuation in
-            boxFolderConfirmContinuation = continuation
+            await withCheckedContinuation { continuation in
+                boxFolderConfirmContinuation = continuation
+            }
         }
 
         guard !Task.isCancelled else { return }
@@ -830,6 +969,14 @@ extension OCRProcessor {
     }
     /// Called by the UI when the user confirms the box/folder review.
     func confirmBoxFolderReview() {
+        guard awaitingBoxFolderConfirmation else { return }
+        if let earlyPageReview, earlyPageReview.hasShownLabels, documentReviewContinuation != nil {
+            guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems) else { return }
+            awaitingBoxFolderConfirmation = false
+            earlyPageReview.labelsConfirmed = true
+            closeDocumentReview()
+            return
+        }
         awaitingBoxFolderConfirmation = false
         boxFolderConfirmContinuation?.resume()
         boxFolderConfirmContinuation = nil

@@ -107,10 +107,22 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(redo.isEnabled)
         press(["3"], summary, reads: "1 box", "make the restored photo a box")
         XCTAssertFalse(redo.isEnabled, "a new decision replaces the redo branch")
+        app.typeKey(.downArrow, modifierFlags: [])
+        press(["x"], summary, reads: "1 removed", "mark photo 2 for removal")
         app.typeKey(.return, modifierFlags: [])
         waitGone(review, "segmentation is confirmed")
 
-        let labels = app.sheets.firstMatch
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        app.typeKey("z", modifierFlags: .command)
+        _ = reviewWindow("Document Segmentation Review", timeout: 60)
+        XCTAssertFalse(text(of: summary).contains("removed"), "undo from labels restores the removed photo")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(text(of: summary).contains("1 removed"))
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(text(of: summary).contains("1 box") && !text(of: summary).contains("removed"))
+        shot("review-undo-after-labels")
+        app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(labels.waitForExistence(timeout: 60))
         let counts = labels.staticTexts.matching(NSPredicate(
             format: "label CONTAINS ', ' OR value CONTAINS ', '"
@@ -118,6 +130,11 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(text(of: counts), "1 box, 0 folders")
         labels.radioButtons.matching(NSPredicate(format: "label == 'Folder' OR title == 'Folder'")).firstMatch.click()
         XCTAssertEqual(text(of: counts), "0 boxes, 1 folder")
+        labels.buttons["Back to Segmentation"].click()
+        _ = reviewWindow("Document Segmentation Review", timeout: 60)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        XCTAssertEqual(text(of: counts), "0 boxes, 1 folder", "going back without changes keeps the label choice")
         app.typeKey("z", modifierFlags: .command)
         XCTAssertEqual(text(of: counts), "1 box, 0 folders")
         app.typeKey("z", modifierFlags: [.command, .shift])
@@ -154,15 +171,39 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(review.buttons["ap.review.undo"].isEnabled)
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(review.buttons["ap.review.redo"].isEnabled)
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey("3", modifierFlags: [])
+        app.typeKey(.upArrow, modifierFlags: [])
+        app.typeKey("4", modifierFlags: [])
+        app.typeKey("x", modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        app.typeKey("z", modifierFlags: .command)
+        _ = reviewWindow("Document Segmentation Review", timeout: 60)
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        let summary = review.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        XCTAssertTrue(text(of: summary).contains("1 removed"), "leave the accepted removal in the recovery record")
         XCTAssertEqual(try ocrCallCount(name), 6)
 
         let out = try launch(name, settings, preservePendingRun: true)
         let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
         XCTAssertTrue(resume.waitForExistence(timeout: 20) && resume.isEnabled)
         resume.click()
-        _ = reviewWindow("Document Segmentation Review", timeout: 120)
-        XCTAssertFalse(rotation.exists, "resume starts with segmentation")
+        XCTAssertTrue(labels.waitForExistence(timeout: 120), "resume remembers the revised segmentation")
+        XCTAssertFalse(rotation.exists, "resume skips rotation")
+        XCTAssertFalse(review.exists, "resume keeps the accepted segmentation choices")
+        labels.buttons["Back to Segmentation"].click()
+        _ = reviewWindow("Document Segmentation Review", timeout: 60)
+        XCTAssertTrue(text(of: summary).contains("1 removed"))
+        press(["x"], summary, reads: "1 folder", "restore the removed page and its Folder classification on resume")
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        shot("review-undo-resume-restored-page")
         app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
 
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 120))
@@ -171,6 +212,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6, "resume keeps all six readings")
         let files = outputs(in: out)
         XCTAssertEqual(files.count, 6)
+        expectClassifications(files, [1: "Folder", 2: "Box"], run: name)
         XCTAssertTrue(try XCTUnwrap(files[1]).imageShape.hasPrefix(originalPhotoShape()), "resume keeps the undone rotation")
     }
 
