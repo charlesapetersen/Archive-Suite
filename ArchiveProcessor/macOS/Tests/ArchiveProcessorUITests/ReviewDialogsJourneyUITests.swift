@@ -530,9 +530,15 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
         shot("\(run)-invalid")
 
+        let previousName = field.value as? String
         type(" Scratch RG Papers ")
         if submitWithReturn {
             field.typeKey(.return, modifierFlags: [])
+            XCTAssertEqual(field.value as? String, "Scratch RG Papers")
+            app.sheets.buttons["ap.review.undo"].click()
+            XCTAssertEqual(field.value as? String, previousName)
+            XCTAssertFalse(organize.isEnabled, "undo brings back the earlier name and its validation")
+            app.sheets.buttons["ap.review.redo"].click()
             XCTAssertEqual(field.value as? String, "Scratch RG Papers")
         }
         XCTAssertTrue(organize.isEnabled)

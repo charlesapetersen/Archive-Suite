@@ -22,13 +22,17 @@ final class ReviewUndoHistory {
                 let previous = draft.wrappedValue
                 guard previous != value else { return }
                 draft.wrappedValue = value
-                self?.past.append(Edit(
-                    undo: { draft.wrappedValue = previous },
-                    redo: { draft.wrappedValue = value }
-                ))
-                self?.future.removeAll()
+                self?.record(draft, from: previous, to: value)
             }
         )
+    }
+
+    /// Record a committed field edit. A text field applies its text as it is typed, then
+    /// calls this once on Return or focus loss. Native text undo still works while it has focus.
+    func record<Value: Equatable>(_ draft: Binding<Value>, from previous: Value, to value: Value) {
+        guard previous != value else { return }
+        past.append(Edit(undo: { draft.wrappedValue = previous }, redo: { draft.wrappedValue = value }))
+        future.removeAll()
     }
 
     func undo() {
@@ -58,14 +62,15 @@ final class ReviewUndoHistory {
 
 struct ReviewUndoButtons: View {
     let history: ReviewUndoHistory
+    var usesKeyboardShortcuts = true
 
     var body: some View {
         Button("Undo") { history.undo() }
-            .keyboardShortcut("z", modifiers: .command)
+            .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: .command) : nil)
             .disabled(!history.canUndo)
             .accessibilityIdentifier("ap.review.undo")
         Button("Redo") { history.redo() }
-            .keyboardShortcut("z", modifiers: [.command, .shift])
+            .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
             .disabled(!history.canRedo)
             .accessibilityIdentifier("ap.review.redo")
     }

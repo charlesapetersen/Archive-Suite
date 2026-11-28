@@ -265,7 +265,7 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 - **Complete** — proceed to collection organization
 
 #### 3. Collection Name Review (final step)
-Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid.
+Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
 
 ### Tools tab
 

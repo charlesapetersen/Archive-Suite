@@ -7,6 +7,8 @@ import ImageIO
 
 struct CollectionReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
+    @State private var history = ReviewUndoHistory()
+    @FocusState private var focusedName: Int?
 
     private var hasBoxes: Bool {
         !processor.collectionReviewItems.isEmpty
@@ -41,7 +43,7 @@ struct CollectionReviewSheet: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(processor.collectionReviewItems.indices, id: \.self) { idx in
-                            CollectionReviewRow(item: $processor.collectionReviewItems[idx])
+                            CollectionReviewRow(item: $processor.collectionReviewItems[idx], history: history, focus: $focusedName)
                         }
                     }
                     .padding()
@@ -52,7 +54,8 @@ struct CollectionReviewSheet: View {
                     Spacer()
                     Text("Collection Name")
                         .font(.headline)
-                    CollectionNameField(prompt: "Enter collection name", name: $processor.noBoxCollectionName)
+                    CollectionNameField(prompt: "Enter collection name", name: $processor.noBoxCollectionName,
+                                            history: history, focus: $focusedName, fieldID: -1)
                         .frame(maxWidth: 400)
                     Text("All \(processor.jobs.count) files will be organized into this collection.")
                         .font(.caption)
@@ -72,6 +75,7 @@ struct CollectionReviewSheet: View {
                         .foregroundStyle(.primary)
                 }
                 Spacer()
+                ReviewUndoButtons(history: history, usesKeyboardShortcuts: focusedName == nil)
                 Button("Confirm and Organize") {
                     processor.confirmCollectionReview()
                 }
@@ -95,15 +99,40 @@ struct CollectionReviewSheet: View {
 private struct CollectionNameField: View {
     let prompt: String
     @Binding var name: String
+    let history: ReviewUndoHistory
+    let focus: FocusState<Int?>.Binding
+    @State private var startingName: String?
+    let fieldID: Int
+
+    private var text: Binding<String> {
+        Binding(
+            get: { name },
+            set: { value in
+                if startingName == nil { startingName = name }
+                name = value
+            }
+        )
+    }
+
+    private func finishEdit() {
+        guard let startingName else { return }
+        history.record($name, from: startingName, to: name)
+        self.startingName = nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TextField(prompt, text: $name)
+            TextField(prompt, text: text)
                 .textFieldStyle(.roundedBorder)
+                .focused(focus, equals: fieldID)
+                .onChange(of: focus.wrappedValue) { previous, current in
+                    if previous == fieldID, current != fieldID { finishEdit() }
+                }
                 .onSubmit {
                     if CollectionSegmenter.isFilingName(name) {
                         name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     }
+                    finishEdit()
                 }
             if !CollectionSegmenter.isFilingName(name) {
                 Text("Enter one folder name. Slashes, colons, . and .. are reserved.")
@@ -117,6 +146,8 @@ private struct CollectionNameField: View {
 
 struct CollectionReviewRow: View {
     @Binding var item: CollectionReviewItem
+    let history: ReviewUndoHistory
+    let focus: FocusState<Int?>.Binding
     @State private var loadedImage: NSImage?
 
     var body: some View {
@@ -145,7 +176,8 @@ struct CollectionReviewRow: View {
             Spacer()
 
             // Collection name (editable)
-            CollectionNameField(prompt: "Collection name", name: $item.collectionName)
+            CollectionNameField(prompt: "Collection name", name: $item.collectionName,
+                                history: history, focus: focus, fieldID: item.fileIndex)
                 .frame(width: 280)
         }
         .padding(.vertical, 4)
