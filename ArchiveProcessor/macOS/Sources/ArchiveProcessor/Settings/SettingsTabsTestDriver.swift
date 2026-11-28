@@ -235,8 +235,12 @@ enum SettingsTabsTestDriver {
               + "small held-out set") && note.hasSuffix("."), note)
         check("5b the Model field's note gives a refusal's reason",
               LocalSegmenterControls.modelNote("/models/mine", read: read(nil))?.contains("has no") == true)
-        check("5b the shipped model has no note", LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID) == nil
-              && LocalSegmenterControls.modelNote("") == nil)
+        check("5b unpublished default model shows the 1.0 gate note (W50.rc-local-seg-gate)",
+              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID) == LocalSegmenter.unpublishedDefaultMessage
+              && LocalSegmenterControls.modelNote("") == LocalSegmenter.unpublishedDefaultMessage)
+        check("5b once published, the shipped model has no note",
+              LocalSegmenterControls.modelNote(LocalSegmenter.defaultModelID, published: true) == nil
+              && LocalSegmenterControls.modelNote("", published: true) == nil)
     }
 
     // 6. The reader menu and the presets read the four backend flags exactly as a run does.

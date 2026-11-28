@@ -20,6 +20,9 @@ struct SettingsResources: Equatable, Sendable {
     /// W46.training-optout-run: the keys and plans the user says do not train (`key:gemini`, a billed project;
     /// `plan:claude`, its training setting off), which `SettingsTraining.risk` then counts as safe.
     var trainingOff: Set<String> = []
+    /// W50.rc-local-seg-gate: false in live 1.0 installs until `W41.app-local-seg-publish` uploads the default 2B
+    /// segmentation weights (or the user points Settings › Advanced at a valid local model folder).
+    var localSegmenterPublished = true
 
     /// The prototype's headroom for the rest of the Mac (`12-settings-design.md` §3.3).
     static let headroomGB = 5.0
@@ -309,6 +312,9 @@ struct SettingsSolver {
             }
         }
         if n.mac {
+            if r.id == LocalSegmenter.buildID && !resources.localSegmenterPublished {
+                out.append("weights not published yet")
+            }
             if r.needsDownload && !resources.downloadsAllowed { out.append("needs a download") }
             if let peak = r.peakGB, peak > 0, peak + SettingsResources.headroomGB > resources.macMemoryGB {
                 out.append("needs about \(Int((peak + SettingsResources.headroomGB).rounded(.up))) GB of memory ("

@@ -662,8 +662,12 @@ enum SegmentationEngineTestDriver {
                 LocalSegmenter.refusal(modelID: modelID, read: manifest(json)) ?? ""
             }
             let good = #"{"kit_version":"seg-kit-1","prompt_id":"c1","anchor":{"box":"Lincoln","pages_exact":34.87}}"#
-            check("manifest: the shipped model needs none",
-                  LocalSegmenter.refusal(modelID: LocalSegmenter.defaultModelID, read: manifest(nil)) == nil)
+            check("manifest: the unpublished default 2B model is gated in 1.0 (W50.rc-local-seg-gate)",
+                  LocalSegmenter.refusal(modelID: LocalSegmenter.defaultModelID, read: manifest(nil))
+                      == LocalSegmenter.unpublishedDefaultMessage)
+            check("manifest: flipping defaultWeightsPublished unlocks the shipped model without a manifest",
+                  LocalSegmenter.refusal(modelID: LocalSegmenter.defaultModelID, read: manifest(nil),
+                                         published: true) == nil)
             check("manifest: a folder with an anchor score and prompt c1 runs",
                   LocalSegmenter.refusal(modelID: "/models/mine", read: manifest(good)) == nil)
             check("manifest: a repository other than the shipped one is refused",

@@ -29,6 +29,9 @@ struct SegmentationRoutes: Equatable, Sendable {
     /// do not train (`SettingsResources.trainingOff`), which the default segmenter is picked under.
     var noTraining = false
     var trainingOff: Set<String> = []
+    /// W50.rc-local-seg-gate: why the local 2B model cannot run yet (e.g., default weights not yet published on
+    /// Hugging Face), or nil when available. Populated live by `current(_:)`.
+    var localModelUnavailableReason: String? = nil
 
     static let none = SegmentationRoutes()
 
@@ -68,7 +71,8 @@ struct SegmentationRoutes: Equatable, Sendable {
             chatGPTStale: chatGPT?.isUsable == false,
             chatGPTRoute: ChatGPTRoute.stored(defaults),
             planCalibration: PlanCalibrationStore.load(defaults),
-            localPartner: SegmentationApproach.storedLocalPartner(defaults))
+            localPartner: SegmentationApproach.storedLocalPartner(defaults),
+            localModelUnavailableReason: LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)))
     }
 
     /// `current()` for the views that show the chooser: once the keys are read, an unsaved approach is
@@ -94,9 +98,12 @@ struct SegmentationRoutes: Equatable, Sendable {
     }
 
     /// A voter can run by API key, Claude through the user's own `claude`, ChatGPT through the user's ChatGPT plan,
-    /// and the model on this Mac always (whether its server answers is asked when the run starts).
+    /// and the model on this Mac when its configured weights are available (W50.rc-local-seg-gate).
     func canRun(_ p: WindowProvider) -> Bool {
-        p == .local || hasKey(p) || (p == .anthropic && hasClaudeCLI) || (p == .openai && hasChatGPTPlan)
+        (p == .local && localModelUnavailableReason == nil)
+            || hasKey(p)
+            || (p == .anthropic && hasClaudeCLI)
+            || (p == .openai && hasChatGPTPlan)
     }
 
     /// `canRun(_:)` for one approach's voter: Claude outside the mix also runs on an OpenRouter key
@@ -183,8 +190,15 @@ struct SegmentationRow: Equatable, Sendable {
         // Which providers this approach needs, and which of them the user can reach.
         let providers = providerOrder(entry)
         let missing = providers.filter { !routes.canRun($0, approach: approach) }
-        let missingKeys = missing.filter { !routes.hasKey($0) }
-        let reason: String? = missing.isEmpty ? nil : "Needs " + missing.map { needPhrase($0, approach: approach) }.joined(separator: " and ") + "."
+        let missingKeys = missing.filter { $0 != .local && !routes.hasKey($0) }
+        let reason: String?
+        if missing.isEmpty {
+            reason = nil
+        } else if missing == [.local], let localReason = routes.localModelUnavailableReason {
+            reason = localReason
+        } else {
+            reason = "Needs " + missing.map { needPhrase($0, approach: approach) }.joined(separator: " and ") + "."
+        }
 
         let (lines, notes, dollars, costUnconfirmed) = approach.proposesBoundaries
             ? costLines(entry, pageCount: n, routes: routes, today: today, approach: approach)

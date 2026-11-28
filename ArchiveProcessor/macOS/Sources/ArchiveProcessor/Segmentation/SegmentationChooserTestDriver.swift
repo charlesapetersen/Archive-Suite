@@ -327,6 +327,24 @@ enum SegmentationChooserTestDriver {
               pricedLocal?.problems().contains("local: local model L has a price") == true,
               "\(pricedLocal?.problems() ?? ["could not rebuild the file"])")
 
+        // 7c. W50.rc-local-seg-gate: until the default HF weights are published, fresh installs gate `.local`
+        //     with an explicit steering message and no bogus API-key prompt.
+        let gatedRoutes = SegmentationRoutes(memoryGB: 18,
+                                             localModelUnavailableReason: LocalSegmenter.unpublishedDefaultMessage)
+        let gatedLocal = row(.local, 1000, gatedRoutes)
+        eq("7c gated local carries unpublished reason", gatedLocal.unavailableReason,
+           LocalSegmenter.unpublishedDefaultMessage)
+        eq("7c gated local offers no API key", gatedLocal.missingKeys, [])
+        eq("7c gated local adds no dollars", gatedLocal.apiDollars, nil)
+        let freshSuite = "SegmentationChooserTestDriver.freshLocal.\(ProcessInfo.processInfo.processIdentifier)"
+        if let freshDefaults = UserDefaults(suiteName: freshSuite) {
+            defer { freshDefaults.removePersistentDomain(forName: freshSuite) }
+            let liveRoutes = SegmentationRoutes.current(freshDefaults)
+            eq("7c fresh install SegmentationRoutes.current gates unpublished default 2B",
+               liveRoutes.localModelUnavailableReason, LocalSegmenter.unpublishedDefaultMessage)
+            check("7c fresh install cannot run local default", !liveRoutes.canRun(.local))
+        }
+
         // 5. The figure card is gone from the chooser: the figures are on the settings sheet, whose pages
         // SettingsSheetTestDriver renders (W46.settings-sheet).
 

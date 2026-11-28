@@ -561,6 +561,7 @@ struct SettingsResolver: Sendable {
         r.downloadsAllowed = resolve(.downloadsAllowed).value.bool ?? true
         r.excludedModelFamilies = Set(resolve(.excludedModelFamilies).value.strings ?? [])
         r.trainingOff = Set(resolve(.trainingOff).value.strings ?? [])
+        r.localSegmenterPublished = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID()) == nil
         return r
     }
 

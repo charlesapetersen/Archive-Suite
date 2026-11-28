@@ -454,12 +454,15 @@ struct LocalSegmenterControls: View {
         }
     }
 
-    /// Under the Model field: why a model of yours would be refused, or what its gate measured
-    /// (W47.settings-trained-label); nothing for the shipped build.
-    static func modelNote(_ typed: String, read: (URL) -> Data? = { try? Data(contentsOf: $0) }) -> String? {
+    /// Under the Model field: why the configured model would be refused (including the unpublished default weights in
+    /// 1.0, W50.rc-local-seg-gate), or what a custom model's gate measured (W47.settings-trained-label).
+    static func modelNote(_ typed: String, read: (URL) -> Data? = { try? Data(contentsOf: $0) },
+                          published: Bool = LocalSegmenter.defaultWeightsPublished) -> String? {
         let id = typed.trimmingCharacters(in: .whitespaces)
-        if id.isEmpty || id == LocalSegmenter.defaultModelID { return nil }
-        if let refused = LocalSegmenter.refusal(modelID: id, read: read) { return refused }
+        if id.isEmpty || id == LocalSegmenter.defaultModelID {
+            return published ? nil : LocalSegmenter.unpublishedDefaultMessage
+        }
+        if let refused = LocalSegmenter.refusal(modelID: id, read: read, published: published) { return refused }
         return LocalSegmenter.loadedManifest(modelID: id, read: read)
             .map { "Your model is a trained model " + LocalSegmenter.gateClause($0) + "." }
     }

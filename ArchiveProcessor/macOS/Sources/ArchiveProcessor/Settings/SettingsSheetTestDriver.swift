@@ -219,18 +219,31 @@ enum SettingsSheetTestDriver {
             check("3 the image window can be chosen", s.options.contains { $0.id == "gemini3.8-flash" && $0.blocked == nil })
         } else { check("3 segmentation card", false) }
         if let s = card(paid, "segmentation") {
-            // W46.seg-truth-audit: the tie is each pair's paired interval (seg-pair-ties.md).
-            check("3 the 2B alternative differs from the text pick on the paired comparison",
-                  s.alternatives.first { $0.id == "seg-qwen3.5-2b-8bit" }.map {
-                      !$0.figure.contains("a tie with the pick")
-                  } == true)
+            if LocalSegmenter.defaultWeightsPublished {
+                // W46.seg-truth-audit: the tie is each pair's paired interval (seg-pair-ties.md).
+                check("3 the 2B alternative differs from the text pick on the paired comparison",
+                      s.alternatives.first { $0.id == "seg-qwen3.5-2b-8bit" }.map {
+                          !$0.figure.contains("a tie with the pick")
+                      } == true)
+            } else {
+                // W50.rc-local-seg-gate: until default weights are published, the 2B is blocked rather than offered.
+                check("3 the unpublished 2B is blocked with the gate reason",
+                      s.options.first { $0.id == "seg-qwen3.5-2b-8bit" }?.blocked?.contains("weights not published yet") == true,
+                      s.options.first { $0.id == "seg-qwen3.5-2b-8bit" }?.blocked ?? "nil")
+            }
         }
-        // A zero ceiling leaves the 2B selected and puts the two Gemini routes first among limit alternatives.
+        // A zero ceiling leaves the 2B selected once published (or steers to manual while gated in 1.0) and puts
+        // the two Gemini routes first among limit alternatives.
         let localChosen = sheet("gemini-no-spend", general: layer(.general, [(.keys, .strings(["gemini"])),
                                 (.moneyHabit, .string(MoneyHabit.perBatch.rawValue)), (.batchCeilingUSD, .double(0)),
                                 (.staysOnMac, .bool(false))]))
         if let s = card(localChosen, "segmentation") {
-            check("3 a zero ceiling keeps the 2B", s.routeID == "seg-qwen3.5-2b-8bit", s.routeID ?? "nil")
+            if LocalSegmenter.defaultWeightsPublished {
+                check("3 a zero ceiling keeps the 2B", s.routeID == "seg-qwen3.5-2b-8bit", s.routeID ?? "nil")
+            } else {
+                check("3 a zero ceiling steers to manual while 2B weights are unpublished (W50.rc-local-seg-gate)",
+                      s.routeID == "manual", s.routeID ?? "nil")
+            }
             check("3 better text differs from the local pick on the paired comparison",
                   s.better.first { $0.id == "gemini3.8-flash-text" }.map {
                       !$0.reason.contains("no real gain")

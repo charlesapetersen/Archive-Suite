@@ -413,6 +413,15 @@ enum SettingsSolverTestDriver {
               short?.reason ?? "not listed")
         check("D2 segmentation spends nothing", ["seg-qwen3.5-2b-8bit", "manual"].contains(pick(d2, "segmentation")),
               pick(d2, "segmentation"))
+        // W50.rc-local-seg-gate: when localSegmenterPublished is false (live 1.0 default), the solver never picks
+        // the unpublished 2B download and explains why.
+        var unpublished = mac(18)
+        unpublished.localSegmenterPublished = false
+        let b1Gated = solve("B1-gated", unpublished)
+        eq("W50.rc-local-seg-gate: gated local 2B steers key-less Mac to manual", pick(b1Gated, "segmentation"), "manual")
+        check("W50.rc-local-seg-gate: blocker names unpublished weights",
+              b1Gated.blockers("segmentation", "seg-qwen3.5-2b-8bit").contains("weights not published yet"),
+              b1Gated.blockers("segmentation", "seg-qwen3.5-2b-8bit").joined(separator: "; "))
         check("G3 within the ceiling", d2.usd <= 1 + 1e-9, "\(d2.usd)")
         let segShort = d2.pick("segmentation", "all")?.better.first { $0.id == "gemini3.8-flash" }
         check("G3 segmentation at its list price: Gemini 3.8 Flash $3.61 against what is left",

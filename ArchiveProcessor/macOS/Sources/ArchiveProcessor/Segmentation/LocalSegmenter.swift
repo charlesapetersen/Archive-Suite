@@ -19,8 +19,17 @@ enum LocalSegmenter {
     /// mlx-vlm's address, as the local OCR route's preset has it.
     static let defaultBaseURL = LocalModelRoute.Server.mlxVLM.baseURL
     /// The repository mlx-vlm downloads the build from on its first request (about 2.5 GB). The owner approved
-    /// publishing the weights on 2026-10-17; until the repository exists, a user points this at a local copy.
+    /// publishing the weights on 2026-10-17; until `W41.app-local-seg-publish` uploads it, a user points this at a
+    /// local folder containing `archive-seg-manifest.json`.
     static let defaultModelID = "charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit"
+    /// W50.rc-local-seg-gate: flip to `true` once `W41.app-local-seg-publish` uploads `defaultModelID` to Hugging Face.
+    /// Until then the repository returns HTTP 401, so fresh 1.0 installs cannot pick a guaranteed-to-fail download;
+    /// users with a local model folder carrying `archive-seg-manifest.json` can still run their own weights.
+    static let defaultWeightsPublished = false
+    static let unpublishedDefaultMessage =
+        "The default 2B segmentation weights (\(defaultModelID)) are not published on Hugging Face yet. "
+        + "Choose Full manual or an online segmentation route, or point Settings › Advanced › Local segmenter server "
+        + "at a local model folder containing \(manifestName)."
 
     /// The bench's token budget for a window (`method_local.MAX_TOKENS` 1,500, then twice that on its retry): the
     /// fine-tuned 2B wrote a mean of about 380 tokens a window on FarmShare. 3,000 holds the retry's budget at once.
@@ -170,8 +179,9 @@ enum LocalSegmenter {
     /// manifest is `segbench-results/seg-kit-manifest-shipped.json`). Any other model must be a folder on this Mac
     /// holding the kit's manifest, for a prompt the app sends and with an anchor score: as the app refuses a voter it
     /// does not know, it refuses a model nobody has scored on boxes it never saw. `read` is the file read, a seam.
-    static func refusal(modelID: String, read: (URL) -> Data? = { try? Data(contentsOf: $0) }) -> String? {
-        if modelID == defaultModelID { return nil }
+    static func refusal(modelID: String, read: (URL) -> Data? = { try? Data(contentsOf: $0) },
+                        published: Bool = defaultWeightsPublished) -> String? {
+        if modelID == defaultModelID { return published ? nil : unpublishedDefaultMessage }
         let path = (modelID as NSString).expandingTildeInPath
         guard path.hasPrefix("/") else {
             return "The Model setting names \(modelID), which is not the shipped model. A model you trained must be "
