@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveCore
 import ArchiveCoreUI
 import AppKit
 
@@ -319,14 +320,62 @@ struct ManualSegmentTagView: View {
 private struct ManualSegTagCard: View {
     @ObservedObject var processor: OCRProcessor
 
+    @State private var history = ReviewUndoHistory()
+    @State private var dateBeforeEdit: TypedDateTags.Components?
+    @State private var sentWithBeforeEdit: String?
     @State private var input = ""
     @State private var suggestions: [String] = []
     @State private var highlighted = -1
 
     private var subjects: Binding<[String]> {
-        Binding(get: { processor.manualSegDraftTags.subjectTags },
-                set: { processor.manualSegDraftTags.subjectTags = $0 })
+        history.tracking($processor.manualSegDraftTags.subjectTags)
     }
+
+    private var dateComponents: Binding<TypedDateTags.Components> {
+        let processor = processor
+        return Binding(
+            get: { processor.manualSegDraftTags.dateComponents },
+            set: {
+                var draft = processor.manualSegDraftTags
+                (draft.year, draft.month, draft.day) = $0.tuple
+                processor.manualSegDraftTags = draft
+            }
+        )
+    }
+
+    private var ownDate: Binding<ArchiveDate?> {
+        Binding(
+            get: { processor.manualSegDraftTags.ownDate },
+            set: { date in
+                if dateBeforeEdit == nil { dateBeforeEdit = dateComponents.wrappedValue }
+                processor.manualSegDraftTags.ownDate = date
+            }
+        )
+    }
+
+    private var sentWith: Binding<String> {
+        Binding(
+            get: { processor.manualSegDraftTags.sentWith },
+            set: { value in
+                if sentWithBeforeEdit == nil { sentWithBeforeEdit = processor.manualSegDraftTags.sentWith }
+                processor.manualSegDraftTags.sentWith = value
+            }
+        )
+    }
+
+    private func recordDateEdit() {
+        guard let dateBeforeEdit else { return }
+        history.record(dateComponents, from: dateBeforeEdit, to: dateComponents.wrappedValue)
+        self.dateBeforeEdit = nil
+    }
+
+    private func recordSentWithEdit() {
+        guard let sentWithBeforeEdit else { return }
+        history.record($processor.manualSegDraftTags.sentWith, from: sentWithBeforeEdit,
+                       to: processor.manualSegDraftTags.sentWith)
+        self.sentWithBeforeEdit = nil
+    }
+
     private var pageCount: Int { processor.manualSegTaggingRange?.count ?? 0 }
     private var pageIndices: [Int] { processor.manualSegTaggingRange.map { Array($0) } ?? [] }
 
@@ -353,18 +402,19 @@ private struct ManualSegTagCard: View {
             // Date first — the user reviews/enters the date (the Date field is focused on open) before subjects. One typed
             // field (W40.processor-date-field), the covering letter's date a level below it.
             HStack(alignment: .top, spacing: 12) {
-                TypedDateField(label: "Date", date: $processor.manualSegDraftTags.ownDate,
+                TypedDateField(label: "Date", date: ownDate,
                                unreadable: $processor.manualSegDraftTags.dateTextUnreadable,
                                fallbackText: TypedDateTags.rawText(processor.manualSegDraftTags.dateComponents),
-                               focusOnAppear: true, accessibilityID: "ap.date.own")
-                Toggle("Date uncertain", isOn: $processor.manualSegDraftTags.dateUncertain)
+                               focusOnAppear: true, accessibilityID: "ap.date.own", onEditFinished: recordDateEdit)
+                Toggle("Date uncertain", isOn: history.tracking($processor.manualSegDraftTags.dateUncertain))
                     .padding(.top, 14)
             }
             .id(processor.manualSegTaggingRange)   // a new segment seeds its own field
             // W37.dual-date — the covering letter's date, for an enclosure with its own date.
-            SentWithDateSection(sentWith: $processor.manualSegDraftTags.sentWith,
-                                uncertain: $processor.manualSegDraftTags.sentWithUncertain,
-                                unreadable: $processor.manualSegDraftTags.sentWithTextUnreadable)
+            SentWithDateSection(sentWith: sentWith,
+                                uncertain: history.tracking($processor.manualSegDraftTags.sentWithUncertain),
+                                unreadable: $processor.manualSegDraftTags.sentWithTextUnreadable,
+                                onEditFinished: recordSentWithEdit)
                 .id(processor.manualSegTaggingRange)
             if processor.manualSegAutoDate {
                 HStack(spacing: 6) {
@@ -377,7 +427,7 @@ private struct ManualSegTagCard: View {
                 }
             }
 
-            QualityPicker(quality: $processor.manualSegDraftTags.quality)
+            QualityPicker(quality: history.tracking($processor.manualSegDraftTags.quality))
 
             subjectsSection
 
@@ -387,6 +437,7 @@ private struct ManualSegTagCard: View {
             HStack {
                 Button("◂ Back") { processor.manualSegCancelTagging() }
                 Spacer()
+                ReviewUndoButtons(history: history, usesKeyboardShortcuts: false)
                 Button("Save ▸") { processor.manualSegCommitPendingSegment() }
                     .disabled(!processor.manualSegDraftTags.datesAreValid)
                     .prominentButtonStyle()
@@ -398,6 +449,10 @@ private struct ManualSegTagCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.25)))
         .shadow(radius: 20)
         .padding(.vertical, 24)
+        .onKeyPress(characters: ["z", "Z"]) { press in
+            guard !(NSApp.keyWindow?.firstResponder is NSTextView) else { return .ignored }
+            return history.handleKey(press)
+        }
         .onChange(of: input) { _, _ in recompute() }
         .task(id: processor.manualSegTaggingRange) {
             await processor.fetchManualSegDate(forIndices: pageIndices)

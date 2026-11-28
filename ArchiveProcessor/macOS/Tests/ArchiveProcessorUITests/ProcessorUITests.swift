@@ -417,6 +417,15 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { self.renderedText(of: self.element("ap.date.own.reads")).contains("Mar 12, 1968") },
                       "the field says the date it read")
 
+        date.typeKey(.return, modifierFlags: [])
+        let undo = app.buttons["ap.review.undo"]
+        let redo = app.buttons["ap.review.redo"]
+        XCTAssertTrue(undo.isEnabled, "Return adds the whole date edit to the review history")
+        undo.click()
+        XCTAssertTrue(waitUntil { !self.element("ap.date.own.reads").exists }, "undo restores the empty date")
+        redo.click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: self.element("ap.date.own.reads")).contains("Mar 12, 1968") })
+
         // The disclosure is one AX element whose label is the heading (measured in the macOS 27.2 VM); its centre is the
         // heading, a button that opens and closes it as the chevron does.
         let heading = app.disclosureTriangles.matching(NSPredicate(format: "label BEGINSWITH 'Sent with a letter'")).firstMatch
@@ -433,6 +442,18 @@ final class ProcessorUITests: XCTestCase {
         type(sentWith, "March 1958")
         XCTAssertTrue(waitUntil { self.renderedText(of: heading).contains("Mar 1958") },
                       "the folded heading names the Sent-with date")
+        let subjects = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add subject…'")).firstMatch
+        XCTAssertTrue(subjects.exists)
+        subjects.click()
+        subjects.typeText("Undo Scratch Subject")
+        subjects.typeKey(.return, modifierFlags: [])
+        let tag = app.buttons["Remove Undo Scratch Subject"]
+        XCTAssertTrue(tag.waitForExistence(timeout: 5))
+        undo.click()
+        XCTAssertTrue(tag.waitForNonExistence(timeout: 5))
+        redo.click()
+        XCTAssertTrue(tag.waitForExistence(timeout: 5))
+
         attachScreenshot("processor-manual-segment-card-date")
 
         save.click()

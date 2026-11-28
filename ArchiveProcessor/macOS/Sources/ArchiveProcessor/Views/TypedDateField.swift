@@ -19,6 +19,7 @@ struct TypedDateField: View {
     var width: CGFloat = 230
     var focusOnAppear = false
     var accessibilityID: String
+    var onEditFinished: () -> Void = {}
 
     @State private var text = ""
     /// The last value this field wrote, so a change to `date` that is not its own reseeds the text.
@@ -33,6 +34,10 @@ struct TypedDateField: View {
                 .focused($focused)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(accessibilityID)
+                .onSubmit { onEditFinished() }
+                .onChange(of: focused) { _, isFocused in
+                    if !isFocused { onEditFinished() }
+                }
             message
         }
         .onAppear {
@@ -106,6 +111,7 @@ struct SentWithDateSection<Proposal: View>: View {
     /// What an empty field means here, said under the explanation.
     var emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter."
     var startsExpanded = false
+    var onEditFinished: () -> Void = {}
     @ViewBuilder var proposal: () -> Proposal
 
     @State private var expanded = false
@@ -125,7 +131,7 @@ struct SentWithDateSection<Proposal: View>: View {
                 proposal()
                 TypedDateField(label: "Sent with", date: date, unreadable: $unreadable,
                                fallbackText: date.wrappedValue == nil ? sentWith : "",
-                               width: 200, accessibilityID: "ap.date.sentWith")
+                               width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
                 Toggle("Sent-with date uncertain", isOn: $uncertain)
                     .accessibilityIdentifier("ap.date.sentWith.uncertain")
             }
@@ -147,8 +153,9 @@ struct SentWithDateSection<Proposal: View>: View {
 
 extension SentWithDateSection where Proposal == EmptyView {
     init(sentWith: Binding<String>, uncertain: Binding<Bool>, unreadable: Binding<Bool>,
-         emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter.") {
+         emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter.",
+         onEditFinished: @escaping () -> Void = {}) {
         self.init(sentWith: sentWith, uncertain: uncertain, unreadable: unreadable,
-                  emptyMeaning: emptyMeaning, startsExpanded: false, proposal: { EmptyView() })
+                  emptyMeaning: emptyMeaning, startsExpanded: false, onEditFinished: onEditFinished, proposal: { EmptyView() })
     }
 }
