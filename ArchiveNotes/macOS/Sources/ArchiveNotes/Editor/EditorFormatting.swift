@@ -451,6 +451,11 @@ struct FormattingContextKey: FocusedValueKey {
     typealias Value = FormattingContext
 }
 
+/// Format commands need the current value to invalidate their enablement on a caret move.
+struct FormattingStateKey: FocusedValueKey {
+    typealias Value = FormattingState
+}
+
 /// Commands are rendered outside the editor's object-observation graph. Publish the availability as a
 /// value-type focus key as well, so a persisted attachment resolving after selection refreshes the menu.
 struct ZoteroAutoFillAvailabilityKey: FocusedValueKey {
@@ -467,6 +472,11 @@ extension FocusedValues {
     var formattingContext: FormattingContext? {
         get { self[FormattingContextKey.self] }
         set { self[FormattingContextKey.self] = newValue }
+    }
+
+    var formattingState: FormattingState? {
+        get { self[FormattingStateKey.self] }
+        set { self[FormattingStateKey.self] = newValue }
     }
 
     var zoteroAutoFillState: ZoteroAutoFillMenuState? {
@@ -785,13 +795,16 @@ enum EditorFormatting {
             return FormattingState()
         }
         let range = textView.selectedRange()
-        let attrs: [NSAttributedString.Key: Any]
+        var attrs: [NSAttributedString.Key: Any]
         if range.length == 0 {
             attrs = textView.typingAttributes
         } else if range.location < storage.length {
             attrs = storage.attributes(at: range.location, effectiveRange: nil)
         } else {
             attrs = textView.typingAttributes
+        }
+        if range.location <= storage.length, range.length <= storage.length - range.location {
+            attrs[.noteBlockKind] = blockKind(at: paragraphRange(for: range, in: storage), in: textView)
         }
         return stateFromAttrs(attrs)
     }

@@ -4,6 +4,7 @@ import SwiftUI
 /// Format menu for the editor, dispatched via FocusedValue to the active editor's FormattingContext.
 struct FormatCommands: Commands {
     @FocusedValue(\.formattingContext) private var formatting
+    @FocusedValue(\.formattingState) private var formattingState
 
     var body: some Commands {
         CommandMenu("Format") {
@@ -30,7 +31,7 @@ struct FormatCommands: Commands {
                     .keyboardShortcut("k", modifiers: .command)
                     .disabled(formatting == nil)
                 Button("Go to Footnote") { formatting?.goToFootnote() }
-                    .disabled(formatting?.state.hasFootnoteReference != true)
+                    .disabled(formattingState?.hasFootnoteReference != true)
             }
             Section {
                 Button("Body") { formatting?.setPlain() }
@@ -55,7 +56,7 @@ struct FormatCommands: Commands {
                 Button("Task List") { formatting?.toggleTaskList() }
                     .disabled(formatting == nil)
                 Button("Toggle Task Completion") { formatting?.toggleTaskCompletion() }
-                    .disabled(formatting?.state.isTaskList != true)
+                    .disabled(formattingState?.isTaskList != true)
                 Button("Blockquote") { formatting?.toggleBlockquote() }
                     .keyboardShortcut("q", modifiers: [.command, .option])
                     .disabled(formatting == nil)

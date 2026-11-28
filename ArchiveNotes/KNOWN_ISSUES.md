@@ -78,6 +78,7 @@ Pipe tables keep editable source, including escaped pipes, surplus cells and the
 Tables at the top level show padded columns and a shaded header. A table or footnote inside a
 quote or list keeps the containing block's source together. Inline HTML with attributes,
 unknown tags and unmatched tags remains visible and inert.
+The Format menu updates its task completion and footnote commands as the caret moves.
 
 ## Build/test gotchas (XcodeGen + Swift Testing, 2026-07-13)
 

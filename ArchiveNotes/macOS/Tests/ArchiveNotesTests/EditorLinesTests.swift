@@ -749,6 +749,7 @@ struct EditorLinesTests {
         EditorFormatting.toggleTaskCompletion(tv, at: 0, fontSize: 14)
         #expect(MarkdownBridge.serialize(storage) == "- [x] Get the file\n- [x] Check labels")
         caret(tv, at: storage.length)
+        #expect(EditorFormatting.currentState(for: tv).isTaskList)
         tv.insertNewline(nil)
         type(tv, "File it")
         let saved = expectKept(tv, storage, "Return after a completed task")

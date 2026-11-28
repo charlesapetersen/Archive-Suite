@@ -129,6 +129,7 @@ struct NoteEditorPane: View {
         }
         .background(Color(nsColor: .textBackgroundColor))
         .focusedSceneValue(\.formattingContext, formatting)
+        .focusedSceneValue(\.formattingState, formatting.state)
         .focusedSceneValue(\.zoteroAutoFillState, formatting.zoteroAutoFillMenuState)
         // Read from `nav`, not the context: `syncFormattingIdentity` runs in onChange, after this body.
         .focusedSceneValue(\.copyLinkAvailable, nav.selectedItemID != nil && nav.selectedSummary?.kind != nil)
@@ -788,6 +789,7 @@ struct TemplateBodyEditorPane: View {
 #endif
         }
         .focusedSceneValue(\.formattingContext, formatting)
+        .focusedSceneValue(\.formattingState, formatting.state)
         .onAppear {
             bodyEditor.load = { [model] id in await model.loadTemplateBody(for: id) }
             // A refused body stays in the model; the registry tracks it so quit and a crash cannot lose it
