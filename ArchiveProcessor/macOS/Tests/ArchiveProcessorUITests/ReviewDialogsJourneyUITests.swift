@@ -82,12 +82,21 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(text(of: turned), "6 pages")
         app.typeKey("z", modifierFlags: [.command, .shift])
         XCTAssertEqual(text(of: turned), "6 pages, 1 rotated")
+        app.typeKey(.downArrow, modifierFlags: [])  // leave rotation on photo 2
         app.typeKey(.return, modifierFlags: [])
         waitGone(rotation, "rotation is confirmed")
 
         let review = reviewWindow("Document Segmentation Review", timeout: 120)
         let undo = review.buttons["ap.review.undo"]
         let redo = review.buttons["ap.review.redo"]
+        XCTAssertTrue(undo.isEnabled, "rotation is still undoable in segmentation")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(redo.isEnabled)
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(undo.isEnabled)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(redo.isEnabled)
+        shot("review-undo-rotation-reversed")
         let summary = review.staticTexts.matching(NSPredicate(
             format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
         )).firstMatch
@@ -123,6 +132,54 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let files = outputs(in: out)
         XCTAssertEqual(files.count, 6, "undoing removal kept all six files")
         expectClassifications(files, [1: "Folder"], run: "review-undo")
+        XCTAssertTrue(try XCTUnwrap(files[1]).imageShape.hasPrefix(originalPhotoShape()),
+                      "undo from segmentation restored the first photo's original orientation")
+        try checkRotationUndoSurvivesResume()
+    }
+
+    private func checkRotationUndoSurvivesResume() throws {
+        let name = "review-undo-resume"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "YES"
+        ]
+        _ = try launch(name, settings)
+        clickStart()
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(rotation, "rotation is confirmed")
+
+        let review = reviewWindow("Document Segmentation Review", timeout: 120)
+        XCTAssertTrue(review.buttons["ap.review.undo"].isEnabled)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(review.buttons["ap.review.redo"].isEnabled)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+
+        let out = try launch(name, settings, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 20) && resume.isEnabled)
+        resume.click()
+        _ = reviewWindow("Document Segmentation Review", timeout: 120)
+        XCTAssertFalse(rotation.exists, "resume starts with segmentation")
+        app.typeKey(.return, modifierFlags: [])
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 120))
+        complete.click()
+        waitForDone(name)
+        XCTAssertEqual(try ocrCallCount(name), 6, "resume keeps all six readings")
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        XCTAssertTrue(try XCTUnwrap(files[1]).imageShape.hasPrefix(originalPhotoShape()), "resume keeps the undone rotation")
+    }
+
+    private func originalPhotoShape() throws -> String {
+        let photos = (ProcessInfo.processInfo.environment["W40D2_PHOTOS"] ?? "").split(separator: "|")
+        let first = try XCTUnwrap(photos.first)
+        let url = dir.appendingPathComponent("in").appendingPathComponent(String(first))
+        let image = try XCTUnwrap(NSImage(contentsOf: url))
+        return image.size.height > image.size.width ? "portrait" : "landscape"
     }
 
     /// W49.proc-s047-cover-select (owner call 33): the reader marks every photo an enclosure of the one before, so all

@@ -257,7 +257,7 @@ A full-screen dialog showing all files with:
   - `↑`/`↓` — navigate between files
   - `Return` — confirm and proceed
 
-In the rotation, segmentation, and box and folder reviews, use **Undo** or **Redo** to change a choice before confirming the dialog. The shortcuts are ⌘Z and ⇧⌘Z.
+In the rotation, segmentation, and box and folder reviews, use **Undo** or **Redo** to change a choice before confirming the dialog. The shortcuts are ⌘Z and ⇧⌘Z. When the standard run goes straight from rotation to page review, you can also undo and redo the rotation from the segmentation screen.
 
 #### 2. Tagging Review (after tag generation)
 Review generated tags in the file pane. Double-click any file to edit its classification. Options to:

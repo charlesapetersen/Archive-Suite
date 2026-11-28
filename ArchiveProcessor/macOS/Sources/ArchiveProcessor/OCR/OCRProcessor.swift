@@ -221,6 +221,9 @@ class OCRProcessor: ObservableObject {
     /// tagging review, which shows classification only (rotation is a separate step, applied for display).
     @Published var reviewRotationOnly = false
     var documentReviewContinuation: CheckedContinuation<Void, Never>?
+    // Present consecutive reviews together while every output is still held. The baseline is needed
+    // to restore the original uncertainty when Undo restores the original angle.
+    var pendingRotationReviewBaseline: [Int: (jobID: UUID, degrees: Int, unsure: Bool?)]?
 
     /// Final box/folder confirmation review state (shown after document segmentation review)
     @Published var boxFolderConfirmItems: [DocumentReviewItem] = []

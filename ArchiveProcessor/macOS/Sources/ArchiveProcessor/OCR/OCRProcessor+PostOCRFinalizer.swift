@@ -22,20 +22,24 @@ extension OCRProcessor {
         let preOCRed = plan.origin == .preOCRed
         func stop() -> Bool { cleanupTempFiles(); return false }
 
-        // Dedicated rotation review (opt-in) — a fast, standalone pass, separate from and BEFORE the
-        // segmentation/tagging review, and run in EVERY tagging mode. It bakes the corrected rotation into each
-        // output PDF; the exported JPG then picks up the same value.
+        let segPlan = segmentationPlan(tagging: mode, runConfig: runConfig)
+        let preGrouped = plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty
+        let reviewPerPage = (segPlan == .perPageReview || segPlan == .noTagging)
+            && (tagging || plan.enableCollectionSegmentation)
+            && (plan.reviewWholeRun || segPlan == .noTagging)
+        // When rotation and page review are adjacent, keep the rotation draft editable across the stage
+        // boundary. A paid batch may already have PDFs on disk, so it keeps the standalone pass.
+        let reviewRotationAndSegments = plan.reviewRotation && reviewPerPage && !preGrouped
+            && activePendingRun != nil && savedPostOCRProgress.fullSegmentationReview == nil
+            && outputURLMap.allSatisfy { source, url in deferredOutputs[url]?.request.source == source }
         if plan.reviewRotation {
-            await showRotationReview(files: files, runConfig: runConfig)
+            await showRotationReview(files: files, runConfig: runConfig,
+                                     followedBySegmentation: reviewRotationAndSegments)
             guard !Task.isCancelled else { return stop() }
         }
 
-        // Segmentation: pre-grouped from Live Capture, else the window segmenter and its review, else the per-page
-        // review (W36.seg-opt-review: `SegmentationPlan`). Every route, a resume included, shows the reviews that
-        // apply: Resume skips only the whole-run review the user turned off (owner call 30,
-        // W40.fix-processor-resume-reviews). A window approach reuses the answers a resumed manifest kept.
-        let segPlan = segmentationPlan(tagging: mode, runConfig: runConfig)
-        let preGrouped = plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty
+        // Segmentation: pre-grouped from Live Capture, else the window segmenter and its review, else the
+        // per-page review. Resume skips only the whole-run review the user turned off.
         if preGrouped {
             // Groups were defined on the phone — apply them directly, skip LLM segmentation.
             applyPreGroupedClassifications(files: files)
@@ -52,8 +56,10 @@ extension OCRProcessor {
             // skip the separate review here (it rebuilds segments itself).
         } else if tagging || plan.enableCollectionSegmentation {
             if plan.reviewWholeRun || segPlan == .noTagging {
-                await showFullSegmentationReview(files: files, runConfig: runConfig)
-                guard !Task.isCancelled else { return stop() }
+                if !reviewRotationAndSegments {
+                    await showFullSegmentationReview(files: files, runConfig: runConfig)
+                    guard !Task.isCancelled else { return stop() }
+                }
                 if !enclosureCoverChoices.isEmpty {
                     guard persistWindowSegmentationProgress(covers: enclosureCoverChoices) else { return stop() }
                 }
@@ -298,15 +304,17 @@ extension OCRProcessor {
 
     /// A review turned a page whose output is held back: journal the turned reading now, so a Stop before the write
     /// and the resume after it (which shows no rotation review) still write the page as the user turned it.
-    func journalHeldRotation(at index: Int) {
+    @discardableResult
+    func journalHeldRotation(at index: Int) -> Bool {
         guard jobs.indices.contains(index), let rotation = jobs[index].result?.rotationDegrees, activePendingRun != nil,
               let output = outputURLMap[jobs[index].sourceURL], let held = deferredOutputs[output]?.request.result
-        else { return }
+        else { return true }
         // The held reading with only its rotation changed: a review rebuilds some fields it does not keep.
         var turned = held.with(classification: held.classification, rotationDegrees: rotation)
         turned.rotationUnsure = jobs[index].result?.rotationUnsure   // the user turned it: settled
+        guard saveResultToPendingRun(index: index, result: turned, outputURL: output) else { return false }
         deferredOutputs[output]?.request.result = turned
-        _ = saveResultToPendingRun(index: index, result: turned, outputURL: output)
+        return true
     }
 
     // MARK: - Tagging progress (W49.proc-resume-tagging-progress, absorbed here)

@@ -74,8 +74,16 @@ struct DocumentSegmentReviewSheet: View {
         )
     }
 
+    private func reviewItem(at index: Int) -> Binding<DocumentReviewItem> {
+        let processor = processor
+        return history.tracking(Binding(
+            get: { processor.documentReviewItems[index] },
+            set: { processor.setDocumentReviewItem($0, at: index) }
+        ))
+    }
+
     private var focusedItem: Binding<DocumentReviewItem> {
-        history.tracking($processor.documentReviewItems[focusedIndex])
+        reviewItem(at: focusedIndex)
     }
 
     var body: some View {
@@ -138,7 +146,7 @@ struct DocumentSegmentReviewSheet: View {
                         ForEach(processor.documentReviewItems.indices, id: \.self) { idx in
                             let options = coverOptions[processor.documentReviewItems[idx].fileIndex]
                             DocumentReviewRow(
-                                item: history.tracking($processor.documentReviewItems[idx]),
+                                item: reviewItem(at: idx),
                                 thumbnailSize: thumbnailSize,
                                 isFocused: idx == focusedIndex,
                                 showDocumentClasses: showDocClasses,
@@ -155,6 +163,12 @@ struct DocumentSegmentReviewSheet: View {
                         }
                     }
                     .padding()
+                }
+                .onChange(of: rotationOnly) { _, isRotation in
+                    guard !isRotation else { return }
+                    focusedIndex = 0
+                    keysFocused = true
+                    scrollProxy.scrollTo(0, anchor: .center)
                 }
                 .onChange(of: focusedIndex) { _, newIndex in
                     withAnimation {

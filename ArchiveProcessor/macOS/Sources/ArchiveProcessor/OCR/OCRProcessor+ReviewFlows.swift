@@ -414,12 +414,46 @@ extension OCRProcessor {
             rebuildCollectionSegments(files: files)
         }
     }
-    /// Called by the UI when the user confirms document segmentation review for a collection.
+    /// Continue the combined review in the same window so its draft history can step back to rotation.
     func confirmDocumentReview() {
+        if reviewRotationOnly, pendingRotationReviewBaseline != nil {
+            if documentReviewItems.allSatisfy(applyPendingReviewRotation) {
+                prepareFullSegmentationReview(files: documentReviewFiles, runConfig: activeRunConfig)
+                return
+            }
+        }
         awaitingDocumentReview = false
         documentReviewContinuation?.resume()
         documentReviewContinuation = nil
     }
+
+    func setDocumentReviewItem(_ item: DocumentReviewItem, at index: Int) {
+        guard awaitingDocumentReview, documentReviewItems.indices.contains(index),
+              documentReviewItems[index].id == item.id else { return }
+        // A rotation undo from the segmentation stage revises the same durable result that Confirm saved.
+        if !reviewRotationOnly, item.rotationDegrees != documentReviewItems[index].rotationDegrees,
+           !applyPendingReviewRotation(item) {
+            confirmDocumentReview()
+            return
+        }
+        documentReviewItems[index] = item
+    }
+
+    private func applyPendingReviewRotation(_ item: DocumentReviewItem) -> Bool {
+        let index = item.fileIndex
+        guard let baseline = pendingRotationReviewBaseline?[index], jobs.indices.contains(index),
+              jobs[index].id == baseline.jobID, let previous = jobs[index].result,
+              previous.rotationDegrees != item.rotationDegrees else { return true }
+        var result = previous.with(classification: previous.classification, rotationDegrees: item.rotationDegrees)
+        result.rotationUnsure = item.rotationDegrees == baseline.degrees ? baseline.unsure : nil
+        jobs[index].result = result
+        guard journalHeldRotation(at: index) else {
+            jobs[index].result = previous
+            return false
+        }
+        return true
+    }
+
     /// Called by the UI when the user completes the final review.
     func confirmFinalReview() {
         awaitingFinalReview = false
@@ -489,8 +523,15 @@ extension OCRProcessor {
     /// and regenerates the output PDF where it changed, so the exported JPG (written later) matches.
     func showRotationReview(
         files: [URL],
-        runConfig: SessionProcessingConfig? = nil
+        runConfig: SessionProcessingConfig? = nil,
+        followedBySegmentation: Bool = false
     ) async {
+        if followedBySegmentation {
+            pendingRotationReviewBaseline = Dictionary(uniqueKeysWithValues: jobs.enumerated().compactMap { index, job in
+                job.result.map { (index, (job.id, $0.rotationDegrees, $0.rotationUnsure)) }
+            })
+            documentReviewFiles = files
+        }
         documentReviewItems = files.enumerated().map { (index, url) in
             let cls = index < jobs.count ? jobs[index].result?.classification : nil
             let rot = index < jobs.count ? (jobs[index].result?.rotationDegrees ?? 0) : 0
@@ -512,6 +553,16 @@ extension OCRProcessor {
         await withCheckedContinuation { continuation in
             documentReviewContinuation = continuation
         }
+        if followedBySegmentation {
+            defer {
+                pendingRotationReviewBaseline = nil
+                documentReviewFiles = []
+                reviewRotationOnly = false
+            }
+            guard !Task.isCancelled, !reviewRotationOnly else { return }
+            finishFullSegmentationReview(files: files)
+            return
+        }
         reviewRotationOnly = false
 
         guard !Task.isCancelled else { return }
@@ -532,7 +583,7 @@ extension OCRProcessor {
                 rotationDegrees: newRot
             )
             jobs[item.fileIndex].result?.rotationUnsure = nil   // the user turned it: settled (W46.rotation-default)
-            journalHeldRotation(at: item.fileIndex)   // W49.proc-unified-pipeline-2: kept across a Stop and resume
+            guard journalHeldRotation(at: item.fileIndex) else { return }  // kept across a Stop and resume
             // An output not written yet takes the new rotation when it is (W49.proc-unified-pipeline-2).
             if let result = jobs[item.fileIndex].result,
                let outputURL = outputURLMap[jobs[item.fileIndex].sourceURL], deferredOutputs[outputURL] == nil,
@@ -593,8 +644,7 @@ extension OCRProcessor {
     }
     /// Show the document segmentation review dialog for all files at once.
     /// Populates documentReviewItems with every file and suspends until user confirms.
-    /// Rotation is NOT edited here — it is a separate, earlier pass (`showRotationReview`); the
-    /// already-chosen rotation is carried on each item purely so the thumbnails preview upright.
+    /// For a standalone segmentation review, each item's rotation comes from the earlier pass.
     func showFullSegmentationReview(
         files: [URL],
         runConfig: SessionProcessingConfig? = nil,
@@ -639,6 +689,16 @@ extension OCRProcessor {
             )
         }
 
+        prepareFullSegmentationReview(files: files, runConfig: runConfig, showsDocumentClasses: showsDocumentClasses)
+        await withCheckedContinuation { continuation in
+            documentReviewContinuation = continuation
+        }
+        finishFullSegmentationReview(files: files)
+    }
+
+    private func prepareFullSegmentationReview(
+        files: [URL], runConfig: SessionProcessingConfig?, showsDocumentClasses: Bool? = nil
+    ) {
         // New-Document / Continuation options are only meaningful when merging or when an
         // LLM-segmented tagging mode is used. In manual-segmentation modes the dedicated
         // grouping UI owns segmentation, so the review shows only box/folder.
@@ -651,10 +711,10 @@ extension OCRProcessor {
         statusMessage = "Review document segmentation."
         documentReviewFiles = files
         awaitingDocumentReview = true
+    }
 
-        await withCheckedContinuation { continuation in
-            documentReviewContinuation = continuation
-        }
+    private func finishFullSegmentationReview(files: [URL]) {
+        let filePaths = files.map { $0.standardizedFileURL.path }
         // A choice the review did not show as valid (hidden by a later edit) is cleared, so a later change can never
         // bring back a cover the user did not see when confirming.
         let shown = enclosureCoverOptions().values
