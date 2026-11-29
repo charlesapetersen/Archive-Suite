@@ -9,9 +9,12 @@ final class ReviewUndoHistory {
         let prepareReplay: () -> Bool
     }
 
+    enum Scope: Equatable { case all, labelsAndRotation, rotation }
+
     private struct Edit {
         let labelRowID: UUID?
         let draftID: UUID?
+        let rotationEdit: Bool
         let undo: () -> Bool
         let redo: () -> Bool
     }
@@ -23,8 +26,17 @@ final class ReviewUndoHistory {
 
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
-    var canUndoLabelEdit: Bool { past.last?.labelRowID != nil }
-    var canRedoLabelEdit: Bool { future.last?.labelRowID != nil }
+    func canUndo(in scope: Scope) -> Bool { allows(past.last, in: scope) }
+    func canRedo(in scope: Scope) -> Bool { allows(future.last, in: scope) }
+
+    private func allows(_ edit: Edit?, in scope: Scope) -> Bool {
+        guard let edit else { return false }
+        switch scope {
+        case .all: return true
+        case .labelsAndRotation: return edit.labelRowID != nil || edit.rotationEdit
+        case .rotation: return edit.rotationEdit
+        }
+    }
 
     func tracking<Value: Equatable>(_ draft: Binding<Value>, labelRowID: UUID? = nil,
                                     draftScope: Draft? = nil, onReplay: @escaping () -> Void = {}) -> Binding<Value> {
@@ -68,9 +80,9 @@ final class ReviewUndoHistory {
     }
 
     /// A cross-dialog edit can refuse a replay when its saved inputs or journal no longer match.
-    func recordDecision(labelRowID: UUID? = nil, draftID: UUID? = nil,
+    func recordDecision(labelRowID: UUID? = nil, draftID: UUID? = nil, rotationEdit: Bool = false,
                         undo: @escaping () -> Bool, redo: @escaping () -> Bool) {
-        past.append(Edit(labelRowID: labelRowID, draftID: draftID, undo: undo, redo: redo))
+        past.append(Edit(labelRowID: labelRowID, draftID: draftID, rotationEdit: rotationEdit, undo: undo, redo: redo))
         future.removeAll()
     }
 
@@ -119,11 +131,13 @@ final class ReviewUndoHistory {
         return action()
     }
 
-    func handleKey(_ press: KeyPress) -> KeyPress.Result {
+    func handleKey(_ press: KeyPress, in scope: Scope = .all) -> KeyPress.Result {
         switch press.modifiers {
         case .command:
+            guard scope == .all || canUndo(in: scope) else { return .handled }
             undo()
         case [.command, .shift]:
+            guard scope == .all || canRedo(in: scope) else { return .handled }
             redo()
         default:
             return .ignored
@@ -135,16 +149,20 @@ final class ReviewUndoHistory {
 struct ReviewUndoButtons: View {
     let history: ReviewUndoHistory
     var usesKeyboardShortcuts = true
-    var labelEditsOnly = false
+    var scope = ReviewUndoHistory.Scope.all
 
     var body: some View {
-        Button("Undo") { history.undo() }
-            .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: .command) : nil)
-            .disabled(labelEditsOnly ? !history.canUndoLabelEdit : !history.canUndo)
-            .accessibilityIdentifier("ap.review.undo")
-        Button("Redo") { history.redo() }
-            .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
-            .disabled(labelEditsOnly ? !history.canRedoLabelEdit : !history.canRedo)
-            .accessibilityIdentifier("ap.review.redo")
+        Button("Undo") {
+            if scope == .all || history.canUndo(in: scope) { history.undo() }
+        }
+        .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: .command) : nil)
+        .disabled(!history.canUndo(in: scope))
+        .accessibilityIdentifier("ap.review.undo")
+        Button("Redo") {
+            if scope == .all || history.canRedo(in: scope) { history.redo() }
+        }
+        .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
+        .disabled(!history.canRedo(in: scope))
+        .accessibilityIdentifier("ap.review.redo")
     }
 }

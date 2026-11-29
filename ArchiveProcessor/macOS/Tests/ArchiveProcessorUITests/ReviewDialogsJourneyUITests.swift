@@ -904,6 +904,238 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
+    func testRotationAndTaggingReviewUndo() throws {
+        try windowLabelUndoReturnsToRotationBeforeResumingLabels()
+        try windowRotationUndoReopensPreviewAndSurvivesResumeWithoutSkim()
+        try windowRotationRedoPreservesManualTaggingCard()
+        try automaticUndoReopensRotationAndLabelsWithoutWholeRunSkim()
+    }
+
+    private func windowLabelUndoReturnsToRotationBeforeResumingLabels() throws {
+        let name = "window-label-rotation-resume"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
+        ]
+        let out = try launch(name, settings, classificationCycle: true)
+        clickStart()
+
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.staticTexts["1 box, 1 folder"].waitForExistence(timeout: 60))
+        labels.buttons["ap.review.undo"].click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        rotation.buttons["ap.review.redo"].click()
+        XCTAssertEqual(text(of: turned), "6 pages, 1 rotated")
+        rotation.buttons["ap.review.undo"].click()
+        XCTAssertEqual(text(of: turned), "6 pages")
+
+        _ = try launch(name, settings, classificationCycle: true, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        _ = reviewWindow("Review Rotation", timeout: 90)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        rotation.buttons["Confirm"].click()
+        XCTAssertTrue(labels.staticTexts["1 box, 1 folder"].waitForExistence(timeout: 30))
+        labels.buttons["Confirm"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        waitForDone(name)
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertTrue(try XCTUnwrap(filed[1]).imageShape.hasPrefix(originalPhotoShape()))
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func windowRotationUndoReopensPreviewAndSurvivesResumeWithoutSkim() throws {
+        let name = "window-rotation-undo"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
+        ]
+        let out = try launch(name, settings)
+        clickStart()
+
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+
+        let flags = reviewWindow("Check Flagged Boundaries", timeout: 90)
+        flags.buttons["flaggedReview.split"].click()
+        flags.buttons["flaggedReview.done"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        app.buttons["ap.review.undo"].firstMatch.click()
+
+        let reopened = reviewWindow("Check Flagged Boundaries", timeout: 30)
+        XCTAssertEqual(text(of: reopened.staticTexts["flaggedReview.answered"]), "0 of 1 answered")
+        reopened.buttons["ap.review.undo"].click()
+        let rotationReplay = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        rotationReplay.buttons["ap.review.redo"].click()
+        XCTAssertEqual(text(of: turned), "6 pages, 1 rotated")
+        rotationReplay.buttons["ap.review.undo"].click()
+        XCTAssertEqual(text(of: turned), "6 pages")
+        XCTAssertTrue(filedPDFs(in: out).isEmpty)
+
+        _ = try launch(name, settings, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        let resumedRotation = reviewWindow("Review Rotation", timeout: 90)
+        XCTAssertEqual(text(of: turned), "6 pages", "Resume restores the selected angle and review")
+        resumedRotation.buttons["Confirm"].click()
+        let resumedFlags = reviewWindow("Check Flagged Boundaries", timeout: 60)
+        resumedFlags.buttons["flaggedReview.split"].click()
+        resumedFlags.buttons["flaggedReview.done"].click()
+        XCTAssertTrue(complete.waitForExistence(timeout: 90), "the disabled skim stays closed")
+        complete.click()
+        waitForDone(name)
+
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertTrue(try XCTUnwrap(filed[1]).imageShape.hasPrefix(originalPhotoShape()))
+        expectClassifications(filed, [4: "Document Start"], run: name)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func windowRotationRedoPreservesManualTaggingCard() throws {
+        let name = "window-manual-rotation"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
+        ])
+        clickStart()
+
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let date = manual.textFields["ap.date.own"]
+        let shownDate = manual.staticTexts["ap.date.own.reads"]
+        let next = manual.buttons["Next"]
+        let undo = manual.buttons["ap.review.undo"]
+        XCTAssertTrue(date.waitForExistence(timeout: 60))
+        date.click()
+        date.typeText("1968")
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        next.click()
+        undo.click()
+        XCTAssertFalse(shownDate.exists)
+        undo.click()
+
+        let reopened = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        reopened.buttons["Confirm"].click()
+        let redo = manual.buttons["ap.review.redo"]
+        XCTAssertTrue(redo.waitForExistence(timeout: 60))
+        redo.click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages, 1 rotated")
+        reopened.buttons["Confirm"].click()
+        XCTAssertTrue(redo.waitForExistence(timeout: 60))
+        redo.click()
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: shownDate).contains("1968"))
+        for card in 2...6 {
+            next.click()
+            let title = "Segment \(card) of"
+            XCTAssertTrue(manual.staticTexts.matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title
+            )).firstMatch.waitForExistence(timeout: 5))
+        }
+        manual.buttons["Finish"].click()
+        waitForDone(name)
+
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        let first = try XCTUnwrap(filed[1])
+        XCTAssertTrue(first.tags.contains("1968"))
+        let rotatedShape = try originalPhotoShape() == "portrait" ? "landscape" : "portrait"
+        XCTAssertTrue(first.imageShape.hasPrefix(rotatedShape))
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func automaticUndoReopensRotationAndLabelsWithoutWholeRunSkim() throws {
+        let name = "automatic-no-skim-undo"
+        let runs = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES"
+        ]
+        _ = try launch(name, runs + ["-reviewDocumentSegmentation", "NO"],
+                       collectionID: true, classificationCycle: true)
+        clickStart()
+
+        let skim = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let original = labels.staticTexts["1 box, 1 folder"]
+        XCTAssertTrue(original.waitForExistence(timeout: 60))
+        XCTAssertFalse(skim.exists)
+        XCTAssertFalse(labels.buttons["Back to Segmentation"].exists)
+        labels.radioButtons.matching(NSPredicate(
+            format: "label CONTAINS 'Not a label' OR title CONTAINS 'Not a label'"
+        )).firstMatch.click()
+        labels.buttons["Confirm"].click()
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        names.buttons["ap.review.undo"].click()
+        XCTAssertTrue(original.waitForExistence(timeout: 30), "the initial label change can still be undone")
+        labels.buttons["ap.review.undo"].click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        XCTAssertFalse(skim.exists)
+
+        // Resume uses the interrupted run's saved review choice even if the current setting has changed.
+        let out = try launch(name, runs + ["-reviewDocumentSegmentation", "YES"],
+                             collectionID: true, classificationCycle: true, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        _ = reviewWindow("Review Rotation", timeout: 90)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        rotation.buttons["Confirm"].click()
+        XCTAssertTrue(original.waitForExistence(timeout: 30))
+        XCTAssertFalse(skim.exists)
+        labels.buttons["Confirm"].click()
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        organize.click()
+        waitForDone(name)
+        XCTAssertEqual(filedPDFs(in: out).count, 6)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
     func testEarlierWindowAndCombinedReviewUndo() throws {
         try windowSkimUndoReopensInitialLabelsOnResume()
         try segmentAndTagRotationUndoSurvivesResume()

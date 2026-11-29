@@ -44,13 +44,6 @@ extension OCRProcessor {
             guard job.status == .succeeded, let output = outputURLMap[job.sourceURL] else { return false }
             return deferredOutputs[output]?.request.source == job.sourceURL
         }
-        let rotationReview = plan.origin == .fresh && plan.reviewRotation && combinedWindow
-            && !preGrouped && allReadingsHaveHeldOutputs
-            ? makeSegmentTagRotationReview(files: files) : nil
-        segmentTagRotationReview = rotationReview
-        defer {
-            if segmentTagRotationReview === rotationReview { segmentTagRotationReview = nil }
-        }
         let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
             && hasPreparedPaidReviewOutputs(files: files, continuingDraft: savedPageReview?.collectionPhase != nil)
         let preOCRedPreparedDraft = preOCRed && !plan.reviewRotation
@@ -69,10 +62,25 @@ extension OCRProcessor {
         } else {
             retainWindowTagging = false
         }
+        let resumesWindowRotation = plan.origin == .resumedRun && savedWindowPhase?.opensRotation == true
+        let startsHeldRotation = plan.origin == .fresh && plan.reviewRotation
+        let retainsWindowRotation = retainWindowTagging && (mode == .automatic || mode == .human)
+        let rotationReview = (startsHeldRotation || resumesWindowRotation) && !preGrouped
+            && runConfig.rotationMode != .off
+            && (combinedWindow || retainsWindowRotation) && allReadingsHaveHeldOutputs
+            ? makeHeldRotationReview(files: files) : nil
+        if resumesWindowRotation && (!retainsWindowRotation || rotationReview == nil) {
+            stopAfterFrozenReviewMismatch()
+            return stop()
+        }
+        heldRotationReview = rotationReview
+        defer {
+            if heldRotationReview === rotationReview { heldRotationReview = nil }
+        }
         let standardAutomaticDraft = activePendingRun != nil && (freshHeldPages || resumesHeldAutomaticReview)
             && (allReadingsHaveHeldOutputs || (resumesHeldAutomaticReview && savedPageReview?.collectionPhase == .frozenAutomatic))
         let reviewsHeldPagesThroughAutomatic = mode == .automatic && tagging && segPlan == .perPageReview
-            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil
+            && !preGrouped && canRetainRotation && catalogueRun != nil
             && (standardAutomaticDraft || privatePreparedDraft)
         let retainsCollectionNames = mode == .none || mode == .copySource
         let reviewsThroughCollection = retainsCollectionNames && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
@@ -108,6 +116,10 @@ extension OCRProcessor {
             rebuildSegments(files: files)
         } else if case .windows(let approach) = segPlan {
             @MainActor
+            func reviewWindowRotation() async {
+                await showRotationReview(files: files, runConfig: runConfig)
+            }
+            @MainActor
             func reviewTags(_ review: WindowBoundaryReview) async -> RetainedWindowAction {
                 if mode == .automatic { return await reviewRetainedWindowAutomaticTags(plan, review: review) }
                 return await reviewRetainedWindowManualTags(plan, mode: mode, review: review)
@@ -116,6 +128,7 @@ extension OCRProcessor {
                                                    runConfig: runConfig, outputDirectory: plan.outputDirectory,
                                                    settings: plan.settings,
                                                    reviewWholeRun: plan.reviewWholeRun,
+                                                   reviewRotation: rotationReview != nil ? reviewWindowRotation : nil,
                                                    reviewTags: retainWindowTagging ? reviewTags : nil) == .done else {
                 return stop()
             }
@@ -380,13 +393,14 @@ extension OCRProcessor {
         let originalJobs = jobs
         let originalRemoved = removedSourceURLs
         review.originalPages = (originalJobs, originalRemoved)
+        review.showsWholeRun = plan.reviewWholeRun
         let saved = prepareSavedPageDraft(files: files, review: review, next: .automatic)
         defer {
             finishRetainedPageReview()
             if automaticReview?.history === review.history { automaticReview = nil }
         }
-        var phase = saved?.collectionPhase ?? .pages
-        var startsWithRotation = plan.reviewRotation
+        var phase = saved?.collectionPhase ?? (review.showsWholeRun ? .pages : (plan.reviewRotation ? .rotation : .labels))
+        var startsWithRotation = plan.reviewRotation && review.showsWholeRun
         @MainActor
         func reviewNames(_ automatic: AutomaticReview) async -> CollectionReviewAction {
             await reviewAutomaticCollectionNames(plan, review: automatic)
@@ -396,7 +410,8 @@ extension OCRProcessor {
             jobs = review.originalPages?.jobs ?? originalJobs
             removedSourceURLs = originalRemoved
             collectionSegments = []
-            if phase == .pages || phase == .labels {
+            if !review.showsWholeRun, phase == .pages { phase = .labels }
+            if phase == .rotation || phase == .pages || phase == .labels {
                 let showRotation = startsWithRotation
                 startsWithRotation = false
                 guard await waitForRetainedPageReview(phase, runConfig: plan.runConfig,

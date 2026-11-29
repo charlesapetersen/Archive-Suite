@@ -134,11 +134,12 @@ final class EarlyPageReview {
     var labelProposals: [UUID: DocumentClassification] = [:]
     var collectionNames: CollectionNameReview?
     var nextReview: CollectionPageReviewPhase?
+    var showsWholeRun = true
     var originalPages: (jobs: [OCRJob], removed: Set<URL>)?
 }
 
 @MainActor
-final class SegmentTagRotationReview {
+final class HeldRotationReview {
     struct Reservation {
         let source: URL
         let jobID: UUID
@@ -235,7 +236,7 @@ struct DocumentReviewItem: Identifiable, Equatable {
 struct ManualTagImage: Identifiable {
     let id = UUID()
     let url: URL
-    let rotationDegrees: Int
+    var rotationDegrees: Int
     let isContext: Bool
 }
 
@@ -349,7 +350,7 @@ struct ManualTagSegment: Identifiable {
     /// Index into the processor's `segments` array.
     let segmentIndex: Int
     /// Images to display: an optional leading box/folder context image, then the segment pages.
-    let images: [ManualTagImage]
+    var images: [ManualTagImage]
     // Editable date fields
     var year: String = ""
     var month: String = ""      // "M Month", e.g. "3 March"

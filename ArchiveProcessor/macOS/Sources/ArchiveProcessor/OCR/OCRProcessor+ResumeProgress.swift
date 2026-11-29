@@ -29,11 +29,13 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
 }
 
 enum WindowTaggingReviewPhase: String, Codable, Sendable {
-    case labels, flags, skim, tagging, frozen
+    case rotation, rotationBeforeLabels, labels, flags, skim, tagging, frozen
+
+    var opensRotation: Bool { self == .rotation || self == .rotationBeforeLabels }
 }
 
 enum CollectionPageReviewPhase: String, Codable, Sendable {
-    case pages, labels, automatic, collections, frozenAutomatic
+    case rotation, pages, labels, automatic, collections, frozenAutomatic
 }
 
 struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {

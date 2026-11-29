@@ -257,7 +257,14 @@ A full-screen dialog showing all files with:
   - `↑`/`↓` — navigate between files
   - `Return` — confirm and proceed
 
-In the rotation, segmentation, flagged boundary, and box and folder reviews, use **Undo** or **Redo** to change a choice before confirming the dialog. The shortcuts are ⌘Z and ⇧⌘Z. When the standard run goes straight from rotation to page review, you can also undo and redo the rotation from the segmentation screen. If box and folder confirmation follows, Undo can bring you back to a segmentation choice. **Back to Segmentation** also reopens those choices while the review is pending. Undo from the whole-run skim can reopen an earlier flagged boundary or the box and folder label confirmation. On a standard run with held outputs, Undo from Automatic Review or Manual Tagging can also return to the chosen boundary or page decision. In the combined Segment & Tag filmstrip, Undo can restore the angle from before a change made in Review Rotation. Resume keeps the saved draft. Undo and Redo track edits made during the current app session.
+Use **Undo** (⌘Z) and **Redo** (⇧⌘Z) while reviewing a run. In runs with held PDFs, you can go back from
+Automatic Review or Manual Tagging to a page classification, a flagged split, or an earlier rotation.
+Undo from the whole-run skim can also reopen box and folder confirmation. When the whole-run skim is off,
+Undo still stops at rotation and label confirmation when they apply. In Segment & Tag, Undo can restore an
+angle from Review Rotation directly in the filmstrip.
+
+The **Back to Segmentation** button reopens page choices when label confirmation follows the page review.
+Resume keeps the selected draft. Undo and Redo track edits made during the current app session.
 
 #### 2. Tagging Review (after tag generation)
 Review generated tags in the file pane. Double-click any file to edit its classification. Options to:

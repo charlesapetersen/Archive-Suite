@@ -42,7 +42,7 @@ final class WindowBoundaryReview {
     var pages: WindowStagePages
     var proposals: [GapProposal]
     var baselineResults: [OCRResult?]
-    let history = ReviewUndoHistory()
+    let history: ReviewUndoHistory
     var retainedPages: (jobs: [OCRJob], removed: Set<URL>)?
     var boundaryPages: (jobs: [OCRJob], removed: Set<URL>)?
     var rewind: WindowTaggingReviewPhase?
@@ -53,10 +53,12 @@ final class WindowBoundaryReview {
     lazy var collectionNames = CollectionNameReview(history: history)
     var retainsTaggingReview: Bool { retainedPages != nil }
 
-    init(pages: WindowStagePages, proposals: [GapProposal], baselineResults: [OCRResult?]) {
+    init(pages: WindowStagePages, proposals: [GapProposal], baselineResults: [OCRResult?],
+         history: ReviewUndoHistory? = nil) {
         self.pages = pages
         self.proposals = proposals
         self.baselineResults = baselineResults
+        self.history = history ?? ReviewUndoHistory()
     }
 }
 
@@ -110,6 +112,7 @@ extension OCRProcessor {
                                     runConfig: SessionProcessingConfig?, outputDirectory: URL,
                                     settings: ResolvedSettingsSnapshot?,
                                     reviewWholeRun: Bool = true,
+                                    reviewRotation: (@MainActor () async -> Void)? = nil,
                                     reviewTags: (@MainActor (WindowBoundaryReview) async -> RetainedWindowAction)? = nil) async -> WindowStageOutcome {
         segmentationCheckSummary = nil
         // Read once for the whole stage, so the proposals, the review's heading and the skim agree.
@@ -124,7 +127,8 @@ extension OCRProcessor {
         if let reviewTags {
             let pages = windowStagePages(files: files)
             let review = WindowBoundaryReview(pages: pages, proposals: [],
-                                              baselineResults: pages.fileIndices.map { jobs[$0].result })
+                                              baselineResults: pages.fileIndices.map { jobs[$0].result },
+                                              history: heldRotationReview?.history)
             review.showsSkim = reviewWholeRun
             windowBoundaryReview = review
             defer {
@@ -135,7 +139,8 @@ extension OCRProcessor {
             }
             return await reviewRetainedWindow(
                 review, files: files, approach: approach, partner: partner, runConfig: runConfig,
-                outputDirectory: outputDirectory, settings: settings, reviewTags: reviewTags)
+                outputDirectory: outputDirectory, settings: settings,
+                reviewRotation: reviewRotation, reviewTags: reviewTags)
         }
 
         // Standalone runs apply the label selection before sending the windows.
@@ -213,10 +218,10 @@ extension OCRProcessor {
     private func reviewRetainedWindow(
         _ review: WindowBoundaryReview, files: [URL], approach: SegmentationApproach, partner: SegmentationApproach?,
         runConfig: SessionProcessingConfig?, outputDirectory: URL, settings: ResolvedSettingsSnapshot?,
+        reviewRotation: (@MainActor () async -> Void)?,
         reviewTags: @MainActor (WindowBoundaryReview) async -> RetainedWindowAction
     ) async -> WindowStageOutcome {
-        let original = (jobs: jobs, removed: removedSourceURLs)
-        review.retainedPages = original
+        review.retainedPages = (jobs, removedSourceURLs)
         defer {
             finishRetainedPageReview()
             reviewCheckedFileIndices = []
@@ -229,7 +234,7 @@ extension OCRProcessor {
         var phase = saved?.windowTaggingPhase ?? .labels
         review.answeredProposals = saved?.windowFlaggedProposals
         if !prepareRetainedWindowLabels(files: files, saved: savedPostOCRProgress.boxFolderConfirmation) {
-            guard phase != .frozen else {
+            guard phase != .frozen, !phase.opensRotation else {
                 stopAfterFrozenReviewMismatch()
                 return .stopped
             }
@@ -240,15 +245,39 @@ extension OCRProcessor {
         var hasDraft = false
         reviewSkimNote = FlaggedReview.skimNote(approach, partner: partner, options: SegmentationOptionsStore.shared)
         while !Task.isCancelled {
+            guard let original = review.retainedPages else { return .stopped }
             jobs = original.jobs
             removedSourceURLs = original.removed
             collectionSegments = []
+            if phase.opensRotation {
+                guard let reviewRotation, heldRotationReview?.history === review.history else {
+                    stopAfterFrozenReviewMismatch()
+                    return .stopped
+                }
+                let rows = documentReviewItems
+                await reviewRotation()
+                guard !Task.isCancelled else { return .stopped }
+                // Keep the same skim row IDs when the rotation preview gives the rows back.
+                documentReviewItems = rows.map { row in
+                    var updated = row
+                    if jobs.indices.contains(row.fileIndex), jobs[row.fileIndex].sourceURL == row.fileURL {
+                        updated.rotationDegrees = jobs[row.fileIndex].result?.rotationDegrees ?? row.rotationDegrees
+                    }
+                    return updated
+                }
+                phase = phase == .rotationBeforeLabels ? .labels : .skim
+            }
             let fromLabels = phase == .labels
             if fromLabels {
                 if !boxFolderConfirmItems.isEmpty {
                     guard persistRetainedWindowSelection(.labels) else { return .stopped }
+                    review.rewind = nil
                     await waitForRetainedWindowLabels()
                     guard !Task.isCancelled else { return .stopped }
+                    if let target = review.rewind {
+                        phase = target
+                        continue
+                    }
                 }
                 phase = .flags
                 guard persistRetainedWindowSelection(.flags) else { return .stopped }

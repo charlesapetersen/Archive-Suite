@@ -735,7 +735,24 @@ extension OCRProcessor {
 
         let review: ManualTaggingReview?
         if let window {
-            if window.manualTopology == topology, let retained = window.taggingReview, retained.pagePaths == pagePaths {
+            let sameCards = manualTagSegments.count == manual.count
+                && zip(manualTagSegments, manual).allSatisfy { current, candidate in
+                    current.segmentIndex == candidate.segmentIndex && current.images.count == candidate.images.count
+                        && zip(current.images, candidate.images).allSatisfy { existing, preview in
+                            existing.url == preview.url && existing.isContext == preview.isContext
+                        }
+                }
+            if window.manualTopology == topology, let retained = window.taggingReview,
+               retained.pagePaths == pagePaths, sameCards {
+                if mode == .human, heldRotationReview?.history === window.history {
+                    var refreshed = manualTagSegments
+                    for index in manual.indices {
+                        for image in manual[index].images.indices {
+                            refreshed[index].images[image].rotationDegrees = manual[index].images[image].rotationDegrees
+                        }
+                    }
+                    manualTagSegments = refreshed
+                }
                 review = retained
             } else {
                 manualTagSegments = manual
@@ -1256,7 +1273,7 @@ extension OCRProcessor {
         manualSegFocus = manualSegPendingStart ?? 0
 
         let names = reviewCollections.map { _ in
-            CollectionNameReview(history: segmentTagRotationReview?.history ?? ReviewUndoHistory())
+            CollectionNameReview(history: heldRotationReview?.history ?? ReviewUndoHistory())
         }
         segmentTagCollectionReview = names
         defer {

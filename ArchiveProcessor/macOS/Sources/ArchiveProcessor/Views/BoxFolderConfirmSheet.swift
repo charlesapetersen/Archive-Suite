@@ -75,7 +75,7 @@ struct BoxFolderConfirmSheet: View {
                 if processor.canReopenSegmentationReview {
                     Button("Back to Segmentation") { processor.reopenSegmentationReview() }
                 }
-                ReviewUndoButtons(history: history, labelEditsOnly: retainedWindow != nil)
+                ReviewUndoButtons(history: history, scope: retainedWindow == nil ? .all : .labelsAndRotation)
                 Button("Confirm") {
                     processor.confirmBoxFolderReview()
                 }

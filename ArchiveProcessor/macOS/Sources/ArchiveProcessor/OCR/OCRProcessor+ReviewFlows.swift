@@ -291,10 +291,19 @@ extension OCRProcessor {
 
     func waitForRetainedPageReview(_ phase: CollectionPageReviewPhase, runConfig: SessionProcessingConfig,
                                    startsWithRotation: Bool = false) async -> Bool {
+        let opensRotation = startsWithRotation || phase == .rotation
+        if opensRotation, pendingRotationReviewBaseline == nil { rememberRotationBaseline() }
+        if earlyPageReview?.showsWholeRun == false {
+            if phase == .labels, boxFolderConfirmItems.isEmpty {
+                return persistDraftPageReview(confirmedLabels: [], collectionPhase: earlyPageReview?.nextReview)
+            }
+            guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems, collectionPhase: phase) else {
+                return false
+            }
+        }
         await withCheckedContinuation { continuation in
             documentReviewContinuation = continuation
-            if startsWithRotation {
-                rememberRotationBaseline()
+            if opensRotation {
                 prepareRotationReview()
             } else if phase == .labels, !boxFolderConfirmItems.isEmpty {
                 awaitingBoxFolderConfirmation = true
@@ -461,6 +470,11 @@ extension OCRProcessor {
             closeCollectionReview(.reopen(.pages))
         } else if awaitingFinalReview {
             closeFinalReview(.reopen(.pages))
+        } else if awaitingBoxFolderConfirmation, boxFolderConfirmContinuation != nil {
+            confirmBoxFolderReview()
+        } else if documentReviewContinuation != nil, awaitingDocumentReview || awaitingFlaggedReview {
+            awaitingFlaggedReview = false
+            closeDocumentReview()
         }
     }
 
@@ -518,6 +532,7 @@ extension OCRProcessor {
               persistDraftPageReview(confirmedLabels: boxFolderConfirmItems, collectionPhase: .automatic,
                                      automaticCandidate: candidate) else { return false }
         awaitingBoxFolderConfirmation = false
+        if earlyPageReview?.showsWholeRun == false { reviewRotationOnly = false }
         closeDocumentReview()
         return true
     }
@@ -917,7 +932,17 @@ extension OCRProcessor {
     func confirmDocumentReview() {
         guard awaitingDocumentReview else { return }
         if reviewRotationOnly, pendingRotationReviewBaseline != nil {
-            if earlyPageReview?.nextReview != nil {
+            if let review = earlyPageReview, let next = review.nextReview {
+                if !review.showsWholeRun {
+                    if presentDraftLabelReview() {
+                        reviewRotationOnly = false
+                        return
+                    }
+                    guard persistDraftPageReview(confirmedLabels: [], collectionPhase: next) else { return }
+                    reviewRotationOnly = false
+                    closeDocumentReview()
+                    return
+                }
                 guard persistDraftPageReview(collectionPhase: .pages) else { return }
                 prepareFullSegmentationReview(files: documentReviewFiles, runConfig: activeRunConfig)
                 return
@@ -964,6 +989,23 @@ extension OCRProcessor {
         }
 
         documentReviewItems[index] = item
+        if let review = earlyPageReview, !review.showsWholeRun, review.history.isReplaying,
+           !reviewRotationOnly, item.rotationDegrees != previous.rotationDegrees {
+            refreshDraftLabelItems()
+            guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems, collectionPhase: .rotation) else {
+                documentReviewItems[index] = previous
+                return
+            }
+            if awaitingCollectionConfirmation {
+                closeCollectionReview(.reopen(.rotation))
+            } else if awaitingFinalReview {
+                closeFinalReview(.reopen(.rotation))
+            } else if awaitingBoxFolderConfirmation {
+                awaitingBoxFolderConfirmation = false
+                prepareRotationReview()
+            }
+            return
+        }
         if fromTagging {
             if persistRetainedWindowSelection(.skim) { requestRetainedWindowRewind(.skim) }
             else { documentReviewItems[index] = previous }
@@ -1021,7 +1063,8 @@ extension OCRProcessor {
     }
 
     var canReopenSegmentationReview: Bool {
-        awaitingBoxFolderConfirmation && earlyPageReview?.hasShownLabels == true && documentReviewContinuation != nil
+        awaitingBoxFolderConfirmation && earlyPageReview?.hasShownLabels == true
+            && earlyPageReview?.showsWholeRun == true && documentReviewContinuation != nil
     }
 
     func reopenSegmentationReview() {
@@ -1174,8 +1217,11 @@ extension OCRProcessor {
     func setBoxFolderReviewItem(_ item: DocumentReviewItem) {
         let replayFromLater = (awaitingCollectionConfirmation || awaitingFinalReview)
             && earlyPageReview?.nextReview != nil && earlyPageReview?.history.isReplaying == true
-        if awaitingDocumentReview, earlyPageReview?.history.isReplaying == true,
-           !reviewRotationOnly, !presentDraftLabelReview() { return }
+        if awaitingDocumentReview, let review = earlyPageReview, review.history.isReplaying,
+           !reviewRotationOnly || !review.showsWholeRun {
+            guard presentDraftLabelReview() else { return }
+            if !review.showsWholeRun { reviewRotationOnly = false }
+        }
         guard awaitingBoxFolderConfirmation || replayFromLater,
               let index = boxFolderConfirmItems.firstIndex(where: { $0.id == item.id }) else { return }
         boxFolderConfirmItems[index] = item
@@ -1270,13 +1316,13 @@ extension OCRProcessor {
             statusMessage = "Classification updated in the working list. The merged PDF's classification header could not be updated."
         }
     }
-    /// Keep the separate rotation review and the combined filmstrip on the same held readings.
-    func makeSegmentTagRotationReview(files: [URL]) -> SegmentTagRotationReview? {
+    /// Keep adjacent reviews on the same held readings as the separate rotation screen.
+    func makeHeldRotationReview(files: [URL]) -> HeldRotationReview? {
         guard !files.isEmpty, Set(files.map { $0.standardizedFileURL.path }).count == files.count,
               jobs.map(\.sourceURL) == files, let pending = activePendingRun,
               activePendingBatch == nil, activePendingMixedPDF == nil, !pending.preOCRedInput, pending.fileURLs == files,
               let run = catalogueRun, run.hasWorkingDirectory else { return nil }
-        var reservations: [SegmentTagRotationReview.Reservation] = []
+        var reservations: [HeldRotationReview.Reservation] = []
         for (index, source) in files.enumerated() {
             guard let output = outputURLMap[source], run.contains(output),
                   !FileManager.default.fileExists(atPath: output.path),
@@ -1287,30 +1333,31 @@ extension OCRProcessor {
                   held.request.result.rotationDegrees == sealed.rotationDegrees else { return nil }
             reservations.append(.init(source: source, jobID: jobs[index].id, output: output, generation: held.generation))
         }
-        return SegmentTagRotationReview(startedAt: pending.startedAt, reservations: reservations)
+        return HeldRotationReview(startedAt: pending.startedAt, reservations: reservations)
     }
 
-    func selectSegmentTagRotation(_ item: DocumentReviewItem, at index: Int) {
-        guard let review = segmentTagRotationReview, reviewRotationOnly, awaitingDocumentReview,
+    func selectHeldRotation(_ item: DocumentReviewItem, at index: Int) {
+        guard let review = heldRotationReview, reviewRotationOnly, awaitingDocumentReview,
               review.reservations.indices.contains(index), documentReviewItems.indices.contains(index) else { return }
         let previous = documentReviewItems[index]
         guard previous.id == item.id, previous.rotationDegrees != item.rotationDegrees,
               let reading = deferredOutputs[review.reservations[index].output]?.request.result else { return }
         let apply: (Int, Bool?, Int) -> Bool = { [weak self, weak review] degrees, unsure, expected in
             guard let self, let review else { return false }
-            return self.applySegmentTagRotation(degrees, unsure: unsure, replacing: expected, at: index, review: review)
+            return self.applyHeldRotation(degrees, unsure: unsure, replacing: expected, at: index, review: review)
         }
         guard apply(item.rotationDegrees, nil, previous.rotationDegrees) else { return }
         review.history.recordDecision(
+            rotationEdit: true,
             undo: { apply(previous.rotationDegrees, reading.rotationUnsure, item.rotationDegrees) },
             redo: { apply(item.rotationDegrees, nil, previous.rotationDegrees) }
         )
     }
 
-    private func applySegmentTagRotation(_ degrees: Int, unsure: Bool?, replacing expected: Int,
-                                         at index: Int, review: SegmentTagRotationReview) -> Bool {
+    private func applyHeldRotation(_ degrees: Int, unsure: Bool?, replacing expected: Int,
+                                   at index: Int, review: HeldRotationReview) -> Bool {
         let reservation = review.reservations[index]
-        guard segmentTagRotationReview === review, defersOutputWrites, !Task.isCancelled,
+        guard heldRotationReview === review, defersOutputWrites, !Task.isCancelled,
               activePendingBatch == nil, activePendingMixedPDF == nil,
               let pending = activePendingRun, pending.startedAt == review.startedAt,
               pending.fileURLs.indices.contains(index), pending.fileURLs[index] == reservation.source,
@@ -1329,6 +1376,7 @@ extension OCRProcessor {
         var turned = held.request.result.with(classification: held.request.result.classification, rotationDegrees: degrees)
         turned.rotationUnsure = unsure
         let changes = [index: turned]
+        var windowRewind: WindowTaggingReviewPhase?
         if reviewRotationOnly && awaitingDocumentReview {
             guard documentReviewContinuation != nil, documentReviewItems.indices.contains(index),
                   documentReviewItems[index].fileURL == reservation.source,
@@ -1338,6 +1386,25 @@ extension OCRProcessor {
                 return false
             }
             documentReviewItems[index].rotationDegrees = degrees
+        } else if let window = windowBoundaryReview, window.history === review.history, window.retainsTaggingReview {
+            let fromWindowPreview = documentReviewContinuation != nil && (awaitingDocumentReview || awaitingFlaggedReview)
+            let fromLabels = awaitingBoxFolderConfirmation && boxFolderConfirmContinuation != nil
+            guard review.history.isReplaying, fromLabels || fromWindowPreview || isReplayingFromWindowTagging,
+                  var selection = savedPostOCRProgress.fullSegmentationReview,
+                  selection.filePaths.indices.contains(index),
+                  selection.filePaths[index] == reservation.source.standardizedFileURL.path,
+                  selection.windowTaggingPhase != .frozen else { return false }
+            let target: WindowTaggingReviewPhase = fromLabels ? .rotationBeforeLabels : .rotation
+            selection.windowTaggingPhase = target
+            guard mutatePostOCRProgress(sources: [reservation.source], requireSave: true, rotatedReadings: changes, {
+                $0.fullSegmentationReview = selection
+                $0.automaticReview?.acceptedForCollection = false
+                $0.collectionReview = nil
+            }) else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            windowRewind = target
         } else {
             let reviewingFilmstrip = awaitingManualSegTag && manualSegContinuation != nil && manualSegTaggingRange == nil
             let reviewingNames = awaitingCollectionConfirmation && collectionConfirmationContinuation != nil
@@ -1356,7 +1423,15 @@ extension OCRProcessor {
             manualSegFocus = index
         }
         applyRetainedRotations(changes)
-        reopenSegmentAndTagFromCollection()
+        if let window = windowBoundaryReview, window.history === review.history, window.retainsTaggingReview {
+            window.retainedPages?.jobs[index].result = turned
+            if let label = boxFolderConfirmItems.firstIndex(where: { $0.fileURL == reservation.source }) {
+                boxFolderConfirmItems[label].rotationDegrees = degrees
+            }
+            if let windowRewind { requestRetainedWindowRewind(windowRewind) }
+        } else {
+            reopenSegmentAndTagFromCollection()
+        }
         return true
     }
 
@@ -1368,7 +1443,7 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil,
         followedBySegmentation: Bool = false
     ) async {
-        let retainsHeldTurns = segmentTagRotationReview != nil
+        let retainsHeldTurns = heldRotationReview != nil
         if followedBySegmentation {
             rememberRotationBaseline()
             documentReviewFiles = files

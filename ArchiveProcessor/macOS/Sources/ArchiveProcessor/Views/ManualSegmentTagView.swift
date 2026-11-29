@@ -42,7 +42,7 @@ struct ManualSegmentTagView: View {
     @FocusState private var canvasFocused: Bool
 
     private var reviewHistory: ReviewUndoHistory {
-        processor.segmentTagCollectionReview?.history ?? processor.segmentTagRotationReview?.history ?? localReviewHistory
+        processor.segmentTagCollectionReview?.history ?? processor.heldRotationReview?.history ?? localReviewHistory
     }
 
     private var images: [ManualSegImage] { processor.manualSegImages }

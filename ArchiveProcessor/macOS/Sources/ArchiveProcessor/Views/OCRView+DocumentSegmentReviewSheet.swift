@@ -9,7 +9,7 @@ struct DocumentSegmentReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
     private var history: ReviewUndoHistory {
-        if rotationOnly, let review = processor.segmentTagRotationReview { return review.history }
+        if rotationOnly, let review = processor.heldRotationReview { return review.history }
         return processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
     }
     @State private var thumbnailSize: CGFloat = 400
@@ -32,6 +32,9 @@ struct DocumentSegmentReviewSheet: View {
     private var showDocClasses: Bool { processor.reviewShowsDocumentClasses }
     /// When true this is the dedicated rotation-review pass — show only the rotation control.
     private var rotationOnly: Bool { processor.reviewRotationOnly }
+    private var undoScope: ReviewUndoHistory.Scope {
+        rotationOnly && processor.heldRotationReview != nil ? .rotation : .all
+    }
 
     private var removedCount: Int {
         processor.documentReviewItems.filter { $0.markedForRemoval }.count
@@ -80,9 +83,9 @@ struct DocumentSegmentReviewSheet: View {
 
     private func reviewItem(at index: Int) -> Binding<DocumentReviewItem> {
         let processor = processor
-        if rotationOnly, processor.segmentTagRotationReview != nil {
+        if rotationOnly, processor.heldRotationReview != nil {
             return Binding(get: { processor.documentReviewItems[index] },
-                           set: { processor.selectSegmentTagRotation($0, at: index) })
+                           set: { processor.selectHeldRotation($0, at: index) })
         }
         return history.tracking(Binding(
             get: { processor.documentReviewItems[index] },
@@ -193,7 +196,7 @@ struct DocumentSegmentReviewSheet: View {
                     .font(.caption)
                     .foregroundStyle(.primary)
                 Spacer()
-                ReviewUndoButtons(history: history)
+                ReviewUndoButtons(history: history, scope: undoScope)
                 Button("Cancel") {
                     confirmDiscardRun("Your review progress will be lost.") { processor.cancel() }
                 }
@@ -214,7 +217,9 @@ struct DocumentSegmentReviewSheet: View {
         .focused($keysFocused)
         .onAppear { keysFocused = true; refreshCoverOptions() }
         .onChange(of: coverSignature) { _, _ in refreshCoverOptions() }
-        .onKeyPress(characters: CharacterSet(charactersIn: "zZ")) { history.handleKey($0) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "zZ")) {
+            history.handleKey($0, in: undoScope)
+        }
         .onKeyPress(.upArrow) {
             if focusedIndex > 0 { focusedIndex -= 1 }
             return .handled
