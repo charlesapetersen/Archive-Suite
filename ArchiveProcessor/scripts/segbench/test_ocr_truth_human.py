@@ -128,7 +128,9 @@ class BlindKeyingSheetTests(unittest.TestCase):
             _make_invented_pages(pages_dir, ["inv01", "inv02"])
             H.init_work(pages_dir, work)
             sheet = H.build_keying_sheet(work, "reader2", live_server=False)
-            self.assertTrue(sheet.exists())
+            offline_html = sheet.read_text(encoding="utf-8")
+            for title in ("Typewritten", "Printed", "Handwritten", "Mixed"):
+                self.assertRegex(offline_html, rf"### Example [1-4] — {title}")
 
             bundle = root / "bundle.json"
             bundle.write_text(json.dumps({

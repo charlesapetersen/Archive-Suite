@@ -183,12 +183,9 @@ def import_keying_bundle(work_dir: Path, reader: str, bundle_path: Path) -> int:
 
 # ---------------------------------------------------------------- blind keying sheet (HTML + local server)
 
-def _rules_excerpt_html() -> str:
+def _rules_html() -> str:
     if RULES_PATH.exists():
-        raw = RULES_PATH.read_text(encoding="utf-8")
-        # Show sections 1 and 2 concisely in the collapsible drawer.
-        cut = raw.split("## 3. Worked examples")[0].strip()
-        return html.escape(cut)
+        return html.escape(RULES_PATH.read_text(encoding="utf-8").strip())
     return "Transcribe every word in natural reading order; mark unreadable words [illegible]; tables use ' | '."
 
 
@@ -215,7 +212,7 @@ def build_keying_sheet(work_dir: Path, reader: str, out_dir: Path | None = None,
         .replace("__PAGES__", json.dumps(items, ensure_ascii=False))
         .replace("__INITIAL__", json.dumps(state, ensure_ascii=False))
         .replace("__LIVE__", "true" if live_server else "false")
-        .replace("__RULES__", _rules_excerpt_html())
+        .replace("__RULES__", _rules_html())
     )
     target = out / "index.html"
     _atomic_write_text(target, html_text)
@@ -349,7 +346,7 @@ select{padding:3px 6px}
     </div>
   </div>
   <div class="workpane">
-    <details class="rules"><summary><b>Transcription rules</b> (click to expand)</summary><pre>__RULES__</pre></details>
+    <details class="rules"><summary><b>Transcription rules and worked examples</b></summary><pre>__RULES__</pre></details>
     <div class="row">
       <b id="pageTitle"></b>
       <span class="status" id="wordCount">0 words</span>

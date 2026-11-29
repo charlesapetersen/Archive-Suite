@@ -19890,3 +19890,9 @@ the same three lines and landing them separately would silently revert part of t
   text measured 12.1:1 in Light mode and 10.8:1 in Dark mode. All 15 Processor unit tests passed,
   along with the Settings harness and key-free scratch launch smoke.
   <!-- /W40.fix-processor-settings-reorg-and-search -->
+
+- [x] **W46.truth-96-human-keyed-prep — Prepare and verify the student transcription packets for the 96 OCR benchmark pages [S-M]** · §Nice-to-have (1.1 release) & 2.0 release (lane: segbench) (uses: light) (blocked-on: W46.nice-to-have) — Owner, 2026-11-28. SHIPPED 2026-11-29 (this commit).
+  Matched 96 unique scorer pages from 100 cached images against all 58 owner score groups and verified the 96 relative image links and source SHA-256s in each of the two blank offline packets. The worksheet now includes the full guide and all four worked examples. Each ZIP includes instructions for opening, resuming in the same Chrome profile, exporting after each sitting, and returning the final JSON privately.
+  Rehearsed on two invented pages in headless Chrome, including opening the extracted worksheet, saving, restarting, resuming, exporting and importing both readers, then exporting a third reader's ruling and settling both pages into a new reference version. Four existing Python tests passed with a regression check for the examples. No model calls or spend.
+  Kept the two private ZIPs, owner instructions and import manifest in `~/Library/Caches/ArchiveSuiteRehearsal/ocr-truth/human-keyed/` for the 2.0 transcription work. The owner controls student access. The [2.0 work plan](execution-plans/items/W46.truth-96-human-keyed.md) carries the import handoff.
+  <!-- /W46.truth-96-human-keyed-prep -->
