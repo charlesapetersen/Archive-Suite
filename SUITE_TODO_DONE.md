@@ -20048,3 +20048,15 @@ the same three lines and landing them separately would silently revert part of t
   - Verified the universal Release binary and detached MCPB signature against scratch credentials. The unpacked binary matched the signed staged executable and answered an MCP handshake with empty default scopes. A modified payload failed signature verification. All 20 CLI tests passed, including live grant revocation, Notes selection and exclusion fencing after a warm index. All four setup routes passed in a temporary home with native CLI stubs for Claude Code and Codex. Skill validation and write-surface lint passed.
   - Live extension installation and DMG creation remain release checks. No corpus data or bench cache was used.
   <!-- /W51.agent-skill-and-setup -->
+
+- [x] **W51.agent-scale-verify — corpus-scale index performance, live-app coexistence, and read-only proof [S · Tier-2]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  At 102,000 synthetic PDFs, Release took 76.59 s cold, 24.26 s warm and 23.42 s after adding a PDF.
+  The isolated FTS5 lookup took 0.32 ms for one hit and 339.73 ms for 102,001 hits. The warm request
+  reused a byte-identical cache. In the off-screen guest, simultaneous CLI reads and both live apps
+  showed zero SQLite lock errors, preserved the exact catalogue before-image, and passed the Reader
+  FSEvents and Notes mirror refresh checks. Exclusion canaries were absent from results and cache files.
+  Default CLI/MCP calls passed root and library mtime, content hash and extended-attribute snapshots.
+  Both apps built, all 20 package tests passed, and the opt-in scale check passed in Debug and Release.
+  Generated scale and guest test trees were disposable. The
+  [verification record](verification/evidence/core/W51.agent-scale-verify.md) retains the measurements and method.
+  <!-- /W51.agent-scale-verify -->
