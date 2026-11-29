@@ -2,7 +2,7 @@ import ArchiveCore
 import Foundation
 
 /// The local CLI entry point. Model callers use the scoped operation layer, separate from owner configuration.
-public struct ReadService {
+public struct ReadService: Sendable {
     let storage: Storage
 
     public init() { storage = .standard }

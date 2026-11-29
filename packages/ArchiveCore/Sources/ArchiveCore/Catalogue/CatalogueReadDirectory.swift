@@ -58,6 +58,7 @@ struct CatalogueReadDirectory {
     }
 
     var isDataless: @Sendable (stat) -> Bool
+    var staysOnRootVolume = false
 
     func withoutDownload<T>(_ body: () throws -> T) throws -> T {
         let kind = IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES
@@ -123,7 +124,8 @@ struct CatalogueReadDirectory {
             throw Self.openError(errno, for: artifact)
         }
         let expectedType = directory ? S_IFDIR : S_IFREG
-        guard before.st_mode & S_IFMT == expectedType, directory || before.st_nlink == 1 else {
+        guard before.st_mode & S_IFMT == expectedType, !staysOnRootVolume || before.st_dev == parent.info.st_dev,
+              directory || before.st_nlink == 1 else {
             throw Status.invalid(artifact)
         }
         guard !isDataless(before) else { throw Status.offline(artifact) }

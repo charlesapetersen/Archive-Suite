@@ -242,7 +242,7 @@ extension Storage {
             let path = indexURL(scope)
             var info = stat()
             if lstat(path.path, &info) != 0 {
-                if errno == ENOENT { return true }
+                if errno == ENOENT { return false }
                 throw ReadFailure.unavailable
             }
             return try verify(SearchIndex(path))

@@ -89,7 +89,9 @@ private func fieldStatus<T>(_ field: CatalogueRecord.Field<T>?) -> [String: Any]
     guard let field else { return nil }
     var result: [String: Any] = ["checked": field.isChecked]
     switch field.current {
-    case .value(let value): result["state"] = "value"; result["value"] = value
+    case .value(let value):
+        result["state"] = "value"
+        result["value"] = value
     case .cleared: result["state"] = "cleared"
     }
     return result
@@ -99,7 +101,10 @@ private func dateStatus(_ field: CatalogueRecord.Field<CatalogueRecord.DateValue
     guard let field else { return nil }
     var result: [String: Any] = ["checked": field.isChecked]
     switch field.current {
-    case .value(let value): result["state"] = "value"; result["value"] = value.date.wireValue; result["uncertain"] = value.uncertain
+    case .value(let value):
+        result["state"] = "value"
+        result["value"] = value.date.wireValue
+        result["uncertain"] = value.uncertain
     case .cleared: result["state"] = "cleared"
     }
     return result
@@ -154,7 +159,8 @@ struct ArchiveView {
         if adopted && metadata {
             let reader = try CatalogueReader(grantedRoot: URL(fileURLWithPath: visibility.root.path),
                                              rootInstanceID: visibility.grant.id,
-                                             mode: .adopted, identifyPDF: CataloguePDFIdentity.identify)
+                                             mode: .adopted, staysOnRootVolume: true,
+                                             identifyPDF: CataloguePDFIdentity.identify)
             let snapshot = reader.snapshot(.init(relativePDFPaths: inventory.pdfs.map(\.relative), isComplete: inventory.complete))
             for occurrence in occurrences {
                 if let file = try? snapshot.facts(at: occurrence.pdf.relative).file.get(),

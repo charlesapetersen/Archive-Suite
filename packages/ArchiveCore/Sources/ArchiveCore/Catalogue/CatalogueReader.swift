@@ -42,15 +42,18 @@ public struct CatalogueReader: Sendable {
     let identifyPDF: IdentifyPDF
     let directory: CatalogueReadDirectory
 
-    public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, identifyPDF: @escaping IdentifyPDF) throws {
+    public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, staysOnRootVolume: Bool = false,
+                identifyPDF: @escaping IdentifyPDF) throws {
         try self.init(grantedRoot: grantedRoot, rootInstanceID: rootInstanceID, mode: mode,
-                      isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 }, identifyPDF: identifyPDF)
+                      isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 }, staysOnRootVolume: staysOnRootVolume,
+                      identifyPDF: identifyPDF)
     }
 
     init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode,
-         isDataless: @escaping @Sendable (stat) -> Bool, identifyPDF: @escaping IdentifyPDF) throws {
+         isDataless: @escaping @Sendable (stat) -> Bool, staysOnRootVolume: Bool = false,
+         identifyPDF: @escaping IdentifyPDF) throws {
         guard grantedRoot.isFileURL else { throw ItemFacts.Unavailable.invalid(.root) }
-        let directory = CatalogueReadDirectory(isDataless: isDataless)
+        let directory = CatalogueReadDirectory(isDataless: isDataless, staysOnRootVolume: staysOnRootVolume)
         rootIdentity = try directory.withoutDownload {
             try directory.withRoot(grantedRoot) { CatalogueReadDirectory.Identity($0.info) }
         }

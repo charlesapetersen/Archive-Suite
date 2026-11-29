@@ -220,6 +220,41 @@ struct ReadTests {
         #expect(container["withContainers"] as? Int == 1)
     }
 
+    @Test func aRevocationWaitsForAnInFlightResultAndFencesItsCache() async throws {
+        let fixture = try Fixture()
+        _ = try fixture.writePDF("A.pdf", text: "visibleuntilrevoked")
+        let scope = try #require(fixture.configure([fixture.archiveGrant()]).first)
+        let service = fixture.service
+        let delivering = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        let writerStarted = DispatchSemaphore(value: 0)
+        let writerFinished = DispatchSemaphore(value: 0)
+        let request: ReadRequest = .archiveSearch(scope: scope, query: "visibleuntilrevoked", tag: nil,
+                                                  date: nil, container: nil, page: .init())
+        let reader = Task.detached {
+            try service.publish(request) { _ in
+                delivering.signal()
+                guard release.wait(timeout: .now() + 4) == .success else { throw ReadFailure.unavailable }
+            }
+        }
+        let deliveryStarted = await waitForSignal(delivering, seconds: 2)
+        #expect(deliveryStarted)
+        let writer = Task.detached {
+            writerStarted.signal()
+            defer { writerFinished.signal() }
+            try service.replaceConfiguration(Data("[]".utf8))
+        }
+        let replacementStarted = await waitForSignal(writerStarted, seconds: 2)
+        let replacedTooEarly = await waitForSignal(writerFinished, seconds: 0.05)
+        #expect(replacementStarted)
+        #expect(!replacedTooEarly)
+        release.signal()
+        try await reader.value
+        try await writer.value
+        #expect(try !fixture.cacheContains("visibleuntilrevoked"))
+        #expect(throws: ReadFailure.notFound) { try fixture.result(request) }
+    }
+
     @Test func utf8AndSerializedBudgetResumeExactly() throws {
         let key = SymmetricKey(size: .bits256)
         let encoder = PageEncoder(format: .json, key: key, binding: "original-request")
@@ -245,6 +280,14 @@ struct ReadTests {
         }
     }
 
+    private func waitForSignal(_ semaphore: DispatchSemaphore, seconds: Double) async -> Bool {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                continuation.resume(returning: semaphore.wait(timeout: .now() + seconds) == .success)
+            }
+        }
+    }
+
     private func sourceState(_ root: URL) throws -> [String: String] {
         let fm = FileManager.default
         let subpaths = try fm.subpathsOfDirectory(atPath: root.path)
@@ -254,9 +297,25 @@ struct ReadTests {
             guard lstat(absolute.path, &info) == 0 else { throw ReadFailure.unavailable }
             let mode = info.st_mode & S_IFMT
             let bytes = mode == S_IFREG ? try Data(contentsOf: absolute) : Data()
-            let xattrs = listxattr(absolute.path, nil, 0, XATTR_NOFOLLOW)
+            let count = listxattr(absolute.path, nil, 0, XATTR_NOFOLLOW)
+            guard count >= 0 else { throw ReadFailure.unavailable }
+            var names = [CChar](repeating: 0, count: count)
+            guard listxattr(absolute.path, &names, count, XATTR_NOFOLLOW) == count else {
+                throw ReadFailure.unavailable
+            }
+            let attributes = try names.split(separator: 0).map { name -> [String] in
+                let name = String(decoding: name.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                let size = getxattr(absolute.path, name, nil, 0, 0, XATTR_NOFOLLOW)
+                guard size >= 0 else { throw ReadFailure.unavailable }
+                var value = Data(count: size)
+                let read = value.withUnsafeMutableBytes {
+                    getxattr(absolute.path, name, $0.baseAddress, size, 0, XATTR_NOFOLLOW)
+                }
+                guard read == size else { throw ReadFailure.unavailable }
+                return [name, Wire.sha(value)]
+            }.sorted { $0[0] < $1[0] }
             let fingerprint = Wire.sha(try Wire.encode(FileVersion(info)))
-            return (path, fingerprint + Wire.sha(bytes) + String(xattrs))
+            return (path, fingerprint + Wire.sha(bytes) + Wire.sha(try Wire.encode(attributes)))
         })
     }
 }

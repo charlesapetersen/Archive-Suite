@@ -19998,3 +19998,14 @@ the same three lines and landing them separately would silently revert part of t
   generated inputs. The scratch text-layer regression passed 230 assertions and veraPDF accepted
   all 20 outputs as PDF/A-2b. No rehearsal-cache files were created.
   <!-- /W49.visionocrkit-swift6-cleanup -->
+
+- [x] **W51.agent-cli-read — `archivesuite` Swift CLI and disposable FTS5 index for read-only archive and Notes queries [M]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  (lane: suite) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-spec, W51.agent-notes-core) — Build a Swift executable target linking `ArchiveCore` and `ArchiveNotesCore` with its own incremental disposable SQLite FTS5 cache under `~/Library/Caches/ArchiveSuiteCLI/` (keyed by `(mtime, inode, size)` + companion SHA-256; respects the configured exclude list; never reads other apps' sandbox containers). Support both adopted `.archivesuite.json` roots (`CatalogueReader`, `ItemFacts`, `ContainerInference`) and pre-adoption legacy roots (`CorpusWalker`, `DocumentTags`, `PDFHeaderParser`). Implement paginated JSON + compact text subcommands: `config` (archive roots, `.archivenotes` libraries, exclusions), `archive search`, `archive get` (resolved facts, inherited container, durable `archivereader://` link, OCR text by page), `archive render-page` (capped-resolution PNG via `PDFThumbnailer`), `archive stats` (tags/dates/containers/health), `notes search`, `notes get`, `notes folders`, and `open` (deep-link hand-off to Reader/Notes). Verify on scratch fixtures ($0, no GUI).
+  Shipped the headless Swift executable and reusable read operations. The CLI uses explicit, occurrence-bound grants,
+  authenticated pagination, and separate private FTS5 caches. Scratch tests verified source bytes, xattrs and timestamps,
+  legacy and adopted facts, hidden split owners, Notes provenance, cross-scope cache retirement, concurrent revocation,
+  corrupt-cache rebuild, zero-based OCR and PNG bounds. Headless tests verified the app-link hand-off destination.
+  The debug measurement on 1,000 synthetic one-page PDFs took 0.69 s cold and 0.21 s warm. The full 102,000-PDF
+  measurement and concurrent app run remain release verification. Automatic review declined the full synthetic run
+  at approximately 13 GiB free. All fixtures were temporary and cost $0.
+  <!-- /W51.agent-cli-read -->

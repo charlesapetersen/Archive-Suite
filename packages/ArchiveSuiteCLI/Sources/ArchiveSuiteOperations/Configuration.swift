@@ -67,7 +67,10 @@ struct Configuration: Codable {
         var identities = Set<String>()
         for input in inputs {
             let root = try LocalRoot(path: input.path)
-            guard !storage.conflicts(with: root.path), identities.insert(root.identity).inserted else {
+            let parts = root.path.components(separatedBy: "/")
+            let enclosing = input.kind == .notes ? parts.dropLast() : parts[...]
+            guard !storage.conflicts(with: root.path), identities.insert(root.identity).inserted,
+                  !enclosing.contains(where: { $0.lowercased().hasSuffix(".archivenotes") }) else {
                 throw ReadFailure.invalidRequest
             }
             for relative in input.excludePaths {
@@ -90,7 +93,7 @@ struct Configuration: Codable {
     }
 
     func cacheSignature(_ visibility: Visibility) throws -> String {
-        Wire.sha(try Wire.encode([generation.uuidString, visibility.grant.id.uuidString, visibility.root.identity,
+        Wire.sha(try Wire.encode(["fts5-v1", generation.uuidString, visibility.grant.id.uuidString, visibility.root.identity,
                                   Wire.sha(try Wire.encode(visibility.exclusions))]))
     }
 
@@ -102,7 +105,7 @@ struct Configuration: Codable {
     }
 }
 
-struct Storage {
+struct Storage: Sendable {
     let config: URL
     let cache: URL
 
