@@ -19803,3 +19803,10 @@ the same three lines and landing them separately would silently revert part of t
   - Re-measured on 2026-11-28 (`execution-plans/parallel-workers/warm-dd-measure.md`): `ArchiveNotes` Debug build dropped from 61.5 s cold (`f056581f`) to 2.4 s warm moved-tree (`33bf04b1`), saving 59.0 s (96.0%).
   - Takes effect on Agent Manager engine reload / next owner restart. No migration written: nothing to migrate.
   <!-- /W35.warm-dd -->
+
+- [x] **W51.agent-spec — design and safety contract for the Archive Suite model interface [S]** · §Model interface (lane: docs) (uses: light) — SHIPPED 2026-11-28 (this commit).
+  - Owner, 2026-11-28. W46.nice-to-have opened that day. [The interface contract](SPEC/agent-interface.md) defines 12 shared CLI/MCP operations and their MCP annotations, with seven read tools by default. Stdio has no listening port. Lists, stored OCR text and page images have explicit bounds.
+  - Model writes require opt-in. Catalogue proposals mark model origin, protect current checks and intentional clears, retain before-images and leave PDFs and tags intact. Improve OCR only stages a request for Processor review. Notes writes use the shared store, with recoverable Trash and live revision checks.
+  - Folder and library exclusions apply before indexing and at result delivery. The disposable FTS5 cache stays in the CLI's own cache directory, outside the apps' sandbox containers.
+  - Reviewed the specification against the existing writer, Notes storage and OCR hand-off contracts. The remaining W51 implementation items own runtime verification. This item used no corpus or bench-cache files.
+  <!-- /W51.agent-spec -->
