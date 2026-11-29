@@ -1953,7 +1953,9 @@ def main():
                 sys.exit(f"dating model {k} has an OpenRouter price but no token means in inputs.json")
     pub = public()
     photo_pilot = json.loads((PUBLIC / "ovisocr3-owner-photo-pilot.json").read_text())["groups"]
-    ovis_full = json.loads((PUBLIC / "ovisocr3-full-20261129.json").read_text())["groups"]
+    ovis_results = json.loads((PUBLIC / "ovisocr3-full-20261129.json").read_text())
+    ovis_full = ovis_results["groups"]
+    ovis_mac = ovis_results.get("mac", {}).get("owner_photographs", {})
     ovis_rows = [
         ("Owner photographs", "owner96", "vision-lighton-by-verified-kind"),
         ("Print", "printed", "apple-vision"),
@@ -1966,9 +1968,15 @@ def main():
     ]
     ovis_comparison = [
         [label, ovis_full[key]["complete"], ovis_full[key]["pages"], ovis_full[key]["strict_nes"],
+         ovis_mac.get(key, {}).get("strict_nes"),
          ovis_full[key]["paired"][baseline]["baseline_nes"]]
         for label, key, baseline in ovis_rows
     ]
+    ovis_mac_summary = None
+    if ovis_mac:
+        timing = ovis_mac["timing_panel"]
+        ovis_mac_summary = {"pages": timing["processor"]["pages"], "median_s": timing["processor"]["median_s"],
+                            "peak_worker_gib": timing["processor_worker"]["peak_worker_gib"]}
     label_report = RESULTS / "ct-gemma-route-fields.md"
     container_labels = None
     if label_report.exists():
@@ -2025,6 +2033,7 @@ def main():
                                            for route, stats in routes.items()}
                                    for group, routes in photo_pilot.items()},
              "ovis_full_comparison": ovis_comparison,
+             "ovis_mac_summary": ovis_mac_summary,
              "vision_language_auto": json.loads(VISION_LANGUAGE_AUTO.read_text()) if VISION_LANGUAGE_AUTO.exists() else None,
              "ppocrv6_hands": ppocrv6_hands(pub and pub["open_sweep"]),
              "hands_icl": {k: v for k, v in json.loads((RESULTS / "ocr-ppocrv6-hands-paid.json").read_text()).items()

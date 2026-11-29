@@ -96,6 +96,7 @@ enum ReaderChoice: Hashable {
         case .gateway:
             flags(vision: false, agent: false, gateway: true)
         case .managed(let m):
+            guard m.canBeDefaultReader else { return }
             flags(vision: false, agent: false, gateway: true)
             d.set(m.rawValue, forKey: DefaultsKeys.gatewayManagedModel)
             d.set(false, forKey: DefaultsKeys.batchMode)
@@ -158,7 +159,7 @@ struct SettingsReaderPicker: View {
                 if offerExperimental || choice == .onDevice {
                     Text("macOS on-device model (experimental)").tag(ReaderChoice.onDevice.tag)
                 }
-                ForEach(ManagedOCRModel.allCases) { m in
+                ForEach(ManagedOCRModel.allCases.filter(\.canBeDefaultReader)) { m in
                     if managedOCR.state(m) == .installed || choice == .managed(m) {
                         Text(managedOCR.state(m) == .installed ? m.pick.displayName : "\(m.pick.displayName) — not downloaded")
                             .tag(ReaderChoice.managed(m).tag)

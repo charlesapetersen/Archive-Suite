@@ -88,6 +88,7 @@ enum PageKindRouting {
     static func bestLocal(_ available: Set<Candidate>) -> Candidate? {
         available.compactMap { c -> (Candidate, Double, Bool)? in
             guard c.provider == .appleVision, let pick = LocalModelRoute.pick(forModelID: c.modelID),
+                  LocalModelRoute.automaticPicks.contains(pick),
                   pick.handwrittenNES > LocalModelRoute.visionHandwrittenNES else { return nil }
             return (c, pick.handwrittenNES, ManagedOCRModel(rawValue: c.modelID) != nil)
         }
@@ -99,7 +100,7 @@ enum PageKindRouting {
         .first?.0
     }
 
-    /// The readers on this Mac a free run can send pages to (W49.proc-kind-split-mac / W49.proc-kind-split-mac-fu):
+    /// The readers on this Mac a free run can send pages to by kind or by explicit page choice:
     /// each app-managed model offered for this Mac's memory whose download has finished, plus the user's own loopback
     /// local server (LM Studio / Ollama / mlx-vlm) when its configured model ID is a measured pick. A candidate's
     /// provider is Apple Vision ("on this Mac"). Reads the disk/defaults: call it off a view body, as `keyedCandidates`.
@@ -145,6 +146,11 @@ enum PageKindRouting {
         if let m = ManagedOCRModel(rawValue: modelID), let gw = managedGateway(m) { return gw }
         if let ext = externalLocalServerGateway(d), ext.gateway.modelID == modelID { return ext.gateway }
         return nil
+    }
+
+    /// The managed OvisOCR3 override was measured with Apple Vision as the run's reader and fallback.
+    static func allowsLocalChoice(modelID: String, runModelID: String) -> Bool {
+        modelID != ManagedOCRModel.ovisOCR3.rawValue || runModelID == LLMModel.appleVisionModels[0].id
     }
 
     /// Every built-in model of a provider the user has a key for, as candidates. Reads the Keychain: call it off a
@@ -201,6 +207,7 @@ enum PageKindRouting {
         // same model does (its name, then its id), and prices it at nothing.
         if provider == .appleVision || c.provider == .appleVision {
             guard provider == .appleVision,
+                  allowsLocalChoice(modelID: c.modelID, runModelID: model.id),
                   let gateway = localGateway(for: c.modelID),
                   let target = Self.model(Candidate(provider: c.provider, modelID: c.modelID))
             else {

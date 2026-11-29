@@ -212,6 +212,7 @@ PROCESSFILES_TESTIN="$IN" \
 PROCESSFILES_TESTOUT="$OUT" \
 PROCESSFILES_TESTDONE="$DONE" \
 ARCHIVEPROC_HEADLESS=1 \
+ARCHIVEPROC_WINDOWLESS_SMOKE=1 \
 ARCHIVEPROC_TEST_BACKUP_ROOT="$WORK/backup" \
 python3 -c 'import os, signal, sys; signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM}); os.execv(sys.argv[1], sys.argv[1:])' \
   "$BIN" >"$APPLOG" 2>&1 &

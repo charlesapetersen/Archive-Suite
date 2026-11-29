@@ -76,6 +76,87 @@ after load, and the restored owner checkpoint recorded 210 s after load. These
 Colab runs used different concurrency settings. They give deployment context
 alongside the matched scores. Per-arm Colab unit charges were unavailable.
 
+## Public output-budget recovery
+
+On the Mac, the BF16 reader replayed eight frozen public whole pages at
+8,192 and 16,384 output tokens. The sample uses two capped pages in each of
+L6 and N4. Each stratum contributes one with the exact repeating suffix and
+one without it. Each capped page has a distinct successful control from
+the same stratum, matched as closely as possible by reference word count.
+
+| Group | Pages | Finished at 8,192 | Finished at 16,384 | Mean read time at 8,192 | Mean read time at 16,384 |
+|---|---:|---:|---:|---:|---:|
+| Prior caps | 4 | 0 | 0 | 144.8 s | 283.5 s |
+| Successful controls | 4 | 4 | 4 | 5.5 s | 5.5 s |
+
+All four controls returned identical text at both budgets, at 15.87% strict
+NES. The extended budget nearly doubled time on the capped pages and recovered
+zero of them. The whole pilot peaked at 4.51 GiB of process footprint. This
+selected sample supports retaining the existing reply limit. It describes the
+tested cases and leaves the broader recovery rate uncertain.
+
+## Mac photographs
+
+On the 18 GiB M3 Pro with macOS 27.2.1 and mlx-vlm 0.7.4, the same BF16 snapshot
+and prompt read the same 96 staged JPEGs with reasoning disabled and a 4,096-token
+output limit. It completed 95 of 96, with one typescript cap. The runtime loaded
+in 1.3 s, inference took 1,163 s in total, and requests took 10.98 s at the median
+and 21.24 s at the 95th percentile. The peak physical process footprint was
+4.56 GiB and peak MLX allocation was 2.93 GiB. The standalone run was on a
+shared Mac. A short unit-test build overlapped a small part of it.
+
+| Group | Complete / attempted | Mac OvisOCR3 NES % | Apple Vision NES % | Mac LightOnOCR-3 NES % |
+|---|---:|---:|---:|---:|
+| All | 95 / 96 | 92.07 | 83.07 | 89.17 |
+| Print | 28 / 28 | 91.75 | 80.54 | 87.98 |
+| Typescript | 49 / 50 | 95.46 | 92.18 | 90.81 |
+| Handwriting | 16 / 16 | 84.65 | 60.58 | 89.91 |
+| Mixed | 2 / 2 | 71.15 | 70.84 | 58.72 |
+| Forms and tables, overlapping | 4 / 4 | 75.29 | 40.85 | 44.96 |
+
+The Mac print gain over Vision was +11.21 points (+4.00 to +19.98). Typescript
+was +3.28 (−1.70 to +7.82) against Vision and +4.64 (+0.73 to +8.98) against
+LightOnOCR-3. Handwriting was −5.26 (−8.33 to −2.80) against LightOnOCR-3.
+Overall, OvisOCR3 was +0.14 (−2.30 to +3.28) against Mac Qwen3.5 9B.
+Forms and mixed pages remain small groups.
+
+On the matched 16-page timing set, OvisOCR3's standalone median was 8.81 s.
+Earlier readings on the same Mac and pages took a median of 0.19 s for Apple
+Vision, 23.50 s for LightOnOCR-3 8-bit and 33.73 s for Qwen3.5 9B 4-bit, with
+model loading timed separately. Each reader keeps its established prompt and
+image processing. [Same-page timing benchmark](../ocr-time-like-for-like.md).
+
+The managed build read those 16 pages inside the windowless Processor test
+process through the same page override and worker used by Process Files. The
+app encoder passed every frozen JPEG through byte for byte. All 16 transcriptions
+matched after trimming outer whitespace and scored 85.00% strict NES on this
+smaller, harder group. The median was 8.47 s and the 95th percentile was
+18.57 s. The worker peaked at 3.92 GiB with Processor running. Its first
+synthetic read took 7 s including load. Installation took 31 s using a cache of
+the 1.73 GB weights. The two Mac environments used mlx-vlm 0.7.4. The
+standalone environment used MLX 0.32.3 and Transformers 5.18.0, and the managed
+environment used MLX 0.32.4 and Transformers 5.24.0.
+
+The one typescript page that capped in the standalone photo run was an extra
+app probe. The app's existing retry produced a complete reply in 18.87 s,
+at 48.57% NES. The full 96-photo score and the 16-page timing comparison keep
+that probe outside their totals.
+
+## Processor route
+
+OvisOCR3 is offered for individual photo pages on Apple Vision runs in Process
+Files. It uses the measured BF16 snapshot and publisher prompt in the managed
+worker with a 2,400-pixel input limit and 4,096-token output limit. The request
+uses the selected page alone. If the local read fails, the existing Apple
+Vision retry handles that page. The run's Reader and tagging settings govern
+the rest of the workflow.
+
+Print had the clearest accuracy gain over Vision. Typescript scored close
+to the higher-memory Qwen3.5 9B on this panel. LightOnOCR-3 led on handwriting.
+The 895 public pages provide evidence against promoting OvisOCR3 to general
+batch OCR. Photographed newspapers belong to their own reference and layout
+comparison. [Processor handbook](../../REFERENCE.md#local-model-benchmarks).
+
 ## Measurement record
 
 The private source is the November 29 comparison under the project's benchmark
@@ -84,5 +165,11 @@ image hashes, model identity, and full set coverage were checked against the
 staged manifests. The crop hashes were checked against the frozen Processor
 plan. `ovisocr3_report.py` verifies the relevant receipts and reproduces the
 committed aggregate and paired intervals using the saved scores and existing
-bench baselines. The Mac measurement and public budget pilot are still underway
-at this checkpoint.
+bench baselines. `ovisocr3_mac.py` reproduces the offline standalone screening
+against the staged copies. Keep source photographs, transcripts, and raw answers
+in the private benchmark area.
+
+The Debug build, Processor's synthetic two-page smoke, 20 Processor unit
+tests, 13 ArchiveOCRBench tests, the managed-reader contract and the off-screen
+Settings test passed. The managed-reader test script then hit the existing
+model-seam lint on `CodexWindowTransport.swift`, which the baseline has as well.

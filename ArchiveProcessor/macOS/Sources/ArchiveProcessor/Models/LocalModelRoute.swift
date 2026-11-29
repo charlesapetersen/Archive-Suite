@@ -59,11 +59,14 @@ enum LocalModelRoute {
         let handwrittenNES: Double
         /// True for specialized OCR models (LightOnOCR-3 4B) whose card requires an empty prompt and plain-text output.
         let plainOCRPrompt: Bool
+        /// A publisher prompt whose reply is all transcription, including anything that resembles an app tag.
+        let literalOCRPrompt: String?
         /// Optional longest-side pixel cap from the model card (LightOnOCR-3 4B: 2048 px).
         let maxImageSide: Int?
 
         init(name: String, precision: String, memoryGiB: Double, secondsPerPage: Double,
-             ids: [Server: String], handwrittenNES: Double, plainOCRPrompt: Bool = false, maxImageSide: Int? = nil) {
+             ids: [Server: String], handwrittenNES: Double, plainOCRPrompt: Bool = false, maxImageSide: Int? = nil,
+             literalOCRPrompt: String? = nil) {
             self.name = name
             self.precision = precision
             self.memoryGiB = memoryGiB
@@ -72,6 +75,7 @@ enum LocalModelRoute {
             self.handwrittenNES = handwrittenNES
             self.plainOCRPrompt = plainOCRPrompt
             self.maxImageSide = maxImageSide
+            self.literalOCRPrompt = literalOCRPrompt
         }
 
         var id: String { "\(name) \(precision)" }
@@ -103,21 +107,38 @@ enum LocalModelRoute {
         handwrittenNES: 89.91,
         plainOCRPrompt: true, maxImageSide: 2048)
 
+    /// W46.model-sweep-photo-layout. The app-managed BF16 snapshot and its publisher's prompts/plain_ocr.txt.
+    /// The 96-photo Mac measurement supplies its time, memory and handwriting score.
+    static let ovisOCR3 = Pick(
+        name: "OvisOCR3", precision: "BF16", memoryGiB: 4.6, secondsPerPage: 10.98,
+        ids: [.mlxVLM: "ATH-MaaS/OvisOCR3"], handwrittenNES: 84.65, maxImageSide: 2400,
+        literalOCRPrompt: """
+        Read all the text in the image. Directly output the content.
+
+        Rules:
+        1. Preserve the original text exactly without translation, paraphrasing, correction, or completion.
+        2. Follow the natural human reading order.
+        3. Output plain text only. Use spaces and line breaks only to preserve text separation and reading order.
+        4. Do not output Markdown, HTML, JSON, bounding boxes, category labels, explanations, or code fences.
+        """)
+
     /// Apple Vision's NES on the same 16 handwritten pages (`apple-vision`'s `handwritten` figure, the same table): a
     /// local reader takes a free run's handwritten pages only when it reads them better than this.
     static let visionHandwrittenNES = 60.58
 
-    static let all = [qwen35_9B4, qwen3VL8B4, lightOnOCR3_4B8]
+    /// Preset and automatic handwriting choices.
+    static let automaticPicks = [qwen35_9B4, qwen3VL8B4, lightOnOCR3_4B8]
 
     /// The measured local pick matching `modelID` (from an app-managed model or LM Studio / Ollama / mlx-vlm server).
     static func pick(forModelID modelID: String) -> Pick? {
         let trimmed = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let lower = trimmed.lowercased()
-        if let exact = all.first(where: { $0.ids.values.contains { $0.lowercased() == lower } }) { return exact }
+        let recognized = automaticPicks + [ovisOCR3]
+        if let exact = recognized.first(where: { $0.ids.values.contains { $0.lowercased() == lower } }) { return exact }
         if lower == "prithivmlmods/lightonocr-3-4b-mlx" || lower == "lightonocr-3-4b-mlx8" { return lightOnOCR3_4B8 }
         // mlx_vlm.server may serve a local snapshot path whose tail names the repo (or repo/8bit).
-        return all.first { pick in
+        return recognized.first { pick in
             pick.ids.values.contains { id in
                 let candidate = id.lowercased()
                 return lower.hasSuffix("/\(candidate)")
@@ -138,7 +159,7 @@ enum LocalModelRoute {
     /// no 27B-class reader has been measured on a Mac, so none is offered until one is (`W46.ocr-mac-27b`). Empty below
     /// 16 GB, where no measured model leaves room for the rest of the Mac: Apple Vision is the local choice.
     static func picks(memoryGB: Double) -> [Pick] {
-        memoryGB < 16 ? [] : [qwen35_9B4, qwen3VL8B4, lightOnOCR3_4B8]
+        memoryGB < 16 ? [] : automaticPicks
     }
 
     /// This Mac's memory as Apple sells it: an "18 GB" Mac reports 18 GiB.

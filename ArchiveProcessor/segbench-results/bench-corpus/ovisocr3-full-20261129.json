@@ -454,5 +454,511 @@
       "order_matched": 123,
       "order_blocks": 383
     }
+  },
+  "mac": {
+    "owner_photographs": {
+      "owner96": {
+        "pages": 96,
+        "complete": 95,
+        "replies": {
+          "length": 1,
+          "ok": 95
+        },
+        "strict_nes": 92.07,
+        "delivered_nes": 92.07,
+        "complete_nes": 93.04,
+        "words_missed_per_100": 4.81,
+        "words_added_per_100": 3.42,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 1162.99,
+        "median_s": 10.98,
+        "p95_s": 21.24,
+        "mlx_peak_gib": 2.93,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 96,
+            "baseline_nes": 83.07,
+            "delta": 9.0,
+            "lo": 4.88,
+            "hi": 13.2
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 96,
+            "baseline_nes": 89.17,
+            "delta": 2.9,
+            "lo": 0.13,
+            "hi": 6.0
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 96,
+            "baseline_nes": 91.93,
+            "delta": 0.14,
+            "lo": -2.3,
+            "hi": 3.28
+          }
+        },
+        "peak_process_gib": 4.56
+      },
+      "printed": {
+        "pages": 28,
+        "complete": 28,
+        "replies": {
+          "ok": 28
+        },
+        "strict_nes": 91.75,
+        "delivered_nes": 91.75,
+        "complete_nes": 91.75,
+        "words_missed_per_100": 6.13,
+        "words_added_per_100": 4.05,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 400.11,
+        "median_s": 13.43,
+        "p95_s": 24.59,
+        "mlx_peak_gib": 2.93,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 28,
+            "baseline_nes": 80.54,
+            "delta": 11.21,
+            "lo": 4.0,
+            "hi": 19.98
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 28,
+            "baseline_nes": 87.98,
+            "delta": 3.77,
+            "lo": -1.63,
+            "hi": 9.73
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 28,
+            "baseline_nes": 92.78,
+            "delta": -1.03,
+            "lo": -5.58,
+            "hi": 4.08
+          }
+        }
+      },
+      "typewritten": {
+        "pages": 50,
+        "complete": 49,
+        "replies": {
+          "length": 1,
+          "ok": 49
+        },
+        "strict_nes": 95.46,
+        "delivered_nes": 95.46,
+        "complete_nes": 97.4,
+        "words_missed_per_100": 1.96,
+        "words_added_per_100": 1.16,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 624.29,
+        "median_s": 11.32,
+        "p95_s": 17.27,
+        "mlx_peak_gib": 2.92,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 50,
+            "baseline_nes": 92.18,
+            "delta": 3.28,
+            "lo": -1.7,
+            "hi": 7.82
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 50,
+            "baseline_nes": 90.81,
+            "delta": 4.64,
+            "lo": 0.73,
+            "hi": 8.98
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 50,
+            "baseline_nes": 93.32,
+            "delta": 2.14,
+            "lo": -1.47,
+            "hi": 7.26
+          }
+        }
+      },
+      "handwritten": {
+        "pages": 16,
+        "complete": 16,
+        "replies": {
+          "ok": 16
+        },
+        "strict_nes": 84.65,
+        "delivered_nes": 84.65,
+        "complete_nes": 84.65,
+        "words_missed_per_100": 15.85,
+        "words_added_per_100": 14.93,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 122.65,
+        "median_s": 7.44,
+        "p95_s": 10.31,
+        "mlx_peak_gib": 2.92,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 16,
+            "baseline_nes": 60.58,
+            "delta": 24.07,
+            "lo": 14.93,
+            "hi": 33.3
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 16,
+            "baseline_nes": 89.91,
+            "delta": -5.26,
+            "lo": -8.33,
+            "hi": -2.8
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 16,
+            "baseline_nes": 88.06,
+            "delta": -3.41,
+            "lo": -6.47,
+            "hi": -0.75
+          }
+        }
+      },
+      "mixed": {
+        "pages": 2,
+        "complete": 2,
+        "replies": {
+          "ok": 2
+        },
+        "strict_nes": 71.15,
+        "delivered_nes": 71.15,
+        "complete_nes": 71.15,
+        "words_missed_per_100": 14.76,
+        "words_added_per_100": 9.05,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 15.94,
+        "median_s": 7.97,
+        "p95_s": 9.58,
+        "mlx_peak_gib": 2.92,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 2,
+            "baseline_nes": 70.84,
+            "delta": 0.3,
+            "lo": -9.23,
+            "hi": 9.84
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 2,
+            "baseline_nes": 58.72,
+            "delta": 12.43,
+            "lo": 11.43,
+            "hi": 13.43
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 2,
+            "baseline_nes": 76.22,
+            "delta": -5.07,
+            "lo": -6.03,
+            "hi": -4.1
+          }
+        }
+      },
+      "forms/tables": {
+        "pages": 4,
+        "complete": 4,
+        "replies": {
+          "ok": 4
+        },
+        "strict_nes": 75.29,
+        "delivered_nes": 75.29,
+        "complete_nes": 75.29,
+        "words_missed_per_100": 19.48,
+        "words_added_per_100": 8.61,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 47.27,
+        "median_s": 10.0,
+        "p95_s": 19.25,
+        "mlx_peak_gib": 2.92,
+        "load_s": 1.3,
+        "paired": {
+          "apple-vision": {
+            "pages": 4,
+            "baseline_nes": 40.85,
+            "delta": 34.44,
+            "lo": 13.24,
+            "hi": 57.24
+          },
+          "lightonocr-3-4b-mlx8": {
+            "pages": 4,
+            "baseline_nes": 44.96,
+            "delta": 30.33,
+            "lo": 3.96,
+            "hi": 55.41
+          },
+          "qwen3.5-9b-mlx4": {
+            "pages": 4,
+            "baseline_nes": 92.22,
+            "delta": -16.94,
+            "lo": -34.77,
+            "hi": 0.9
+          }
+        }
+      },
+      "timing_panel": {
+        "standalone": {
+          "pages": 16,
+          "complete": 16,
+          "replies": {
+            "ok": 16
+          },
+          "strict_nes": 85.0,
+          "delivered_nes": 85.0,
+          "complete_nes": 85.0,
+          "words_missed_per_100": 8.75,
+          "words_added_per_100": 6.96,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 158.41,
+          "median_s": 8.81,
+          "p95_s": 19.25,
+          "mlx_peak_gib": 2.92,
+          "load_s": 1.3
+        },
+        "processor": {
+          "pages": 16,
+          "complete": 16,
+          "replies": {
+            "ok": 16
+          },
+          "strict_nes": 85.0,
+          "delivered_nes": 85.0,
+          "complete_nes": 85.0,
+          "words_missed_per_100": 8.75,
+          "words_added_per_100": 6.96,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 157.49,
+          "median_s": 8.47,
+          "p95_s": 18.569000375,
+          "mlx_peak_gib": null,
+          "load_s": null
+        },
+        "processor_delta": {
+          "pages": 16,
+          "baseline_nes": 85.0,
+          "delta": 0.0,
+          "lo": 0.0,
+          "hi": 0.0
+        },
+        "identical_transcriptions": 16,
+        "processor_worker": {
+          "peak_worker_gib": 3.9204433113336563,
+          "install_s": 31,
+          "cold_read_s": 7,
+          "download_bytes": 1728959135
+        }
+      },
+      "processor_cap_probe": {
+        "pages": 1,
+        "complete": 1,
+        "replies": {
+          "ok": 1
+        },
+        "strict_nes": 48.57,
+        "delivered_nes": 48.57,
+        "complete_nes": 48.57,
+        "words_missed_per_100": 8.7,
+        "words_added_per_100": 105.8,
+        "order_edit_percent": null,
+        "order_pages": 0,
+        "order_matched": 0,
+        "order_blocks": 0,
+        "wall_s": 18.87,
+        "median_s": 18.87,
+        "p95_s": 18.873820667,
+        "mlx_peak_gib": null,
+        "load_s": null
+      }
+    },
+    "public_recovery": {
+      "8192": {
+        "repetitive-cap": {
+          "pages": 2,
+          "complete": 0,
+          "replies": {
+            "length": 2
+          },
+          "strict_nes": 0.0,
+          "delivered_nes": 0.0,
+          "complete_nes": null,
+          "words_missed_per_100": 100.0,
+          "words_added_per_100": 0.0,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 290.12,
+          "median_s": 145.06,
+          "p95_s": 146.22,
+          "mlx_peak_gib": 2.91,
+          "load_s": 1.3
+        },
+        "other-cap": {
+          "pages": 2,
+          "complete": 0,
+          "replies": {
+            "length": 2
+          },
+          "strict_nes": 0.0,
+          "delivered_nes": 0.0,
+          "complete_nes": null,
+          "words_missed_per_100": 100.0,
+          "words_added_per_100": 0.0,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 289.02,
+          "median_s": 144.51,
+          "p95_s": 148.05,
+          "mlx_peak_gib": 2.93,
+          "load_s": 1.3
+        },
+        "control": {
+          "pages": 4,
+          "complete": 4,
+          "replies": {
+            "ok": 4
+          },
+          "strict_nes": 15.87,
+          "delivered_nes": 15.87,
+          "complete_nes": 15.87,
+          "words_missed_per_100": 98.45,
+          "words_added_per_100": 22.58,
+          "order_edit_percent": 0.0,
+          "order_pages": 1,
+          "order_matched": 2,
+          "order_blocks": 21,
+          "wall_s": 22.11,
+          "median_s": 5.5,
+          "p95_s": 6.18,
+          "mlx_peak_gib": 2.92,
+          "load_s": 1.3
+        }
+      },
+      "16384": {
+        "repetitive-cap": {
+          "pages": 2,
+          "complete": 0,
+          "replies": {
+            "length": 2
+          },
+          "strict_nes": 0.0,
+          "delivered_nes": 0.0,
+          "complete_nes": null,
+          "words_missed_per_100": 100.0,
+          "words_added_per_100": 0.0,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 578.38,
+          "median_s": 289.19,
+          "p95_s": 290.13,
+          "mlx_peak_gib": 2.91,
+          "load_s": 1.0
+        },
+        "other-cap": {
+          "pages": 2,
+          "complete": 0,
+          "replies": {
+            "length": 2
+          },
+          "strict_nes": 0.0,
+          "delivered_nes": 0.0,
+          "complete_nes": null,
+          "words_missed_per_100": 100.0,
+          "words_added_per_100": 0.0,
+          "order_edit_percent": null,
+          "order_pages": 0,
+          "order_matched": 0,
+          "order_blocks": 0,
+          "wall_s": 555.61,
+          "median_s": 277.81,
+          "p95_s": 281.22,
+          "mlx_peak_gib": 2.93,
+          "load_s": 1.0
+        },
+        "control": {
+          "pages": 4,
+          "complete": 4,
+          "replies": {
+            "ok": 4
+          },
+          "strict_nes": 15.87,
+          "delivered_nes": 15.87,
+          "complete_nes": 15.87,
+          "words_missed_per_100": 98.45,
+          "words_added_per_100": 22.58,
+          "order_edit_percent": 0.0,
+          "order_pages": 1,
+          "order_matched": 2,
+          "order_blocks": 21,
+          "wall_s": 22.18,
+          "median_s": 5.42,
+          "p95_s": 6.54,
+          "mlx_peak_gib": 2.92,
+          "load_s": 1.0
+        }
+      }
+    },
+    "public_recovery_comparison": {
+      "repetitive-cap": {
+        "pages": 2,
+        "baseline_nes": 0.0,
+        "delta": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "other-cap": {
+        "pages": 2,
+        "baseline_nes": 0.0,
+        "delta": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "control": {
+        "pages": 4,
+        "baseline_nes": 15.87,
+        "delta": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    "public_recovery_peak_process_gib": 4.51
   }
 }

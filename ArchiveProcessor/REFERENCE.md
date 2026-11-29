@@ -303,6 +303,7 @@ for a particular kind of page.
 | Qwen3.5 9B, 4-bit | 6.0 GB | 9.1 GB | 34 s | 92/100 | 88/100 |
 | Qwen3-VL 8B, 4-bit | 5.8 GB | 8.4 GB | 35 s | 90/100 | 89/100 |
 | LightOnOCR-3 4B, 8-bit | 5.2 GB | 7.9 GB | 24 s | 89/100 | 90/100 |
+| OvisOCR3, BF16 | 1.7 GB | 4.6 GB | 11 s | 92/100 | 85/100 |
 
 The times exclude model loading and come from an 18 GB M3 Pro. LightOnOCR led on the small 16-page handwriting sample.
 Qwen3-VL scored higher on the pages it finished than its overall score suggests, so it can make sense when another
@@ -312,6 +313,14 @@ give different results.
 The page readers share about 1.3 GB of support software and load one model at a time. A 16 GB Mac may need other
 apps closed during a run. Long answers can reach the reader's reply limit, especially whole newspaper pages. Read
 newspapers in regions or configure a fallback if you want a second reader to try those failures.
+
+On Apple silicon Macs with at least 18 GB of memory, OvisOCR3 is an optional page reader for photographed
+print and typescript. Download it in **Settings › Models**, choose **Apple Vision** as Reader in
+**Settings › Processing**, and turn on **Use a different reader for handwritten pages** to show the
+page menus. In **Process Files**, use the menu beside a photograph to select **OvisOCR3**. It transcribes
+the selected page on this Mac. If the read fails, Apple Vision tries the page. The run's existing
+choices handle the other pages and the rest of the workflow. See the
+[OvisOCR3 comparison](segbench-results/bench-corpus/ovisocr3-full-20261129.md).
 
 See [the Mac reading benchmark](segbench-results/ocr-mac-local.md), [the handwriting comparison](segbench-results/ocr-mac-local-hw.md)
 and [the same-page timing comparison](segbench-results/ocr-time-like-for-like.md) for the measurements.

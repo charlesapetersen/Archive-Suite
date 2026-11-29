@@ -48,13 +48,13 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Whether the stored choices are this preset's: for Local HD, a model the app runs or the user's own server on this Mac.
+    /// Local HD matches its managed readers and the user's own server on this Mac.
     @MainActor func matches(_ d: UserDefaults = .standard, cluster: Bool) -> Bool {
         let reader = ReaderChoice.current(d)
         switch self {
         case .fastFree: return reader == .appleVision
         case .localHD:
-            if case .managed = reader { return true }
+            if case .managed(let model) = reader { return model.canBeDefaultReader }
             return reader == .gateway && d.bool(forKey: DefaultsKeys.gatewayLocalModel)
         case .cloud:
             if case .direct = reader { return true }
@@ -75,11 +75,14 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     @MainActor static func localHDPlan(_ d: UserDefaults = .standard, offered: [ManagedOCRModel] = ManagedOCRModel.offered(),
                                        installed: (ManagedOCRModel) -> Bool = { ManagedLocalOCR.shared.state($0) == .installed })
         -> LocalHDPlan {
-        if let m = offered.first(where: installed) ?? ManagedOCRModel.allCases.first(where: installed) { return .managed(m) }
+        let presetReaders = offered.filter(\.canBeDefaultReader)
+        if let m = presetReaders.first(where: installed) ?? ManagedOCRModel.allCases.first(where: {
+            $0.canBeDefaultReader && installed($0)
+        }) { return .managed(m) }
         let base = d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? ""
         let model = d.string(forKey: DefaultsKeys.gatewayModelID) ?? ""
         if d.bool(forKey: DefaultsKeys.gatewayLocalModel), LocalModelRoute.isLoopback(base), !model.isEmpty { return .ownServer }
-        return offered.first.map { .download($0) } ?? .unavailable
+        return presetReaders.first.map { .download($0) } ?? .unavailable
     }
 
     /// Why the preset cannot be applied on this Mac, or nil when it can. `grayOffMac`: "Keep pages on this Mac" is on,

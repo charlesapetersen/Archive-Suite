@@ -81,7 +81,7 @@ struct SettingsModelsTab: View {
                     case .installed:
                         if useGateway && gatewayManagedModel == m.rawValue {
                             Text("Current Reader").foregroundStyle(.primary)
-                        } else {
+                        } else if m.canBeDefaultReader {
                             Button("Use as Reader") { managedOCR.use(m) }
                                 .accessibilityIdentifier("ap.managedOCR.use.\(m.shortID)")
                         }
@@ -91,6 +91,12 @@ struct SettingsModelsTab: View {
                 }
             }
             readerMetrics(m)
+            if m == .ovisOCR3 {
+                Text("For photographed print and typescript. In Settings › Processing, choose Apple Vision and turn on “Use a different reader for handwritten pages.” Then choose OvisOCR3 in the Process Files page menu.")
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.managedOCR.ovisocr3.pageUsage")
+            }
             Group {
                 switch state {
                 case .installing(let status, _): Text(status)
@@ -112,8 +118,10 @@ struct SettingsModelsTab: View {
         case .qwen35_9B: "qwen3.5-9b-mlx4"
         case .qwen3VL8B: "qwen3-vl-8b-mlx4"
         case .lightOnOCR3_4B: "lightonocr-3-4b-mlx8"
+        case .ovisOCR3: "ovisocr3-bf16"
         }
-        let score = SettingsRouteTable.bundled?.stage("reading")?.route(routeID)?.strict("overall")
+        // W46.model-sweep-photo-layout's 96 staged photographs, with the app's 4,096-token cap.
+        let score = model == .ovisOCR3 ? 92.07 : SettingsRouteTable.bundled?.stage("reading")?.route(routeID)?.strict("overall")
         return HStack(spacing: 16) {
             readerMetric("Download", systemImage: "arrow.down.circle",
                          value: "\(model.model.downloadGB.formatted(.number.precision(.fractionLength(0...1)))) GB")

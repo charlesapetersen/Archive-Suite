@@ -31,6 +31,12 @@ import PDFKit
 @MainActor
 enum ProcessFilesTestDriver {
     private static var didRun = false
+    nonisolated static var isWindowlessSmokeLaunch: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["ARCHIVEPROC_WINDOWLESS_SMOKE"] == "1"
+            && environment["ARCHIVEPROC_HEADLESS"] == "1"
+            && environment["PROCESSFILES_TESTMODE"] == "1"
+    }
     /// Set when the driven run's `startProcessing` returns, so the batch watcher knows the run is over.
     private static var runFinished = false
     private static let imageExts = Set(ImageEncoding.acceptedImageExtensions)

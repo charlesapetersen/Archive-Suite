@@ -4,8 +4,21 @@ import AppKit
 /// manifest, so Resume Run continues after relaunch either way; what a quit can still lose is the pages being read at
 /// that moment, which would be read (and paid for) again. So it offers to wait for them first.
 final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
+#if DEBUG
+    nonisolated static var launchesWindowlessTest: Bool {
+        LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch
+    }
+#endif
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         OCRProcessor.quitApp = { NSApp.terminate(nil) }
+#if DEBUG
+        if LocalModelsTestDriver.isWindowlessLaunch {
+            LocalModelsTestDriver.runIfRequested()
+        } else if ProcessFilesTestDriver.isWindowlessSmokeLaunch {
+            ProcessFilesTestDriver.runIfRequested()
+        }
+#endif
     }
 
     func applicationWillTerminate(_ notification: Notification) {

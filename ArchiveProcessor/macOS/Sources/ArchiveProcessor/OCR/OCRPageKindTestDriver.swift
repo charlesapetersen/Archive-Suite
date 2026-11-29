@@ -625,6 +625,10 @@ enum OCRPageKindTestDriver {
         let vision = cand(visionModel)
         let q9 = PageKindRouting.Candidate(provider: .appleVision, modelID: ManagedOCRModel.qwen35_9B.rawValue)
         let q8 = PageKindRouting.Candidate(provider: .appleVision, modelID: ManagedOCRModel.qwen3VL8B.rawValue)
+        let ovis = PageKindRouting.Candidate(provider: .appleVision, modelID: ManagedOCRModel.ovisOCR3.rawValue)
+        check("13 OvisOCR3 is manual, including when it is the only downloaded reader",
+              choose(.handwritten, available: [ovis], run: vision).reason == .noPick
+              && choose(.printed, available: [ovis], run: vision, override: ovis).reason == .override)
         check("13 a sure handwritten page goes to the downloaded model with the best measured handwriting (Qwen3-VL 8B, 89.24 over 88.06)",
               choose(.handwritten, available: [q9, q8], run: vision) == .init(provider: .appleVision, modelID: q8.modelID, reason: .kind)
               && choose(.handwritten, available: [q9], run: vision).modelID == q9.modelID
@@ -639,7 +643,7 @@ enum OCRPageKindTestDriver {
         check("13 a cloud run never takes a model on this Mac as the guide's pick",
               choose(.handwritten, available: [q8, cand(claude)], run: runDefault).reason == .noPick)
         check("13 every local pick reads handwriting better than Vision, measured",
-              LocalModelRoute.all.allSatisfy { $0.handwrittenNES > LocalModelRoute.visionHandwrittenNES })
+              LocalModelRoute.automaticPicks.allSatisfy { $0.handwrittenNES > LocalModelRoute.visionHandwrittenNES })
         let localGW = GatewayConfig(baseURL: "http://kind-local.invalid/v1", modelID: q8.modelID,
                                     displayName: ManagedOCRModel.qwen3VL8B.pick.displayName,
                                     inputCostPer1M: nil, outputCostPer1M: nil, localModel: true)

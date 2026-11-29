@@ -34,6 +34,10 @@ import ArchiveCore
 enum LocalModelsTestDriver {
     nonisolated static let envKey = "LOCALMODELS_TEST"
     private static var didRun = false
+    nonisolated static var isWindowlessLaunch: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment[envKey] == "1" && environment["ARCHIVEPROC_HEADLESS"] == "1"
+    }
 
     static func runIfRequested() {
         guard !didRun, ProcessInfo.processInfo.environment[envKey] == "1" else { return }
@@ -93,10 +97,12 @@ enum LocalModelsTestDriver {
         for (name, ok, detail) in await ManagedLocalOCRContract.run() { check(name, ok, detail) }
         if let path = ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_OCR_ROOT"] {
             let store = ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_OCR_STORE"].map { URL(fileURLWithPath: $0) }
+            let matchedPages = ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_OCR_MATCHED"].map { URL(fileURLWithPath: $0) }
             let rawModel = ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_OCR_MODEL"]
             let selectedModel = ManagedOCRModel.allCases.first { $0.rawValue == rawModel || $0.shortID == rawModel } ?? .qwen3VL8B
             for (name, ok, detail) in await ManagedLocalOCRContract.realInstallAndRead(
-                scratch: URL(fileURLWithPath: path, isDirectory: true), store: store, model: selectedModel) {
+                scratch: URL(fileURLWithPath: path, isDirectory: true), store: store, model: selectedModel,
+                matchedPages: matchedPages) {
                 if name.hasPrefix("NOTE") { lines.append(name) } else { check(name, ok, detail) }
             }
         }
@@ -188,6 +194,20 @@ enum LocalModelsTestDriver {
             check("2 LightOnOCR-3 4B sends empty prompt and reads plain text",
                   textPart.isEmpty && loRead?.text == "Plain LightOnOCR line", "prompt='\(textPart)' text=\(String(describing: loRead?.text))")
         } else { check("2 LightOnOCR-3 4B request sent", false) }
+        var ovisLocal = local
+        ovisLocal.modelID = ManagedOCRModel.ovisOCR3.rawValue
+        let literalPage = "[document_start]\n[rotate_90]\n[enclosure]\nLiteral page text"
+        wire.reset(["local-mac": events([literalPage])])
+        let ovisRead = try? await OpenAICompatibleClient.gateway(ovisLocal).ocr(
+            imageURL: image, previousText: "Earlier page", previousImageURL: image, customPrompt: "Extra prompt")
+        let messages = wire.requests.first.flatMap(jsonBody)?["messages"] as? [[String: Any]]
+        let parts = messages?.first?["content"] as? [[String: Any]]
+        check("2 OvisOCR3 sends only the current image and its literal OCR prompt",
+              parts?.count == 2 && parts?.first?["type"] as? String == "image_url"
+              && parts?.last?["text"] as? String == LocalModelRoute.ovisOCR3.literalOCRPrompt)
+        check("2 OvisOCR3 keeps literal page text without creating document or rotation markers",
+              ovisRead?.text == literalPage && ovisRead?.classification == nil
+              && ovisRead?.rotationDegrees == 0 && ovisRead?.enclosure == nil)
         wire.reset(["remote-gateway": reply("[document_start]\nHello archive")])
         _ = try? await OpenAICompatibleClient.gateway(remote).ocr(imageURL: image)
         if let request = wire.requests.first, let body = jsonBody(request) {
@@ -889,6 +909,25 @@ enum LocalModelsTestDriver {
     private static func memoryChecks() {
         func first(_ gb: Double) -> String? { LocalModelRoute.picks(memoryGB: gb).first?.id }
         check("1 under 16 GB: nothing offered", LocalModelRoute.picks(memoryGB: 8).isEmpty)
+        if ManagedGemma.supportedArchitecture {
+            check("1 OvisOCR3 is a separate download for the measured Mac memory class",
+                  !ManagedOCRModel.offered(memoryGB: 16).contains(.ovisOCR3)
+                  && ManagedOCRModel.offered(memoryGB: 18).last == .ovisOCR3)
+            let suite = "ovisocr3-preset-\(UUID().uuidString)"
+            let defaults = UserDefaults(suiteName: suite)!
+            defer { defaults.removePersistentDomain(forName: suite) }
+            ReaderChoice.localAgent.apply(defaults)
+            ReaderChoice.managed(.ovisOCR3).apply(defaults)
+            check("1 OvisOCR3 never becomes the run's reader or replaces the Local HD download",
+                  ReaderChoice.current(defaults) == .localAgent
+                  && WorkflowPreset.localHDPlan(defaults, offered: [.qwen35_9B, .ovisOCR3],
+                                                installed: { $0 == .ovisOCR3 }) == .download(.qwen35_9B))
+            check("1 OvisOCR3 pairs with Apple Vision, including in restored page plans",
+                  PageKindRouting.allowsLocalChoice(modelID: ManagedOCRModel.ovisOCR3.rawValue,
+                                                  runModelID: LLMModel.appleVisionModels[0].id)
+                  && !PageKindRouting.allowsLocalChoice(modelID: ManagedOCRModel.ovisOCR3.rawValue,
+                                                       runModelID: OnDeviceModelClient.modelID))
+        }
         // W43.app-guide-refresh / W49.proc-kind-split-mac-fu: the rule table's laptop picks at every size (owner call 7.6:
         // no 27B-class reader measured on a Mac, so 32 and 64 GB pick from the 16 GB rows).
         for gb in [16.0, 18, 32, 48, 64, 128] {

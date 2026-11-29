@@ -47,14 +47,13 @@ struct OpenAICompatibleClient: Sendable {
             throw OCRError.imageLoadFailed
         }
         let base64 = jpegData.base64EncodedString()
-        let plainPrompt = localPick?.plainOCRPrompt == true
+        let plainPrompt = localPick?.literalOCRPrompt ?? (localPick?.plainOCRPrompt == true ? "" : nil)
         let prompt = plainPrompt
-            ? ""
-            : OCRPrompt.build(previousText: previousText, previousImageIncluded: previousImageURL != nil, customPrompt: customPrompt)
+            ?? OCRPrompt.build(previousText: previousText, previousImageIncluded: previousImageURL != nil, customPrompt: customPrompt)
 
         var contentParts: [[String: Any]] = []
 
-        if !plainPrompt, let prevURL = previousImageURL,
+        if plainPrompt == nil, let prevURL = previousImageURL,
            let prevData = ImageEncoding.loadImageAsJPEG(url: prevURL, scale: imageScale, maxDimension: maxDim) {
             contentParts.append(["type": "image_url", "image_url": imageField(prevData.base64EncodedString())])
         }
@@ -170,7 +169,11 @@ struct OpenAICompatibleClient: Sendable {
         let content = localModel ? LocalModelRoute.strippingReasoning(rawContent) : rawContent
         // A local model that looped but stopped by itself (W41.mac-local-measure) is a failed page like a cut one.
         if localModel, LocalModelRoute.isRepetitionLoop(content) { return LocalModelRoute.loopedReply }
-        let (classification, rotationDegrees, ocrText) = OCRPrompt.parseResponse(content)
+        let literal = localModel && LocalModelRoute.pick(forModelID: modelID)?.literalOCRPrompt != nil
+        let clean = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let (classification, rotationDegrees, ocrText): (DocumentClassification?, Int, String?) = literal
+            ? (nil, 0, clean.isEmpty ? nil : clean)
+            : OCRPrompt.parseResponse(content)
         // A local reply that was all reasoning (`<think>` only, closed or not) answered nothing: unparsable, so it can
         // escalate. An unclosed block survives the strip, and the lenient parser would keep it as the page's text.
         if localModel, ocrText == nil || content.contains("<think>") {
@@ -187,7 +190,8 @@ struct OpenAICompatibleClient: Sendable {
                              errorMessage: "The model's reply was not a reading of the page (no classification line)",
                              errorCode: OCRFailureCode.unparsable)
         }
-        return OCRResult(text: ocrText, classification: classification, rotationDegrees: rotationDegrees, errorMessage: nil, errorCode: nil, enclosure: OCRPrompt.parseEnclosureFlag(content))
+        return OCRResult(text: ocrText, classification: classification, rotationDegrees: rotationDegrees, errorMessage: nil,
+                         errorCode: nil, enclosure: !literal && OCRPrompt.parseEnclosureFlag(content))
     }
 
     /// Whether a reply that does not follow the OCR prompt's format fails: the app's own OpenRouter and OpenAI routes,

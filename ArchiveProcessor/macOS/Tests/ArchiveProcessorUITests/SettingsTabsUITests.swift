@@ -164,6 +164,8 @@ final class SettingsTabsUITests: XCTestCase {
             XCTAssertEqual(metric.label, label)
         }
         XCTAssertTrue(settings.buttons["ap.managedOCR.download.qwen35-9b"].firstMatch.isHittable)
+        XCTAssertTrue(settings.buttons["ap.managedOCR.download.ovisocr3"].firstMatch.exists)
+        XCTAssertTrue(settings.descendants(matching: .any)["ap.managedOCR.ovisocr3.pageUsage"].firstMatch.exists)
         XCTAssertTrue(settings.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "Local model benchmarks")).firstMatch.exists,
             settings.debugDescription)

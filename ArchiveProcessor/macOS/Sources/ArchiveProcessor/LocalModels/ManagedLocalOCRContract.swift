@@ -407,7 +407,8 @@ enum ManagedLocalOCRContract {
     /// from the network; the weights from a scratch store `test-local-models.sh` was handed, or the network), then a
     /// rendered scratch page read through the app's client. Each line of the page must come back. Never the corpus.
     static func realInstallAndRead(scratch: URL, store: URL?,
-                                   model m: ManagedOCRModel = .qwen3VL8B) async -> [(String, Bool, String)] {
+                                   model m: ManagedOCRModel = .qwen3VL8B,
+                                   matchedPages: URL? = nil) async -> [(String, Bool, String)] {
         var out: [(String, Bool, String)] = []
         func check(_ name: String, _ ok: Bool, _ detail: String = "") { out.append(("W49 " + name, ok, detail)) }
         let root = scratch.resolvingSymlinksInPath()
@@ -461,13 +462,16 @@ enum ManagedLocalOCRContract {
         }
         LocalModelSupervisor.testOverride = s
         defer { LocalModelSupervisor.testOverride = nil }
+        guard let reader = try? PageReaders.reader(provider: .openai, model: config.asLLMModel(), apiKey: config.apiKey,
+                                                   thinkingLevel: nil, gateway: config, newspaperLayout: false) else {
+            check("managed OCR proof: the installed gateway makes a page reader", false)
+            return out
+        }
         let readStarted = ContinuousClock.now
         let result: PageReading<OCRResult>?
         let readError: String?
         do {
-            result = try await PageReaders.reader(provider: .openai, model: config.asLLMModel(), apiKey: config.apiKey,
-                                                  thinkingLevel: nil, gateway: config, newspaperLayout: false)
-                .read(PageReaderInput(imageURL: page))
+            result = try await reader.read(PageReaderInput(imageURL: page))
             readError = nil
         } catch {
             result = nil
@@ -479,6 +483,16 @@ enum ManagedLocalOCRContract {
         let errDetail = [readError, result?.detail.errorCode, result?.detail.errorMessage].compactMap { $0 }.joined(separator: " / ")
         check("managed OCR proof: the scratch page reads through the app's page reader", !text.isEmpty && missing.isEmpty,
               "\(readSeconds) s; missing \(missing); err=\(errDetail); text \(text.prefix(300))")
+        var matchedRoot: URL?
+        if let matchedPages {
+            do {
+                matchedRoot = try await measureOvisPanel(matchedPages, gateway: config)
+                check("matched OvisOCR3 app reads saved", true)
+            } catch {
+                let failure = error as NSError
+                check("matched OvisOCR3 app reads saved", false, "\(failure.domain) \(failure.code)")
+            }
+        }
         s.stopAll()
         try? await Task.sleep(for: .seconds(4))
         let gb = Double(s.lastPeakBytes) / 1_073_741_824
@@ -487,9 +501,61 @@ enum ManagedLocalOCRContract {
         let dlGiB = Double(dlBytes) / 1_073_741_824
         out.append((String(format: "NOTE managed OCR (%@) install %d s, download %.2f GB (%.2f GiB), first read %d s (model load included), peak %.2f GB",
                            m.shortID, Int(installSeconds), dlGB, dlGiB, Int(readSeconds), gb), true, ""))
+        if let matchedRoot {
+            do {
+                let metrics = try JSONEncoder().encode([
+                    "install_s": Double(installSeconds), "download_bytes": Double(dlBytes),
+                    "cold_read_s": Double(readSeconds), "peak_worker_gib": gb,
+                ])
+                try metrics.write(to: matchedRoot.appendingPathComponent("metrics.json"), options: .atomic)
+            } catch {
+                check("matched OvisOCR3 app metrics saved", false, String(describing: type(of: error)))
+            }
+        }
         check("managed OCR proof: the worker peaks under the 10 GB ceiling", s.lastPeakBytes > 0
               && gb < LocalModelSupervisor.memoryCeilingGB, String(format: "%.2f GB", gb))
         return out
+    }
+
+    /// The coexistence measurement uses the real worker with Processor open and writes only to the test's scratch pack.
+    private static func measureOvisPanel(_ directory: URL, gateway: GatewayConfig) async throws -> URL {
+        let root = directory.resolvingSymlinksInPath()
+        guard ["/tmp", "/private/tmp"].contains(root.deletingLastPathComponent().path),
+              root.lastPathComponent.hasPrefix("w46-ovis-matched.") else { throw CocoaError(.fileWriteNoPermission) }
+        let previous = PageKindRouting.managedGatewayOverride
+        PageKindRouting.managedGatewayOverride = { $0 == .ovisOCR3 ? gateway : nil }
+        defer { PageKindRouting.managedGatewayOverride = previous }
+        let vision = LLMModel.appleVisionModels[0]
+        let choice = PageKindRouting.Choice(provider: .appleVision, modelID: gateway.modelID, reason: .override)
+        let routed = PageKindRouting.reader(.init(kind: nil, choice: choice), provider: .appleVision,
+                                            model: vision, apiKey: "", thinkingLevel: nil, imageScale: 1)
+        guard routed.gateway?.managedOCR == .ovisOCR3, routed.record.reason == .override,
+              let imageLimit = ManagedOCRModel.ovisOCR3.pick.maxImageSide else { throw CocoaError(.featureUnsupported) }
+        let reader = try PageReaders.reader(provider: routed.provider, model: routed.model, apiKey: routed.apiKey,
+                                            thinkingLevel: routed.thinkingLevel, gateway: routed.gateway, newspaperLayout: false)
+        let pages = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard !pages.isEmpty else { throw CocoaError(.fileReadNoSuchFile) }
+        for page in pages {
+            let image = page.resolvingSymlinksInPath()
+            guard image.deletingLastPathComponent().path == root.path else { throw CocoaError(.fileReadNoPermission) }
+            guard ImageEncoding.loadImageAsJPEG(url: image, maxDimension: imageLimit) == (try Data(contentsOf: image)) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            let start = ContinuousClock.now
+            let row: [String: Any]
+            do {
+                let read = try await reader.read(PageReaderInput(imageURL: image))
+                row = ["text": read.text ?? "", "finish": read.detail.errorCode ?? "stop", "wall_s": read.seconds]
+            } catch {
+                let elapsed = start.duration(to: .now).components
+                row = ["text": "", "finish": "transport_error",
+                       "wall_s": Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18]
+            }
+            try JSONSerialization.data(withJSONObject: row)
+                .write(to: image.deletingPathExtension().appendingPathExtension("json"), options: .atomic)
+        }
+        return root
     }
 
     /// Physical-Mac proof for W49.proc-managed-item-fields-text: installs Qwen3.5 4B into an empty scratch root and

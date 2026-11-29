@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ArchiveCoreUI
 import ArchiveCore
@@ -11,10 +12,14 @@ struct ArchiveProcessorApp: App {
     init() {
         var appearanceForced = false
 #if DEBUG
+        ProcessorUITestConfiguration.ignoreSavedWindowStateIfHeadless()
+        if ProcessorAppDelegate.launchesWindowlessTest {
+            MainActor.assumeIsolated { _ = NSApplication.shared.setActivationPolicy(.prohibited) }
+            return
+        }
         // This happens before any view reads @AppStorage. The UI suite supplies disposable paths and
         // ARCHIVEPROC_HEADLESS=1, so it never opens a Keychain item or a remembered real folder.
         ProcessorUITestConfiguration.installScratchDefaults()
-        ProcessorUITestConfiguration.ignoreSavedWindowStateIfHeadless()
         MainActor.assumeIsolated {
             appearanceForced = UITestAppearance.applyIfRequested()   // layout guard light/dark (W40.e9)
             TransientRecorder.startIfRequested()  // the transient-state check (W40.e13)
@@ -38,7 +43,15 @@ struct ArchiveProcessorApp: App {
 
     var body: some Scene {
         WindowGroup {
+#if DEBUG
+            if ProcessorAppDelegate.launchesWindowlessTest {
+                ArchiveTestHost.HiddenWindowStub()
+            } else {
+                ContentView(capture: capture)
+            }
+#else
             ContentView(capture: capture)
+#endif
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)

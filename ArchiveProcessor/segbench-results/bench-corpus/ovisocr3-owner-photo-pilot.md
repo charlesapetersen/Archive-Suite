@@ -63,5 +63,5 @@ scoring pass incurred $0 in new charges.
   cache split was +12.03 (−1.17 to +25.63). Both intervals spanning zero leave those routes tied
   on this evidence. These intervals describe the chosen pages. There was no independent OvisOCR3 rerun.
 - **Scope.** The matched images support a whole-page OCR comparison on this photographed subset.
-  A separate public pilot covered six document types. The full 895/96 comparison remains pending,
-  as do the public newspaper crop comparison and the photographed-newspaper panel.
+  A separate public pilot covered six document types. The [November 29 full comparison](ovisocr3-full-20261129.md)
+  covers the 895 public pages, 96 owner photographs, and the public newspaper crop comparison.

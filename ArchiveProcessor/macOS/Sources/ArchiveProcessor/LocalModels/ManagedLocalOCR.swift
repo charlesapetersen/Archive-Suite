@@ -10,14 +10,17 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
     case qwen35_9B = "mlx-community/Qwen3.5-9B-4bit"
     case qwen3VL8B = "mlx-community/Qwen3-VL-8B-Instruct-4bit"
     case lightOnOCR3_4B = "prithivMLmods/LightOnOCR-3-4B-MLX/8bit"
+    case ovisOCR3 = "ATH-MaaS/OvisOCR3"
 
     var id: String { rawValue }
+    var canBeDefaultReader: Bool { LocalModelRoute.automaticPicks.contains(pick) }
     /// For accessibility identifiers.
     var shortID: String {
         switch self {
         case .qwen35_9B: "qwen35-9b"
         case .qwen3VL8B: "qwen3vl-8b"
         case .lightOnOCR3_4B: "lightonocr3-4b"
+        case .ovisOCR3: "ovisocr3"
         }
     }
 
@@ -29,6 +32,7 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
         case .qwen35_9B: LocalModelRoute.qwen35_9B4
         case .qwen3VL8B: LocalModelRoute.qwen3VL8B4
         case .lightOnOCR3_4B: LocalModelRoute.lightOnOCR3_4B8
+        case .ovisOCR3: LocalModelRoute.ovisOCR3
         }
     }
 
@@ -49,6 +53,10 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
             LocalModelSupervisor.Model(name: "LightOnOCR-3 4B", repo: "prithivMLmods/LightOnOCR-3-4B-MLX",
                                        revision: "e93084acf44a380776866b23b122f48fe47cab7f", peakGB: 7.9, downloadGB: 5.2,
                                        subpath: "8bit")
+        case .ovisOCR3:
+            LocalModelSupervisor.Model(name: "OvisOCR3", repo: rawValue,
+                                       revision: "5b252386ba615bd464a5a26597560eaba87dae5c",
+                                       peakGB: pick.memoryGiB, downloadGB: 1.7)
         }
     }
 
@@ -70,7 +78,7 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
         value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
     }
 
-    /// The models this Mac can run, recommended first; none below 16 GB, or on an Intel Mac.
+    /// The models this Mac can run, recommended first. OvisOCR3 is a page choice on the measured 18 GB class and up.
     static func offered(memoryGB: Double? = nil) -> [ManagedOCRModel] {
         guard ManagedGemma.supportedArchitecture else { return [] }
 #if DEBUG
@@ -78,7 +86,8 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
 #else
         let memoryGB = memoryGB ?? LocalModelRoute.thisMacMemoryGB
 #endif
-        return LocalModelRoute.picks(memoryGB: memoryGB).compactMap { p in allCases.first { $0.pick == p } }
+        let suggested = LocalModelRoute.picks(memoryGB: memoryGB).compactMap { p in allCases.first { $0.pick == p } }
+        return memoryGB >= 18 ? suggested + [.ovisOCR3] : suggested
     }
 
     static func stored(_ d: UserDefaults = .standard) -> ManagedOCRModel? {
@@ -296,7 +305,7 @@ final class ManagedLocalOCR: ObservableObject {
 
     /// Makes the installed model the Reader.
     func use(_ m: ManagedOCRModel, defaults d: UserDefaults = .standard) {
-        guard state(m) == .installed else { return }
+        guard m.canBeDefaultReader, state(m) == .installed else { return }
         ReaderChoice.managed(m).apply(d)
     }
 

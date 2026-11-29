@@ -75,7 +75,8 @@ final class PageKindStore: ObservableObject {
     /// The readers a run can send pages to: the models on this Mac for a run on Apple Vision, which keeps its pages on
     /// the Mac; the keyed cloud models otherwise.
     func candidates(for runDefault: PageKindRouting.Candidate) -> Set<PageKindRouting.Candidate> {
-        runDefault.provider == .appleVision ? local : available
+        guard runDefault.provider == .appleVision else { return available }
+        return local.filter { PageKindRouting.allowsLocalChoice(modelID: $0.modelID, runModelID: runDefault.modelID) }
     }
 
     /// The user's choices made for one kind of run do not carry to the other (a cloud model chosen for a page is not
@@ -196,7 +197,8 @@ struct PageKindBatchControl: View {
                 Button("By each page's kind") { store.batchOverride = nil }
                 Button("The run's model for every page (now \(runModel.displayName))") { store.batchOverride = .run }
                 Divider()
-                ForEach(store.menuCandidates(for: runDefault), id: \.0) { cand, m in
+                ForEach(store.menuCandidates(for: runDefault).filter { $0.0.modelID != ManagedOCRModel.ovisOCR3.rawValue },
+                        id: \.0) { cand, m in
                     Button("\(PageKindRowLine.menuName(m)) for every page") { store.batchOverride = .model(cand) }
                 }
             } label: {
@@ -216,7 +218,7 @@ struct PageKindBatchControl: View {
                     .font(.caption2).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if runDefault.provider == .appleVision && store.local.isEmpty {
+            if runDefault.provider == .appleVision && PageKindRouting.bestLocal(store.local) == nil {
                 Text("No reader for handwriting is available on this Mac, so handwritten pages stay on Apple Vision. "
                      + "Download one in Settings › Models, or set up a local server in Settings › Advanced.")
                     .font(.caption2).foregroundStyle(.primary)

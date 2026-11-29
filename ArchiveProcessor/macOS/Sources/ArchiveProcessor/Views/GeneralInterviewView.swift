@@ -85,7 +85,7 @@ struct GeneralInterviewView: View {
     /// Apple Vision stays the Reader (owner, 2026-11-23: it is the fastest). The measured page readers this Mac can run
     /// are offered by name, each with its download, disk and memory, and nothing downloads unless one is ticked.
     private var readersSection: some View {
-        let offered = ManagedOCRModel.offered()
+        let offered = ManagedOCRModel.offered().filter(\.canBeDefaultReader)
         return Section {
             LabeledContent("Apple Vision (built in)", value: rerun && ReaderChoice.current() != .appleVision ? "Ready" : "The Reader")
             Text("Apple Vision reads typed and printed pages on this Mac for free.")
