@@ -37,6 +37,7 @@ final class BulkOCRJourneyUITests: XCTestCase {
         var launch: [String: String] = [
             "ARCHIVEPROC_HEADLESS": "1",
             "PROCESSFILES_TESTMODE": "1",
+            "PROCESSFILES_TEST_STATE": dir.appendingPathComponent("out/state").path,
             "PROCESSFILES_TESTIN": dir.appendingPathComponent("in").path,
             "PROCESSFILES_TESTOUT": dir.appendingPathComponent("out").path,
             "PROCESSFILES_TESTDONE": marker.path,
