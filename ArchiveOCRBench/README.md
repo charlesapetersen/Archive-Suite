@@ -163,9 +163,10 @@ the pinned Small and Mini endpoints on six public pages. The
 scores the same six-page panel. Part 7 shows both pilots' coverage and scores, with billed cost for Inkling
 and load time for Colab.
 
-Part 1 also shows [OvisOCR3 on 18 matched owner photographs](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md)
-alongside the cached Apple Vision and LightOnOCR-3 reads. The pilot has its own table because it covers a subset
-of the owner panel.
+Part 1 shows the [full OvisOCR3 comparison](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md)
+on 96 owner photographs and 895 public pages, with cached local baselines and the matched newspaper crop
+comparison. The [18-photo pilot](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md)
+remains available under the full comparison.
 Part 7 shows the [local newspaper crop pilot](../ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md)
 on the one public scan that capped in both whole-page Inkling runs.
 

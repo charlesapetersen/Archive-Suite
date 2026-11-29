@@ -54848,6 +54848,64 @@
    ]
   }
  },
+ "ovis_full_comparison": [
+  [
+   "Owner photographs",
+   95,
+   96,
+   92.04,
+   87.71
+  ],
+  [
+   "Print",
+   28,
+   28,
+   91.6,
+   80.54
+  ],
+  [
+   "Typescript",
+   49,
+   50,
+   95.46,
+   92.18
+  ],
+  [
+   "Handwriting",
+   16,
+   16,
+   84.84,
+   89.91
+  ],
+  [
+   "Mixed",
+   2,
+   2,
+   70.48,
+   58.72
+  ],
+  [
+   "Forms and tables",
+   4,
+   4,
+   75.33,
+   40.85
+  ],
+  [
+   "Public pages",
+   634,
+   895,
+   47.04,
+   62.88
+  ],
+  [
+   "Public newspapers",
+   11,
+   15,
+   54.01,
+   61.65
+  ]
+ ],
  "vision_language_auto": {
   "rows": [
    {

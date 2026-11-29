@@ -1953,6 +1953,22 @@ def main():
                 sys.exit(f"dating model {k} has an OpenRouter price but no token means in inputs.json")
     pub = public()
     photo_pilot = json.loads((PUBLIC / "ovisocr3-owner-photo-pilot.json").read_text())["groups"]
+    ovis_full = json.loads((PUBLIC / "ovisocr3-full-20261129.json").read_text())["groups"]
+    ovis_rows = [
+        ("Owner photographs", "owner96", "vision-lighton-by-verified-kind"),
+        ("Print", "printed", "apple-vision"),
+        ("Typescript", "typewritten", "apple-vision"),
+        ("Handwriting", "handwritten", "lightonocr-3-4b-mlx8"),
+        ("Mixed", "mixed", "lightonocr-3-4b-mlx8"),
+        ("Forms and tables", "forms/tables", "apple-vision"),
+        ("Public pages", "public895", "lightonocr3-4b"),
+        ("Public newspapers", "L9", "paddle-app-crops-bf16"),
+    ]
+    ovis_comparison = [
+        [label, ovis_full[key]["complete"], ovis_full[key]["pages"], ovis_full[key]["strict_nes"],
+         ovis_full[key]["paired"][baseline]["baseline_nes"]]
+        for label, key, baseline in ovis_rows
+    ]
     label_report = RESULTS / "ct-gemma-route-fields.md"
     container_labels = None
     if label_report.exists():
@@ -2008,6 +2024,7 @@ def main():
              "owner_photo_pilot": {group: {route: [stats["n"], round(100 * stats["nes"], 2)]
                                            for route, stats in routes.items()}
                                    for group, routes in photo_pilot.items()},
+             "ovis_full_comparison": ovis_comparison,
              "vision_language_auto": json.loads(VISION_LANGUAGE_AUTO.read_text()) if VISION_LANGUAGE_AUTO.exists() else None,
              "ppocrv6_hands": ppocrv6_hands(pub and pub["open_sweep"]),
              "hands_icl": {k: v for k, v in json.loads((RESULTS / "ocr-ppocrv6-hands-paid.json").read_text()).items()

@@ -1,0 +1,458 @@
+{
+  "groups": {
+    "owner96": {
+      "pages": 96,
+      "complete": 95,
+      "replies": {
+        "cap": 1,
+        "ok": 95
+      },
+      "strict_nes": 92.04,
+      "delivered_nes": 92.04,
+      "complete_nes": 93.01,
+      "words_missed_per_100": 4.83,
+      "words_added_per_100": 3.54,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 96,
+          "baseline_nes": 83.07,
+          "delta": 8.97,
+          "lo": 4.9,
+          "hi": 13.13
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 96,
+          "baseline_nes": 89.17,
+          "delta": 2.87,
+          "lo": 0.03,
+          "hi": 5.99
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 96,
+          "baseline_nes": 91.93,
+          "delta": 0.11,
+          "lo": -2.3,
+          "hi": 3.25
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 96,
+          "baseline_nes": 96.73,
+          "delta": -4.69,
+          "lo": -7.67,
+          "hi": -2.21
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 96,
+          "baseline_nes": 87.71,
+          "delta": 4.34,
+          "lo": 0.84,
+          "hi": 7.96
+        }
+      }
+    },
+    "public895": {
+      "pages": 895,
+      "complete": 634,
+      "replies": {
+        "cap": 261,
+        "ok": 634
+      },
+      "strict_nes": 47.04,
+      "delivered_nes": 47.31,
+      "complete_nes": 66.41,
+      "words_missed_per_100": 52.24,
+      "words_added_per_100": 14.6,
+      "order_edit_percent": 8.59,
+      "order_pages": 408,
+      "order_matched": 2734,
+      "order_blocks": 3781,
+      "paired": {
+        "lightonocr3-4b": {
+          "pages": 895,
+          "baseline_nes": 62.88,
+          "delta": -15.84,
+          "lo": -17.68,
+          "hi": -14.04
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 895,
+          "baseline_nes": 76.87,
+          "delta": -29.83,
+          "lo": -32.04,
+          "hi": -27.62
+        }
+      }
+    },
+    "public880": {
+      "pages": 880,
+      "complete": 623,
+      "replies": {
+        "cap": 257,
+        "ok": 623
+      },
+      "strict_nes": 46.92,
+      "delivered_nes": 46.92,
+      "complete_nes": 66.28,
+      "words_missed_per_100": 59.71,
+      "words_added_per_100": 13.12,
+      "order_edit_percent": 8.34,
+      "order_pages": 394,
+      "order_matched": 2470,
+      "order_blocks": 3395,
+      "paired": {
+        "lightonocr3-4b": {
+          "pages": 880,
+          "baseline_nes": 62.37,
+          "delta": -15.45,
+          "lo": -17.22,
+          "hi": -13.68
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 880,
+          "baseline_nes": 76.53,
+          "delta": -29.61,
+          "lo": -31.84,
+          "hi": -27.46
+        }
+      }
+    },
+    "L9": {
+      "pages": 15,
+      "complete": 11,
+      "replies": {
+        "cap": 4,
+        "ok": 11
+      },
+      "strict_nes": 54.01,
+      "delivered_nes": 70.16,
+      "complete_nes": 73.65,
+      "words_missed_per_100": 12.96,
+      "words_added_per_100": 22.37,
+      "order_edit_percent": 15.66,
+      "order_pages": 14,
+      "order_matched": 264,
+      "order_blocks": 386,
+      "paired": {
+        "paddle-app-crops-bf16": {
+          "pages": 15,
+          "baseline_nes": 61.65,
+          "delta": -7.64,
+          "lo": -29.78,
+          "hi": 9.87
+        },
+        "apple-vision-app-crops": {
+          "pages": 15,
+          "baseline_nes": 29.25,
+          "delta": 24.76,
+          "lo": -0.76,
+          "hi": 45.29
+        }
+      }
+    },
+    "printed": {
+      "pages": 28,
+      "complete": 28,
+      "replies": {
+        "ok": 28
+      },
+      "strict_nes": 91.6,
+      "delivered_nes": 91.6,
+      "complete_nes": 91.6,
+      "words_missed_per_100": 6.29,
+      "words_added_per_100": 4.31,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 28,
+          "baseline_nes": 80.54,
+          "delta": 11.06,
+          "lo": 3.96,
+          "hi": 19.79
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 28,
+          "baseline_nes": 87.98,
+          "delta": 3.62,
+          "lo": -1.82,
+          "hi": 9.61
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 28,
+          "baseline_nes": 92.78,
+          "delta": -1.18,
+          "lo": -5.75,
+          "hi": 3.95
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 28,
+          "baseline_nes": 94.91,
+          "delta": -3.31,
+          "lo": -7.91,
+          "hi": 1.65
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 28,
+          "baseline_nes": 80.54,
+          "delta": 11.06,
+          "lo": 3.96,
+          "hi": 19.79
+        }
+      }
+    },
+    "typewritten": {
+      "pages": 50,
+      "complete": 49,
+      "replies": {
+        "cap": 1,
+        "ok": 49
+      },
+      "strict_nes": 95.46,
+      "delivered_nes": 95.46,
+      "complete_nes": 97.41,
+      "words_missed_per_100": 1.97,
+      "words_added_per_100": 1.18,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 50,
+          "baseline_nes": 92.18,
+          "delta": 3.28,
+          "lo": -1.69,
+          "hi": 7.81
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 50,
+          "baseline_nes": 90.81,
+          "delta": 4.64,
+          "lo": 0.73,
+          "hi": 8.98
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 50,
+          "baseline_nes": 93.32,
+          "delta": 2.14,
+          "lo": -1.46,
+          "hi": 7.25
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 50,
+          "baseline_nes": 98.8,
+          "delta": -3.34,
+          "lo": -7.77,
+          "hi": -0.22
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 50,
+          "baseline_nes": 92.18,
+          "delta": 3.28,
+          "lo": -1.69,
+          "hi": 7.81
+        }
+      }
+    },
+    "handwritten": {
+      "pages": 16,
+      "complete": 16,
+      "replies": {
+        "ok": 16
+      },
+      "strict_nes": 84.84,
+      "delivered_nes": 84.84,
+      "complete_nes": 84.84,
+      "words_missed_per_100": 15.3,
+      "words_added_per_100": 14.47,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 16,
+          "baseline_nes": 60.58,
+          "delta": 24.25,
+          "lo": 15.01,
+          "hi": 33.44
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 16,
+          "baseline_nes": 89.91,
+          "delta": -5.07,
+          "lo": -7.88,
+          "hi": -2.74
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 16,
+          "baseline_nes": 88.06,
+          "delta": -3.22,
+          "lo": -5.97,
+          "hi": -0.77
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 16,
+          "baseline_nes": 95.05,
+          "delta": -10.22,
+          "lo": -14.79,
+          "hi": -6.25
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 16,
+          "baseline_nes": 89.91,
+          "delta": -5.07,
+          "lo": -7.88,
+          "hi": -2.74
+        }
+      }
+    },
+    "mixed": {
+      "pages": 2,
+      "complete": 2,
+      "replies": {
+        "ok": 2
+      },
+      "strict_nes": 70.48,
+      "delivered_nes": 70.48,
+      "complete_nes": 70.48,
+      "words_missed_per_100": 13.81,
+      "words_added_per_100": 12.38,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 2,
+          "baseline_nes": 70.84,
+          "delta": -0.36,
+          "lo": -8.32,
+          "hi": 7.6
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 2,
+          "baseline_nes": 58.72,
+          "delta": 11.77,
+          "lo": 11.19,
+          "hi": 12.34
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 2,
+          "baseline_nes": 76.22,
+          "delta": -5.73,
+          "lo": -6.34,
+          "hi": -5.12
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 2,
+          "baseline_nes": 83.84,
+          "delta": -13.36,
+          "lo": -19.63,
+          "hi": -7.09
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 2,
+          "baseline_nes": 58.72,
+          "delta": 11.77,
+          "lo": 11.19,
+          "hi": 12.34
+        }
+      }
+    },
+    "forms/tables": {
+      "pages": 4,
+      "complete": 4,
+      "replies": {
+        "ok": 4
+      },
+      "strict_nes": 75.33,
+      "delivered_nes": 75.33,
+      "complete_nes": 75.33,
+      "words_missed_per_100": 19.48,
+      "words_added_per_100": 8.61,
+      "order_edit_percent": null,
+      "order_pages": 0,
+      "order_matched": 0,
+      "order_blocks": 0,
+      "paired": {
+        "apple-vision": {
+          "pages": 4,
+          "baseline_nes": 40.85,
+          "delta": 34.48,
+          "lo": 13.37,
+          "hi": 57.24
+        },
+        "lightonocr-3-4b-mlx8": {
+          "pages": 4,
+          "baseline_nes": 44.96,
+          "delta": 30.37,
+          "lo": 4.1,
+          "hi": 55.41
+        },
+        "qwen3.5-9b-mlx4": {
+          "pages": 4,
+          "baseline_nes": 92.22,
+          "delta": -16.89,
+          "lo": -34.68,
+          "hi": 0.9
+        },
+        "gemini3.7-flash-gw": {
+          "pages": 4,
+          "baseline_nes": 94.47,
+          "delta": -19.14,
+          "lo": -31.82,
+          "hi": -6.46
+        },
+        "vision-lighton-by-verified-kind": {
+          "pages": 4,
+          "baseline_nes": 40.85,
+          "delta": 34.48,
+          "lo": 13.37,
+          "hi": 57.24
+        }
+      }
+    }
+  },
+  "newspaper_comparators": {
+    "paddle-app-crops-bf16": {
+      "pages": 15,
+      "complete": 11,
+      "replies": {
+        "cap": 4,
+        "ok": 11
+      },
+      "strict_nes": 61.65,
+      "delivered_nes": 76.67,
+      "complete_nes": 84.07,
+      "words_missed_per_100": 10.46,
+      "words_added_per_100": 3.23,
+      "order_edit_percent": 9.84,
+      "order_pages": 14,
+      "order_matched": 265,
+      "order_blocks": 386
+    },
+    "apple-vision-app-crops": {
+      "pages": 15,
+      "complete": 15,
+      "replies": {
+        "ok": 15
+      },
+      "strict_nes": 29.25,
+      "delivered_nes": 29.25,
+      "complete_nes": 29.25,
+      "words_missed_per_100": 57.07,
+      "words_added_per_100": 5.51,
+      "order_edit_percent": 29.36,
+      "order_pages": 14,
+      "order_matched": 123,
+      "order_blocks": 383
+    }
+  }
+}

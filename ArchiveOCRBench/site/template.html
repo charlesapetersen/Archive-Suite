@@ -96,9 +96,14 @@ footer p { font-size: 13px; }
   </section>
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
-    <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on photographed archive pages</h2><span class="meta">18 matched photos</span></div>
-    <div class="tbl"><table><thead><tr><th scope="col">Pilot group</th><th scope="col">Pages</th><th scope="col">OvisOCR3 NES %</th><th scope="col">Apple Vision NES %</th><th scope="col">LightOnOCR-3 NES %</th></tr></thead><tbody id="owner-photo-pilot-rows"></tbody></table></div>
-    <p class="note">All three readers completed all 18 pages. OvisOCR3 gained most on forms and lost to LightOnOCR-3 on handwriting. This subset includes lower-sharpness pages and has no photographed newspapers. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md">pilot report</a> gives paired intervals, missed and added words, and timing.</p>
+    <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on the owner photographs and public pages</h2></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Test group</th><th scope="col">Ovis complete / attempted</th><th scope="col">Ovis strict NES %</th><th scope="col">Comparator strict NES %</th></tr></thead><tbody id="ovis-full-rows"></tbody></table></div>
+    <p class="note">Strict text similarity (NES) scores output-limit failures as zero. The owner comparison uses cached Apple Vision for print, typescript and forms, and Mac LightOnOCR-3 for handwriting and mixed pages, selected by their known kind. Forms overlap the other groups. The public comparators are LightOnOCR-3 on all 895 pages and PaddleOCR-VL 1.6 on the 15 newspapers. The OvisOCR3 run read 880 public pages whole and used the Processor crop plan on the newspapers. See the <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md">full comparison</a> for timing, paired differences and failures.</p>
+    <details>
+      <summary>Earlier pilot on 18 owner photographs</summary>
+      <div class="tbl"><table><thead><tr><th scope="col">Pilot group</th><th scope="col">Pages</th><th scope="col">OvisOCR3 NES %</th><th scope="col">Apple Vision NES %</th><th scope="col">LightOnOCR-3 NES %</th></tr></thead><tbody id="owner-photo-pilot-rows"></tbody></table></div>
+      <p class="note">All three readers completed all 18 pages, including the lower-sharpness cases. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md">pilot report</a> gives the paired intervals and timing.</p>
+    </details>
   </section>
 
   <div class="legend" aria-label="Chart legend">
@@ -637,6 +642,9 @@ footer p { font-size: 13px; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 const DATA = __DATA__;
+document.getElementById('ovis-full-rows').innerHTML = DATA.ovis_full_comparison.map(([label, done, pages, ovis, base]) =>
+  '<tr><th scope="row">' + label + '</th><td>' + done + ' / ' + pages + '</td><td>' + ovis.toFixed(2) +
+  '</td><td>' + base.toFixed(2) + '</td></tr>').join('');
 const photoReaders = ['OvisOCR3', 'Apple Vision', 'LightOnOCR-3'];
 const photoGroups = [['All photos', 'All photos'], ['typewritten', 'Typescript'], ['printed', 'Print'],
   ['handwritten', 'Handwriting'], ['form', 'Form'], ['mixed', 'Mixed'],
