@@ -41,7 +41,7 @@ struct SettingsEstimateFooter: View {
 
     private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
     private var selectedModel: LLMModel { modelStore.model(for: selectedProvider) }
-    private var taggingMode: TaggingMode { TaggingMode(rawValue: taggingModeRaw) ?? .automatic }
+    private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var rotationMode: RotationMode { RotationMode(rawValue: rotationModeRaw) ?? .standard }
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: taggingMode,

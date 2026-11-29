@@ -1022,7 +1022,7 @@ struct SettingsSheetModel {
         """
 
     static let lowConfidenceNamesNote = """
-        Use Apple’s built-in English name finder on smaller Macs or for early handwriting and print. It replaces the regular names route for this selection. Rank Names for the collection and turn on Export segment JSON metadata in Documents. For Process Files, choose Automatic, No tagging or Copy source file tags. On 138 correspondence documents, the finder scored 0.14 out of 1 for sender F1, which penalizes wrong guesses and missed names. GLiNER scored 0.24 in the same benchmark. On early handwriting, extractors found different names in the OCR and reference text, with agreement scores of 0.02 to 0.37 out of 1.
+        Use Apple’s built-in English name finder on smaller Macs or for early handwriting and print. It replaces the regular names route for this selection. Rank Names for the collection and turn on Export segment JSON metadata in Documents. For Process Files, choose Automatic or No tagging. On 138 correspondence documents, the finder scored 0.14 out of 1 for sender F1, which penalizes wrong guesses and missed names. GLiNER scored 0.24 in the same benchmark. On early handwriting, extractors found different names in the OCR and reference text, with agreement scores of 0.02 to 0.37 out of 1.
         """
 
     static func switchLabel(_ key: SettingsKey) -> String? {

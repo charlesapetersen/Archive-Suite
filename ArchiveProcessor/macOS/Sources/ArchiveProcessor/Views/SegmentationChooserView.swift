@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// The "Segmentation" setting (W36.seg-opt-chooser): who proposes the run's document boundaries. Shown in Process
-/// Files; it binds `DefaultsKeys.segmentationApproach`, which the settings sheet's segmentation card also sets. The
-/// measured figures, the cost and the other choices are on the settings sheet (W46.settings-sheet), which the button
-/// here opens scaled to the run; this keeps only what the run needs: the choice, how it is paid for, and why it cannot
-/// run yet. Live Capture does not show it: the phone already gives the boundaries.
+/// The Settings › Processing menu for choosing who proposes the document boundaries.
 struct SegmentationChooserView: View {
     @AppStorage(DefaultsKeys.segmentationApproach) private var approachRaw =
         SegmentationApproach.defaultApproach.rawValue
@@ -12,14 +8,10 @@ struct SegmentationChooserView: View {
 
     /// The pages the figures are scaled to.
     let pageCount: Int
-    /// Says what `pageCount` is, e.g. "per 1,000 pages" or "for the 42 pages dropped".
-    let scaleCaption: String
     /// Read by the parent outside the view body (the Keychain is never read while rendering); refreshed here after
     /// the key wizard closes.
     @Binding var routes: SegmentationRoutes
     var options: SegmentationOptions? = SegmentationOptionsStore.shared
-    /// Where the setting lives, said under the picker when this is a shortcut to it (Process Files; W47.settings-panels).
-    var shortcutNote: String? = nil
 
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
@@ -67,11 +59,6 @@ struct SegmentationChooserView: View {
                 }
             }
             .accessibilityIdentifier("ap.segmentation.picker")
-            if let shortcutNote {
-                Text(shortcutNote).font(.caption2).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("ap.segmentation.home")
-            }
 
             // With both an Anthropic key and `claude`, the user chooses how Claude's windows are paid for.
             if routes.offersClaudeRouteChoice, SegmentationRow.planNotionalUSD(approach, options: options, pageCount: 1) != nil {

@@ -832,6 +832,18 @@ extension OCRProcessor {
         if PaidBatchUITestFixture.isActive { return PaidBatchUITestFixture.stateDirectory }
         if MoneyJourneyFixture.isActive { return MoneyJourneyFixture.directory.appendingPathComponent("state") }
         if let stateDirectory = MessageJourneyFixture.stateDirectory { return stateDirectory }
+        // Off-screen tests may relaunch a run within their own scratch directory. Keep the guest's other runs out.
+        if ProcessorUITestConfiguration.isActive, env["ARCHIVEPROC_HEADLESS"] == "1",
+           let root = env[pendingStateTestRootEnvKey] {
+            let resolved = URL(fileURLWithPath: root, isDirectory: true).resolvingSymlinksInPath()
+            let runnerTemp = resolved.deletingLastPathComponent().deletingLastPathComponent()
+            guard resolved.path == root, resolved.lastPathComponent == "state",
+                  runnerTemp.path.hasSuffix("/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp"),
+                  let scoped = validatedPendingStateOverride(testFlag: "1", overrideRoot: root, fileManager: .default) else {
+                preconditionFailure("UI test recovery must be inside the test runner's scratch directory")
+            }
+            return scoped
+        }
         for (flag, key) in [("TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"),
                             ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE"),
                             ("PROCESSFILES_TESTMODE", "PROCESSFILES_TEST_STATE"),

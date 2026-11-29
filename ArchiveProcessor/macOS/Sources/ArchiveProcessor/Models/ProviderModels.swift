@@ -92,12 +92,20 @@ enum DocumentClassification: String, Codable {
 /// approach `manual`; no migration is written because no run or setting has been kept (owner, 2026-08-01).
 enum TaggingMode: String, CaseIterable, Identifiable, Codable {
     case none              // No tagging
-    case copySource        // Copy macOS Finder tags from source images to output PDFs
+    case copySource        // Retained for saved runs that copied Finder tags
     case automatic         // LLM generates all tags (date + subjects) — the original behavior
     case autoDate          // LLM fills each date; the user enters subject tags
     case human             // The user enters date + subject tags entirely
 
     var id: String { rawValue }
+
+    static var settingsChoices: [Self] { allCases.filter { $0 != .copySource } }
+
+    /// A retired preference skips tagging on new runs. Saved run records decode their own mode.
+    static func fromPreference(_ rawValue: String?) -> Self {
+        let mode = rawValue.flatMap(Self.init(rawValue:)) ?? .automatic
+        return mode == .copySource ? .none : mode
+    }
 
     var displayName: String {
         switch self {

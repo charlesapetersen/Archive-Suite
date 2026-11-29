@@ -37,6 +37,8 @@ final class ProcessorUITests: XCTestCase {
                       "the default, no-corpus launch must show the Process Files drop zone")
         XCTAssertTrue(element("ap.ocr.taggingPanel").exists,
                       "the Process Files tagging panel needs a stable UI-test identity")
+        XCTAssertFalse(element("ap.ocr.taggingPicker").exists)
+        XCTAssertFalse(element("ap.segmentation.picker").exists)
         attachScreenshot("processor-default-drop-zone")
     }
 
@@ -84,35 +86,26 @@ final class ProcessorUITests: XCTestCase {
                       "a multi-page PDF admitted through the scratch drop route must announce auto re-OCR")
         XCTAssertTrue(renderedText(of: reOCRNote).contains("Not applied to a multi-page PDF"),
                       "the multi-page explanation must describe the automatic re-OCR route")
-        let taggingPicker = element("ap.ocr.taggingPicker")
-        XCTAssertTrue(taggingPicker.exists && !taggingPicker.isEnabled,
-                      "tagging controls must be disabled whenever auto re-OCR owns the document")
+        XCTAssertFalse(element("ap.ocr.taggingMode").exists,
+                       "a PDF-only rebuild should show the explanation without a tagging choice")
         XCTAssertTrue(element("ap.ocr.pdfPageCost").exists,
                       "re-OCR calls the model once per page, so the cost pane must price PDF pages directly")
         attachScreenshot("processor-multipage-auto-reocr")
     }
 
-    /// W40.fix-processor-start-why: a disabled Start says which condition is missing, and so does the greyed
-    /// Segmentation chooser. The UI test reads no Keychain, so with a file dropped the missing thing is the key.
+    /// A disabled Start names the unmet condition. A PDF-only rebuild explains why segmentation is skipped.
     func testDisabledStartAndSegmentationSayWhy() throws {
         let start = element("ap.ocr.startBlockedReason")
         XCTAssertTrue(start.waitForExistence(timeout: 10), "an empty window says why Start is disabled")
         XCTAssertTrue(renderedText(of: start).contains("Add images or PDFs"),
                       "with nothing dropped the reason is the files: \(renderedText(of: start))")
-        // The approaches that cannot run (no key in a UI test) sit under their own heading.
-        element("ap.segmentation.picker").click()
-        XCTAssertTrue(app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Gemini only")).firstMatch
-            .waitForExistence(timeout: 5), "the menu opens")
-        attachScreenshot("processor-segmentation-menu-unavailable-section")
-        app.typeKey(.escape, modifierFlags: [])
-
         relaunch(extra: ["-APUITestSyntheticMultiPagePDF"])
         let reason = element("ap.ocr.startBlockedReason")
         XCTAssertTrue(reason.waitForExistence(timeout: 10), "a file is queued and Start is still disabled, so say why")
         XCTAssertTrue(renderedText(of: reason).contains("API key"),
                       "with no key saved the reason names the key: \(renderedText(of: reason))")
         let seg = element("ap.ocr.segmentationDisabledReason")
-        XCTAssertTrue(seg.exists, "the greyed Segmentation chooser says why for a multi-page PDF")
+        XCTAssertTrue(seg.exists, "the main window says why segmentation is skipped for a multi-page PDF")
         XCTAssertTrue(renderedText(of: seg).contains("multi-page PDF"), "reason text: \(renderedText(of: seg))")
         attachScreenshot("processor-start-blocked-reason")
     }
@@ -468,11 +461,14 @@ final class ProcessorUITests: XCTestCase {
     }
 
     /// W36.seg-opt-proof, moved by W46.settings-sheet and W49.proc-settings-advisor-advanced: the Segmentation chooser in
-    /// Process Files offers every approach, and its figures, cost and the other choices are on the Advisor sheet it
+    /// Settings › Processing offers every approach, and its figures, cost and other choices are on the Advisor sheet it
     /// opens: the batch's answers, one row per stage with its next step up and an override, and the Range charts.
     func testSegmentationChooserOffersEachApproachAndTheSheetShowsTheFigures() throws {
-        let picker = element("ap.segmentation.picker")
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Process Files must show the Segmentation chooser")
+        openSettings("Processing")
+        let settings = app.settingsWindow
+        let picker = settings.descendants(matching: .any)["ap.segmentation.picker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Processing Settings must show the Segmentation chooser")
+        scrollUntilHittable(picker, in: settings)
         for label in ["Full manual", "Claude only", "Gemini only", "ChatGPT only", "Claude and ChatGPT together"] {
             picker.click()
             XCTAssertTrue(app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", label)).firstMatch
@@ -482,6 +478,7 @@ final class ProcessorUITests: XCTestCase {
 
         let sheetButton = element("ap.segmentation.openSettingsSheet")
         XCTAssertTrue(sheetButton.waitForExistence(timeout: 5), "the chooser opens the Advisor for its figures")
+        scrollUntilHittable(sheetButton, in: settings)
         sheetButton.click()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         for id in ["ap.advisor.pages", "ap.advisor.batchLimit", "ap.advisor.hours", "ap.advisor.measure", "ap.advisor.preference"] {
@@ -511,13 +508,15 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { !self.element("ap.advisor").exists }, "Cancel closes the sheet")
     }
 
-    /// W46.seg-review-rule: with the model on this Mac chosen, Process Files offers "Check it against" an online
+    /// W46.seg-review-rule: with the model on this Mac chosen, Settings offers "Check it against" an online
     /// model. This guest has no key, so a saved Gemini partner is listed as unavailable beside "No second model",
     /// and the chooser says the second model is what the run needs (both set in the launch's argument domain).
     func testLocalSegmenterOffersAnOnlinePartner() throws {
         relaunch(extra: ["-segmentationApproach", "local", "-localSegmenterPartner", "gemini"])
+        openSettings("Processing")
         let partner = element("ap.segmentation.local.partner")
         XCTAssertTrue(partner.waitForExistence(timeout: 10), "the model on this Mac offers a second model to check against")
+        scrollUntilHittable(partner, in: app.settingsWindow)
         partner.click()
         for title in ["No second model", "Gemini only (unavailable)"] {
             XCTAssertTrue(app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", title)).firstMatch
@@ -537,8 +536,8 @@ final class ProcessorUITests: XCTestCase {
     /// be chosen, so the way back is the click there is to check.)
     func testRangeChoosingSetsTheCardsOverrideAndTheWayBack() throws {
         relaunch(extra: ["-APUITestRangeOverride"])
-        let sheetButton = element("ap.segmentation.openSettingsSheet")
-        XCTAssertTrue(sheetButton.waitForExistence(timeout: 10), "the chooser opens the Advisor")
+        let sheetButton = element("ap.ocr.compareRoutes")
+        XCTAssertTrue(sheetButton.waitForExistence(timeout: 10), "Process Files opens the Advisor")
         sheetButton.click()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         let reset = element("ap.advisor.reset.dating")
@@ -726,12 +725,17 @@ final class ProcessorUITests: XCTestCase {
     /// W40.fix-processor-settings-backend-mismatch: a backend that does not use batch mode or the worker stepper
     /// says so instead of offering them, and transcription-only Apple Vision names a Tagging mode it cannot run.
     func testSettingsShowOnlyWhatTheBackendUses() throws {
-        chooseTagging("Automatic (LLM)")
-        defer { chooseTagging("Automatic (LLM)") }
-        openSettings()
+        relaunch(extra: ["-segmentationApproach", "local", "-localSegmenterModelID", ""])
+        XCTAssertFalse(element("ap.ocr.taggingPicker").exists)
+        XCTAssertFalse(element("ap.segmentation.picker").exists)
+        openSettings("Processing")
         let settings = app.settingsWindow
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must come up")
-        defer { chooseBackend("Direct API", in: settings) }
+        chooseTagging("Automatic (LLM)", in: settings)
+        defer {
+            chooseBackend("Direct API", in: settings)
+            chooseTagging("Automatic (LLM)", in: settings)
+        }
 
         chooseBackend("Apple Vision (on this Mac)", in: settings)
         let reader = element("ap.settings.readerPicker")
@@ -752,6 +756,10 @@ final class ProcessorUITests: XCTestCase {
         attachScreenshot("processor-settings-apple-vision-backend-match")
         useNoTagging.click()
         XCTAssertTrue(waitUntil { !conflict.exists }, "No tagging must clear the conflict line")
+        let mode = element("ap.ocr.taggingMode")
+        XCTAssertTrue(waitUntil { renderedText(of: mode) == "No tagging" },
+                      "the main-window summary follows the preference in Settings")
+        XCTAssertTrue(waitUntil { renderedText(of: element("ap.ocr.reOCRExplanation")) == "Skip tagging entirely." })
 
         let batchReason = element("ap.settings.batchModeUnavailable")
         XCTAssertTrue(batchReason.waitForExistence(timeout: 5), "Apple Vision must say batch mode is not used")
@@ -780,12 +788,15 @@ final class ProcessorUITests: XCTestCase {
                       "the direct route keeps its worker stepper")
     }
 
-    private func chooseTagging(_ title: String) {
-        let picker = element("ap.ocr.taggingPicker")
-        guard picker.waitForExistence(timeout: 5) else { return XCTFail("Process Files needs its Tagging picker") }
+    private func chooseTagging(_ title: String, in settings: XCUIElement) {
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let picker = settings.descendants(matching: .any)["ap.settings.taggingMode"]
+        guard picker.waitForExistence(timeout: 5) else { return XCTFail("Settings needs its Tagging picker") }
+        scrollUntilHittable(picker, in: settings)
         picker.click()
         let item = app.menuItems[title]
         guard item.waitForExistence(timeout: 3) else { return XCTFail("the Tagging picker must offer \(title)") }
+        XCTAssertFalse(app.menuItems["Copy source file tags"].exists)
         item.click()
     }
 
@@ -1523,6 +1534,7 @@ final class ProcessorUITests: XCTestCase {
             "-APUITestOutputDirectory", (outputFolder ?? outputDirectory).path
         ] + extra)
         app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = scratchRoot.appendingPathComponent("state").path
         environment.forEach { app.launchEnvironment[$0.key] = $0.value }
         app.launch()
         app.activate()

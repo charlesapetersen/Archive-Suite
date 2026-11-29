@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// "Compare routes & trade-offs…" (W49.proc-settings-advisor-advanced, `processor-settings-redesign.md` §5.6): the
 /// optional Advisor sheet over the pruned route table. Opened from Settings › Processing's estimate footer, its collection
-/// questions, Process Files' segmentation chooser, and after the first files of a new collection. Its inputs are the
+/// questions, Process Files' Compare routes button, and after the first files of a new collection. Its inputs are the
 /// answers the collection interview used to ask; the stage rows and the Range charts follow them at once; nothing is
 /// written until Save answers or Apply (`SettingsAdvisor`).
 struct SettingsAdvisorSheet: View {

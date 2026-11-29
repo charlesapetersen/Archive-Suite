@@ -97,13 +97,13 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     /// Fill this preset's choices. `keyed` is the providers with a saved key. A preset already matched changes nothing.
     @MainActor func apply(_ d: UserDefaults = .standard, keyed: Set<LLMProvider>, scope: SettingsScopeModel) {
         if self != .cluster, matches(d, cluster: false) { return }
-        let tagging = TaggingMode(rawValue: d.string(forKey: DefaultsKeys.taggingModeRaw) ?? "") ?? .automatic
+        let tagging = TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw))
         switch self {
         case .fastFree:
             ReaderChoice.appleVision.apply(d)
             d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)   // side effect: Vision alone transcribes
             // Vision alone cannot tag, so Start would stay off: the preset says so in its caption.
-            if tagging != .none && tagging != .copySource { d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw) }
+            if tagging != .none { d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw) }
         case .localHD:
             // A model still to download becomes the Reader too: the row starts its download first, and a run before it
             // finishes stops with "download it, or choose Apple Vision".

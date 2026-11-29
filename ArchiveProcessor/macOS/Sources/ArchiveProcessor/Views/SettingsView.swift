@@ -63,8 +63,7 @@ enum Handbook {
 /// The app's durable settings, in the native Settings window (⌘,) with tabs in the standard toolbar
 /// (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md` §5, Option B, approved by the owner
 /// 2026-11-25). Every tab is one form at one window size, so the window never jumps; the tabs share one scope (general
-/// defaults or the output folder's collection, `SettingsScopeModel`). Process Files' Tagging picker and segmentation
-/// chooser write the same keys as shortcuts and say where the setting lives.
+/// defaults or the output folder's collection, `SettingsScopeModel`). Processing holds the Tagging and Segmentation menus.
 struct SettingsView: View {
     @State private var tab: SettingsTab = .processing
     @State private var query = ""

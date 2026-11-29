@@ -48,7 +48,7 @@ enum SettingsTabsTestDriver {
         runConfigRoundTrip()
     }
 
-    // 1-3. Tabs in toolbar order; every key one home; the shortcuts name it.
+    // 1-3. Tabs in toolbar order and a single home for each setting.
     private static func ownership() {
         check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Appearance", "Output", "Capture", "Models", "Accounts", "Advanced"])
         var seen: [String: SettingsTab] = [:]
@@ -94,10 +94,11 @@ enum SettingsTabsTestDriver {
             + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" }
         let homeless = expected.filter { seen[$0] == nil }
         check("2 every setting the window sets has a home tab", homeless.isEmpty, homeless.joined(separator: ", "))
-        for (control, key) in SettingsTabOwnership.shortcuts {
-            let note = SettingsTabOwnership.shortcutNote(key)
-            check("3 \(control) names its home", note?.contains(seen[key]?.home ?? "?") == true, note ?? "nil")
+        for key in [DefaultsKeys.taggingModeRaw, DefaultsKeys.segmentationApproach] {
+            check("3 \(key) belongs to Processing", SettingsTabOwnership.owner(of: key) == .processing, seen[key]?.home ?? "nil")
         }
+        check("3 new runs skip tagging for the retired preference",
+              TaggingMode.fromPreference(TaggingMode.copySource.rawValue) == .none, "")
     }
 
     // 4. The Advanced groups: a reason each, a default each key, and a count and a reset that mean what they say.

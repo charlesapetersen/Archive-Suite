@@ -99,13 +99,6 @@ final class VisualReviewUITests: XCTestCase {
             shoot("files-empty")
             scrollMain()
             shoot("files-empty-scrolled")
-            let picker = element("ap.segmentation.picker")
-            if picker.waitForExistence(timeout: 3) {
-                picker.click()
-                pause(0.5)
-                shootOnce("files-segmentation-menu")
-                escape()
-            } else { missing.append("segmentation picker") }
             if menu("Processing") { shootOnce("menu-processing"); escape() }
 
             selectMode("Live Capture")
@@ -155,6 +148,19 @@ final class VisualReviewUITests: XCTestCase {
             scrollSettings(settings, name: slug)
         }
         app.showSettingsPanel("Processing")
+        pause(0.5)
+
+        let segmentation = settings.descendants(matching: .any)["ap.segmentation.picker"].firstMatch
+        for _ in 0..<12 where !segmentation.isHittable {
+            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -150)
+        }
+        if segmentation.isHittable {
+            segmentation.click()
+            pause(0.5)
+            shootOnce("settings-segmentation-menu")
+            escape()
+        } else { missing.append("Settings segmentation picker") }
+        settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 8000)
         pause(0.5)
 
         // A help popover (one is enough: they share one view).

@@ -21,7 +21,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation: Bool = false
     @AppStorage(DefaultsKeys.confirmCollectionIDs) private var confirmCollectionIDs: Bool = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw: String = TaggingMode.automatic.rawValue
-    private var taggingMode: TaggingMode { TaggingMode(rawValue: taggingModeRaw) ?? .automatic }
+    private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
     @AppStorage(DefaultsKeys.localSegmenterPartner) private var localSegmenterPartner = ""
@@ -49,8 +49,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.ocrWorkerCount) private var ocrWorkerCount: Int = 4
     /// Derived for compatibility with existing pipeline flags.
     private var enableTagging: Bool { taggingMode.enablesTagging }
-    private var passSourceTags: Bool { taggingMode == .copySource }
-    private var classifyPreOCRedInput: Bool { (enableTagging && !passSourceTags) || enableCollectionSegmentation }
+    private var classifyPreOCRedInput: Bool { enableTagging || enableCollectionSegmentation }
     private var hasCaptureGrouping: Bool { captureBoundaries.count == droppedFiles.count && !droppedFiles.isEmpty }
 
     private var windowSegmentationSpec: ApproachSpec? {
@@ -83,8 +82,7 @@ struct OCRView: View {
         }
         return reason
     }
-    /// Only a PDF-only drop disables tagging. A mixed drop also runs the standard image path,
-    /// so the picker remains active for images while rebuilt PDFs stay untagged.
+    /// A mixed drop tags the images while the multi-page PDFs are rebuilt without tags.
     private var hasMixedReOCR: Bool {
         droppedHasMultiPagePDF && !preOCRedInput
             && droppedFiles.contains { !PDFToImageConverter.isMultiPagePDF($0) }
@@ -331,8 +329,20 @@ struct OCRView: View {
     /// describing what the mode would do (W40.fix-processor-settings-backend-mismatch).
     private var visionTaggingUnavailable: Bool {
         useAppleVision && !visionUseLLMJudgment && !visionLocalAutoDate
-            && taggingMode != .none && taggingMode != .copySource
+            && taggingMode != .none
     }
+    private var taggingSummary: String {
+        if isPDFOnlyReOCR { return "Not applied to a multi-page PDF. Processing rebuilds it as one file." }
+        if visionTaggingUnavailable {
+            return "Apple Vision only transcribes. In Settings › Processing, choose No tagging or turn on the text-only model."
+        }
+        if visionLocalAutoDate {
+            return "This Mac suggests dates. Confirm the document boundaries and enter subjects yourself."
+        }
+        if hasMixedReOCR { return "Applies to images only. Multi-page PDFs are rebuilt without tags." }
+        return taggingMode.detail
+    }
+
     /// Whether this run needs the key `readAPIKey()` loads (W40.fix-processor-localagent-key). Apple Vision needs
     /// it only for its LLM judgement. The Local Agent needs none: its CLI signs in with the subscription, and no
     /// route of a Local Agent run reaches the direct provider — the OCR call, classification and tagging take the
@@ -868,67 +878,34 @@ struct OCRView: View {
                     }
                 }
 
-                // Tagging mode stays in the main UI; other settings are in the Settings window (⌘,).
                 GroupBox("Tagging") {
                     VStack(alignment: .leading, spacing: 4) {
-                        Picker(hasMixedReOCR ? "Tagging (images only)" : "Tagging", selection: $taggingModeRaw) {
-                            ForEach(TaggingMode.allCases) { mode in
-                                Text(mode.displayName).tag(mode.rawValue)
-                            }
+                        if !isPDFOnlyReOCR {
+                            Text(taggingMode.displayName)
+                                .font(.callout.weight(.medium))
+                                .accessibilityIdentifier("ap.ocr.taggingMode")
                         }
-                        .accessibilityIdentifier("ap.ocr.taggingPicker")
-                        Text(hasMixedReOCR
-                             ? "Applies to images only. Multi-page PDFs are rebuilt without tags."
-                             : isPDFOnlyReOCR
-                               ? "Not applied to a multi-page PDF — it is re-OCR'd into one alternating image/OCR-text PDF (a pure document rebuild, no tagging)."
-                               : visionTaggingUnavailable
-                                 ? "Apple Vision only transcribes, so this mode cannot run. Choose No tagging or Copy source file tags, or turn on LLM judgement in Settings (⌘,)."
-                                 : visionLocalAutoDate
-                                   ? "This Mac suggests dates. Confirm the document boundaries and enter subjects yourself."
-                                   : taggingMode.detail)
+                        Text(taggingSummary)
                             .font(.caption2).foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("ap.ocr.reOCRExplanation")
-                        if let home = SettingsTabOwnership.shortcutNote(DefaultsKeys.taggingModeRaw) {
-                            Text(home).font(.caption2).foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("ap.ocr.taggingHome")
-                        }
                     }
                     .padding(4)
-                    // Full width, so the card ends where the cards above and below it do (it stopped about
-                    // 24 pt short when its text was narrower; W40.fix-processor-visual-polish).
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("ap.ocr.taggingPanel")
-                .disabled(isPDFOnlyReOCR)
 
-                // Who proposes the boundaries (W36.seg-opt-chooser). Not for Live Capture: the phone already
-                // gave them. A shortcut to Settings › Processing, and says so.
-                if captureBoundaries.isEmpty {
-                    GroupBox("Segmentation") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            SegmentationChooserView(
-                                pageCount: segmentationPageCount > 0 ? segmentationPageCount : 100,
-                                scaleCaption: segmentationPageCount > 0
-                                    ? "for the \(segmentationPageCount) page\(segmentationPageCount == 1 ? "" : "s") dropped"
-                                    : "per 100 pages",
-                                routes: $segmentationRoutes,
-                                shortcutNote: SettingsTabOwnership.shortcutNote(DefaultsKeys.segmentationApproach))
-                                .disabled(isPDFOnlyReOCR)
-                            // A greyed chooser says why, as Tagging does (W40.fix-processor-start-why).
-                            if isPDFOnlyReOCR {
-                                Text("Not used for a multi-page PDF: it is rebuilt as one file, so there are no boundaries to propose.")
-                                    .font(.caption2).foregroundStyle(.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityIdentifier("ap.ocr.segmentationDisabledReason")
-                            }
-                        }
-                        .padding(4)
-                    }
-                    .accessibilityIdentifier("ap.ocr.segmentationPanel")
+                if isPDFOnlyReOCR {
+                    Text("Segmentation is skipped for a multi-page PDF because it is rebuilt as one file.")
+                        .font(.caption2).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.ocr.segmentationDisabledReason")
+                } else if captureBoundaries.isEmpty {
+                    SettingsAdvisorButton(title: "Compare routes & trade-offs…",
+                                          pages: segmentationPageCount > 0 ? segmentationPageCount : 100)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("ap.ocr.compareRoutes")
                 }
-
 
                 if settingsStore.keepsPreservationCopies, !droppedFiles.isEmpty, let estimate = preservationSelectionSize {
                     let size = ByteCountFormatter.string(fromByteCount: estimate.bytes, countStyle: .file)
@@ -1311,7 +1288,7 @@ struct OCRView: View {
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
         if !visionWorkflowIsSupported {
             if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
-            return "Set Tagging to No tagging or Copy source file tags. For Auto Date with Apple Vision, "
+            return "In Settings › Processing, set Tagging to No tagging. For Auto Date with Apple Vision, "
                 + "enable local image dating in Advanced Dates and names and process fresh images."
                 + (visionCollectionIDUnavailable ? " Turn off Collection ID as well." : "")
         }
@@ -1910,7 +1887,7 @@ struct OCRView: View {
         if let urls = processor.pendingBatchFileURLs {
             replaceFilesForResume(urls)
         }
-        processor.passSourceTags = passSourceTags && enableTagging
+        processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
         processor.reviewRotation = reviewRotation
@@ -1938,7 +1915,7 @@ struct OCRView: View {
         if let urls = processor.pendingRunFileURLs {
             replaceFilesForResume(urls)
         }
-        processor.passSourceTags = passSourceTags && enableTagging
+        processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
         processor.reviewRotation = reviewRotation
@@ -2112,7 +2089,7 @@ struct OCRView: View {
             customPrompt: trimmedPrompt.isEmpty ? nil : trimmedPrompt,
             imageScale: imageScale / 100.0
         )
-        processor.passSourceTags = passSourceTags && enableTagging
+        processor.passSourceTags = false
         processor.taggingMode = taggingMode
         processor.rotationMode = rotationMode
         processor.reviewRotation = reviewRotation

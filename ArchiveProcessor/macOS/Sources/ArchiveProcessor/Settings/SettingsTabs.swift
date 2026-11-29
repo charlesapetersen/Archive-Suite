@@ -3,7 +3,7 @@ import ArchiveCore
 
 /// The Settings window's tabs (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md`
 /// §5, Option B, approved by the owner 2026-11-25), in the toolbar's order. Every setting has one home tab
-/// (`SettingsTabOwnership`); Process Files' Tagging picker and segmentation chooser write the same keys as shortcuts.
+/// (`SettingsTabOwnership`).
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     case processing, appearance, output, capture, models, accounts, advanced
 
@@ -33,7 +33,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The words a shortcut uses to name the setting's home, e.g. "Settings › Processing".
+    /// The full name of a setting's home, e.g. "Settings › Processing".
     var home: String { "Settings › \(title)" }
 }
 
@@ -82,19 +82,8 @@ enum SettingsTabOwnership {
         return out
     }()
 
-    /// The controls outside the Settings window that write a key a tab owns, and the key each writes.
-    static let shortcuts: [(control: String, key: String)] = [
-        ("Process Files › Tagging", DefaultsKeys.taggingModeRaw),
-        ("Process Files › Segmentation", DefaultsKeys.segmentationApproach),
-    ]
-
     /// The tab that owns `key`, or nil when no tab sets it.
     static func owner(of key: String) -> SettingsTab? { owners.first { $0.key == key }?.tab }
-
-    /// The line a shortcut shows under its control.
-    static func shortcutNote(_ key: String) -> String? {
-        owner(of: key).map { "Also set in \($0.home); a change here changes it there." }
-    }
 }
 
 /// A measured route's tier: Standard routes are offered in every picker; Advanced ones (losses, floors, trained models

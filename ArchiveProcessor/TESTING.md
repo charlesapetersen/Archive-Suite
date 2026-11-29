@@ -193,7 +193,7 @@ For each mode, run 2 images and verify behavior (esp. the **`Unread`-last** rule
 - [ ] **Auto date** — dates auto, subjects entered by you, segmentation per the chosen **Segmentation approach** (the old "Auto date + manual seg" is now Auto date with approach Manual); `Unread` stamped.
 - [ ] **Human** — you supply tags via the review UI; `Unread` stamped.
 - [ ] **No tagging** — PDFs produced, **no tags written, no `Unread`**.
-- [ ] **Copy source tags** — original file's tags copied to output, **no `Unread`**.
+- [ ] **Retired copy-source preference** — new runs behave as **No tagging** even if inputs carry Finder tags. A resumed run with a recorded copy-source mode still copies tags without stamping `Unread`.
 
 ### 2.6 Document segmentation accuracy
 Run `Test Files/Ground Truth Segmentation/Herrnstein/` and compare the app's box/folder/Document-Start/

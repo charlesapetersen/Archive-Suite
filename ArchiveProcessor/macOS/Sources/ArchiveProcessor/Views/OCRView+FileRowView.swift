@@ -30,7 +30,7 @@ struct FileRowView: View {
     private func shows(_ c: DocumentClassification) -> Bool {
         if c == .documentStart || c == .documentContinuation {
             return SegmentationPlan.resolve(
-                tagging: TaggingMode(rawValue: taggingModeRaw) ?? .automatic,
+                tagging: TaggingMode.fromPreference(taggingModeRaw),
                 approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach
             ).reviewShowsDocumentClasses
         }

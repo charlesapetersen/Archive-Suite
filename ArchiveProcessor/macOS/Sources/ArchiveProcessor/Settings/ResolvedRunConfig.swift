@@ -124,12 +124,9 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
                 ?? FileManager.default.homeDirectoryForCurrentUser
         }()
 
-        let savedTaggingMode = TaggingMode(rawValue: d.string(forKey: DefaultsKeys.taggingModeRaw) ?? "") ?? .automatic
-        // Vision deliberately owns transcription only. Copying existing source tags remains local metadata work, but
-        // every mode that asks the selected backend to classify, date, segment, or generate tags must be turned off
-        // even when stale defaults bypass the Settings picker.
-        let taggingMode: TaggingMode = useAppleVision && !useVisionLLMJudgment && savedTaggingMode != .copySource
-            ? .none : savedTaggingMode
+        // Vision alone transcribes. A fresh run that supports local dating opts in separately.
+        let taggingMode: TaggingMode = useAppleVision && !useVisionLLMJudgment
+            ? .none : TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw))
 
         return ResolvedRunConfig(
             provider: provider,

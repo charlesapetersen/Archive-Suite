@@ -60,7 +60,7 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   fails a page whose reply starts repeating, as a page at the token cap fails on every client.
 - **Apple Vision** is the Reader a fresh setup starts with (owner, 2026-11-23: the fastest), and a reader already chosen is never replaced by it. Its optional text-only judgement call goes to a **direct** LLM
   with the extracted text only — no image bytes, image URL, gateway or Local Agent. With judgement and image correction
-  off, Vision is fully offline (No tagging / Copy source tags only).
+  off, Vision with No tagging runs offline.
 - **A failed reply is never a transcription:** an OpenRouter 200 with `finish_reason` error, or an in-body provider
   error, is a failed page (503, retried); every client fails a cut-off reply as `length`, never saving cut text.
 - **Cascade** (`OCR/OCRCascade.swift`, off by default) never escalates transport errors, timeouts, 429/503/529,
@@ -104,10 +104,10 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
 - **Typing a date:** each card has one Date field, read by ArchiveCore `DateFieldEntry.archiveDate` (the suite's one
   date field), stored as the same Year/Month/Day strings (`Tagging/TypedDateTags.swift`); Sent with is folded below it. Unreadable text disables Save. Live Capture keeps a year and month.
 - **Subjects:** 2–6 per document, general but not too general. Box photos → `Red`; folder photos → `Purple`.
-- **`Unread`**: every output (PDF **and** any exported original) gets it, applied **last**, only in real-tagging
-  modes (`.automatic`/`.autoDate`/`.human`), never "No tagging" or "Copy source tags"; via the **required**
-  `stampUnread:` of `MacOSTagger.applyTags` (from `TaggingMode.stampsUnread`), no ambient flag (W16.cfg6-fu).
-- **No tagging** and **Copy source** mark label PDFs with Collection ID. Copied tag names stay verbatim.
+- **`Unread`** comes last on PDFs and exported originals in `.automatic`, `.autoDate` and `.human`.
+  Pass `TaggingMode.stampsUnread` to the required `MacOSTagger.applyTags(stampUnread:)` argument (W16.cfg6-fu).
+- **No tagging** marks label PDFs with Collection ID. For new runs, the retired copy-source preference reads as
+  No tagging. Interrupted runs still decode their saved mode and copy tag names verbatim.
 - **A refused Finder-tag write or a placeholder image page is REPORTED**, never swallowed by `try?` (W23.m5/h5-fu;
   `PROCESSFILES_TAGWARN_TEST=1`).
 - **Quality** crosses the capture protocol as `Q1`–`Q3` (omitted = Unrated) and is written to Finder as that token.

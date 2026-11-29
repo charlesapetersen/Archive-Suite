@@ -37,7 +37,7 @@ struct SettingsProcessingTab: View {
     @State private var projectToAsk: UUID?
     @State private var defaultsTick = 0
 
-    private var taggingMode: TaggingMode { TaggingMode(rawValue: taggingModeRaw) ?? .automatic }
+    private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: taggingMode,
                                  approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach)
@@ -265,7 +265,7 @@ struct SettingsProcessingTab: View {
         } else {
             let localAutoDate = !preOCRedInput && taggingMode == .autoDate
                 && DateRoute.localImageEnabled(scope.resolve(.dateLocalImage).value)
-            if !localAutoDate && taggingMode != .none && taggingMode != .copySource {
+            if !localAutoDate && taggingMode != .none {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Tagging is set to \(taggingMode.displayName), which Apple Vision cannot do on its own, so Start stays off.")
                         .font(.caption2).foregroundStyle(.primary)
@@ -288,14 +288,15 @@ struct SettingsProcessingTab: View {
 
     @ViewBuilder private var documentsSection: some View {
         Section("Documents and tagging") {
-            Picker(selection: $taggingModeRaw) {
-                ForEach(TaggingMode.allCases) { Text($0.displayName).tag($0.rawValue) }
+            Picker(selection: Binding(get: { taggingMode },
+                                      set: { taggingModeRaw = $0.rawValue })) {
+                ForEach(TaggingMode.settingsChoices) { Text($0.displayName).tag($0) }
             } label: {
-                HelpLabel("Tagging mode", help: "\(taggingMode.detail)\n\nProcess Files' Tagging menu is a shortcut to this setting: changing either changes both.")
+                HelpLabel("Tagging mode", help: taggingMode.detail)
             }
             .accessibilityIdentifier("ap.settings.taggingMode")
             .id(SettingsSearchDestination.tagging)
-            SegmentationChooserView(pageCount: 1000, scaleCaption: "per 1,000 pages", routes: $segmentationRoutes)
+            SegmentationChooserView(pageCount: 1000, routes: $segmentationRoutes)
             Toggle(isOn: $reviewDocumentSegmentation) {
                 HelpLabel("Review document breaks before filing", help: "Pause before tagging to review how the pages were grouped into documents. Rotation, flagged boundary checks, and box and folder confirmation have their own rules.")
             }

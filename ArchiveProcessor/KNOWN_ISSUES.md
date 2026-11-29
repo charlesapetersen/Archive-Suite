@@ -2,6 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Duplicate Tagging and Segmentation menus in Process Files
+
+Settings › Processing now holds both dropdowns. Process Files summarizes tagging and explains when
+Apple Vision or multi-page PDF rebuilding changes what applies. **Copy Source File Tags** has been
+removed from Settings, and a previously saved preference now means **No tagging** for new runs.
+[Owner session evidence](../verification/sessions/processor-1-returned.md).
+(W40.fix-processor-main-dropdowns-and-tagging-cleanup)
+
 ## FIXED (2026-11-28) — Collection ID blocked Apple Vision before Start
 
 Process Files offers **Turn Off Collection ID** beside Start when loose files need it and

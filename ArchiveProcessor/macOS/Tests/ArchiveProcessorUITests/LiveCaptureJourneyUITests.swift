@@ -160,7 +160,7 @@ final class LiveCaptureJourneyUITests: XCTestCase {
     /// Launch one phase: fresh scratch output + session folder, the LAN receiver started, and the READY line
     /// written where the phone leg waits for it.
     private func launchPhase(_ name: String, mode: String,
-                             taggingMode: String = "copySource") throws -> (out: URL, backup: URL) {
+                             taggingMode: String = "none") throws -> (out: URL, backup: URL) {
         let root = scratchRoot.appendingPathComponent(name, isDirectory: true)
         let out = root.appendingPathComponent("out", isDirectory: true)
         let backup = root.appendingPathComponent("backup", isDirectory: true)
@@ -174,7 +174,7 @@ final class LiveCaptureJourneyUITests: XCTestCase {
             "-liveProcessingMode", mode,
             "-useAppleVision", "YES", "-visionUseLLMJudgment", "NO",
             "-useGateway", "NO", "-useLocalAgent", "NO",
-            // With Apple Vision and no LLM judgement, every saved mode but Copy source runs as No tagging.
+            // Apple Vision with the text-only model off uses No tagging.
             "-taggingModeRaw", taggingMode,
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-mergeDocuments", "NO",
             "-tagVocabulary", "", "-outputDirectory", out.path

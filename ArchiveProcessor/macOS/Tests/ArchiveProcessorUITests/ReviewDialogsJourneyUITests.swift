@@ -1520,7 +1520,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
-    /// Drive both tagging choices through Start, then read each PDF's Finder tags.
+    /// A retired preference takes the same filing path as No tagging, even on inputs with Finder tags.
     func testCollectionMarkersWithSourceTags() throws {
         let input = dir.appendingPathComponent("tagged-in")
         let photos = try FileManager.default.contentsOfDirectory(at: input, includingPropertiesForKeys: nil)
@@ -1531,20 +1531,14 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             XCTAssertEqual(finderTags(of: photo).sorted(), sourceTags)
         }
 
-        for (mode, title) in [("none", "No tagging"), ("copySource", "Copy source file tags")] {
+        for mode in ["none", "copySource"] {
             // Manual segmentation, as in every other journey here: the default window route needs a Gemini
             // key the guest lacks, and since W49.proc-fix-s032 Start refuses it before any read (W40.h2).
             let out = try launch("s034-\(mode)", [
-                "-segmentationApproach", "manual",
+                "-taggingModeRaw", mode, "-segmentationApproach", "manual",
                 "-rotationModeRaw", "off", "-reviewRotation", "NO",
                 "-reviewDocumentSegmentation", "NO", "-outputImageFile", "NO"
             ], collectionID: true, classificationCycle: true, input: input)
-            let picker = app.descendants(matching: .any)["ap.ocr.taggingPicker"]
-            XCTAssertTrue(picker.waitForExistence(timeout: 10))
-            picker.click()
-            let choice = app.menuItems[title]
-            XCTAssertTrue(choice.waitForExistence(timeout: 5))
-            choice.click()
             clickStart()
             confirmLabelReviews()
             let organize = app.sheets.buttons["Confirm and Organize"]
@@ -1559,10 +1553,9 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             }
             let tags = pdfs.map { catalogueTags(of: $0).sorted() }
             print("[s034] \(mode): \(tags)")
-            let documentTags = mode == "copySource" ? sourceTags : []
-            XCTAssertEqual(tags.filter { $0 == (documentTags + ["Box"]).sorted() }.count, 1)
-            XCTAssertEqual(tags.filter { $0 == (documentTags + ["Folder"]).sorted() }.count, 1)
-            XCTAssertEqual(tags.filter { $0 == documentTags }.count, 4)
+            XCTAssertEqual(tags.filter { $0 == ["Box"] }.count, 1)
+            XCTAssertEqual(tags.filter { $0 == ["Folder"] }.count, 1)
+            XCTAssertEqual(tags.filter(\.isEmpty).count, 4)
             for photo in photos {
                 XCTAssertEqual(finderTags(of: photo).sorted(), sourceTags)
             }
@@ -2366,6 +2359,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         ] + inputs + settings)
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",   // keychain quiet; the window still draws
+            "ARCHIVEPROC_TEST_STATE_ROOT": scratchRoot.appendingPathComponent("state").path,
             "FAKE_AGENT_CLASS_CYCLE": classificationCycle ? "1" : "0",
             "FAKE_AGENT_CLASS": agentClass ?? "document_start",
             "FAKE_AGENT_DATED_OCR": datedOCR ? "1" : "0",

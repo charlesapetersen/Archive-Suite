@@ -33,7 +33,7 @@ Process scanned images through any of five cloud LLM providers or the free, loca
 
 - Also supports an **OpenAI-compatible API Gateway** (custom base URL + model ID) for self-hosted or proxied endpoints, with user-supplied pricing for cost estimates — including a one-click **"Fill in OpenAI preset"** that prefills OpenAI's public endpoint, model, and pricing (a custom base URL then covers **Azure OpenAI** / proxies)
 - Or a **Local Agent CLI backend** — for an enterprise/subscription **Claude Code**, **Gemini CLI**, or **OpenAI Codex** entitlement with **no API key**: pick *Local CLI Agent* in Settings, point it at the installed CLI, and OCR runs through your existing subscription login (a guided *Set up* wizard for Claude Code and Gemini CLI, and a *Detect & Verify* check, are built in; Codex is chosen in the Settings tool picker). Only Claude Code has been checked end to end so far. Batch mode is skipped on this path; cost shows "Included in your subscription — usage limits apply."
-- Or choose **Apple Vision (on this Mac)** in Settings for free, on-device transcription with no API key or network request. It uses the Mac's performance cores and exposes language, fast-recognition, confidence, and custom-vocabulary controls. At the Standard or Advanced settings level, clear **Languages** in Reading to detect the language on each page. To specify languages, enter comma-separated tags such as `en-US, fr-FR`. With **Use an LLM for text-only judgement** off, choose **No tagging** or **Copy source file tags** for a fully offline, fully free run. Turn it on to send only Vision's extracted text (never the image) to a separately selected direct LLM for classification, dates, segmentation, and generated tags. Vision is strongest on clean typescript and weaker on handwriting or heavily skewed scans, where cloud vision-language models can be preferable, so it remains an added backend rather than the default.
+- Or choose **Apple Vision (on this Mac)** in Settings for free, on-device transcription with no API key or network request. It uses the Mac's performance cores and exposes language, fast-recognition, confidence, and custom-vocabulary controls. At the Standard or Advanced settings level, clear **Languages** in Reading to detect the language on each page. To specify languages, enter comma-separated tags such as `en-US, fr-FR`. With **Use an LLM for text-only judgement** off, choose **No tagging** in Settings › Processing for an offline run. Turn it on to send only Vision's extracted text (never the image) to a separately selected direct LLM for classification, dates, segmentation, and generated tags. Vision is strongest on clean typescript and weaker on handwriting or heavily skewed scans, where cloud vision-language models can be preferable, so it remains an added backend rather than the default.
 - Switch providers and models at any time (in **Settings**)
 - API keys stored securely in macOS Keychain
 - Cost estimation displayed before processing (standard pricing, and batch pricing too when batch mode is on)
@@ -211,6 +211,9 @@ new, billable request.
 
 ### Document Segmentation & Tagging
 
+Choose **Tagging mode** and **Segmentation** in Settings › Processing, under **Documents and tagging**.
+Process Files shows the tagging mode for the run and explains when the selected input or reader changes what runs.
+
 When tagging is enabled, the app:
 
 1. **Segments** files into logical documents based on classifications (box/folder labels create boundaries; continuation pages are grouped with their document start)
@@ -223,7 +226,7 @@ When tagging is enabled, the app:
 3. **Applies macOS Finder tags** to output PDFs:
    - Text tags via `NSURLTagNamesKey`
    - Color labels: Red for boxes, Purple for folders
-   - An **`Unread`** tag as the **last** tag on every output — but only in real-tagging modes (not "No tagging" or "Copy source tags") — so freshly processed files are easy to spot and triage
+   - An **`Unread`** tag as the **last** tag on every output in automatic and manual tagging modes so freshly processed files are easy to spot and triage
 4. **Exports JSON metadata** per segment (optional, toggleable)
 
 ### Custom Tag Vocabularies
@@ -276,7 +279,7 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 
 #### 3. Collection Name Review (final step)
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
-With No tagging or Copy source file tags, Undo can reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group. Completed paid batches and searchable PDFs can use the history with per-page or window segmentation when the run has a private working copy for every page.
+With No tagging, Undo can reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group. Completed paid batches and searchable PDFs can use the history with per-page or window segmentation when the run has a private working copy for every page.
 
 ### Tools tab
 

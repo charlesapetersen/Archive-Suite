@@ -10,7 +10,7 @@ final class TransientStateUITests: XCTestCase {
     private var app: XCUIApplication!
     private var scratchRoot: URL!
 
-    /// Process Files (its panels and the segmentation row), Settings and the key wizard, plus every sheet.
+    /// Process Files, Settings (including the segmentation row) and the key wizard, plus every sheet.
     static let sections = ["ap.ocr", "ap.segmentation", "ap.settings", "ap.keyWizard", TransientCheck.sheets]
 
     override func setUp() async throws {
@@ -34,13 +34,14 @@ final class TransientStateUITests: XCTestCase {
 
     func testCommonTransitionsShowNoTransientState() throws {
         guard launch(plant: false) else { return }
-        startFromManualSegmentation()
-        TransientCheck.check("segmentation: Gemini only", in: app, test: self) { chooseSegmentation("Gemini only") }
-        TransientCheck.check("segmentation: ChatGPT only", in: app, test: self) { chooseSegmentation("ChatGPT only") }
-        TransientCheck.check("segmentation: Full manual", in: app, test: self) { chooseSegmentation("Full manual") }
         TransientCheck.check("open Settings", in: app, test: self) {
             app.typeKey(",", modifierFlags: .command)
         }
+        guard showSegmentationSettings() else { return }
+        chooseSegmentation("Full manual")
+        TransientCheck.check("segmentation: Gemini only", in: app, test: self) { chooseSegmentation("Gemini only") }
+        TransientCheck.check("segmentation: ChatGPT only", in: app, test: self) { chooseSegmentation("ChatGPT only") }
+        TransientCheck.check("segmentation: Full manual", in: app, test: self) { chooseSegmentation("Full manual") }
         TransientCheck.check("show the Accounts panel", in: app, test: self) {
             XCTAssertTrue(app.showSettingsPanel("Accounts"), "Settings must have an Accounts panel")
         }
@@ -61,7 +62,9 @@ final class TransientStateUITests: XCTestCase {
     /// blink` the app hides its window's content for one pass during each transition, and that must be reported.
     func testRecorderCatchesAPlantedFlicker() throws {
         guard launch(plant: true) else { return }
-        startFromManualSegmentation()
+        app.showSettingsWindow()
+        guard showSegmentationSettings() else { return }
+        chooseSegmentation("Full manual")
         let findings = TransientCheck.check("segmentation, planted flicker", in: app, test: self,
                                             expectFindings: true) { chooseSegmentation("Gemini only") }
         XCTAssertTrue(findings.contains { $0.contains(" removed: ") },
@@ -87,17 +90,26 @@ final class TransientStateUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
-    /// The chooser's choice persists in the app's defaults from one launch to the next (another test, or this one's
-    /// last run, can leave "Gemini only" chosen, and choosing it again changes nothing). Choose Full manual first,
-    /// outside any check, so each checked choice after it is a real change.
-    private func startFromManualSegmentation() {
-        chooseSegmentation("Full manual")
+    private func showSegmentationSettings() -> Bool {
+        guard app.showSettingsPanel("Processing") else {
+            XCTFail("Settings must have a Processing panel")
+            return false
+        }
+        let picker = element("ap.segmentation.picker")
+        guard picker.waitForExistence(timeout: 10) else {
+            XCTFail("Processing Settings must show the Segmentation chooser")
+            return false
+        }
+        let scroll = app.settingsWindow.scrollViews.firstMatch
+        for _ in 0..<12 where !picker.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -150) }
+        XCTAssertTrue(picker.isHittable)
+        return picker.isHittable
     }
 
     /// The segmentation chooser is a pop-up menu: open it and pick the item whose title starts with `label`.
     private func chooseSegmentation(_ label: String) {
         let picker = element("ap.segmentation.picker")
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Process Files must show the Segmentation chooser")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Processing Settings must show the Segmentation chooser")
         picker.click()
         let item = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", label)).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5), "the chooser must offer \(label)")

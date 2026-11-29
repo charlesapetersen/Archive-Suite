@@ -19909,3 +19909,16 @@ the same three lines and landing them separately would silently revert part of t
   the key-free Settings, Advisor, OpenRouter, local model, and OCR prompt checks passed. The scratch filing
   and rotation smoke used synthetic pages and stand-in readers.
   <!-- /W40.fix-processor-ui-copy-and-text-reduction -->
+
+- [x] **W40.fix-processor-main-dropdowns-and-tagging-cleanup — Remove Copy Source File Tags and reconcile main-window Tagging/Segmentation dropdowns with Settings [S-M · S3]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #18, #19). (1) Remove **"Copy Source File Tags"** from Tagging (corpus holdover; owner 2026-11-28). (2) Reconcile the main window's Tagging (*"Automatic (LLM)"* does not say which model) and Segmentation dropdowns with Settings (currently stay active when set to Apple Vision with no local model downloaded) — either remove the duplicate main-window dropdowns so Settings is the single source of truth, or keep them strictly in sync with Settings and show the named model. Verify in VM UI tests.
+  SHIPPED 2026-11-29 (this commit).
+  Settings › Processing holds both dropdowns. Process Files shows the current tagging mode,
+  explains Apple Vision conflicts and multi-page PDF rebuilding, and keeps the batch-sized Advisor.
+  The retired Copy Source File Tags preference reads as No tagging on new runs. Recovery uses the
+  mode recorded with the interrupted run.
+  Twelve distinct focused UI tests passed in the off-screen VM and screenshots were inspected.
+  The scratch filing journey checked six PDFs for each of No tagging and the retired preference,
+  kept both collection label types, and verified the source Finder tags stayed intact.
+  The Debug build, 15 Processor unit tests, Settings, segmentation review, deferred-output and
+  searchable text-layer checks passed. UI tests that relaunch runs use their own scratch recovery folders.
+  <!-- /W40.fix-processor-main-dropdowns-and-tagging-cleanup -->
