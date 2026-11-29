@@ -510,6 +510,7 @@ extension OCRProcessor {
         if c.enableCollectionSegmentation && !collectionSegments.isEmpty {
             statusMessage += " \(collectionSegments.count) collections organized."
         }
+        completedRunFirstJobID = jobs.first?.id
         postCompletionNotification()
     }
 

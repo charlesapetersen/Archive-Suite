@@ -19922,3 +19922,11 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, 15 Processor unit tests, Settings, segmentation review, deferred-output and
   searchable text-layer checks passed. UI tests that relaunch runs use their own scratch recovery folders.
   <!-- /W40.fix-processor-main-dropdowns-and-tagging-cleanup -->
+- [x] **W40.fix-processor-flagged-page-actionable — Poor-OCR post-run flag names the page, offers a fix action, and drops test-methodology prose [S · S3]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #17). When Apple Vision flags a page as potentially read poorly after a run, name **which page(s)** were flagged, give the user a direct action to inspect or re-read/fix them, and remove the extraneous explanation of how the Apple Vision test was done. Verify in unit/VM UI tests.
+  SHIPPED 2026-11-29 (this commit).
+  The completed run lists every flagged photo or PDF page. Inspect opens the source scan and its OCR reading.
+  For a rebuilt PDF, the preview shows the numbered source page and labels the transcription as the whole PDF.
+  The summary leaves the benchmark methodology out of the warning.
+  Passed 15 Processor unit tests and the offline read-quality contract, including PDF page numbers across
+  save and reload. Both off-screen Process Files journeys passed and their screenshots were inspected.
+  <!-- /W40.fix-processor-flagged-page-actionable -->

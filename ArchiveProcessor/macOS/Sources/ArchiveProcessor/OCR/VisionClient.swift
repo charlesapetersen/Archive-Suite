@@ -69,6 +69,9 @@ struct VisionClient: Sendable {
         // The shared client shape deliberately accepts the LLM-only context/prompt/scale arguments. Vision
         // has no prompt or multi-image context channel and reads the original image to retain small text.
         _ = (previousText, previousImageURL, customPrompt, imageScale)
+#if DEBUG
+        if let fixture = MessageJourneyFixture.visionReading(for: imageURL) { return fixture }
+#endif
         guard settings.isValid else {
             return OCRResult(text: nil, classification: nil,
                              errorMessage: "Apple Vision OCR settings are invalid.", errorCode: "vision_settings")

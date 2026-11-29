@@ -549,6 +549,7 @@ extension OCRProcessor {
                     // W46.post-read-quality-flag: the PDF read poorly if any of its pages did; the most concerning page's.
                     readPoorly: ReadQualityFlag.worst(pageResults.compactMap(\.readPoorly))
                 )
+                jobs[index].result?.flaggedPDFPages = FlaggedOCRPage.numbers(in: pageResults)
                 jobs[index].classification = pageResults.first?.classification
                 jobs[index].status = .succeeded
                 clearFileFailure(for: pdfURL)

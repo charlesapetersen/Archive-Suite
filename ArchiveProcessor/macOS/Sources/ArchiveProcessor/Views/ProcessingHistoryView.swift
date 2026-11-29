@@ -132,7 +132,7 @@ private struct ProcessingHistoryRow: View {
                 Text("· Rotation unsure on \(n) \(n == 1 ? "page" : "pages")")
             }
             if let n = run.readPoorlyPages, n > 0 {
-                Text("· \(n) may have read poorly (Apple Vision was unsure, or read the page differently)")
+                Text("· \(n) \(n == 1 ? "page" : "pages") may have read poorly")
             }
         }
         .font(.caption).foregroundStyle(.primary)

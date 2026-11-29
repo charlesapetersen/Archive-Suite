@@ -64,6 +64,12 @@ class OCRProcessor: ObservableObject {
         }
     }
     @Published var statusMessage = ""
+    /// A new run replaces the jobs. A standalone retry keeps their IDs and can update its warning.
+    @Published var completedRunFirstJobID: OCRJob.ID?
+    var didCompleteRun: Bool {
+        guard let completedRunFirstJobID else { return false }
+        return jobs.first?.id == completedRunFirstJobID
+    }
     /// The run's intake warnings, kept with its status when the user switches tabs.
     @Published var treeIntakeWarnings: [String] = []
     /// Source paths and their last failure, retained independently of the visible job rows.

@@ -265,6 +265,68 @@ final class MessageJourneyUITests: XCTestCase {
          "-selectedModelId_Apple Vision", "macos-vision"]
     }
 
+    func testCompletedRunLetsYouInspectEveryFlaggedPage() throws {
+        try prepare()
+        try makePhoto("in/clear.jpg")
+        for index in 1...4 { try makePhoto("in/review-\(index).jpg") }
+        launch("flagged-ocr", extra: visionArguments)
+        start()
+        waitForDone(succeeded: 5)
+
+        let warning = element("ap.ocr.flaggedPages")
+        XCTAssertTrue(warning.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(warning.label.contains("4 pages may have read poorly"), warning.debugDescription)
+        reveal(warning, in: app.scrollViews.firstMatch)
+        warning.click()
+        for index in 1...4 {
+            XCTAssertTrue(app.buttons["Inspect review-\(index).jpg"].exists, app.debugDescription)
+        }
+        XCTAssertFalse(app.buttons["Inspect clear.jpg"].exists)
+        XCTAssertFalse(text("was measured on").exists)
+        let last = app.buttons["Inspect review-4.jpg"].firstMatch
+        reveal(last, in: app.scrollViews.firstMatch)
+        shot("processor-flagged-ocr-summary")
+        last.click()
+
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["Reading for review-4"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(sheet.staticTexts["review-4.jpg"].exists)
+        XCTAssertTrue(sheet.images["Source scan"].firstMatch.waitForExistence(timeout: 10), sheet.debugDescription)
+        shot("processor-flagged-ocr-inspection")
+        sheet.buttons["Done"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
+    func testCompletedPDFRunNamesAndShowsTheFlaggedSourcePage() throws {
+        try prepare()
+        try makePhoto("tall.jpg", width: 260, height: 450)
+        try makePhoto("wide.jpg", width: 450, height: 260)
+        let pdf = PDFDocument()
+        for (index, name) in ["tall.jpg", "wide.jpg"].enumerated() {
+            let image = try XCTUnwrap(NSImage(contentsOf: root.appendingPathComponent(name)))
+            pdf.insert(try XCTUnwrap(PDFPage(image: image)), at: index)
+        }
+        let source = root.appendingPathComponent("in/letter.pdf")
+        XCTAssertTrue(pdf.write(to: source))
+        launch("flagged-pdf-ocr", loadPhotos: false, extra: visionArguments + ["-APUITestDroppedPath", source.path])
+        start()
+        waitForDone(succeeded: 1)
+
+        let inspect = app.buttons["Inspect letter.pdf, page 2"].firstMatch
+        XCTAssertTrue(inspect.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["Inspect letter.pdf, page 1"].exists)
+        reveal(inspect, in: app.scrollViews.firstMatch)
+        inspect.click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["letter.pdf, page 2"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(sheet.staticTexts["OCR Text for the Whole PDF"].exists)
+        XCTAssertTrue(text("Reading for the wide page").exists)
+        let preview = sheet.images["Source scan"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 10), sheet.debugDescription)
+        XCTAssertGreaterThan(preview.frame.width, preview.frame.height)
+        shot("processor-flagged-ocr-pdf-page")
+    }
+
     private func assertVisionEstimateBeforeStart() {
         XCTAssertTrue(element("ap.ocr.appleVisionCost").exists)
         XCTAssertTrue(element("ap.ocr.timeEstimate").exists)

@@ -3,7 +3,7 @@ import AppKit
 import ImageIO
 import PDFKit
 
-/// Reusable thumbnail for review UIs — loads a downscaled image (or first PDF page),
+/// Reusable thumbnail for review UIs — loads a downscaled image or a selected PDF page,
 /// with optional on-screen rotation. Shared by the box/folder confirmation and manual
 /// tagging sheets.
 struct ArchiveThumbnail: View {
@@ -13,6 +13,7 @@ struct ArchiveThumbnail: View {
     /// Outline and shadow the image itself, so a white page shows its edge on a white background
     /// (W40.fix-processor-flagged-page-edges). Drawn on the fitted image, not the frame around it.
     var framed: Bool = false
+    var pdfPageIndex: Int?
     @State private var image: NSImage?
 
     var body: some View {
@@ -39,15 +40,15 @@ struct ArchiveThumbnail: View {
         }
         // Decode off the main thread so grids/strips of thumbnails never stall the UI.
         .task(id: url) {
-            image = await Self.loadAsync(url: url, maxSize: maxSize)
+            image = await Self.loadAsync(url: url, maxSize: maxSize, pdfPageIndex: pdfPageIndex)
         }
     }
 
     /// Async loader: decodes the image thumbnail off the main actor (image case) and returns an
     /// NSImage on the caller's actor. The PDF path stays on the caller (rare, small count).
-    static func loadAsync(url: URL, maxSize: Int) async -> NSImage? {
+    static func loadAsync(url: URL, maxSize: Int, pdfPageIndex: Int? = nil) async -> NSImage? {
         if url.pathExtension.lowercased() == "pdf" {
-            return load(url: url, maxSize: maxSize)
+            return load(url: url, maxSize: maxSize, pdfPageIndex: pdfPageIndex)
         }
         return await loadImageThumbnail(url: url, maxSize: maxSize)
     }
@@ -72,9 +73,12 @@ struct ArchiveThumbnail: View {
         return data.flatMap { NSImage(data: $0) }
     }
 
-    static func load(url: URL, maxSize: Int) -> NSImage? {
+    static func load(url: URL, maxSize: Int, pdfPageIndex: Int? = nil) -> NSImage? {
         if url.pathExtension.lowercased() == "pdf" {
-            guard let doc = PDFDocument(url: url), let page = doc.page(at: 0) else { return nil }
+            guard let doc = PDFDocument(url: url), let page = doc.page(at: pdfPageIndex ?? 0) else { return nil }
+            if pdfPageIndex != nil {
+                return page.thumbnail(of: NSSize(width: maxSize, height: maxSize), for: .mediaBox)
+            }
             let bounds = page.bounds(for: .mediaBox)
             let scale = CGFloat(maxSize) / max(bounds.width, bounds.height)
             let size = NSSize(width: bounds.width * scale, height: bounds.height * scale)

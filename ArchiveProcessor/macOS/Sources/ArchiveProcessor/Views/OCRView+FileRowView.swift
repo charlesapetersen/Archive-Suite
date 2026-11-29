@@ -129,11 +129,21 @@ struct FileItem: ProcessableItem {
 struct FileTextViewerSheet: View {
     let text: String?
     let errorMessage: String?
+    var flaggedPage: FlaggedOCRPage? = nil
+    var isRebuiltPDF = false
     let onDismiss: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("OCR Text").font(.title2).fontWeight(.semibold)
+            Text(flaggedPage?.name() ?? "OCR Text").font(.title2).fontWeight(.semibold)
+            if let page = flaggedPage {
+                if !isRebuiltPDF || page.number != nil {
+                    ArchiveThumbnail(url: page.sourceURL, framed: true, pdfPageIndex: page.number.map { $0 - 1 })
+                        .frame(maxWidth: .infinity, maxHeight: 260)
+                        .accessibilityLabel("Source scan")
+                }
+                Text(isRebuiltPDF ? "OCR Text for the Whole PDF" : "OCR Text").font(.headline)
+            }
             if let text, !text.isEmpty {
                 ScrollView {
                     Text(text)

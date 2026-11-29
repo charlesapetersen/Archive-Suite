@@ -1015,7 +1015,7 @@ extension OCRProcessor {
             succeeded: succeeded, secondReaders: jobs.compactMap { $0.result?.secondReader },
             pageReaders: jobs.compactMap { $0.result?.pageReader },
             rotationUnsure: jobs.filter { $0.result?.rotationUnsure == true }.count,
-            readPoorly: readPoorlyNames.count,
+            readPoorly: FlaggedOCRPage.pages(in: jobs).count,
             layouts: jobs.compactMap { $0.result?.newspaperLayout })
         ProcessingHistoryStore.shared.record(run)
         activeRunHistory = nil
@@ -1036,45 +1036,8 @@ extension OCRProcessor {
             + (failedVotes == 0 ? "" : " Comparative rotation check failed on \(failedVotes) \(failedVotes == 1 ? "page" : "pages"). Apple Vision checked rotation instead.")
             + (leftUnturned == 0 ? "" : " \(leftUnturned) \(leftUnturned == 1 ? "page" : "pages") left unturned, rotation unsure.")
             + (turned == 0 ? "" : " \(turned) \(turned == 1 ? "page was" : "pages were") turned, rotation unsure.")
-            + Self.readPoorlyClause(readPoorlyPages)
     }
 
-    /// This run's pages that probably read poorly (W46.post-read-quality-flag), on a page that succeeded: Apple
-    /// Vision's reading with low confidence, or another reader's that disagreed with Vision's (W47.wh-read-flag-readers).
-    var readPoorlyPages: [(name: String, flag: ReadQualityFlag)] {
-        jobs.compactMap { job in
-            guard let flag = job.result?.readPoorly, job.result?.errorMessage == nil else { return nil }
-            return (job.sourceURL.lastPathComponent, flag)
-        }
-    }
-
-    var readPoorlyNames: [String] { readPoorlyPages.map(\.name) }
-
-    /// The run summary's clause naming them: up to three files, then how many more; why they were flagged; and, per
-    /// reader, the pages it was measured on and what it caught at its fitted cut.
-    static func readPoorlyClause(_ pages: [(name: String, flag: ReadQualityFlag)]) -> String {
-        guard !pages.isEmpty else { return "" }
-        let names = pages.map(\.name)
-        let shown = names.prefix(3).joined(separator: ", ")
-        let more = names.count > 3 ? " and \(names.count - 3) more" : ""
-        let unsure = pages.contains { $0.flag.visionConfidence != nil }
-        let differs = pages.contains { $0.flag.disagreement != nil }
-        let why = unsure && differs ? "Apple Vision was unsure, or read the page differently"
-            : differs ? "Apple Vision read \(names.count == 1 ? "it" : "them") differently" : "Apple Vision was unsure"
-        var measured: [String] = []
-        for page in pages {
-            let vision = page.flag.visionConfidence != nil
-            var line = vision
-                ? "Apple Vision's check was measured on \(ReadQualityFlag.visionMeasuredOn)"
-                : "\(page.flag.reader ?? "the reader")'s check was measured on \(page.flag.measuredOn ?? "the bench's pages")"
-            if let caught = vision ? ReadQualityFlag.visionMeasuredCatch : page.flag.measuredCatch {
-                line += " and \(caught)"
-            }
-            if !measured.contains(line) { measured.append(line) }
-        }
-        return " \(names.count) \(names.count == 1 ? "page" : "pages") may have read poorly (\(why)); "
-            + "check \(shown)\(more). " + measured.joined(separator: "; ") + "."
-    }
     /// Save window and flagged-gap answers, and document review's cover choices, so a resume can reuse them
     /// after OCR.
     @discardableResult

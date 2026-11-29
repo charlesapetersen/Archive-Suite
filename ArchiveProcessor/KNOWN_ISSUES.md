@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — The completed run's poor-OCR warning gave no way to inspect the page
+
+- Process Files gives each flagged source an Inspect action and identifies flagged pages within rebuilt PDFs.
+  The inspection shows the source scan and OCR text. The warning omits the benchmark methodology.
+  [Owner session evidence](../verification/sessions/processor-1-returned.md).
+  (accepted: fixed by W40.fix-processor-flagged-page-actionable)
+
 ## FIXED (2026-11-29) — Duplicate Tagging and Segmentation menus in Process Files
 
 Settings › Processing now holds both dropdowns. Process Files summarizes tagging and explains when

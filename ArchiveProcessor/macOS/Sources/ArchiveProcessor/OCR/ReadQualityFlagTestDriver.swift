@@ -64,40 +64,31 @@ enum ReadQualityFlagTestDriver {
               (try? JSONDecoder().decode(OCRResult.self, from: Data(legacy.utf8)))?.readPoorly == nil)
 
         // 3. The run's summary and history.
-        let visionSaid = " Apple Vision's check was measured on \(F.visionMeasuredOn) and \(F.visionMeasuredCatch)."
-        let differs = ReadQualityFlag(visionConfidence: nil, disagreement: 0.8, reader: "LightOnOCR-3",
-                                      measuredOn: "96 plain photographs, read on this Mac",
-                                      measuredCatch: "caught 8 of 11 poor readings")
-        let lightOnSaid = "LightOnOCR-3's check was measured on 96 plain photographs, read on this Mac and caught 8 of 11 poor readings"
-        check("3 no flagged pages, no clause", OCRProcessor.readPoorlyClause([]).isEmpty)
-        check("3 one page is named, with what its check was measured on",
-              OCRProcessor.readPoorlyClause([("a.jpg", flagged!)])
-                == " 1 page may have read poorly (Apple Vision was unsure); check a.jpg." + visionSaid)
-        check("3 past three, the rest are counted",
-              OCRProcessor.readPoorlyClause(["a", "b", "c", "d", "e"].map { ($0, flagged!) })
-                == " 5 pages may have read poorly (Apple Vision was unsure); check a, b, c and 2 more." + visionSaid)
-        check("3 another reader's disagreement says so, and what its cut was measured on",
-              OCRProcessor.readPoorlyClause([("a", differs), ("b", differs)])
-                == " 2 pages may have read poorly (Apple Vision read them differently); check a, b. \(lightOnSaid).")
-        check("3 both kinds in one run name both, each reader once",
-              OCRProcessor.readPoorlyClause([("a", differs), ("b", flagged!), ("c", differs)])
-                == " 3 pages may have read poorly (Apple Vision was unsure, or read the page differently); check a, b, c. "
-                + "\(lightOnSaid); Apple Vision's check was measured on \(F.visionMeasuredOn) and \(F.visionMeasuredCatch).")
-        check("3 a PDF keeps its most concerning page's flag",
-              F.worst([flagged!, differs]) == differs && F.worst([flagged!]) == flagged && F.worst([]) == nil)
+        check("3 no jobs, no review targets", FlaggedOCRPage.pages(in: []).isEmpty)
         let processor = OCRProcessor()
         var good = OCRJob(sourceURL: root.appendingPathComponent("good.jpg"))
+        good.status = .succeeded
         good.result = OCRResult(text: "t", classification: .documentStart, errorMessage: nil, errorCode: nil)
         var poor = OCRJob(sourceURL: root.appendingPathComponent("poor.jpg"))
+        poor.status = .succeeded
         poor.result = read
         var unwritten = OCRJob(sourceURL: root.appendingPathComponent("unwritten.jpg"))
-        unwritten.result = OCRResult(text: "t", classification: .documentStart, errorMessage: "pdf", errorCode: "pdf_write_failed",
-                                     readPoorly: flagged)
-        processor.jobs = [good, poor, unwritten]
-        check("3 the run names the succeeded flagged page only", processor.readPoorlyNames == ["poor.jpg"])
-        check("3 the run summary says so", processor.runDoneMessage(succeeded: 2, failed: 1)
-              == "Done. 2 succeeded, 1 failed. 1 page may have read poorly (Apple Vision was unsure); check poor.jpg."
-                 + visionSaid)
+        unwritten.status = .failed
+        unwritten.result = read
+        var pdf = OCRJob(sourceURL: root.appendingPathComponent("book.pdf"))
+        pdf.status = .succeeded
+        pdf.result = read
+        pdf.result?.flaggedPDFPages = FlaggedOCRPage.numbers(in: [good.result!, read, good.result!, read])
+        processor.jobs = [good, poor, unwritten, pdf]
+        let targets = FlaggedOCRPage.pages(in: processor.jobs)
+        check("3 every flagged page of a succeeded file is named in source order",
+              targets.map { $0.name() } == ["poor.jpg", "book.pdf, page 2", "book.pdf, page 4"])
+        check("3 targets identify the job and page", targets.map(\.jobID) == [poor.id, pdf.id, pdf.id]
+              && Set(targets.map(\.id)).count == 3)
+        check("3 exact PDF page numbers survive a saved run",
+              (try? JSONDecoder().decode(OCRResult.self, from: JSONEncoder().encode(pdf.result!)))?.flaggedPDFPages == [2, 4])
+        check("3 the run status leaves flags to the review controls",
+              processor.runDoneMessage(succeeded: 3, failed: 1) == "Done. 3 succeeded, 1 failed.")
         let snapshot = RunHistorySnapshot(
             startedAt: Date(), provider: .appleVision, gatewayConfig: nil, localAgent: nil, imageTokenProvider: nil,
             model: LLMModel.appleVisionModels[0], visionTextProvider: nil, visionTextModel: nil, batchMode: false,

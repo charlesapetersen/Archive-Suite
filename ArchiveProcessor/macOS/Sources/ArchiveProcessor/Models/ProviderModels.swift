@@ -835,6 +835,8 @@ struct OCRResult: Codable {
     /// summary (not Live Capture's group rotation, the newspaper region join or re-OCR pairs, which show none).
     /// `nil` = not flagged, or read by a route with no measured cut.
     var readPoorly: ReadQualityFlag?
+    /// One-based source page numbers when this result combines the readings of a multi-page PDF.
+    var flaggedPDFPages: [Int]? = nil
     /// The image corrector changed this text. The first reader still owns classification and rotation.
     private(set) var imageCorrectionApplied: Bool?
 
@@ -897,6 +899,7 @@ struct OCRResult: Codable {
         copy.rotationUnsure = rotationUnsure
         copy.comparativeRotationFailed = comparativeRotationFailed
         copy.newspaperLayout = newspaperLayout
+        copy.flaggedPDFPages = flaggedPDFPages
         return copy
     }
 }

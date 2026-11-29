@@ -1,5 +1,37 @@
 import Foundation
 
+/// A review target in the completed run. The job ID links to the reading even when filenames repeat.
+struct FlaggedOCRPage: Identifiable {
+    let jobID: OCRJob.ID
+    let sourceURL: URL
+    let number: Int?
+
+    var id: String { "\(jobID)-\(number ?? 0)" }
+
+    func name(qualified: Bool = false) -> String {
+        let file = qualified ? sourceURL.path : sourceURL.lastPathComponent
+        return number.map { "\(file), page \($0)" } ?? file
+    }
+
+    static func numbers(in results: [OCRResult]) -> [Int]? {
+        let numbers = results.enumerated().compactMap { index, result in
+            result.errorMessage == nil && result.readPoorly != nil ? index + 1 : nil
+        }
+        return numbers.isEmpty ? nil : numbers
+    }
+
+    static func pages(in jobs: [OCRJob]) -> [Self] {
+        jobs.flatMap { job -> [Self] in
+            guard job.status == .succeeded, let result = job.result,
+                  result.readPoorly != nil, result.errorMessage == nil else { return [] }
+            if let numbers = result.flaggedPDFPages {
+                return numbers.map { Self(jobID: job.id, sourceURL: job.sourceURL, number: $0) }
+            }
+            return [Self(jobID: job.id, sourceURL: job.sourceURL, number: nil)]
+        }
+    }
+}
+
 /// W46.post-read-quality-flag — "this page probably read poorly", said after processing. Two signals, each fitted
 /// for at most 5% false alarms among readings at 70 NES or above (`ArchiveProcessor/segbench-results/post-read-flag.md`):
 ///
@@ -32,11 +64,6 @@ struct ReadQualityFlag: Codable, Equatable, Sendable {
 
     /// Flag a reading whose weighted confidence is under this. Fitted by `post_read_flag.py report` (`app_rule`).
     static let flagBelow = 0.9815
-    /// What that cut was measured on, in the run summary's words: fitted on the 96, applied once to the ladder.
-    static let visionMeasuredOn = "96 plain photographs and 480 damaged copies of 48 of them"
-
-    static let visionMeasuredCatch = "caught 10 of 21 poor plain readings and 155 of 207 poor damaged readings"
-
     /// The character-weighted mean confidence of Vision's kept lines; nil when they hold no characters.
     static func weightedConfidence(_ lines: [(text: String, confidence: Float)]) -> Double? {
         let chars = lines.reduce(0) { $0 + $1.text.unicodeScalars.count }

@@ -211,14 +211,15 @@ struct OCRView: View {
     @State private var expandedFileID: String?
     @State private var fileRotationRetryTarget: FileRotationRetryTarget?
     @State private var fileTextViewerTarget: FileTextViewerTarget?
+    @State private var expandedFlaggedRunID: OCRJob.ID?
 
     struct FileRotationRetryTarget: Identifiable {
         let jobIndex: Int
         var id: Int { jobIndex }
     }
     struct FileTextViewerTarget: Identifiable {
-        let jobIndex: Int
-        var id: Int { jobIndex }
+        let id: OCRJob.ID
+        var flaggedPage: FlaggedOCRPage? = nil
     }
 
     /// Observed, not read directly: `selectedModel` resolves against `provider.models`, which includes
@@ -747,10 +748,12 @@ struct OCRView: View {
         }
         // Per-item "view text" from the Files pane inline disclosure.
         .sheet(item: $fileTextViewerTarget) { target in
-            let job = processor.jobs.indices.contains(target.jobIndex) ? processor.jobs[target.jobIndex] : nil
+            let job = processor.jobs.first { $0.id == target.id }
             FileTextViewerSheet(
                 text: job?.result?.text,
                 errorMessage: job?.result?.errorMessage,
+                flaggedPage: target.flaggedPage,
+                isRebuiltPDF: job.map { processor.reOCRSourceURLs.contains($0.sourceURL) } ?? false,
                 onDismiss: { fileTextViewerTarget = nil })
         }
         // Rotation/segmentation review + Segment & Tag open as real, movable, resizable windows filling
@@ -1432,6 +1435,9 @@ struct OCRView: View {
                         ProgressView(value: processor.progress)
                         Text(processor.statusMessage)
                         if processor.isProcessing { PlanPauseCaption() }
+                        if processor.didCompleteRun && !processor.isProcessing {
+                            flaggedOCRWarning
+                        }
                     }
                     ForEach(warnings, id: \.self) { warning in
                         Text(warning).textSelection(.enabled)
@@ -1441,6 +1447,44 @@ struct OCRView: View {
                 .foregroundStyle(.primary)
             }
         }
+    }
+
+    @ViewBuilder private var flaggedOCRWarning: some View {
+        let displayedSources = Set(droppedFiles)
+        let pages = FlaggedOCRPage.pages(in: processor.jobs).filter { displayedSources.contains($0.sourceURL) }
+        if let page = pages.first {
+            let sourcesByName = Dictionary(grouping: displayedSources, by: \.lastPathComponent)
+            if pages.count == 1 {
+                Text("This page may have read poorly.")
+                inspectFlaggedPage(page, qualified: (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1)
+            } else {
+                let expanded = expandedFlaggedRunID == processor.completedRunFirstJobID
+                Button {
+                    expandedFlaggedRunID = expanded ? nil : processor.completedRunFirstJobID
+                } label: {
+                    Label("\(pages.count) pages may have read poorly",
+                          systemImage: expanded ? "chevron.down" : "chevron.right")
+                }
+                .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+                .accessibilityIdentifier("ap.ocr.flaggedPages")
+                if expanded {
+                    ForEach(pages) { page in
+                        let qualified = (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1
+                        inspectFlaggedPage(page, qualified: qualified)
+                    }
+                }
+            }
+        }
+    }
+
+    private func inspectFlaggedPage(_ page: FlaggedOCRPage, qualified: Bool) -> some View {
+        Button {
+            fileTextViewerTarget = FileTextViewerTarget(id: page.jobID, flaggedPage: page)
+        } label: {
+            Text("Inspect \(page.name(qualified: qualified))")
+                .multilineTextAlignment(.leading)
+        }
+        .accessibilityIdentifier("ap.ocr.inspectFlaggedPage")
     }
 
     private var dropZone: some View {
@@ -1617,7 +1661,7 @@ struct OCRView: View {
         case .changeRotation:
             fileRotationRetryTarget = FileRotationRetryTarget(jobIndex: jobIndex)
         case .viewText:
-            fileTextViewerTarget = FileTextViewerTarget(jobIndex: jobIndex)
+            fileTextViewerTarget = FileTextViewerTarget(id: processor.jobs[jobIndex].id)
         case .reclassify:
             editingFileIndex = jobIndex
         case .revealFiles:

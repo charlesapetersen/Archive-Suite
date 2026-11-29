@@ -47,6 +47,28 @@ enum MessageJourneyFixture {
         UserDefaults.standard.removeObject(forKey: "keySaveFailed_OpenAI")
     }
 
+    static func visionReading(for image: URL) -> OCRResult? {
+        guard isActive else { return nil }
+        let label: String
+        let flagged: Bool
+        switch mode {
+        case "flagged-ocr":
+            label = image.deletingPathExtension().lastPathComponent
+            flagged = label.hasPrefix("review-")
+        case "flagged-pdf-ocr":
+            guard let source = CGImageSourceCreateWithURL(image as CFURL, nil),
+                  let size = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+                  let width = size[kCGImagePropertyPixelWidth as String] as? Int,
+                  let height = size[kCGImagePropertyPixelHeight as String] as? Int else { return nil }
+            flagged = width > height
+            label = flagged ? "the wide page" : "the tall page"
+        default: return nil
+        }
+        let flag = flagged ? ReadQualityFlag.assess([("text", 0.9)]) : nil
+        return OCRResult(text: "Reading for \(label)", classification: nil, errorMessage: nil, errorCode: nil,
+                         readPoorly: flag)
+    }
+
     static func reply(to request: URLRequest) throws -> (Data, URLResponse) {
         guard let mode else { throw URLError(.unsupportedURL) }
         let host = mode == "custom-gateway" ? "example.invalid" : "api.openai.com"
