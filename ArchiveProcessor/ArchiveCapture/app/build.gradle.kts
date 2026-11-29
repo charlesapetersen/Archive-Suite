@@ -29,13 +29,27 @@ val driveOAuthRedirectScheme: String =
     if (driveOAuthClientId.isEmpty()) "com.googleusercontent.apps.invalid-unconfigured"
     else "com.googleusercontent.apps." + driveOAuthClientId.removeSuffix(".apps.googleusercontent.com")
 
-// Release signing for tester APKs (W49.suite-companions-readiness). The keystore and its passwords stay out of
-// git: `keystore.properties` beside `local.properties` names storeFile, storePassword, keyAlias, keyPassword.
-// Without it a release build is unsigned and debug builds are unaffected. Setup: ArchiveCapture/README.md.
-val releaseSigning: Properties? =
-    rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
-        Properties().apply { f.inputStream().use { load(it) } }
+// The release script provides all four signing fields through the environment. Keep the existing
+// local keystore.properties workflow for direct Gradle builds.
+val signingVariables = mapOf(
+    "storeFile" to "ARCHIVE_ANDROID_KEYSTORE",
+    "storePassword" to "ARCHIVE_ANDROID_STORE_PASSWORD",
+    "keyAlias" to "ARCHIVE_ANDROID_KEY_ALIAS",
+    "keyPassword" to "ARCHIVE_ANDROID_KEY_PASSWORD",
+)
+val releaseSigning: Properties? = if (providers.environmentVariable("ARCHIVE_ANDROID_KEYSTORE").isPresent) {
+    Properties().apply {
+        for ((field, variable) in signingVariables) {
+            val value = providers.environmentVariable(variable).orNull
+            require(!value.isNullOrEmpty()) { "Missing Android signing variable: $variable" }
+            setProperty(field, value)
+        }
     }
+} else {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+        Properties().apply { file.inputStream().use { load(it) } }
+    }
+}
 
 android {
     namespace = "com.archiveprocessor.capture"
@@ -45,9 +59,8 @@ android {
         applicationId = "com.archiveprocessor.capture"
         minSdk = 26
         targetSdk = 36
-        // Kept equal to the iPhone companion's MARKETING_VERSION / CURRENT_PROJECT_VERSION (W49.suite-companions-readiness).
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("archiveVersionCode").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("archiveVersionName").orElse("1.0.0").get()
 
         // AppAuth redirect: the reversed-client-ID custom scheme for the Android OAuth client. AppAuth's
         // library manifest binds its RedirectUriReceiverActivity to this scheme via the placeholder.
@@ -70,7 +83,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (releaseSigning != null) signingConfig = signingConfigs.getByName("release")
         }
     }

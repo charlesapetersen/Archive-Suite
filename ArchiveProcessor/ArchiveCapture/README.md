@@ -4,8 +4,8 @@ The phone companion to **Archive Processor**'s Live Capture: photograph each pag
 it arrives in the Processor on the Mac, which reads, tags and files it. The phone keeps every photo on disk until
 the Mac confirms it has saved it, so a dropped connection loses nothing.
 
-Version **1.0** (`versionName`, `versionCode 1` in `app/build.gradle.kts`), kept equal to the iPhone companion's
-(`../ArchiveCaptureiOS/project.yml`). Bump both together.
+Release version starts at **1.0.0** with Android version code **1**. Pass the suite release version and the next
+Android version code to the release build script.
 
 ## Build
 
@@ -43,32 +43,41 @@ Pairing is by QR only. **Show QR** on the Mac pairs a new phone.
 
 ## Release builds for testers
 
-A tester's phone takes any APK signed with a stable key; a debug APK works too, but a release build is the one to
-hand out. Signing is configured from a gitignored file, so no key or password ever enters git.
+Build the APK from the suite root. Android uses the signing certificate to decide whether an APK can update
+an installed app, and uses the integer version code to order updates.
 
-1. Make a keystore once and keep it backed up — an update must be signed with the same key, or the phone refuses
-   it until the old app is uninstalled:
+1. Create the release keystore once, outside the repository. If testers already have a release-signed build, use
+   its existing keystore and alias.
    ```bash
-   keytool -genkeypair -v -keystore ~/archive-capture-release.jks -alias archive-capture \
-     -keyalg RSA -keysize 2048 -validity 10000
+   keytool -genkeypair -keystore ~/archive-capture-release.p12 -storetype PKCS12 \
+     -alias archive-capture -keyalg RSA -keysize 2048 -validity 10000
    ```
-2. Create `ArchiveCapture/keystore.properties` (gitignored, beside `local.properties`):
-   ```properties
-   storeFile=/Users/you/archive-capture-release.jks
-   storePassword=…
-   keyAlias=archive-capture
-   keyPassword=…
+2. Back up the keystore in two access-controlled locations, including one off this Mac. Save the alias and
+   passwords in a password manager with a recovery copy. Record the certificate fingerprints from
+   `keytool -list -v -keystore ~/archive-capture-release.p12 -alias archive-capture` and verify a restored copy
+   reports the same fingerprints before distributing the first build. Losing the key prevents in-place updates
+   for these sideloaded installs.
+3. In Keychain Access, add two password items with names `ArchiveCapture.Android.Store` and
+   `ArchiveCapture.Android.Key`, both with the alias as the account. Use the same password for both with PKCS12.
+   For automation, the script also accepts `ARCHIVE_ANDROID_STORE_PASSWORD` and `ARCHIVE_ANDROID_KEY_PASSWORD`
+   as environment variables injected by a password manager. Keep credentials out of command history and Git.
+   ```bash
+   export ARCHIVE_ANDROID_KEYSTORE="$HOME/archive-capture-release.p12"
+   export ARCHIVE_ANDROID_KEY_ALIAS=archive-capture
+   release/build-android-apk.sh 1.0.0 1
    ```
-   `storeFile` may also be relative to this folder.
-3. `./gradlew assembleRelease` writes `app/build/outputs/apk/release/app-release.apk`; check it with
-   `apksigner verify --print-certs`. Without `keystore.properties` the release build is unsigned
-   (`app-release-unsigned.apk`), which no phone installs.
-4. Send testers the APK and the sideload steps above (they need no USB debugging to install from a file).
+4. The script verifies the signature, package, version and non-debuggable manifest, then writes
+   `/tmp/ArchiveCapture-1.0.0.apk`. Hand testers that APK with the sideload instructions above. Keep the same
+   package and signing key and increase the version code for every distributed update, even when the visible
+   version name stays the same. Use the same signed build when testing Google Drive.
 
-**Drive relay and the release key:** Google binds the Android OAuth client to the signing certificate's SHA-1. A
-release-signed APK has a different SHA-1 from your debug build, so testers who use Cloud need an OAuth client (or
-an added fingerprint) registered for the release key's SHA-1
-(`keytool -list -v -keystore ~/archive-capture-release.jks`). Wi-Fi and Wired are unaffected.
+Direct Gradle builds still accept the gitignored `keystore.properties` next to `local.properties` with fields
+`storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. Without signing configuration, direct
+`assembleRelease` writes an unsigned APK.
+
+**Drive relay and the release key.** Register the signed APK certificate's SHA-1 with the Android OAuth client
+for `com.archiveprocessor.capture` and put that client's ID in the build's gitignored `local.properties`. Follow
+[Google OAuth setup](README-oauth.md) for the Cloud sign-in and Mac configuration.
 
 For a larger group, Google Play's internal testing track takes the same signed build (an `assembleBundleRelease`
 AAB) and needs a Play Console account.
