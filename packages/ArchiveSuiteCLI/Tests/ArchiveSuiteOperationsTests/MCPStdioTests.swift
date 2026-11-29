@@ -1,0 +1,407 @@
+import ArchiveCore
+import ArchiveNotesCore
+import Darwin
+import Foundation
+import ImageIO
+import Testing
+@testable import ArchiveSuiteOperations
+
+struct MCPStdioTests {
+    @Test func discoveryAndInvalidRequests() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let client = try MCPClient.connect(home)
+        let annotations = [
+            "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false,
+        ]
+        var names: [String] = []
+        var options: [String: Any] = [:]
+        repeat {
+            let result = try client.request("tools/list", options).result()
+            let tools = try #require(result["tools"] as? [[String: Any]])
+            #expect((1...4).contains(tools.count))
+            for tool in tools {
+                names.append(try #require(tool["name"] as? String))
+                #expect(tool["annotations"] as? [String: Bool] == annotations)
+                let schema = try #require(tool["inputSchema"] as? [String: Any])
+                #expect((schema["required"] as? [String])?.contains("scope") == true)
+                #expect(schema["additionalProperties"] as? Bool == false)
+            }
+            options = (result["nextCursor"] as? String).map { ["cursor": $0] } ?? [:]
+        } while !options.isEmpty
+        #expect(names == ["archive_search", "archive_get", "render_page", "archive_stats",
+                          "notes_search", "notes_get", "notes_folders"])
+        let stale = try client.request("tools/list", ["cursor": "bad"]).errorMessage()
+        #expect(stale.contains("stale_cursor"))
+
+        for tool in ["catalogue_propose", "stage_improve_ocr", "notes_create", "notes_append", "notes_trash"] {
+            #expect(try client.call(tool, [:]).toolError() == "read_only")
+        }
+        #expect(try client.call("config", [:]).toolError() == "not_found")
+        #expect(try client.call("archive_search", [:]).toolError() == "invalid_request")
+        let scope = UUID().uuidString
+        let bogus = ["scope": scope, "root": "/tmp"]
+        #expect(try client.call("archive_search", bogus).toolError() == "invalid_request")
+        #expect(try client.call("archive_search", ["scope": scope, "limit": "1"]).toolError() == "invalid_request")
+        let oversized = Data(repeating: 32, count: Wire.requestLimit + 1) + Data([10])
+        try client.send(oversized)
+        let rejection = try client.receive()
+        #expect(rejection.object["id"] is NSNull)
+        #expect((rejection.object["error"] as? [String: Any])?["data"] as? String == "too_large")
+        _ = try client.request("ping", [:]).result()
+
+        let promptList = try client.request("prompts/list", [:]).result()
+        let prompt = try #require((promptList["prompts"] as? [[String: Any]])?.first?["name"] as? String)
+        let promptResult = try client.request("prompts/get", ["name": prompt]).result()
+        let messages = try #require(promptResult["messages"] as? [[String: Any]])
+        let content = try #require(messages.first?["content"] as? [String: String])
+        #expect(content["text"]?.contains("nextCursor") == true)
+        let resources = try client.request("resources/list", [:]).result()
+        let guide = try #require((resources["resources"] as? [[String: Any]])?.first?["uri"] as? String)
+        let guideResult = try client.request("resources/read", ["uri": guide]).result()
+        let guideContent = try #require((guideResult["contents"] as? [[String: Any]])?.first?["text"] as? String)
+        #expect(guideContent == content["text"])
+        let templates = try client.request("resources/templates/list", [:]).result()
+        #expect((templates["resourceTemplates"] as? [[String: Any]])?.count == 2)
+        let error = try client.request("resources/read", ["uri": "file:///scratch/private-seed"]).errorMessage()
+        #expect(error.contains("not_found"))
+        #expect(!error.contains("private-seed"))
+        try client.finish()
+
+        for arguments in [["mcp", "--allow-writes"], ["--read-only", "--allow-writes", "mcp"],
+                          ["mcp", "--read-only", "--allow-writes"]] {
+            let refused = try MCPClient(home: home, arguments: arguments)
+            try refused.finish(code: 1, diagnostic: true)
+        }
+        let explicit = try MCPClient.connect(home, explicitReadOnly: true)
+        try explicit.finish()
+    }
+
+    @Test func archiveAndNotesReadsKeepPolicyAndWireBudgets() throws {
+        let fixture = try Fixture()
+        let adopted = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let hidden = fixture.archive.appendingPathComponent("Private")
+        try fixture.makeDirectory(hidden)
+        _ = try fixture.marker(fixture.archive)
+        _ = try fixture.marker(adopted.archive)
+        let first = try fixture.writePDF("A.pdf", text: "minutes publicneedle")
+        let second = try fixture.writePDF("B.pdf", text: "minutes secondneedle")
+        _ = try fixture.writePDF("C.pdf", text: nil)
+        _ = try fixture.writePDF("Private/hidden.pdf", text: "privatestdioarchive")
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let adoptedPDF = try adopted.writePDF("Adopted.pdf", text: "catalogue stored text", identity: identity)
+        try adopted.writeCompanion(for: adoptedPDF, identity: identity, title: "Catalogued title")
+        let body = String(repeating: "é🙂\n\\\"\n", count: 4_000)
+        let folder = UUID()
+        let privateFolder = UUID()
+        let note = try fixture.writeNote("Minutes note", body: body)
+        let secretNote = try fixture.writeNote("Private note", body: "privatestdionotes")
+        try fixture.graph(folders: [
+            .init(id: folder, name: "Public", sortOrder: 0, kind: .normal),
+            .init(id: privateFolder, name: "Private", sortOrder: 1, kind: .normal),
+        ], membership: [(note, folder), (secretNote, folder), (secretNote, privateFolder)])
+        let grants = [
+            fixture.archiveGrant(excluded: ["Private"]), adopted.archiveGrant(mode: "adopted"),
+            fixture.notesGrant(excluded: [privateFolder]),
+        ]
+        let scopes = try home.configure(grants)
+        let archive = scopes[0]
+        let catalogue = scopes[1]
+        let notes = scopes[2]
+        let client = try MCPClient.connect(home)
+        let archiveBefore = try sourceState(fixture.archive)
+        let adoptedBefore = try sourceState(adopted.archive)
+        let notesBefore = try sourceState(fixture.notes)
+        let query: [String: Any] = ["scope": archive, "query": "minutes", "limit": 1]
+        #expect(try client.call("archive_search", ["scope": archive, "query": String(repeating: "é", count: 513)])
+            .toolError() == "too_large")
+        let page = try client.call("archive_search", query).toolJSON()
+        let ref = try firstRef(page)
+        let cursor = try #require(page["nextCursor"] as? String)
+        let nextQuery = query.merging(["cursor": cursor]) { _, new in new }
+        #expect(try firstRef(client.call("archive_search", nextQuery).toolJSON()) != ref)
+        let found = try client.call("archive_get", ["scope": archive, "ref": ref, "pageIndex": 0]).toolJSON()
+        #expect(found["pageNumber"] as? Int == 1)
+        #expect((found["ocrText"] as? String)?.contains("minutes") == true)
+        #expect((found["link"] as? String)?.hasPrefix("archivereader://") == true)
+
+        let uri = "archivesuite://archive/\(archive)/\(ref)?pageIndex=0"
+        let fromResource = try client.request("resources/read", ["uri": uri]).resourceJSON()
+        #expect(fromResource["ocrText"] as? String == found["ocrText"] as? String)
+        #expect(try client.request("resources/read", ["uri": uri + "&pageIndex=0"])
+            .errorMessage().contains("invalid_request"))
+        let stats = try client.call("archive_stats", ["scope": archive]).toolJSON()
+        #expect(stats["total"] as? Int == 3)
+        #expect((stats["ocrHealth"] as? [String: Int])?["missing_ocr"] == 1)
+        let visible = try client.call("archive_search", ["scope": archive]).toolJSON()
+        let rows = try #require(visible["rows"] as? [[String: Any]])
+        let rowRefs = rows.compactMap { $0["ref"] as? String }
+        #expect(rowRefs.count == 3)
+        let entries = try rowRefs.map { candidate in
+            try client.call("archive_get", ["scope": archive, "ref": candidate, "pageIndex": 0]).toolJSON()
+        }
+        #expect(entries.filter { $0["ocrStatus"] as? String == "missing" }.count == 1)
+
+        let png = try client.call("render_page", ["scope": archive, "ref": ref, "pageIndex": 0, "maxPixels": 256])
+        let image = try #require(try png.blocks().only)
+        #expect(image["type"] as? String == "image")
+        #expect(image["mimeType"] as? String == "image/png")
+        let encoded = try #require(image["data"] as? String)
+        let data = try #require(Data(base64Encoded: encoded))
+        #expect(data.count <= 192 * 1024)
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let pixels = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        #expect(max(pixels.width, pixels.height) == 256)
+
+        let adoptedSearch = try client.call("archive_search", ["scope": catalogue, "query": "Catalogued"]).toolJSON()
+        let adoptedRef = try firstRef(adoptedSearch)
+        let adoptedItem = try client.request("resources/read",
+                                             ["uri": "archivesuite://archive/\(catalogue)/\(adoptedRef)"]).resourceJSON()
+        let facts = try #require(adoptedItem["facts"] as? [String: Any])
+        #expect(String(decoding: try JSONSerialization.data(withJSONObject: facts), as: UTF8.self)
+            .contains("Catalogued title"))
+        let noteFolder = try client.call("notes_folders", ["scope": notes]).toolJSON()
+        let folderRows = try #require(noteFolder["rows"] as? [[String: Any]])
+        #expect(folderRows.compactMap { $0["label"] as? String } == ["Public"])
+        let folderRef = try #require(folderRows.first?["ref"] as? String)
+        let noteSearch = try client.call("notes_search", ["scope": notes, "folder": folderRef]).toolJSON()
+        let noteRef = try firstRef(noteSearch)
+        #expect((noteSearch["rows"] as? [[String: Any]])?.count == 1)
+        let noteURI = "archivesuite://notes/\(notes)/\(noteRef)"
+        var chunks = ""
+        var next: String?
+        repeat {
+            let uri = noteURI + (next.map { "?cursor=" + $0 } ?? "")
+            let result = try client.request("resources/read", ["uri": uri]).resourceJSON()
+            chunks += try #require(result["body"] as? String)
+            next = result["nextCursor"] as? String
+        } while next != nil
+        #expect(chunks.trimmingCharacters(in: .newlines) == body.trimmingCharacters(in: .newlines))
+        let noteTool = try client.call("notes_get", ["scope": notes, "ref": noteRef]).toolJSON()
+        #expect(noteTool["nextCursor"] != nil)
+        #expect(chunks.hasPrefix(try #require(noteTool["body"] as? String)))
+        #expect(try sourceState(fixture.archive) == archiveBefore)
+        #expect(try sourceState(adopted.archive) == adoptedBefore)
+        #expect(try sourceState(fixture.notes) == notesBefore)
+
+        let database = home.cache.appendingPathComponent(archive + ".sqlite3")
+        let warm = try Data(contentsOf: database)
+        _ = try client.call("archive_search", query).toolJSON()
+        #expect(try Data(contentsOf: database) == warm)
+        try Data("damaged".utf8).write(to: database)
+        _ = try client.call("archive_search", query).toolJSON()
+        for pdf in [first, second] {
+            try FileManager.default.moveItem(at: pdf, to: hidden.appendingPathComponent(pdf.lastPathComponent))
+        }
+        #expect(try client.call("archive_search", nextQuery).toolError() == "stale_cursor")
+        #expect(try client.request("resources/read", ["uri": uri]).errorMessage().contains("not_found"))
+        #expect(try client.call("render_page", ["scope": archive, "ref": ref, "pageIndex": 0]).toolError() == "not_found")
+
+        let cli = try MCPClient(home: home, arguments: ["notes", "get", "--scope", notes, "--ref", noteRef])
+        let other = try client.call("notes_get", ["scope": notes, "ref": noteRef]).toolJSON()
+        #expect(other["ref"] as? String == noteRef)
+        let cliBytes = try cli.readLine(allowEOF: true)
+        let cliNote = try #require(JSONSerialization.jsonObject(with: cliBytes) as? [String: Any])
+        #expect(cliNote["ref"] as? String == noteRef)
+        try cli.finish()
+        _ = try home.configure(Array(grants.prefix(2)))
+        #expect(try client.request("resources/read", ["uri": noteURI]).errorMessage().contains("not_found"))
+        for file in try FileManager.default.contentsOfDirectory(at: home.cache, includingPropertiesForKeys: nil) {
+            let bytes = try Data(contentsOf: file)
+            for hidden in ["privatestdioarchive", "privatestdionotes", "publicneedle", "secondneedle", "Minutes note"] {
+                #expect(bytes.range(of: Data(hidden.utf8)) == nil)
+            }
+        }
+        try client.finish()
+    }
+
+    private func firstRef(_ result: [String: Any]) throws -> String {
+        try #require((result["rows"] as? [[String: Any]])?.first?["ref"] as? String,
+                     "Expected a search match in \(result)")
+    }
+}
+
+private extension Array {
+    var only: Element? { count == 1 ? first : nil }
+}
+
+private struct ScratchMCPHome {
+    let url: URL
+    let cache: URL
+    let service: ReadService
+
+    init(_ fixture: Fixture) throws {
+        url = fixture.dir.appendingPathComponent("MCPHome")
+        let applicationSupport = url.appendingPathComponent("Library/Application Support")
+        let caches = url.appendingPathComponent("Library/Caches")
+        try fixture.makeDirectory(applicationSupport)
+        try fixture.makeDirectory(caches)
+        cache = caches.appendingPathComponent("ArchiveSuiteCLI")
+        service = ReadService(storage: .init(config: applicationSupport.appendingPathComponent("ArchiveSuiteCLI"),
+                                            cache: cache))
+    }
+
+    func configure(_ data: [[String: Any]]) throws -> [String] {
+        try service.replaceConfiguration(JSONSerialization.data(withJSONObject: data))
+        let config = try #require(JSONSerialization.jsonObject(with: service.showConfiguration()) as? [[String: Any]])
+        return config.compactMap { $0["id"] as? String }
+    }
+}
+
+private final class MCPClient {
+    private let process = Process()
+    private let input = Pipe()
+    private let output = Pipe()
+    private let errors = Pipe()
+    private var buffered = Data()
+    private var sequence = 0
+
+    init(home: ScratchMCPHome, arguments: [String]) throws {
+        let testLocation = Bundle(for: TestBundleAnchor.self).bundleURL
+        let testRun = URL(fileURLWithPath: CommandLine.arguments[0])
+        let candidates = [testLocation.deletingLastPathComponent(),
+                          testRun.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                            .deletingLastPathComponent()]
+        let executable = candidates.map { $0.appendingPathComponent("archivesuite") }
+            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+        guard let executable else {
+            Issue.record("Could not find the archivesuite executable beside the package test products.")
+            throw ReadFailure.unavailable
+        }
+        process.executableURL = executable
+        process.arguments = arguments
+        var environment = ProcessInfo.processInfo.environment
+        // Foundation rewrites /private/tmp to the /tmp symlink. Use the physical Data volume
+        // spelling so the child's ordinary no-symlink storage checks accept this scratch home.
+        environment["CFFIXED_USER_HOME"] = "/System/Volumes/Data" + home.url.path
+        process.environment = environment
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = errors
+        try process.run()
+    }
+
+    deinit { if process.isRunning { process.terminate() } }
+
+    static func connect(_ home: ScratchMCPHome, explicitReadOnly: Bool = false) throws -> MCPClient {
+        let client = try MCPClient(home: home, arguments: explicitReadOnly ? ["mcp", "--read-only"] : ["mcp"])
+        let reply = try client.request("initialize", [
+            "protocolVersion": "2025-11-25", "clientInfo": ["name": "stdio-fixture", "version": "1"], "capabilities": [:],
+        ]).result()
+        #expect(reply["protocolVersion"] as? String == "2025-11-25")
+        let capabilities = try #require(reply["capabilities"] as? [String: Any])
+        #expect(Set(capabilities.keys) == ["tools", "resources", "prompts"])
+        try client.send(Data("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n".utf8))
+        return client
+    }
+
+    func request(_ method: String, _ params: [String: Any]) throws -> Reply {
+        sequence += 1
+        let id = "request-\(sequence)"
+        try send(JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0", "id": id, "method": method, "params": params,
+        ]) + Data([10]))
+        let reply = try receive()
+        #expect(reply.object["id"] as? String == id)
+        return reply
+    }
+
+    func call(_ name: String, _ arguments: [String: Any]) throws -> Reply {
+        try request("tools/call", ["name": name, "arguments": arguments])
+    }
+
+    func send(_ bytes: Data) throws {
+        try input.fileHandleForWriting.write(contentsOf: bytes)
+    }
+
+    func receive() throws -> Reply {
+        let bytes = try readLine()
+        let object = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        #expect(object["jsonrpc"] as? String == "2.0")
+        let result = object["result"] as? [String: Any]
+        let content = result?["content"] as? [[String: Any]]
+        let image = content?.first?["type"] as? String == "image"
+        #expect(bytes.count + 1 <= (image ? Wire.imageWireLimit : Wire.textLimit))
+        return Reply(object: object)
+    }
+
+    func readLine(allowEOF: Bool = false) throws -> Data {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        let fd = output.fileHandleForReading.fileDescriptor
+        while true {
+            if let end = buffered.firstIndex(of: 10) {
+                let line = Data(buffered[..<end])
+                buffered = Data(buffered[(end + 1)...])
+                return line
+            }
+            guard ContinuousClock.now < deadline, buffered.count < Wire.imageWireLimit else {
+                throw ReadFailure.unavailable
+            }
+            var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+            let ready = poll(&descriptor, 1, 100)
+            if ready < 0 && errno != EINTR { throw ReadFailure.unavailable }
+            guard ready > 0 else { continue }
+            var bytes = [UInt8](repeating: 0, count: 8192)
+            let read = Darwin.read(fd, &bytes, bytes.count)
+            if read <= 0 {
+                if read == 0 && allowEOF {
+                    defer { buffered.removeAll() }
+                    return buffered
+                }
+                throw ReadFailure.unavailable
+            }
+            buffered.append(contentsOf: bytes.prefix(read))
+        }
+    }
+
+    func finish(code: Int32 = 0, diagnostic: Bool = false) throws {
+        try input.fileHandleForWriting.close()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while process.isRunning && ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.01) }
+        try #require(!process.isRunning)
+        #expect(process.terminationStatus == code)
+        #expect(try readLine(allowEOF: true).isEmpty)
+        let logs = try errors.fileHandleForReading.readToEnd() ?? Data()
+        if diagnostic {
+            let message = try #require(JSONSerialization.jsonObject(with: logs) as? [String: String])
+            #expect(["read_only", "invalid_request"].contains(message["code"] ?? ""))
+        } else {
+            #expect(logs.isEmpty)
+        }
+    }
+
+    private final class TestBundleAnchor: NSObject {}
+}
+
+private struct Reply {
+    let object: [String: Any]
+
+    func result() throws -> [String: Any] {
+        try #require(object["result"] as? [String: Any], "\(String(describing: object["error"]))")
+    }
+
+    func errorMessage() throws -> String {
+        try #require((object["error"] as? [String: Any])?["message"] as? String)
+    }
+
+    func blocks() throws -> [[String: Any]] {
+        try #require(try result()["content"] as? [[String: Any]])
+    }
+
+    func toolJSON() throws -> [String: Any] {
+        let text = try #require(try blocks().only?["text"] as? String)
+        return try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    }
+
+    func toolError() throws -> String {
+        #expect(try result()["isError"] as? Bool == true)
+        return try #require(try toolJSON()["code"] as? String)
+    }
+
+    func resourceJSON() throws -> [String: Any] {
+        let contents = try #require(try result()["contents"] as? [[String: Any]])
+        let text = try #require(contents.only?["text"] as? String)
+        return try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    }
+}

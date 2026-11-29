@@ -127,12 +127,17 @@ struct Storage: Sendable {
     }
 
     func withLock<T>(_ body: () throws -> T) throws -> T {
+        let lock = try acquireLock()
+        return try withExtendedLifetime(lock, body)
+    }
+
+    func acquireLock() throws -> FileHandle {
         try prepare(config)
         try prepare(cache)
         let path = config.appendingPathComponent("lock").path
         let fd = open(path, O_RDWR | O_CREAT | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw ReadFailure.unavailable }
-        defer { close(fd) }
+        let lock = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         try Self.checkPrivate(fd, type: S_IFREG)
         let start = ContinuousClock.now
         while flock(fd, LOCK_EX | LOCK_NB) != 0 {
@@ -141,7 +146,7 @@ struct Storage: Sendable {
             }
             usleep(50_000)
         }
-        return try body()
+        return lock
     }
 
     func load() throws -> Configuration? {

@@ -30,6 +30,15 @@ struct PageEncoder {
     let format: ReadFormat
     let key: SymmetricKey
     let binding: String
+    let fits: @Sendable (Data) throws -> Bool
+
+    init(format: ReadFormat, key: SymmetricKey, binding: String,
+         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) {
+        self.format = format
+        self.key = key
+        self.binding = binding
+        self.fits = fits
+    }
 
     func list(_ rows: [[String: Any]], page: ReadRequest.ListPage, metadata: [String: Any] = [:]) throws -> Data {
         guard (1...25).contains(page.limit) else { throw ReadFailure.invalidRequest }
@@ -40,7 +49,7 @@ struct PageEncoder {
             envelope["rows"] = Array(rows[start..<end])
             if end < rows.count { envelope["nextCursor"] = try cursor(end) }
             let bytes = try encode(envelope)
-            if bytes.count <= Wire.textLimit && (end > start || start == rows.count) { return bytes }
+            if try fits(bytes) && (end > start || start == rows.count) { return bytes }
             end -= 1
         }
         throw ReadFailure.tooLarge
@@ -66,7 +75,7 @@ struct PageEncoder {
             envelope[field] = String(decoding: bytes[lower..<upper], as: UTF8.self)
             if upper < bytes.endIndex { envelope["nextCursor"] = try cursor(start + length) }
             let result = try encode(envelope)
-            if result.count <= Wire.textLimit {
+            if try fits(result) {
                 best = (length, result)
                 low = candidate + 1
             } else {
@@ -79,7 +88,7 @@ struct PageEncoder {
 
     func single(_ fields: [String: Any]) throws -> Data {
         let data = try encode(fields)
-        guard data.count <= Wire.textLimit else { throw ReadFailure.tooLarge }
+        guard try fits(data) else { throw ReadFailure.tooLarge }
         return data
     }
 

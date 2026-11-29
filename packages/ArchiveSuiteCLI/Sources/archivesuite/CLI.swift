@@ -7,7 +7,7 @@ import os
 @main
 struct CLI {
     @MainActor
-    static func main() {
+    static func main() async {
         _ = umask(0o077)
         do {
             var arguments = Array(CommandLine.arguments.dropFirst())
@@ -27,6 +27,7 @@ struct CLI {
             case [], ["--help"]:
                 print("""
                     Usage: archivesuite [--read-only] <command>
+                      mcp
                       config [show|replace]
                       archive search --scope ID [--query TEXT] [--tag TAG] [--date DATE] [--container TEXT]
                       archive get --scope ID --ref REF [--page INDEX] [--cursor CURSOR]
@@ -40,6 +41,10 @@ struct CLI {
                     Lists accept --limit 1…25 and --cursor CURSOR. Text results accept --format json|text.
                     Page indices start at zero. Config replace reads the complete grant list from standard input.
                     """)
+            case ["mcp"], ["mcp", "--read-only"]:
+                try await ArchiveMCP.run(service: service)
+            case ["mcp", "--allow-writes"]:
+                throw ReadFailure.readOnly
             case ["config"], ["config", "show"]:
                 try FileHandle.standardOutput.write(contentsOf: service.showConfiguration() + Data([10]))
             case ["config", "replace"]:

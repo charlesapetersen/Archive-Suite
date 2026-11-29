@@ -131,10 +131,13 @@ struct ArchiveView {
     private let fingerprints: [(PDFOccurrence, String)]
     let snapshot: CatalogueReader.Snapshot?
     let complete: Bool
+    private let fits: @Sendable (Data) throws -> Bool
 
-    init(_ visibility: Visibility, configuration: Configuration, metadata: Bool = true) throws {
+    init(_ visibility: Visibility, configuration: Configuration, metadata: Bool = true,
+         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws {
         self.visibility = visibility
         self.configuration = configuration
+        self.fits = fits
         let inventory = try ArchiveInventory(visibility)
         let adopted = visibility.grant.input.mode == .adopted
         var occurrences: [ArchiveOccurrence] = []
@@ -561,7 +564,7 @@ extension ArchiveView {
             if png.count <= 192 * 1024 {
                 let result = format == .png ? png : try Wire.json(["ref": ref, "pageIndex": page, "pageNumber": page + 1,
                     "mimeType": "image/png", "png": png.base64EncodedString()])
-                guard result.count <= 272 * 1024 else { throw ReadFailure.tooLarge }
+                guard result.count <= Wire.imageWireLimit else { throw ReadFailure.tooLarge }
                 try verify(nil)
                 return result
             }
@@ -573,7 +576,7 @@ extension ArchiveView {
     private func pageEncoder(_ format: ReadFormat, _ operation: String, _ input: [String],
                              revision: String) throws -> PageEncoder {
         let binding = Wire.sha(try Wire.encode([operation, scopeSignature(), capturedRevision(), revision] + input))
-        return PageEncoder(format: format, key: configuration.key, binding: binding)
+        return PageEncoder(format: format, key: configuration.key, binding: binding, fits: fits)
     }
 
     func verify(_ containers: Containers?) throws {

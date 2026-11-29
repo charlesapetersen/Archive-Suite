@@ -159,6 +159,7 @@ struct VisibleNote {
 }
 
 final class NotesView {
+    private let fits: @Sendable (Data) throws -> Bool
     let configuration: Configuration
     let inventory: NotesInventory
     private let readerLinks: ReaderLinks
@@ -178,8 +179,10 @@ final class NotesView {
         let canonical: String?
     }
 
-    init(_ visibility: Visibility, configuration: Configuration) throws {
+    init(_ visibility: Visibility, configuration: Configuration,
+         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws {
         self.configuration = configuration
+        self.fits = fits
         inventory = try NotesInventory(visibility, configuration: configuration)
         readerLinks = ReaderLinks(configuration)
         byID = Dictionary(uniqueKeysWithValues: inventory.occurrences.map { ($0.id, $0) })
@@ -419,7 +422,7 @@ final class NotesView {
 
     private func pageEncoder(_ format: ReadFormat, _ operation: String, _ fields: [String]) throws -> PageEncoder {
         let binding = Wire.sha(try Wire.encode([operation, indexSignature(), inventory.revision, sourceRevision()] + fields))
-        return PageEncoder(format: format, key: configuration.key, binding: binding)
+        return PageEncoder(format: format, key: configuration.key, binding: binding, fits: fits)
     }
 
     private func revalidate() throws {

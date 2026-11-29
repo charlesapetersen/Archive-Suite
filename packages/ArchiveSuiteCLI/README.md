@@ -54,6 +54,28 @@ published `organization.json` mirror. Open the selected library in Archive Notes
 using `open notes`. A Notes deep link contains a note ID, so the CLI omits the link when there
 are multiple configured libraries. Reader links require an unambiguous configured root marker.
 
+## Connect an MCP host
+
+Configure the host to launch the absolute path to the built `archivesuite` executable with
+arguments `["mcp", "--read-only"]`. The server is read-only by default and uses the grants
+from `config replace`. Give the host the scope IDs from `config show`. Only grant content
+you are comfortable sharing with the host and its model provider.
+
+Tool discovery returns up to four schemas at a time. Pass its `nextCursor` to list the
+remaining tools. Tool reads return JSON in a single text block, and `render_page` returns
+a PNG image block. Use the `archive_suite_workflow` prompt or the
+`archivesuite://guide/workflow` resource for the workflow guide.
+
+Resource templates use the same scope IDs and occurrence references returned by search.
+
+```text
+archivesuite://archive/{scope}/{ref}{?pageIndex,cursor}
+archivesuite://notes/{scope}/{ref}{?cursor}
+```
+
+Use the resource's `nextCursor` to continue a chunked read. The server runs over stdin and
+stdout. Diagnostic messages use stderr.
+
 ## Local storage
 
 The command defaults to read-only and all query operations leave source files and metadata
@@ -64,5 +86,6 @@ configured Notes library. Use `excludePaths` for root-relative directories and `
 for Notes placement folder UUIDs. An item placed in both an allowed and an excluded Notes
 folder is excluded everywhere in that library.
 
-Run the headless fixtures with `swift test --package-path packages/ArchiveSuiteCLI`. Set
+Run the headless fixtures, including the stdio integration tests, with
+`swift test --package-path packages/ArchiveSuiteCLI`. Set
 `ARCHIVE_CLI_SCALE_FIXTURE_COUNT` to include the optional cold/warm scratch PDF measurement.

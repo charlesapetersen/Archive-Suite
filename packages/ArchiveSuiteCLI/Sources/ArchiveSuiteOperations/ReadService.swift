@@ -32,53 +32,66 @@ extension ReadService {
     /// Encodes and delivers one response while the CLI's policy/cache lock still holds.
     public func publish(_ request: ReadRequest, format: ReadFormat = .json,
                         to sink: (Data) throws -> Void) throws {
-        try storage.withLock {
-            guard let configuration = try storage.load() else { throw ReadFailure.notFound }
-            let (scope, kind) = request.target
-            let result: Data
-            do {
-                let grant = try configuration.grant(scope, kind: kind)
-                let visibility = try Visibility(grant, in: configuration)
-                result = try CorpusWalker.withDatalessMaterializationDisabled {
-                    try self.result(request, format: format, configuration: configuration, visibility: visibility)
-                }
-            } catch {
-                // An unstable or inaccessible source cannot leave a usable previous cache generation.
-                if error as? ReadFailure != .invalidRequest, error as? ReadFailure != .staleCursor,
-                   error as? ReadFailure != .tooLarge {
-                    try storage.retire(scope: scope)
-                }
-                throw error
+        let response = try prepare(request, format: format)
+        try withExtendedLifetime(response) { try sink(response.bytes) }
+    }
+
+    /// Keep the grant/cache lock until the transport finishes publishing the prepared response.
+    package struct PreparedRead: Sendable {
+        package let bytes: Data
+        fileprivate let lock: FileHandle
+    }
+
+    package func prepare(_ request: ReadRequest, format: ReadFormat,
+                         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws -> PreparedRead {
+        let lock = try storage.acquireLock()
+        guard let configuration = try storage.load() else { throw ReadFailure.notFound }
+        let (scope, kind) = request.target
+        let result: Data
+        do {
+            let grant = try configuration.grant(scope, kind: kind)
+            let visibility = try Visibility(grant, in: configuration)
+            result = try CorpusWalker.withDatalessMaterializationDisabled {
+                try self.result(request, format: format, configuration: configuration, visibility: visibility,
+                                fits: fits)
             }
-            try fenceOtherScopes(configuration, except: scope)
-            try sink(result)
+        } catch {
+            // An unstable or inaccessible source cannot leave a usable previous cache generation.
+            if error as? ReadFailure != .invalidRequest, error as? ReadFailure != .staleCursor,
+               error as? ReadFailure != .tooLarge {
+                try storage.retire(scope: scope)
+            }
+            throw error
         }
+        try fenceOtherScopes(configuration, except: scope)
+        return PreparedRead(bytes: result, lock: lock)
     }
 
     private func result(_ request: ReadRequest, format: ReadFormat, configuration: Configuration,
-                        visibility: Visibility) throws -> Data {
+                        visibility: Visibility, fits: @escaping @Sendable (Data) throws -> Bool) throws -> Data {
         switch request {
         case let .archiveSearch(_, query, tag, date, container, page):
-            return try ArchiveView(visibility, configuration: configuration)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits)
                 .search(query: query, tag: tag, date: date, container: container,
                         page: page, format: format, storage: storage)
         case let .archiveGet(_, ref, page, cursor):
-            return try ArchiveView(visibility, configuration: configuration)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits)
                 .get(ref, page: page, cursor: cursor, format: format, storage: storage)
         case let .renderPage(_, ref, page, maxPixels):
             return try ArchiveView(visibility, configuration: configuration, metadata: false)
                 .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
         case let .archiveStats(_, breakdown, page):
-            return try ArchiveView(visibility, configuration: configuration)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits)
                 .stats(breakdown: breakdown, page: page, format: format, storage: storage)
         case let .notesSearch(_, query, kind, folder, page):
-            return try NotesView(visibility, configuration: configuration)
+            return try NotesView(visibility, configuration: configuration, fits: fits)
                 .search(query: query, kind: kind, folder: folder, page: page, format: format, storage: storage)
         case let .notesGet(_, ref, cursor):
-            return try NotesView(visibility, configuration: configuration)
+            return try NotesView(visibility, configuration: configuration, fits: fits)
                 .get(ref: ref, cursor: cursor, format: format, storage: storage)
         case let .notesFolders(_, page):
-            return try NotesView(visibility, configuration: configuration).folders(page: page, format: format, storage: storage)
+            return try NotesView(visibility, configuration: configuration, fits: fits)
+                .folders(page: page, format: format, storage: storage)
         }
     }
 

@@ -287,35 +287,4 @@ struct ReadTests {
             }
         }
     }
-
-    private func sourceState(_ root: URL) throws -> [String: String] {
-        let fm = FileManager.default
-        let subpaths = try fm.subpathsOfDirectory(atPath: root.path)
-        return try Dictionary(uniqueKeysWithValues: subpaths.map { path in
-            let absolute = root.appendingPathComponent(path)
-            var info = stat()
-            guard lstat(absolute.path, &info) == 0 else { throw ReadFailure.unavailable }
-            let mode = info.st_mode & S_IFMT
-            let bytes = mode == S_IFREG ? try Data(contentsOf: absolute) : Data()
-            let count = listxattr(absolute.path, nil, 0, XATTR_NOFOLLOW)
-            guard count >= 0 else { throw ReadFailure.unavailable }
-            var names = [CChar](repeating: 0, count: count)
-            guard listxattr(absolute.path, &names, count, XATTR_NOFOLLOW) == count else {
-                throw ReadFailure.unavailable
-            }
-            let attributes = try names.split(separator: 0).map { name -> [String] in
-                let name = String(decoding: name.map { UInt8(bitPattern: $0) }, as: UTF8.self)
-                let size = getxattr(absolute.path, name, nil, 0, 0, XATTR_NOFOLLOW)
-                guard size >= 0 else { throw ReadFailure.unavailable }
-                var value = Data(count: size)
-                let read = value.withUnsafeMutableBytes {
-                    getxattr(absolute.path, name, $0.baseAddress, size, 0, XATTR_NOFOLLOW)
-                }
-                guard read == size else { throw ReadFailure.unavailable }
-                return [name, Wire.sha(value)]
-            }.sorted { $0[0] < $1[0] }
-            let fingerprint = Wire.sha(try Wire.encode(FileVersion(info)))
-            return (path, fingerprint + Wire.sha(bytes) + Wire.sha(try Wire.encode(attributes)))
-        })
-    }
 }

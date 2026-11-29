@@ -21,11 +21,14 @@ public enum ReadFailure: String, Error {
     }
 }
 
-enum Wire {
-    static let textLimit = 8 * 1024
-    static let requestLimit = 128 * 1024
+package enum Wire {
+    package static let textLimit = 8 * 1024
+    package static let requestLimit = 128 * 1024
+    package static let imageWireLimit = 272 * 1024
 
-    static func encode(_ value: some Encodable) throws -> Data {
+    package static func fitsText(_ data: Data) -> Bool { data.count <= textLimit }
+
+    package static func encode(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(value)
