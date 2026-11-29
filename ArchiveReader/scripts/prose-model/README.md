@@ -189,12 +189,78 @@ Swift's per-worktree scratch path.
    `owner-truth.jsonl`. Unasked disputes and screened-out pages stay
    unscored. Read the notes and account for each correction or exclusion
    before scoring.
-6. Run `score_review.py CACHE --split tune` to measure the rules and tune
-   candidates. Run `--split held-out` after freezing candidate changes. Supply
-   each candidate's page-label JSONL with `--candidate PATH`. Use
-   `--only-owner` when a candidate belongs to a truth drafter's family.
-   Report both asked-only and all-reference comparisons separately. They
-   describe this stratified sample.
+6. Check the PDF creator and producer before using the owner's reviewed
+   packet as model input or to tune rules. For scanned layers, verify the OCR
+   source and omit ABBYY FineReader or unknown provenance. Copy just the
+   eligible, unchanged records into a separate JSONL file. Resolve notes in
+   a private copy of the owner fold, keeping the original intact.
+7. Run `score_review.py CACHE --split tune --selection ELIGIBLE.jsonl
+   --resolved-truth RESOLVED.jsonl` to measure the rules and tune candidates.
+   Run `--split held-out` after freezing candidate changes. Supply each
+   candidate's page-label JSONL with `--candidate PATH`. For a rule variant,
+   run `prosebench recheck-review ELIGIBLE.jsonl VARIANT.jsonl` against that
+   version of the cleaner. It rereads scratch PDFs and refuses changed raw
+   text, rows or geometry. To compare models against a variant's verified
+   output, pass it as `--baseline VARIANT.jsonl`.
+8. Run Apple's existing `prosebench fm` command on the screened input. For
+   the small local comparison, run `local_labels.py ELIGIBLE.jsonl SNAPSHOT
+   QWEN-RAW.jsonl` in the existing MLX-VLM environment using the shared heavy
+   lock and a cached `lmstudio-community/Qwen3.5-4B-MLX-4bit` snapshot.
+   Then run `prosebench guard-labels ELIGIBLE.jsonl QWEN-RAW.jsonl QWEN.jsonl`.
+   The Swift assembler checks the model's labels against the original words.
+   Score Qwen alongside Apple and the rules with `--only-owner` because a Qwen
+   relative drafted the initial labels. Report that comparison separately
+   from the all-reference rules and Apple comparison.
 
 Keep the manifest, images, page text, drafts, answer key and answers in the
 local cache. Commit aggregate counts and the measurement card only.
+
+## Measurement card — owner-reviewed follow-up, 2026-11-29
+
+- **Truth.** Qwen3-VL 8B and Gemma 3 12B labelled the same frozen OCR lines
+  and source images independently. The revised worksheet let the owner
+  check disputed lines, sample agreements, correct the source layout, and
+  exclude scans. The owner changed two of 19 answered agreement checks.
+  Unreviewed disagreements stay out of scoring. The scoring copy records
+  annotated list starts at the correct depth, leaves standalone folios
+  unscored, and sets aside one cross-page continuation and two requests
+  for a hard newline within a block. The original answers are intact.
+- **Selection.** The survey found geometry and an accepted word guard
+  for 8,375 of 9,323 selections from 5,000 scratch PDFs. The frozen follow-up
+  used 37 different documents, separate from the earlier 40. The source
+  screen removed nine fully handwritten scans and six scans with tables.
+  The owner excluded three more. Of the 19 remaining PDFs, seven had
+  ABBYY FineReader metadata and five scanned layers had unresolved OCR
+  provenance. Both groups are excluded from the final comparison. A
+  preliminary local model run started before that screen and was stopped
+  and discarded. The final comparison has five tune PDFs and two held-out
+  PDFs. Both held-out selections are typeset OCR companions. Their source
+  images contain handwriting. The tune selection also includes three
+  later source pages, from Adobe Paper Capture and two typeset PDFs.
+- **Comparison.** The rules and model candidates see the same frozen
+  rows. Apple uses text and geometry. The local Qwen3.5 4B 4-bit experiment
+  uses numbered text and runs offline. The Swift assembler applies the
+  word guard and each refusal uses the original rules in scoring. Qwen is
+  scored only where the owner explicitly supplied a label. “Break” means
+  any new paragraph, heading or list item after the first row.
+- **Noise.** Two held-out documents support a descriptive comparison.
+  Resampling them cannot establish a corpus-wide effect. Agreement checks
+  describe errors in the reference as well as in the candidate scores.
+  There was no timing rerun on the screened sample.
+- **Scope.** The final split cannot validate list recovery, multi-column
+  selections, first pages, or pages of fully handwritten text. Notes about
+  running folios and continuations across page boundaries help interpret the
+  answers. The study uses isolated page selections. The two explicit
+  within-block breaks were joined by the current cleaner. Keeping all single
+  newlines is available through the existing copy setting.
+
+### Apple routes
+
+The same historical 40 prompts on macOS 27.2.1 produced the same labels as
+macOS 27.2 on all 38 pages that passed on both runs, with two refusals on
+each. That earlier rerun is separate from the screened comparison. It
+gives no evidence of a newer model route on this machine. Apple's final
+adapter toolkit targets macOS 26.0-era model versions and is incompatible
+with macOS 27 and later. The seven-page comparison uses the installed
+macOS 27 model. [Apple adapter toolkit](https://developer.apple.com/apple-intelligence/foundation-models-adapter/)
+· [Apple model-version guidance](https://developer.apple.com/documentation/foundationmodels/updating-prompts-for-new-model-versions)

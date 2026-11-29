@@ -87,9 +87,9 @@ def interval(reference, candidate, ids, metric):
     return differences[round((len(differences) - 1) * .025)], differences[round((len(differences) - 1) * .975)]
 
 
-def score(cache, split, candidates, only_owner):
+def score(cache, split, candidates, only_owner, resolved_truth=None, rule_predictions=None, selection=None):
     pages = records_by_id(read_jsonl(cache / "review-pages.jsonl"))
-    truth = records_by_id(read_jsonl(cache / "owner-truth.jsonl"))
+    truth = records_by_id(read_jsonl(resolved_truth or cache / "owner-truth.jsonl"))
     review = json.loads((cache / "review-key.json").read_text(encoding="utf-8"))
     key = records_by_id(review["pages"])
     digest, _ = frozen_input(cache, list(pages.values()))
@@ -99,6 +99,10 @@ def score(cache, split, candidates, only_owner):
         raise ValueError("truth and review-key IDs must match the frozen manifest")
     if len({p["path"] for p in pages.values()}) != len(pages):
         raise ValueError("a document occurs more than once in the review manifest")
+    selected = records_by_id(read_jsonl(selection)) if selection else pages
+    if any(pages.get(i) != page for i, page in selected.items()):
+        raise ValueError("selection must contain unchanged pages from the frozen manifest")
+    rules = records_by_id(read_jsonl(rule_predictions)) if rule_predictions else pages
     candidate_records = {path.stem: records_by_id(read_jsonl(path)) for path in candidates}
     if len(candidate_records) != len(candidates) or "rules" in candidate_records:
         raise ValueError("candidate filenames must have unique stems other than rules")
@@ -119,6 +123,12 @@ def score(cache, split, candidates, only_owner):
             continue
         if screening:
             coverage["screen-retained " + screening] += 1
+        if truth[i].get("excluded"):
+            coverage["owner-excluded"] += 1
+            continue
+        if i not in selected:
+            coverage["outside validation selection"] += 1
+            continue
         rows = len(page["rows"])
         expected = labels_for(truth[i], rows, unknown=True)
         statuses = key[i]["rows"]
@@ -127,7 +137,6 @@ def score(cache, split, candidates, only_owner):
         known_notes = truth[i].get("_notes", {})
         coverage["notes"] += len(known_notes)
         coverage["pages"] += 1
-        coverage["owner-excluded"] += truth[i].get("excluded", False)
         if only_owner:
             expected = [label if r["status"] != "unasked" else None
                         for label, r in zip(expected, statuses, strict=True)]
@@ -138,7 +147,12 @@ def score(cache, split, candidates, only_owner):
         if not page["guardOK"]:
             coverage["unmappable rules fallbacks"] += 1
             continue
-        baseline = labels_for(page, rows)
+        rule_page = rules.get(i)
+        if not rule_page or not rule_page["guardOK"]:
+            raise ValueError("baseline predictions are missing or failed the word guard on a scorable page")
+        if (rule_page["raw"], rule_page["rows"]) != (page["raw"], page["rows"]):
+            raise ValueError("baseline predictions do not align to the frozen rows")
+        baseline = labels_for(rule_page, rows)
         arms["rules"][i] = tally(expected, baseline)
         by_cohort[i] = cohort
         for name, records in candidate_records.items():
@@ -152,8 +166,8 @@ def score(cache, split, candidates, only_owner):
 
     print(f"Split: {split}; owner-ruled rows only: {only_owner}")
     print(f"Coverage: {dict(coverage)}")
-    if coverage["notes"]:
-        print("Answer notes present. Score only after reviewing and applying their corrections.")
+    if coverage["notes"] and not resolved_truth:
+        print("Answer notes present. Use --resolved-truth after reviewing and applying their corrections.")
     ids = sorted(arms["rules"])
     if not ids:
         raise ValueError("no alignable labels for this split")
@@ -184,8 +198,11 @@ def main():
     parser.add_argument("--split", required=True, choices=["tune", "held-out"])
     parser.add_argument("--candidate", type=Path, action="append", default=[])
     parser.add_argument("--only-owner", action="store_true", help="use explicitly adjudicated rows only")
+    parser.add_argument("--resolved-truth", type=Path, help="private copy of the fold with reviewed notes applied")
+    parser.add_argument("--baseline", type=Path, help="rechecked rules predictions for the selected split")
+    parser.add_argument("--selection", type=Path, help="unchanged manifest pages with eligible source text provenance")
     args = parser.parse_args()
-    score(args.cache, args.split, args.candidate, args.only_owner)
+    score(args.cache, args.split, args.candidate, args.only_owner, args.resolved_truth, args.baseline, args.selection)
 
 
 if __name__ == "__main__":

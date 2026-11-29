@@ -14,14 +14,21 @@ import FoundationModels
 
 let args = CommandLine.arguments
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(2) }
-guard args.count >= 4 else { fail("usage: prosebench extract|render|rules|fm|survey|render-review IN OUT [N]") }
+guard args.count >= 4 else { fail("usage: prosebench extract|render|rules|fm|survey|render-review|recheck-review|guard-labels IN OUT [N]") }
 
-struct Row: Codable { var t: String; var x: Double; var y: Double; var w: Double; var h: Double }
+struct Row: Codable, Equatable { var t: String; var x: Double; var y: Double; var w: Double; var h: Double }
 struct PageRec: Codable { var id: String; var raw: String; var lines: [Row] }
 struct RulesRec: Codable { var id: String; var raw: String; var rows: [Row]; var geometry: Bool; var labels: [String]
                            var guardOK: Bool; var text: String? }
 struct FMRec: Codable { var id: String; var labels: [String]?; var guardOK: Bool; var text: String?; var error: String?
                         var wall: Double; var promptChars: Int; var footprintMB: Double }
+struct ExternalLabels: Codable {
+    let id: String
+    let labels: [String]?
+    let wall: Double
+    let revision: String
+    var guardOK: Bool?
+}
 
 func readLines(_ path: String) -> [String] {
     (try? String(contentsOfFile: path, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
@@ -118,6 +125,22 @@ func units(_ rows: [Row], _ labels: [String]) -> [CopyTextCleaner.Unit] {
         }
     }
     return us
+}
+
+func guardLabels(_ pages: String, _ predictions: String, _ output: String) {
+    let frozen = Dictionary(uniqueKeysWithValues: readJSONL(pages, RulesRec.self).map { ($0.id, $0) })
+    let valid = Set(["C", "P", "H", "I1", "I2", "I3", "I4"])
+    let records = readJSONL(predictions, ExternalLabels.self).map { record in
+        guard let page = frozen[record.id] else { fail("labels refer to an unknown page") }
+        var checked = record
+        checked.guardOK = false
+        if let labels = record.labels, page.geometry, labels.count == page.rows.count,
+           labels.allSatisfy(valid.contains) {
+            checked.guardOK = CopyTextCleaner.assemble(units(page.rows, labels), raw: page.raw, options: .init()) != nil
+        }
+        return checked
+    }
+    writeJSONL(records, output)
 }
 
 func median(_ xs: [Double]) -> Double { xs.isEmpty ? 0 : xs.sorted()[(xs.count - 1) / 2] }
@@ -228,6 +251,10 @@ case "render": render(args[2], args[3])
 case "rules": rules(args[2], args[3])
 case "survey": survey(args[2], args[3])
 case "render-review": renderReview(args[2], args[3])
+case "recheck-review": recheckReview(args[2], args[3])
+case "guard-labels":
+    guard args.count == 5 else { fail("usage: prosebench guard-labels PAGES PREDICTIONS OUT") }
+    guardLabels(args[2], args[3], args[4])
 case "fm": await fm(args[2], args[3], args.count > 4 ? Int(args[4]) : nil, images: args.count > 5 ? args[5] : nil)
 default: fail("unknown command \(args[1])")
 }

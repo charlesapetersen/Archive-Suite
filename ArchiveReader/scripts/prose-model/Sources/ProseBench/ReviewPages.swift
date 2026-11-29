@@ -144,6 +144,25 @@ func renderReview(_ manifest: String, _ dir: String) {
     }
 }
 
+func recheckReview(_ manifest: String, _ output: String) {
+    let pages = readJSONL(manifest, ReviewPage.self)
+    let checked = pages.map { record in
+        autoreleasepool {
+            guard let doc = PDFDocument(url: URL(fileURLWithPath: record.path)),
+                  let role = PDFPageRole(rawValue: record.pane),
+                  let page = reviewPage(path: record.path, doc: doc, index: record.pageIndex,
+                                        source: record.sourceIndex, number: record.sourceNumber,
+                                        role: role, kind: record.kind.flatMap(OCRPageKind.init(rawValue:))),
+                  page.raw == record.raw, page.rows == record.rows, page.boxes == record.boxes,
+                  page.geometry == record.geometry else {
+                fail("recheck changed the frozen selection")
+            }
+            return page
+        }
+    }
+    writeJSONL(checked, output)
+}
+
 private func renderPage(_ page: PDFPage, to path: String) {
     let b = page.bounds(for: .cropBox)
     guard b.width > 0, b.height > 0 else { fail("empty crop box") }
