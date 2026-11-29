@@ -147,6 +147,72 @@ struct NotesReloadLibraryTests {
         #expect(file.folders.contains { $0.id == synced.id } && file.folders.contains { $0.name == "After" })
     }
 
+    @Test("agent placement is adopted on reload and survives an older agent mirror")
+    func guardedPlacementsSurviveAnOlderAgentMirror() async throws {
+        let f = try await fixture(titles: ["Ptolemy"])
+        defer { Task { await cleanUp(f) } }
+        let id = try #require(f.model.allItems.first?.id)
+        let folderA = folder("First external folder")
+        let folderB = folder("Second external folder")
+        func publish(_ target: VFolder) throws -> OrganizationFile.Snapshot {
+            let lease = try OrganizationFile.Lease(root: f.root)
+            let base = try #require(try lease.snapshot())
+            try lease.requireNoPendingAppChanges()
+            try lease.publish((base.graph.folders + [target],
+                               base.graph.memberships + [Membership(itemId: id, folderId: target.id, addedAt: Date())],
+                               base.graph.assignments), generation: UUID(), replacing: base)
+            return try #require(try lease.snapshot())
+        }
+
+        let older = try publish(folderA)
+        #expect(try await f.organization.reloadFromMirrorIfChanged() == .adopted)
+        #expect(f.organization.foldersContaining(item: id).contains(folderA.id))
+        _ = try publish(folderB)
+        #expect(try await f.organization.reloadFromMirrorIfChanged() == .adopted)
+        let local = try await f.organization.createFolder(name: "After the agent")
+        await f.organization.flushPendingMirror()
+        let url = f.root.appendingPathComponent("organization.json")
+        try older.bytes.write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: older.modified], ofItemAtPath: url.path)
+
+        guard case .keptLocal = try await f.organization.reloadFromMirrorIfChanged() else {
+            Issue.record("An earlier agent mirror displaced newer app state")
+            return
+        }
+        #expect(f.organization.foldersContaining(item: id).contains(folderB.id))
+        #expect(try await f.index.allFolders().contains { $0.id == local.id })
+        await f.organization.flushPendingMirror()
+        #expect(OrganizationFile.load(from: f.root)?.folders.contains { $0.id == local.id } == true)
+    }
+
+    @Test("pending app placement fences the agent and the next app launch adopts a verified placement")
+    func guardedPlacementLeaseAndRestart() async throws {
+        let f = try await fixture(titles: ["Ptolemy"])
+        defer { Task { await cleanUp(f) } }
+        let id = try #require(f.model.allItems.first?.id)
+        let local = try await f.organization.createFolder(name: "Pending")
+        #expect(f.organization.isMirrorWritePending)
+        #expect(throws: NoteStore.GuardedError.self) { try OrganizationFile.Lease(root: f.root) }
+        await f.organization.flushPendingMirror()
+        let placed = folder("From the agent before relaunch")
+        do {
+            let lease = try OrganizationFile.Lease(root: f.root)
+            try lease.requireNoPendingAppChanges()
+            let base = try #require(try lease.snapshot())
+            try lease.publish((base.graph.folders + [placed],
+                               [Membership(itemId: id, folderId: placed.id, addedAt: Date())],
+                               base.graph.assignments), generation: UUID(), replacing: base)
+        }
+
+        #expect(throws: OrganizationError.outsideOrganizationWrite) {
+            try f.organization.beginItemPlacementChange()
+        }
+        let reopened = OrganizationStore(index: f.index, mirrorDebounce: .milliseconds(1))
+        try await reopened.load(storeRoot: f.root)
+        #expect(reopened.foldersContaining(item: id) == [placed.id])
+        #expect(reopened.folders.contains { $0.id == local.id })
+    }
+
     @Test("a folder made in the app just before Reload Library is kept, not loaded over")
     func sessionChangeWinsOverOlderFile() async throws {
         let f = try await fixture(titles: ["Ptolemy"])

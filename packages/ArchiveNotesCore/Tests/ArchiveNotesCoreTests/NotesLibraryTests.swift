@@ -1,4 +1,4 @@
-import ArchiveNotesCore
+@testable import ArchiveNotesCore
 import Foundation
 import Testing
 
@@ -59,6 +59,39 @@ struct NotesLibraryTests {
         #expect(search.matches(summary, context))
         #expect(!search.matches(summary, NotesRuleContext(textHits: context.textHits)))
         await index.close()
+    }
+
+    @Test func guardedAppendRefusesAChangeInsideTheWriteBoundary() async throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("GuardedNotes-\(UUID())")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let lease = try OrganizationFile.Lease(root: scratch)
+        let store = NoteStore(root: lease.root)
+        let id = UUID()
+        let time = Date()
+        let item = Item(id: id, kind: .note, title: "Scratch", dateUncertain: false, tags: [],
+                        zotero: [], roundup: false, created: time, modified: time, schema: 1,
+                        blocks: [Block(kind: .freeform, markdown: "Original", unknownHeaderFields: [])],
+                        unknownFrontMatter: [])
+        let identity = try await store.createGuarded(item, in: lease) {}
+        let file = try await store.mdURL(for: id)
+        let directory = try lease.directory.directory("items").directory(id.uuidString.lowercased())
+        let revision = try directory.file("Scratch.md") { fd, info in
+            let data = try directory.read(fd, info: info, limit: 64 * 1024)
+            return GuardedNoteRevision(info: info, data: data, placement: NotesDiskIdentity.placement(directory.info))
+        }
+        // A noncooperating process can still publish an edit while the app/CLI coordination is held.
+        let changed = Data((FrontMatterCodec.encode(item) + " written by another process").utf8)
+        await #expect(throws: NoteStore.GuardedError.conflict) {
+            try await store.appendGuarded(id, filename: "Scratch.md", directoryIdentity: identity,
+                                          revision: revision,
+                                          blocks: [Block(kind: .freeform, markdown: "Discard this", unknownHeaderFields: [])],
+                                          in: lease) {
+                try changed.write(to: file, options: .atomic)
+            }
+        }
+        #expect(try Data(contentsOf: file) == changed)
+        #expect(await store.allItemIDs() == [id])
     }
 
     @Test func findsFormattingTagsAtValidOffsets() {

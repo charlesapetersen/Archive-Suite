@@ -2,8 +2,8 @@ import ArchiveCore
 import Darwin
 import Foundation
 
-struct Visibility {
-    struct Exclusion: Equatable, Codable {
+struct Visibility: Sendable {
+    struct Exclusion: Equatable, Codable, Sendable {
         let path: String
         let identity: String
     }
@@ -44,6 +44,20 @@ struct Visibility {
         (try? LocalFiles.components(relative)) != nil
             && !LocalFiles.protected(root.path + "/" + relative)
             && !exclusions.contains { LocalFiles.contains($0.path, root.path + "/" + relative) }
+    }
+
+    func allowsTree(_ relative: String) throws -> Bool {
+        guard allows(relative) else { return false }
+        let parts = try LocalFiles.components(relative)
+        // An existing ancestor supplies the filesystem's spelling (e.g. Trash versus trash).
+        for depth in stride(from: parts.count, through: 1, by: -1) {
+            let prefix = parts.prefix(depth).joined(separator: "/")
+            if let actual = try? root.withEntry(prefix, directory: true, { fd, _ in try LocalFiles.path(fd) }) {
+                let path = ([actual] + parts.dropFirst(depth)).joined(separator: "/")
+                return !exclusions.contains { Self.overlap(path, $0.path) }
+            }
+        }
+        return !exclusions.contains { Self.overlap(root.path + "/" + relative, $0.path) }
     }
 
     func withFile<T>(_ relative: String, _ body: (Int32, stat) throws -> T) throws -> T {

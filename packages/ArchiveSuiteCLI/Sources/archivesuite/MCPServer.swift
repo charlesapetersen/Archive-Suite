@@ -35,13 +35,13 @@ enum ArchiveMCP {
         }
         await server.withMethodHandler(CallTool.self) { params in
             do {
-                if MCPReadTool.writeNames.contains(params.name) {
-                    guard allowWrites, MCPArchiveWriteTools.all.contains(where: { $0.name == params.name }) else {
+                if MCPWriteTools.all.contains(where: { $0.name == params.name }) {
+                    guard allowWrites else {
                         return failure(.readOnly)
                     }
                     let request = try ArchiveWriteRequest.decode(params.name, from: Wire.encode(params.arguments ?? [:]))
                     let id = try await transport.requestID()
-                    let response = try service.prepareWrite(request, allowWrites: allowWrites) { bytes in
+                    let response = try await service.prepareWrite(request, allowWrites: allowWrites) { bytes in
                         try fits(CallTool.self, id: id, result: textToolResult(bytes))
                     }
                     await transport.retainUntilSent(response)
@@ -112,8 +112,8 @@ enum ArchiveMCP {
     }
 
     private static func tools(after cursor: String?, id: ID, allowWrites: Bool) throws -> ListTools.Result {
-        let tools = MCPReadTool.all.map(\.definition) + (allowWrites ? MCPArchiveWriteTools.all : [])
-        let prefix = allowWrites ? "archive-suite-write-tools-v1-" : "archive-suite-read-tools-v1-"
+        let tools = MCPReadTool.all.map(\.definition) + (allowWrites ? MCPWriteTools.all : [])
+        let prefix = allowWrites ? "archive-suite-write-tools-v2-" : "archive-suite-read-tools-v1-"
         let start: Int
         if let cursor {
             guard let index = tools.indices.dropFirst().first(where: { prefix + String($0) == cursor }) else {

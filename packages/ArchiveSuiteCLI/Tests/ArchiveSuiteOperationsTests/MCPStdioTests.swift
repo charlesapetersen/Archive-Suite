@@ -114,14 +114,22 @@ struct MCPStdioTests {
             }
             cursor = page["nextCursor"] as? String
         } while cursor != nil
-        #expect(tools.count == 9)
+        #expect(tools.count == 12)
         #expect(tools["catalogue_propose"] == [
             "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false,
         ])
         #expect(tools["stage_improve_ocr"] == [
             "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false,
         ])
-        #expect(try client.call("notes_create", [:]).toolError() == "read_only")
+        #expect(tools["notes_create"] == [
+            "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false,
+        ])
+        #expect(tools["notes_append"] == [
+            "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false,
+        ])
+        #expect(tools["notes_trash"] == [
+            "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false,
+        ])
 
         let rows = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
         let ref = try #require(rows.only?["ref"] as? String)
@@ -196,6 +204,166 @@ struct MCPStdioTests {
         _ = try home.configure([fixture.archiveGrant(mode: "adopted")])
         #expect(try client.call("stage_improve_ocr", stage).toolError() == "read_only")
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: requests.path)) == untouched)
+        try client.finish()
+    }
+
+    @Test func notesDraftAppendAndRecoverableTrashAcrossCLIAndMCP() async throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let folder = VFolder(id: UUID(), name: "Research", sortOrder: 0, kind: .normal)
+        let id = try fixture.writeNote("Original", body: "Opening prose\n<!-- block:freeform -->\nPrimary sources")
+        let noteDir = NoteStore.itemDir(root: fixture.notes, id: id)
+        let markdown = noteDir.appendingPathComponent("Note.md")
+        let initial = try String(contentsOf: markdown, encoding: .utf8)
+            .replacingOccurrences(of: "kind: note", with: "kind: note\nfuture_key: |\n  preserved YAML")
+            .replacingOccurrences(of: "\n", with: "\r\n")
+        try Data(initial.utf8).write(to: markdown)
+        try fixture.graph(folders: [folder], membership: [(id, folder.id)])
+        let guid = try fixture.marker(fixture.archive)
+        _ = try fixture.writePDF("Source.pdf", text: "Source")
+        let originalArchive = try sourceState(fixture.archive)
+        var notes = fixture.notesGrant()
+        notes["writeActions"] = ["notes_create", "notes_append", "notes_trash"]
+        let grants = try home.configure([notes, fixture.archiveGrant()])
+        let scope = grants[0]
+        let archiveScope = grants[1]
+
+        let readOnly = try MCPClient.connect(home)
+        let originalState = try sourceState(fixture.notes)
+        #expect(try readOnly.call("notes_trash", [:]).toolError() == "read_only")
+        try readOnly.finish()
+        #expect(try sourceState(fixture.notes) == originalState)
+        let client = try MCPClient.connect(home, allowWrites: true)
+        let folderRef = try firstRef(client.call("notes_folders", ["scope": scope]).toolJSON())
+        let ref = try firstRef(client.call("notes_search", ["scope": scope]).toolJSON())
+        let archiveRef = try firstRef(client.call("archive_search", ["scope": archiveScope]).toolJSON())
+        let get = ["scope": scope, "ref": ref]
+        let initialGet = try client.call("notes_get", get).toolJSON()
+        #expect(initialGet["passageCount"] as? Int == 2)
+        let base = try #require(initialGet["notesBase"] as? String)
+        let appendedBlock: [String: Any] = ["markdown": "PDF passage", "source": [
+            "scope": archiveScope, "ref": archiveRef, "pageIndex": 0,
+        ]]
+        let append: [String: Any] = ["scope": scope, "ref": ref, "base": base, "blocks": [appendedBlock]]
+        #expect(try client.call("notes_append", append).toolJSON()["status"] as? String == "appended")
+        let updated = try Data(contentsOf: markdown)
+        #expect(updated.starts(with: Data(initial.utf8)))
+        let note = try FrontMatterCodec.decode(String(decoding: updated, as: UTF8.self))
+        #expect(note.blocks.count == 2)
+        #expect(note.blocks.last?.source?.link == DurableLink.readerReveal(
+            rootGUID: guid, relativePath: "Source.pdf", page: 1).url.absoluteString)
+        #expect(try client.call("notes_append", append).toolError() == "conflict")
+        #expect(try Data(contentsOf: markdown) == updated)
+
+        let blockJSON = String(decoding: try JSONSerialization.data(withJSONObject: [
+            ["source": ["scope": scope, "ref": ref, "blockIndex": 1]],
+            ["source": ["scope": scope, "ref": ref, "blockIndex": 0]],
+        ]), as: UTF8.self)
+        let cli = try MCPClient(home: home, arguments: ["--allow-writes", "notes", "create", "--scope", scope,
+                                                        "--kind", "extract", "--title", "Draft", "--folder", folderRef,
+                                                        "--date", "1901", "--date-precision", "year", "--blocks", blockJSON])
+        let draft = try cli.commandOutput()
+        let draftRef = try #require(draft["ref"] as? String)
+        let draftGet = ["scope": scope, "ref": draftRef]
+        let result = try client.call("notes_get", draftGet).toolJSON()
+        #expect(result["kind"] as? String == "extract")
+        #expect(result["date"] as? String == "1901")
+        let body = try #require(result["body"] as? String)
+        #expect(body.hasPrefix("Primary sources") && body.contains("Opening prose"))
+        let provenance = try #require(result["provenance"] as? [[String: String]])
+        #expect(provenance.compactMap { $0["link"] } == [1, 0].map {
+            DurableLink.notesOpen(id: id, block: $0).url.absoluteString
+        })
+        let graph = try #require(OrganizationFile.load(from: fixture.notes))
+        let draftID = try #require(graph.memberships.first { $0.itemId != id }?.itemId)
+        #expect(graph.memberships.first { $0.itemId == draftID }?.folderId == folder.id)
+
+        let app = NoteStore(root: fixture.notes)
+        let stale = try #require(result["notesBase"] as? String)
+        _ = try await app.withItem(draftID) { $0.tags = ["App edit"] }
+        let trash = ["scope": scope, "ref": draftRef, "base": stale]
+        #expect(try client.call("notes_trash", trash).toolError() == "conflict")
+        var currentTrash = trash
+        currentTrash["base"] = try #require(try client.call("notes_get", draftGet).toolJSON()["notesBase"] as? String)
+        #expect(try client.call("notes_trash", currentTrash).toolJSON()["status"] as? String == "trashed")
+        #expect(try client.call("notes_trash", currentTrash).toolError() == "not_found")
+        #expect(await app.trashedNotes().first?.formerFolderIds == [folder.id])
+        #expect(try await app.putBack(draftID) == [folder.id])
+        #expect(try client.call("notes_trash", currentTrash).toolError() == "conflict")
+        #expect(try await app.load(draftID).tags == ["App edit"])
+        #expect(OrganizationFile.load(from: fixture.notes)?.memberships.map(\.itemId) == [id])
+        #expect(try sourceState(fixture.archive) == originalArchive)
+        try client.finish()
+    }
+
+    @Test func notesWritesRefuseHiddenFoldersTrashCollisionsAndSymlinks() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let publicFolder = VFolder(id: UUID(), name: "Public", sortOrder: 0, kind: .normal)
+        let hidden = VFolder(id: UUID(), name: "Private", sortOrder: 1, kind: .normal)
+        let id = try fixture.writeNote("Visible", body: "Original")
+        _ = try fixture.writeNote("Hidden", body: "Private")
+        try fixture.graph(folders: [publicFolder, hidden], membership: [(id, publicFolder.id)])
+        var grant = fixture.notesGrant()
+        grant["writeActions"] = ["notes_create", "notes_append", "notes_trash"]
+        let scope = try #require(home.configure([grant]).only)
+        let client = try MCPClient.connect(home, allowWrites: true)
+        let folders = try #require(try client.call("notes_folders", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let hiddenRef = try #require(folders.first { $0["label"] as? String == "Private" }?["ref"] as? String)
+        let ref = try #require((try client.call("notes_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])?
+            .first { $0["title"] as? String == "Visible" }?["ref"] as? String)
+        grant["excludeFolders"] = [hidden.id.uuidString]
+        _ = try home.configure([grant])
+        let get = ["scope": scope, "ref": ref]
+        let protectedAssets = "items/" + id.uuidString.lowercased() + "/assets"
+        try fixture.makeDirectory(fixture.notes.appendingPathComponent(protectedAssets, isDirectory: true))
+        grant["excludePaths"] = [protectedAssets]
+        _ = try home.configure([grant])
+        let protectedBase = try #require(try client.call("notes_get", get).toolJSON()["notesBase"] as? String)
+        #expect(try client.call("notes_trash", ["scope": scope, "ref": ref, "base": protectedBase])
+            .toolError() == "not_found")
+        grant.removeValue(forKey: "excludePaths")
+        _ = try home.configure([grant])
+
+        let base = try #require(try client.call("notes_get", get).toolJSON()["notesBase"] as? String)
+        let trash = ["scope": scope, "ref": ref, "base": base]
+        do {
+            let lease = try OrganizationFile.Lease(root: fixture.notes)
+            try lease.markPendingAppChanges()
+        }
+        #expect(try client.call("notes_get", get).toolError() == "unavailable")
+        #expect(try client.call("notes_trash", trash).toolError() == "conflict")
+        do {
+            let lease = try OrganizationFile.Lease(root: fixture.notes)
+            try lease.clearPendingAppChanges()
+        }
+        let fm = FileManager.default
+        let trashRoot = fixture.notes.appendingPathComponent("Trash", isDirectory: true)
+        let collision = trashRoot.appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
+        try fixture.makeDirectory(collision)
+        let saved = collision.appendingPathComponent("Existing.md")
+        try Data("Existing".utf8).write(to: saved)
+        let before = try sourceState(fixture.notes)
+        #expect(try client.call("notes_create", ["scope": scope, "kind": "note",
+                                               "folder": hiddenRef, "title": "Refuse"]).toolError() == "not_found")
+        #expect(try client.call("notes_trash", trash).toolError() == "conflict")
+        #expect(try sourceState(fixture.notes) == before)
+
+        let away = fixture.dir.appendingPathComponent("Outside", isDirectory: true)
+        try fm.moveItem(at: trashRoot, to: away)
+        try fm.createSymbolicLink(at: trashRoot, withDestinationURL: away)
+        #expect(try client.call("notes_trash", trash).toolError() == "unavailable")
+        #expect(try Data(contentsOf: away.appendingPathComponent(id.uuidString.lowercased() + "/Existing.md"))
+            == Data("Existing".utf8))
+        let path = NoteStore.itemDir(root: fixture.notes, id: id).appendingPathComponent("Note.md")
+        let parked = fixture.dir.appendingPathComponent("Outside.md")
+        let original = try Data(contentsOf: path)
+        try fm.moveItem(at: path, to: parked)
+        try fm.createSymbolicLink(at: path, withDestinationURL: parked)
+        #expect(try client.call("notes_append", [
+            "scope": scope, "ref": ref, "base": base, "blocks": [["markdown": "Refuse"]],
+        ]).toolError() == "not_found")
+        #expect(try Data(contentsOf: parked) == original)
         try client.finish()
     }
 

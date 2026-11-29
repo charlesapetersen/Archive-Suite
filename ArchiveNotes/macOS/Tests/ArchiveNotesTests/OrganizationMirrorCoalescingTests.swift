@@ -264,12 +264,21 @@ struct OrganizationMirrorCoalescingTests {
 
     @Test("a change that missed the mirror in a crash is written on the next launch")
     func nextLaunchCatchesUpAMirrorLeftBehind() async throws {
-        let (store, index, root, scratch) = try await makeEnv(debounce: .seconds(30))
+        var crashed = Optional(try await makeEnv(debounce: .seconds(30)))
+        let index = try #require(crashed?.index)
+        let root = try #require(crashed?.root)
+        let scratch = try #require(crashed?.scratch)
         defer { Task { await cleanup(scratch, index) } }
 
-        try await store.createFolder(name: "Committed, not mirrored")
-        // The app dies here: SQLite has the folder, the debounce never fired, no willTerminate.
+        try await #require(crashed?.store).createFolder(name: "Committed, not mirrored")
+        // The process dies here. The kernel releases the lease, while SQLite and the pending
+        // flag survive without the debounce or willTerminate writing the mirror.
+        crashed = nil
         #expect(mirrored(root)?.folders.contains { $0.name == "Committed, not mirrored" } != true)
+        do {
+            let lease = try OrganizationFile.Lease(root: root)
+            #expect(throws: NoteStore.GuardedError.conflict) { try lease.requireNoPendingAppChanges() }
+        }
 
         let relaunched = OrganizationStore(index: index, mirrorDebounce: .seconds(30))
         try await relaunched.load(storeRoot: root)

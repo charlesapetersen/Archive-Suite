@@ -4,6 +4,7 @@ import Foundation
 package enum ArchiveWriteRequest: Sendable {
     case cataloguePropose(Proposal)
     case stageImproveOCR(Stage)
+    case notes(NotesWriteRequest)
 
     package struct Proposal: Sendable {
         let scope: UUID
@@ -33,6 +34,7 @@ package enum ArchiveWriteRequest: Sendable {
         switch self {
         case .cataloguePropose(let proposal): (proposal.scope, .cataloguePropose)
         case .stageImproveOCR(let stage): (stage.scope, .stageImproveOCR)
+        case .notes(let request): (request.scope, request.action)
         }
     }
 
@@ -74,12 +76,14 @@ package enum ArchiveWriteRequest: Sendable {
             }
             guard Set(selections.map(\.ref)).count == selections.count else { throw ReadFailure.invalidRequest }
             return .stageImproveOCR(.init(scope: scope, entries: selections))
-        case nil:
+        case let action? where action.kind == .notes:
+            return try .notes(.init(scope: scope, action: action, object: object))
+        default:
             throw ReadFailure.invalidRequest
         }
     }
 
-    private static func token(_ value: Any?) -> String? {
+    static func token(_ value: Any?) -> String? {
         guard let text = value as? String, text.utf8.count == 43, text.utf8.allSatisfy({
             switch $0 {
             case 45, 48...57, 65...90, 95, 97...122: true
@@ -89,7 +93,7 @@ package enum ArchiveWriteRequest: Sendable {
         return text
     }
 
-    private static func integer(_ raw: Any) throws -> Int {
+    static func integer(_ raw: Any) throws -> Int {
         guard let data = try? JSONSerialization.data(withJSONObject: raw, options: .fragmentsAllowed),
               let value = try? JSONDecoder().decode(Int.self, from: data), value >= 0 else {
             throw ReadFailure.invalidRequest

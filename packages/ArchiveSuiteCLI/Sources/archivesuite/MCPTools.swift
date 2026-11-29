@@ -54,10 +54,6 @@ struct MCPReadTool: Sendable {
         .init("notes_folders", ["notes", "folders"], "List visible placement folders.", list),
     ]
 
-    static let writeNames: Set<String> = [
-        "catalogue_propose", "stage_improve_ocr", "notes_create", "notes_append", "notes_trash",
-    ]
-
     let name: String
     let definition: Tool
     private let command: [String]
@@ -92,10 +88,17 @@ struct MCPReadTool: Sendable {
     }
 }
 
-enum MCPArchiveWriteTools {
+enum MCPWriteTools {
     private static let scope: Value = ["type": "string", "format": "uuid"]
     private static let token: Value = ["type": "string", "minLength": 43, "maxLength": 43]
     private static let index: Value = ["type": "integer", "minimum": 0]
+
+    private static let string: Value = ["type": "string"]
+    private static let content = array(object([
+        "markdown": string,
+        "source": object(["scope": scope, "ref": token, "pageIndex": index, "blockIndex": index],
+                         required: ["scope", "ref"]),
+    ], required: []))
 
     static let all: [Tool] = [
         tool("catalogue_propose", "Preview adopted catalogue edits. Apply only by supplying the preview token with the same base, page and edits.",
@@ -118,6 +121,18 @@ enum MCPArchiveWriteTools {
                     "ref": token, "pairIndices": ["type": "array", "minItems": 1, "uniqueItems": true, "items": index],
                 ], required: ["ref"])),
              ], required: ["entries"], destructive: false, idempotent: false),
+        tool("notes_create", "Create a filed note or extract draft. Extract source blocks snapshot a verified block of a note in this library.",
+             properties: [
+                "kind": ["type": "string", "enum": ["note", "extract"]], "folder": token, "title": string,
+                "date": string, "datePrecision": ["type": "string", "enum": ["decade", "year", "month", "day"]],
+                "tags": ["type": "array", "maxItems": 25, "items": string], "blocks": content,
+             ], required: ["kind", "folder", "title"], destructive: false, idempotent: false),
+        tool("notes_append", "Append text or source blocks once against notesBase from notes_get.",
+             properties: ["ref": token, "base": token, "blocks": content],
+             required: ["ref", "base", "blocks"], destructive: false, idempotent: true),
+        tool("notes_trash", "Move an exact note revision to recoverable library Trash.",
+             properties: ["ref": token, "base": token],
+             required: ["ref", "base"], destructive: true, idempotent: true),
     ]
 
     private static func tool(_ name: String, _ description: String, properties: [String: Value],

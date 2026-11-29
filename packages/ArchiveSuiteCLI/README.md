@@ -119,6 +119,39 @@ An OCR handoff can include up to eight PDF references under one archive marker. 
 from zero. One recognized searchable page also uses slot zero. Open the returned link in
 Processor to review the request and approve any run.
 
+## Draft and edit Notes
+
+Add any of `notes_create`, `notes_append` and `notes_trash` to the Notes library grant's
+`writeActions`, then launch with `--allow-writes`. Use `notes folders` to find a destination
+reference and `notes get` to obtain the current `notesBase` for an append or Trash request.
+Give create a kind, title and folder reference. Optional metadata includes a list of tags and
+a date paired with its precision (`decade`, `year`, `month` or `day`).
+
+```sh
+archivesuite --allow-writes notes create --scope NOTES_SCOPE --kind note --title "Research draft" \
+  --folder FOLDER_REF --blocks '[{"markdown":"First observations"}]'
+archivesuite --allow-writes notes append --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE \
+  --blocks '[{"markdown":"The next observation"}]'
+archivesuite --allow-writes notes trash --scope NOTES_SCOPE --ref NOTE_REF --base NOTES_BASE
+```
+
+The same fields are available to `notes_create`, `notes_append` and `notes_trash` in MCP.
+Each call can carry up to eight text or source blocks and at most 64 KiB of Markdown.
+A note's source block takes an archive `scope`, PDF `ref` and optional zero-based
+`pageIndex` under `source`. Its `markdown` is the text to attach. An extract source block
+takes the current library `scope`, a source note `ref` and zero-based `blockIndex`.
+`notes get` shows `passageCount` for a fully visible source note. Leading prose counts as the
+first passage when present, followed by the note's blocks in order. The source block snapshots that block's text and adds a link back to the note. For passages with local images,
+use the Notes editor to copy the assets with the passage.
+
+Append retains the existing YAML and Markdown bytes and advances the file's modification time.
+Fetch the note again after a conflict and review the current content before retrying.
+Trash keeps the note and its former folders in the library's Trash. Use Notes to put it back.
+Use **File ▸ Reload Library** to see external placement changes in an open Notes window.
+If Notes is saving placements, wait for its save to finish before retrying a refused action.
+For `recovery_required`, inspect the note and its placement or Trash before trying again.
+A created draft whose folder write was interrupted can appear in All Notes.
+
 ## Local storage
 
 The command defaults to read-only and all query operations leave source files and metadata

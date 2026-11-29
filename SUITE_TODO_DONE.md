@@ -20032,3 +20032,12 @@ the same three lines and landing them separately would silently revert part of t
   before-image recovery, unchanged PDFs and Finder tags, and verified OCR page selections.
   Processor pair and request-store checks ran headlessly. No OCR spend or rehearsal-cache files.
   <!-- /W51.agent-catalogue-write -->
+
+- [x] **W51.agent-notes-write — guarded Archive Notes creation, append, and extract drafting [M · Tier-2]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  (lane: notes) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-mcp-server) — Add opt-in (`--allow-writes`) Notes actions in both CLI and MCP routed exclusively through `ArchiveNotesCore.NoteStore` and `OrganizationFile`: `notes create` (note or extract with validated YAML front-matter, durable `archivereader://` / `archivenotes://` provenance blocks, and folder placement), `notes append` (append text/blocks preserving unknown front-matter keys verbatim and refusing clobbers on concurrent edits), and `notes trash` (recoverable store `Trash/` only — no hard delete). Honor Archive Notes' `organization.json` mirror timestamp protocol (`reloadFromMirrorIfChanged`) so a running Notes app adopts external changes cleanly. Verify with Tier-2 scratch tests covering round-trip YAML preservation, concurrent edit refusal, and symlink containment.
+  CLI and MCP require write opt-in and a per-library action grant. Exact revisions fence append
+  and recoverable Trash. Drafts use visible Reader references or text passages from Notes. The
+  app and agent share a placement lease and adopt dated external folder updates on reload.
+  Scratch tests cover original YAML, a concurrent replacement, symlink and exclusion refusal,
+  collision-safe Trash and Put Back, and mirror reload and restart.
+  <!-- /W51.agent-notes-write -->

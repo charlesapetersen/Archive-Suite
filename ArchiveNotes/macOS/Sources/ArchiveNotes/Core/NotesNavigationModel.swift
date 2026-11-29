@@ -757,6 +757,9 @@ final class NotesNavigationModel: ObservableObject {
     /// and only the notes left with none go to the Trash.
     @discardableResult
     func confirmDeletionTrashing(_ pending: PendingDeletion) async -> [UUID] {
+        do { try model.organization.beginItemPlacementChange() }
+        catch { model.report(error, "move the note to Trash"); return [] }
+        defer { model.organization.endItemPlacementChange() }
         let ids = pending.itemIds
         model.organization.beginHardDelete(ids)
         defer { model.organization.endHardDelete(ids) }

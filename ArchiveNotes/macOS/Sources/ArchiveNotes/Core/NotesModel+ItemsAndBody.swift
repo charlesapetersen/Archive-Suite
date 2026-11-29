@@ -30,6 +30,8 @@ extension NotesModel {
         let target = folderId ?? (kind == .extract ? organization.extractsHomeFolderId
                                                     : OrganizationStore.inboxFolderId)
         do {
+            try organization.beginItemPlacementChange()
+            defer { organization.endItemPlacementChange() }
             let ref = try await noteStore.create(item)
             try await file(ItemTransaction(item: item, ref: ref), into: [target],
                            noteStore: noteStore, tagSource: "the template's")
@@ -50,6 +52,8 @@ extension NotesModel {
             ? [summary.kind == .extract ? organization.extractsHomeFolderId : OrganizationStore.inboxFolderId]
             : folders
         do {
+            try organization.beginItemPlacementChange()
+            defer { organization.endItemPlacementChange() }
             let created = try await noteStore.duplicate(id)
             try await file(created, into: targets, noteStore: noteStore, tagSource: "the original's")
             return created.item.id
@@ -101,6 +105,8 @@ extension NotesModel {
         }
         guard !refuseWhileFoldersReadOnly("make the extract") else { return nil }
         do {
+            try organization.beginItemPlacementChange()
+            defer { organization.endItemPlacementChange() }
             let created = try await ExtractBuilder(store: noteStore).createExtract(from: passages)
             let projectionTx = try await noteStore.currentItemTransaction(created.id)
             try await organization.addMembership(item: created.id,

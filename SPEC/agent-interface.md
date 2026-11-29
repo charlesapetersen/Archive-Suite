@@ -182,23 +182,31 @@ the hand-off. Staging never processes a page, changes an OCR flag or approves sp
 Processor's review and spending controls remain the only path to starting that OCR run.
 
 **Notes.** Route all mutations through shared `ArchiveNotesCore.NoteStore` and
-`OrganizationFile` boundaries that coordinate with the app. Create validates typed front
-matter, kind, destination and Reader or Notes provenance, and creates a fresh item exclusively.
-Extracts remain snapshots and use the Notes extract's source passage format. Append preserves
-the original front matter, including unknown YAML, and existing body. Append and trash
-require a live, occurrence-bound on-disk revision precondition checked within the shared
-write coordination. A process-local counter or modification time is insufficient. A stale
-append refuses without creating a recovered draft. Trash goes only to the library's
-recoverable `Trash/` with former placement recorded. Refuse a collision or unsafe move,
-keep existing Trash entries intact, and allow no hard delete or Finder Trash hand-off.
-Replaying the same append or trash revision cannot apply a second change.
+`OrganizationFile` boundaries that coordinate with the app. Create accepts `kind`,
+`title` and a `folder` reference from `notes_folders`. It validates optional tags and date
+metadata before encoding YAML and exclusively creates a fresh item. Supply up to eight
+blocks with `markdown` and optional source references. A note's Reader source identifies
+a granted archive scope and PDF reference, optionally with a physical `pageIndex`. An
+extract source identifies a visible note in the same library and its `blockIndex`. The
+ordinal counts leading prose, when present, as the first passage. The
+writer snapshots the verified passage text with the Notes passage link. Local image assets
+can be copied with a passage in the Notes editor.
 
-Coordinate latest organization graph checks and updates with Notes, and publish the mirror
-for `reloadFromMirrorIfChanged` using its timestamp protocol. Timestamp-based reload is
-notification of an update. Concurrent write exclusion and base validation belong to the
-shared write path. Keep bodies and organization recoverable if a publication interrupts
-mid-operation. Return a verified result or a recovery status and never silently clobber a
-live app edit.
+Append preserves the original front matter and existing body byte-for-byte and advances the
+file modification time. Append and trash require `base` from the selected note's
+`notesBase` in `notes_get`. The base binds to the exact file bytes, occurrence and placement
+under shared coordination. A stale append refuses without creating a recovered draft. Trash
+moves into recoverable library `Trash/` with former placement recorded. A collision or unsafe
+move leaves existing Trash entries intact. Only the app can empty Trash. Replaying the same
+append or trash base cannot apply a second change, including after Put Back.
+
+The app holds the shared organization lease from its placement transaction through mirror
+publication. A persistent pending flag protects a SQLite change that has yet to reach the
+mirror. External writes require a clean graph and publish a dated generation. The running
+app adopts it on **File ▸ Reload Library**, and an app opened later adopts an unconsumed
+newer generation before exporting local state. If a compound publication is interrupted,
+the note remains available in All Notes or in library Trash, with a recovery reference when
+the result can report one.
 
 ## Implementation acceptance
 

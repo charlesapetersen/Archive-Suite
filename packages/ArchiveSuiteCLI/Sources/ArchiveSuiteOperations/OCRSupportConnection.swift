@@ -2,7 +2,7 @@ import ArchiveCore
 import Darwin
 import Foundation
 
-struct OCRSupportConnection: Codable {
+struct OCRSupportConnection: Codable, Sendable {
     let path: String
     let rootIdentity: String
     let storeID: UUID

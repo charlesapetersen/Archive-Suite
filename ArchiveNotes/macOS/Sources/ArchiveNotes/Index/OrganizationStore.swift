@@ -45,6 +45,7 @@ enum OrganizationError: Error, LocalizedError, Equatable {
     /// (W40.fix-notes-index-failure-empty). It is shown, never changed: a write has no table to land
     /// in, and the mirror must not be overwritten from a graph the database never confirmed.
     case readOnlyWhileIndexUnavailable
+    case outsideOrganizationWrite
 
     var errorDescription: String? {
         switch self {
@@ -58,6 +59,8 @@ enum OrganizationError: Error, LocalizedError, Equatable {
             return "The note's delete must be confirmed before its folder placements are removed."
         case .folderBeingDeleted:
             return "That folder is being deleted — the note can't be filed into it."
+        case .outsideOrganizationWrite:
+            return "The library’s folders are being changed outside Notes or have newer changes on disk. Use File ▸ Reload Library and try again."
         case .readOnlyWhileIndexUnavailable:
             return "Folders can't be changed while the search index is unavailable."
         }
@@ -206,16 +209,20 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         // A write still waiting for the previous graph must land at the previous root before either
         // changes; otherwise it could fire mid-load and put the old graph in the new store's mirror.
         await flushPendingMirror()
+        organizationLease = nil
         self.storeRoot = storeRoot
         isLoadingGraph = true
         do {
-            try await loadGraph(storeRoot: storeRoot)
+            let lease = try OrganizationFile.Lease(root: storeRoot.resolvingSymlinksInPath())
+            organizationLease = lease
+            try await loadGraph(storeRoot: storeRoot, lease: lease)
         } catch {
             isLoadingGraph = false
             didLoadGraph = false
             // Nothing from the half-built graph may reach the mirror.
             cancelPendingDebounce()
             mirrorDirty = false
+            organizationLease = nil
             showMirrorReadOnly(storeRoot: storeRoot)
             throw error
         }
@@ -225,13 +232,21 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         readOnlyMirrorRoot = nil
         // A debounce that fired mid-load left its write pending; start it now the graph is whole.
         if mirrorDirty, pendingDebounce == nil { startMirrorWrite() }
+        releaseOrganizationLeaseIfIdle()
     }
 
-    private func loadGraph(storeRoot: URL) async throws {
+    private func loadGraph(storeRoot: URL, lease: OrganizationFile.Lease) async throws {
         let dbFolders = try await index.allFolders()
+        let snapshot = try? lease.snapshot()
+        agentVersion = try await index.organizationAgentVersion()
+        let hasExternalChange = snapshot?.agentVersion?.isNewer(than: agentVersion) == true
+        if hasExternalChange, !dbFolders.isEmpty, try lease.hasPendingAppChanges() {
+            throw OrganizationError.outsideOrganizationWrite
+        }
         var shouldExportOrganization = false
-        if dbFolders.isEmpty {
-            if let file = OrganizationFile.load(from: storeRoot) {
+        if dbFolders.isEmpty || hasExternalChange {
+            if let snapshot {
+                let file = snapshot.graph
                 let restored = missingSystemFolders(in: file.folders)
                 folders = file.folders + restored
                 // Drop graph edges that point at a folder the mirror does not define. Such an edge is
@@ -248,7 +263,9 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
                     NotesLog.organization.notice("Dropped \(dropped, privacy: .public) organization.json edge(s) with no folder")
                 }
                 try await index.replaceOrganization(
-                    folders: folders, memberships: memberships, assignments: assignments)
+                    folders: folders, memberships: memberships, assignments: assignments,
+                    agentVersion: snapshot.agentVersion)
+                agentVersion = snapshot.agentVersion
                 // Defer a needed mirror refresh until after the common legacy-membership sweep and
                 // reload below, so the file reflects the graph that actually survived cleanup.
                 shouldExportOrganization = !restored.isEmpty
@@ -283,7 +300,10 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         // SQLite has the change and the mirror does not. Catch the mirror up on the next launch, and
         // leave a file that already matches alone (W49.notes-org-export-async).
         if !shouldExportOrganization, await !mirrorMatchesGraph(at: storeRoot) { shouldExportOrganization = true }
-        if shouldExportOrganization { exportOrganization() }
+        if shouldExportOrganization {
+            try? lease.markPendingAppChanges()
+            exportOrganization()
+        }
     }
 
     /// Whether `organization.json` at `storeRoot` holds the graph now in memory. Dates are left out:
@@ -398,17 +418,16 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         // A placement that publishes while the file is read takes a new snapshot (or leaves one
         // pending): the file read may then predate it, and adopting it would undo the placement.
         let seqBeforeRead = mirrorWriteSeq
-        let read = Task.detached(priority: .utility) { () -> (file: OrganizationFileGraph?, modified: Date?) in
-            let url = root.appendingPathComponent("organization.json")
-            let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
-            return (OrganizationFile.load(from: root), modified)
-        }
-        let (loaded, modified) = await read.value
-        guard let file = loaded, !graphMatches(file) else { return .unchanged }
-        // A file no newer than this session's last write is not an edit made after it: a sync service
-        // that restored an earlier copy, or a conflict resolved to the other Mac's older one. Adopting it
-        // would undo folder work already saved here, so it is written back over instead.
-        if let landed = lastMirrorWriteLanded, let modified, modified <= landed {
+        let lease = try acquireOrganizationLease(at: root)
+        defer { releaseOrganizationLeaseIfIdle() }
+        let read = Task.detached(priority: .utility) { try? lease.snapshot() }
+        guard let snapshot = await read.value else { return .unchanged }
+        let file = snapshot.graph
+        let hasExternalChange = snapshot.agentVersion?.isNewer(than: agentVersion) == true
+        guard hasExternalChange || !graphMatches(file) else { return .unchanged }
+        let acceptedAt = [lastMirrorWriteLanded, agentVersion?.modified].compactMap { $0 }.max()
+        if let acceptedAt, snapshot.modified <= acceptedAt {
+            try lease.markPendingAppChanges()
             exportOrganization()
             return .keptLocal("organization.json on disk is older than the folders saved here (a sync "
                               + "service may have restored an earlier copy), so the folders here were kept "
@@ -425,6 +444,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
             let waiters = mirrorReloadWaiters
             mirrorReloadWaiters = []
             for waiter in waiters { waiter.resume() }
+            releaseOrganizationLeaseIfIdle()
         }
         // As `load` does: the system folders are restored by id first, then edges to undefined folders
         // are dropped so the foreign keys accept the graph. A key repeated in a hand-edited file is kept
@@ -443,13 +463,19 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         }
         let newAssignments = lastByKey(file.assignments.filter { live.contains($0.folderId) }, \.folderId)
         // A throw rolls the transaction back: the database and memory still hold the graph on show.
+        let adoptedVersion = hasExternalChange ? snapshot.agentVersion : agentVersion
         try await index.replaceOrganization(
-            folders: newFolders, memberships: newMemberships, assignments: newAssignments)
+            folders: newFolders, memberships: newMemberships, assignments: newAssignments,
+            agentVersion: adoptedVersion)
+        agentVersion = adoptedVersion
         folders = newFolders
         memberships = newMemberships
         assignments = newAssignments
         // The file differs from the adopted graph only if something was restored or dropped above.
-        if !graphMatches(file) { exportOrganization() }
+        if !graphMatches(file) {
+            try? lease.markPendingAppChanges()
+            exportOrganization()
+        }
         return .adopted
     }
 
@@ -498,6 +524,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         if let parent { try requireFolderExists(parent) }
         let folder = VFolder(
             id: UUID(), name: name, parentId: parent,
@@ -515,6 +543,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard let i = folders.firstIndex(where: { $0.id == id }) else { return }
         var updated = folders[i]
@@ -532,6 +562,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard let i = folders.firstIndex(where: { $0.id == id }), folders[i].kind == .smart else { return }
         var updated = folders[i]
@@ -546,6 +578,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         guard let i = folders.firstIndex(where: { $0.id == id }) else { return }
         if let newParent { try requireFolderExists(newParent) }
         guard !wouldCreateCycle(moving: id, to: newParent) else { return }
@@ -578,6 +612,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try refuseSystemFolder(id)
         guard folders.contains(where: { $0.id == id }) else { return [] }
         try beginFolderDeletion(id)
@@ -638,6 +674,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginPlacementWrite()
         defer { endPlacementWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try requireFolderExists(folder)
         guard !memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else { return }
         try beginMembershipWrite(item, into: folder)
@@ -663,6 +701,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginPlacementWrite()
         defer { endPlacementWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         guard memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else {
             return .notPresent
         }
@@ -688,6 +728,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginPlacementWrite()
         defer { endPlacementWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         guard memberships.contains(where: { $0.itemId == item && $0.folderId == folder }) else {
             return .notPresent
         }
@@ -704,6 +746,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginPlacementWrite()
         defer { endPlacementWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try await drainMembershipWritesForConfirmedDelete(item: item)
         try await index.deleteMembershipsForItem(item)
         memberships.removeAll { $0.itemId == item }
@@ -737,6 +781,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginPlacementWrite()
         defer { endPlacementWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         guard source != target else { return try await addMembership(item: item, folder: target) }
         try requireFolderExists(target)
         let inSource = memberships.contains { $0.itemId == item && $0.folderId == source }
@@ -894,6 +940,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try requireFolderExists(folder)
         let a = TemplateAssignment(folderId: folder, templateId: template)
         try await index.insertTemplateAssignment(a)
@@ -909,6 +957,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try await index.deleteTemplateAssignment(folder: folder)
         assignments.removeAll { $0.folderId == folder }
         exportOrganization()
@@ -922,6 +972,8 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         await beginFolderGraphWrite()
         defer { endFolderGraphWrite() }
         try refuseWhileReadOnly()
+        try beginMirrorMutation()
+        defer { endMirrorMutation() }
         try await index.deleteTemplateAssignments(folders: folderIds)
         let cleared = Set(folderIds)
         assignments.removeAll { cleared.contains($0.folderId) }
@@ -1039,6 +1091,65 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
     // Quitting. `flushMirrorSynchronously()` runs from `willTerminate`: it waits for any running write
     // and writes what is still pending before the process ends. A single file write bounds it.
 
+    private var organizationLease: OrganizationFile.Lease?
+    private var mirrorMutations = 0
+    private var agentVersion: OrganizationFile.AgentVersion?
+
+    private func acquireOrganizationLease(at root: URL) throws -> OrganizationFile.Lease {
+        if let organizationLease { return organizationLease }
+        do {
+            let lease = try OrganizationFile.Lease(root: root.resolvingSymlinksInPath())
+            organizationLease = lease
+            return lease
+        } catch {
+            throw OrganizationError.outsideOrganizationWrite
+        }
+    }
+
+    /// Reserve the graph before a compound action creates or restores a file. A denied placement
+    /// leaves the original note in Trash or the new note unwritten.
+    func beginItemPlacementChange() throws {
+        try refuseWhileReadOnly()
+        try beginMirrorMutation()
+    }
+
+    func endItemPlacementChange() { endMirrorMutation() }
+
+    private func beginMirrorMutation() throws {
+        if mirrorMutations == 0, !(isMirrorWritePending && organizationLease != nil), let root = storeRoot {
+            let lease = try acquireOrganizationLease(at: root)
+            do {
+                if let snapshot = try? lease.snapshot(), snapshot.agentVersion?.isNewer(than: agentVersion) == true {
+                    organizationLease = nil
+                    throw OrganizationError.outsideOrganizationWrite
+                }
+                try lease.markPendingAppChanges()
+            } catch {
+                releaseOrganizationLeaseIfIdle()
+                throw error
+            }
+        }
+        mirrorMutations += 1
+    }
+
+    private func endMirrorMutation() {
+        mirrorMutations -= 1
+        releaseOrganizationLeaseIfIdle()
+    }
+
+    private func releaseOrganizationLeaseIfIdle() {
+        guard !isLoadingGraph, !isReloadingMirror, mirrorMutations == 0,
+              !isMirrorWritePending, let lease = organizationLease else { return }
+        organizationLease = nil
+        if !isMirrorStale {
+            do { try lease.clearPendingAppChanges() }
+            catch {
+                mirrorFailure = .writeFailed(detail: error.localizedDescription)
+                onMirrorOutcome?()
+            }
+        }
+    }
+
     /// Committed organization changes not yet handed to a write.
     private var mirrorDirty = false
     /// The debounce sleep before the next write, if one is scheduled.
@@ -1096,7 +1207,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         guard !isLoadingGraph else { return }
         mirrorDirty = false
         guard let root = storeRoot else { return }
-        let (snapshot, seq) = takeMirrorSnapshot(root: root)
+        guard let (snapshot, seq) = takeMirrorSnapshot(root: root) else { return }
         let queue = mirrorQueue, gate = mirrorGate
         let previous = mirrorWriteChain
         mirrorWriteChain = Task { [weak self] in
@@ -1109,11 +1220,18 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         }
     }
 
-    private func takeMirrorSnapshot(root: URL) -> (MirrorSnapshot, Int) {
-        mirrorWriteSeq += 1
-        mirrorWriteCount += 1
-        return (MirrorSnapshot(folders: folders, memberships: memberships,
-                               assignments: assignments, root: root), mirrorWriteSeq)
+    private func takeMirrorSnapshot(root: URL) -> (MirrorSnapshot, Int)? {
+        do {
+            let lease = try acquireOrganizationLease(at: root)
+            mirrorWriteSeq += 1
+            mirrorWriteCount += 1
+            return (MirrorSnapshot(folders: folders, memberships: memberships,
+                                   assignments: assignments, lease: lease, agentVersion: agentVersion), mirrorWriteSeq)
+        } catch {
+            mirrorFailure = .writeFailed(detail: error.localizedDescription)
+            onMirrorOutcome?()
+            return nil
+        }
     }
 
     private func applyMirrorOutcome(_ outcome: OrganizationMirrorFailure?, seq: Int) {
@@ -1121,6 +1239,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
         appliedMirrorSeq = seq
         mirrorFailure = outcome
         if outcome == nil { lastMirrorWriteLanded = Date() }
+        releaseOrganizationLeaseIfIdle()
         onMirrorOutcome?()
     }
 
@@ -1154,7 +1273,7 @@ enum OrganizationMirrorFailure: Sendable, Equatable {
             mirrorQueue.sync {}
             return
         }
-        let (snapshot, seq) = takeMirrorSnapshot(root: root)
+        guard let (snapshot, seq) = takeMirrorSnapshot(root: root) else { return }
         let gate = mirrorGate
         if case .some(let failure) = mirrorQueue.sync(execute: { gate.write(snapshot, seq: seq) }) {
             applyMirrorOutcome(failure, seq: seq)
@@ -1181,13 +1300,16 @@ private struct MirrorSnapshot: Sendable {
     let folders: [VFolder]
     let memberships: [Membership]
     let assignments: [TemplateAssignment]
-    let root: URL
+    // OrganizationStore owns the lease until it applies the result. Queued snapshots may
+    // outlive a synchronous quit flush, and must not keep the library locked afterward.
+    weak var lease: OrganizationFile.Lease?
+    let agentVersion: OrganizationFile.AgentVersion?
 
     /// Encode and write the snapshot; returns the failure to record, or `nil` on success.
     func write() -> OrganizationMirrorFailure? {
         do {
-            try OrganizationFile.export(folders: folders, memberships: memberships,
-                                        assignments: assignments, to: root)
+            guard let lease else { throw OrganizationError.outsideOrganizationWrite }
+            try lease.publishApp((folders, memberships, assignments), basedOn: agentVersion)
             return nil
         } catch {
             NotesLog.organization.error("organization.json export failed: \(error.localizedDescription, privacy: .public)")

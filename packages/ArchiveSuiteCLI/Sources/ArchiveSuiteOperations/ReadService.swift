@@ -1,4 +1,5 @@
 import ArchiveCore
+import ArchiveNotesCore
 import Foundation
 
 /// The local CLI entry point. Model callers use the scoped operation layer, separate from owner configuration.
@@ -41,11 +42,14 @@ extension ReadService {
         package let bytes: Data
         package let recoveryReference: String?
         let lock: FileHandle
+        private let notesLease: OrganizationFile.Lease?
 
-        init(bytes: Data, lock: FileHandle, recoveryReference: String? = nil) {
+        init(bytes: Data, lock: FileHandle, recoveryReference: String? = nil,
+             notesLease: OrganizationFile.Lease? = nil) {
             self.bytes = bytes
             self.lock = lock
             self.recoveryReference = recoveryReference
+            self.notesLease = notesLease
         }
     }
 

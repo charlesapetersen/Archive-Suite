@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-struct FileVersion: Equatable, Codable {
+struct FileVersion: Equatable, Codable, Sendable {
     let device: Int32
     let inode: UInt64
     let bornSeconds: Int
@@ -110,7 +110,7 @@ enum LocalFiles {
 }
 
 /// A read-only directory capability pinned to the owner's exact local occurrence.
-struct LocalRoot {
+struct LocalRoot: Sendable {
     let path: String
     let identity: String
 

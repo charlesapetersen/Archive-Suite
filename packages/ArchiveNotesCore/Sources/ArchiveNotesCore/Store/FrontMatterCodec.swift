@@ -203,6 +203,14 @@ public enum FrontMatterCodec {
         return (frontMatter, body)
     }
 
+    /// Append only serialized blocks. Retain all earlier bytes, including line endings, YAML
+    /// extensions and Markdown the current parser does not recognize.
+    static func appending(_ blocks: [Block], to original: String) throws -> String {
+        _ = try splitFrontMatter(original)
+        let separator = BlockParser.endsWithLineTerminator(original) ? "" : "\n"
+        return original + separator + BlockParser.serialize(leadingText: nil, blocks: blocks)
+    }
+
     // MARK: - Front-matter parser
 
     private struct ParsedFields {

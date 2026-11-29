@@ -50,6 +50,7 @@ struct SystemFolderIntegrityTests {
 
     /// A second store over the SAME index + root — a relaunch, which is where restoration happens.
     private func relaunch(_ env: Env) async throws -> OrganizationStore {
+        env.org.flushMirrorSynchronously()
         let store = OrganizationStore(index: env.index)
         try await store.load(storeRoot: env.root)
         return store

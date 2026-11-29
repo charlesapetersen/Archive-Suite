@@ -45,6 +45,10 @@ struct CLI {
                       notes search --scope ID [--query TEXT] [--kind note|extract] [--folder REF]
                       notes get --scope ID --ref REF [--cursor CURSOR]
                       notes folders --scope ID
+                      notes create --scope ID --kind note|extract --folder REF --title TITLE [--blocks JSON]
+                                   [--date DATE --date-precision PRECISION] [--tags JSON]
+                      notes append --scope ID --ref REF --base BASE --blocks JSON
+                      notes trash --scope ID --ref REF --base BASE
                       open archive|notes --scope ID --ref REF [--page INDEX]
 
                     Lists accept --limit 1…25 and --cursor CURSOR. Text results accept --format json|text.
@@ -64,12 +68,11 @@ struct CLI {
                 try service.replaceConfiguration(data)
             default:
                 let command = Array(arguments.prefix(2))
-                if command == ["archive", "propose"] || command == ["archive", "stage-improve-ocr"] {
+                if command.count == 2, let action = Self.writeCommands[command.joined(separator: " ")] {
                     guard allowWrites else { throw ReadFailure.readOnly }
-                    let action = command[1] == "propose" ? "catalogue_propose" : "stage_improve_ocr"
                     let (request, format) = try Command.write(arguments, action: action)
                     signal(SIGPIPE, SIG_IGN)
-                    let response = try service.prepareWrite(request, allowWrites: allowWrites, format: format)
+                    let response = try await service.prepareWrite(request, allowWrites: allowWrites, format: format)
                     do {
                         try withExtendedLifetime(response) { try output(response.bytes, format: format) }
                     } catch {
@@ -77,11 +80,6 @@ struct CLI {
                         throw error
                     }
                     return
-                }
-                switch command {
-                case ["notes", "create"], ["notes", "append"], ["notes", "trash"]:
-                    throw ReadFailure.readOnly
-                default: break
                 }
                 if arguments.first == "open" {
                     try open(arguments, service: service)
@@ -102,6 +100,14 @@ struct CLI {
             exit(1)
         }
     }
+
+    private static let writeCommands = [
+        "archive propose": "catalogue_propose",
+        "archive stage-improve-ocr": "stage_improve_ocr",
+        "notes create": "notes_create",
+        "notes append": "notes_append",
+        "notes trash": "notes_trash",
+    ]
 
     private static func output(_ bytes: Data, format: ReadFormat) throws {
         try FileHandle.standardOutput.write(contentsOf: bytes)

@@ -54,23 +54,37 @@ struct Command {
         let format = try command.enumValue("format", as: ReadFormat.self) ?? .json
         guard format != .png else { throw ReadFailure.invalidRequest }
         var fields: [String: Any] = ["scope": try command.scope().uuidString]
-        if action == "catalogue_propose" {
+        switch action {
+        case "catalogue_propose":
             fields["ref"] = try command.need("ref")
             fields["base"] = try command.need("base")
             fields["pageIndex"] = try command.optionalInt("page")
             fields["previewToken"] = command.take("preview-token")
-            fields["edits"] = try command.array("edits")
-        } else {
-            fields["entries"] = try command.array("entries")
+            fields["edits"] = try array(command.need("edits"))
+        case "stage_improve_ocr":
+            fields["entries"] = try array(command.need("entries"))
+        case "notes_create":
+            fields["kind"] = try command.need("kind")
+            fields["folder"] = try command.need("folder")
+            fields["title"] = try command.need("title")
+            fields["date"] = command.take("date")
+            fields["datePrecision"] = command.take("date-precision")
+            fields["blocks"] = try command.take("blocks").map(array)
+            fields["tags"] = try command.take("tags").map(array)
+        case "notes_append", "notes_trash":
+            fields["ref"] = try command.need("ref")
+            fields["base"] = try command.need("base")
+            if action == "notes_append" { fields["blocks"] = try array(command.need("blocks")) }
+        default:
+            throw ReadFailure.invalidRequest
         }
         try command.finish()
         let data = try JSONSerialization.data(withJSONObject: fields)
         return (try ArchiveWriteRequest.decode(action, from: data), format)
     }
 
-    private mutating func array(_ key: String) throws -> [[String: Any]] {
-        let data = Data(try need(key).utf8)
-        guard let array = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+    private static func array(_ text: String) throws -> [Any] {
+        guard let array = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any] else {
             throw ReadFailure.invalidRequest
         }
         return array

@@ -188,6 +188,13 @@ public actor NotesIndex {
             );
             """)
 
+        try exec("""
+            CREATE TABLE IF NOT EXISTS organization_agent_generation(
+                generation TEXT NOT NULL,
+                modified REAL NOT NULL
+            );
+            """)
+
         // Enforcement is per-connection and OFF by default, which is why every statement above — the
         // membership rebuild included — ran unconstrained. Last, so the migration could copy a legacy
         // table's pre-existing ghost rows through instead of failing on them: SQLite checks foreign
@@ -803,8 +810,23 @@ public actor NotesIndex {
 
     // MARK: - Bulk organization replace (for JSON import on DB wipe)
 
+    public func organizationAgentVersion() throws -> OrganizationFile.AgentVersion? {
+        guard let stmt = prepare("SELECT generation, modified FROM organization_agent_generation LIMIT 1;")
+        else { throw IndexError.sql(lastMessage) }
+        defer { sqlite3_finalize(stmt) }
+        switch sqlite3_step(stmt) {
+        case SQLITE_DONE: return nil
+        case SQLITE_ROW:
+            guard let raw = sqlite3_column_text(stmt, 0), let generation = UUID(uuidString: String(cString: raw))
+            else { throw IndexError.sql("Invalid organization generation") }
+            return OrganizationFile.AgentVersion(generation: generation,
+                modified: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 1)))
+        default: throw IndexError.sql(lastMessage)
+        }
+    }
+
     public func replaceOrganization(folders: [VFolder], memberships: [Membership],
-                             assignments: [TemplateAssignment]) throws {
+                             assignments: [TemplateAssignment], agentVersion: OrganizationFile.AgentVersion? = nil) throws {
         try exec("BEGIN IMMEDIATE;")
         do {
             // Children before parents, then parents before children on the way back in — the FK's
@@ -816,6 +838,15 @@ public actor NotesIndex {
             for f in folders { try insertFolder(f) }
             for m in memberships { try insertMembership(m) }
             for a in assignments { try insertTemplateAssignment(a) }
+            try exec("DELETE FROM organization_agent_generation;")
+            if let agentVersion {
+                guard let stmt = prepare("INSERT INTO organization_agent_generation VALUES (?, ?);")
+                else { throw IndexError.sql(lastMessage) }
+                defer { sqlite3_finalize(stmt) }
+                bindText(stmt, 1, agentVersion.generation.uuidString)
+                sqlite3_bind_double(stmt, 2, agentVersion.modified.timeIntervalSince1970)
+                guard sqlite3_step(stmt) == SQLITE_DONE else { throw IndexError.sql(lastMessage) }
+            }
             try exec("COMMIT;")
         } catch {
             try? exec("ROLLBACK;")

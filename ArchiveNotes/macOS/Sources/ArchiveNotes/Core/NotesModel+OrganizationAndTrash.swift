@@ -280,6 +280,9 @@ extension NotesModel {
         // arrive after the caller had already shown a modal naming the notes it was about to delete —
         // and this method's whole job is to delete notes, so the refusal has to come first (W23.m15).
         guard !refuseSystemFolder(folderId) else { return }
+        do { try organization.beginItemPlacementChange() }
+        catch { report(error, "delete the folder"); return }
+        defer { organization.endItemPlacementChange() }
         // Hold the user-confirmed candidate set before deleting the folder, and drain adds/moves that
         // already passed their guard. A placement admitted while the alert was open can rescue an item;
         // the fresh orphan set returned below then keeps that item out of Trash.
@@ -402,6 +405,9 @@ extension NotesModel {
         guard let noteStore, !ids.isEmpty else { return [] }
         // Without the folder graph a note would come home unfiled and, with no index, unlisted.
         guard !refuseWhileFoldersReadOnly("put the note back") else { return [] }
+        do { try organization.beginItemPlacementChange() }
+        catch { report(error, "put the note back"); return [] }
+        defer { organization.endItemPlacementChange() }
         var restored: [UUID] = []
         var refused = 0
         var lostFolders = false

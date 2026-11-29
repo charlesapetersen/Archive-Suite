@@ -2,7 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 
-struct GrantInput: Codable {
+struct GrantInput: Codable, Sendable {
     let kind: Kind
     let path: String
     let mode: ArchiveMode?
@@ -12,8 +12,8 @@ struct GrantInput: Codable {
     let writeActions: [ArchiveWriteAction]?
     let improveOCRSupport: String?
 
-    enum Kind: String, Codable { case archive, notes }
-    enum ArchiveMode: String, Codable { case adopted, legacy }
+    enum Kind: String, Codable, Sendable { case archive, notes }
+    enum ArchiveMode: String, Codable, Sendable { case adopted, legacy }
 
     static func decode(_ data: Data) throws -> [Self] {
         guard let objects = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
@@ -30,7 +30,7 @@ struct GrantInput: Codable {
             let input = try JSONDecoder().decode(Self.self, from: Wire.json(fields))
             let actions = input.writeActions ?? []
             guard input.excludePaths.count <= 256, input.excludeFolders.count <= 256,
-                  Set(actions).count == actions.count, kind == .archive || actions.isEmpty,
+                  Set(actions).count == actions.count, actions.allSatisfy({ $0.kind == kind }),
                   !actions.contains(.cataloguePropose) || input.mode == .adopted,
                   actions.contains(.stageImproveOCR) == (input.improveOCRSupport != nil),
                   kind == .notes || input.excludeFolders.isEmpty,
@@ -43,7 +43,7 @@ struct GrantInput: Codable {
     }
 }
 
-struct Grant: Codable {
+struct Grant: Codable, Sendable {
     let id: UUID
     let input: GrantInput
     let rootIdentity: String
@@ -58,7 +58,7 @@ struct Grant: Codable {
     }
 }
 
-struct Configuration: Codable {
+struct Configuration: Codable, Sendable {
     let secret: Data
     let generation: UUID
     let grants: [Grant]
@@ -121,6 +121,16 @@ struct Configuration: Codable {
 enum ArchiveWriteAction: String, Codable, Sendable {
     case cataloguePropose = "catalogue_propose"
     case stageImproveOCR = "stage_improve_ocr"
+    case notesCreate = "notes_create"
+    case notesAppend = "notes_append"
+    case notesTrash = "notes_trash"
+
+    var kind: GrantInput.Kind {
+        switch self {
+        case .cataloguePropose, .stageImproveOCR: .archive
+        case .notesCreate, .notesAppend, .notesTrash: .notes
+        }
+    }
 }
 
 struct Storage: Sendable {

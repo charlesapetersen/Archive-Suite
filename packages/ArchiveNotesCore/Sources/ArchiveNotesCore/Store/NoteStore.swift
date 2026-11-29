@@ -136,6 +136,9 @@ public actor NoteStore {
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing,
                                                        error: &coordinationError) { _ in
             result = Result {
+                guard try mdURL(for: id, in: itemDir(id)).path == url.path else {
+                    throw StoreError.writeFailed("Note moved during save")
+                }
                 let current = try currentItemTransaction(id)
                 let body = BlockParser.serialize(leadingText: current.item.trailingBodyRaw,
                                                  blocks: current.item.blocks)
@@ -163,7 +166,7 @@ public actor NoteStore {
                 }
                 // An identical already-landed body needs no replacement (or modified-time change).
                 if body == markdown { return BodySave(current: current, recoveredDraft: nil) }
-                let tx = try withItem(id) { item in
+                let tx = try withEntry(id, in: itemDir(id)) { item in
                     item.trailingBodyRaw = parsed.leadingText
                     item.blocks = parsed.blocks
                     item.modified = Date()
@@ -280,7 +283,14 @@ public actor NoteStore {
     /// result. A throwing `mutate` aborts the transaction and leaves the `.md` untouched.
     public func withItem(_ id: UUID,
                   _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
-        try withEntry(id, in: itemDir(id), mutate)
+        let directory = itemDir(id)
+        let url = try mdURL(for: id, in: directory)
+        return try coordinate(url, options: .forReplacing) { coordinated in
+            guard coordinated.path == url.path, try mdURL(for: id, in: directory).path == url.path else {
+                throw StoreError.writeFailed("Note moved during save")
+            }
+            return try withEntry(id, in: directory, mutate)
+        }
     }
 
     /// `withItem` for a template (same atomicity, `Templates/<uuid>/` container).
@@ -354,9 +364,9 @@ public actor NoteStore {
     // was deleted and which folders held it. Put Back moves it home; Empty Trash sends it on to the
     // Finder's Trash, so even an emptied note stays recoverable there.
 
-    private static let trashRecordName = ".archivenotes-trash.json"
+    static let trashRecordName = ".archivenotes-trash.json"
 
-    private struct TrashRecord: Codable {
+    struct TrashRecord: Codable {
         let deletedAt: Date
         let folderIds: [UUID]
     }

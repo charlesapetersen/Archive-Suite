@@ -1,16 +1,10 @@
 import ArchiveCore
 import ArchiveNotesCore
 import CryptoKit
+import Darwin
 import Foundation
 
 struct NotesGraph {
-    private struct Payload: Decodable {
-        let schema: Int
-        let folders: [VFolder]
-        let memberships: [Membership]
-        let assignments: [TemplateAssignment]
-    }
-
     let folders: [VFolder]
     let placements: [UUID: Set<UUID>]
     let excludedItems: Set<UUID>
@@ -18,6 +12,16 @@ struct NotesGraph {
 
     init(_ visibility: Visibility) throws {
         let exclusions = Set(visibility.grant.input.excludeFolders)
+        if !exclusions.isEmpty {
+            // The app marks its organization as pending before changing the SQLite graph.
+            // An older mirror cannot prove that a note is still outside an excluded folder.
+            try visibility.root.withRoot { root in
+                var info = stat()
+                if fstatat(root, OrganizationFile.appWriterStateName, &info, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT { return }
+                guard try visibility.root.read(OrganizationFile.appWriterStateName, limit: 1) == Data([0])
+                else { throw ReadFailure.unavailable }
+            }
+        }
         guard let data = try visibility.optionalData("organization.json", limit: 64 * 1024 * 1024) else {
             guard exclusions.isEmpty else { throw ReadFailure.unavailable }
             folders = []
@@ -26,11 +30,7 @@ struct NotesGraph {
             revision = "missing"
             return
         }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        guard let graph = try? decoder.decode(Payload.self, from: data), graph.schema == 1 else {
-            throw ReadFailure.unavailable
-        }
+        guard let graph = try? OrganizationFile.graph(in: data) else { throw ReadFailure.unavailable }
         var nodes: [UUID: VFolder] = [:]
         var ids = Set<UUID>()
         for folder in graph.folders {
@@ -74,11 +74,16 @@ struct NotesGraph {
     }
 }
 
-struct NoteOccurrence {
+struct NoteOccurrence: Sendable {
     let id: UUID
     let ref: String
     let relative: String
     let version: FileVersion
+    let directoryVersion: FileVersion
+
+    var directoryIdentity: String { directoryVersion.identity }
+
+    var filename: String { String(relative.split(separator: "/").last ?? "") }
 }
 
 struct NotesInventory {
@@ -120,11 +125,12 @@ struct NotesInventory {
                 let version = try visibility.withFile(path) { _, info in FileVersion(info) }
                 // The Notes app atomically replaces Markdown when saving an item. Its UUID directory
                 // pins the occurrence while the file version independently fences result cursors.
-                let directory = try visibility.withDirectory(itemDir) { _, info in FileVersion(info).identity }
-                let ref = try Wire.token("note", [visibility.grant.id.uuidString, name, directory], key: configuration.key)
-                let entry = NoteOccurrence(id: id, ref: ref, relative: path, version: version)
+                let directory = try visibility.withDirectory(itemDir) { _, info in FileVersion(info) }
+                let ref = try Wire.token("note", [visibility.grant.id.uuidString, name, directory.identity],
+                                         key: configuration.key)
+                let entry = NoteOccurrence(id: id, ref: ref, relative: path, version: version, directoryVersion: directory)
                 occurrences.append(entry)
-                hash.update(data: Data((ref + "\0" + path + "\0" + version.stamp + "\0").utf8))
+                hash.update(data: Data((ref + "\0" + path + "\0" + version.stamp + "\0" + directory.stamp + "\0").utf8))
             } catch ReadFailure.notFound {
                 continue
             }
@@ -134,6 +140,18 @@ struct NotesInventory {
     }
 
     func read(_ occurrence: NoteOccurrence) throws -> Item {
+        try read(occurrence) { item, _, _ in item }
+    }
+
+    func material(_ occurrence: NoteOccurrence) throws -> (Item, GuardedNoteRevision) {
+        try read(occurrence) { item, info, data in
+            let version = occurrence.directoryVersion
+            let placement = "\(version.changedSeconds):\(version.changedNanos)"
+            return (item, GuardedNoteRevision(info: info, data: data, placement: placement))
+        }
+    }
+
+    private func read<T>(_ occurrence: NoteOccurrence, project: (Item, stat, Data) throws -> T) throws -> T {
         try CorpusWalker.withDatalessMaterializationDisabled {
             try visibility.withFile(occurrence.relative) { fd, info in
                 guard FileVersion(info) == occurrence.version else { throw ReadFailure.unavailable }
@@ -142,7 +160,7 @@ struct NotesInventory {
                       let item = try? FrontMatterCodec.decode(text), item.id == occurrence.id else {
                     throw ReadFailure.unavailable
                 }
-                return item
+                return try project(item, info, data)
             }
         }
     }
@@ -163,7 +181,7 @@ final class NotesView {
     let configuration: Configuration
     let inventory: NotesInventory
     private let readerLinks: ReaderLinks
-    private let byID: [UUID: NoteOccurrence]
+    let byID: [UUID: NoteOccurrence]
     private var sourceStates: [String: SourceState] = [:]
     private var materials: [UUID: Item] = [:]
     private var sourcesUsed = Set<UUID>()
@@ -197,6 +215,16 @@ final class NotesView {
         metadata["date"] = note.date
         metadata["quality"] = note.quality
         metadata["link"] = notesLink(occurrence.id, block: nil)?.absoluteString
+        let actions = inventory.visibility.grant.input.writeActions ?? []
+        let canChange = actions.contains(.notesAppend) || actions.contains(.notesTrash)
+        let canDraft = actions.contains(.notesCreate) || actions.contains(.notesAppend)
+        if canChange || canDraft {
+            let (item, revision) = try inventory.material(occurrence)
+            if canChange { metadata["notesBase"] = try baseToken(for: occurrence, revision: revision) }
+            if canDraft, item.kind == .note, item.blocks.allSatisfy(isShareableSourceBlock) {
+                metadata["passageCount"] = item.passageCount
+            }
+        }
         let encoder = try pageEncoder(format, "notes_get", [ref])
         let result = try encoder.chunk(note.body, field: "body", cursor: cursor, metadata: metadata)
         try revalidate()
@@ -288,7 +316,7 @@ final class NotesView {
         return link
     }
 
-    private func folderRef(_ id: UUID) throws -> String {
+    func folderRef(_ id: UUID) throws -> String {
         try Wire.token("folder", [inventory.visibility.grant.id.uuidString, id.uuidString], key: configuration.key)
     }
 
@@ -340,7 +368,7 @@ final class NotesView {
                            title: title, body: parts.joined(separator: "\n"), provenance: provenance)
     }
 
-    private func isShareableSourceBlock(_ block: Block) -> Bool {
+    func isShareableSourceBlock(_ block: Block) -> Bool {
         guard !block.headerless else { return false }
         switch block.kind {
         case .freeform:
@@ -352,7 +380,7 @@ final class NotesView {
         }
     }
 
-    private func readerSource(_ raw: String) -> SourceState {
+    func readerSource(_ raw: String) -> SourceState {
         if let cached = sourceStates[raw] { return cached }
         let state = resolve(raw)
         sourceStates[raw] = state
