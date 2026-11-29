@@ -37,13 +37,17 @@ final class ReviewUndoHistory {
     func record<Value: Equatable>(_ draft: Binding<Value>, from previous: Value, to value: Value,
                                   labelRowID: UUID? = nil, onReplay: @escaping () -> Void = {}) {
         guard previous != value else { return }
-        past.append(Edit(labelRowID: labelRowID, undo: {
+        record(labelRowID: labelRowID, undo: {
             draft.wrappedValue = previous
             onReplay()
         }, redo: {
             draft.wrappedValue = value
             onReplay()
-        }))
+        })
+    }
+
+    func record(labelRowID: UUID? = nil, undo: @escaping () -> Void, redo: @escaping () -> Void) {
+        past.append(Edit(labelRowID: labelRowID, undo: undo, redo: redo))
         future.removeAll()
     }
 

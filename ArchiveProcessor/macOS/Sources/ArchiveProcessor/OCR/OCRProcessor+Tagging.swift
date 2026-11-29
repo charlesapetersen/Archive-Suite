@@ -1095,9 +1095,8 @@ extension OCRProcessor {
         manualSegConsumed = restoredConsumed
         manualSegRemoved = restoredRemoved
         manualSegCompleted = restoredCompleted
-        manualSegTaggingRange = nil
-        manualSegDraftTags = SegmentTagData()
-        manualSegDateFetching = false
+        manualSegRestoredTags = [:]
+        manualSegCancelTagging()
         manualSegFocus = manualSegPendingStart ?? 0
 
         if savedSeg?.completed != true {
@@ -1111,7 +1110,6 @@ extension OCRProcessor {
 
             guard !Task.isCancelled else { return }
             isProcessing = true
-            persistManualSegmentAndTagProgress(completed: true)
         }
 
         // (a) Removals: drop flagged photos from output, tagging, and segmentation.
@@ -1226,17 +1224,14 @@ extension OCRProcessor {
         rebuildSegments(files: files)
         applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
 
-        // (e) Apply each identified segment's tags to its output PDFs, keyed by the segment's
-        // first-page URL (a stable key that survives consumption).
-        var tagsByFirstURL: [URL: SegmentTagData] = [:]
+        // (e) Apply the saved tags only to the ordered pages they were reviewed for.
+        var tagsByPages: [[URL]: SegmentTagData] = [:]
         for seg in manualSegCompleted {
-            guard let first = seg.indices.first, first < manualSegImages.count else { continue }
-            tagsByFirstURL[manualSegImages[first].url] = seg.tags
+            tagsByPages[seg.indices.map { manualSegImages[$0].url }] = seg.tags
         }
 
         for seg in segments where !seg.isBox && !seg.isFolder {
-            guard let firstURL = seg.pdfURLs.first else { continue }
-            let manualData = tagsByFirstURL[firstURL]
+            let manualData = tagsByPages[seg.pdfURLs]
             let data = manualData ?? SegmentTagData()
             var gtags = GeneratedTags()
             gtags.year = data.year.isEmpty ? nil : data.year
@@ -1323,65 +1318,123 @@ extension OCRProcessor {
         }
     }
     /// Set the focused photo's kind (Box / Folder / Document). No-op on consumed photos.
-    func manualSegSetKind(_ kind: ManualPhotoKind, at idx: Int) {
-        guard idx >= 0, idx < manualSegImages.count, !manualSegConsumed.contains(idx) else { return }
+    @discardableResult
+    func manualSegSetKind(_ kind: ManualPhotoKind, at idx: Int) -> Bool {
+        guard awaitingManualSegTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
+              !manualSegConsumed.contains(idx), kind != manualSegImages[idx].kind else { return false }
+        let previous = manualSegImages[idx].kind
         manualSegImages[idx].kind = kind
+        guard persistManualSegmentAndTagProgress(completed: false, segments: manualSegCompleted) else {
+            manualSegImages[idx].kind = previous
+            stopAfterReviewSaveFailure()
+            return false
+        }
+        manualSegFocus = idx
+        return true
     }
-    /// Toggle whether the focused photo is flagged for removal (file ops applied at Finish).
-    func manualSegToggleRemoved(at idx: Int) {
-        guard idx >= 0, idx < manualSegImages.count, !manualSegConsumed.contains(idx) else { return }
-        if manualSegRemoved.contains(idx) { manualSegRemoved.remove(idx) } else { manualSegRemoved.insert(idx) }
+    /// Set whether the focused photo is flagged for removal (file ops applied at Finish).
+    @discardableResult
+    func manualSegSetRemoved(_ removed: Bool, at idx: Int) -> Bool {
+        guard awaitingManualSegTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
+              !manualSegConsumed.contains(idx), manualSegRemoved.contains(idx) != removed else { return false }
+        let previous = manualSegRemoved
+        if removed { manualSegRemoved.insert(idx) } else { manualSegRemoved.remove(idx) }
+        guard persistManualSegmentAndTagProgress(completed: false, segments: manualSegCompleted) else {
+            manualSegRemoved = previous
+            stopAfterReviewSaveFailure()
+            return false
+        }
+        manualSegFocus = idx
+        return true
+    }
+    /// The exact document pages (a removed photo can be between two included pages).
+    func manualSegDocumentPages(in range: ClosedRange<Int>) -> [Int] {
+        range.filter { manualSegImages[$0].kind == .document && !manualSegRemoved.contains($0) }
     }
     /// Open the tag card for the current pending segment, seeding the phone date (Live Capture).
     func manualSegEndAndTag() {
-        guard manualSegTaggingRange == nil, let range = manualSegPendingRange else { return }
-        var seed = SegmentTagData()
-        let firstFileIndex = manualSegImages[range.lowerBound].fileIndex
-        if let y = phoneYearTag(at: firstFileIndex) { seed.year = y }
-        if let mo = phoneMonthTag(at: firstFileIndex) { seed.month = mo }
-        seed.quality = phoneQuality(at: firstFileIndex)
-        manualSegDraftTags = seed
+        guard awaitingManualSegTag, manualSegTaggingRange == nil, let range = manualSegPendingRange else { return }
+        manualSegDraftID = UUID()
+        if let restored = manualSegRestoredTags[manualSegDocumentPages(in: range)] {
+            manualSegDraftTags = restored
+            manualSegDraftIsRestored = true
+        } else {
+            var seed = SegmentTagData()
+            let firstFileIndex = manualSegImages[range.lowerBound].fileIndex
+            if let y = phoneYearTag(at: firstFileIndex) { seed.year = y }
+            if let mo = phoneMonthTag(at: firstFileIndex) { seed.month = mo }
+            seed.quality = phoneQuality(at: firstFileIndex)
+            manualSegDraftTags = seed
+        }
         manualSegTaggingRange = range
     }
     /// Dismiss the tag card without committing (back to browsing to adjust the segment end).
     func manualSegCancelTagging() {
         manualSegTaggingRange = nil
+        manualSegDraftTags = SegmentTagData()
+        manualSegDraftID = nil
+        manualSegDraftIsRestored = false
+        manualSegDateSuggestion = nil
         manualSegDateFetching = false
     }
     /// Commit the pending segment with the drafted tags — its document pages are consumed (drop out).
-    func manualSegCommitPendingSegment() {
-        guard let range = manualSegTaggingRange else { return }
+    func manualSegCommitPendingSegment() -> CompletedManualSegment? {
+        guard let range = manualSegTaggingRange else { return nil }
         // W37: never commit an invalid Sent-with value, nor (W40.processor-date-field) a typed date that cannot be
         // read (the card shows the error and disables Save).
-        guard manualSegDraftTags.datesAreValid else { return }
-        let indices = range.filter { manualSegImages[$0].kind == .document && !manualSegRemoved.contains($0) }
-        manualSegTaggingRange = nil
-        manualSegDateFetching = false
-        guard !indices.isEmpty else { return }
-        manualSegCompleted.append(CompletedManualSegment(indices: indices, tags: manualSegDraftTags))
-        manualSegConsumed.formUnion(indices)
-        manualSegDraftTags = SegmentTagData()
-        persistManualSegmentAndTagProgress(completed: false)
-        if let next = manualSegPendingStart {
-            manualSegFocus = next
-        } else if let firstVisible = manualSegImages.indices.first(where: { !manualSegConsumed.contains($0) }) {
-            manualSegFocus = firstVisible
+        let indices = manualSegDocumentPages(in: range)
+        guard manualSegDraftTags.datesAreValid, !indices.isEmpty else { return nil }
+        let segment = CompletedManualSegment(indices: indices, tags: manualSegDraftTags)
+        return manualSegSetSegmentSaved(segment, saved: true) ? segment : nil
+    }
+    /// Undo makes the saved pages available again. Redo consumes precisely those pages with the same tags.
+    @discardableResult
+    func manualSegSetSegmentSaved(_ segment: CompletedManualSegment, saved: Bool) -> Bool {
+        guard awaitingManualSegTag, let lastPage = segment.indices.last else { return false }
+        let updated: [CompletedManualSegment]
+        if saved {
+            guard manualSegConsumed.isDisjoint(with: segment.indices) else { return false }
+            updated = manualSegCompleted + [segment]
+        } else {
+            guard manualSegCompleted.last?.id == segment.id else { return false }
+            updated = Array(manualSegCompleted.dropLast())
         }
-        // Once the last document segment is tagged, finish automatically — no explicit Finish click.
-        if manualSegRemainingDocCount == 0 {
-            confirmManualSegTag()
+        guard persistManualSegmentAndTagProgress(completed: false, segments: updated) else {
+            stopAfterReviewSaveFailure()
+            return false
         }
+        manualSegCancelTagging()
+        manualSegCompleted = updated
+        if saved {
+            manualSegConsumed.formUnion(segment.indices)
+            manualSegRestoredTags[segment.indices] = nil
+            manualSegFocus = manualSegPendingStart
+                ?? manualSegImages.indices.first(where: { !manualSegConsumed.contains($0) })
+                ?? lastPage
+        } else {
+            manualSegConsumed.subtract(segment.indices)
+            manualSegRestoredTags[segment.indices] = segment.tags
+            manualSegFocus = lastPage
+        }
+        return true
     }
     func confirmManualSegTag() {
+        guard awaitingManualSegTag, manualSegCanFinish else { return }
+        guard persistManualSegmentAndTagProgress(completed: true, segments: manualSegCompleted) else {
+            stopAfterReviewSaveFailure()
+            return
+        }
         awaitingManualSegTag = false
+        manualSegRestoredTags = [:]
         manualSegContinuation?.resume()
         manualSegContinuation = nil
     }
     /// UI (autoDate with the approach Manual): fetch the LLM date for the pending segment's pages and fill any
     /// empty date fields in the draft. Idempotent — skips if a date is present or a fetch is in flight.
     func fetchManualSegDate(forIndices indices: [Int]) async {
-        guard manualSegAutoDate, let model = manualSegModel else { return }
+        guard manualSegAutoDate, !manualSegDraftIsRestored, let model = manualSegModel else { return }
         guard manualSegDraftTags.year.isEmpty, !manualSegDateFetching else { return }
+        let draftID = manualSegDraftID
 
         var urls: [URL] = []
         var texts: [String] = []
@@ -1434,7 +1487,7 @@ extension OCRProcessor {
                         }
                     }
                 }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, draftID == manualSegDraftID else { return }
                 manualSegDateFetching = false
                 if let fetched = decision,
                    (localImage ? fetched.imageNote != DateRoute.imageFailed
@@ -1449,11 +1502,19 @@ extension OCRProcessor {
             }
         }
 
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, draftID == manualSegDraftID else { return }
+        manualSegDateSuggestion = .some(decision)
+        applyManualSegDateSuggestion()
+    }
+
+    /// A suggestion can arrive while the date is being edited. Keep it independent of the user’s
+    /// change so undo can restore the suggestion after its request has finished.
+    func applyManualSegDateSuggestion() {
         // W40.processor-date-field: the date is one typed field, so the reply fills it only while nothing has been
         // typed there — never a month or day beside a year the user typed meanwhile.
         guard manualSegDraftTags.dateComponents == TypedDateTags.Components(),
-              !manualSegDraftTags.dateTextUnreadable else { return }
+              !manualSegDraftTags.dateEdited, !manualSegDraftTags.dateTextUnreadable,
+              let decision = manualSegDateSuggestion else { return }
         if let decision {
             manualSegDraftTags.setDate(fromRoute: decision)
         } else {

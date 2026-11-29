@@ -905,6 +905,103 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
 
     // MARK: Run B — Segment & Tag, typed by hand
 
+    func testSegmentAndTagUndoAcrossSavedCards() throws {
+        let name = "segment-tag-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO"
+        ])
+        clickStart()
+        let window = reviewWindow("Segment & Tag", timeout: 90)
+        let finish = window.buttons["Finish ▸"]
+        let undo = window.buttons["ap.review.undo"]
+        let redo = window.buttons["ap.review.redo"]
+        let progress = window.staticTexts["ap.segmentTag.progress"]
+        let canvas = window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+        func expectProgress(_ expected: String) {
+            let updated = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expected, expected),
+                object: progress)
+            if XCTWaiter.wait(for: [updated], timeout: 5) != .completed {
+                dump(window, "expected \(expected); progress was \(text(of: progress))")
+            }
+        }
+
+        canvas.click()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey("x", modifierFlags: [])
+        expectProgress("5 remaining")
+        XCTAssertTrue(undo.isEnabled)
+        undo.click()
+        expectProgress("6 remaining")
+        canvas.click()
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        expectProgress("5 remaining")
+
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        fillCard(in: window, date: "12 March 1917", subject: "Signal Corps", quality: "2 — Q2", name: name)
+        expectProgress("1 document tagged")
+        canvas.click()
+        app.typeKey("z", modifierFlags: .command)
+        expectProgress("0 documents tagged")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(window.staticTexts["ap.date.own.reads"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: window.staticTexts["ap.date.own.reads"]).contains("1917"))
+        XCTAssertTrue(window.buttons["Remove Signal Corps"].exists)
+        window.buttons["◂ Back"].click()
+        redo.click()
+        expectProgress("1 document tagged")
+
+        canvas.click()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey(.rightArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        fillCard(in: window, date: "1919", subject: "Aviation", quality: nil, name: name)
+        XCTAssertTrue(finish.isEnabled, "The last Save leaves the review open")
+        XCTAssertTrue(outputs(in: out).isEmpty, "No PDF is written before Finish")
+
+        undo.click()
+        expectProgress("1 document tagged")
+        canvas.click()
+        app.typeKey(.return, modifierFlags: [])
+        let date = window.textFields["ap.date.own"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        date.click()
+        date.typeKey("a", modifierFlags: .command)
+        date.typeText("1920")
+        window.buttons["Save ▸"].click()
+        expectProgress("2 documents tagged")
+        XCTAssertFalse(redo.isEnabled, "A new Save closes the old redo branch")
+        finish.click()
+        waitForDone(name)
+
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 5)
+        XCTAssertNil(files[2], "Redo restored removal of only the second photo")
+        let first = try XCTUnwrap(files[1])
+        let second = try XCTUnwrap(files[4])
+        for tag in ["1917-03-12", "Signal Corps", "Q2"] {
+            XCTAssertTrue(first.tags.contains(tag))
+        }
+        for tag in ["1920", "Aviation"] {
+            XCTAssertTrue(second.tags.contains(tag))
+        }
+        func documentID(_ page: Int) throws -> String {
+            let pdf = try XCTUnwrap(files[page]).pdf
+            let record = try XCTUnwrap(catalogueRecord(for: pdf))
+            let document = try XCTUnwrap((record["documents"] as? [[String: Any]])?.first)
+            return try XCTUnwrap(document["id"] as? String)
+        }
+        let firstID = try documentID(1)
+        let secondID = try documentID(4)
+        XCTAssertNotEqual(firstID, secondID)
+        XCTAssertEqual(try documentID(3), firstID)
+        XCTAssertTrue(files[3]?.tags.contains("Q2") == true)
+        XCTAssertEqual(try documentID(5), secondID)
+        XCTAssertEqual(try documentID(6), secondID)
+    }
+
     private func runB() throws -> [Int: Output] {
         let out = try launch("b", [
             "-taggingModeRaw", "human", "-segmentationApproach", "manual",

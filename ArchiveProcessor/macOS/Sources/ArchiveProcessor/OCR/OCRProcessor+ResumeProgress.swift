@@ -298,9 +298,9 @@ extension OCRProcessor {
         }
     }
 
-    /// Persist the current manual segment & tag progress (called on each committed segment and on Finish).
-    func persistManualSegmentAndTagProgress(completed: Bool) {
-        guard !manualSegImages.isEmpty else { return }
+    /// Save the selected Segment & Tag decisions before moving the review cursor.
+    func persistManualSegmentAndTagProgress(completed: Bool, segments: [CompletedManualSegment]) -> Bool {
+        guard !manualSegImages.isEmpty else { return false }
         let filePaths = manualSegImages.map { $0.url.standardizedFileURL.path }
         let sources = manualSegImages.map(\.url)
         var kinds: [String: String] = [:]
@@ -313,7 +313,7 @@ extension OCRProcessor {
         let removedPaths = manualSegRemoved.sorted().compactMap { idx -> String? in
             manualSegImages.indices.contains(idx) ? manualSegImages[idx].url.standardizedFileURL.path : nil
         }
-        let entries: [SavedManualSegmentEntry] = manualSegCompleted.compactMap { seg in
+        let entries: [SavedManualSegmentEntry] = segments.compactMap { seg in
             let paths = seg.indices.compactMap { idx -> String? in
                 manualSegImages.indices.contains(idx) ? manualSegImages[idx].url.standardizedFileURL.path : nil
             }
@@ -331,7 +331,7 @@ extension OCRProcessor {
                 standingDating: seg.tags.standingDating
             )
         }
-        mutatePostOCRProgress(sources: sources) { progress in
+        return mutatePostOCRProgress(sources: sources, requireSave: true) { progress in
             progress.manualSegmentAndTag = SavedManualSegmentAndTagReview(
                 filePaths: filePaths,
                 kinds: kinds,

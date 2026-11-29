@@ -197,6 +197,7 @@ struct SegmentTagData {
     var sentWithUncertain: Bool = false
     /// W46.date-route-other-paths — what the dating route filled the date with (autoDate), for the sidecar and header.
     var datingFill: DateRoute.CardFill? = nil
+    var dateEdited = false
 
     /// False while `sentWith` holds text that is not a valid date (the card refuses to save).
     var sentWithIsValid: Bool { EnclosureDates.parseManual(sentWith) != .invalid }
@@ -211,6 +212,21 @@ struct SegmentTagData {
         set { (year, month, day) = TypedDateTags.components(newValue).tuple }
     }
     var dateComponents: TypedDateTags.Components { .init(year: year, month: month, day: day) }
+    struct ReviewDate: Equatable {
+        let fields: TypedDateTags.Components
+        let uncertain: Bool
+        let edited: Bool
+        let fill: DateRoute.CardFill?
+    }
+    var reviewDate: ReviewDate {
+        get { ReviewDate(fields: dateComponents, uncertain: dateUncertain, edited: dateEdited, fill: datingFill) }
+        set {
+            (year, month, day) = newValue.fields.tuple
+            dateUncertain = newValue.uncertain
+            dateEdited = newValue.edited
+            datingFill = newValue.fill
+        }
+    }
     /// Take an auto-date reply: as the date it names when it names one, so what is written is what the field shows
     /// (no unseen Day beside a year), else verbatim, so the field shows the reply for fixing.
     mutating func setDate(fromReply reply: GeneratedTags) {

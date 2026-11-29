@@ -3176,7 +3176,8 @@ extension OCRProcessor {
         manualTaggingContinuation?.resume()
         manualTaggingContinuation = nil
         awaitingManualSegTag = false
-        manualSegTaggingRange = nil
+        manualSegCancelTagging()
+        manualSegRestoredTags = [:]
         manualSegContinuation?.resume()
         manualSegContinuation = nil
         awaitingBoxFolderConfirmation = false

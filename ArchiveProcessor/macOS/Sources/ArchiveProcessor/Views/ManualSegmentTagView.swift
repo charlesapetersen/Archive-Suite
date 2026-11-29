@@ -38,6 +38,7 @@ struct ManualSegmentTagView: View {
     @State private var viewCustomized = false
     @State private var resetToken = 0
     @State private var showPreview = false
+    @State private var reviewHistory = ReviewUndoHistory()
     @FocusState private var canvasFocused: Bool
 
     private var images: [ManualSegImage] { processor.manualSegImages }
@@ -57,11 +58,11 @@ struct ManualSegmentTagView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            canvas
+            canvas.disabled(tagging)
             Divider()
-            filmstrip
+            filmstrip.disabled(tagging)
             Divider()
-            controls
+            controls.disabled(tagging)
         }
         .frame(minWidth: 900, idealWidth: 1500, maxWidth: .infinity, minHeight: 700, idealHeight: 1100, maxHeight: .infinity)
         .overlay {
@@ -71,7 +72,7 @@ struct ManualSegmentTagView: View {
         }
         .overlay(alignment: .trailing) {
             if tagging {
-                ManualSegTagCard(processor: processor)
+                ManualSegTagCard(processor: processor, onSave: saveCard)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                     .padding(.trailing, 24)
             }
@@ -79,6 +80,13 @@ struct ManualSegmentTagView: View {
         .onAppear {
             SystemTagsProvider.shared.warmUp()
             canvasFocused = true
+        }
+        .onChange(of: tagging) { _, isTagging in
+            if !isTagging { canvasFocused = true }
+        }
+        .onKeyPress(characters: ["z", "Z"]) { press in
+            guard !tagging else { return .ignored }
+            return reviewHistory.handleKey(press)
         }
     }
 
@@ -89,9 +97,14 @@ struct ManualSegmentTagView: View {
         HStack(spacing: 10) {
             Text("Segment & Tag").font(.headline)
             Text(progressLine).font(.caption).foregroundStyle(.primary).lineLimit(1)
+                .accessibilityIdentifier("ap.segmentTag.progress")
             Spacer(minLength: 12)
             Text("← → photo · ⏎ end & tag · B/F/D · X remove · Space preview")
                 .font(.caption2).foregroundStyle(.primary).lineLimit(1).layoutPriority(-1)
+            if !tagging {
+                ReviewUndoButtons(history: reviewHistory, usesKeyboardShortcuts: false)
+                    .controlSize(.small)
+            }
             Button("Cancel") { confirmDiscardRun("Your tagging progress in this review will be lost.") { processor.cancel() } }
                 .controlSize(.small)
                 .help("Discard this run and return to the file list. (Esc while browsing.)")
@@ -148,10 +161,10 @@ struct ManualSegmentTagView: View {
             confirmDiscardRun("Your tagging progress in this review will be lost.") { processor.cancel() }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "xX")) { _ in processor.manualSegToggleRemoved(at: focus); return .handled }
-        .onKeyPress(characters: CharacterSet(charactersIn: "bB")) { _ in processor.manualSegSetKind(.box, at: focus); return .handled }
-        .onKeyPress(characters: CharacterSet(charactersIn: "fF")) { _ in processor.manualSegSetKind(.folder, at: focus); return .handled }
-        .onKeyPress(characters: CharacterSet(charactersIn: "dD")) { _ in processor.manualSegSetKind(.document, at: focus); return .handled }
+        .onKeyPress(characters: CharacterSet(charactersIn: "xX")) { _ in toggleRemoved(); return .handled }
+        .onKeyPress(characters: CharacterSet(charactersIn: "bB")) { _ in setKind(.box); return .handled }
+        .onKeyPress(characters: CharacterSet(charactersIn: "fF")) { _ in setKind(.folder); return .handled }
+        .onKeyPress(characters: CharacterSet(charactersIn: "dD")) { _ in setKind(.document); return .handled }
         .onKeyPress(characters: CharacterSet(charactersIn: "+=")) { _ in zoom = min(8, zoom * 1.25); viewCustomized = true; return .handled }
         .onKeyPress(characters: CharacterSet(charactersIn: "-_")) { _ in zoom = max(1, zoom / 1.25); viewCustomized = true; return .handled }
         // 0 resets to the default view: 150%, top-anchored (clears any custom zoom/scroll).
@@ -271,7 +284,7 @@ struct ManualSegmentTagView: View {
                 .pickerStyle(.segmented).labelsHidden().frame(width: 300)
                 .disabled(processor.manualSegConsumed.contains(focus))
 
-                Button { processor.manualSegToggleRemoved(at: focus) } label: {
+                Button { toggleRemoved() } label: {
                     Image(systemName: processor.manualSegRemoved.contains(focus) ? "arrow.uturn.backward" : "trash")
                 }
                 .help(processor.manualSegRemoved.contains(focus) ? "Restore (X)" : "Remove (X)")
@@ -279,7 +292,7 @@ struct ManualSegmentTagView: View {
             }
             Spacer()
             if let range = pendingRange {
-                let pages = range.count
+                let pages = processor.manualSegDocumentPages(in: range).count
                 Text("Current segment: \(pages) page\(pages == 1 ? "" : "s")")
                     .font(.caption).foregroundStyle(.primary)
                 Button("End segment & tag ▸") { processor.manualSegEndAndTag() }
@@ -291,7 +304,40 @@ struct ManualSegmentTagView: View {
     }
 
     private func kindBinding(_ img: ManualSegImage) -> Binding<ManualPhotoKind> {
-        Binding(get: { img.kind }, set: { processor.manualSegSetKind($0, at: focus) })
+        Binding(get: { img.kind }, set: setKind)
+    }
+
+    private func setKind(_ kind: ManualPhotoKind) {
+        guard images.indices.contains(focus) else { return }
+        let index = focus
+        applyBrowsingEdit(from: images[index].kind, to: kind) { [processor] in
+            processor.manualSegSetKind($0, at: index)
+        }
+    }
+
+    private func toggleRemoved() {
+        let index = focus
+        let removed = processor.manualSegRemoved.contains(index)
+        applyBrowsingEdit(from: removed, to: !removed) { [processor] in
+            processor.manualSegSetRemoved($0, at: index)
+        }
+    }
+
+    private func applyBrowsingEdit<Value>(from previous: Value, to value: Value,
+                                          apply: @escaping (Value) -> Bool) {
+        guard apply(value) else { return }
+        if reviewHistory.canRedo { processor.manualSegRestoredTags = [:] }
+        reviewHistory.record(undo: { _ = apply(previous) }, redo: { _ = apply(value) })
+    }
+
+    private func saveCard() {
+        guard let segment = processor.manualSegCommitPendingSegment() else { return }
+        if reviewHistory.canRedo { processor.manualSegRestoredTags = [:] }
+        reviewHistory.record(undo: { [processor] in
+            processor.manualSegSetSegmentSaved(segment, saved: false)
+        }, redo: { [processor] in
+            processor.manualSegSetSegmentSaved(segment, saved: true)
+        })
     }
 
     // MARK: Quick Look preview (Space)
@@ -319,10 +365,9 @@ struct ManualSegmentTagView: View {
 /// processor's `manualSegDraftTags`; Save commits the pending segment, Back returns to browsing.
 private struct ManualSegTagCard: View {
     @ObservedObject var processor: OCRProcessor
+    let onSave: () -> Void
 
     @State private var history = ReviewUndoHistory()
-    @State private var dateBeforeEdit: TypedDateTags.Components?
-    @State private var sentWithBeforeEdit: String?
     @State private var input = ""
     @State private var suggestions: [String] = []
     @State private var highlighted = -1
@@ -331,24 +376,17 @@ private struct ManualSegTagCard: View {
         history.tracking($processor.manualSegDraftTags.subjectTags)
     }
 
-    private var dateComponents: Binding<TypedDateTags.Components> {
-        let processor = processor
-        return Binding(
-            get: { processor.manualSegDraftTags.dateComponents },
-            set: {
-                var draft = processor.manualSegDraftTags
-                (draft.year, draft.month, draft.day) = $0.tuple
-                processor.manualSegDraftTags = draft
-            }
-        )
-    }
-
     private var ownDate: Binding<ArchiveDate?> {
         Binding(
             get: { processor.manualSegDraftTags.ownDate },
             set: { date in
-                if dateBeforeEdit == nil { dateBeforeEdit = dateComponents.wrappedValue }
-                processor.manualSegDraftTags.ownDate = date
+                history.beginFieldEdit("date", $processor.manualSegDraftTags.reviewDate) { [processor] in
+                    processor.applyManualSegDateSuggestion()
+                }
+                var draft = processor.manualSegDraftTags
+                draft.ownDate = date
+                draft.dateEdited = true
+                processor.manualSegDraftTags = draft
             }
         )
     }
@@ -357,32 +395,25 @@ private struct ManualSegTagCard: View {
         Binding(
             get: { processor.manualSegDraftTags.sentWith },
             set: { value in
-                if sentWithBeforeEdit == nil { sentWithBeforeEdit = processor.manualSegDraftTags.sentWith }
+                history.beginFieldEdit("sentWith", $processor.manualSegDraftTags.sentWith, onReplay: {})
                 processor.manualSegDraftTags.sentWith = value
             }
         )
     }
 
-    private func recordDateEdit() {
-        guard let dateBeforeEdit else { return }
-        history.record(dateComponents, from: dateBeforeEdit, to: dateComponents.wrappedValue)
-        self.dateBeforeEdit = nil
+    private func save() {
+        history.finishFieldEdit()
+        onSave()
     }
 
-    private func recordSentWithEdit() {
-        guard let sentWithBeforeEdit else { return }
-        history.record($processor.manualSegDraftTags.sentWith, from: sentWithBeforeEdit,
-                       to: processor.manualSegDraftTags.sentWith)
-        self.sentWithBeforeEdit = nil
+    private var pageIndices: [Int] {
+        processor.manualSegTaggingRange.map { processor.manualSegDocumentPages(in: $0) } ?? []
     }
-
-    private var pageCount: Int { processor.manualSegTaggingRange?.count ?? 0 }
-    private var pageIndices: [Int] { processor.manualSegTaggingRange.map { Array($0) } ?? [] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Tag this segment").font(.title2).fontWeight(.semibold)
-            Text("\(pageCount) page\(pageCount == 1 ? "" : "s"). Subjects become archive tags; a trailing “Unread” tag is added automatically.")
+            Text("\(pageIndices.count) page\(pageIndices.count == 1 ? "" : "s"). Subjects become archive tags; a trailing “Unread” tag is added automatically.")
                 .font(.caption).foregroundStyle(.primary)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -405,7 +436,8 @@ private struct ManualSegTagCard: View {
                 TypedDateField(label: "Date", date: ownDate,
                                unreadable: $processor.manualSegDraftTags.dateTextUnreadable,
                                fallbackText: TypedDateTags.rawText(processor.manualSegDraftTags.dateComponents),
-                               focusOnAppear: true, accessibilityID: "ap.date.own", onEditFinished: recordDateEdit)
+                               focusOnAppear: true, accessibilityID: "ap.date.own",
+                               onEditFinished: { history.finishFieldEdit("date") })
                 Toggle("Date uncertain", isOn: history.tracking($processor.manualSegDraftTags.dateUncertain))
                     .padding(.top, 14)
             }
@@ -414,7 +446,7 @@ private struct ManualSegTagCard: View {
             SentWithDateSection(sentWith: sentWith,
                                 uncertain: history.tracking($processor.manualSegDraftTags.sentWithUncertain),
                                 unreadable: $processor.manualSegDraftTags.sentWithTextUnreadable,
-                                onEditFinished: recordSentWithEdit)
+                                onEditFinished: { history.finishFieldEdit("sentWith") })
                 .id(processor.manualSegTaggingRange)
             if processor.manualSegAutoDate {
                 HStack(spacing: 6) {
@@ -438,7 +470,7 @@ private struct ManualSegTagCard: View {
                 Button("◂ Back") { processor.manualSegCancelTagging() }
                 Spacer()
                 ReviewUndoButtons(history: history, usesKeyboardShortcuts: false)
-                Button("Save ▸") { processor.manualSegCommitPendingSegment() }
+                Button("Save ▸", action: save)
                     .disabled(!processor.manualSegDraftTags.datesAreValid)
                     .prominentButtonStyle()
             }
@@ -454,7 +486,7 @@ private struct ManualSegTagCard: View {
             return history.handleKey(press)
         }
         .onChange(of: input) { _, _ in recompute() }
-        .task(id: processor.manualSegTaggingRange) {
+        .task(id: processor.manualSegDraftID) {
             await processor.fetchManualSegDate(forIndices: pageIndices)
         }
     }
@@ -540,7 +572,8 @@ private struct ManualSegTagCard: View {
 
     private func onReturn() -> Bool {
         if let c = returnCandidate() { commit(c); return true }
-        processor.manualSegCommitPendingSegment(); return true   // empty field → save & advance
+        save()
+        return true   // empty field → save & advance
     }
 
     private func onTab() -> Bool {

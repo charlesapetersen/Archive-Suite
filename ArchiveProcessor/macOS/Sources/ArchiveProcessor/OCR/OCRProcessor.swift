@@ -296,6 +296,10 @@ class OCRProcessor: ObservableObject {
     @Published var manualSegTaggingRange: ClosedRange<Int>? = nil
     /// The editable tag data for the pending segment shown in the tag card.
     @Published var manualSegDraftTags = SegmentTagData()
+    var manualSegRestoredTags: [[Int]: SegmentTagData] = [:]
+    var manualSegDraftID: UUID?
+    var manualSegDraftIsRestored = false
+    var manualSegDateSuggestion: DateRoute.Decision??
     @Published var awaitingManualSegTag = false
     /// When true (autoDate with the approach Manual), each segment's date is fetched from the LLM on demand.
     @Published var manualSegAutoDate = false
@@ -945,7 +949,7 @@ class OCRProcessor: ObservableObject {
 
 
     /// Finish is allowed only when every document has been tagged or removed (boxes/folders may remain).
-    var manualSegCanFinish: Bool { manualSegRemainingDocCount == 0 }
+    var manualSegCanFinish: Bool { manualSegTaggingRange == nil && manualSegRemainingDocCount == 0 }
 
     // MARK: Manual segmentation — UI intents
 
