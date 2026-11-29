@@ -213,6 +213,67 @@ final class MessageJourneyUITests: XCTestCase {
         shot("processor-system-reader-unavailable")
     }
 
+    func testVisionCollectionIDCanBeTurnedOffFromStart() throws {
+        try prepare()
+        try makePhoto("in/page.jpg")
+        launch("vision-collection", extra: visionArguments, collectionID: nil)
+
+        let settings = app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let identify = element("ap.settings.identifyCollections")
+        reveal(identify, in: settings.scrollViews.firstMatch)
+        if String(describing: identify.value ?? "") != "1" { identify.click() }
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+
+        let start = element("ap.ocr.start")
+        let action = element("ap.ocr.turnOffCollectionID")
+        XCTAssertTrue(action.waitForExistence(timeout: 10))
+        XCTAssertFalse(start.isEnabled)
+        XCTAssertTrue(text("Turn off Collection ID to process").exists)
+        reveal(action, in: app.scrollViews.firstMatch)
+        shot("processor-vision-collection-id-blocked")
+        action.click()
+
+        XCTAssertTrue(action.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(start.isEnabled)
+        assertVisionEstimateBeforeStart()
+        shot("processor-vision-collection-id-off")
+    }
+
+    func testVisionFolderTreeCanStartWithCollectionIDEnabled() throws {
+        try prepare()
+        try makePhoto("in/Box 1/Folder 1/page.jpg")
+        launch("vision-collection", loadPhotos: false,
+               extra: visionArguments + ["-APUITestDroppedPath", root.appendingPathComponent("in").path],
+               collectionID: true)
+
+        let readFolders = app.buttons["Read Folders Inside"]
+        XCTAssertTrue(readFolders.waitForExistence(timeout: 10))
+        readFolders.click()
+        XCTAssertTrue(element("ap.files.treeNote").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("ap.ocr.turnOffCollectionID").exists)
+        assertVisionEstimateBeforeStart()
+        start()
+        XCTAssertTrue(element("ap.containerLevels.save").waitForExistence(timeout: 10),
+                      "Start should advance to the folder-level mapping sheet before OCR.")
+        shot("processor-vision-folder-tree-start")
+    }
+
+    private var visionArguments: [String] {
+        ["-useAppleVision", "YES", "-visionUseLLMJudgment", "NO",
+         "-selectedModelId_Apple Vision", "macos-vision"]
+    }
+
+    private func assertVisionEstimateBeforeStart() {
+        XCTAssertTrue(element("ap.ocr.appleVisionCost").exists)
+        XCTAssertTrue(element("ap.ocr.timeEstimate").exists)
+        XCTAssertTrue(text("Under 5 sec").exists)
+        XCTAssertFalse(element("ap.ocr.segmentationCost").exists)
+        XCTAssertFalse(element("ap.ocr.newspaperAllowance").exists)
+        XCTAssertFalse(text("Newspaper layout allowance").exists)
+    }
+
     func testCancelOCRFailuresStopsRunAndOffersResume() throws {
         try prepare()
         try makePhoto("in/one.jpg")
@@ -466,15 +527,17 @@ final class MessageJourneyUITests: XCTestCase {
         return bounds
     }
 
-    private func launch(_ mode: String, loadPhotos: Bool = true, extra: [String] = []) {
+    private func launch(_ mode: String, loadPhotos: Bool = true, extra: [String] = [], collectionID: Bool? = false) {
         let output = root.appendingPathComponent("out").path
+        let collectionArguments = collectionID.map { ["-enableCollectionSegmentation", $0 ? "YES" : "NO"] } ?? []
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode", "-APUITestStandInGateway", "-APUITestOutputDirectory", output, "-outputDirectory", output,
             "-offerExperimentalRoutes", "YES", "-selectedProvider", "OpenAI", "-batchMode", "NO", "-taggingModeRaw", "none",
-            "-enableCollectionSegmentation", "NO", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO",
+            "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO",
             "-outputImageFile", "NO", "-mergeDocuments", "NO", "-sendPreviousImage", "NO", "-skipAlreadyProcessed", "NO",
             "-preOCRedInput", "NO", "-useAppleVision", "NO", "-writeLogFile", "YES", "-ocrPageKindRouting", "NO"
         ] +
+            collectionArguments +
             (mode.hasPrefix("rotation") ? [] : ["-rotationModeRaw", "off"]) +
             (loadPhotos ? ["-APUITestInputImages", root.appendingPathComponent("in").path] : []) + extra)
         app.launchEnvironment = ["ARCHIVEPROC_HEADLESS": "1", "AP_MESSAGE_JOURNEY": mode,

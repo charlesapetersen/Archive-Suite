@@ -19871,3 +19871,11 @@ the same three lines and landing them separately would silently revert part of t
   Five focused off-screen UI tests passed across two runs, including both actions writing to scratch
   collections after nested-folder intake. Light and dark render checks and the two-page Processor smoke passed.
   <!-- /W40.fix-processor-post-intake-advisor-disabled -->
+
+- [x] **W40.fix-processor-vision-collection-id-block — Apple Vision blocked on Collection ID with no clear way to turn it off, Newspaper allowance clutter, and broken pre-run estimate [S · S2]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #12, #13). (1) With Apple Vision selected, Start is blocked by *"Turn off collection ID to process without LLM judgment"* with no button/link to turn it off — even on nested folder-tree intake where Collection ID is skipped by design. Add a direct one-click toggle/action (and do not block when folder-tree intake already skips Collection ID). (2) Remove the verbose *"Newspaper layout allowance"* text block from the main screen. (3) Hide *"segmentation cost $0"* when segmentation/Collection ID is turned off, and ensure the pre-run time estimate is shown before Start. Verify in VM UI tests.
+  SHIPPED 2026-11-28 (this commit). Apple Vision offers a one-click action for loose files and allows a
+  nested folder tree to start with Collection ID enabled. Process Files shows an approximate reading time
+  before Start, omits inactive segmentation costs, and removes the Newspaper layout allowance box.
+  Two scratch VM routes and the unavailable-OpenRouter estimate regression passed. Reviewed the three
+  Apple Vision screenshots. The two-page Processor smoke produced two PDFs with zero failures.
+  <!-- /W40.fix-processor-vision-collection-id-block -->

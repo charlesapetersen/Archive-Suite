@@ -2,6 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-28) — Collection ID blocked Apple Vision before Start
+
+Process Files offers **Turn Off Collection ID** beside Start when loose files need it and
+Apple Vision is set to transcribe on its own. Nested folder-tree inputs can start with the saved
+setting enabled. The Apple Vision estimate shows an approximate reading time before Start.
+The estimate omits unused document segmentation charges, and the main screen drops the
+Newspaper layout allowance box. (W40.fix-processor-vision-collection-id-block)
+
 ## FIXED (2026-11-28) — Post-intake Advisor disabled Save answers and Apply
 
 The first intake into a new collection used to start sampling up to 40 pages and block both actions

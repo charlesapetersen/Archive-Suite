@@ -315,8 +315,18 @@ struct OCRView: View {
     }
 
     private var visionWorkflowIsSupported: Bool {
-        !useAppleVision || visionUseLLMJudgment || (!visionTaggingUnavailable && !enableCollectionSegmentation)
+        !visionTaggingUnavailable && !visionCollectionIDUnavailable
     }
+    /// Folder-tree inputs already have a filing destination. Check only files that could use Collection ID
+    /// so that a mixed selection can still flag loose images, while rebuilt multi-page PDFs are ignored.
+    private var visionCollectionIDUnavailable: Bool {
+        guard useAppleVision, !visionUseLLMJudgment, enableCollectionSegmentation, imageFileCount > 0 else { return false }
+        let subfolders = plannedSubfolders
+        return droppedFiles.contains { file in
+            subfolders[file] == nil && (preOCRedInput || !droppedHasMultiPagePDF || !PDFToImageConverter.isMultiPagePDF(file))
+        }
+    }
+
     /// The Tagging mode is one transcription-only Apple Vision cannot run, so the Tagging box says so instead of
     /// describing what the mode would do (W40.fix-processor-settings-backend-mismatch).
     private var visionTaggingUnavailable: Bool {
@@ -464,9 +474,9 @@ struct OCRView: View {
 
     /// The chosen approach's row for this run, or nil when there is nothing to segment.
     private var segmentationRow: SegmentationRow? {
-        guard segmentationPageCount > 0, captureBoundaries.isEmpty,
+        guard segmentationPageCount > 1, windowSegmentationSpec != nil,
+              case .windows(let approach) = segmentationPlan,
               let options = SegmentationOptionsStore.shared else { return nil }
-        let approach = SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach
         return SegmentationRow.make(approach, options: options, pageCount: segmentationPageCount,
                                     routes: segmentationRoutes.withClaudeBilling(claudeUsage.billing(for: claudeBinary)))
     }
@@ -474,17 +484,32 @@ struct OCRView: View {
     /// Processing-time estimate for the current batch (LLM/processing time only).
     private var timeEstimate: TimeEstimate? {
         guard !droppedFiles.isEmpty else { return nil }
-        let model = effectiveModel
+        let model = useAppleVision && visionUseLLMJudgment ? selectedModel : effectiveModel
+        // Warm whole-page reads on the M3 Pro (segbench-results/ocr-time-like-for-like.md).
+        let localReading: (secondsPerPage: Double, workers: Int)? = useAppleVision
+            ? (usesSystemReader ? 3.97 : 0.19, VisionClient.recommendedConcurrency) : nil
         return TimeEstimator.estimate(
-            fileCount: droppedFiles.count, model: model, rotationMode: rotationMode,
-            sequentialOCR: false, enableTagging: taggingMode.llmTags,
-            enableCollectionSegmentation: enableCollectionSegmentation,
+            fileCount: imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount),
+            model: model, rotationMode: rotationMode,
+            sequentialOCR: false, enableTagging: imageFileCount > 0 && taggingMode.llmTags
+                && (!useAppleVision || visionUseLLMJudgment),
+            enableCollectionSegmentation: imageFileCount > 0 && enableCollectionSegmentation
+                && (!useAppleVision || visionUseLLMJudgment),
             preOCRedInput: preOCRedInput, useGateway: useGateway || useAppleVision, ocrWorkers: ocrWorkerCount,
             localSecondsPerPage: currentGatewayConfig.flatMap {
                 $0.isLocalModel ? LocalModelRoute.secondsPerPage(modelID: $0.modelID) : nil },
             gatewayRotation: gatewayRotation, usesLocalAgent: useLocalAgent,
             routedLocalSeconds: pageReaderPlan.localSeconds,
-            routedLocalPageCount: pageReaderPlan.localPageCount)
+            routedLocalPageCount: pageReaderPlan.localPageCount, parallelLocalReading: localReading)
+    }
+
+    private func timeEstimateRow(_ estimate: TimeEstimate) -> some View {
+        HStack {
+            Text("Est. time:").fontWeight(.medium)
+            Spacer()
+            Text(estimate.totalFormatted).fontWeight(.medium)
+                .accessibilityIdentifier("ap.ocr.timeEstimate")
+        }
     }
 
     /// The run's rotation calls go to the remote gateway's model (W46.rotation-default), as `detectRotation` decides.
@@ -510,8 +535,7 @@ struct OCRView: View {
             && OpenRouterRoute.isUnpriced(selectedModel)
     }
 
-    /// The estimate's "Segmentation" line: $0 for manual, the approach's dollars by API key, or "your plan" when
-    /// only the user's own `claude` can run it. Its window calls are in addition to OCR.
+    /// The estimate's "Segmentation" line covers window calls in addition to OCR.
     @ViewBuilder private var segmentationCostLine: some View {
         if let row = segmentationRow {
             HStack {
@@ -939,8 +963,8 @@ struct OCRView: View {
                                     ? "Vision transcribes locally. The selected LLM receives text only for judgement — never page images."
                                     : visionLocalAutoDate
                                       ? "Apple Vision and Auto Date run on this Mac without an API key."
-                                      : "Apple Vision transcribes locally with no API key or network request. It uses the Mac's performance cores.")
-                                 : "Apple Vision is transcription-only. Select No tagging or Copy source file tags, and turn off Collection ID, before starting.")
+                                      : "Apple Vision transcribes locally with no API key or network request.")
+                                 : "Apple Vision can transcribe without an API key. See the message by Start to continue.")
                                 .font(.caption2)
                                 .foregroundStyle(.primary)
                                 .padding(.top, 2)
@@ -976,6 +1000,12 @@ struct OCRView: View {
                                 }
                             }
                             segmentationCostLine
+                            if visionWorkflowIsSupported, let estimate = timeEstimate, estimate.totalSeconds > 0 {
+                                Divider()
+                                timeEstimateRow(estimate)
+                                Text("Based on page reading\(visionUseLLMJudgment ? " and text-only processing" : ""). Setup and filing can add time.")
+                                    .font(.caption2)
+                            }
                             // W49.proc-kind-split-mac: the free split's readers, in the free run's own box.
                             if pageKindsActive {
                                 PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
@@ -1149,11 +1179,7 @@ struct OCRView: View {
                                 .padding(.top, 2)
                             if let t = timeEstimate {
                                 Divider()
-                                HStack {
-                                    Text("Est. time:").fontWeight(.medium)
-                                    Spacer()
-                                    Text(t.totalFormatted).fontWeight(.medium)
-                                }
+                                timeEstimateRow(t)
                                 Text("Processing time only (no user interaction). OCR \(t.ocrFormatted)\(t.rotationSeconds > 0 ? " · rotation \(t.rotationFormatted) (overlaps OCR)" : "")\(taggingMode.llmTags ? " · tagging \(t.taggingFormatted)" : "").")
                                     .font(.caption2).foregroundStyle(.primary)
                             }
@@ -1163,7 +1189,6 @@ struct OCRView: View {
                 }
 
                 if unavailableOpenRouterSelection == nil {
-                    newspaperLayoutAllowance
                     postCorrectionEstimate
                 }
 
@@ -1194,6 +1219,10 @@ struct OCRView: View {
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.ocr.startBlockedReason")
+                    if visionCollectionIDUnavailable {
+                        Button("Turn Off Collection ID") { enableCollectionSegmentation = false }
+                            .accessibilityIdentifier("ap.ocr.turnOffCollectionID")
+                    }
                     if let model = selectedManagedReader,
                        reason == managedReaderSetupIssue,
                        currentGatewayConfig == nil,
@@ -1255,55 +1284,6 @@ struct OCRView: View {
         }
     }
 
-    /// The detector has not run at estimate time, so a numerical upper allowance assumes every input page
-    /// is a newspaper and reserves all 130 requests per attempt. Multiplying the whole estimate (including
-    /// tagging and rotation) is deliberately conservative; it is not a predicted bill or a spend cap.
-    @ViewBuilder
-    private var newspaperLayoutAllowance: some View {
-        if !preOCRedInput && !droppedFiles.isEmpty {
-            GroupBox("Newspaper layout allowance") {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Confirmed newspaper pages use one reading request per region, with a possible fill and a whole-page fallback. Other kinds, handwriting, registers and uncertain pages keep whole-page reading.")
-                    Text("Allow up to 130 requests per newspaper per attempt: 128 regions, one fill and one fallback. Retries and second readers can make additional attempts.")
-                    if useLocalAgent {
-                        Text("The CLI uses the billing method shown above. No per-request dollar estimate is available.")
-                    } else if useAppleVision {
-                        Text("Vision reads the regions locally, with no image-reading charge. Any optional text-only judgement is estimated separately above.")
-                    } else if openRouterUnpriced {
-                        Text("Price not estimated. The request allowance still applies.")
-                    } else if useGateway && !gatewayHasCosts {
-                        Text("Gateway pricing is unknown. Enter model pricing to see a dollar allowance; the request allowance still applies.")
-                    } else {
-                        let standard = CostEstimator.runTotal(images: costEstimate, directPDFPages: pdfPageEstimate, batch: false)
-                            + (segmentationRow?.apiDollars ?? 0)
-                        HStack {
-                            Text("Conservative allowance (standard):")
-                            Spacer()
-                            Text(CostEstimate.money(standard * 130))
-                                .accessibilityIdentifier("ap.ocr.newspaperStandardAllowance")
-                        }
-                        if effectiveBatchMode && costEstimate != nil {
-                            let batch = CostEstimator.runTotal(images: costEstimate, directPDFPages: pdfPageEstimate, batch: true)
-                                + (segmentationRow?.apiDollars ?? 0)
-                            HStack {
-                                Text("Conservative allowance (batch):")
-                                Spacer()
-                                Text(CostEstimate.money(batch * 130))
-                                    .accessibilityIdentifier("ap.ocr.newspaperBatchAllowance")
-                            }
-                        }
-                        Text("These allowances multiply the entire whole-page estimate by 130, as if every input page were a newspaper. They include non-reading costs repeatedly, so they are deliberately high. Actual costs depend on regions, fills, fallbacks and further attempts; this is not a spending limit.")
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(4)
-                .accessibilityIdentifier("ap.ocr.newspaperAllowance")
-            }
-        }
-    }
-
     // MARK: - File Panel
 
     /// Whether the file pane is in an interactive review state
@@ -1334,7 +1314,7 @@ struct OCRView: View {
             if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
             return "Set Tagging to No tagging or Copy source file tags. For Auto Date with Apple Vision, "
                 + "enable local image dating in Advanced Dates and names and process fresh images."
-                + (enableCollectionSegmentation ? " Turn off Collection ID as well." : "")
+                + (visionCollectionIDUnavailable ? " Turn off Collection ID as well." : "")
         }
         if unavailableOpenRouterSelection != nil {
             return "Choose an available OpenRouter model in Settings › Processing before starting."
@@ -2108,13 +2088,7 @@ struct OCRView: View {
             let remaining = ProcessFilesMonthlySpend.remaining(limit: limit, spent: spent)
             let readingCost = useLocalAgent ? 0 : CostEstimator.runTotal(
                 images: costEstimate, directPDFPages: pdfPageEstimate, batch: useBatch)
-            let segmentationCost: Double
-            if case .windows = segmentationPlan, segmentationPageCount > 1 {
-                segmentationCost = segmentationRow?.apiDollars ?? 0
-            } else {
-                segmentationCost = 0
-            }
-            let estimate = readingCost + segmentationCost
+            let estimate = readingCost + (segmentationRow?.apiDollars ?? 0)
             if !ProcessFilesMonthlySpend.fits(estimate, remaining: remaining) {
                 let detail = useBatch
                     ? "The app submits the provider batch only if all its requests fit within the remaining budget."

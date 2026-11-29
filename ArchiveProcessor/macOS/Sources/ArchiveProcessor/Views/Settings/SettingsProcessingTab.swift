@@ -263,6 +263,7 @@ struct SettingsProcessingTab: View {
             Toggle(isOn: $enableCollectionSegmentation) {
                 HelpLabel("Identify collections from box labels", help: "Read archival collections from box-label photos and file outputs into per-collection folders with sequential names, e.g. “000001 Collection Name.pdf”.")
             }
+            .accessibilityIdentifier("ap.settings.identifyCollections")
             if enableCollectionSegmentation {
                 Toggle(isOn: $confirmCollectionIDs) {
                     HelpLabel("Confirm before filing", help: "Pause before filing so you can correct the collection names read from the box labels.")

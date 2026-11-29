@@ -136,7 +136,6 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(estimate.waitForExistence(timeout: 10))
         XCTAssertTrue(renderedText(of: estimate).contains(removedID))
         XCTAssertFalse(element("ap.ocr.pdfPageCost").exists)
-        XCTAssertFalse(element("ap.ocr.newspaperAllowance").exists)
         XCTAssertFalse(element("ap.ocr.start").isEnabled)
         attachScreenshot("processor-openrouter-unavailable-estimate")
 
