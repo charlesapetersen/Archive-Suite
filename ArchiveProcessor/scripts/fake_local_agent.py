@@ -19,6 +19,12 @@ from fake_gateway import CYCLE, answer  # noqa: E402
 
 text = sys.stdin.read()
 kind, reply = answer(text, os.environ.get('FAKE_AGENT_CLASS', 'document_start'), os.getpid())
+dated_ocr = os.environ.get('FAKE_AGENT_DATED_OCR') == '1'
+fixture_date = 'March 12, 1978'
+if dated_ocr and text.startswith('You are dating a document from a historical archive'):
+    kind = 'date'
+    reply = json.dumps({'year': 1978, 'lo': 1978, 'hi': 1978, 'date_uncertain': False,
+                        'evidence': {'neighbour': 'self', 'quote': fixture_date}})
 log = os.environ.get('FAKE_AGENT_LOG')
 if log:
     with open(log, 'a+', encoding='utf-8') as f:
@@ -29,4 +35,6 @@ if log:
             pages_read = sum(line.startswith('ocr\t') for line in f)
             _, reply = answer(text, CYCLE[pages_read % len(CYCLE)], pages_read + 1)
         f.write(f'{kind}\t{" ".join(text.split())[:90]}\n')
+if dated_ocr and kind == 'ocr':
+    reply += '\n' + fixture_date
 print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False, 'result': reply}))

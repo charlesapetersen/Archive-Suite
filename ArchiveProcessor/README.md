@@ -264,6 +264,8 @@ Undo still stops at rotation and label confirmation when they apply. In Segment 
 angle from Review Rotation directly in the filmstrip.
 
 The **Back to Segmentation** button reopens page choices when label confirmation follows the page review.
+Manual Tagging can restore a date edit when Redo brings back that card's original page grouping.
+Auto-date keeps your entered dates and refreshes a suggestion when its reading input changes.
 Resume keeps the selected draft. Undo and Redo track edits made during the current app session.
 
 #### 2. Tagging Review (after tag generation)

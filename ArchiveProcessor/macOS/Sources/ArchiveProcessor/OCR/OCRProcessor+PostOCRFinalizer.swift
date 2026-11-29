@@ -64,7 +64,7 @@ extension OCRProcessor {
         }
         let resumesWindowRotation = plan.origin == .resumedRun && savedWindowPhase?.opensRotation == true
         let startsHeldRotation = plan.origin == .fresh && plan.reviewRotation
-        let retainsWindowRotation = retainWindowTagging && (mode == .automatic || mode == .human)
+        let retainsWindowRotation = retainWindowTagging
         let rotationReview = (startsHeldRotation || resumesWindowRotation) && !preGrouped
             && runConfig.rotationMode != .off
             && (combinedWindow || retainsWindowRotation) && allReadingsHaveHeldOutputs

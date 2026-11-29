@@ -197,8 +197,8 @@ final class ManualTaggingReview {
 }
 
 /// Exact source membership and coverage used by the separate tagging cards.
-struct WindowManualTopology: Codable, Equatable, Sendable {
-    struct Group: Codable, Equatable, Sendable {
+struct WindowManualTopology: Codable, Hashable, Sendable {
+    struct Group: Codable, Hashable, Sendable {
         let paths: [String]
         let isBox: Bool
         let isFolder: Bool
@@ -346,7 +346,7 @@ struct EnclosureDateReview {
 
 /// One document segment presented for manual/human tagging (feature 6).
 struct ManualTagSegment: Identifiable {
-    let id = UUID()
+    var id = UUID()
     /// Index into the processor's `segments` array.
     let segmentIndex: Int
     /// Images to display: an optional leading box/folder context image, then the segment pages.

@@ -60,6 +60,8 @@ struct SavedManualTagCard: Codable, Equatable, Sendable {
     let enclosureCoverFirstPagePath: String
     /// Standing route decision when the card kept the Auto-date fill.
     let standingDating: DateRoute.Decision?
+    /// Rotation of the run whose pictures supplied the dating evidence.
+    var datingRotationKey: String? = nil
 }
 
 struct SavedManualTaggingReview: Codable, Equatable, Sendable {
@@ -320,6 +322,13 @@ extension OCRProcessor {
         }
     }
 
+    /// Ordered angles supplement the exact page grouping in the saved date draft.
+    var windowDatingRotationKey: String? {
+        guard windowBoundaryReview?.retainsTaggingReview == true else { return nil }
+        let angles = jobs.map { String($0.result?.rotationDegrees ?? 0) }.joined(separator: ",")
+        return SHA256.hash(data: Data(angles.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
     /// Save the selected cards and any reopened position before switching dialogs or advancing the cursor.
     @discardableResult
     func persistManualTaggingProgress(completed: Bool, cardIndices: [Int]? = nil,
@@ -331,6 +340,7 @@ extension OCRProcessor {
         if let manualTaggingReview, manualTaggingReview.pagePaths != pagePaths { return false }
         let topology = windowBoundaryReview?.retainsTaggingReview == true ? WindowManualTopology(segments) : nil
         let segmentFirstPaths = pagePaths.compactMap(\.first)
+        let datingRotationKey = windowBoundaryReview?.manualDatingRotationKey
         let sources = manualTagSegments.flatMap { card -> [URL] in
             card.segmentIndex < segments.count ? segments[card.segmentIndex].pdfURLs : []
         }
@@ -368,7 +378,8 @@ extension OCRProcessor {
                     subjectTags: m.subjectTags,
                     quality: m.quality,
                     enclosureCoverFirstPagePath: coverPath,
-                    standingDating: m.standingDating
+                    standingDating: m.standingDating,
+                    datingRotationKey: datingRotationKey
                 )
             }
             if completed {

@@ -50,10 +50,12 @@ struct ManualTaggingSheet: View {
 
             if processor.currentManualIndex < count {
                 let cardIdx = processor.currentManualIndex
+                let draft = reviewDraft(at: cardIdx)
                 ManualTagSegmentView(
                     segment: cardBinding(at: cardIdx),
                     focusedImage: $focusedImage,
                     history: history,
+                    draft: draft,
                     onReplay: { [processor] in processor.revisitManualTaggingCard(cardIdx, revising: [cardIdx]) },
                     coverOptions: processor.manualCoverOptions(forCardAt: cardIdx),
                     onSelectCover: { chooseCover($0, at: cardIdx) }
@@ -125,6 +127,13 @@ struct ManualTaggingSheet: View {
         }
     }
 
+    private func reviewDraft(at index: Int) -> ReviewUndoHistory.Draft {
+        let id = processor.manualTagSegments[index].id
+        return ReviewUndoHistory.Draft(id: id, prepareReplay: { [weak processor] in
+            processor?.canSetManualTaggingCard(id, at: index) == true
+        })
+    }
+
     private func cardBinding(at index: Int) -> Binding<ManualTagSegment> {
         let initial = processor.manualTagSegments[index]
         return Binding(
@@ -161,7 +170,7 @@ struct ManualTaggingSheet: View {
                 processor.restoreManualEnclosureCovers($0)
             }
         )
-        history.record(choice, from: previous, to: selected) { [processor] in
+        history.record(choice, from: previous, to: selected, draftScope: reviewDraft(at: index)) { [processor] in
             processor.revisitManualTaggingCard(index, revising: changed)
         }
         if !processor.persistManualTaggingProgress(completed: false, cardIndices: changed, revisingSavedCardsOnly: true) {
@@ -198,20 +207,21 @@ struct ManualTagSegmentView: View {
     @Binding var segment: ManualTagSegment
     @Binding var focusedImage: Int
     let history: ReviewUndoHistory
+    let draft: ReviewUndoHistory.Draft
     let onReplay: () -> Void
     let coverOptions: [OCRProcessor.ManualCoverOption]
     let onSelectCover: (Int?) -> Void
 
     private var ownDate: Binding<ArchiveDate?> {
         Binding(get: { segment.ownDate }, set: { date in
-            history.beginFieldEdit("date", $segment.reviewDate, onReplay: onReplay)
+            history.beginFieldEdit("date-\(draft.id)", $segment.reviewDate, draftScope: draft, onReplay: onReplay)
             segment.ownDate = date
         })
     }
 
     private var sentWith: Binding<String> {
         Binding(get: { segment.sentWith }, set: { date in
-            history.beginFieldEdit("sentWith", $segment.sentWith, onReplay: onReplay)
+            history.beginFieldEdit("sentWith-\(draft.id)", $segment.sentWith, draftScope: draft, onReplay: onReplay)
             segment.sentWith = date
         })
     }
@@ -262,8 +272,8 @@ struct ManualTagSegmentView: View {
                                            unreadable: $segment.dateTextUnreadable,
                                            fallbackText: TypedDateTags.rawText(segment.dateComponents),
                                            accessibilityID: "ap.date.own",
-                                           onEditFinished: { history.finishFieldEdit("date") })
-                            Toggle("Date uncertain", isOn: history.tracking($segment.dateUncertain, onReplay: onReplay))
+                                           onEditFinished: { history.finishFieldEdit("date-\(draft.id)") })
+                            Toggle("Date uncertain", isOn: history.tracking($segment.dateUncertain, draftScope: draft, onReplay: onReplay))
                                 .padding(.top, 14)
                             if segment.dateLoading {
                                 ProgressView().scaleEffect(0.6)
@@ -275,13 +285,13 @@ struct ManualTagSegmentView: View {
                         // W37.dual-date + W49.proc-manual-repoint-relation — the covering letter and its date.
                         SentWithDateSection(
                             sentWith: sentWith,
-                            uncertain: history.tracking($segment.sentWithUncertain, onReplay: onReplay),
+                            uncertain: history.tracking($segment.sentWithUncertain, draftScope: draft, onReplay: onReplay),
                             unreadable: $segment.sentWithTextUnreadable,
                             emptyMeaning: segment.enclosureOfSegmentIndex != nil
                                 ? "Empty: the covering letter's own date is used (none if it is undated)."
                                 : "Leave it empty for an item that was not enclosed with a letter.",
                             startsExpanded: segment.enclosureOfSegmentIndex != nil,
-                            onEditFinished: { history.finishFieldEdit("sentWith") }
+                            onEditFinished: { history.finishFieldEdit("sentWith-\(draft.id)") }
                         ) {
                             if !coverOptions.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -328,7 +338,7 @@ struct ManualTagSegmentView: View {
                 // Subjects
                 GroupBox("Subject tags") {
                     VStack(alignment: .leading, spacing: 4) {
-                        TagInputField(tags: history.tracking($segment.subjectTags, onReplay: onReplay),
+                        TagInputField(tags: history.tracking($segment.subjectTags, draftScope: draft, onReplay: onReplay),
                                       placeholder: "Type a subject and press Return…")
                         Text("Suggestions come from Finder tags already in use on your Mac.")
                             .font(.caption2)
@@ -338,7 +348,7 @@ struct ManualTagSegmentView: View {
                 }
 
                 GroupBox("Quality") {
-                    QualityPicker(quality: history.tracking($segment.quality, onReplay: onReplay))
+                    QualityPicker(quality: history.tracking($segment.quality, draftScope: draft, onReplay: onReplay))
                         .padding(6)
                 }
             }

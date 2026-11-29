@@ -1136,6 +1136,199 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
+    func testManualWindowReviewReplaysDatesAfterEarlierChoices() throws {
+        try windowAutoDateOnlyRefreshesChangedInputs()
+        try windowRedoRestoresTheSameManualCardAfterAGroupingChange()
+        try windowAutoDateReopensAnUnfinishedReviewOnResume()
+    }
+
+    private func windowAutoDateOnlyRefreshesChangedInputs() throws {
+        let name = "window-auto-date-rotation"
+        let out = try launch(name, [
+            "-taggingModeRaw", "autoDate", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
+        ], datedOCR: true)
+        clickStart()
+
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let rotationSummary = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], rotationSummary, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let date = manual.staticTexts["ap.date.own.reads"]
+        let next = manual.buttons["Next"]
+        func waitForDate(on card: Int = 1) {
+            XCTAssertTrue(manual.staticTexts["Segment \(card) of 6"].waitForExistence(timeout: 30))
+            XCTAssertTrue(date.waitForExistence(timeout: 60))
+            XCTAssertTrue(text(of: date).contains("1978"))
+        }
+
+        waitForDate()
+        for card in 2...6 {
+            next.click()
+            waitForDate(on: card)
+        }
+        XCTAssertEqual(try callCount(name, kind: "date"), 6)
+        for card in (1...5).reversed() {
+            manual.buttons["Back"].click()
+            waitForDate(on: card)
+        }
+
+        manual.buttons["ap.review.undo"].click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: rotationSummary), "6 pages")
+        rotation.buttons["Confirm"].click()
+        waitForDate()
+        XCTAssertEqual(try callCount(name, kind: "date"), 7, "only the changed reading has a new dating input")
+
+        manual.buttons["ap.review.redo"].click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: rotationSummary), "6 pages, 1 rotated")
+        rotation.buttons["Confirm"].click()
+        waitForDate()
+        for card in 2...6 {
+            next.click()
+            waitForDate(on: card)
+        }
+        manual.buttons["Finish"].click()
+        waitForDone(name)
+        XCTAssertEqual(try callCount(name, kind: "date"), 7, "redo reuses the reading previously made at this angle")
+        XCTAssertEqual(try ocrCallCount(name), 6)
+        let first = try XCTUnwrap(outputs(in: out)[1])
+        XCTAssertTrue(first.tags.contains("1978-03") || first.tags.contains("1978-03-12"),
+                      "the filed date keeps its March 1978 precision: \(first.tags)")
+        let record = try XCTUnwrap(catalogueRecord(for: first.pdf))
+        let document = try XCTUnwrap((record["documents"] as? [[String: Any]])?.first)
+        let fields = try XCTUnwrap(document["fields"] as? [String: Any])
+        let dateField = try XCTUnwrap(fields["documentDate"] as? [String: Any])
+        let evidence = try XCTUnwrap(dateField["evidence"] as? [[String: Any]])
+        XCTAssertTrue(evidence.contains { ($0["quote"] as? String)?.contains("1978") == true },
+                      "returning to a previously read angle restores the filed model evidence")
+        let rotatedShape = try originalPhotoShape() == "portrait" ? "landscape" : "portrait"
+        XCTAssertTrue(first.imageShape.hasPrefix(rotatedShape))
+    }
+
+    private func windowAutoDateReopensAnUnfinishedReviewOnResume() throws {
+        let name = "window-auto-date-unfinished"
+        let settings = [
+            "-taggingModeRaw", "autoDate", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
+        ]
+        let out = try launch(name, settings, collectionID: true, datedOCR: true)
+        clickStart()
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first photo")
+        rotation.buttons["Confirm"].click()
+
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let date = manual.staticTexts["ap.date.own.reads"]
+        func readAllCards() {
+            for card in 1...6 {
+                XCTAssertTrue(manual.staticTexts["Segment \(card) of 6"].waitForExistence(timeout: 60))
+                XCTAssertTrue(date.waitForExistence(timeout: 30))
+                if card < 6 { manual.buttons["Next"].click() }
+            }
+        }
+        readAllCards()
+        manual.buttons["Finish"].click()
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        names.buttons["ap.review.undo"].click()
+        _ = reviewWindow("Review Rotation", timeout: 30)
+        XCTAssertEqual(text(of: turned), "6 pages")
+        rotation.buttons["Confirm"].click()
+        readAllCards()
+        manual.buttons["Back"].click()
+        XCTAssertTrue(manual.staticTexts["Segment 5 of 6"].waitForExistence(timeout: 20))
+        XCTAssertTrue(filedPDFs(in: out).isEmpty)
+
+        _ = try launch(name, settings, collectionID: true, preservePendingRun: true, datedOCR: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        readAllCards()
+        XCTAssertFalse(organize.exists)
+        manual.buttons["Finish"].click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        organize.click()
+        waitForDone(name)
+        XCTAssertEqual(filedPDFs(in: out).count, 6)
+        XCTAssertEqual(try callCount(name, kind: "date"), 7)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+
+    private func windowRedoRestoresTheSameManualCardAfterAGroupingChange() throws {
+        let name = "window-manual-split-redo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
+        ])
+        clickStart()
+        let heading = "Document Segmentation Review"
+        let skim = reviewWindow(heading, timeout: 120)
+        let summary = skim.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new documents' OR value CONTAINS 'new documents'"
+        )).firstMatch
+        press([.downArrow, "2"], summary, reads: "5 new documents", "join the first and second photos")
+        skim.buttons["Confirm"].click()
+
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let date = manual.textFields["ap.date.own"]
+        let shownDate = manual.staticTexts["ap.date.own.reads"]
+        let undo = manual.buttons["ap.review.undo"]
+        let redo = manual.buttons["ap.review.redo"]
+        XCTAssertTrue(date.waitForExistence(timeout: 60))
+        date.click()
+        date.typeText("1968")
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        let next = manual.buttons["Next"]
+        next.click()
+        undo.click()
+        XCTAssertFalse(shownDate.exists)
+        undo.click()
+        _ = reviewWindow(heading, timeout: 30)
+        XCTAssertTrue(text(of: summary).contains("6 new documents"))
+        skim.buttons["Confirm"].click()
+        XCTAssertTrue(redo.waitForExistence(timeout: 60))
+        redo.click()
+        _ = reviewWindow(heading, timeout: 30)
+        XCTAssertTrue(text(of: summary).contains("5 new documents"))
+        skim.buttons["Confirm"].click()
+        XCTAssertTrue(redo.waitForExistence(timeout: 60))
+        redo.click()
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: shownDate).contains("1968"))
+        for card in 2...5 {
+            next.click()
+            XCTAssertTrue(manual.staticTexts["Segment \(card) of 5"].waitForExistence(timeout: 5))
+        }
+        manual.buttons["Finish"].click()
+        waitForDone(name)
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        let first = try XCTUnwrap(filed[1])
+        let continuation = try XCTUnwrap(filed[2])
+        XCTAssertTrue(first.tags.contains("1968"))
+        let documentIDs = try [first.pdf, continuation.pdf].map { pdf in
+            let record = try XCTUnwrap(catalogueRecord(for: pdf))
+            let documents = try XCTUnwrap(record["documents"] as? [[String: Any]])
+            return try XCTUnwrap(documents.first?["id"] as? String)
+        }
+        XCTAssertEqual(documentIDs[0], documentIDs[1], "both photos belong to the redone grouping")
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
     func testEarlierWindowAndCombinedReviewUndo() throws {
         try windowSkimUndoReopensInitialLabelsOnResume()
         try segmentAndTagRotationUndoSurvivesResume()
@@ -2127,7 +2320,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     private func launch(_ name: String, _ settings: [String], collectionID: Bool = false,
                         classificationCycle: Bool = false, agentClass: String? = nil,
                         preservePendingRun: Bool = false,
-                        input: URL? = nil, searchablePDF: URL? = nil) throws -> URL {
+                        input: URL? = nil, searchablePDF: URL? = nil, datedOCR: Bool = false) throws -> URL {
         let out = scratchRoot.appendingPathComponent("\(name)-out", isDirectory: true)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         app.terminate()
@@ -2152,6 +2345,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             "ARCHIVEPROC_HEADLESS": "1",   // keychain quiet; the window still draws
             "FAKE_AGENT_CLASS_CYCLE": classificationCycle ? "1" : "0",
             "FAKE_AGENT_CLASS": agentClass ?? "document_start",
+            "FAKE_AGENT_DATED_OCR": datedOCR ? "1" : "0",
             "FAKE_AGENT_LOG": scratchRoot.appendingPathComponent("\(name)-agent.log").path
         ]
         app.launch()

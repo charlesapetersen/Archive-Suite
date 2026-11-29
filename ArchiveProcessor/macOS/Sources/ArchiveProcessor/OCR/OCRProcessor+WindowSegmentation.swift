@@ -48,6 +48,8 @@ final class WindowBoundaryReview {
     var rewind: WindowTaggingReviewPhase?
     var taggingReview: ManualTaggingReview?
     var manualTopology: WindowManualTopology?
+    var manualCardIDs: [WindowManualTopology: [UUID]] = [:]
+    var manualDatingRotationKey: String?
     var showsSkim = true
     var answeredProposals: [String: GapProposal]?
     lazy var collectionNames = CollectionNameReview(history: history)

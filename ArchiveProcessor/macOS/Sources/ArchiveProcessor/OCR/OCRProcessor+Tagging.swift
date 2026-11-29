@@ -633,6 +633,10 @@ extension OCRProcessor {
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
         let window = windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
         let topology = window.map { _ in WindowManualTopology(segments) }
+        let datingRotationKey = mode == .autoDate ? windowDatingRotationKey : nil
+        func hasCurrentDatingInput(_ card: SavedManualTagCard) -> Bool {
+            mode != .autoDate || card.datingRotationKey == nil || card.datingRotationKey == datingRotationKey
+        }
 
         // Build one manual-tag entry per taggable (non-box/folder) segment.
         func rotation(for url: URL) -> Int {
@@ -704,22 +708,25 @@ extension OCRProcessor {
             for idx in manual.indices {
                 let firstPath = segmentFirstPaths[idx]
                 guard let card = savedManual.cards[firstPath] else { continue }
-                manual[idx].year = card.year
-                manual[idx].month = card.month
-                manual[idx].day = card.day
-                manual[idx].dateUncertain = card.dateUncertain
+                let keepsDating = hasCurrentDatingInput(card)
+                if keepsDating || card.dateEdited {
+                    manual[idx].year = card.year
+                    manual[idx].month = card.month
+                    manual[idx].day = card.day
+                    manual[idx].dateUncertain = card.dateUncertain
+                }
                 manual[idx].dateEdited = card.dateEdited
                 manual[idx].sentWith = card.sentWith
                 manual[idx].sentWithUncertain = card.sentWithUncertain
                 manual[idx].subjectTags = card.subjectTags
                 manual[idx].quality = card.quality
-                if let standing = card.standingDating {
+                if keepsDating, let standing = card.standingDating {
                     manual[idx].datingFill = DateRoute.CardFill(
                         decision: standing, fields: manual[idx].dateComponents, dateUncertain: manual[idx].dateUncertain
                     )
                 }
-                if savedManual.completed || savedManual.reopenedCard != nil
-                    || card.dateEdited || !card.year.isEmpty || card.standingDating != nil {
+                if card.dateEdited || (keepsDating && (savedManual.completed || savedManual.reopenedCard != nil
+                    || !card.year.isEmpty || card.standingDating != nil)) {
                     manual[idx].dateLoading = false
                 }
                 if card.enclosureCoverFirstPagePath.isEmpty {
@@ -734,7 +741,13 @@ extension OCRProcessor {
         }
 
         let review: ManualTaggingReview?
-        if let window {
+        if let window, let topology {
+            // A redo of a split can restore the exact original cards after another grouping was reviewed.
+            if let ids = window.manualCardIDs[topology], ids.count == manual.count {
+                for (index, id) in ids.enumerated() { manual[index].id = id }
+            } else {
+                window.manualCardIDs[topology] = manual.map(\.id)
+            }
             let sameCards = manualTagSegments.count == manual.count
                 && zip(manualTagSegments, manual).allSatisfy { current, candidate in
                     current.segmentIndex == candidate.segmentIndex && current.images.count == candidate.images.count
@@ -744,11 +757,24 @@ extension OCRProcessor {
                 }
             if window.manualTopology == topology, let retained = window.taggingReview,
                retained.pagePaths == pagePaths, sameCards {
-                if mode == .human, heldRotationReview?.history === window.history {
+                if heldRotationReview?.history === window.history {
                     var refreshed = manualTagSegments
+                    let datingChanged = window.manualDatingRotationKey != datingRotationKey
                     for index in manual.indices {
                         for image in manual[index].images.indices {
                             refreshed[index].images[image].rotationDegrees = manual[index].images[image].rotationDegrees
+                        }
+                        if datingChanged {
+                            // The rebuilt card carries only evidence saved for the selected angle.
+                            refreshed[index].datingFill = manual[index].datingFill
+                            refreshed[index].dateInheritance = nil
+                            if !refreshed[index].dateEdited {
+                                refreshed[index].year = manual[index].year
+                                refreshed[index].month = manual[index].month
+                                refreshed[index].day = manual[index].day
+                                refreshed[index].dateUncertain = manual[index].dateUncertain
+                                refreshed[index].dateLoading = manual[index].dateLoading
+                            }
                         }
                     }
                     manualTagSegments = refreshed
@@ -760,18 +786,36 @@ extension OCRProcessor {
                                              collectionNames: window.collectionNames)
             }
             window.manualTopology = topology
+            window.manualDatingRotationKey = datingRotationKey
             window.taggingReview = review
         } else {
             manualTagSegments = manual
             review = reviewCollections.map { _ in ManualTaggingReview(pagePaths: pagePaths) }
         }
-        review?.reopened = savedManual?.reopenedCard != nil
+        let hasStaleDating = savedManual?.cards.values.contains { !hasCurrentDatingInput($0) && !$0.dateEdited } == true
+        if hasStaleDating, let window, let savedManual {
+            if savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen {
+                stopAfterFrozenReviewMismatch()
+                return false
+            }
+            if savedManual.completed {
+                // Re-reading a date reopens the cards until Finish, even if every card is saved before a quit.
+                let sources = window.retainedPages?.jobs.map(\.sourceURL) ?? []
+                guard mutatePostOCRProgress(sources: sources, requireSave: true, { progress in
+                    progress.manualTagging?.completed = false
+                }) else {
+                    stopAfterReviewSaveFailure()
+                    return false
+                }
+            }
+        }
+        review?.reopened = !hasStaleDating && savedManual?.reopenedCard != nil
             && savedManual?.cards.count == pagePaths.count
         manualTaggingReview = review
         defer {
             if window == nil, manualTaggingReview === review { manualTaggingReview = nil }
         }
-        var showCards = savedManual?.completed != true
+        var showCards = savedManual?.completed != true || hasStaleDating
         currentManualIndex = savedManual?.reopenedCard.flatMap { pagePaths.firstIndex(of: $0) }
             ?? savedManual.flatMap { saved in manual.indices.first { saved.cards[segmentFirstPaths[$0]] == nil } }
             ?? 0
@@ -925,7 +969,8 @@ extension OCRProcessor {
         for idx in manualTagSegments.indices {
             let segIndex = manualTagSegments[idx].segmentIndex
             guard segIndex < segments.count else { continue }
-            if !manualTagSegments[idx].year.isEmpty {
+            let hasYear = !manualTagSegments[idx].year.isEmpty
+            if hasYear, windowBoundaryReview == nil || manualTagSegments[idx].dateInheritance != nil {
                 manualTagSegments[idx].dateLoading = false
                 continue
             }
@@ -940,10 +985,11 @@ extension OCRProcessor {
                     applyPrefetchedDecision(cached, at: idx)
                     continue
                 }
-                work.append((idx, input, key, segments[segIndex].pdfURLs))
-            } else {
+                if !hasYear { work.append((idx, input, key, segments[segIndex].pdfURLs)) }
+            } else if !hasYear {
                 work.append((idx, nil, nil, segments[segIndex].pdfURLs))
             }
+            if hasYear { manualTagSegments[idx].dateLoading = false }
         }
         guard !work.isEmpty else { return }
         let backend = DateRoute.Backend(provider: provider, model: model, apiKey: apiKey, gateway: currentGateway,
