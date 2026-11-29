@@ -7,8 +7,13 @@ import ImageIO
 
 struct CollectionReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
-    @State private var history = ReviewUndoHistory()
+    @State private var localHistory = ReviewUndoHistory()
     @FocusState private var focusedName: Int?
+
+    private var history: ReviewUndoHistory {
+        guard let review = processor.earlyPageReview, review.includesCollectionNames else { return localHistory }
+        return review.history
+    }
 
     private var hasBoxes: Bool {
         !processor.collectionReviewItems.isEmpty
@@ -42,8 +47,9 @@ struct CollectionReviewSheet: View {
                 // Box list with editable collection names
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(processor.collectionReviewItems.indices, id: \.self) { idx in
-                            CollectionReviewRow(item: $processor.collectionReviewItems[idx], history: history, focus: $focusedName)
+                        ForEach(processor.collectionReviewItems) { item in
+                            CollectionReviewRow(item: item, name: nameBinding(for: item.fileURL, fallback: item.collectionName),
+                                                history: history, focus: $focusedName)
                         }
                     }
                     .padding()
@@ -54,10 +60,12 @@ struct CollectionReviewSheet: View {
                     Spacer()
                     Text("Collection Name")
                         .font(.headline)
-                    CollectionNameField(prompt: "Enter collection name", name: $processor.noBoxCollectionName,
+                    CollectionNameField(prompt: "Enter collection name",
+                                            name: nameBinding(for: nil, fallback: processor.noBoxCollectionName),
                                             history: history, focus: $focusedName, fieldID: -1)
                         .frame(maxWidth: 400)
-                    Text("All \(processor.jobs.count) files will be organized into this collection.")
+                    let count = processor.earlyPageReview?.collectionProposal?.sourcePaths.count ?? processor.jobs.count
+                    Text("All \(count) files will be organized into this collection.")
                         .font(.caption)
                         .foregroundStyle(.primary)
                     Spacer()
@@ -93,6 +101,15 @@ struct CollectionReviewSheet: View {
                 }
             }
         }
+    }
+
+    private func nameBinding(for source: URL?, fallback: String) -> Binding<String> {
+        let processor = processor
+        let proposal = processor.earlyPageReview?.collectionProposal
+        return Binding(
+            get: { [weak processor] in processor?.collectionReviewName(for: source) ?? fallback },
+            set: { [weak processor] in processor?.setCollectionReviewName($0, for: source, proposal: proposal) }
+        )
     }
 }
 
@@ -145,7 +162,8 @@ private struct CollectionNameField: View {
 }
 
 struct CollectionReviewRow: View {
-    @Binding var item: CollectionReviewItem
+    let item: CollectionReviewItem
+    let name: Binding<String>
     let history: ReviewUndoHistory
     let focus: FocusState<Int?>.Binding
     @State private var loadedImage: NSImage?
@@ -176,7 +194,7 @@ struct CollectionReviewRow: View {
             Spacer()
 
             // Collection name (editable)
-            CollectionNameField(prompt: "Collection name", name: $item.collectionName,
+            CollectionNameField(prompt: "Collection name", name: name,
                                 history: history, focus: focus, fieldID: item.fileIndex)
                 .frame(width: 280)
         }

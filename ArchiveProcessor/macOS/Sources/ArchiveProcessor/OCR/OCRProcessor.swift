@@ -207,7 +207,7 @@ class OCRProcessor: ObservableObject {
     @Published var collectionReviewItems: [CollectionReviewItem] = []
     @Published var awaitingCollectionConfirmation = false
     @Published var noBoxCollectionName: String = "Uncategorized"
-    var collectionConfirmationContinuation: CheckedContinuation<Void, Never>?
+    var collectionConfirmationContinuation: CheckedContinuation<CollectionReviewAction, Never>?
 
     /// Document segmentation review state
     @Published var documentReviewItems: [DocumentReviewItem] = []

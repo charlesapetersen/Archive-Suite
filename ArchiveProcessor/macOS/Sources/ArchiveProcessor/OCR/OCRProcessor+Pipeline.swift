@@ -3166,7 +3166,7 @@ extension OCRProcessor {
         documentReviewContinuation = nil
         finalReviewContinuation?.resume(returning: .complete)
         finalReviewContinuation = nil
-        collectionConfirmationContinuation?.resume()
+        collectionConfirmationContinuation?.resume(returning: .stop)
         collectionConfirmationContinuation = nil
         retryContinuation?.resume(returning: .continueWithout)
         retryContinuation = nil

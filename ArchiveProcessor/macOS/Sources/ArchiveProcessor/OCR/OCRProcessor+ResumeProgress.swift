@@ -21,6 +21,12 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
     let enclosureCovers: [String: String]
     /// The per-page choices are durable, but label confirmation can still reopen the draft.
     var awaitingBoxConfirmation: Bool? = nil
+    /// The no-tagging review can reopen the earlier decisions until collection names are confirmed.
+    var collectionPhase: CollectionPageReviewPhase? = nil
+}
+
+enum CollectionPageReviewPhase: String, Codable, Sendable {
+    case pages, labels, collections
 }
 
 struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {
@@ -89,6 +95,19 @@ struct SavedCollectionReview: Codable, Equatable, Sendable {
     let noBoxCollectionName: String?
     let boxClassifications: [String: DocumentClassification]
     let boxCollectionNames: [String: String]
+    var proposal: CollectionReviewProposal? = nil
+}
+
+/// The proposal the operator saw, including the exact files assigned under each suggested name.
+struct CollectionReviewProposal: Codable, Hashable, Sendable {
+    struct Group: Codable, Hashable, Sendable {
+        let name: String
+        let paths: [String]
+    }
+
+    let sourcePaths: [String]
+    let boxPaths: [String]
+    let groups: [Group]
 }
 
 struct PostOCRResumeProgress: Codable, Equatable, Sendable {

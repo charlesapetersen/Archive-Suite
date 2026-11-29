@@ -92,7 +92,7 @@ Mistral (which uses a dedicated OCR endpoint without prompt support) classifies 
 In **Settings › Processing**, **Review document breaks before filing** starts on. For a fresh Process Files run with
 model-proposed document boundaries, turn it off to skip the whole-run review before tagging. The run still
 confirms detected box and folder labels, checks flagged boundaries when a window model is used, and shows any
-rotation, final tagging and collection-name reviews that apply. Manual Segment & Tag uses its own combined window. Use the tag card’s Undo and Redo for dates, subjects, and quality before saving that card.
+rotation, final tagging and collection-name reviews that apply. In Manual Tagging, Undo and Redo reopen the card where a date, subject, quality, or covering letter changed. In Segment & Tag, Undo can return a saved group to the filmstrip. Reopen the same group to see its metadata, or use Redo to save it again. The last Save keeps the review open until you click Finish.
 With Collection ID enabled, the run also saves this preference for the separate per-collection review on Resume.
 
 ### Previous-page image context
@@ -266,6 +266,7 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 
 #### 3. Collection Name Review (final step)
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
+In a standard No tagging run with the separate rotation review off, Undo can also reopen an earlier page or label decision from Collection Names.
 
 ### Tools tab
 

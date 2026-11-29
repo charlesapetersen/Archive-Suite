@@ -131,6 +131,13 @@ final class EarlyPageReview {
     var hasShownLabels = false
     var labelsConfirmed = false
     var labelProposals: [UUID: DocumentClassification] = [:]
+    var includesCollectionNames = false
+    var collectionProposal: CollectionReviewProposal?
+    var replayedCollectionName: (proposal: CollectionReviewProposal, source: URL?, name: String)?
+}
+
+enum CollectionReviewAction {
+    case confirm, reopen(CollectionPageReviewPhase), stop
 }
 
 // MARK: - Document Segment Review Item

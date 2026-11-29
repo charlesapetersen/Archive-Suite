@@ -649,6 +649,92 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertFalse(parent.contains { $0.pathExtension == "pdf" })
     }
 
+    func testCollectionReviewUndoRestoresAConfirmedRemoval() throws {
+        let name = "collection-page-undo"
+        let settings = ["-taggingModeRaw", "none", "-segmentationApproach", "manual",
+                        "-rotationModeRaw", "off", "-reviewRotation", "NO", "-outputImageFile", "NO"]
+        _ = try launch(name, settings, collectionID: true)
+        clickStart()
+
+        let heading = "Document Segmentation Review"
+        let pages = reviewWindow(heading, timeout: 120)
+        let countPattern = "[0-9]+ documents?.*"
+        let summary = pages.staticTexts.matching(NSPredicate(
+            format: "label MATCHES %@ OR value MATCHES %@", countPattern, countPattern
+        )).firstMatch
+        app.typeKey(.downArrow, modifierFlags: [])
+        press(["4"], summary, reads: "1 folder", "mark photo 2 as a folder")
+        app.typeKey(.upArrow, modifierFlags: [])
+        press(["3"], summary, reads: "1 box", "mark photo 1 as a box")
+        press(["x"], summary, reads: "1 removed", "remove the only box")
+        app.typeKey(.return, modifierFlags: [])
+
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        let noBoxes = names.staticTexts["No box labels were identified. Enter a name for this collection."]
+        let undo = names.buttons["ap.review.undo"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertTrue(noBoxes.exists, "the removed box cannot propose a collection")
+
+        let field = names.textFields.firstMatch
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        field.typeText("Without Box")
+        field.typeKey(.return, modifierFlags: [])
+        undo.click()
+        XCTAssertEqual(field.value as? String, "Uncategorized")
+        undo.click()
+
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertTrue(text(of: summary).contains("1 box"))
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(text(of: summary).contains("1 removed"))
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertEqual(field.value as? String, "Without Box", "redo restores the name for the matching proposal")
+
+        undo.click()
+        undo.click()
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertTrue(text(of: summary).contains("1 box"))
+        let out = try launch(name, settings, collectionID: true, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        _ = reviewWindow(heading, timeout: 90)
+        XCTAssertTrue(text(of: summary).contains("1 box"), "Resume reopens the revised page review")
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertFalse(noBoxes.exists)
+        XCTAssertNotEqual(field.value as? String, "Without Box")
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        field.typeText("Restored Box Collection")
+        organize.click()
+        waitForDone(name)
+        XCTAssertEqual(try ocrCallCount(name), 6, "rewind and Resume reuse the original OCR readings")
+        let filed = outputs(in: out, organized: true)
+        XCTAssertEqual(filed.count, 6)
+        expectClassifications(filed, [1: "Box", 2: "Folder"], run: name)
+        XCTAssertTrue(filed.values.allSatisfy {
+            $0.pdf.deletingLastPathComponent().lastPathComponent == "Restored Box Collection"
+        })
+    }
+
+    /// Relaunch with a completed paid batch on disk and press the actual Resume Batch button.
+    /// W40.fix-processor-resume-reviews (owner call 30): the journal kept the whole-run review on, so Resume Batch
+    /// shows the reviews a fresh run shows, in the same order. The saved draft can be
+    /// revised from the labels sheet even when all six PDFs already exist.
+
     private func confirmLabelReviews() {
         let review = reviewWindow("Document Segmentation Review", timeout: 90)
         let counts = review.staticTexts.matching(NSPredicate(
@@ -1214,7 +1300,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     }
 
     /// Every PDF the run wrote, keyed by its photo's place in the input (1-6), by its file name.
-    private func outputs(in out: URL) -> [Int: Output] {
+    private func outputs(in out: URL, organized: Bool = false) -> [Int: Output] {
         var result: [Int: Output] = [:]
         let e = FileManager.default.enumerator(at: out, includingPropertiesForKeys: nil)
         let pdfs = (e?.compactMap { $0 as? URL } ?? []).filter { $0.pathExtension.lowercased() == "pdf" }
@@ -1225,14 +1311,17 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
                 XCTFail("\(pdf.lastPathComponent) is not a readable two-page PDF")
                 continue
             }
-            // The output is named for its photo (no collection renaming in this journey).
             let stem = pdf.deletingPathExtension().lastPathComponent
-            guard let n = names.firstIndex(where: { !$0.isEmpty && ($0 as NSString).deletingPathExtension == stem }) else {
-                XCTFail("\(pdf.lastPathComponent) is named for none of the input photos")
+            let headerLines = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            // The organized journeys file every source into one empty folder in source order.
+            let sourceIndex = organized ? Int(stem.prefix(while: \.isNumber)).map { $0 - 1 }
+                : names.firstIndex { !$0.isEmpty && ($0 as NSString).deletingPathExtension == stem }
+            guard let n = sourceIndex, names.indices.contains(n) else {
+                XCTFail("\(pdf.lastPathComponent) matches none of the input photos")
                 continue
             }
             print("[w40d2] \(pdf.lastPathComponent) page 2 header: \(text.components(separatedBy: "\n").prefix(6).joined(separator: " / "))")
-            let cls = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            let cls = headerLines
                 .first { $0.hasPrefix("Classification:") }
                 .map { $0.dropFirst("Classification:".count).trimmingCharacters(in: .whitespaces) } ?? "(none)"
             let box = page1.bounds(for: .mediaBox)

@@ -35,12 +35,18 @@ extension OCRProcessor {
             && outputURLMap.allSatisfy { source, url in deferredOutputs[url]?.request.source == source }
         let canKeepPageDraft = reviewPerPage && !preGrouped
             && (savedPageReview == nil || savedPageReview?.awaitingBoxConfirmation == true)
-        let pageReview = canKeepPageDraft ? EarlyPageReview() : nil
+        let reviewsThroughCollection = mode == .none && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
+            && reviewPerPage && !preGrouped && !plan.reviewRotation && catalogueRun != nil && activePendingRun != nil
+            && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
+        let pageReview = canKeepPageDraft || reviewsThroughCollection ? EarlyPageReview() : nil
         earlyPageReview = pageReview
         defer {
             if earlyPageReview === pageReview { earlyPageReview = nil }
         }
         let reviewRotationAndSegments = plan.reviewRotation && canKeepPageDraft && freshHeldPages
+        if reviewsThroughCollection, let pageReview {
+            guard await reviewPagesAndCollectionNames(plan, review: pageReview) else { return stop() }
+        }
         if plan.reviewRotation {
             await showRotationReview(files: files, runConfig: runConfig,
                                      followedBySegmentation: reviewRotationAndSegments)
@@ -63,7 +69,7 @@ extension OCRProcessor {
         } else if case .manualWindow = segPlan {
             // Manual modes: the combined segment+tag window owns rotation, box/folder, and segmentation, so
             // skip the separate review here (it rebuilds segments itself).
-        } else if tagging || plan.enableCollectionSegmentation {
+        } else if !reviewsThroughCollection && (tagging || plan.enableCollectionSegmentation) {
             if plan.reviewWholeRun || segPlan == .noTagging {
                 if !reviewRotationAndSegments {
                     await showFullSegmentationReview(files: files, runConfig: runConfig)
@@ -135,12 +141,14 @@ extension OCRProcessor {
         // Collection segmentation + name review (after the tagging review, the last step before completion).
         // Collection identification is another text-only LLM path; keep Vision on the OCR side.
         if plan.enableCollectionSegmentation {
-            await performCollectionSegmentation(
-                files: files,
-                provider: plan.text.provider, model: plan.text.model, thinkingLevel: plan.text.thinkingLevel,
-                apiKey: plan.text.apiKey, outputDirectory: plan.outputDirectory,
-                confirmBeforeOrganizing: plan.confirmCollectionIDs,
-                runConfig: runConfig)
+            if !reviewsThroughCollection {
+                await performCollectionSegmentation(
+                    files: files,
+                    provider: plan.text.provider, model: plan.text.model, thinkingLevel: plan.text.thinkingLevel,
+                    apiKey: plan.text.apiKey, outputDirectory: plan.outputDirectory,
+                    confirmBeforeOrganizing: plan.confirmCollectionIDs,
+                    runConfig: runConfig)
+            }
             applyBoxFolderLabelTags(enableTagging: plan.enableTagging, runConfig: runConfig)
         }
 
