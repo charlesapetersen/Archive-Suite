@@ -19970,3 +19970,8 @@ the same three lines and landing them separately would silently revert part of t
   Handbook handoff. Scratch screenshots and logs remain in the linked worktree's build folder.
   No new rehearsal-cache files were created.
   <!-- /W40.proc-e2e-user-routes-test-suite -->
+
+- [x] **W46.p19-churro-scope — Update the CHURRO comparison and Settings overlap note [S]** · §Document processing review · SHIPPED 2026-11-29 (this commit).
+  (lane: segbench,processor) (uses: light,build) — Measurement review 2026-11-28 pass 19, P19-6, baseline f4e010ed. At settings_routes.py and the reading-stage and specialists reports, carry the completed hash comparison through the generated tables. Separate test-image matches, source sharing, unknown training membership, and truth authorship. Give N6 scores on all 40 and the remaining 32, measured and listed runners-up, and L2 Bentham support. Preserve the research-only and single-collection qualifications. Add measurement cards to the specialists and November model-sweep summaries and verify the generated consumers. Existing results only, $0.
+  Rechecked 24 test-image matches, the N6 full and filtered rankings, and L2 Bentham support from the stored results. Updated the generated Settings tables and prototype and added the two measurement cards. Debug build, resource comparison, solver and offscreen sheet checks passed. The Settings source checker has the same pre-existing dating-cost citation failure on the starting commit. No bench cache was created. $0.
+  <!-- /W46.p19-churro-scope -->

@@ -78,21 +78,21 @@ lines in visual order, reversed to logical by grapheme before scoring. No model 
 
 ## The candidates (survey before the FarmShare measurements, 2026-10-17)
 
-From the models' own Zenodo and Hugging Face records. **Contamination** is the main finding: three of the newest
-broad historical models were trained on our test sources. Kiessling's kraken **PP-OCRv6** (Zenodo 21788410) and
+The models' Zenodo and Hugging Face records identify shared sources. Kiessling's kraken **PP-OCRv6** (Zenodo 21788410) and
 **Party** (20642057) list EPARCHOS, Muharaf, Königsfelden, OCR-D, HTR-United, iForal and VOC; **CHURRO-3B**
 (`stanford-oval/churro-3B`) lists Königsfelden, iForal, the HTR-United Castilian set, VOC and OCR-D, and its
 published `stanford-oval/churro-dataset` test split also includes READ 2017 (L6), Bentham/ICDAR2015 (L2),
-EPARCHOS (N3), BiblIA (N4), Muharaf (N1), Devanagari (N6) and Tapus (L3). Page-level image hashing against
-CHURRO-DS `test` (1,170 pages, `churro-overlap.md`, `W46.ocr-churro-overlap`) found **24 of 895** exact/perceptual
-page overlaps (16 of 440, 8 of 455: L5 8, L7 1, L8 1, N3 1, N4 5, N6 8). Those can be labelled references,
-never a stratum's specialist.
+EPARCHOS (N3), BiblIA (N4), Muharaf (N1), Devanagari (N6) and Tapus (L3). Bentham supplies 20 of the
+80 L2 pages. Page-level image hashing against the 1,170 CHURRO-DS test images found **24 of 895** matches
+(20 exact byte matches and four perceptual matches), including 16 of the original 440 and eight of the added
+455. By stratum these are L5 8, L7 1, L8 1, N3 1, N4 5 and N6 8. Individual training membership remains unknown.
+[Hash comparison](churro-overlap.md)
 
 | stratum | run here (Mac, kraken lane) | FarmShare, needs a login | not run: trained on the test source |
 |---|---|---|---|
-| L5 | CATMuS Medieval 1.5, TRIDIS, McCATMuS | CHURRO-3B (contaminated); Loghi for the Dutch pages (likely trained on VOC) | Levenson's Castilian models (8406222) |
+| L5 | CATMuS Medieval 1.5, TRIDIS, McCATMuS | CHURRO-3B (shared sources); Loghi for the Dutch pages (likely trained on VOC) | Levenson's Castilian models (8406222) |
 | L6 | Mannheim german_handwriting, kurrent_v3, McCATMuS, dh-unibe TrOCR Kurrent | dh-unibe `qwen3.5-4b-german-xix-v2` and `qwen3vl-german-xix-v2` (Qwen 4B line models, no licence stated), CHURRO-3B | – |
-| L7 | CATMuS Medieval 1.5, TRIDIS (v2 lists Königsfelden: labelled) | CHURRO-3B (contaminated) | dh-unibe trocr-medieval-escriptmask, qwen3vl-medieval-german-v3 (both Königsfelden) |
+| L7 | CATMuS Medieval 1.5, TRIDIS (v2 lists Königsfelden: labelled) | CHURRO-3B (shared source) | dh-unibe trocr-medieval-escriptmask, qwen3vl-medieval-german-v3 (both Königsfelden) |
 | N1 | – (no clean kraken model for manuscripts; OpenITI's is for print) | Qari-OCR 0.4.0 (`NAMAA-Space/Qari-OCR-0.4.0-VL-4B-Instruct`, Apache-2.0, page level), Fanar-2-Oryx-IVU 7B, CHURRO-3B | Muharaf kraken models (14295489), Phoenix |
 | N3 | BBAW greek_minuscule_s9-12 (9th-12th c. hands; EPARCHOS is 16th c.) | CHURRO-3B | PP-OCRv6, Party |
 | N4 | BiblIA_01, as a labelled upper bound only | CHURRO-3B | Sofer Mahir models (include BiblIA) |
@@ -105,7 +105,7 @@ credits). No hosted specialist was found for Arabic, Greek or Hebrew manuscripts
 
 **Coordination with W43.sweep and W43.sweep-farmshare:** those run general models. The models here are the
 script-specific ones, so none is in both. CHURRO-3B is a general historical model and belongs to whichever runs
-first on FarmShare, with the contamination labels above.
+first on FarmShare, with the source-overlap labels above.
 
 
 ## FarmShare measurements (2026-10-18)
@@ -118,12 +118,12 @@ Pinned model/base revisions, crop preparation, exact prompts and job IDs are in
 | stratum | model | answered | NES | minus Gemini (95%) | known source overlap |
 |---|---|---:|---:|---|---|
 | L5 | fs-churro | 73/80 | 62.8 | -0.4 (-3.4 to 2.9) | iforal,castilian,voc |
-| L6 | fs-churro | 77/80 | 69.4 | -3.4 (-11.1 to 5.0) | none listed |
+| L6 | fs-churro | 77/80 | 69.4 | -3.4 (-11.1 to 5.0) | READ 2017 |
 | L7 | fs-churro | 69/80 | 53.9 | -4.1 (-9.1 to 0.6) | koenigsfelden |
 | L8 | fs-churro | 79/80 | 92.6 | +4.8 (1.1 to 8.7) | ocrd |
-| N1 | fs-churro | 33/40 | 69.2 | -5.5 (-14.8 to 3.9) | none listed |
-| N3 | fs-churro | 40/40 | 84.7 | -4.1 (-7.3 to 1.0) | none listed |
-| N4 | fs-churro | 32/40 | 57.9 | +11.7 (-1.2 to 23.8) | none listed |
+| N1 | fs-churro | 33/40 | 69.2 | -5.5 (-14.8 to 3.9) | Muharaf |
+| N3 | fs-churro | 40/40 | 84.7 | -4.1 (-7.3 to 1.0) | EPARCHOS |
+| N4 | fs-churro | 32/40 | 57.9 | +11.7 (-1.2 to 23.8) | BiblIA |
 | N1 | fs-fanar | 32/40 | 35.7 | -38.9 (-48.6 to -29.4) | unknown |
 | L6 | fs-german-xix | 77/80 | 69.5 | -3.4 (-11.2 to 5.2) | unknown; possible Hufeland overlap |
 | N1 | fs-qari | 17/40 | 8.6 | -66.1 (-75.6 to -56.5) | none listed |
@@ -152,3 +152,21 @@ pages often return descriptions rather than faithful transcription, and most of 
 35.7 NES. CHURRO is the strongest measured free page model there (69.2 vs Gemini 74.7), but its paired
 interval against Gemini also includes zero. Hosted specialists remain listed for the deferred paid sweep;
 none was called. No weights were published, no app default changed and no money was spent.
+
+## Measurement card
+
+- **Truth.** The frozen public corpus uses transcriptions from its source collections. Naval Kishore Press supplies
+  the N6 transcriptions. Gemini 2.5 Pro helped clean CHURRO-DS's separate transcriptions. The image check measures
+  matches against the CHURRO-DS test split. Authorship and exact training membership are separate from image identity.
+- **Selection.** The reference comparison uses the original 440 public pages. The Mac runs use the 320 pages
+  in L5, L6, L7, N3 and N4. The FarmShare table uses the listed strata from the same 440. The later hash audit
+  uses all 895 public benchmark pages.
+- **Comparison.** The Mac line readers share blla cuts and order. The FarmShare page readers use the route-specific
+  prompts described above. Strict NES scores failures as zero. The per-stratum tables and reference comparisons come
+  from [specialist aggregates](specialists.csv), [per-page scores](specialists-pages.csv) and the
+  [reference per-page scores](routes-pages.csv).
+- **Noise.** Paired 95% bootstrap intervals compare readings of the same pages where reported. Per-stratum
+  samples are 40 or 80 pages. Differences also reflect route and segmentation choices.
+- **Scope.** These are frozen archival samples. The Qwen research licence covers CHURRO-3B weights and
+  CHURRO-DS is for research use only. The later 40-page and 32-page N6 comparisons both describe Naval
+  Kishore Press. [Family coverage results](family-coverage-20261126.md#n6-after-excluding-churro-ds-test-image-matches)

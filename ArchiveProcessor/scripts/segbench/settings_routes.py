@@ -308,12 +308,16 @@ def reading_rows():
     add("gemini3.8-flash", "Gemini 3.8 Flash", "cloud", "gemini|gemini-3.8-flash", "shipped", {"key": ["gemini", "openrouter"]},
         figs("gemini3.8-flash", "gemini3.8-flash", "gemini3.8-flash", ("gemini3.8-flash", "reference")), cost("gemini3.8-flash"),
         cloud_time("gemini3.8-flash", None), {"peak_gb": 0, "source": None},
-        ["truth drafter (OCR-1): its 96 and hands figures are partly agreement with itself", "2 of 95 refused (a model failure in the bench's split, reprinted text)", "public: the 440 only (L5-L8, N1, N3, N4); possible training exposure through CHURRO-DS (OCR-15)", "price doubles 1 January 2027 (J-compute.md §3.1)"])
+        ["truth drafter (OCR-1): its 96 and hands figures are partly agreement with itself", "2 of 95 refused (a model failure in the bench's split, reprinted text)",
+         "16 of its 440 public images matched CHURRO-DS test images. Gemini 2.5 Pro helped clean CHURRO-DS transcriptions. Training membership is unknown (OCR-15)",
+         "price doubles 1 January 2027 (J-compute.md §3.1)"])
     add("gemini3.7-flash-gw", "Gemini 3.7 Flash (Stanford gateway)", "cloud", None, "measured", {"key": ["gateway"]},
         figs("gemini3.7-flash-gw", "gemini3.7-flash-gw", "gemini3.7-flash-gw", ("gemini3.7-flash-gw", "gateway"), "gemini3.7-flash-gw"), cost("gemini3.7-flash-gw"),
         {"per_unit_s": 9.43, "measured": True, "measured_on": "median on the 96 (8.195 s on the 895, gemini37-public.md)", "source": src("ArchiveProcessor/segbench-results/gemini37-vs-38.md", "gemini3.7-flash-gw", "median s a page", 9.43)},
         {"peak_gb": 0, "source": None},
-        ["relative of a truth drafter (OCR-1)", "the only hosted route on all 895: 879 read, 16 content-filter refusals (gemini37-public.md)", "price an estimate at 3.8's list (R-7)", "rerun range 0.24 on the 96; twice it, 0.49, is the hosted tie floor (ocr-rerun-noise.md)"])
+        ["relative of a truth drafter (OCR-1)", "the only hosted route on all 895: 879 read, 16 content-filter refusals (gemini37-public.md)",
+         "24 of its 895 public images matched CHURRO-DS test images. Gemini 2.5 Pro helped clean CHURRO-DS transcriptions. Training membership is unknown (OCR-15)",
+         "price an estimate at 3.8's list (R-7)", "rerun range 0.24 on the 96; twice it, 0.49, is the hosted tie floor (ocr-rerun-noise.md)"])
     for rid, nm, keys, cav in [
         ("gemini3.1-pro", "Gemini 3.1 Pro", ["gemini", "openrouter"], ["2 of 95 refused; drafter's family; 96 only"]),
         ("gemini3.5-flash", "Gemini 3.5 Flash", ["gemini", "openrouter"], ["2 of 95 refused; 96 only"]),
@@ -400,7 +404,8 @@ def reading_rows():
         # W46.ocr-rows-omitted: dominated on the 96 by qwen3.5-9b-sherlock, but the best cluster route on seven strata of the 440
         # W46.ocr-family-coverage: its public figures are the 455 read on Sherlock joined to the FarmShare 440; it leads N6 too
         ("churro-3b-farmshare", "CHURRO-3B (your cluster)", "fs-churro", ("churro-3b", "Sherlock+FarmShare joined"), None, "churro-1855420",
-         ["trained on CHURRO-DS, the source of the 440's strata it leads (L5-L8, N1, N3, N4); image-hash overlap with the 895, N6 included, not checked (OCR-15, W46.ocr-churro-overlap)",
+         ["CHURRO trained on CHURRO-DS. Its test split matched 24 of 895 benchmark images (20 identical files and 4 re-encoded matches). The datasets share source collections, including 20 of 80 English-handwriting pages from Bentham. Individual training membership is unknown (OCR-15). Research use only",
+          "Devanagari scores use transcriptions supplied with the Naval Kishore Press collection. On all 40 pages, CHURRO scored 91.97, measured runner-up olmOCR-2 scored 79.25, and Xiaomi, next in Settings, scored 78.67. On 32 pages without a test-image match, CHURRO scored 92.91 and runner-up Infinity scored 81.19. Both samples come from one collection",
           "public: the 455 read on Sherlock (job 52765261, W46.ocr-family-coverage) joined to the FarmShare 440 (churro-1855420)", "weights Qwen research licence, CHURRO-DS research use only (C-ocr.md); acceptable in a user's own kit, stated",
           "on the 96 it is dominated: 91.07 answered against qwen3.5-9b-sherlock 95.13, and slower (1,251.0 pages an hour)"]),
     ]:

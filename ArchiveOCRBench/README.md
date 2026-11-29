@@ -59,7 +59,9 @@ What the bench has measured, as one page you can read and share. It has seven pa
    receipts in `data/open-sweep-20261019.json`), and the open models built for the hardest scripts (`specialists.csv`, written by
    `corpus/specialists.py report`, W43.script-specialists). Page-level image-hash overlap between CHURRO-DS's
    1,170 test pages and the 895 (`bench-corpus/churro-overlap.json` / `.md`, `W46.ocr-churro-overlap`, 24/895:
-   16/440 and 8/455) is attached to the Gemini and Churro public rows.
+   16/440 and 8/455) is attached to the Gemini and Churro public rows. The
+   [Devanagari comparison](../ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#n6-after-excluding-churro-ds-test-image-matches)
+   gives scores before and after excluding eight test-image matches from the Naval Kishore Press sample.
 
 It is kept current: a change that commits a measured OCR or segmentation result updates the bench in the same
 commit (owner, 2026-10-15; the rule is in the root [`CLAUDE.md`](../CLAUDE.md)). Presentation ideas not yet

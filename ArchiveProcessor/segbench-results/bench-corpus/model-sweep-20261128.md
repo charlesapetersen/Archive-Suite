@@ -4,7 +4,8 @@ Screened 2026-11-28 against the [October vision sweep](../../../execution-plans/
 the [November family results](family-coverage-20261126.md), and [ArchiveOCRBench](../../../ArchiveOCRBench/README.md).
 DeepSeek-OCR-2 and MinerU2.5-Pro belong to the existing family rerun. The original Inkling, Ling3 Flash VL and
 Nemotron 3.5 Super VL belong to the October batch. The new Inkling 2 variants are different checkpoints.
-This inventory is a catalogue check. Accuracy, runtime, peak GPU memory and realized API cost are pending inference.
+The inventory records advertised routes. Measured comparisons below come from existing benchmark runs and
+the two completed pilots.
 
 ## Open image readers
 
@@ -108,3 +109,21 @@ The [Colab pilot](colab-model-sweep-pilot.md) and [Inkling hosted pilot](inkling
 returned on this panel. Neither pilot selected a route for a full run. OvisOCR3 finished all six pages
 but trailed Infinity-Parser2-Pro on the mean, Soma capped on the form, and the installed vLLM runtime
 could not load MiniCPM. Both Inkling routes capped on the newspaper.
+
+## Measurement card
+
+- **Truth.** The six public JPEGs use the frozen benchmark transcriptions. N6 uses Naval Kishore Press
+  transcriptions, and L4's order comparison uses the benchmark's block truth. [Public corpus](README.md)
+- **Selection.** The pilot pack fixes the same six image hashes for each route, one page per named stratum.
+  Its mixed sample tests image replies, output limits and obvious order failures.
+  [Pilot manifest](../../scripts/segbench/colab/model-sweep-pilot/pilot-public.json)
+- **Comparison.** The incumbent cells and L4 order figures are exact-page lookups from the public score
+  export. Full-stratum leaders average strict NES over routes with a record on every page in that stratum.
+  Both comparisons count failed or capped readings as zero. The hosted prices are catalogue rates. The
+  Inkling pilot receipt supplies the billed amount. [Per-page scores](../ocr-scorers-pages.csv),
+  [Colab pilot](colab-model-sweep-pilot.md), [hosted pilot](inkling-2-hosted-pilot.md)
+- **Noise.** The pilots compare one reading per route and page. With one page per stratum, a single cap or
+  layout error can move the six-page mean substantially.
+- **Scope.** This engineering screen can reveal route compatibility problems and concrete failure cases.
+  Stratum rankings come from the full-stratum results. The N6 benchmark samples one collection.
+  [Family coverage results](family-coverage-20261126.md)

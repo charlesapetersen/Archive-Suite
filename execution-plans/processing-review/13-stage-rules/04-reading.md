@@ -47,7 +47,7 @@ owner's "the interval makes no tie", applied to the 895 picks by W46.pairs-redec
 is a route's own property, not the 96's, so the hosted 0.49 applies on the 895 too as each route's own floor; it changes
 no pick today (no cluster runner-up within 0.49 in L4, L9 or pooled L1-L3), and L3 is the group where a
 cluster runner-up sits within it (`ocr-pair-matrix.md` §The tie per pair; pass 14, P14-5). N6 was the other until
-CHURRO-3B read it (W46.ocr-family-coverage, 2026-11-26) and led by 13.3 points.
+CHURRO-3B read it (W46.ocr-family-coverage, 2026-11-26) and led the next Settings candidate by 13.30 points.
 The bench pairs every reading row that has per-page scores with every other (`ocr-pair-matrix.md`, W46.ocr-pair-matrix
 and W46.pair-matrix-cover): on the 96 over all pages, per kind (typewritten, printed, handwritten, each with its kind
 floor: 0.42, 0.24, 0.60 hosted, a Mac pair 0.00) and on hands16; on the 895 per stratum and pooled L1-L3. The
@@ -192,8 +192,8 @@ Item 10's check of the public strata (ocr-scorers.json, public895, NES
 strict; each dominated route against every row's public figures in its family and against all rows): one dominated
 route leads, `churro-3b-farmshare`, now a row. It is the best cluster route on seven strata of the 440 (L5 62.78
 against LightOnOCR-3 4B 58.90, L6 69.45 against Infinity-Parser2-Pro 54.46, L7 53.85 against Xiaomi-OCR-0 43.93, L8
-92.61, N1 69.19, N3 84.70, N4 57.88), and on L8 and N4 above Gemini 3.7 Flash's 89.83 and 48.65; it was trained on
-CHURRO-DS, the source of those strata, so its row carries OCR-15 until item 8 counts the overlap. The other near miss:
+92.61, N1 69.19, N3 84.70, N4 57.88), and on L8 and N4 above Gemini 3.7 Flash's 89.83 and 48.65. CHURRO-DS
+shares sources with the benchmark, and the row carries the measured test-image overlap under OCR-15. The other near miss:
 `ling3-flash-vl-farmshare` N5 82.29 against `qwen3.6-35b-a3b-farmshare` 82.12: paired on the 40 N5 pages, +0.16
 [−4.39, +4.86] strict and −0.75 [−5.20, +3.79] answered (n 38), and against the N5 leader `gemini3.7-flash-gw`
 −1.72 [−6.76, +3.17], each a tie by the interval (the 895 has no floor; the earlier "under the floor" applied a 96
@@ -241,8 +241,11 @@ per-kind and per-stratum arrays; cost `openrouter_equivalent_usd_1000`, `gpu_hou
 - **OCR-14.** 18 of the 96 truth images are still FineReader-processed PDF images (`11-measurement-audit.md`); 15
   others were replaced by camera JPEGs whose truth was drafted from the PDF image (`ocr-truth.md` card). No ABBYY
   text is an input. Condition on every 96 figure; no route moves by it that is measured.
-- **OCR-15.** Gemini's public lead may include training exposure through CHURRO-DS; the Gemini rows carry it, and
-  the CHURRO overlap check by image hash (C-ocr §5) is item 8.
+- **OCR-15.** The completed [image-hash comparison](../../../ArchiveProcessor/segbench-results/bench-corpus/churro-overlap.md)
+  matched 24 of 895 public images against 1,170 CHURRO-DS test images (20 byte-identical and four perceptual matches).
+  The datasets share source collections, including Bentham (20 of 80 pages in L2). Individual training membership is
+  unknown. Gemini 2.5 Pro helped clean CHURRO-DS transcriptions. The local N6 truth comes from Naval Kishore Press,
+  and the image matches do not identify who wrote any given transcription.
 - **OCR-16.** The bench's ranking table now carries Gemini 3.7 and the FarmShare runs (panel-data.json `headline`);
   part 5's cascades still cover only the 29 routes they were fitted on (`ArchiveOCRBench/README.md`).
 - **R-4.** Two scorers give Gemini 3.7 77.2 (`gemini37-public.md`) and 76.87 strict (`ocr-scorers.json`) on the 895;
@@ -488,17 +491,20 @@ routes has the floor 0.00, so any paired gap separates two of them; on the 895 a
 - Forms: `qwen3.5-27b-farmshare` (L4 69.98), the leader of public895/L4/strict; `qwen3.6-27b-farmshare` −0.69
   [−6.71, +5.37], `qwen3.6-35b-a3b-farmshare` −2.87 [−8.33, +2.76], Infinity −3.07 [−7.90, +1.83] (n 80). Their
   intervals hold 0, which on the 895 makes no tie for a pick (§3), so the leader stands.
-- N6: `churro-3b-farmshare` 92.0 (W46.ocr-family-coverage, 2026-11-26: CHURRO-3B's first reading of N6, on Sherlock),
-  +13.30 [+11.72, +14.98] over `xiaomi-ocr-0-sherlock` (78.67, the pick until then) and +13.71 [+10.17, +17.52] over
-  Infinity (n 40, public895/N6/strict; `bench-corpus/family-coverage-20261126.md`). Labelled with OCR-15 until
-  W46.ocr-churro-overlap checks N6 against CHURRO-DS, and with its research-only licence; Xiaomi is the runner-up.
+- N6: `churro-3b-farmshare` scored 91.97 strict on 40 Naval Kishore Press pages. olmOCR-2 7B was second among
+  measured routes at 79.25. Xiaomi-OCR-0 was next among listed Settings candidates at 78.67 (paired lead
+  +13.30 [+11.72, +14.98], above the 0.5-point tie floor). Excluding eight CHURRO-DS test-image matches leaves
+  32 pages from the same collection. CHURRO leads at 92.91, followed by Infinity-Parser2-Pro at 81.19, Xiaomi
+  at 79.65 and olmOCR-2 at 79.53. The Settings row carries OCR-15 and the research-use restrictions.
+  [Family coverage results](../../../ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#n6-after-excluding-churro-ds-test-image-matches)
 - Early modern hands and non-Latin strata of the 440 (L5-L8, N1, N3, N4): `churro-3b-farmshare` (L6 69.45, N3 84.70),
   the leader on each of the seven strata; its smallest leads are L8 +2.95 [−0.03, +4.94] over Infinity and N4 +12.07
   [−0.55, +24.12] over `qwen3.6-27b-farmshare` (n 80, 40, public895/<stratum>/strict). Labelled with OCR-15 (trained on
   CHURRO-DS) and its research-only licence; since 2026-11-17 a research licence no longer excludes a model, which is offered
   with the licence shown (`00-plan.md`). Its other strata, read by W46.ocr-family-coverage (2026-11-26), lead only N6
-  (above); on L1-L4, L9, N2 and N5 it trails the picks (L1 −5.16, L2 −7.88 against `qwen3.6-27b-farmshare`), so it is no
-  cluster hand reader. olmOCR-2, Chandra-2 and dots.ocr, read in the same item, lead no stratum and no kind of the 96.
+  (above). On L1-L4, L9, N2 and N5 it trails the picks (L1 −5.16, L2 −7.88 against `qwen3.6-27b-farmshare`).
+  The L2 comparison includes 20 of 80 pages from Bentham, a shared source under OCR-15. olmOCR-2, Chandra-2
+  and dots.ocr, read in the same item, lead no stratum and no kind of the 96.
 
 **5. Any of these plus a coding agent.** The kit's same-hand kraken PP-OCRv6 fine-tune is an after-training row (note
 12): +2.6 (+1.7 to +3.4) at 160 lines on MPS on one public hand, worse on 3 of 4 owner Shils pages; corrected lines in the

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-11-26",
+ "built": "2026-11-29",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -3995,7 +3995,7 @@
      "caveats": [
       "truth drafter (OCR-1): its 96 and hands figures are partly agreement with itself",
       "2 of 95 refused (a model failure in the bench's split, reprinted text)",
-      "public: the 440 only (L5-L8, N1, N3, N4); possible training exposure through CHURRO-DS (OCR-15)",
+      "16 of its 440 public images matched CHURRO-DS test images. Gemini 2.5 Pro helped clean CHURRO-DS transcriptions. Training membership is unknown (OCR-15)",
       "price doubles 1 January 2027 (J-compute.md §3.1)"
      ],
      "kind_rules": [],
@@ -4236,6 +4236,7 @@
      "caveats": [
       "relative of a truth drafter (OCR-1)",
       "the only hosted route on all 895: 879 read, 16 content-filter refusals (gemini37-public.md)",
+      "24 of its 895 public images matched CHURRO-DS test images. Gemini 2.5 Pro helped clean CHURRO-DS transcriptions. Training membership is unknown (OCR-15)",
       "price an estimate at 3.8's list (R-7)",
       "rerun range 0.24 on the 96; twice it, 0.49, is the hosted tie floor (ocr-rerun-noise.md)"
      ],
@@ -7650,7 +7651,8 @@
       "source": null
      },
      "caveats": [
-      "trained on CHURRO-DS, the source of the 440's strata it leads (L5-L8, N1, N3, N4); image-hash overlap with the 895, N6 included, not checked (OCR-15, W46.ocr-churro-overlap)",
+      "CHURRO trained on CHURRO-DS. Its test split matched 24 of 895 benchmark images (20 identical files and 4 re-encoded matches). The datasets share source collections, including 20 of 80 English-handwriting pages from Bentham. Individual training membership is unknown (OCR-15). Research use only",
+      "Devanagari scores use transcriptions supplied with the Naval Kishore Press collection. On all 40 pages, CHURRO scored 91.97, measured runner-up olmOCR-2 scored 79.25, and Xiaomi, next in Settings, scored 78.67. On 32 pages without a test-image match, CHURRO scored 92.91 and runner-up Infinity scored 81.19. Both samples come from one collection",
       "public: the 455 read on Sherlock (job 52765261, W46.ocr-family-coverage) joined to the FarmShare 440 (churro-1855420)",
       "weights Qwen research licence, CHURRO-DS research use only (C-ocr.md); acceptable in a user's own kit, stated",
       "on the 96 it is dominated: 91.07 answered against qwen3.5-9b-sherlock 95.13, and slower (1,251.0 pages an hour)"

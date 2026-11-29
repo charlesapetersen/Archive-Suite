@@ -1,9 +1,10 @@
 # W46.ocr-family-coverage: readers from families never measured, on the 895 and the 96
 
 The owner asked on 2026-11-17 for readers from families the bench had never measured. Four came back from Sherlock.
-**CHURRO-3B now leads N6 (Devanagari print)**: 92.0 strict, +13.3 points (+11.7 to +15.0) over Xiaomi-OCR-0, which was
-the pick there. No other group's pick changes. CHURRO does not lead the English hands it was not trained on (L1 −5.2,
-L2 −7.9 against Qwen3.6 27B), so it is not a cluster hand reader. On the owner's 96, olmOCR-2 7B (92.45) and Chandra-2
+**CHURRO-3B leads N6 (Devanagari print)** at 91.97 strict, +13.30 points (+11.72 to +14.98) over Xiaomi-OCR-0,
+the next Settings candidate. It also leads after the eight test-image matches are excluded. All 40 pages come from
+Naval Kishore Press. CHURRO trails Qwen3.6 27B on L1 and L2 (−5.16 and −7.88). L2 includes 20 Bentham pages
+from a source shared with CHURRO-DS, out of 80 English-handwriting pages. On the owner's 96, olmOCR-2 7B (92.45) and Chandra-2
 (92.32) read better than LightOnOCR-3 4B (+3.0 and +2.9, intervals clear of 0) but stay behind Qwen3.6 27B (−1.9 and
 −2.0) and the cluster leader Qwen3.5 27B (95.40). dots.ocr is behind on both sets. DeepSeek-OCR-2 and MinerU2.5-Pro
 failed at engine load and read nothing; their rerun is `W46.ocr-family-coverage-rerun`. No money spent.
@@ -99,13 +100,33 @@ Under the tie rule (owner, 2026-11-24) a gap under 0.5 points is a tie and the i
 
 The pick questions, strict, per stratum (n 80, N6 40):
 
-- **N6 (Devanagari print):** CHURRO-3B − Xiaomi-OCR-0 (the pick) +13.30 (+11.72 to +14.98); − Infinity-Parser2-Pro
-  +13.71 (+10.17 to +17.52). CHURRO-3B becomes the N6 leader. Chandra-2 − Xiaomi −11.29.
+- **N6 (Devanagari print):** CHURRO-3B − Xiaomi-OCR-0 +13.30 (+11.72 to +14.98); − Infinity-Parser2-Pro
+  +13.71 (+10.17 to +17.52). Chandra-2 − Xiaomi −11.29. The full-set measured runner-up is olmOCR-2 7B.
 - **English hands:** CHURRO-3B − Qwen3.6 27B L1 −5.16 (−8.84 to −2.16), L2 −7.88 (−14.39 to −1.94), L3 −1.69; −
   Infinity L1 −8.91. Chandra-2 − Infinity L1 −6.24, L2 −7.56. Infinity-Parser2-Pro stays the L1-L3 cluster pick.
 - **Forms (L4):** best new reader olmOCR-2 and dots.ocr at 60.6; Chandra-2 − Qwen3.5 27B (the pick) −10.70 (−17.74 to
   −4.08). No change.
 - **Newspapers (L9), N2, N5:** every new reader trails the pick by 13 points or more.
+
+### N6 after excluding CHURRO-DS test-image matches
+
+Strict normalized edit similarity (NES, 0–100). Scores average every page in each column, with failed replies
+scored zero. The measured ranks compare routes with a score record on every page.
+
+| Route | All 40 Naval Kishore Press pages | 32 pages without a test-image match |
+|---|---:|---:|
+| CHURRO-3B | **91.97** | **92.91** |
+| olmOCR-2 7B (measured runner-up on 40) | 79.25 | 79.53 |
+| Xiaomi-OCR-0 (next Settings candidate on 40) | 78.67 | 79.65 |
+| Infinity-Parser2-Pro (measured runner-up on 32) | 78.26 | 81.19 |
+
+Join the eight N6 entries in [the hash results](churro-overlap.json) to the
+[public per-page scores](../ocr-scorers-pages.csv) using the corpus runner's page-key format
+(`devanagari__` plus the benchmark page ID with slashes replaced by underscores). The hash comparison found
+24 of 895 images in the 1,170-page CHURRO-DS test split (20 exact byte matches and four perceptual matches).
+The 32-page comparison still samples the same collection. Source sharing and individual training membership
+are separate questions. The hashes establish image matches to the published test split only. For example, the
+CHURRO-DS test split lists Bentham and the benchmark includes 20 Bentham images, but none of those 20 matched.
 
 ## Speed
 
@@ -131,9 +152,9 @@ GPU-hours (Slurm elapsed, the two failed loads included) and 10 CPU minutes, aga
 
 - **Truth:** frozen public transcriptions on the 895 (not owner-checked); on the 96 the adjudicated panel truth with
   the owner's corrected hand sheet, drafted by Claude Opus 5.5 and Gemini 3.8 Flash. None of the four readers or its
-  family drafted it. CHURRO-3B was trained on CHURRO-DS, the source of the 440's strata (OCR-15); N6 is one of the
-  added 455's strata (`src_devanagari.py`), so whether its N6 pages overlap CHURRO-DS is `W46.ocr-churro-overlap`'s
-  question, and its N6 lead carries OCR-15 until that check runs.
+  family drafted it. CHURRO-DS used Gemini 2.5 Pro to suggest corrections to its own transcriptions. The N6
+  benchmark truth is the Naval Kishore Press collection's published ALTO/PAGE transcriptions
+  (`src_devanagari.py`). The image matches give no evidence about who wrote either transcription.
 - **Selection:** the same frozen 895 and 96 every open reader read; no selection by a tested reader or by ABBYY text.
   The readers were chosen by family before any read a page (owner, 2026-11-17).
 - **Comparison:** each family's card route and prompt, reduced to text by its own format, greedy, 8,192 new tokens,
@@ -141,10 +162,12 @@ GPU-hours (Slurm elapsed, the two failed loads included) and 10 CPU minutes, aga
   olmOCR's pipeline samples at 0.1 with retries; a 8,192 cap where dots.ocr allows 24,000) are kept for comparability
   and listed in the kit. Route comparison, not a model comparison under one prompt.
 - **Noise:** n 895 (40-80 a stratum) and 96, seeded paired 95% bootstrap intervals, one greedy reading each; the
-  practical floor of 0.5 points is the tie rule. CHURRO's N6 lead is 26 times that floor and its interval is far from 0.
+  practical floor of 0.5 points is the tie rule. CHURRO's N6 lead over Xiaomi is more than 26 times that floor.
+  The 32-page scores are descriptive means.
 - **Scope:** whole-page transcription only. dots.ocr's layout boxes are saved (`boxes` in each record) and not
-  scored. Not settled: DeepSeek-OCR-2 and MinerU2.5-Pro (rerun pending), CHURRO's training overlap on N6, whether
-  these readers fit or behave this way on the Mac, and table-cell reading (`W46.ocr-cells-l4-more`).
+  scored. CHURRO-3B weights carry the Qwen research licence and CHURRO-DS is for research use only.
+  N6 measures one collection, and specific image membership in training is unknown. DeepSeek-OCR-2 and
+  MinerU2.5-Pro await a rerun. Mac performance and table-cell reading (`W46.ocr-cells-l4-more`) remain open.
 
 ## Reproduce
 
