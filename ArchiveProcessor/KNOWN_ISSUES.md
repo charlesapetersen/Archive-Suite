@@ -262,11 +262,13 @@ Check 3 in the headless ranking test could fail when the cached Gemini 3.8 Flash
 direct Gemini rate. The test now uses fixed equal-price and higher-price cases and verifies both the
 per-1,000-page cost and the selected-page estimate. (W47.reocr-price-check)
 
-## The Advisor's Range tab sometimes fails the contrast audit (W49.ui-fails-under-coverage, 2026-11-27)
+## FIXED (2026-11-27) — The Advisor's Range contrast audit could lose track of the flagged text
 
-The light-mode accessibility audit failed once in two runs on the Range tab, with a contrast failure that names no
-element; the dark-mode and by-setting runs passed. Some mark or label on the chart may be too faint at times.
-(queued: W49.proc-audit-range-contrast-intermittent)
+The light-mode audit sometimes received a contrast finding whose element XCTest could not read back. The audit
+now uses the finding's description to locate the text and measure it from the screenshot. An unresolved finding
+still fails. In the original light-mode investigation, flagged Range text measured at least 13.9:1.
+See W49.proc-audit-range-contrast-intermittent (`cb909b93`) and the
+[off-screen audit record](../verification/evidence/core/W40.e4-coverage.md#rerun-on-a-normal-build-w49ui-fails-under-coverage-2026-11-27).
 
 ## FIXED (2026-11-21) — Accounts Validated badge contrast
 

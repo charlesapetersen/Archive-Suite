@@ -19,9 +19,7 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
 
 ### Group 1 — Independent release prep (runnable now; not invalidated by 1.1 features)
 
-- **`W50.rc-known-issues-audit` [S]** (`lane: processor,reader,notes`, `uses: build,vm`):
-  1. Reproduce and fix the intermittent light-mode contrast failure on Processor's Advisor Range tab (`W49.proc-audit-range-contrast-intermittent`, cited in `ArchiveProcessor/KNOWN_ISSUES.md` but missing from the queue).
-  2. Audit all three `KNOWN_ISSUES.md` files for stale `(queued: …)` / `(asked: …)` tags (including already-shipped `W49.proc-gemma-external-switch`, `W49.adoption-nbsp-pairing`, and `W49.proc-audit-range-contrast-intermittent`), close already-fixed `S-025` in `verification/SUSPECTS.md`, and verify `lint-known-issues` passes with zero errors across the suite.
+- **`W50.rc-known-issues-audit`** — Complete. The Advisor Range audit fix shipped in `cb909b93`. The three-app issue audit removed its stale queue pointer and confirmed the Gemma switch and no-break-space pairing entries already record their shipped fixes. The suspect ledger now records the S-025 fix (`5a0375d8`). See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
 - **`W50.rc-arch-and-notices` [S]** (`lane: processor,suite`, `uses: build`):
   1. Build all three apps in Release via `release/build-suite-dmg.sh` and audit `lipo -archs` and `otool -L` across every `.app` binary and bundled helper (`jbig2`, `qpdf`, `libpdfium.a`, dylibs): zero references to `/opt/homebrew` or `/usr/local`, and verify consistent architecture slices.

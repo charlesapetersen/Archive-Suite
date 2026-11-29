@@ -700,8 +700,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `P-08`.
 - **Would confirm it:** apply the preset and read `gatewayModelID`, then send one page through the no-wire seam and
   check the body; a single live page against OpenAI (under a cent) would show the 400.
-- **Would clear it:** OpenAI accepts the request, or the preset picks a model that takes `max_tokens`.
-- **Status:** `open` — preset and request mismatch confirmed and queued as W49.proc-fix-s025. Live OpenAI response remains open. [Independent VM evidence](evidence/processor/W49.proc-suspects-messages-check.md).
+- **Would clear it:** the preset describes the selected model accurately and sends the token parameter supported by its endpoint.
+- **Status:** `fixed` — W49.proc-fix-s025 (`5a0375d8`) aligned the preset help and request. [Off-screen regression evidence](evidence/processor/W49.proc-suspects-messages-check.md#s-025-fix--openai-preset-help-and-request).
 - **History:**
   - 2026-10-21 W40.b3 — raised.
   - 2026-11-20 owner, Backlog sheet (call 28) — queued as `W49.proc-suspects-messages` under phase rule 5a.
@@ -711,6 +711,9 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
     observed (no OpenAI key here); it rests on the app's own statement. The preset's comment means a model the request
     works with, so not intended.
   - 2026-11-21 W49.proc-suspects-messages-check (Codex gpt-6.2-sol, baseline `8e89c29b`) — The preset fills GPT-5.4 mini, which supports reasoning, while the help promises a non-reasoning model. Starting a run built a request with the deprecated max_tokens field. Live OpenAI acceptance remains open.
+  - 2026-11-23 W49.proc-fix-s025 — The preset help now names GPT-5.4 mini and explains its default reasoning.
+    Off-screen tests captured `max_completion_tokens` at the public OpenAI URL and `max_tokens` at a custom
+    gateway. Both used synthetic replies. Live OpenAI acceptance was untested because no key was available.
 
 ### S-026 · Batch OCR is not size-based: large images go up at full size
 
