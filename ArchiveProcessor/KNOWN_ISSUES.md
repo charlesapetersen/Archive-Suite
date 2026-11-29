@@ -46,12 +46,11 @@ while it ran. The Advisor opens with a route preview and usable defaults. Measur
 the queued pages on request. Batch settings and the full comparison open on request, and any change to
 this Mac's run settings is shown next to Apply. (W40.fix-processor-post-intake-advisor-disabled)
 
-## VisionOCRKit still carries the legacy download fallback (W49.visionocrkit-release-paths, 2026-11-27)
+## FIXED (2026-11-29) — VisionOCRKit carried the legacy download fallback
 
-- Accurate mode fetches its runtime, layout, hands, scan-layout and page-kind archives from Archive Suite's
-  `visionocrkit-models-1` release first. The owner published and verified all five byte-identical archives on
-  2026-11-27. `ModelDownloads.Source.published` still falls back to Vision OCR's `models-1` if the primary fetch
-  fails. (queued: W49.visionocrkit-drop-legacy-source)
+VisionOCRKit fetches all five helper archives from Archive Suite's `visionocrkit-models-1`
+release. Each public asset's size and SHA-256 matches the installer pin.
+(W49.visionocrkit-drop-legacy-source)
 
 ## FIXED (2026-11-28) — Smoke tests shared the Processor's recovery journals
 
