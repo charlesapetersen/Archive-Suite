@@ -63,4 +63,8 @@ took 0.1-0.35 s in every case and is not a factor.
 
 ## For W35.warm-dd
 
-Add the re-measured warm figure from the stable tree here when that item lands.
+Re-measured on 2026-11-28 when `W35.warm-dd` landed (stable slot worktree moved 10 commits from `f056581f` to `33bf04b1`, `ArchiveNotes` Debug build with `./build/DD`):
+
+| App | cold (`f056581f`) | moved warm (`33bf04b1`) | saves |
+|---|---|---|---|
+| Notes | 61.5 s | 2.4 s | 59.0 s · 96.0% |

@@ -25,8 +25,8 @@ blocker may leave it partial. An item too big to finish in ~2 sessions is mis-si
   sends a false "needs you" email; a real question must never carry them.
 
 STEP 1 — RECOVER STATE (always, first):
-  cd "__REPO__"
-  git fetch origin && git pull --rebase origin main
+  git -C "__REPO__" fetch origin
+  [ -z "${AGENT_SLOT_WORKTREE:-}" ] && { cd "__REPO__" && git pull --rebase origin main; }
   Follow root AGENTS.md for shared rules, including independent verification. Load root CLAUDE.md and the
   touched app's AGENTS.md and CLAUDE.md if they are not already in context.
   Read ".maintenance/AUTONOMOUS_PLAN.md" from the top down to `## WORK QUEUE` (about 15 KB). That part is
@@ -135,10 +135,10 @@ STEP 2 — CHECK THE ASSIGNED ITEM before you start. Do only that item; if it tu
 
 STEP 3 — DO IT, honoring the PRIME DIRECTIVES verbatim. The non-negotiables (also in the plan):
   * NEVER write to a real corpus — scratch/TESTOUT/mktemp output only. File safety beats getting it done.
-  * Work in your OWN fresh git worktree, never the primary checkout: the idempotent block in CLAUDE.md
-    §*Worktree-first* (under /Users/cp1/Claude/.worktrees/archive-suite, branch prefix $AGENT_WORKTREE_PREFIX), its
-    path written to $AGENT_WORKER_STATE/worktree; `xcodegen generate` (per the app) before building. Use
-    per-worktree DerivedData (./build/DD). Confirm you are in your OWN worktree before editing.
+  * Work in your OWN git worktree, never the primary checkout: if `$AGENT_SLOT_WORKTREE` is set, stay there
+    (warm `./build/DD` — do not remove it); else run CLAUDE.md §*Worktree-first* (under
+    /Users/cp1/Claude/.worktrees/archive-suite, prefix `$AGENT_WORKTREE_PREFIX`) and write its path to
+    `$AGENT_WORKER_STATE/worktree`. Run `xcodegen generate` before building with `-derivedDataPath ./build/DD`.
   * NEVER --force past a git/tool refusal (worktree remove, reset --hard, clean, branch -D). A refusal =
     STOP + investigate + log to Daemon Report. Dirty files may be a parallel session's work — do not destroy.
   * Tier-2 (Capture/·Net/, file-writing tag/output, finalize/manifest, actor isolation, the tag/PDF SPEC):
@@ -236,7 +236,7 @@ STEP 5 — RECORD + CLEAN UP. ⚠️ **Do the plan tick IMMEDIATELY after STEP 4
   blocked, and was offered as the first `ok` item; a session that trusted the queue would have shipped the
   second warning channel W23.m5 exists to prevent. The prose is for the reader; the tag is what runs.
   Append to the Session Log either way, and append anything owner-needed to
-  Daemon Report. Remove your worktree only if it is clean (`git worktree remove "<its absolute path>"`); if git
+  Daemon Report. Remove your worktree only if clean and not `$AGENT_SLOT_WORKTREE` (`git worktree remove "<path>"`); if git
   refuses, leave it and log to Daemon Report.
   LEFTOVER WORKTREES are yours to settle, not the owner's (owner, 2026-10-06: "The daemon should just make
   decisions like this itself. I wouldn't know how to evaluate."). When the handoff audit flags ANOTHER session's

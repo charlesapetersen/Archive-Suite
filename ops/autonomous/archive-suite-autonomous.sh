@@ -1411,6 +1411,7 @@ housekeeping() {
   while IFS=$'\t' read -r dir ref; do
     [ -n "$dir" ] || continue
     [ "$dir" = "$REPO" ] && continue                                       # never the primary checkout
+    case "$(basename "$dir")" in slot-[1-9]*) continue ;; esac             # W35.warm-dd: persistent per-slot warm tree
     case "$ref" in refs/heads/wt/*|refs/heads/codex/*) ;; *) continue ;; esac  # wt/* and codex/* (see SCOPE)
     git merge-base --is-ancestor "$ref" origin/main 2>/dev/null || continue # only provably-pushed work
     if git worktree remove "$dir" 2>/dev/null; then removed=$((removed+1)); else skipped=$((skipped+1)); left="$left $dir"; fi

@@ -29,6 +29,17 @@ read that section.
 - **L1 — Agent Manager engine.** It claims one bounded item per session, selects Claude or Codex, and
   controls session capacity, usage waits and watchdogs. The previous `archive-suite-autonomous.sh`
   runner remains for the legacy regression fixtures.
+  **Persistent warm worktrees per slot (`W35.warm-dd`).** With `policy.warm_worktrees: true` in Agent Manager
+  (effective on engine reload / next owner restart), each eligible build slot keeps one persistent linked
+  worktree at `/Users/cp1/Claude/.worktrees/archive-suite/slot-<N>` (slots `1..heavy_slots_max`; light-only
+  slot 3 does not allocate a DerivedData cache). Housekeeping and Agent Manager GC skip `slot-<N>` paths while
+  still deleting old merged `wt/slot-*` branches. At session start (when Codex resume does not already restore
+  an interrupted checkout), the engine moves `slot-<N>` to a fresh `wt/slot-<N>-<stamp>` branch off `origin/main`
+  only if it is idle, clean (`git status --porcelain` empty; gitignored `./build/DD` stays intact), and fully
+  published (`HEAD` is an ancestor of `origin/main`). Dirty or unpublished trees are preserved untouched and
+  the session falls back to a fresh worktree. Sessions receive `AGENT_SLOT_WORKTREE`, work directly inside it,
+  and leave it clean without removing it. Two workers never share one DerivedData, and the health gate keeps
+  its own separate DerivedData as the clean-build authority.
 - **L2 — the resume prompt (`resume-prompt.txt`).** The exact instructions each fresh session follows
   (recover state → check the assigned item → own worktree → verify → **checkpoint-commit+push as it goes** →
   finish+tick → stop). **Checkpointing bounds redo:** an interrupted session (usage cutoff / watchdog) loses

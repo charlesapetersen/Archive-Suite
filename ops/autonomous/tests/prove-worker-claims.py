@@ -760,6 +760,26 @@ with tempfile.TemporaryDirectory(prefix="worker claims [scratch] ") as scratch:
               "primary checkout registration refuses and preserves the isolated path")
         run("idle", "--", "python3", "-c", "raise SystemExit(99)", expected=4)
         release(c)
+        # W35.warm-dd: a persistent per-slot worktree path registers, moves cleanly keeping ./build/DD, and re-registers.
+        slot_wt = root / "worktrees" / "slot-1"
+        slot_wt.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(slot_wt), "-b", "wt/slot-1-first"], check=True)
+        (slot_wt / "build" / "DD").mkdir(parents=True, exist_ok=True)
+        (slot_wt / "build" / "DD" / "cache.o").write_text("warm")
+        queue("- [ ] **W1 — first warm item** (lane: notes)", "- [ ] **W2 — second warm item** (lane: notes)")
+        c1 = reserve("worker-1")
+        run("worktree", c1[0], c1[1], str(slot_wt))
+        check(json.loads((state / "claims" / c1[0] / "owner.json").read_text())["worktree"] == str(slot_wt.resolve()),
+              "persistent slot worktree registers cleanly on a claim")
+        release(c1)
+        subprocess.run(["git", "-C", str(slot_wt), "checkout", "-q", "-b", "wt/slot-1-second", "HEAD"], check=True)
+        c2 = reserve("worker-1")
+        run("worktree", c2[0], c2[1], str(slot_wt))
+        check(json.loads((state / "claims" / c2[0] / "owner.json").read_text())["worktree"] == str(slot_wt.resolve())
+              and (slot_wt / "build" / "DD" / "cache.o").read_text() == "warm",
+              "persistent slot worktree moves cleanly keeping ./build/DD and re-registers on a later claim")
+        release(c2)
+        queue("- [ ] **A — worktree test**")
         # Inject a departed victim at the watchdog's real protect boundary.
         # Failed protection must retain uncertainty without disabling TERM/KILL
         # or leaving the supervisor stuck in wait forever.

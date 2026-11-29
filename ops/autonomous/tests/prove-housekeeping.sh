@@ -43,6 +43,12 @@ mkwt g-codex       codex/w9-d1-x                                      # merged+c
 mkwt h-codex-dirty codex/w9-d12a-x                                    # merged+dirty codex    -> kept
 echo mod >> "$REPO/../h-codex-dirty/.gitignore"
 mkwt i-other       feature/keep-me                                    # other namespace       -> kept
+mkwt slot-1        wt/slot-1-prev                                     # W35.warm-dd persistent-> kept
+mkdir -p "$REPO/../slot-1/build/DD"; echo warm > "$REPO/../slot-1/build/DD/warm.o"
+mkwt slot-2        wt/slot-2-dirty                                    # W35.warm-dd dirty     -> kept
+echo wip >> "$REPO/../slot-2/.gitignore"
+mkwt slot-3        wt/slot-3-unpushed                                 # W35.warm-dd unpushed  -> kept
+( cd "$REPO/../slot-3" && echo u > u.txt && git add -A && git commit -qm unpushed )
 
 # extract & source the actual function; stub the daemon logger
 awk '/^housekeeping\(\) \{/{f=1} f{print} /^\}/{if(f)exit}' "$SRC" > "$ROOT/hk.fn"
@@ -63,6 +69,24 @@ kept f-auto-dirty "untracked non-ignored file"
 gone g-codex     "codex/* slug, merged+clean"
 kept h-codex-dirty "codex/* slug, merged but dirty (Codex's work in progress)"
 kept i-other     "a branch outside wt/* and codex/* is never touched"
+kept slot-1      "W35.warm-dd persistent slot tree survives housekeeping"
+[ -f "$REPO/../slot-1/build/DD/warm.o" ] && echo "PASS: slot-1 build/DD preserved" || { echo "FAIL: slot-1 build/DD lost"; fail=1; }
+kept slot-2      "W35.warm-dd dirty slot tree preserved"
+kept slot-3      "W35.warm-dd unpushed slot tree preserved"
+# W35.warm-dd: clean+published slot-1 moves cleanly to a new origin/main while keeping ./build/DD
+( cd "$REPO" && echo adv > adv.txt && git add adv.txt && git commit -qm adv && git push -q origin HEAD:main )
+git -C "$REPO/../slot-1" checkout -q -b wt/slot-1-next origin/main \
+  && [ "$(git -C "$REPO/../slot-1" rev-parse HEAD)" = "$(git -C "$REPO" rev-parse origin/main)" ] \
+  && [ -f "$REPO/../slot-1/build/DD/warm.o" ] \
+  && echo "PASS: slot-1 moved cleanly to origin/main keeping build/DD" \
+  || { echo "FAIL: slot-1 move failed or lost build/DD"; fail=1; }
+housekeeping
+git -C "$REPO" rev-parse --verify --quiet refs/heads/wt/slot-1-prev >/dev/null \
+  && { echo "FAIL: old merged wt/slot-1-prev branch not deleted"; fail=1; } || echo "PASS: old merged wt/slot-1-prev branch deleted"
+kept slot-1      "W35.warm-dd slot-1 still kept after move and second housekeeping"
+[ -n "$(git -C "$REPO/../slot-2" status --porcelain)" ] && echo "PASS: slot-2 dirty edits intact" || { echo "FAIL: slot-2 dirty edits lost"; fail=1; }
+! git -C "$REPO" merge-base --is-ancestor refs/heads/wt/slot-3-unpushed origin/main 2>/dev/null \
+  && echo "PASS: slot-3 unpushed commit intact" || { echo "FAIL: slot-3 unpushed commit lost"; fail=1; }
 git -C "$REPO" rev-parse --verify --quiet refs/heads/codex/w9-d1-x >/dev/null \
   && { echo "FAIL: merged codex/* branch not deleted"; fail=1; } || echo "PASS: merged codex/* branch deleted"
 git -C "$REPO" rev-parse --verify --quiet refs/heads/feature/keep-me >/dev/null \

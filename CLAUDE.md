@@ -140,7 +140,7 @@ rerunning the helper. **When your task is pushed, remove your own worktree** so 
 up for the owner: from the primary checkout, `git worktree remove "/absolute/path/to/your/worktree"` (`./build` is gitignored,
 so it won't block); `git worktree list` / `git worktree prune` clear strays.
 
-Engine sessions use this dedicated parent, not loose folders in `~/Claude`. Register the worktree in
+Engine sessions use this dedicated parent, not loose folders in `~/Claude`. When `AGENT_SLOT_WORKTREE` is set (persistent `/Users/cp1/Claude/.worktrees/archive-suite/slot-<N>`, `W35.warm-dd`), work there and leave it clean so `./build/DD` stays warm (never `git worktree remove` it). Register the worktree in
 `$AGENT_WORKER_STATE/worktree` immediately. If a session is interrupted, the engine preserves its inactive
 checkout intact in `~/.local/state/archive-autonomous/retired-worktrees/`, including ignored results, Git
 administration and staged changes, and removes its worktree registration. A retry receives pointers for
