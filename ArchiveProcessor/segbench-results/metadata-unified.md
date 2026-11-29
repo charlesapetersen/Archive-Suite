@@ -16,69 +16,108 @@ For the original Gemini run, the paired dates and enclosure counts below superse
 
 | route | n | sender P / R / F1 | recipient P / R / F1 | sending place P / R / F1 | place by city F1 |
 |---|---|---|---|---|---|
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | 138 | 0.829 / 0.793 / 0.811 | 0.919 / 0.865 / 0.892 | 0.862 / 0.778 / 0.818 | 0.891 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | 138 | 0.820 / 0.778 / 0.798 | 0.913 / 0.860 / 0.886 | 0.864 / 0.792 / 0.826 | 0.899 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k | 138 | 0.765 / 0.652 / 0.704 | 0.912 / 0.848 / 0.879 | 0.859 / 0.764 / 0.809 | 0.882 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | 138 | 0.754 / 0.637 / 0.691 | 0.912 / 0.854 / 0.882 | 0.877 / 0.792 / 0.832 | 0.891 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | 138 | 0.829 / 0.793 / 0.811 | 0.919 / 0.865 / 0.892 | 0.862 / 0.778 / 0.818 | 0.891 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | 138 | 0.820 / 0.778 / 0.798 | 0.913 / 0.860 / 0.886 | 0.864 / 0.792 / 0.826 | 0.899 |
 | Gemini 3.7 Flash, the app's tagging call (gateway) | 138 | 0.895 / 0.696 / 0.783 | 0.872 / 0.760 / 0.812 | 0.581 / 0.694 / 0.633 | 0.785 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | 138 | 0.762 / 0.733 / 0.747 | 0.842 / 0.871 / 0.856 | 0.692 / 0.625 / 0.657 | 0.847 |
+
+Entity reference coverage by field. Owner checks targeted particular disagreements and sending-place cases. GPT and Claude results against draft-only fields are agreement diagnostics. The checks do not support a release decision across the entity panel.
+
+| route | field | reference relationship | owner-checked n / F1 | draft-only n / F1 |
+|---|---|---|---|---|
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k | sender | outside reference families | 6 / 0.364 | 130 / 0.720 |
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k | recipient | outside reference families | 7 / 0.833 | 130 / 0.881 |
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k | sending_place | outside reference families | 32 / 0.839 | 106 / 0.800 |
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | sender | outside reference families | 6 / 0.364 | 130 / 0.706 |
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | recipient | outside reference families | 7 / 0.833 | 130 / 0.884 |
+| Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | sending_place | outside reference families | 32 / 0.839 | 106 / 0.830 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sender | outside reference families | 6 / 0.500 | 130 / 0.825 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | recipient | outside reference families | 7 / 0.833 | 130 / 0.894 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sending_place | outside reference families | 32 / 0.875 | 106 / 0.800 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sender | outside reference families | 6 / 0.500 | 130 / 0.813 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | recipient | outside reference families | 7 / 0.833 | 130 / 0.887 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sending_place | outside reference families | 32 / 0.875 | 106 / 0.811 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | sender | outside reference families | 6 / 0.600 | 130 / 0.791 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | recipient | outside reference families | 7 / 0.833 | 130 / 0.812 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | sending_place | outside reference families | 32 / 0.714 | 106 / 0.603 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sender | outside reference families | 6 / 0.545 | 130 / 0.756 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient | outside reference families | 7 / 0.769 | 130 / 0.860 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sending_place | outside reference families | 32 / 0.875 | 106 / 0.590 |
 
 Paired ed2 F1 differences (candidate minus comparator) with 95% document bootstrap intervals. The repeat rows show drift for the two entity windows. The historical unified prompt asks for the place as written, while the separate entity prompt asks for city and state or country.
 
 | comparison | sender | recipient | sending place | place by city |
 |---|---|---|---|---|
-| shipped cloud cap 8k rerun | -0.012 (-0.035 to +0.006, n 138) | -0.006 (-0.026 to +0.009, n 138) | +0.009 (-0.062 to +0.083, n 138) | +0.008 (+0.000 to +0.028, n 138) |
 | historical 3k rerun | -0.013 (-0.047 to +0.018, n 138) | +0.003 (-0.016 to +0.026, n 138) | +0.023 (-0.027 to +0.079, n 138) | +0.008 (+0.000 to +0.029, n 138) |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs shipped cloud cap 8k | -0.063 (-0.125 to -0.001, n 138) | -0.035 (-0.099 to +0.047, n 138) | -0.161 (-0.258 to -0.067, n 138) | -0.044 (-0.100 to +0.004, n 138) |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs shipped cloud cap 8k repeat | -0.051 (-0.110 to +0.010, n 138) | -0.029 (-0.092 to +0.055, n 138) | -0.169 (-0.275 to -0.070, n 138) | -0.052 (-0.106 to -0.009, n 138) |
+| shipped cloud cap 8k rerun | -0.012 (-0.035 to +0.006, n 138) | -0.006 (-0.026 to +0.009, n 138) | +0.009 (-0.062 to +0.083, n 138) | +0.008 (+0.000 to +0.028, n 138) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs historical 3k | +0.043 (-0.042 to +0.135, n 138) | -0.022 (-0.085 to +0.061, n 138) | -0.152 (-0.256 to -0.055, n 138) | -0.036 (-0.096 to +0.015, n 138) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs historical 3k repeat | +0.056 (-0.019 to +0.137, n 138) | -0.026 (-0.091 to +0.061, n 138) | -0.175 (-0.277 to -0.076, n 138) | -0.044 (-0.104 to +0.011, n 138) |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs shipped cloud cap 8k | -0.063 (-0.125 to -0.001, n 138) | -0.035 (-0.099 to +0.047, n 138) | -0.161 (-0.258 to -0.067, n 138) | -0.044 (-0.100 to +0.004, n 138) |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs shipped cloud cap 8k repeat | -0.051 (-0.110 to +0.010, n 138) | -0.029 (-0.092 to +0.055, n 138) | -0.169 (-0.275 to -0.070, n 138) | -0.052 (-0.106 to -0.009, n 138) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs tagging | -0.036 (-0.091 to +0.020, n 138) | +0.044 (-0.042 to +0.137, n 138) | +0.024 (-0.100 to +0.155, n 138) | +0.062 (-0.013 to +0.133, n 138) |
 
 Evidence on each call's actual input. EntityExtractor accepts exact quotes and near quotes within two edits when there are at least five letters. Cells show right / wrong proposals against named truth, with matches to inferred truth set aside. The app can retain unsupported names as inferred.
 
 | route | field | exact quote | near quote | quote not in text | no quote |
 |---|---|---|---|---|---|
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sender | 107 / 23 | 0 / 0 | 0 / 0 | 1 / 0 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | recipient | 149 / 13 | 0 / 0 | 0 / 0 | 0 / 0 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sending_place | 56 / 9 | 0 / 0 | 0 / 0 | 0 / 0 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sender | 105 / 24 | 0 / 0 | 0 / 0 | 1 / 0 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | recipient | 148 / 14 | 0 / 0 | 0 / 0 | 0 / 0 |
-| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sending_place | 57 / 9 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k | sender | 88 / 27 | 0 / 0 | 0 / 0 | 1 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k | recipient | 146 / 14 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k | sending_place | 55 / 9 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | sender | 87 / 28 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | recipient | 147 / 14 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat | sending_place | 57 / 8 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sender | 107 / 23 | 0 / 0 | 0 / 0 | 1 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | recipient | 149 / 13 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k | sending_place | 56 / 9 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sender | 105 / 24 | 0 / 0 | 0 / 0 | 1 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | recipient | 148 / 14 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat | sending_place | 57 / 9 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sender | 99 / 29 | 0 / 1 | 0 / 1 | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient | 149 / 28 | 0 / 0 | 1 / 0 | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sending_place | 45 / 20 | 0 / 0 | 0 / 0 | 0 / 0 |
 
 ## Item fields, the 299 documents (5 sideways documents left out)
 
-Owner-checked pairs: precision (ed2) over the pairs the route filled, the stratified figure a drafter-family route is judged on, and the fill verdict under item-fields-score's rule (fill at a lower bound of 0.85 and a point of 0.90 on at least 40 documents with a true value). The shipped verdict is item-fields-score.md's for the same route, where it has one.
+Canonical random agreed controls: 1/17 wrong, 3 open. The 95% Wilson upper bound is 0.27. Apply it to the folded-reference precision interval before any verdict on that evidence. The controls describe agreed pairs. Unchecked disputes have weaker support and are excluded from drafter-family agreement scores.
+At this bound, a drafted-truth fill would require a lower bound of 1.12 before adjustment. Only owner-checked evidence can clear the fill rule.
+Owner evidence uses the checked strata and the canonical rule: lower bound at least 0.85 and point at least 0.90, with at least 40 checked documents that have a true value. Uncovered precision strata contribute [0, 1] to the interval. These are proposal assessments.
 
-| route | field | owner-checked filled / right | precision | stratified (lo to hi) | verdict | shipped verdict | drafted: filled / right / truth filled |
-|---|---|---|---|---|---|---|---|
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | kind | 76 / 69 | 0.908 | 0.957 (0.862 to 0.975) | fill | fill | 275 / 268 / 275 |
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | title | 147 / 134 | 0.912 | 0.912 (0.865 to 0.936) | fill | fill | 147 / 134 / 152 |
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | byline | 46 / 45 | 0.978 | 0.974 (0.868 to 0.995) | fill | fill | 83 / 82 / 84 |
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | publication | 63 / 58 | 0.921 | 0.943 (0.881 to 0.943) | fill | fill | 87 / 82 / 93 |
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | publication_date | 45 / 43 | 0.956 | 0.978 (0.882 to 0.978) | fill | fill | 90 / 88 / 92 |
-| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | recipient_place | 45 / 45 | 1.000 | 1.000 (0.916 to 1.000) | fill | fill | 59 / 59 / 61 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | kind | 76 / 63 | 0.829 | 0.878 (0.759 to 0.933) | too close | too close | 275 / 252 / 275 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | title | 0 / 0 | - | - | never filled | never filled | 0 / 0 / 152 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | byline | 41 / 36 | 0.878 | 0.873 (0.734 to 0.952) | too close | too close | 72 / 65 / 84 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | publication | 52 / 46 | 0.885 | 0.891 (0.696 to 0.942) | too close | too close | 78 / 63 / 93 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | publication_date | 56 / 28 | 0.500 | 0.455 (0.325 to 0.633) | below the bar | below the bar | 121 / 60 / 92 |
-| Gemini 3.7 Flash, the app's tagging call (gateway) | recipient_place | 46 / 43 | 0.935 | 0.747 (0.682 to 0.927) | too close | too close | 75 / 56 / 61 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | 76 / 69 | 0.908 | 0.957 (0.862 to 0.975) | fill | - | 275 / 263 / 275 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | 135 / 112 | 0.830 | 0.830 (0.765 to 0.874) | below the bar | - | 135 / 112 / 152 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | 42 / 38 | 0.905 | 0.891 (0.769 to 0.963) | too close | - | 76 / 70 / 84 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication | 64 / 58 | 0.906 | 0.904 (0.833 to 0.945) | too close | - | 89 / 79 / 93 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication_date | 33 / 33 | 1.000 | 1.000 (0.880 to 1.000) | fill | - | 71 / 70 / 92 |
-| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient_place | 46 / 44 | 0.957 | 0.959 (0.848 to 0.979) | too close | - | 61 / 57 / 61 |
+| route | field | reference relationship | checked true values | checked filled / right | checked stratified (lo to hi) | checked verdict | folded verdict with allowance | draft-only filled / right |
+|---|---|---|---|---|---|---|---|---|
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | kind | drafter and adjudicator (Gemini 3.7 Flash) | 76 | 76 / 69 | 0.957 (0.862 to 0.975) | fill | too close | 199 / 199 |
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | title | drafter and adjudicator (Gemini 3.7 Flash) | 152 | 147 / 134 | 0.912 (0.865 to 0.936) | fill | too close | 0 / 0 |
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | byline | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 46 / 45 | 0.974 (0.868 to 0.995) | fill | too close | 37 / 37 |
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | publication | drafter and adjudicator (Gemini 3.7 Flash) | 69 | 63 / 58 | 0.943 (0.881 to 0.943) | fill | too close | 24 / 24 |
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 45 / 43 | 0.978 (0.882 to 0.978) | fill | too close | 45 / 45 |
+| Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 45 / 45 | 1.000 (0.916 to 1.000) | fill | too close | 14 / 14 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | kind | drafter and adjudicator (Gemini 3.7 Flash) | 76 | 76 / 63 | 0.878 (0.759 to 0.933) | too close | too close | 199 / 189 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | title | drafter and adjudicator (Gemini 3.7 Flash) | 152 | 0 / 0 | - | insufficient owner checks | never filled | 0 / 0 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | byline | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 41 / 36 | 0.873 (0.734 to 0.952) | too close | too close | 31 / 29 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | publication | drafter and adjudicator (Gemini 3.7 Flash) | 69 | 52 / 46 | 0.891 (0.696 to 0.942) | too close | too close | 26 / 17 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 56 / 28 | 0.455 (0.325 to 0.633) | below the bar | below the bar | 65 / 32 |
+| Gemini 3.7 Flash, the app's tagging call (gateway) | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 46 / 43 | 0.747 (0.682 to 0.927) | too close | too close | 29 / 13 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | drafter and adjudicator (Gemini 3.7 Flash) | 76 | 76 / 69 | 0.957 (0.862 to 0.975) | fill | too close | 199 / 194 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | drafter and adjudicator (Gemini 3.7 Flash) | 152 | 135 / 112 | 0.830 (0.765 to 0.874) | below the bar | too close | 0 / 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 42 / 38 | 0.891 (0.769 to 0.963) | too close | too close | 34 / 32 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication | drafter and adjudicator (Gemini 3.7 Flash) | 69 | 64 / 58 | 0.904 (0.833 to 0.945) | too close | too close | 25 / 21 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 33 / 33 | 1.000 (0.880 to 1.000) | fill | too close | 38 / 37 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 47 | 46 / 44 | 0.959 (0.848 to 0.979) | too close | too close | 15 / 13 |
+
+- Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) clears the evidence floor for kind, title, byline, publication, publication_date, recipient_place on the scored proposal panel.
+- Gemini 3.8 Flash, unified call (AI Studio, thinking low) clears the evidence floor for kind, publication_date on the scored proposal panel.
+
+Checked pairs answered / in scope by panel part for the unified arms. The JSON includes unknown labels, unchecked disputes and coverage for the comparators as well.
+
+| arm | field | base | clippings | handwritten | fills in checked-precision strata without a check |
+|---|---|---|---|---|---|
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | 53 / 215 | 21 / 60 | 2 / 19 | 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | 106 / 215 | 55 / 60 | 5 / 19 | 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | 34 / 69 | 23 / 56 | 0 / 0 | 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication | 43 / 215 | 36 / 60 | 1 / 19 | 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | publication_date | 32 / 69 | 24 / 56 | 0 / 0 | 0 |
+| Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient_place | 54 / 131 | 1 / 2 | 4 / 15 | 1 |
 
 Paired on the owner-checked pairs both routes answered (right: the ed2 match, or both empty), unified against the item-field call and against the tagging call, with the exact sign test's p:
 
@@ -142,7 +181,7 @@ Paired exact years against the tagger, before the separate trace would set the f
 
 ## Enclosure proposals (no truth on these documents: rates and cues)
 
-- **Gemini 3.8 Flash, unified call (AI Studio, thinking low):** of 299 documents (298 with a P1), announces an enclosure 31 (literal quote 30, normalized quote 30); sent with P1 4 (literal quote 4, normalized quote 4); confidence median 0.00, at least 0.5 on 5, at least 0.9 on 5. Cue words in the quotes: announces: accompany 1, announces: attach 7, announces: copy / copies 1, announces: enclose / enclosure 13, announces: inclose 1, announces: other words 6, announces: send / sending 2, sent with P1: enclose / enclosure 1, sent with P1: other words 3.
+- **Gemini 3.8 Flash, unified call (AI Studio, thinking low):** of 299 documents (298 with a P1), announces an enclosure 31 (literal quote 30, normalized quote 30); sent with P1 4 (literal quote 4, normalized quote 4); confidence median 0.00, at least 0.5 on 5, at least 0.9 on 5. Cue words in the quotes: announces: enclose / enclosure 13, announces: attach 7, announces: other words 6, sent with P1: other words 3, announces: send / sending 2, announces: inclose 1, announces: accompany 1, sent with P1: enclose / enclosure 1, announces: copy / copies 1.
 
 Subject tags (no truth; the prompt asks for 2 to 6): Gemini 3.8 Flash, unified call (AI Studio, thinking low) mean 3.98 a document, in range on 289 of 299.
 
@@ -152,12 +191,12 @@ Separate historical ledgers. The tagging and item calls come from the 299-docume
 
 | call | successful calls | prompt tokens mean | accounted total | gateway total (calls) | wall s mean / median |
 |---|---|---|---|---|---|
+| tagging | 299 | 1460 | $0.9464 | $0.9464 (299) | 5.1 / 4.8 |
+| trace | 362 | 1771 | $0.7982 | $0.7982 (362) | 6.4 / 3.9 |
 | entity_3k | 140 | 927 | $0.5500 | - | 8.6 / 5.2 |
 | entity_8k | 140 | 1134 | $0.6065 | - | 9.3 / 6.0 |
 | entity_8k_repeat | 140 | 1134 | $0.6169 | - | 9.4 / 5.7 |
 | item | 299 | 3881 | $1.0042 | $1.0042 (299) | 4.0 / 3.5 |
-| tagging | 299 | 1460 | $0.9464 | $0.9464 (299) | 5.1 / 4.8 |
-| trace | 362 | 1771 | $0.7982 | $0.7982 (362) | 6.4 / 3.9 |
 
 - Gemini 3.8 Flash, unified call (AI Studio, thinking low): 299 successful calls, $1.0273 accounted at list price, 3.68 s mean and 3.46 s median. At that rate, the projected cost is $3.44 per 1,000 calls.
 - Historical 3k: $10.54 per 1,000 documents, 19.4 s of sequential calls per document, both projected. Assumes tagging, trace and item fields on every document, and the entity call on 138/299. Dating images are outside this scenario.
@@ -187,8 +226,8 @@ The dating route's image pass (prompts.md §9, 2,400 px) is sent where the docum
 
 ## Measurement card
 
-- **Truth.** Entities: W46.fix-ent-truth's 138, drafted by two frontier families and ruled by a third, with the owner's sheet answers and the sending-place rule folded (ent_truth.load_truth). Item fields: W47.item-fields-retruth's truth, drafted by Gemini 3.7 Flash and GPT 5.6 Luna on the page images with Gemini 3.7 ruling, four owner sheets folded; the Gemini arms are drafter-family routes and are judged on the owner-checked pairs (stratified), the 27B on the drafted truth. Dates: the owner's own Finder year and month tags. Enclosure and subject tags: no truth.
-- **Selection.** The item-field set: 219 base documents (W46.fix-ent-truth's, drawn by format and text cues; 60 articles and reports by Gemini 3.8's format), 60 clippings and 20 handwritten documents by the owner's own tags. No ABBYY text and no tested route chose them for this item.
+- **Truth.** GPT 5.6 Luna and Claude Sonnet 5 drafted the entity fields, with Sonnet also adjudicating. Owner checks and the sending-place rule are folded in. Gemini 3.7 Flash and GPT 5.6 Luna drafted the item fields, with Gemini also adjudicating. Four owner sheets are folded in. Sheets 2–4 started from the Gemini image prompt's value, and the agreed controls cover only a subset of the drafted fields. Dates here use the owner's Finder year and month tags. Enclosure and subject tags have no reference labels.
+- **Selection.** The 219 base documents inherit the historical draws, including 56 correspondence additions chosen using ABBYY text cues and 60 articles and reports chosen by Gemini 3.8's format call. The 60 clippings and 20 handwritten documents were selected by owner tags. The historical unified calls used Vision text and neighbours.
 - **Comparison.** The same historical Vision text (the first 8 and last 2 pages) and the same neighbours for every arm of the unified call. The baselines are the app's own calls as the cache holds them, each on its own input (tagging 3,000 characters and 300 of each neighbour; the entity call 3,000 or 8,000 characters and repeats; the item-field call the page images and 16,000 characters) and its own model and thinking setting (3.7 on the gateway for tagging and item fields, 3.8 on AI Studio for the entity call and the unified call; the unified call at thinking low, the tagging and entity calls with no thinking setting, the item-field call at low). The gateway's 3.7 ties 3.8 on OCR (gateway_gemini's report) and the key answers 3.7 by the 3.8 model; still, this is one provider's family, and the lead models wait for the gateway.
 - **Noise.** Entity and item-field pairs carry document-bootstrap intervals or the exact sign test; the entity call's rerun gives its floor. The historical unified Gemini arm ran once. A confidence interval spanning zero leaves the ordering uncertain.
 - **Scope.** One text route (Apple Vision), one set, one Gemini model at one thinking setting; the dating trace was not run on this set, so the date comparison is against the tagging call's year, the app's year before the dating call. Nothing here measures the lead cloud models or a user's own collection; the Sherlock arm, when collected, adds the open model.

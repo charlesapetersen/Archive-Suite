@@ -248,6 +248,52 @@
   "arms": {
    "unified-gemini3.8-flash": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.8380952380952381,
+      "fn": 10,
+      "fp": 7,
+      "precision": 0.8627450980392157,
+      "tp": 44
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.8597014925373134,
+      "filled_when_empty": 1,
+      "fn": 21,
+      "fp": 26,
+      "precision": 0.8470588235294118,
+      "recall": 0.8727272727272727,
+      "tp": 144,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 24
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.7559055118110236,
+      "filled_when_empty": 1,
+      "fn": 33,
+      "fp": 29,
+      "precision": 0.768,
+      "recall": 0.7441860465116279,
+      "tp": 96,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 28
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.5904761904761905,
+      "filled_when_empty": 1,
+      "fn": 23,
+      "fp": 20,
+      "precision": 0.6078431372549019,
+      "recall": 0.5740740740740741,
+      "tp": 31,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 19
+     }
+    },
     "evidence": {
      "recipient": {
       "quote in text": [
@@ -278,6 +324,53 @@
        45,
        20
       ]
+     }
+    },
+    "family": "gemini",
+    "owner_checked": {
+     "city": {
+      "f1": 0.875,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "tp": 14
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.7692307692307692,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 2,
+      "precision": 0.7142857142857143,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 2
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.5454545454545454,
+      "filled_when_empty": 0,
+      "fn": 3,
+      "fp": 2,
+      "precision": 0.6,
+      "recall": 0.5,
+      "tp": 3,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 2
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.8750000000000001,
+      "filled_when_empty": 0,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "tp": 14,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 0
      }
     },
     "paired_vs_entity": {
@@ -412,6 +505,11 @@
       "n": 138
      }
     },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.8467153284671532,
@@ -463,6 +561,52 @@
   "baselines": {
    "8k": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.8952380952380953,
+      "fn": 7,
+      "fp": 4,
+      "precision": 0.9215686274509803,
+      "tp": 47
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.89375,
+      "filled_when_empty": 1,
+      "fn": 22,
+      "fp": 12,
+      "precision": 0.9225806451612903,
+      "recall": 0.8666666666666667,
+      "tp": 143,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 11
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.8253968253968255,
+      "filled_when_empty": 1,
+      "fn": 25,
+      "fp": 19,
+      "precision": 0.8455284552845529,
+      "recall": 0.8062015503875969,
+      "tp": 104,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 19
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.7999999999999999,
+      "filled_when_empty": 1,
+      "fn": 12,
+      "fp": 9,
+      "precision": 0.8235294117647058,
+      "recall": 0.7777777777777778,
+      "tp": 42,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 9
+     }
+    },
     "evidence": {
      "recipient": {
       "quote in text": [
@@ -487,7 +631,59 @@
       ]
      }
     },
+    "family": "gemini",
     "label": "Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k",
+    "owner_checked": {
+     "city": {
+      "f1": 0.875,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "tp": 14
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.8333333333333334,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 1,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.5,
+      "filled_when_empty": 0,
+      "fn": 3,
+      "fp": 3,
+      "precision": 0.5,
+      "recall": 0.5,
+      "tp": 3,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 3
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.8750000000000001,
+      "filled_when_empty": 0,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "tp": 14,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 0
+     }
+    },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.8905109489051095,
@@ -538,6 +734,52 @@
    },
    "8k-b": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.9056603773584906,
+      "fn": 6,
+      "fp": 4,
+      "precision": 0.9230769230769231,
+      "tp": 48
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.8875,
+      "filled_when_empty": 1,
+      "fn": 23,
+      "fp": 13,
+      "precision": 0.9161290322580645,
+      "recall": 0.8606060606060606,
+      "tp": 142,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 12
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.8127490039840638,
+      "filled_when_empty": 1,
+      "fn": 27,
+      "fp": 20,
+      "precision": 0.8360655737704918,
+      "recall": 0.7906976744186046,
+      "tp": 102,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 20
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.8113207547169811,
+      "filled_when_empty": 1,
+      "fn": 11,
+      "fp": 9,
+      "precision": 0.8269230769230769,
+      "recall": 0.7962962962962963,
+      "tp": 43,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 9
+     }
+    },
     "evidence": {
      "recipient": {
       "quote in text": [
@@ -562,7 +804,59 @@
       ]
      }
     },
+    "family": "gemini",
     "label": "Gemini 3.8 Flash entity call (AI Studio), shipped cloud cap 8k repeat",
+    "owner_checked": {
+     "city": {
+      "f1": 0.875,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "tp": 14
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.8333333333333334,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 1,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.5,
+      "filled_when_empty": 0,
+      "fn": 3,
+      "fp": 3,
+      "precision": 0.5,
+      "recall": 0.5,
+      "tp": 3,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 3
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.8750000000000001,
+      "filled_when_empty": 0,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "tp": 14,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 0
+     }
+    },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.8985507246376812,
@@ -613,6 +907,52 @@
    },
    "shipped": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.8952380952380953,
+      "fn": 7,
+      "fp": 4,
+      "precision": 0.9215686274509803,
+      "tp": 47
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.880503144654088,
+      "filled_when_empty": 0,
+      "fn": 25,
+      "fp": 13,
+      "precision": 0.9150326797385621,
+      "recall": 0.8484848484848485,
+      "tp": 140,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 12
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.7196652719665272,
+      "filled_when_empty": 1,
+      "fn": 43,
+      "fp": 24,
+      "precision": 0.7818181818181819,
+      "recall": 0.6666666666666666,
+      "tp": 86,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 24
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.7999999999999999,
+      "filled_when_empty": 1,
+      "fn": 12,
+      "fp": 9,
+      "precision": 0.8235294117647058,
+      "recall": 0.7777777777777778,
+      "tp": 42,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 9
+     }
+    },
     "evidence": {
      "recipient": {
       "quote in text": [
@@ -637,7 +977,59 @@
       ]
      }
     },
+    "family": "gemini",
     "label": "Gemini 3.8 Flash entity call (AI Studio), historical 3k",
+    "owner_checked": {
+     "city": {
+      "f1": 0.8387096774193549,
+      "fn": 5,
+      "fp": 0,
+      "precision": 1.0,
+      "tp": 13
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.8333333333333334,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 1,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.3636363636363636,
+      "filled_when_empty": 0,
+      "fn": 4,
+      "fp": 3,
+      "precision": 0.4,
+      "recall": 0.3333333333333333,
+      "tp": 2,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 3
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.8387096774193548,
+      "filled_when_empty": 0,
+      "fn": 5,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.7222222222222222,
+      "tp": 13,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 0
+     }
+    },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.8823529411764706,
@@ -688,6 +1080,52 @@
    },
    "shipped-b": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.9056603773584906,
+      "fn": 6,
+      "fp": 4,
+      "precision": 0.9230769230769231,
+      "tp": 48
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.8840125391849529,
+      "filled_when_empty": 0,
+      "fn": 24,
+      "fp": 13,
+      "precision": 0.9155844155844156,
+      "recall": 0.8545454545454545,
+      "tp": 141,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 12
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.7058823529411765,
+      "filled_when_empty": 1,
+      "fn": 45,
+      "fp": 25,
+      "precision": 0.7706422018348624,
+      "recall": 0.6511627906976745,
+      "tp": 84,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 25
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.830188679245283,
+      "filled_when_empty": 1,
+      "fn": 10,
+      "fp": 8,
+      "precision": 0.8461538461538461,
+      "recall": 0.8148148148148148,
+      "tp": 44,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 8
+     }
+    },
     "evidence": {
      "recipient": {
       "quote in text": [
@@ -708,7 +1146,59 @@
       ]
      }
     },
+    "family": "gemini",
     "label": "Gemini 3.8 Flash entity call (AI Studio), historical 3k repeat",
+    "owner_checked": {
+     "city": {
+      "f1": 0.8387096774193549,
+      "fn": 5,
+      "fp": 0,
+      "precision": 1.0,
+      "tp": 13
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.8333333333333334,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 1,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.3636363636363636,
+      "filled_when_empty": 0,
+      "fn": 4,
+      "fp": 3,
+      "precision": 0.4,
+      "recall": 0.3333333333333333,
+      "tp": 2,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 3
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.8387096774193548,
+      "filled_when_empty": 0,
+      "fn": 5,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.7222222222222222,
+      "tp": 13,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 0
+     }
+    },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.8905109489051095,
@@ -759,7 +1249,105 @@
    },
    "tagging": {
     "answered": 138,
+    "draft_only": {
+     "city": {
+      "f1": 0.7931034482758621,
+      "fn": 8,
+      "fp": 16,
+      "precision": 0.7419354838709677,
+      "tp": 46
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 130,
+      "f1": 0.8116883116883118,
+      "filled_when_empty": 1,
+      "fn": 40,
+      "fp": 18,
+      "precision": 0.8741258741258742,
+      "recall": 0.7575757575757576,
+      "tp": 125,
+      "truth_nonempty": 124,
+      "wrong_when_filled_docs": 18
+     },
+     "sender": {
+      "docs": 130,
+      "f1": 0.791304347826087,
+      "filled_when_empty": 1,
+      "fn": 38,
+      "fp": 10,
+      "precision": 0.900990099009901,
+      "recall": 0.7054263565891473,
+      "tp": 91,
+      "truth_nonempty": 121,
+      "wrong_when_filled_docs": 10
+     },
+     "sending_place": {
+      "docs": 106,
+      "f1": 0.603448275862069,
+      "filled_when_empty": 12,
+      "fn": 19,
+      "fp": 27,
+      "precision": 0.5645161290322581,
+      "recall": 0.6481481481481481,
+      "tp": 35,
+      "truth_nonempty": 54,
+      "wrong_when_filled_docs": 27
+     }
+    },
+    "family": "gemini",
     "label": "Gemini 3.7 Flash, the app's tagging call (gateway)",
+    "owner_checked": {
+     "city": {
+      "f1": 0.7619047619047619,
+      "fn": 2,
+      "fp": 8,
+      "precision": 0.6666666666666666,
+      "tp": 16
+     },
+     "n": 138,
+     "recipient": {
+      "docs": 7,
+      "f1": 0.8333333333333334,
+      "filled_when_empty": 0,
+      "fn": 1,
+      "fp": 1,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "tp": 5,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sender": {
+      "docs": 6,
+      "f1": 0.6,
+      "filled_when_empty": 0,
+      "fn": 3,
+      "fp": 1,
+      "precision": 0.75,
+      "recall": 0.5,
+      "tp": 3,
+      "truth_nonempty": 6,
+      "wrong_when_filled_docs": 1
+     },
+     "sending_place": {
+      "docs": 32,
+      "f1": 0.7142857142857143,
+      "filled_when_empty": 8,
+      "fn": 3,
+      "fp": 9,
+      "precision": 0.625,
+      "recall": 0.8333333333333334,
+      "tp": 15,
+      "truth_nonempty": 18,
+      "wrong_when_filled_docs": 9
+     }
+    },
+    "provenance": {
+     "recipient": "outside reference families",
+     "sender": "outside reference families",
+     "sending_place": "outside reference families"
+    },
     "scores": {
      "city": {
       "f1": 0.7848101265822784,
@@ -806,6 +1394,20 @@
       "wrong_when_filled_docs": 36
      }
     }
+   }
+  },
+  "reference": {
+   "recipient": {
+    "claude": "drafter and adjudicator (Claude Sonnet 5)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "sender": {
+    "claude": "drafter and adjudicator (Claude Sonnet 5)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "sending_place": {
+    "claude": "drafter and adjudicator (Claude Sonnet 5)",
+    "gpt": "drafter (GPT 5.6 Luna)"
    }
   },
   "rerun_floor": {
@@ -1492,6 +2094,422 @@
     "wrong_when_filled": 0
    }
   },
+  "coverage": {
+   "draft-gemini|byline": {
+    "base": {
+     "answered_owner_checked": 34,
+     "in_scope": 69,
+     "owner_checked": 34,
+     "unasked_disputes": 3,
+     "unknown": 5
+    },
+    "clippings": {
+     "answered_owner_checked": 23,
+     "in_scope": 56,
+     "owner_checked": 23,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "draft-gemini|kind": {
+    "base": {
+     "answered_owner_checked": 53,
+     "in_scope": 215,
+     "owner_checked": 53,
+     "unasked_disputes": 13,
+     "unknown": 2
+    },
+    "clippings": {
+     "answered_owner_checked": 21,
+     "in_scope": 60,
+     "owner_checked": 21,
+     "unasked_disputes": 4,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 2,
+     "in_scope": 19,
+     "owner_checked": 2,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "draft-gemini|publication": {
+    "base": {
+     "answered_owner_checked": 43,
+     "in_scope": 215,
+     "owner_checked": 43,
+     "unasked_disputes": 0,
+     "unknown": 8
+    },
+    "clippings": {
+     "answered_owner_checked": 36,
+     "in_scope": 60,
+     "owner_checked": 36,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 1,
+     "in_scope": 19,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "draft-gemini|publication_date": {
+    "base": {
+     "answered_owner_checked": 32,
+     "in_scope": 69,
+     "owner_checked": 32,
+     "unasked_disputes": 0,
+     "unknown": 4
+    },
+    "clippings": {
+     "answered_owner_checked": 24,
+     "in_scope": 56,
+     "owner_checked": 24,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "draft-gemini|recipient_place": {
+    "base": {
+     "answered_owner_checked": 54,
+     "in_scope": 131,
+     "owner_checked": 54,
+     "unasked_disputes": 2,
+     "unknown": 1
+    },
+    "clippings": {
+     "answered_owner_checked": 1,
+     "in_scope": 2,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 4,
+     "in_scope": 15,
+     "owner_checked": 4,
+     "unasked_disputes": 2,
+     "unknown": 0
+    }
+   },
+   "draft-gemini|title": {
+    "base": {
+     "answered_owner_checked": 106,
+     "in_scope": 215,
+     "owner_checked": 106,
+     "unasked_disputes": 4,
+     "unknown": 7
+    },
+    "clippings": {
+     "answered_owner_checked": 55,
+     "in_scope": 60,
+     "owner_checked": 55,
+     "unasked_disputes": 0,
+     "unknown": 2
+    },
+    "handwritten": {
+     "answered_owner_checked": 5,
+     "in_scope": 19,
+     "owner_checked": 5,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "tagging|byline": {
+    "base": {
+     "answered_owner_checked": 34,
+     "in_scope": 69,
+     "owner_checked": 34,
+     "unasked_disputes": 3,
+     "unknown": 5
+    },
+    "clippings": {
+     "answered_owner_checked": 23,
+     "in_scope": 56,
+     "owner_checked": 23,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "tagging|kind": {
+    "base": {
+     "answered_owner_checked": 53,
+     "in_scope": 215,
+     "owner_checked": 53,
+     "unasked_disputes": 13,
+     "unknown": 2
+    },
+    "clippings": {
+     "answered_owner_checked": 21,
+     "in_scope": 60,
+     "owner_checked": 21,
+     "unasked_disputes": 4,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 2,
+     "in_scope": 19,
+     "owner_checked": 2,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "tagging|publication": {
+    "base": {
+     "answered_owner_checked": 43,
+     "in_scope": 215,
+     "owner_checked": 43,
+     "unasked_disputes": 0,
+     "unknown": 8
+    },
+    "clippings": {
+     "answered_owner_checked": 36,
+     "in_scope": 60,
+     "owner_checked": 36,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 1,
+     "in_scope": 19,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "tagging|publication_date": {
+    "base": {
+     "answered_owner_checked": 32,
+     "in_scope": 69,
+     "owner_checked": 32,
+     "unasked_disputes": 0,
+     "unknown": 4
+    },
+    "clippings": {
+     "answered_owner_checked": 24,
+     "in_scope": 56,
+     "owner_checked": 24,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "tagging|recipient_place": {
+    "base": {
+     "answered_owner_checked": 54,
+     "in_scope": 131,
+     "owner_checked": 54,
+     "unasked_disputes": 2,
+     "unknown": 1
+    },
+    "clippings": {
+     "answered_owner_checked": 1,
+     "in_scope": 2,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 4,
+     "in_scope": 15,
+     "owner_checked": 4,
+     "unasked_disputes": 2,
+     "unknown": 0
+    }
+   },
+   "tagging|title": {
+    "base": {
+     "answered_owner_checked": 106,
+     "in_scope": 215,
+     "owner_checked": 106,
+     "unasked_disputes": 4,
+     "unknown": 7
+    },
+    "clippings": {
+     "answered_owner_checked": 55,
+     "in_scope": 60,
+     "owner_checked": 55,
+     "unasked_disputes": 0,
+     "unknown": 2
+    },
+    "handwritten": {
+     "answered_owner_checked": 5,
+     "in_scope": 19,
+     "owner_checked": 5,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|byline": {
+    "base": {
+     "answered_owner_checked": 34,
+     "in_scope": 69,
+     "owner_checked": 34,
+     "unasked_disputes": 3,
+     "unknown": 5
+    },
+    "clippings": {
+     "answered_owner_checked": 23,
+     "in_scope": 56,
+     "owner_checked": 23,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|kind": {
+    "base": {
+     "answered_owner_checked": 53,
+     "in_scope": 215,
+     "owner_checked": 53,
+     "unasked_disputes": 13,
+     "unknown": 2
+    },
+    "clippings": {
+     "answered_owner_checked": 21,
+     "in_scope": 60,
+     "owner_checked": 21,
+     "unasked_disputes": 4,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 2,
+     "in_scope": 19,
+     "owner_checked": 2,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|publication": {
+    "base": {
+     "answered_owner_checked": 43,
+     "in_scope": 215,
+     "owner_checked": 43,
+     "unasked_disputes": 0,
+     "unknown": 8
+    },
+    "clippings": {
+     "answered_owner_checked": 36,
+     "in_scope": 60,
+     "owner_checked": 36,
+     "unasked_disputes": 1,
+     "unknown": 1
+    },
+    "handwritten": {
+     "answered_owner_checked": 1,
+     "in_scope": 19,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|publication_date": {
+    "base": {
+     "answered_owner_checked": 32,
+     "in_scope": 69,
+     "owner_checked": 32,
+     "unasked_disputes": 0,
+     "unknown": 4
+    },
+    "clippings": {
+     "answered_owner_checked": 24,
+     "in_scope": 56,
+     "owner_checked": 24,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 0,
+     "in_scope": 0,
+     "owner_checked": 0,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|recipient_place": {
+    "base": {
+     "answered_owner_checked": 54,
+     "in_scope": 131,
+     "owner_checked": 54,
+     "unasked_disputes": 2,
+     "unknown": 1
+    },
+    "clippings": {
+     "answered_owner_checked": 1,
+     "in_scope": 2,
+     "owner_checked": 1,
+     "unasked_disputes": 0,
+     "unknown": 0
+    },
+    "handwritten": {
+     "answered_owner_checked": 4,
+     "in_scope": 15,
+     "owner_checked": 4,
+     "unasked_disputes": 2,
+     "unknown": 0
+    }
+   },
+   "unified-gemini3.8-flash|title": {
+    "base": {
+     "answered_owner_checked": 106,
+     "in_scope": 215,
+     "owner_checked": 106,
+     "unasked_disputes": 4,
+     "unknown": 7
+    },
+    "clippings": {
+     "answered_owner_checked": 55,
+     "in_scope": 60,
+     "owner_checked": 55,
+     "unasked_disputes": 0,
+     "unknown": 2
+    },
+    "handwritten": {
+     "answered_owner_checked": 5,
+     "in_scope": 19,
+     "owner_checked": 5,
+     "unasked_disputes": 0,
+     "unknown": 0
+    }
+   }
+  },
   "docs": 299,
   "paired": {
    "unified-gemini3.8-flash": {
@@ -1582,21 +2600,187 @@
     }
    }
   },
+  "reference": {
+   "byline": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "kind": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "publication": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "publication_date": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "recipient_place": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   },
+   "title": {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)",
+    "gpt": "drafter (GPT 5.6 Luna)"
+   }
+  },
+  "reference_error": {
+   "answered": 17,
+   "by_filled": {
+    "empty": [
+     1,
+     7
+    ],
+    "with a value": [
+     0,
+     10
+    ]
+   },
+   "by_part": {
+    "base": [
+     1,
+     6
+    ],
+    "clippings": [
+     0,
+     6
+    ],
+    "handwritten": [
+     0,
+     5
+    ]
+   },
+   "open": 3,
+   "share": 0.058823529411764705,
+   "weighted": 0.03615196078431373,
+   "wilson": [
+    0.01046013064516424,
+    0.269825452035628
+   ],
+   "wrong": 1,
+   "wrong_fields": [
+    "base publication_date"
+   ]
+  },
   "routes": {
    "draft-gemini": {
     "answered": 299,
-    "family": true
+    "family": "gemini",
+    "provenance": {
+     "byline": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "kind": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication_date": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "recipient_place": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "title": "drafter and adjudicator (Gemini 3.7 Flash)"
+    }
    },
    "tagging": {
     "answered": 299,
-    "family": true
+    "family": "gemini",
+    "provenance": {
+     "byline": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "kind": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication_date": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "recipient_place": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "title": "drafter and adjudicator (Gemini 3.7 Flash)"
+    }
    },
    "unified-gemini3.8-flash": {
     "answered": 299,
-    "family": true
+    "family": "gemini",
+    "provenance": {
+     "byline": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "kind": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "publication_date": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "recipient_place": "drafter and adjudicator (Gemini 3.7 Flash)",
+     "title": "drafter and adjudicator (Gemini 3.7 Flash)"
+    }
    }
   },
   "scores": {
+   "draft-gemini|draft_only|byline": {
+    "docs": 58,
+    "ed2": 37,
+    "exact": 37,
+    "fill_rate": 0.6379310344827587,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 1.0,
+    "pred_filled": 37,
+    "recall_ed2": 1.0,
+    "truth_filled": 37,
+    "wrong_when_filled": 0
+   },
+   "draft-gemini|draft_only|kind": {
+    "docs": 199,
+    "ed2": 199,
+    "exact": 198,
+    "fill_rate": 1.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 1.0,
+    "pred_filled": 199,
+    "recall_ed2": 1.0,
+    "truth_filled": 199,
+    "wrong_when_filled": 0
+   },
+   "draft-gemini|draft_only|publication": {
+    "docs": 204,
+    "ed2": 24,
+    "exact": 24,
+    "fill_rate": 0.11764705882352941,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 1.0,
+    "pred_filled": 24,
+    "recall_ed2": 1.0,
+    "truth_filled": 24,
+    "wrong_when_filled": 0
+   },
+   "draft-gemini|draft_only|publication_date": {
+    "docs": 65,
+    "ed2": 45,
+    "exact": 45,
+    "fill_rate": 0.6923076923076923,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 1.0,
+    "pred_filled": 45,
+    "recall_ed2": 1.0,
+    "truth_filled": 45,
+    "wrong_when_filled": 0
+   },
+   "draft-gemini|draft_only|recipient_place": {
+    "docs": 84,
+    "ed2": 14,
+    "exact": 14,
+    "fill_rate": 0.16666666666666666,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 1.0,
+    "pred_filled": 14,
+    "recall_ed2": 1.0,
+    "truth_filled": 14,
+    "wrong_when_filled": 0
+   },
+   "draft-gemini|draft_only|title": {
+    "docs": 115,
+    "ed2": 0,
+    "exact": 0,
+    "fill_rate": 0.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": null,
+    "pred_filled": 0,
+    "recall_ed2": null,
+    "truth_filled": 0,
+    "wrong_when_filled": 0
+   },
    "draft-gemini|drafted|byline": {
     "docs": 115,
     "ed2": 82,
@@ -1753,6 +2937,84 @@
     "truth_filled": 152,
     "wrong_when_filled": 13
    },
+   "tagging|draft_only|byline": {
+    "docs": 58,
+    "ed2": 29,
+    "exact": 29,
+    "fill_rate": 0.5344827586206896,
+    "filled_when_empty": 0,
+    "null_when_truth": 6,
+    "precision_ed2": 0.9354838709677419,
+    "pred_filled": 31,
+    "recall_ed2": 0.7837837837837838,
+    "truth_filled": 37,
+    "wrong_when_filled": 2
+   },
+   "tagging|draft_only|kind": {
+    "docs": 199,
+    "ed2": 189,
+    "exact": 178,
+    "fill_rate": 1.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 0.949748743718593,
+    "pred_filled": 199,
+    "recall_ed2": 0.949748743718593,
+    "truth_filled": 199,
+    "wrong_when_filled": 10
+   },
+   "tagging|draft_only|publication": {
+    "docs": 204,
+    "ed2": 17,
+    "exact": 17,
+    "fill_rate": 0.12745098039215685,
+    "filled_when_empty": 9,
+    "null_when_truth": 7,
+    "precision_ed2": 0.6538461538461539,
+    "pred_filled": 26,
+    "recall_ed2": 0.7083333333333334,
+    "truth_filled": 24,
+    "wrong_when_filled": 9
+   },
+   "tagging|draft_only|publication_date": {
+    "docs": 65,
+    "ed2": 32,
+    "exact": 30,
+    "fill_rate": 1.0,
+    "filled_when_empty": 20,
+    "null_when_truth": 0,
+    "precision_ed2": 0.49230769230769234,
+    "pred_filled": 65,
+    "recall_ed2": 0.7111111111111111,
+    "truth_filled": 45,
+    "wrong_when_filled": 33
+   },
+   "tagging|draft_only|recipient_place": {
+    "docs": 84,
+    "ed2": 13,
+    "exact": 8,
+    "fill_rate": 0.34523809523809523,
+    "filled_when_empty": 16,
+    "null_when_truth": 1,
+    "precision_ed2": 0.4482758620689655,
+    "pred_filled": 29,
+    "recall_ed2": 0.9285714285714286,
+    "truth_filled": 14,
+    "wrong_when_filled": 16
+   },
+   "tagging|draft_only|title": {
+    "docs": 115,
+    "ed2": 0,
+    "exact": 0,
+    "fill_rate": 0.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": null,
+    "pred_filled": 0,
+    "recall_ed2": null,
+    "truth_filled": 0,
+    "wrong_when_filled": 0
+   },
    "tagging|drafted|byline": {
     "docs": 115,
     "ed2": 65,
@@ -1907,6 +3169,84 @@
     "pred_filled": 0,
     "recall_ed2": 0.0,
     "truth_filled": 152,
+    "wrong_when_filled": 0
+   },
+   "unified-gemini3.8-flash|draft_only|byline": {
+    "docs": 58,
+    "ed2": 32,
+    "exact": 32,
+    "fill_rate": 0.5862068965517241,
+    "filled_when_empty": 2,
+    "null_when_truth": 5,
+    "precision_ed2": 0.9411764705882353,
+    "pred_filled": 34,
+    "recall_ed2": 0.8648648648648649,
+    "truth_filled": 37,
+    "wrong_when_filled": 2
+   },
+   "unified-gemini3.8-flash|draft_only|kind": {
+    "docs": 199,
+    "ed2": 194,
+    "exact": 190,
+    "fill_rate": 1.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": 0.9748743718592965,
+    "pred_filled": 199,
+    "recall_ed2": 0.9748743718592965,
+    "truth_filled": 199,
+    "wrong_when_filled": 5
+   },
+   "unified-gemini3.8-flash|draft_only|publication": {
+    "docs": 204,
+    "ed2": 21,
+    "exact": 21,
+    "fill_rate": 0.12254901960784313,
+    "filled_when_empty": 2,
+    "null_when_truth": 1,
+    "precision_ed2": 0.84,
+    "pred_filled": 25,
+    "recall_ed2": 0.875,
+    "truth_filled": 24,
+    "wrong_when_filled": 4
+   },
+   "unified-gemini3.8-flash|draft_only|publication_date": {
+    "docs": 65,
+    "ed2": 37,
+    "exact": 37,
+    "fill_rate": 0.5846153846153846,
+    "filled_when_empty": 0,
+    "null_when_truth": 7,
+    "precision_ed2": 0.9736842105263158,
+    "pred_filled": 38,
+    "recall_ed2": 0.8222222222222222,
+    "truth_filled": 45,
+    "wrong_when_filled": 1
+   },
+   "unified-gemini3.8-flash|draft_only|recipient_place": {
+    "docs": 84,
+    "ed2": 13,
+    "exact": 9,
+    "fill_rate": 0.17857142857142858,
+    "filled_when_empty": 1,
+    "null_when_truth": 0,
+    "precision_ed2": 0.8666666666666667,
+    "pred_filled": 15,
+    "recall_ed2": 0.9285714285714286,
+    "truth_filled": 14,
+    "wrong_when_filled": 2
+   },
+   "unified-gemini3.8-flash|draft_only|title": {
+    "docs": 115,
+    "ed2": 0,
+    "exact": 0,
+    "fill_rate": 0.0,
+    "filled_when_empty": 0,
+    "null_when_truth": 0,
+    "precision_ed2": null,
+    "pred_filled": 0,
+    "recall_ed2": null,
+    "truth_filled": 0,
     "wrong_when_filled": 0
    },
    "unified-gemini3.8-flash|drafted|byline": {
@@ -2459,24 +3799,96 @@
    }
   },
   "verdicts": {
-   "draft-gemini|byline": "fill",
-   "draft-gemini|kind": "fill",
-   "draft-gemini|publication": "fill",
-   "draft-gemini|publication_date": "fill",
-   "draft-gemini|recipient_place": "fill",
-   "draft-gemini|title": "fill",
-   "tagging|byline": "too close",
-   "tagging|kind": "too close",
-   "tagging|publication": "too close",
-   "tagging|publication_date": "below the bar",
-   "tagging|recipient_place": "too close",
-   "tagging|title": "never filled",
-   "unified-gemini3.8-flash|byline": "too close",
-   "unified-gemini3.8-flash|kind": "fill",
-   "unified-gemini3.8-flash|publication": "too close",
-   "unified-gemini3.8-flash|publication_date": "fill",
-   "unified-gemini3.8-flash|recipient_place": "too close",
-   "unified-gemini3.8-flash|title": "below the bar"
+   "draft-gemini|byline": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "draft-gemini|kind": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "draft-gemini|publication": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "draft-gemini|publication_date": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "draft-gemini|recipient_place": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "draft-gemini|title": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "tagging|byline": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "tagging|kind": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "tagging|publication": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "tagging|publication_date": {
+    "assessment": "below the bar",
+    "drafted": "below the bar",
+    "owner": "below the bar"
+   },
+   "tagging|recipient_place": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "tagging|title": {
+    "assessment": "insufficient owner checks",
+    "drafted": "never filled",
+    "owner": "insufficient owner checks"
+   },
+   "unified-gemini3.8-flash|byline": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "unified-gemini3.8-flash|kind": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "unified-gemini3.8-flash|publication": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "unified-gemini3.8-flash|publication_date": {
+    "assessment": "fill",
+    "drafted": "too close",
+    "owner": "fill"
+   },
+   "unified-gemini3.8-flash|recipient_place": {
+    "assessment": "too close",
+    "drafted": "too close",
+    "owner": "too close"
+   },
+   "unified-gemini3.8-flash|title": {
+    "assessment": "below the bar",
+    "drafted": "too close",
+    "owner": "below the bar"
+   }
   }
  },
  "parts": {

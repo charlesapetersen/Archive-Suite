@@ -127,6 +127,44 @@ class Measures(unittest.TestCase):
         self.assertIsNone(S.ledger_means("/nonexistent/calls.jsonl"))
 
 
+class TruthAllowance(unittest.TestCase):
+    def test_unknown_arm_is_refused_before_loading_benchmark_inputs(self):
+        with mock.patch.object(M, "docs", side_effect=AssertionError("must not load inputs")):
+            with self.assertRaisesRegex(SystemExit, "unregistered metadata arm"):
+                S.build(["gpt-looking-but-unregistered"])
+
+    def test_reference_families_depend_on_the_field_group(self):
+        self.assertIn("drafter", S.provenance("gpt", S.ITEM_REFERENCE)["title"])
+        self.assertIn("drafter", S.provenance("gpt", S.ENTITY_REFERENCE)["sender"])
+        self.assertIn("adjudicator", S.provenance("claude", S.ENTITY_REFERENCE)["recipient"])
+        self.assertEqual(S.provenance("claude", S.ITEM_REFERENCE)["title"], "outside reference families")
+
+    def test_perfect_draft_agreement_cannot_fill_and_uncovered_pool_is_counted(self):
+        reading = dict.fromkeys(S.IFS.FIELDS) | {"kind": "report", "title": "Example"}
+        rows = [{"id": i, "part": "base", "label": reading, "unknown": [],
+                 "owner": {"title": "note"} if i < 40 else {}, "disputed": ["title"] if i == 59 else []}
+                for i in range(60)]
+        pred = dict.fromkeys(range(60), reading)
+        predictions = {"draft-gemini": pred, "new-qwen": pred, "new-gpt": pred}
+        routes = {"new-qwen": "qwen", "new-gpt": "gpt"}
+        scores, verdicts, strata, _, coverage = S.item_scores(predictions, rows, set(), routes, 0.27)
+        for route in routes:
+            key = f"{route}|title"
+            self.assertNotEqual(verdicts[key]["drafted"], "fill")
+            self.assertNotEqual(verdicts[key]["assessment"], "fill")
+            self.assertAlmostEqual(strata[key]["lo"], 40 / 60)
+            self.assertEqual(coverage[key]["base"]["unasked_disputes"], 1)
+        self.assertEqual(scores["new-qwen|draft_only|title"]["docs"], 20)
+        self.assertEqual(scores["new-gpt|draft_only|title"]["docs"], 19)
+        _, missing, *_ = S.item_scores(predictions, rows, set(), routes, None)
+        self.assertEqual(missing["new-qwen|title"]["drafted"], "no control bound")
+        for row in rows:
+            row["owner"]["title"] = "note"
+        _, checked, *_ = S.item_scores(predictions, rows, set(), routes, 0.27)
+        self.assertEqual(checked["new-gpt|title"]["assessment"], "fill")
+        self.assertEqual(checked["new-qwen|title"]["assessment"], "fill")
+
+
 class Runner(unittest.TestCase):
     def test_cost_and_worst_case(self):
         with mock.patch.object(G, "price", return_value=(1.0, 2.0)):

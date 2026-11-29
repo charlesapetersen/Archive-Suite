@@ -68,8 +68,18 @@ import metadata_unified_gemini as MG  # noqa: E402
 
 RESULTS = os.path.join(HERE, "..", "..", "segbench-results", "metadata-unified.md")
 REHEARSAL = os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal")
-ARM_NAMES = {"unified-gemini3.8-flash": ("Gemini 3.8 Flash, unified call (AI Studio, thinking low)", True),
-             "unified-qwen3.6-27b": ("Qwen3.6 27B FP8, unified call (Sherlock, thinking off)", False)}
+ARM_NAMES = {
+    "unified-gemini3.8-flash": ("Gemini 3.8 Flash, unified call (AI Studio, thinking low)", "gemini", M.HISTORICAL_WINDOW),
+    "unified-qwen3.6-27b": ("Qwen3.6 27B FP8, unified call (Sherlock, thinking off)", "qwen", M.HISTORICAL_WINDOW),
+}
+ITEM_ROUTE_FAMILIES = {"draft-gemini": "gemini", "tagging": "gemini"}
+ITEM_REFERENCE = dict.fromkeys(IFS.FIELDS, {
+    "gemini": "drafter and adjudicator (Gemini 3.7 Flash)", "gpt": "drafter (GPT 5.6 Luna)",
+})
+ENTITY_REFERENCE = dict.fromkeys(ET.FIELDS, {
+    "gpt": "drafter (GPT 5.6 Luna)", "claude": "drafter and adjudicator (Claude Sonnet 5)",
+})
+ITEM_PARTS = ("base", "clippings", "handwritten")
 TAGGING_LABEL = "Gemini 3.7 Flash, the app's tagging call (gateway)"
 ENTITY_WINDOWS = {"shipped": "historical 3k", "shipped-b": "historical 3k repeat",
                   "8k": "shipped cloud cap 8k", "8k-b": "shipped cloud cap 8k repeat"}
@@ -84,6 +94,16 @@ def arms():
     root = M.CACHE / "replies"
     return sorted(x for x in os.listdir(root) if os.path.isdir(root / x) and not x.startswith("pilot-")) \
         if root.is_dir() else []
+
+
+def arm_spec(arm):
+    if arm not in ARM_NAMES:
+        sys.exit(f"unregistered metadata arm {arm!r}: record its model family and prompt window before scoring")
+    return ARM_NAMES[arm]
+
+
+def provenance(family, reference):
+    return {field: sources.get(family, "outside reference families") for field, sources in reference.items()}
 
 
 def load_arm(arm, ds, window=M.HISTORICAL_WINDOW):
@@ -312,23 +332,44 @@ def ledger_means(path, pick=lambda r: True):
                                            (r.get("usage") or {}).get("prompt_tokens") or 0 for r in rows)}
 
 
-def item_scores(P_all, frows, skip, routes):
-    """item_fields_score's build() for the routes given: owner and drafted scores, stratified precision, verdict,
-    by-part drafted scores."""
-    scores, verdicts, strat, by_part = {}, {}, {}, {}
-    for rk, fam in routes:
+def item_scores(P_all, frows, skip, routes, error_hi):
+    """Apply the canonical bound to folded reference scores, and separately evaluate checked strata."""
+    scores, verdicts, strat, by_part, coverage = {}, {}, {}, {}, {}
+    for rk, family in routes.items():
         for f in IFS.FIELDS:
-            so = IF.score(IFS.pairs(rk, fam, P_all[rk], frows, f, "owner", skip), f)
-            sd = IF.score(IFS.pairs(rk, fam, P_all[rk], frows, f, "drafted", skip), f)
-            scores[f"{rk}|owner|{f}"], scores[f"{rk}|drafted|{f}"] = so, sd
-            st = IFS.stratified(P_all[rk], P_all["draft-gemini"], frows, f, skip)
-            strat[f"{rk}|{f}"] = st
-            verdicts[f"{rk}|{f}"] = IFS.verdict(so, 0.0, sd, st) if fam and st else IFS.verdict(sd, 0.0)
-            for part in ("base", "clippings", "handwritten"):
-                s = IF.score(IFS.pairs(rk, fam, P_all[rk], [t for t in frows if t["part"] == part], f, "drafted", skip), f)
+            pred = P_all[rk]
+            drafter = family in ITEM_REFERENCE[f]
+            unchecked = [t for t in frows if not t["owner"].get(f)]
+            so = IF.score(IFS.pairs(rk, drafter, pred, frows, f, "owner", skip), f)
+            sd = IF.score(IFS.pairs(rk, drafter, pred, frows, f, "drafted", skip), f)
+            su = IF.score(IFS.pairs(rk, drafter, pred, unchecked, f, "drafted", skip), f)
+            scores[f"{rk}|owner|{f}"] = so
+            scores[f"{rk}|drafted|{f}"] = sd
+            scores[f"{rk}|draft_only|{f}"] = su
+            st = IFS.stratified(pred, P_all["draft-gemini"], frows, f, skip)
+            k = f"{rk}|{f}"
+            strat[k] = st
+            owner = IFS.verdict(so, 0.0, sd, st) if st else "insufficient owner checks"
+            drafted = IFS.verdict(sd, error_hi) if error_hi is not None else "no control bound"
+            verdicts[k] = {"owner": owner, "drafted": drafted,
+                           "assessment": owner if drafter or owner == "fill" else drafted}
+            coverage[k] = {}
+            for part in ITEM_PARTS:
+                part_rows = [t for t in frows if t["part"] == part and t["id"] not in skip
+                             and (IF.SCOPE[f] is None or t["label"]["kind"] in IF.SCOPE[f])]
+                coverage[k][part] = {
+                    "in_scope": len(part_rows),
+                    "owner_checked": sum(f not in t["unknown"] and bool(t["owner"].get(f)) for t in part_rows),
+                    "answered_owner_checked": sum(pred.get(t["id"]) is not None and f not in t["unknown"]
+                                                  and bool(t["owner"].get(f)) for t in part_rows),
+                    "unknown": sum(f in t["unknown"] for t in part_rows),
+                    "unasked_disputes": sum(f in t["disputed"] and f not in t["unknown"]
+                                           and not t["owner"].get(f) for t in part_rows),
+                }
+                s = IF.score(IFS.pairs(rk, drafter, pred, part_rows, f, "drafted", skip), f)
                 if s["docs"]:
                     by_part[f"{rk}|{part}|{f}"] = s
-    return scores, verdicts, strat, by_part
+    return scores, verdicts, strat, by_part, coverage
 
 
 def item_paired(a, b, frows, skip):
@@ -363,20 +404,18 @@ def item_paired(a, b, frows, skip):
 # --- the report -------------------------------------------------------------------------------------------------
 
 def build(selected=None, *, report_date=None):
-    ds = M.docs()
-    by_id = {d["id"]: d for d in ds}
-    found = selected or arms()
+    found = {arm: arm_spec(arm) for arm in (selected or arms())}
     if not found:
         sys.exit("no unified replies in the bench cache")
+    ds = M.docs()
+    by_id = {d["id"]: d for d in ds}
     U = {}
-    for arm in found:
-        window = M.CLOUD_WINDOW if arm.endswith("-cloud-head-tail-v1") else M.HISTORICAL_WINDOW
+    for arm, (name, family, window) in found.items():
         preds, unparsed, wall = load_arm(arm, ds, window)
         if not preds:
             sys.exit(f"no matching unified replies for {arm}")
         U[arm] = {"preds": preds, "unparsed": unparsed, "wall": wall,
-                  "name": ARM_NAMES.get(arm, (arm, False))[0], "family": ARM_NAMES.get(arm, (arm, False))[1],
-                  "window": window}
+                  "name": name, "family": family, "window": window}
 
     # entities, the 138
     truth = {r["id"]: r for r in ET.load_truth()}
@@ -386,6 +425,19 @@ def build(selected=None, *, report_date=None):
     baselines = {key: P.preds(key, E8.CACHE) for key in ENTITY_WINDOWS}
     tag_ent = {i: tagging_entities(i) for i in truth if i in by_id}
     tag_ent = {i: v for i, v in tag_ent.items() if v is not None}
+
+    def entity_subset(checked):
+        return {i: {**t, "unscored": [f for f in ET.FIELDS if f in t.get("unscored", ()) or
+                                     (f in t.get("owner_checked", ())) != checked]}
+                for i, t in truth.items()}
+
+    owner_entities, draft_entities = entity_subset(True), entity_subset(False)
+
+    def entity_scores(pred, family):
+        return {"family": family, "provenance": provenance(family, ENTITY_REFERENCE),
+                "scores": EO.scores(pred, truth), "owner_checked": EO.scores(pred, owner_entities),
+                "draft_only": EO.scores(pred, draft_entities)}
+
     def entity_pair(base, candidate):
         ids = sorted(set(base) & set(candidate) & set(truth))
         if not ids:
@@ -395,33 +447,37 @@ def build(selected=None, *, report_date=None):
 
     ent = {"truth_docs": len(truth), "baselines": {
         key: {"label": f"Gemini 3.8 Flash entity call (AI Studio), {name}", "answered": len(pr), "unparsed": bad,
-              "scores": EO.scores(pr, truth),
+              **entity_scores(pr, "gemini"),
               "evidence": P.evidence(pr, truth, entity_texts, E8.LABELS[key], app_rules=True)}
         for key, name in ENTITY_WINDOWS.items() for pr, bad in [baselines[key]]
     }, "rerun_floor": {k: entity_pair(baselines[k][0], baselines[f"{k}-b"][0]) for k in ("shipped", "8k")},
-        "arms": {}}
-    ent["baselines"]["tagging"] = {"label": TAGGING_LABEL, "answered": len(tag_ent), "scores": EO.scores(tag_ent, truth)}
+        "arms": {}, "reference": ENTITY_REFERENCE}
+    ent["baselines"]["tagging"] = {"label": TAGGING_LABEL, "answered": len(tag_ent), **entity_scores(tag_ent, "gemini")}
     for arm, a in U.items():
         pr = {i: ent_pred(js) for i, js in a["preds"].items() if i in truth and js is not None}
         texts = {i: M.own_text(by_id[i], a["window"]) for i in pr}
-        ent["arms"][arm] = {"answered": len(pr), "scores": EO.scores(pr, truth),
+        ent["arms"][arm] = {"answered": len(pr), **entity_scores(pr, a["family"]),
                             "evidence": P.evidence(pr, truth, texts, None, app_rules=True),
                             "paired_vs_entity": {k: entity_pair(base, pr) for k, (base, _) in baselines.items()},
                             "paired_vs_tagging": entity_pair(tag_ent, pr)}
 
     # item fields, the 299
     rows, docs, key, answers, fixes = IFS.load()
-    frows, _chk = IFS.fold(rows, key, answers, fixes)
+    frows, chk = IFS.fold(rows, key, answers, fixes)
+    controls, open_controls = IFS.truth_error(rows, key, chk)
+    reference_error = {**IFS.error_summary(controls), "open": open_controls}
     skip = {x["doc"] for x in json.load(open(IFS.RETRUTH_JSON, encoding="utf-8"))["counts"]["sideways"]}
     P_all = IFS.predictions(rows, docs)
-    routes = [("draft-gemini", True), ("tagging", True)]
+    routes = dict(ITEM_ROUTE_FAMILIES)
     for arm, a in U.items():
         P_all[arm] = {t["id"]: ({f: IFS.norm(f, v) for f, v in item_pred(a["preds"][t["id"]]).items()}
                                 if a["preds"].get(t["id"]) is not None else None) for t in frows}
-        routes.append((arm, a["family"]))
-    scores, verdicts, strat, by_part = item_scores(P_all, frows, skip, routes)
-    item = {"docs": len(frows), "sideways": len(skip), "routes": {rk: {"family": fam, "answered": sum(
-        v is not None for v in P_all[rk].values())} for rk, fam in routes}, "scores": scores, "verdicts": verdicts,
+        routes[arm] = a["family"]
+    scores, verdicts, strat, by_part, coverage = item_scores(P_all, frows, skip, routes, reference_error["wilson"][1])
+    item = {"docs": len(frows), "sideways": len(skip), "routes": {rk: {"family": fam,
+        "provenance": provenance(fam, ITEM_REFERENCE), "answered": sum(v is not None for v in P_all[rk].values())}
+        for rk, fam in routes.items()}, "scores": scores, "verdicts": verdicts, "reference": ITEM_REFERENCE,
+        "reference_error": reference_error, "coverage": coverage,
         "stratified": strat, "by_part": by_part, "shipped_verdicts": {}, "paired": {}}
     try:
         shipped_json = json.load(open(IFS.RESULTS.replace(".md", ".json"), encoding="utf-8"))
@@ -554,6 +610,19 @@ def report(o):
     for arm, a in e["arms"].items():
         L.append(erow(o["arms"][arm]["name"], a["scores"]))
     L.append("")
+    L.append("Entity reference coverage by field. Owner checks targeted particular disagreements and sending-place "
+             "cases. GPT and Claude results against draft-only fields are agreement diagnostics. The checks do "
+             "not support a release decision across the entity panel.")
+    L.append("")
+    L.append("| route | field | reference relationship | owner-checked n / F1 | draft-only n / F1 |")
+    L.append("|---|---|---|---|---|")
+    for name, row in [(b["label"], b) for b in e["baselines"].values()] + [
+            (o["arms"][arm]["name"], a) for arm, a in e["arms"].items()]:
+        for f in ET.FIELDS:
+            owner, draft = row["owner_checked"][f], row["draft_only"][f]
+            L.append(f"| {name} | {f} | {row['provenance'][f]} | {owner['docs']} / {f3(owner['f1'])} | "
+                     f"{draft['docs']} / {f3(draft['f1'])} |")
+    L.append("")
     L.append("Paired ed2 F1 differences (candidate minus comparator) with 95% document bootstrap intervals. "
              "The repeat rows show drift for the two entity windows. The historical unified prompt asks for the place as "
              "written, while the separate entity prompt asks for city and state or country.")
@@ -591,22 +660,52 @@ def report(o):
     it = o["item_fields"]
     L.append(f"## Item fields, the {it['docs']} documents ({it['sideways']} sideways documents left out)")
     L.append("")
-    L.append("Owner-checked pairs: precision (ed2) over the pairs the route filled, the stratified figure a "
-             "drafter-family route is judged on, and the fill verdict under item-fields-score's rule (fill at a lower "
-             "bound of 0.85 and a point of 0.90 on at least 40 documents with a true value). The shipped verdict is "
-             "item-fields-score.md's for the same route, where it has one.")
+    err = it["reference_error"]
+    hi = err["wilson"][1]
+    L.append(f"Canonical random agreed controls: {err['wrong']}/{err['answered']} wrong, {err['open']} open. "
+             f"The 95% Wilson upper bound is {f2(hi)}. Apply it to the folded-reference precision interval "
+             "before any verdict on that evidence. The controls describe agreed pairs. Unchecked disputes "
+             "have weaker support and are excluded from drafter-family agreement scores.")
+    if hi is not None and hi + IFS.LOWER > 1:
+        L.append(f"At this bound, a drafted-truth fill would require a lower bound of "
+                 f"{hi + IFS.LOWER:.2f} before adjustment. Only owner-checked evidence can clear the fill rule.")
+    L.append("Owner evidence uses the checked strata and the canonical rule: lower bound at least 0.85 and "
+             "point at least 0.90, with at least 40 checked documents that have a true value. Uncovered precision "
+             "strata contribute [0, 1] to the interval. These are proposal assessments.")
     L.append("")
-    L.append("| route | field | owner-checked filled / right | precision | stratified (lo to hi) | verdict | shipped verdict | drafted: filled / right / truth filled |")
-    L.append("|---|---|---|---|---|---|---|---|")
+    L.append("| route | field | reference relationship | checked true values | checked filled / right | checked "
+             "stratified (lo to hi) | checked verdict | folded verdict with allowance | draft-only filled / right |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
+    releases = []
     for rk, r in it["routes"].items():
         name = {"draft-gemini": ITEM_LABEL, "tagging": TAGGING_LABEL}.get(rk) or o["arms"][rk]["name"]
         for f in IFS.FIELDS:
-            so, sd = it["scores"][f"{rk}|owner|{f}"], it["scores"][f"{rk}|drafted|{f}"]
-            st = it["stratified"].get(f"{rk}|{f}")
+            so, su = it["scores"][f"{rk}|owner|{f}"], it["scores"][f"{rk}|draft_only|{f}"]
+            k = f"{rk}|{f}"
+            st = it["stratified"][k]
             stc = f"{st['precision']:.3f} ({st['lo']:.3f} to {st['hi']:.3f})" if st else "-"
-            L.append(f"| {name} | {f} | {so['pred_filled']} / {so['ed2']} | {f3(so['precision_ed2'])} | {stc} | "
-                     f"{it['verdicts'][f'{rk}|{f}']} | {it['shipped_verdicts'].get(f'{rk}|{f}', '-')} | "
-                     f"{sd['pred_filled']} / {sd['ed2']} / {sd['truth_filled']} |")
+            v = it["verdicts"][k]
+            L.append(f"| {name} | {f} | {r['provenance'][f]} | {so['truth_filled']} | {so['pred_filled']} / "
+                     f"{so['ed2']} | {stc} | {v['owner']} | {v['drafted']} | {su['pred_filled']} / {su['ed2']} |")
+        released = [f for f in IFS.FIELDS if it["verdicts"][f"{rk}|{f}"]["assessment"] == "fill"]
+        if released:
+            releases.append(f"- {name} clears the evidence floor for {', '.join(released)} on the scored proposal panel.")
+    L.append("")
+    L.extend(releases or ["The checked evidence clears the fill rule for none of these scored arms."])
+    L.append("")
+    L.append("Checked pairs answered / in scope by panel part for the unified arms. The JSON includes unknown "
+             "labels, unchecked disputes and coverage for the comparators as well.")
+    L.append("")
+    L.append("| arm | field | base | clippings | handwritten | fills in checked-precision strata without a check |")
+    L.append("|---|---|---|---|---|---|")
+    for arm, a in o["arms"].items():
+        for f in IFS.FIELDS:
+            k = f"{arm}|{f}"
+            cells = [f"{c['answered_owner_checked']} / {c['in_scope']}"
+                     for c in (it["coverage"][k][part] for part in ITEM_PARTS)]
+            st = it["stratified"][k]
+            uncovered = sum(n for n, checked, _correct in st["pool"].values() if not checked) if st else "unestimated"
+            L.append(f"| {a['name']} | {f} | " + " | ".join(cells) + f" | {uncovered} |")
     L.append("")
     L.append("Paired on the owner-checked pairs both routes answered (right: the ed2 match, or both empty), unified "
              "against the item-field call and against the tagging call, with the exact sign test's p:")
@@ -628,7 +727,7 @@ def report(o):
         name = {"draft-gemini": ITEM_LABEL, "tagging": TAGGING_LABEL}.get(rk) or o["arms"][rk]["name"]
         for f in IFS.FIELDS:
             cells = []
-            for part in ("base", "clippings", "handwritten"):
+            for part in ITEM_PARTS:
                 s = it["by_part"].get(f"{rk}|{part}|{f}")
                 cells.append(f"{s['pred_filled']} / {s['ed2']} / {s['truth_filled']}" if s else "-")
             L.append(f"| {name} | {f} | " + " | ".join(cells) + " |")
@@ -797,15 +896,15 @@ def report(o):
     L.append("")
     L.append("## Measurement card")
     L.append("")
-    L.append("- **Truth.** Entities: W46.fix-ent-truth's 138, drafted by two frontier families and ruled by a third, with "
-             "the owner's sheet answers and the sending-place rule folded (ent_truth.load_truth). Item fields: "
-             "W47.item-fields-retruth's truth, drafted by Gemini 3.7 Flash and GPT 5.6 Luna on the page images with "
-             "Gemini 3.7 ruling, four owner sheets folded; the Gemini arms are drafter-family routes and are judged on "
-             "the owner-checked pairs (stratified), the 27B on the drafted truth. Dates: the owner's own Finder year and "
-             "month tags. Enclosure and subject tags: no truth.")
-    L.append("- **Selection.** The item-field set: 219 base documents (W46.fix-ent-truth's, drawn by format and text "
-             "cues; 60 articles and reports by Gemini 3.8's format), 60 clippings and 20 handwritten documents by the "
-             "owner's own tags. No ABBYY text and no tested route chose them for this item.")
+    L.append("- **Truth.** GPT 5.6 Luna and Claude Sonnet 5 drafted the entity fields, with Sonnet also adjudicating. "
+             "Owner checks and the sending-place rule are folded in. Gemini 3.7 Flash and GPT 5.6 Luna drafted the item "
+             "fields, with Gemini also adjudicating. Four owner sheets are folded in. Sheets 2–4 started from the "
+             "Gemini image prompt's value, and the agreed controls cover only a subset of the drafted fields. Dates "
+             "here use the owner's Finder year and month tags. Enclosure and subject tags have no reference labels.")
+    L.append("- **Selection.** The 219 base documents inherit the historical draws, including 56 correspondence additions "
+             "chosen using ABBYY text cues and 60 articles and reports chosen by Gemini 3.8's format call. The "
+             "60 clippings and 20 handwritten documents were selected by owner tags. The historical unified calls "
+             "used Vision text and neighbours.")
     L.append("- **Comparison.** The same historical Vision text (the first 8 and last 2 pages) and the same neighbours for every "
              "arm of the unified call. The baselines are the app's own calls as the cache holds them, each on its own "
              "input (tagging 3,000 characters and 300 of each neighbour; the entity call 3,000 or 8,000 characters and repeats; the "
