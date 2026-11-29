@@ -71,6 +71,7 @@ struct ArchiveReaderApp: App {
         .commands {
             ArchiveReaderCommands(router: deepLinkRouter)
             DiagnosticsCommands()
+            UpdateCheckCommands()
         }
 
         WindowGroup(id: WindowID.document, for: DocumentSelection.self) { $selection in

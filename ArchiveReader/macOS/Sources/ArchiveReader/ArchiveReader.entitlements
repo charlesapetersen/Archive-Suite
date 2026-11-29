@@ -15,8 +15,7 @@
 	     The cost: files this app CREATES in user-selected folders are not quarantined either. -->
 	<key>com.apple.security.files.user-selected.executable</key>
 	<true/>
-	<!-- W47.ct-zotero-tags: Selection ▸ Add to Zotero talks to Zotero on this Mac, on 127.0.0.1 only
-	     (ZoteroConnector). The Reader contacts nothing else. -->
+	<!-- Allows the local Zotero connector (127.0.0.1) and the user-initiated GitHub update check. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<!-- W49.reader-print-open-app: File ▸ Print… (⌘P). Without it the sandbox refuses the print panel with

@@ -20085,3 +20085,18 @@ the same three lines and landing them separately would silently revert part of t
   Both the fresh and incremental Release audits passed. The Reader smoke suite passed 1,142 tests,
   Notes passed 284, and Processor passed 20. No ArchiveSuiteRehearsal bench cache was used.
   <!-- /W50.rc-arch-and-notices -->
+
+- [x] **W50.rc-update-check — lightweight zero-tracking "Check for Updates…" menu item across all three apps [S-M]** · §Archive Suite 1.0 release readiness (lane: suite) (uses: build,vm) — SHIPPED 2026-11-29 (this commit). Plan: `execution-plans/v1-release-readiness.md`.
+  Add **Check for Updates…** in `ArchiveCoreUI` (wired beside `DiagnosticsCommands` in Processor, Reader, and Notes) querying GitHub Releases for `charlesapetersen/Archive-Suite`, comparing semver including `-beta.N`/`-rc.N` vs `1.0.0`, and opening the release page when newer; unit-test parser/comparator and mocked `URLProtocol` responses, and verify menu wiring and Release sandbox network behavior.
+  Help ▸ Check for Updates… makes an on-demand public GitHub request without cookies, credentials,
+  or the installed version. Stable builds look for stable releases. Preview builds can also find
+  newer published previews. A newer version offers a browser link to the release page.
+  Nine focused tests covered semantic versions, pagination, update eligibility, the request
+  contents and release URL, and offline and HTTP failures. The ArchiveCore smoke passed.
+  The Reader smoke ran 1,142 tests (eight skipped), Notes ran 284, and Processor ran 20, with zero failures.
+  All three signed Release builds carried the 1.0.0-rc.1 version and outbound network entitlement.
+  In the headless Tart VM, the Help command reached GitHub in each and showed “No newer release
+  is available.” Reader and Notes ran in their production App Sandboxes. Processor ran with its
+  production entitlements outside App Sandbox. Existing Help commands were present, including
+  Processor’s Handbook. Reviewed the guest screenshots. No rehearsal bench cache was used.
+  <!-- /W50.rc-update-check -->

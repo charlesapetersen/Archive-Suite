@@ -34,9 +34,10 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
   2. Add `release/build-ios-archive.sh` (accepting `DEVELOPMENT_TEAM`, bundle ID, version `1.0.0`, build number, and export method via env) to produce a signed `.xcarchive` / `.ipa` ready for `xcrun altool` / Xcode Organizer TestFlight upload.
   3. Audit App Store Connect / TestFlight prerequisites: Info.plist usage strings (`NSCameraUsageDescription`, `NSLocalNetworkUsageDescription`, `NSBonjourServices`), `ITSAppUsesNonExemptEncryption`, full app icon set via `release/make-app-icons.swift ios`, and clean Release compilation (`-configuration Release -destination 'generic/platform=iOS'`).
 
-- **`W50.rc-update-check` [S-M]** (`lane: suite`, `uses: build,vm`):
-  1. Add a lightweight, zero-tracking **Check for Updates…** menu item in `ArchiveCoreUI` (wired into all three macOS apps beside `DiagnosticsCommands`) that fetches the latest GitHub Release metadata for `charlesapetersen/Archive-Suite`, compares semantic versions (including `-beta.N` / `-rc.N` pre-releases vs `1.0.0`), and offers to open the release download page when a newer version exists (or reports up to date / offline cleanly).
-  2. Unit-test version parsing/comparison and mocked HTTP responses (`URLProtocol`), and verify menu wiring and App Sandbox outbound network entitlement behavior across all three apps.
+- **`W50.rc-update-check`** — Complete. Help ▸ Check for Updates… checks public GitHub releases on demand in all three Mac apps.
+  Stable builds look for stable releases. Preview builds can also find published betas and RCs.
+  The signed 1.0.0-rc.1 builds reached GitHub from the headless VM under their production entitlements,
+  including App Sandbox for Reader and Notes. See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
 - **`W50.rc-local-seg-gate` [XS]** (`lane: processor`, `uses: build`):
   1. Verify whether `charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit` is live on Hugging Face (`W41.app-local-seg-publish`).

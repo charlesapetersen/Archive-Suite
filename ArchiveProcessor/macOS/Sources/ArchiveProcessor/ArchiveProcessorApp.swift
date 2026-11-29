@@ -46,6 +46,7 @@ struct ArchiveProcessorApp: App {
             ProcessorFileCommands()
             ProcessingCommands()
             DiagnosticsCommands()
+            UpdateCheckCommands()
             ProcessorHelpCommands()
         }
 

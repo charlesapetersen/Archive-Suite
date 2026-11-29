@@ -98,6 +98,7 @@ struct ArchiveNotesApp: App {
             // (`EditorTextView.usesFindBar`); Notes had no Find until W40.fix-suite-shortcuts.
             TextEditingCommands()
             DiagnosticsCommands()
+            UpdateCheckCommands()
             #if DEBUG
             DebugBlockCommands()
             #endif

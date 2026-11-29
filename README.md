@@ -39,6 +39,12 @@ posted yet. When one is, it will appear on the
 [Releases page](https://github.com/charlesapetersen/Archive-Suite/releases) as a single DMG holding
 all three apps.
 
+In any macOS app, choose **Help ▸ Check for Updates…** to look for a newer
+Archive Suite release. The check runs on demand and sends a public GitHub
+request with no account, cookies, or installed version. Stable builds look for
+stable releases. Beta and release-candidate builds can also find published
+previews. If an update is available, you can open its release page in your browser.
+
 A note for whenever that lands: unsigned / self‑signed builds are **not notarized**. On macOS 15+
 (Sequoia and later), macOS removed the old Control‑click → Open shortcut; the first time you open each
 app from Applications, dismiss the Gatekeeper alert and then go to
