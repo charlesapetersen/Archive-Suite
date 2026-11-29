@@ -20128,3 +20128,7 @@ the same three lines and landing them separately would silently revert part of t
   Kept the private worksheet, original frozen review packets and compact scoring audit for reproducibility.
   Removed intermediate preview renders, a compiled helper and rebuildable survey scratch (about 295 MiB).
   <!-- /W40.reader-prose-more -->
+
+- [x] **W46.seg-general-data — Recover training value from existing gap judgments** · §Archive Processor — automatic segmentation (lane: segbench) (uses: light) · SHIPPED 2026-11-29 (this commit).
+  Recounted 6,819 whole agreed windows, 37,875 distinct agreed gaps using partial windows and 12,914 whole start-trust windows. Built four reproducible comparator arms from the frozen records, with 21 of the 22 former holdout collections contributing to both expanded arms and one having no windows. The source scan excluded 118 windows overlapping the Illustrated Review and SC0122 boxes, which the shipped 2B saw in training. Offline Qwen processing preserved seven synthetic page images while excluding disputed answer tokens from loss. Kept the private recipe manifest and aggregate summary for W46.seg-general-train. Removed the preliminary manifest, with no rendered copies or private environment to clean. See [the comparison pack and results](ArchiveProcessor/segbench-results/seg-general-data.md).
+  <!-- /W46.seg-general-data -->

@@ -1,0 +1,195 @@
+{
+  "counts": {
+    "all records agree": {
+      "empty": 552,
+      "partial": 9068,
+      "whole": 6823
+    },
+    "all records start-trust": {
+      "empty": 19,
+      "partial": 3498,
+      "whole": 12926
+    },
+    "holdout agree": {
+      "empty": 48,
+      "partial": 1475,
+      "whole": 934
+    },
+    "holdout start-trust": {
+      "empty": 1,
+      "partial": 636,
+      "whole": 1820
+    },
+    "masked-all": {
+      "former_holdout_windows": 2409,
+      "masked_gap_occurrences": 18377,
+      "supervised_gap_occurrences": 75169,
+      "windows": 15764
+    },
+    "permissive-all": {
+      "former_holdout_windows": 1820,
+      "masked_gap_occurrences": 0,
+      "supervised_gap_occurrences": 75889,
+      "windows": 12822
+    },
+    "strict-all": {
+      "former_holdout_windows": 934,
+      "masked_gap_occurrences": 0,
+      "supervised_gap_occurrences": 39956,
+      "windows": 6785
+    },
+    "strict-old": {
+      "former_holdout_windows": 0,
+      "masked_gap_occurrences": 0,
+      "supervised_gap_occurrences": 34485,
+      "windows": 5851
+    },
+    "teacher": {
+      "failed": 14,
+      "malformed_status_ok": 1,
+      "usable": 16429
+    },
+    "train agree": {
+      "empty": 503,
+      "partial": 7584,
+      "whole": 5885
+    },
+    "train start-trust": {
+      "empty": 18,
+      "partial": 2860,
+      "whole": 11094
+    }
+  },
+  "distinct_gaps": {
+    "agree": 37875,
+    "masked-all": 37613,
+    "permissive-all": 41719,
+    "start-trust": 45973,
+    "strict-all": 24960,
+    "strict-old": 21359
+  },
+  "duplicate_audit": {
+    "duplicate_source_copies": 166,
+    "duplicate_source_groups": 161,
+    "evaluation": {
+      "CREST": {
+        "identical_source_jpegs": 0,
+        "pages": 128,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "Dean": {
+        "identical_source_jpegs": 0,
+        "pages": 202,
+        "primary_screen": false,
+        "role": "development",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "Deaver": {
+        "identical_source_jpegs": 0,
+        "pages": 149,
+        "primary_screen": false,
+        "role": "development",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "Herrnstein": {
+        "identical_source_jpegs": 0,
+        "pages": 200,
+        "primary_screen": false,
+        "role": "development",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "IllustratedReview": {
+        "identical_source_jpegs": 147,
+        "pages": 147,
+        "primary_screen": false,
+        "role": "screen",
+        "shipped_trained_on": true,
+        "windows_in_named_collection": 50,
+        "windows_with_identical_jpeg": 50
+      },
+      "Lincoln": {
+        "identical_source_jpegs": 0,
+        "pages": 261,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "Lincoln2": {
+        "identical_source_jpegs": 0,
+        "pages": 257,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "RG165": {
+        "identical_source_jpegs": 0,
+        "pages": 113,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "SC0122": {
+        "identical_source_jpegs": 200,
+        "pages": 200,
+        "primary_screen": false,
+        "role": "screen",
+        "shipped_trained_on": true,
+        "windows_in_named_collection": 68,
+        "windows_with_identical_jpeg": 68
+      },
+      "Sasha": {
+        "identical_source_jpegs": 0,
+        "pages": 180,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      },
+      "Stanton": {
+        "identical_source_jpegs": 0,
+        "pages": 250,
+        "primary_screen": true,
+        "role": "screen",
+        "shipped_trained_on": false,
+        "windows_in_named_collection": 0,
+        "windows_with_identical_jpeg": 0
+      }
+    },
+    "excluded_windows": 118,
+    "source_jpegs": 48692
+  },
+  "evaluation_sha256": "1844717f2360622129777fc4a3104a8ea48557852d0a1fb8c772ded206927c12",
+  "former_holdout_collections": 22,
+  "former_holdout_collections_by_arm": {
+    "masked-all": 21,
+    "permissive-all": 21,
+    "strict-all": 20,
+    "strict-old": 0
+  },
+  "former_holdout_with_windows": 21,
+  "input_sha256": {
+    "answers": "de4c96c96e0e4515d50883c013c0cdf147c1da703b57099e330d50d21e10fca2",
+    "holdout": "58655d37eda389b1249a57db0e878c9bfa02f8b9b5fe6c8a7aba6be066553f8a",
+    "labels": "a83000eddb2b7e3736a26056680e80c61b3ad8a32c07239dfe50cd8c6e6a58a4",
+    "windows": "ee1751f71304701febf4ed9d5439a93c17bb99c4e120f181b2f3624bdefcd2a1"
+  },
+  "recipe_sha256": "2c9133cd5f33e30e8105f92c4121601950b7ba5d8297bade4fabf9fd5d94ec15",
+  "source_index_sha256": "c0a99af96ff168d302e04a7ddaff098d2e19c980c3790a14dcf1a638514d9817"
+}

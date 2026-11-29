@@ -108,18 +108,34 @@ def load_images(images, box, nums):
     return [Image.open(Path(images) / box / f"{n}.jpg").convert("RGB") for n in nums]
 
 
+def mask_target(labels, tokenizer, reply, n_prompt, ranges):
+    """Mask every token touching a disputed answer, including any merged punctuation."""
+    encoded = tokenizer(reply, add_special_tokens=False, return_offsets_mapping=True)
+    if labels[0, n_prompt:].tolist() != encoded["input_ids"]:
+        raise ValueError("target tokens do not align with the encoded multimodal reply")
+    for start, end in ranges:
+        if not 0 <= start < end <= len(reply):
+            raise ValueError("target mask is outside the reply")
+    for i, (start, end) in enumerate(encoded["offset_mapping"], n_prompt):
+        if any(start < hi and end > lo for lo, hi in ranges):
+            labels[0, i] = -100
+
+
 def encode(processor, row, images_dir):
     """input_ids, attention mask, pixel inputs and labels (-100 over the request, the reply's tokens trained).
     A text row (no `box`) has no images."""
     imgs = load_images(images_dir, row["box"], row["window"]) if "box" in row else []
     msgs = [{"role": "user", "content": [*({"type": "image"} for _ in imgs), {"type": "text", "text": row["prompt"]}]}]
     prompt = processor.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-    full = prompt + row["target"] + processor.tokenizer.eos_token
+    reply = row["target"] + processor.tokenizer.eos_token
+    full = prompt + reply
     extra = {"images": imgs} if imgs else {}
     enc = processor(text=[full], return_tensors="pt", **extra)
     n_prompt = processor(text=[prompt], return_tensors="pt", **extra)["input_ids"].shape[1]
     labels = enc["input_ids"].clone()
     labels[:, :n_prompt] = -100
+    if row.get("target_mask"):
+        mask_target(labels, processor.tokenizer, reply, n_prompt, row["target_mask"])
     enc["labels"] = labels
     return enc
 
@@ -130,7 +146,9 @@ def reply_loss(model, enc):
     allocation that ran an L40S out of memory on the first window (2026-10-16)."""
     import torch.nn.functional as F
     labels = enc["labels"]
-    k = int((labels[0] != -100).sum()) + 1
+    # Internal ignored tokens still occupy positions in the causal sequence.
+    first = int((labels[0] != -100).nonzero()[0, 0])
+    k = labels.shape[1] - first + 1
     logits = model(**{key: v for key, v in enc.items() if key != "labels"}, logits_to_keep=k).logits
     # position t predicts token t+1: the k kept positions predict the last k-1 tokens, which are the reply's
     return F.cross_entropy(logits[0, :-1].float(), labels[0, -(k - 1):], ignore_index=-100)
