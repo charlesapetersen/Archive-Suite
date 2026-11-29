@@ -255,6 +255,31 @@ handwriting figure is conditional on that truth: it may read a little high, and 
 of all. "Escalate failed pages" (a page the reader fails on is read again by a stronger model) beat one model alone at
 every budget up to $5 per 1,000 pages on those 96 pages.
 
+### Local model benchmarks
+
+The Models tab shows the download size, time per page and reading quality for each downloadable reader.
+Quality is a text-similarity score out of 100 (normalized edit similarity, or NES). A failed page scores zero.
+The overall score mixes typed, printed and handwritten pages. The best overall reader can differ from the best reader
+for a particular kind of page.
+
+| Reader | Download | Peak memory while reading | Time per page | Overall quality | Handwriting quality |
+|---|---:|---:|---:|---:|---:|
+| Qwen3.5 9B, 4-bit | 6.0 GB | 9.1 GB | 34 s | 92/100 | 88/100 |
+| Qwen3-VL 8B, 4-bit | 5.8 GB | 8.4 GB | 35 s | 90/100 | 89/100 |
+| LightOnOCR-3 4B, 8-bit | 5.2 GB | 7.9 GB | 24 s | 89/100 | 90/100 |
+
+The times exclude model loading and come from an 18 GB M3 Pro. LightOnOCR led on the small 16-page handwriting sample.
+Qwen3-VL scored higher on the pages it finished than its overall score suggests, so it can make sense when another
+reader retries its failures. These figures help compare the tested models on the same material. Your Mac and pages can
+give different results.
+
+The page readers share about 1.3 GB of support software and load one model at a time. A 16 GB Mac may need other
+apps closed during a run. Long answers can reach the reader's reply limit, especially whole newspaper pages. Read
+newspapers in regions or configure a fallback if you want a second reader to try those failures.
+
+See [the Mac reading benchmark](segbench-results/ocr-mac-local.md), [the handwriting comparison](segbench-results/ocr-mac-local-hw.md)
+and [the same-page timing comparison](segbench-results/ocr-time-like-for-like.md) for the measurements.
+
 ### Document-break figures
 
 Pages are grouped into documents by a model reading seven pages at a time. The figure is pages in exactly the right

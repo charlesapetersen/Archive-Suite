@@ -70,6 +70,23 @@ final class SettingsTabsUITests: XCTestCase {
         try tour(appearance: "dark")
     }
 
+    func testModelsShowDownloadSpeedAndQualityAtAGlance() throws {
+        guard let settings = launch(["-APUITestManagedOCR"]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Models"))
+        let metrics = settings.descendants(matching: .any)["ap.managedOCR.metrics.qwen35-9b"].firstMatch
+        XCTAssertTrue(metrics.waitForExistence(timeout: 5))
+        for (id, label) in [("download", "Download, 6 GB"), ("speed", "Speed, 34 s/page"), ("quality", "Quality, 92/100")] {
+            let metric = metrics.descendants(matching: .any)["ap.managedOCR.metric.\(id)"].firstMatch
+            XCTAssertTrue(metric.exists, metrics.debugDescription)
+            XCTAssertEqual(metric.label, label)
+        }
+        XCTAssertTrue(settings.buttons["ap.managedOCR.download.qwen35-9b"].firstMatch.isHittable)
+        XCTAssertTrue(settings.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Local model benchmarks")).firstMatch.exists,
+            settings.debugDescription)
+        shoot(settings, "settings-local-model-ratings")
+    }
+
     func testSearchFindsSettingsAcrossTabsAndRevealsTheirControls() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Accounts"))

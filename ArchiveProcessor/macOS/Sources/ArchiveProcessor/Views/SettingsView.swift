@@ -48,6 +48,7 @@ enum Handbook {
     enum Section: String, CaseIterable {
         case handbook = "settings-handbook"
         case reading = "reading-figures"
+        case localModels = "local-model-benchmarks"
         case documentBreaks = "document-break-figures"
         case checking = "checking-time"
         case datesAndNames = "dates-and-names"

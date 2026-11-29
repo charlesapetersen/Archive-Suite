@@ -36,19 +36,19 @@ struct SettingsModelsTab: View {
                             titleVisibility: .visible, presenting: confirmOCRRemove) { m in
             Button("Remove", role: .destructive) { Task { await managedOCR.remove(m) } }
         } message: { m in
-            Text("Deletes its files (up to \(Int(m.model.downloadGB.rounded())) GB) from this Mac. If it is the Reader, Apple Vision becomes the Reader. You can download it again later.")
+            Text("Frees up to \(Int(m.model.downloadGB.rounded())) GB. If this is your Reader, processing switches to Apple Vision.")
         }
         .confirmationDialog("Download Qwen3.5 4B?",
                             isPresented: $confirmItemFieldsDownload, titleVisibility: .visible) {
             Button("Download") { managedItemFieldsText.download() }
         } message: {
-            Text(ManagedItemFieldsText.sizeNote + " It comes from Hugging Face under the Apache 2.0 licence.")
+            Text("3.1 GB download · up to 4.4 GB disk space · 4.8 GB memory in use. From Hugging Face (Apache 2.0).")
         }
         .confirmationDialog("Remove Qwen3.5 4B?",
                             isPresented: $confirmItemFieldsRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await managedItemFieldsText.remove() } }
         } message: {
-            Text("Deletes its files (about 3.1 GB) from this Mac. Without it, Mac item publication dates need an mlx-vlm server on port 8080. You can download it again later.")
+            Text("Frees about 3.1 GB. Local publication dates will require an mlx-vlm server.")
         }
     }
 
@@ -57,7 +57,7 @@ struct SettingsModelsTab: View {
     @ViewBuilder private func managedOCRRow(_ m: ManagedOCRModel, recommended: Bool) -> some View {
         let state = managedOCR.state(m)
         VStack(alignment: .leading, spacing: 4) {
-            LabeledContent("\(m.pick.name), \(m.pick.precision) (page reader\(recommended ? ", recommended" : ""))") {
+            LabeledContent(recommended ? "\(m.pick.name) (recommended)" : m.pick.name) {
                 HStack(spacing: 8) {
                     switch state {
                     case .notInstalled, .failed:
@@ -80,7 +80,7 @@ struct SettingsModelsTab: View {
                             .accessibilityIdentifier("ap.managedOCR.cancel.\(m.shortID)")
                     case .installed:
                         if useGateway && gatewayManagedModel == m.rawValue {
-                            Text("The Reader").foregroundStyle(.primary)
+                            Text("Current Reader").foregroundStyle(.primary)
                         } else {
                             Button("Use as Reader") { managedOCR.use(m) }
                                 .accessibilityIdentifier("ap.managedOCR.use.\(m.shortID)")
@@ -90,17 +90,15 @@ struct SettingsModelsTab: View {
                     }
                 }
             }
+            readerMetrics(m)
             Group {
                 switch state {
                 case .installing(let status, _): Text(status)
                 case .failed(let why): Text(why)
                 case .removing: Text("Removing…")
-                case .notInstalled: Text(managedOCR.partial.contains(m)
-                                         ? m.sizeNote + " Part of a download is on this Mac; Download resumes it."
-                                         : m.sizeNote)
-                case .installed: EmptyView()
+                case .notInstalled where managedOCR.partial.contains(m): Text("Download resumes where it left off.")
+                case .notInstalled, .installed: EmptyView()
                 }
-                Text(m.pick.summary)
             }
             .font(.caption).foregroundStyle(.primary)
             .fixedSize(horizontal: false, vertical: true)
@@ -109,21 +107,65 @@ struct SettingsModelsTab: View {
         .accessibilityIdentifier("ap.managedOCR.\(m.shortID)")
     }
 
+    private func readerMetrics(_ model: ManagedOCRModel) -> some View {
+        let routeID: String = switch model {
+        case .qwen35_9B: "qwen3.5-9b-mlx4"
+        case .qwen3VL8B: "qwen3-vl-8b-mlx4"
+        case .lightOnOCR3_4B: "lightonocr-3-4b-mlx8"
+        }
+        let score = SettingsRouteTable.bundled?.stage("reading")?.routes.first { $0.id == routeID }?.strict("overall")
+        return HStack(spacing: 16) {
+            readerMetric("Download", systemImage: "arrow.down.circle",
+                         value: "\(model.model.downloadGB.formatted(.number.precision(.fractionLength(0...1)))) GB")
+                .accessibilityIdentifier("ap.managedOCR.metric.download")
+            readerMetric("Speed", systemImage: "speedometer", value: "\(Int(model.pick.secondsPerPage.rounded())) s/page")
+                .accessibilityIdentifier("ap.managedOCR.metric.speed")
+            readerMetric("Quality", systemImage: "text.badge.checkmark",
+                         value: score.map { "\(Int($0.rounded()))/100" } ?? "Unavailable")
+                .accessibilityIdentifier("ap.managedOCR.metric.quality")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ap.managedOCR.metrics.\(model.shortID)")
+    }
+
+    private func readerMetric(_ name: String, systemImage: String, value: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).foregroundStyle(.secondary)
+                Text(value).fontWeight(.medium).monospacedDigit()
+            }
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(value)")
+    }
+
     // MARK: Local models
 
     @ViewBuilder private var localModelsSection: some View {
         Section {
             LabeledContent("Apple Vision (built in)") {
-                Text("Ready · typed and printed pages").foregroundStyle(.primary)
+                Text("Ready · typed and printed text").foregroundStyle(.primary)
             }
             .id(SettingsSearchDestination.models)
             let offered = ManagedOCRModel.offered()
             ForEach(offered) { m in managedOCRRow(m, recommended: m == offered.first) }
             if offered.isEmpty {
-                Text("Page readers to download need an Apple silicon Mac with at least 16 GB of memory. Apple Vision reads pages on this Mac.")
+                Text("Downloadable readers need Apple silicon and 16 GB of memory.")
                     .font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !offered.isEmpty {
+                Link("Local model benchmarks", destination: Handbook.Section.localModels.url)
+                    .accessibilityIdentifier("ap.settings.localModelBenchmarks")
+            }
+        } header: {
+            Text("Page readers")
+        }
+        .accessibilityIdentifier("ap.settings.localModels")
+        Section {
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent("Gemma 3 12B (box and folder labels)") {
                     if gemma.installed, gemma.runtimeStatus == nil {
@@ -141,7 +183,7 @@ struct SettingsModelsTab: View {
                 }
                 Group {
                     if let status = gemma.runtimeStatus { Text(status) }
-                    else if !gemma.installed && ManagedGemma.supported { Text(ManagedGemma.sizeNote) }
+                    else if !gemma.installed && ManagedGemma.supported { Text("8 GB download") }
                     else if !ManagedGemma.supported { Text(ManagedGemma.requirements) }
                     if let status = gemma.installStatus { Text(status) }
                     Link("Gemma terms", destination: ManagedGemmaBanner.termsURL)
@@ -190,12 +232,9 @@ struct SettingsModelsTab: View {
                     case .installing(let status, _): Text(status)
                     case .failed(let why): Text(why)
                     case .removing: Text("Removing…")
-                    case .notInstalled:
-                        Text(managedItemFieldsText.partial
-                             ? ManagedItemFieldsText.sizeNote + " Part of a download is on this Mac; Download resumes it."
-                             : ManagedItemFieldsText.sizeNote)
-                    case .installed:
-                        Text("Reads publication dates for Fill item fields on this Mac alongside Qwen3-VL 8B (one model loaded at a time).")
+                    case .notInstalled where ManagedItemFieldsText.supported:
+                        Text(managedItemFieldsText.partial ? "Download resumes where it left off." : "3.1 GB download")
+                    case .notInstalled, .installed: EmptyView()
                     }
                 }
                 .font(.caption).foregroundStyle(.primary)
@@ -209,12 +248,8 @@ struct SettingsModelsTab: View {
                 NewspaperLayoutDownloadRow()
             }
             .id(SettingsSearchDestination.newspaperHelper)
-            Text("App-managed models run one at a time, so a download never doubles the memory a run needs. The hand placer and the scanned-newspaper detector are with their switches in Settings › Advanced.")
-                .font(.caption2).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
         } header: {
-            Text("Local models on this Mac (\(Int(SettingsLayerStore.thisMacMemoryGB.rounded())) GB memory)")
+            Text("Specialized models")
         }
-        .accessibilityIdentifier("ap.settings.localModels")
     }
 }
