@@ -46,8 +46,8 @@ ARMS = {
     # The Core ML export run on this Mac: parity with the cluster's PyTorch boxes, and seconds a page.
     "yolo-coreml": dict(name="YOLO11m, Core ML on the Mac (conf 0.25)", file="coreml.json", labels=None,
                         pages="all", conf=0.25, sweep=False),
-    # W46.marks-detect-own: public YOLO11m fine-tuned on 81 non-core marks-set pages (Colab, 2026-11-27).
-    "yolo-own": dict(name="YOLO11m, fine-tuned on own 81 non-core pages (conf 0.25)",
+    # W46.marks-detect-own: public YOLO11m fine-tuned on 69 non-core marks-set pages with 12 for validation (Colab, 2026-11-27).
+    "yolo-own": dict(name="YOLO11m, fine-tuned on 69 archival pages, 12 for validation (conf 0.25)",
                      file=OWN_CLUSTER / "out" / "own.json", labels=None, pages="all", conf=0.25),
     "yolo-own-pilot": dict(name="YOLO11m own-page 1-epoch pilot (conf 0.25)",
                            file=OWN_CLUSTER / "out" / "pilot.json", labels=None, pages="all", conf=0.25, sweep=False),

@@ -2535,7 +2535,7 @@
   }
  },
  "yolo-own": {
-  "name": "YOLO11m, fine-tuned on own 81 non-core pages (conf 0.25)",
+  "name": "YOLO11m, fine-tuned on 69 archival pages, 12 for validation (conf 0.25)",
   "pages": "all",
   "score": {
    "iou50": {

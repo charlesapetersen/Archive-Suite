@@ -26,19 +26,40 @@ of 35 marks at NES 0.8 and Apple Vision 13; through the public-only detector's b
 
 ### Fine-tuning on our own pages (`W46.marks-detect-own`, Colab 2026-11-27)
 
-Starting from the public YOLO11m `best.pt`, we fine-tuned on the 110 non-core marks-set pages using high-precision
-box-matched agreement (`IoU >= 0.30`) between the two independent drafters (Gemini 3.7 Flash + Qwen3-VL 8B MLX;
-disjoint from all 40 owner-core pages and 32 held-out evaluation pages). Before packing, we audited both drafters
-on the 32 held-out owner-core pages (45 truth marks): **only 1 of 45 truth marks (2.2%) was missed by both
-drafters** (at both IoU 0.1 and 0.3), and box-matched agreement (`IoU >= 0.30`) hit a verified truth mark on **22
-of 23 boxes (95.7%)**.
+Starting from the public YOLO11m `best.pt`, the run used 69 archival pages for training and 12 for validation.
+All 81 come from the 110 non-core pages, separate from the 40 owner-core pages. A label is the average of a
+Gemini 3.7 Flash and Qwen3-VL 8B MLX box paired at intersection over union (IoU) of at least 0.30.
 
-On the 110 non-core pages, `IoU >= 0.30` yielded **60 positive pages (90 agreed boxes: 77 handwritten, 11
-signature, 2 stamp)** plus **21 clean negative pages** (both drafters emitted 0 marks) = **81 pages** split
-stratified 85/15 (69 train / 12 val, seed 46). The 26 unagreed-only pages (one drafter saw a mark, the other did
-not) and 3 missing-draft pages were excluded rather than treated as negatives. Fine-tuning ran on Google Colab
-(`imgsz=1024`, `lr0=0.001`, `patience=15`, stopped at epoch 32, best validation `mAP50 = 0.464` at epoch 16;
-~3 minutes, `$0`).
+The pack audit (`scripts/segbench/colab/marks_detect_own_pack.py audit`) applies the same label rule to the
+32 held-out owner-core pages.
+Both drafts are available on every page. The reference has 45 marks on 20 pages and zero marked boxes on the
+other 12. The owner's checks retained rough boxes seeded by these same drafters, plus one owner-drawn box.
+This measures coverage of known marks on the core. The 110 non-core pages lack independent truth.
+
+| Core check | Marks or agreed boxes | Positive pages with any mark hit | Positive pages with every mark hit |
+| --- | ---: | ---: | ---: |
+| Any box from either drafter overlaps a known mark | 44/45 marks | 20/20 | 19/20 |
+| Agreed boxes overlapping any known mark, allowing repeated hits | 22/23 boxes | — | — |
+| Greedy one-to-one matching of agreed boxes to known marks | 22/45 marks | 16/20 | 8/20 |
+
+These results are the same at truth-overlap cutoffs of 0.10, 0.30 and 0.50. The 95.7% overlap rate among agreed
+boxes uses boxes as its denominator. With each box and mark used at most once, 23 of 45 known marks lack a
+match from an agreed label. The union and the retained labels therefore give different coverage figures.
+
+In the 110 non-core candidates, the pack kept 60 positives with 90 agreed boxes and 21 unverified negatives,
+where both drafters returned zero boxes. The 26 pages with proposals but no agreement and 3 with missing drafts
+were excluded. On 33 of the 60 retained positives, at least one draft box was dropped (91 Gemini proposals
+and 27 Qwen proposals). These are counts of unmatched proposals. They may be duplicates, errors or real marks,
+and their absence from the labels is not verified background.
+
+| Saved split (seed 46) | Pages | Positive pages | Unverified negatives | Handwritten | Signature | Stamp | Initials / redaction / date | Total boxes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Train | 69 | 51 | 18 | 65 | 9 | 2 | 0 / 0 / 0 | 76 |
+| Validation | 12 | 9 | 3 | 12 | 2 | 0 | 0 / 0 / 0 | 14 |
+
+The audit reproduced every saved label file and its split. Fine-tuning ran on Google Colab (`imgsz=1024`,
+`lr0=0.001`, `patience=15`, stopped at epoch 32, best validation `mAP50 = 0.464` at epoch 16, about three
+minutes, $0). Validation contained no stamp labels.
 
 On the same 32 held-out evaluation pages (45 marks), own-page fine-tuning more than doubled recall while *raising*
 precision:
@@ -49,14 +70,14 @@ precision:
   10/18, and in-body annotations from **2/17 → 11/17**.
 - **At `conf = 0.05`:** loose-hit recall reached **27/45 (60%, interval 45–76)** and IoU ≥ 0.50 reached **21/45
   (47%)** at **44% precision** (vs public's 17/45 = 38% at 42% precision). Annotations reached **15/17 (88%)** and
-  touching-print marks **14/18 (78%)**; stamps stayed weak (**2/10**) because only 2 agreed stamp boxes appeared in
-  the 81 non-core training pages.
+  touching-print marks **14/18 (78%)**. Stamp recall was **2/10**.
 - **At `conf = 0.40`:** **14/45 (31%)** recall at **93% precision** (0.03 unmatched boxes/page).
 
-This confirms domain shift — not YOLO11m capacity — was why the public detector missed our archival annotations.
-The remaining gap is stamps (only 2 agreed training examples); improving stamp recall needs either more stamp
-examples or a separate stamp cue. Next step before shipping a two-pass detector into the app is independent
-validation on `W46.marks-truth-independent` and measuring the two-pass crop-reading lift with `yolo-own`'s boxes.
+Fine-tuning the same YOLO11m with these local labels improved recall on this core, including on in-body
+annotations. The comparison does not isolate model capacity, domain shift, or the cause of missed stamps.
+Two training stamp boxes and zero validation stamp boxes describe the support available to this run.
+Independent truth and comparative ranking remain behind the existing 2.0 gate
+(`W50.v2-release` and `W46.marks-sampling-support` for `W46.marks-truth-independent`).
 
 ## Arms not run here
 
@@ -76,10 +97,9 @@ validation on `W46.marks-truth-independent` and measuring the two-pass crop-read
   boxes are rough draft boxes from Gemini 3.7 Flash and Qwen3-VL 8B that the owner kept, plus one owner box. They
   are not tight geometry, which is why the loose rule is reported beside IoU 0.5. Neither PP-DocLayoutV3 nor
   the public YOLO11m drafted or chose a page, and the public YOLO11m was trained on public sets only. The
-  own-page fine-tune (`yolo-own`, `W46.marks-detect-own`) trained strictly on 81 disjoint non-core pages (0 of 32
-  eval pages in train/val), but its training labels came from Gemini 3.7 Flash + Qwen3-VL 8B box agreement — the
-  same two drafters whose rough boxes seeded the owner core before owner keep/reject — so shared drafter box style
-  is a mild positive bias to re-check on `W46.marks-truth-independent`.
+  own-page fine-tune (`yolo-own`, `W46.marks-detect-own`) used 69 train and 12 validation pages, with zero
+  evaluation pages in either split. Its agreement labels and the reference share the two drafters' rough
+  box style. The size of any resulting bias remains unknown until independent truth is available.
 - **Selection.** The frozen two-phase selection: A-core (15 pages) independent of every route, B-core (17) drawn
   from Qwen3.6-27B's pre-flag bands. Reported apart and pooled descriptively, without population weights. Excluded
   pages (8) are not negatives.
