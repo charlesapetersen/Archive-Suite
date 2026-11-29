@@ -18,8 +18,9 @@ The baselines, the app's separate calls as the bench cache already holds them on
   characters and three neighbours' 300 (Gemini 3.7 Flash, gateway, no thinking setting); gives the year, month and
   Date Uncertain the app would write before the dating call, the kind (format), and the one-string author, recipient
   and location fields.
-- entity: ent_8k_paired's `shipped` arm, EntityExtractor's prompt on the first 3,000 characters (Gemini 3.8 Flash,
-  AI Studio, no thinking setting), on the 138 correspondence documents; `shipped-b` is its rerun, the floor.
+- entity: ent_8k_paired's two pairs on the 138 correspondence documents (Gemini 3.8 Flash, AI Studio, no thinking
+  setting): `shipped`/`shipped-b` are the historical 3,000; `8k`/`8k-b` match the shipped cloud cap. All are
+  Vision-text proposal diagnostics. The Mac retains 3,000 but has no app-matched pair here.
 - item: item_fields_retruth's drafter A reading, the item-field prompt on the page images and the 16,000-character
   text (Gemini 3.7 Flash, gateway, low reasoning), which is the app's item-field call's shape (prompts.md §10) and
   also drafted the truth, so it is judged on the owner-checked pairs as item_fields_score judges it.
@@ -35,15 +36,13 @@ tagged; the unified call's quote is checked as DateRoute.evidenceCheck checks it
 year). Enclosure proposals have no truth here (the 15 owner cases of date_enclosure are ABBYY text): rates, cue words
 and quote validity are reported. Subject tags have no truth: counts only.
 
-Cost per 1,000 documents is each call's mean ledger cost (Gemini 3.8 Flash's list price, a ceiling for the 3.7
-calls; the gateway's own figure where it was sent) times the share of documents the app sends it on: tagging, the
-trace and item fields on every document, the entity call on correspondence (the set's share), the image pass on the
-32% the pipeline measured. Latency is the mean wall time of each call; the baseline's calls run in sequence in the
-app (tagging, then the trace, then entities and item fields), so their sum is the baseline's.
+Published per-1,000 figures are projections from the indicated ledgers and assumed shares. Matched mixes use actual
+dispatch counts on paired documents; there is no such baseline ledger here. See the report for the comparison design.
 Run from scripts/segbench.
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import datetime
 import json
@@ -55,6 +54,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import date_scorers as DS  # noqa: E402
 import ent_8k_paired as E8  # noqa: E402
 import ent_score as ES  # noqa: E402
 import ent_score_paid as P  # noqa: E402
@@ -71,9 +71,9 @@ REHEARSAL = os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal")
 ARM_NAMES = {"unified-gemini3.8-flash": ("Gemini 3.8 Flash, unified call (AI Studio, thinking low)", True),
              "unified-qwen3.6-27b": ("Qwen3.6 27B FP8, unified call (Sherlock, thinking off)", False)}
 TAGGING_LABEL = "Gemini 3.7 Flash, the app's tagging call (gateway)"
-ENTITY_LABEL = "Gemini 3.8 Flash, the app's entity call (AI Studio)"
+ENTITY_WINDOWS = {"shipped": "historical 3k", "shipped-b": "historical 3k repeat",
+                  "8k": "shipped cloud cap 8k", "8k-b": "shipped cloud cap 8k repeat"}
 ITEM_LABEL = "Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A)"
-IMAGE_PASS_SHARE = 0.32      # date-route-pipeline.md: the image pass is sent on 32% of the owner's mix
 CUES = (("enclos", "enclose / enclosure"), ("attach", "attach"), ("herewith", "herewith"), ("inclos", "inclose"),
         ("copy", "copy / copies"), ("forward", "forward"), ("send", "send / sending"), ("accompan", "accompany"))
 
@@ -86,7 +86,7 @@ def arms():
         if root.is_dir() else []
 
 
-def load_arm(arm, ds):
+def load_arm(arm, ds, window=M.HISTORICAL_WINDOW):
     """{doc id: parsed reply or None} for the documents answered; refuses a reply to another prompt."""
     out, unparsed, wall = {}, 0, []
     for d in ds:
@@ -94,7 +94,7 @@ def load_arm(arm, ds):
         if not p.exists():
             continue
         r = json.loads(p.read_text(encoding="utf-8"))
-        if r["meta"].get("prompt_sha256") != M.sha(M.prompt(d)):
+        if r["meta"].get("prompt_sha256") != M.sha(M.prompt(d, window)):
             sys.exit(f"{p}: answered another prompt; move it aside or rerun")
         js = r.get("parsed")
         if js is None:
@@ -216,18 +216,14 @@ def date_paired(a, b, tags, ds):
     return out
 
 
-def cited_text(d, source, near):
-    if source == "self" or source is None:
-        return IR.doc_text(d)[:M.TEXT_CAP]
-    for lab, t in near:
-        if lab == source:
-            return t.strip()[: M.PREV_CHARS if lab == "P1" else M.NEAR_CHARS]
-    return ""
+def cited_context(d, window):
+    return {"self": M.own_text(d, window),
+            **{lab: t.strip()[:M.PREV_CHARS if lab == "P1" else M.NEAR_CHARS]
+               for lab, t in M.neighbours(d)}}
 
 
-def date_evidence(preds_full, ds):
-    """The unified date's source and quote: self / neighbour / none, and whether the quote is in the cited text and
-    carries the year (DateRoute.evidenceCheck's two conditions)."""
+def date_evidence(preds_full, ds, window=M.HISTORICAL_WINDOW):
+    """Score on the exact request excerpts with DateRoute's bench counterpart; retain the old literal metric."""
     c = collections.Counter()
     for d in ds:
         r = preds_full.get(d["id"])
@@ -241,15 +237,21 @@ def date_evidence(preds_full, ds):
         c[f"source_{kind}"] += 1
         if kind == "neighbour":
             c["neighbour_marked_uncertain"] += du
-        ok_text = M.quote_found(q, cited_text(d, src, M.neighbours(d)))
-        ok_year = bool(q) and str(y) in q
-        c["quote_in_text"] += ok_text
-        c["quote_has_year"] += ok_year
-        c["evidence_valid"] += ok_text and ok_year
+        context = cited_context(d, window)
+        source = "self" if src is None else src
+        source = source if isinstance(source, str) else ""
+        cited = context.get(source, "")
+        literal_text = M.quote_found(q, cited)
+        literal_year = bool(q) and str(y) in q
+        c["literal_quote_and_year"] += literal_text and literal_year
+        c["quote_in_text"] += bool(q and q.strip() and source in context and DS._quote_in(q, cited))
+        c["quote_has_year"] += bool(q and DS.year_in_quote(y, q))
+        verdict, _ = DS.evidence_check(y, {"neighbour": source, "quote": q} if q else None, context)
+        c["evidence_valid"] += verdict == "valid"
     return dict(c)
 
 
-def enclosure_stats(preds, ds):
+def enclosure_stats(preds, ds, window=M.HISTORICAL_WINDOW):
     c = collections.Counter()
     cues = collections.Counter()
     conf = []
@@ -259,14 +261,15 @@ def enclosure_stats(preds, ds):
             continue
         e = js.get("enclosure") or {}
         c["docs"] += 1
-        near = M.neighbours(d)
-        has_p1 = any(lab == "P1" for lab, _t in near)
+        context = cited_context(d, window)
+        has_p1 = "P1" in context
         c["with_p1"] += has_p1
-        own = IR.doc_text(d)[:M.TEXT_CAP]
+        own = context["self"]
         if e.get("announces") is True:
             c["announces"] += 1
             q = e.get("announces_quote")
             c["announces_quote_in_text"] += M.quote_found(q, own)
+            c["announces_quote_normalized"] += bool(q and DS._norm_text(q) and DS._quote_in(q, own))
             for key, name in CUES:
                 if q and key in q.lower():
                     cues[f"announces: {name}"] += 1
@@ -276,8 +279,10 @@ def enclosure_stats(preds, ds):
         if e.get("sent_with_previous") is True:
             c["sent_with_previous"] += 1
             q = e.get("sent_with_quote")
-            p1 = cited_text(d, "P1", near)
+            p1 = context.get("P1", "")
             c["sent_with_quote_in_text"] += M.quote_found(q, own) or M.quote_found(q, p1)
+            c["sent_with_quote_normalized"] += bool(q and DS._norm_text(q) and (
+                DS._quote_in(q, own) or (has_p1 and DS._quote_in(q, p1))))
             for key, name in CUES:
                 if q and key in q.lower():
                     cues[f"sent with P1: {name}"] += 1
@@ -298,7 +303,8 @@ def ledger_means(path, pick=lambda r: True):
     if not rows:
         return None
     gw = [r["gateway_cost"] for r in rows if r.get("gateway_cost") is not None]
-    return {"n": len(rows), "cost_mean": statistics.mean(r.get("cost") or 0 for r in rows),
+    return {"n": len(rows), "cost_total": sum(r.get("cost") or 0 for r in rows),
+            "gateway_cost_total": sum(gw) if gw else None, "gateway_reported": len(gw), "cost_mean": statistics.mean(r.get("cost") or 0 for r in rows),
             "gateway_cost_mean": statistics.mean(gw) if gw else None,
             "wall_mean": statistics.mean(r.get("wall_s") or 0 for r in rows),
             "wall_median": statistics.median(r.get("wall_s") or 0 for r in rows),
@@ -356,40 +362,52 @@ def item_paired(a, b, frows, skip):
 
 # --- the report -------------------------------------------------------------------------------------------------
 
-def build():
+def build(selected=None, *, report_date=None):
     ds = M.docs()
     by_id = {d["id"]: d for d in ds}
-    found = arms()
+    found = selected or arms()
     if not found:
         sys.exit("no unified replies in the bench cache")
     U = {}
     for arm in found:
-        preds, unparsed, wall = load_arm(arm, ds)
+        window = M.CLOUD_WINDOW if arm.endswith("-cloud-head-tail-v1") else M.HISTORICAL_WINDOW
+        preds, unparsed, wall = load_arm(arm, ds, window)
+        if not preds:
+            sys.exit(f"no matching unified replies for {arm}")
         U[arm] = {"preds": preds, "unparsed": unparsed, "wall": wall,
-                  "name": ARM_NAMES.get(arm, (arm, False))[0], "family": ARM_NAMES.get(arm, (arm, False))[1]}
+                  "name": ARM_NAMES.get(arm, (arm, False))[0], "family": ARM_NAMES.get(arm, (arm, False))[1],
+                  "window": window}
 
     # entities, the 138
     truth = {r["id"]: r for r in ET.load_truth()}
-    texts = {i: IR.doc_text(by_id[i])[:M.TEXT_CAP] for i in truth if i in by_id}
-    shipped, ship_bad = P.preds("shipped", E8.CACHE)
-    shipped_b, _ = P.preds("shipped-b", E8.CACHE)
+    baseline_rows = list(P.rows())
+    E8.validate_replies(ENTITY_WINDOWS, baseline_rows)
+    entity_texts = {d["id"]: P.vision_text(d) for _, d in baseline_rows}
+    baselines = {key: P.preds(key, E8.CACHE) for key in ENTITY_WINDOWS}
     tag_ent = {i: tagging_entities(i) for i in truth if i in by_id}
     tag_ent = {i: v for i, v in tag_ent.items() if v is not None}
+    def entity_pair(base, candidate):
+        ids = sorted(set(base) & set(candidate) & set(truth))
+        if not ids:
+            return None
+        return {**{f: P.paired(base, candidate, ids, truth, f) for f in ET.FIELDS},
+                "city": EO.paired_city(base, candidate, truth)["city"]}
+
     ent = {"truth_docs": len(truth), "baselines": {
-        "entity": {"label": ENTITY_LABEL, "answered": len(shipped), "unparsed": ship_bad,
-                   "scores": EO.scores(shipped, truth), "evidence": P.evidence(shipped, truth, texts, E8.SHIPPED_CAP)},
-        "tagging": {"label": TAGGING_LABEL, "answered": len(tag_ent), "scores": EO.scores(tag_ent, truth)}},
-        "rerun_floor": {f: P.paired(shipped, shipped_b, sorted(set(shipped) & set(shipped_b) & set(truth)), truth, f)
-                        for f in ET.FIELDS}, "arms": {}}
+        key: {"label": f"Gemini 3.8 Flash entity call (AI Studio), {name}", "answered": len(pr), "unparsed": bad,
+              "scores": EO.scores(pr, truth),
+              "evidence": P.evidence(pr, truth, entity_texts, E8.LABELS[key], app_rules=True)}
+        for key, name in ENTITY_WINDOWS.items() for pr, bad in [baselines[key]]
+    }, "rerun_floor": {k: entity_pair(baselines[k][0], baselines[f"{k}-b"][0]) for k in ("shipped", "8k")},
+        "arms": {}}
+    ent["baselines"]["tagging"] = {"label": TAGGING_LABEL, "answered": len(tag_ent), "scores": EO.scores(tag_ent, truth)}
     for arm, a in U.items():
         pr = {i: ent_pred(js) for i, js in a["preds"].items() if i in truth and js is not None}
-        ids = sorted(set(pr) & set(shipped) & set(truth))
+        texts = {i: M.own_text(by_id[i], a["window"]) for i in pr}
         ent["arms"][arm] = {"answered": len(pr), "scores": EO.scores(pr, truth),
-                            "evidence": P.evidence(pr, truth, texts, M.TEXT_CAP),
-                            "paired_vs_entity": {f: P.paired(shipped, pr, ids, truth, f) for f in ET.FIELDS},
-                            "paired_city_vs_entity": EO.paired_city(shipped, pr, truth)["city"],
-                            "paired_vs_tagging": {f: P.paired(tag_ent, pr, sorted(set(pr) & set(tag_ent) & set(truth)),
-                                                              truth, f) for f in ET.FIELDS}}
+                            "evidence": P.evidence(pr, truth, texts, None, app_rules=True),
+                            "paired_vs_entity": {k: entity_pair(base, pr) for k, (base, _) in baselines.items()},
+                            "paired_vs_tagging": entity_pair(tag_ent, pr)}
 
     # item fields, the 299
     rows, docs, key, answers, fixes = IFS.load()
@@ -428,12 +446,12 @@ def build():
         pr = {i: v[:3] for i, v in full.items()}
         dates["arms"][arm] = {"answered": len(pr), "scores": date_scores(pr, tags, ds),
                               "paired_vs_tagging": date_paired(tag_dates, pr, tags, ds),
-                              "evidence": date_evidence(full, ds)}
+                              "evidence": date_evidence(full, ds, a["window"])}
 
     # enclosure and subject tags
     encl, subj = {}, {}
     for arm, a in U.items():
-        encl[arm] = enclosure_stats(a["preds"], ds)
+        encl[arm] = enclosure_stats(a["preds"], ds, a["window"])
         ns = [len(js.get("subject_tags") or []) for js in a["preds"].values() if js is not None]
         subj[arm] = {"docs": len(ns), "mean_tags": statistics.mean(ns) if ns else None,
                      "in_2_to_6": sum(2 <= n <= 6 for n in ns)}
@@ -444,30 +462,34 @@ def build():
         "tagging": ledger_means(os.path.join(IR.CACHE, "calls.jsonl"), lambda r: r.get("stage") == "tagging"),
         "trace": ledger_means(os.path.join(REHEARSAL, "date-route-pipeline", "calls.jsonl"),
                               lambda r: str(r.get("id", "")).startswith("trace")),     # the image pass's rows start "image"
-        "entity": ledger_means(os.path.join(E8.CACHE, "calls.jsonl"), lambda r: r.get("arm") == "shipped"),
+        "entity_3k": ledger_means(os.path.join(E8.CACHE, "calls.jsonl"), lambda r: r.get("arm") == "shipped"),
+        "entity_8k": ledger_means(os.path.join(E8.CACHE, "calls.jsonl"), lambda r: r.get("arm") == "8k"),
+        "entity_8k_repeat": ledger_means(os.path.join(E8.CACHE, "calls.jsonl"), lambda r: r.get("arm") == "8k-b"),
         "item": ledger_means(os.path.join(IR.CACHE, "calls.jsonl"), lambda r: r.get("stage") == "drafts/gemini")}
-    pipe = json.load(open(os.path.join(HERE, "..", "..", "segbench-results", "date-route-pipeline.json"), encoding="utf-8")) \
-        if os.path.exists(os.path.join(HERE, "..", "..", "segbench-results", "date-route-pipeline.json")) else {}
-    shares = {"tagging": 1.0, "trace": 1.0, "entity": corr_share, "item": 1.0}
-    base_cost = sum((base_calls[k] or {}).get("cost_mean", 0) * shares[k] for k in base_calls)
-    base_wall = sum((base_calls[k] or {}).get("wall_mean", 0) * shares[k] for k in base_calls)
-    cost = {"baseline": {"calls": base_calls, "shares": shares, "per_1000_usd": 1000 * base_cost,
-                         "wall_s_per_doc_sequential": base_wall, "image_pass_share": IMAGE_PASS_SHARE,
-                         "image_pass_note": "The image pass (prompts.md §9) is not in the sum: it is sent only where "
-                                            "the own text has no year candidate, and this set's text route is the same "
-                                            "under either design", "pipeline_results": pipe.get("cost") if isinstance(pipe, dict) else None},
+    historical_mix = {"tagging": 1.0, "trace": 1.0, "entity_3k": corr_share, "item": 1.0}
+    cloud_cap_mix = {**historical_mix, "entity_8k": corr_share}
+    del cloud_cap_mix["entity_3k"]
+
+    def project(mix):
+        if any(base_calls[k] is None for k in mix):
+            return None
+        return {"shares": mix, "per_1000_usd": 1000 * sum(base_calls[k]["cost_mean"] * share for k, share in mix.items()),
+                "wall_s_per_doc_sequential": sum(base_calls[k]["wall_mean"] * share for k, share in mix.items())}
+
+    cost = {"baseline": {"calls": base_calls, "historical_projection": project(historical_mix),
+                         "cloud_cap_projection": project(cloud_cap_mix), "matched_profiles": None},
             "arms": {}}
     for arm, a in U.items():
         led = ledger_means(os.path.join(MG.CACHE, "calls.jsonl"), lambda r, arm=arm: r.get("arm") == arm) \
             if arm == MG.ARM else None
-        cost["arms"][arm] = {"ledger": led, "per_1000_usd": 1000 * led["cost_mean"] if led else (0.0 if "qwen" in arm else None),
+        cost["arms"][arm] = {"ledger": led, "per_1000_usd": 1000 * led["cost_mean"] if led else None,
                              "wall_s_per_doc": led["wall_mean"] if led else (statistics.mean(a["wall"]) if a["wall"] else None),
                              "wall_s_median": led["wall_median"] if led else (statistics.median(a["wall"]) if a["wall"] else None),
-                             "spent_usd": MG.spent() if arm == MG.ARM else 0.0,
+                             "spent_usd": MG.spent() if arm == MG.ARM else None,
                              "key_spent_usd": MG.key_spent() if arm == MG.ARM else None}
 
-    o = {"item": "W49.proc-metadata-consolidate", "date": datetime.date.today().isoformat(),
-         "arms": {arm: {"name": a["name"], "answered": len(a["preds"]), "unparsed": a["unparsed"]} for arm, a in U.items()},
+    o = {"item": "W49.proc-metadata-consolidate", "date": report_date or datetime.date.today().isoformat(),
+         "arms": {arm: {"name": a["name"], "answered": len(a["preds"]), "unparsed": a["unparsed"], "window": a["window"]} for arm, a in U.items()},
          "docs": len(ds), "parts": dict(collections.Counter(d["part"] for d in ds)), "entities": ent, "item_fields": item,
          "dates": dates, "enclosure": encl, "subject_tags": subj, "cost": cost,
          "price": {"usd_per_million": list(MG.price()), "note": "Gemini 3.8 Flash list price to 31 Dec 2026, a ceiling for the 3.7 calls"}}
@@ -489,6 +511,8 @@ def f3(x):
 
 
 def ci(p):
+    if p is None:
+        return "missing"
     return f"{p['diff']:+.3f} ({p['lo']:+.3f} to {p['hi']:+.3f}, n {p['n']})"
 
 
@@ -501,19 +525,23 @@ def report(o):
          "bench cache.", ""]
     L.append("## Arms")
     L.append("")
-    L.append("| arm | documents answered | unparsed replies |")
-    L.append("|---|---|---|")
+    L.append("| arm | request window | documents answered | unparsed replies |")
+    L.append("|---|---|---|---|")
     for arm, a in o["arms"].items():
-        L.append(f"| {a['name']} | {a['answered']}/{o['docs']} | {a['unparsed']} |")
+        L.append(f"| {a['name']} | {a['window']} | {a['answered']}/{o['docs']} | {a['unparsed']} |")
     L.append("")
-    L.append("Baselines, the app's separate calls already in the bench cache on the same documents' Vision text: "
-             f"{TAGGING_LABEL}; {ENTITY_LABEL}, correspondence only; {ITEM_LABEL}. The dating trace has no run on "
-             "this set (its own set: `date-route-pipeline.md`).")
+    L.append("Pass 19 rescored cached proposals. Tagging and item fields retain their historical inputs and settings. "
+             "The separate entity calls compare the historical 3k cap and shipped cloud 8k cap with independent repeats. "
+             "All entity rows use Vision text. Final traced dates on these documents are missing.")
+    L.append("")
+    L.append("For the original Gemini run, the paired dates and enclosure counts below supersede the counts in "
+             "the completion summary for 15074631. The quoted-year total uses all 299 replies, while the "
+             "exact-year comparison uses the 272 with a year tag.")
     L.append("")
 
     # entities
     e = o["entities"]
-    L.append(f"## Entities, the {e['truth_docs']} correspondence documents (ed2 precision / recall / F1; the place by city)")
+    L.append(f"## Entity proposals on {e['truth_docs']} correspondence documents")
     L.append("")
     L.append("| route | n | sender P / R / F1 | recipient P / R / F1 | sending place P / R / F1 | place by city F1 |")
     L.append("|---|---|---|---|---|---|")
@@ -521,37 +549,42 @@ def report(o):
     def erow(name, s):
         cells = [f"{f3(s[f]['precision'])} / {f3(s[f]['recall'])} / {f3(s[f]['f1'])}" for f in ET.FIELDS]
         return f"| {name} | {s['n']} | " + " | ".join(cells) + f" | {f3(s['city']['f1'])} |"
-    L.append(erow(e["baselines"]["entity"]["label"], e["baselines"]["entity"]["scores"]))
-    L.append(erow(e["baselines"]["tagging"]["label"], e["baselines"]["tagging"]["scores"]))
+    for a in e["baselines"].values():
+        L.append(erow(a["label"], a["scores"]) if a["answered"] else f"| {a['label']} | missing | - | - | - | - |")
     for arm, a in e["arms"].items():
         L.append(erow(o["arms"][arm]["name"], a["scores"]))
     L.append("")
-    L.append("Paired F1 difference, unified minus the entity call, document bootstrap 95% interval; the rerun floor is "
-             "the entity call against its own rerun:")
+    L.append("Paired ed2 F1 differences (candidate minus comparator) with 95% document bootstrap intervals. "
+             "The repeat rows show drift for the two entity windows. The historical unified prompt asks for the place as "
+             "written, while the separate entity prompt asks for city and state or country.")
     L.append("")
     L.append("| comparison | sender | recipient | sending place | place by city |")
     L.append("|---|---|---|---|---|")
-    L.append("| entity call rerun (floor) | " + " | ".join(ci(e["rerun_floor"][f]) for f in ET.FIELDS) + " | - |")
+
+    def pair_row(name, pair):
+        return f"| {name} | " + " | ".join(ci(pair.get(f)) if pair else "missing" for f in (*ET.FIELDS, "city")) + " |"
+
+    for k, pair in e["rerun_floor"].items():
+        L.append(pair_row(f"{ENTITY_WINDOWS[k]} rerun", pair))
     for arm, a in e["arms"].items():
-        L.append(f"| {o['arms'][arm]['name']} minus the entity call | " + " | ".join(ci(a["paired_vs_entity"][f]) for f in ET.FIELDS)
-                 + f" | {ci(a['paired_city_vs_entity'])} |")
-        L.append(f"| {o['arms'][arm]['name']} minus the tagging call | " + " | ".join(ci(a["paired_vs_tagging"][f]) for f in ET.FIELDS) + " | - |")
+        for k, pair in a["paired_vs_entity"].items():
+            L.append(pair_row(f"{o['arms'][arm]['name']} vs {ENTITY_WINDOWS[k]}", pair))
+        L.append(pair_row(f"{o['arms'][arm]['name']} vs tagging", a["paired_vs_tagging"]))
     L.append("")
-    L.append("The sending place's full-string gap is mostly form: the unified prompt asks for the place as the document "
-             "writes it (\"Oxford\", \"NEW YORK, N.Y.\", \"Stanford University, Cal.\") where the entity call's place rule "
-             "and the truth normalise it (\"Oxford, England\", \"New York, NY\", \"Stanford, California\"); by city the "
-             "gap is inside the interval.")
+    L.append("Evidence on each call's actual input. EntityExtractor accepts exact quotes and near quotes within "
+             "two edits when there are at least five letters. Cells show right / wrong proposals against named truth, "
+             "with matches to inferred truth set aside. The app can retain unsupported names as inferred.")
     L.append("")
-    L.append("Evidence (named truth matches by the quote's state: right / wrong):")
-    L.append("")
-    L.append("| route | field | quote in text | quote not in text | no quote |")
-    L.append("|---|---|---|---|---|")
-    for name, ev in [(e["baselines"]["entity"]["label"], e["baselines"]["entity"]["evidence"])] + \
-            [(o["arms"][arm]["name"], a["evidence"]) for arm, a in e["arms"].items()]:
+    L.append("| route | field | exact quote | near quote | quote not in text | no quote |")
+    L.append("|---|---|---|---|---|---|")
+    evidence_rows = [(b["label"], b["evidence"]) for b in e["baselines"].values() if b.get("evidence")]
+    evidence_rows += [(o["arms"][arm]["name"], a["evidence"]) for arm, a in e["arms"].items()]
+    for name, ev in evidence_rows:
         for f in ET.FIELDS:
             g = ev.get(f, {})
-            cell = lambda k: f"{g.get(k, [0, 0])[0]} / {g.get(k, [0, 0])[1]}"  # noqa: E731
-            L.append(f"| {name} | {f} | {cell('quote in text')} | {cell('quote not in text')} | {cell('no quote')} |")
+            cells = [" / ".join(map(str, g.get(k, (0, 0))))
+                     for k in ("quote in text", "near quote", "quote not in the text", "no quote")]
+            L.append(f"| {name} | {f} | " + " | ".join(cells) + " |")
     L.append("")
 
     # item fields
@@ -633,8 +666,9 @@ def report(o):
             cells.append(f"{b.get('year_exact', 0)}/{b.get('docs', 0)} ({b.get('uncertain', 0)})")
         L.append(f"| {name} | " + " | ".join(cells) + " |")
     L.append("")
-    L.append("Paired on the exact year against the tagging call, and the unified date's evidence (DateRoute.evidenceCheck's "
-             "conditions: the quote is in the cited text and carries the year):")
+    L.append("Paired exact years against the tagger, before the separate trace would set the final date. "
+             "The evidence check uses the exact self or neighbour excerpt with the app's normalized quote and "
+             "year rules (including recognized two-digit forms and OCR damage). Quote support measures traceability.")
     L.append("")
     for arm, a in dt["arms"].items():
         p = a["paired_vs_tagging"]
@@ -645,7 +679,8 @@ def report(o):
                  f"from the document itself {ev.get('source_self', 0)}, from a neighbour {ev.get('source_neighbour', 0)} "
                  f"(Date Uncertain on {ev.get('neighbour_marked_uncertain', 0)} of them), other source {ev.get('source_other', 0)}; "
                  f"no year {ev.get('no_year', 0)}. Quote in the cited text {ev.get('quote_in_text', 0)}, carrying the year "
-                 f"{ev.get('quote_has_year', 0)}, both {ev.get('evidence_valid', 0)} of {yrs}.")
+                 f"{ev.get('quote_has_year', 0)}, both {ev.get('evidence_valid', 0)} of {yrs} with app rules "
+                 f"({ev.get('literal_quote_and_year', 0)} of {yrs} with the older literal check).")
     L.append("")
 
     # enclosure
@@ -654,8 +689,10 @@ def report(o):
     for arm, s in o["enclosure"].items():
         c = s["confidence"]
         L.append(f"- **{o['arms'][arm]['name']}:** of {s.get('docs', 0)} documents ({s.get('with_p1', 0)} with a P1), "
-                 f"announces an enclosure {s.get('announces', 0)} (quote in the text {s.get('announces_quote_in_text', 0)}); "
-                 f"sent with P1 {s.get('sent_with_previous', 0)} (quote in the text {s.get('sent_with_quote_in_text', 0)}); "
+                 f"announces an enclosure {s.get('announces', 0)} (literal quote {s.get('announces_quote_in_text', 0)}, "
+                 f"normalized quote {s.get('announces_quote_normalized', 0)}); "
+                 f"sent with P1 {s.get('sent_with_previous', 0)} (literal quote {s.get('sent_with_quote_in_text', 0)}, "
+                 f"normalized quote {s.get('sent_with_quote_normalized', 0)}); "
                  f"confidence median {f2(c['median'])}, at least 0.5 on {c['at_least_0.5']}, at least 0.9 on {c['at_least_0.9']}. "
                  "Cue words in the quotes: " + (", ".join(f"{k} {v}" for k, v in s["cues"].items()) or "none") + ".")
     L.append("")
@@ -668,54 +705,81 @@ def report(o):
     c = o["cost"]
     L.append("## Cost and latency")
     L.append("")
-    L.append(f"Prices: Gemini 3.8 Flash's list rate to 31 Dec 2026 (${o['price']['usd_per_million'][0]:.2f} / "
-             f"${o['price']['usd_per_million'][1]:.2f} per million tokens, thinking as output), a ceiling for the 3.7 calls; "
-             "where the gateway sent its own figure it is shown beside.")
+    L.append("Separate historical ledgers. The tagging and item calls come from the 299-document study, the trace "
+             "from a different Vision-dating study, and the entity calls from the 138-letter window experiment. "
+             "The entity ledger includes successful pilot calls alongside the scored runs. "
+             "The cost column totals successful calls at the accounting rate in each ledger. "
+             "Gateway totals cover only calls with a gateway bill recorded.")
     L.append("")
-    L.append("| call | ledger calls | prompt tokens mean | cost a call (gateway's figure) | wall s mean / median | share of documents |")
+    L.append("| call | successful calls | prompt tokens mean | accounted total | gateway total (calls) | wall s mean / median |")
     L.append("|---|---|---|---|---|---|")
     for k, v in c["baseline"]["calls"].items():
-        if v:
-            L.append(f"| {k} | {v['n']} | {v['prompt_mean']:.0f} | ${v['cost_mean']:.5f} ({'$' + format(v['gateway_cost_mean'], '.5f') if v['gateway_cost_mean'] is not None else '-'}) | "
-                     f"{v['wall_mean']:.1f} / {v['wall_median']:.1f} | {c['baseline']['shares'][k]:.2f} |")
-        else:
-            L.append(f"| {k} | - | - | - | - | {c['baseline']['shares'][k]:.2f} |")
-    for arm, v in c["arms"].items():
-        led = v["ledger"]
-        if led:
-            L.append(f"| {o['arms'][arm]['name']} | {led['n']} | {led['prompt_mean']:.0f} | ${led['cost_mean']:.5f} | "
-                     f"{led['wall_mean']:.1f} / {led['wall_median']:.1f} | 1.00 |")
-        else:
-            L.append(f"| {o['arms'][arm]['name']} | - | - | $0 (cluster) | {f2(v['wall_s_per_doc'])} / {f2(v['wall_s_median'])} | 1.00 |")
+        if v is None:
+            L.append(f"| {k} | missing | - | - | - | - |")
+            continue
+        gw = f"${v['gateway_cost_total']:.4f} ({v['gateway_reported']})" if v["gateway_reported"] else "-"
+        L.append(f"| {k} | {v['n']} | {v['prompt_mean']:.0f} | ${v['cost_total']:.4f} | {gw} | "
+                 f"{v['wall_mean']:.1f} / {v['wall_median']:.1f} |")
     L.append("")
-    L.append(f"**Per 1,000 documents:** the separate calls about ${c['baseline']['per_1000_usd']:.2f} "
-             f"({c['baseline']['wall_s_per_doc_sequential']:.1f} s of calls a document in sequence); " + "; ".join(
-                 f"{o['arms'][arm]['name']} ${v['per_1000_usd']:.2f} ({f2(v['wall_s_per_doc'])} s a document)"
-                 if v["per_1000_usd"] is not None else f"{o['arms'][arm]['name']} no ledger" for arm, v in c["arms"].items()) +
-             f". {c['baseline']['image_pass_note']}.")
     for arm, v in c["arms"].items():
-        if v["spent_usd"]:
-            L.append(f"Spent on the {o['arms'][arm]['name']} arm: ${v['spent_usd']:.4f} (the personal key's total to "
-                     f"1 Dec now ${v['key_spent_usd']:.4f} of $5).")
+        if v["ledger"]:
+            L.append(f"- {o['arms'][arm]['name']}: {v['ledger']['n']} successful calls, ${v['spent_usd']:.4f} "
+                     f"accounted at list price, {f2(v['wall_s_per_doc'])} s mean and {f2(v['wall_s_median'])} s median. "
+                     f"At that rate, the projected cost is ${v['per_1000_usd']:.2f} per 1,000 calls.")
+        else:
+            L.append(f"- {o['arms'][arm]['name']}: no matched cost ledger in this score.")
+    for key, label in (("historical_projection", "Historical 3k"), ("cloud_cap_projection", "Substituting the cloud 8k rates")):
+        p = c["baseline"][key]
+        if p:
+            L.append(f"- {label}: ${p['per_1000_usd']:.2f} per 1,000 documents, "
+                     f"{p['wall_s_per_doc_sequential']:.1f} s of sequential calls per document, both projected. "
+                     "Assumes tagging, trace and item fields on every document, and the entity call on 138/299. "
+                     "Dating images are outside this scenario.")
+    L.append("")
+    L.append("## App-matched comparisons")
+    L.append("")
+    L.append("| reader and profile | shipped comparator | evidence on the same documents |")
+    L.append("|---|---|---|")
+    L.append("| Apple Vision | Replay actual tagging, trace and item policies, and entity gates. Vision never fills sender. "
+             "Known typed/printed pages are needed for the dedicated model entity call with Vision text. | "
+             "Raw 3k and 8k entity proposals and repeats, preliminary tagger dates and image-item replies. "
+             "No paired final dates or policy-eligible entity outcomes. |")
+    L.append("| Cloud model OCR | First 8,000 scalars for the separate entity call. Names must be ranked, enabled "
+             "and correspondence for the regular LLM route. Match the selected item and dating policies. | "
+             "No unified 6k-head + 2k-tail or shipped-policy pair on identical cloud-reader OCR. |")
+    L.append("| Mac model OCR | First 3,000 scalars for the separate entity call on known typed/printed correspondence "
+             "when names are ranked and enabled. Optional dating image is manual. | Historical Vision-text 8B "
+             "tagging (ent-local-shipped.md) and a separate local dating test (date-8b-local.md). "
+             "No unified pair on the same Mac-reader text and profiles. |")
+    L.append("")
+    L.append("Compare the same documents with the same reader output, page kinds, neighbours, collection settings, "
+             "model and reasoning budget where available. Log the invoked routes and any fallback. Report paired "
+             "proposal differences, eligible correct/wrong fills and abstentions after EntityRunPolicy and "
+             "ItemFieldPolicy, final dates after DateRoute and enclosure link resolution. Include the local "
+             "NLTagger separately when low-confidence names are chosen. Show unsupported fields and failed replies "
+             "on the attempted denominator. An enclosure quote match alone establishes no link. "
+             "For the cloud candidate retain a separate rendered request hash and window ID "
+             "`cloud-head-6000-tail-2000-v1` (use the full reader text up to 8,000 scalars, otherwise first 6,000 "
+             "and last 2,000 with the omission marker). Report signature evidence by actual reader and signature "
+             "location relative to the windows.")
+    L.append("")
+    L.append("For each profile and arm, count actual dispatches of tagging, trace, entities, item fields and dating "
+             "images (including the trigger and manual usage where relevant). Multiply each count by the same "
+             "route's measured cost per attempt and divide by all paired documents for that profile. Sum across "
+             "calls for cost, and measure elapsed time by document/stage rather than assuming serial execution. "
+             "Record total billed spend including retries separately. The matched dispatch counts and prices "
+             "required for that calculation are missing here.")
     L.append("")
     L.append("## What it says")
     L.append("")
-    L.append("- **One text-only call holds the correspondence fields and the date.** Sender and recipient tie with the "
-             "dedicated entity call (intervals over zero); the sending place loses only its normalised form, which a "
-             "format rule in the prompt supplies. The year ties the tagging call's and every neighbour-sourced year "
-             "carries Date Uncertain, with a quote that passes the dating route's evidence check on most documents.")
-    L.append("- **It does not hold the printed pieces' title, byline and publication date against the image-reading "
-             "item-field call**, which sees the masthead and the margin that Vision's text often lacks. A unified call "
-             "that replaces the item-field call has to carry the page images too (the item-field call already sends "
-             "them at 1,600 px, about 1,100 image tokens a document).")
-    L.append("- **Enclosure proposals from text alone are conservative and quoted**: a few documents in ten announce one, "
-             "about one in seventy is proposed as sent with the document before it, and the quotes are in the text.")
-    L.append("- **Cost and time fall to about a third and a fifth.** One call's prompt is longer than any of the four, but "
-             "the four repeat the document's opening three times and the entity call's default thinking alone costs more "
-             "than the whole unified reply at thinking low.")
-    L.append("- **Open:** the lead cloud models (the gateway, 1 December), the open model (the Sherlock 27B pack), and an "
-             "image-carrying arm. Filed as W49.proc-metadata-consolidate-lead; the implementation behind it as "
-             "W49.proc-metadata-unified-apply.")
+    L.append("- The longer entity window improved sender proposals on Vision text (ent-8k-paired.md). The historical "
+             "unified text arm's comparison with the earlier 3k baseline cannot establish parity with the 8k cap "
+             "or the eligible fills delivered on cloud-model or Mac-model OCR.")
+    L.append("- Preliminary tagger and unified year counts agree in total, with changes in both directions. "
+             "Final traced dates remain unmeasured on these documents.")
+    L.append("- The text-only arm lost to the image item-field call on paired owner checks for title, byline "
+             "and publication date. Enclosure rows measure proposals and citation support. The historical cost "
+             "projections combine different samples and call settings.")
     L.append("")
     L.append("## The image pass under a VLM reader")
     L.append("")
@@ -742,18 +806,16 @@ def report(o):
     L.append("- **Selection.** The item-field set: 219 base documents (W46.fix-ent-truth's, drawn by format and text "
              "cues; 60 articles and reports by Gemini 3.8's format), 60 clippings and 20 handwritten documents by the "
              "owner's own tags. No ABBYY text and no tested route chose them for this item.")
-    L.append("- **Comparison.** The same Vision text (the first 8 and last 2 pages) and the same neighbours for every "
+    L.append("- **Comparison.** The same historical Vision text (the first 8 and last 2 pages) and the same neighbours for every "
              "arm of the unified call. The baselines are the app's own calls as the cache holds them, each on its own "
-             "input (tagging 3,000 characters and 300 of each neighbour; the entity call 3,000 characters; the "
+             "input (tagging 3,000 characters and 300 of each neighbour; the entity call 3,000 or 8,000 characters and repeats; the "
              "item-field call the page images and 16,000 characters) and its own model and thinking setting (3.7 on "
              "the gateway for tagging and item fields, 3.8 on AI Studio for the entity call and the unified call; "
              "the unified call at thinking low, the tagging and entity calls with no thinking setting, the item-field "
              "call at low). The gateway's 3.7 ties 3.8 on OCR (gateway_gemini's report) and the key answers 3.7 by "
              "the 3.8 model; still, this is one provider's family, and the lead models wait for the gateway.")
     L.append("- **Noise.** Entity and item-field pairs carry document-bootstrap intervals or the exact sign test; the "
-             "entity call's rerun gives its floor. The unified Gemini arm ran once (the key's remaining allowance "
-             "left no room for a rerun), so its own rerun floor is not measured; ent_8k_paired's rerun of the same "
-             "model moved F1 by under 0.03 a field. A gap inside those floors is a tie.")
+             "entity call's rerun gives its floor. The historical unified Gemini arm ran once. A confidence interval spanning zero leaves the ordering uncertain.")
     L.append("- **Scope.** One text route (Apple Vision), one set, one Gemini model at one thinking setting; the "
              "dating trace was not run on this set, so the date comparison is against the tagging call's year, the "
              "app's year before the dating call. Nothing here measures the lead cloud models or a user's own "
@@ -762,4 +824,8 @@ def report(o):
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arm", action="append", help="score this cached arm; repeat to select several")
+    parser.add_argument("--report-date", help="retain the original measurement date when rescoring a stored run")
+    args = parser.parse_args()
+    build(args.arm, report_date=args.report_date)

@@ -496,17 +496,24 @@ def paired(pa, pb, ids, truth, f):
     return {"n": len(ids), "diff": d, "lo": ds[int(0.025 * BOOT)], "hi": ds[int(0.975 * BOOT) - 1]}
 
 
-def evidence(pr, truth, texts, cap):
+def evidence(pr, truth, texts, cap, *, app_rules=False):
     """Precision (ed2, inferred-truth matches set aside) of names by their quote: in the text, none, not in it."""
+    if app_rules:
+        from ent_feature import evidence as app_evidence
     out = {}
     for f in ET.FIELDS:
         g = collections.defaultdict(lambda: [0, 0])     # group -> [right, wrong]
         for i, p in pr.items():
-            t = ET.squash(texts[i][:cap])
+            text = texts[i]
+            t = ET.squash(text[:cap]) if not app_rules else None
             tr = truth[i].get(f) or []
             for e in ET.ent_names(p.get(f)):
                 q = e.get("quote")
-                grp = "no quote" if not q else ("quote in text" if ET.squash(q) in t else "quote not in text")
+                if app_rules:
+                    status, distance, why = app_evidence(q, text, cap)
+                    grp = ("quote in text" if distance == 0 else "near quote") if status == "quoted" else why
+                else:
+                    grp = "no quote" if not q else ("quote in text" if ET.squash(q) in t else "quote not in text")
                 if any(ET.match(e["name"], x["name"], "ed2", x.get("alternates", ())) for x in tr
                        if x.get("class") == "named"):
                     g[grp][0] += 1

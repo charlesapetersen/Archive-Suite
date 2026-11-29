@@ -211,16 +211,21 @@ def cmd_run(a):
 
 # --- the report ------------------------------------------------------------------------------------
 
+def validate_replies(labels, rows):
+    for lab in labels:
+        for _r, d in rows:
+            p = reply_path(lab, d["id"])
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as stream:
+                    m = json.load(stream)["meta"]
+                if m["prompt_sha256"] != P.prompt_sha(prompt_for(lab, d)) or m["model_asked"] != MODEL:
+                    raise Stop(f"{p}: answered another prompt or model")
+
+
 def cmd_report(_a):
     import ent_truth_owner as EO
     truth = {r["id"]: r for r in ET.load_truth()}
-    for lab in LABELS:   # every kept reply answered this label's prompt and model
-        for _r, d in P.rows():
-            p = reply_path(lab, d["id"])
-            if os.path.exists(p):
-                m = json.load(open(p))["meta"]
-                if m["prompt_sha256"] != P.prompt_sha(prompt_for(lab, d)) or m["model_asked"] != MODEL:
-                    raise Stop(f"{p}: answered another prompt or model")
+    validate_replies(LABELS, list(P.rows()))
     A = {lab: P.preds(lab, CACHE) for lab in LABELS}
     pr = {k: v[0] for k, v in A.items()}
     texts = {d["id"]: P.vision_text(d) for _r, d in P.rows()}

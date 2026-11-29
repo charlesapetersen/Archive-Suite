@@ -88,6 +88,19 @@ class Measures(unittest.TestCase):
             ev = S.date_evidence({"x": (None, None, True, None, None)}, [d])
             self.assertEqual(ev, {"no_year": 1})
 
+    def test_date_evidence_recognizes_app_forms_and_checks_the_actual_window(self):
+        d = {"id": "x", "pages": ["f/0010.pdf"], "near": []}
+        original = "Head " + "x" * 6500 + " February 1964 " + "x" * 2300 + " End: Oct. 27, '82"
+        with mock.patch.object(M.IR, "doc_text", return_value=original):
+            short_year = {"x": (1982, 10, False, "self", "Oct. 27, '82")}
+            ev = S.date_evidence(short_year, [d], M.CLOUD_WINDOW)
+            self.assertEqual((ev["evidence_valid"], ev["literal_quote_and_year"]), (1, 0))
+            omitted = {"x": (1964, 2, False, "self", "February 1964")}
+            self.assertEqual(S.date_evidence(omitted, [d], M.CLOUD_WINDOW)["evidence_valid"], 0)
+            self.assertNotEqual(M.sha(M.prompt(d)), M.sha(M.prompt(d, M.CLOUD_WINDOW)))
+        with mock.patch.object(M.IR, "doc_text", return_value="Mar. 3, 1947"):
+            self.assertNotEqual(M.sha(M.prompt(d)), M.sha(M.prompt(d, M.CLOUD_WINDOW)))
+
     def test_enclosure_stats_cues_and_quotes(self):
         d = {"id": "x", "pages": ["f/0010.pdf"], "near": ["f/0009.pdf"]}
         texts = {"f/0009.pdf": "I am sending you herewith the attached memo."}

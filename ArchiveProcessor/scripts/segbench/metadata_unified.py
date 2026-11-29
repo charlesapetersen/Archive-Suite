@@ -76,6 +76,9 @@ BACK = Path(os.path.expanduser(f"~/Library/Caches/ArchiveSuiteRehearsal/sherlock
 SERVED = "Qwen/Qwen3.6-27B-FP8"
 CLUSTER = "unified-qwen3.6-27b"
 TEXT_CAP = 16000
+HISTORICAL_WINDOW = "vision-pages-head-16000"
+CLOUD_WINDOW = "cloud-head-6000-tail-2000-v1"
+OMISSION = "\n\n[... middle of document omitted ...]\n\n"
 NEAR_CHARS = 600
 PREV_CHARS = 1500
 MAX_TOKENS = 6144
@@ -203,10 +206,24 @@ def rule_dates(ns):
     return "\n".join(ls) if ls else "(none found)"
 
 
-def prompt(d):
+def own_text(d, window=HISTORICAL_WINDOW):
+    if window == HISTORICAL_WINDOW:
+        return IR.doc_text(d)[:TEXT_CAP]
+    if window == CLOUD_WINDOW:
+        text = IR.doc_text(d, marks=False)
+        return text if len(text) <= 8000 else text[:6000] + OMISSION + text[-2000:]
+    raise ValueError(f"unknown metadata text window: {window}")
+
+
+def prompt(d, window=HISTORICAL_WINDOW):
     ns = neighbours(d)
-    return PROMPT.format(text=IR.doc_text(d)[:TEXT_CAP], near=near_block(ns), rule_dates=rule_dates(ns),
-                         kinds=", ".join(f'"{k}"' for k in KINDS))
+    template = PROMPT
+    if window == CLOUD_WINDOW:
+        template = ("[Cloud metadata request: 6000-character head and 2000-character tail when shortened.]\n"
+                    "The omission marker separates two excerpts. Quote each piece of evidence from its own excerpt.\n"
+                    + template)
+    return template.format(text=own_text(d, window), near=near_block(ns), rule_dates=rule_dates(ns),
+                           kinds=", ".join(f'"{k}"' for k in KINDS))
 
 
 def sha(s):
