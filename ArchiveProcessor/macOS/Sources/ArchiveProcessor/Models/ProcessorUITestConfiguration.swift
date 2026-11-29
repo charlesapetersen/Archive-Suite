@@ -81,6 +81,19 @@ enum ProcessorUITestConfiguration {
     static var offersCollectionInterview: Bool { arguments.contains("-APUITestCollectionInterview") }
 
     static var outputDirectory: URL? { urlValue(after: "-APUITestOutputDirectory") }
+
+    /// Registered defaults seed the visual fixture without writing the normal Processing History.
+    static let scratchProcessingHistory: ProcessingHistoryStore? = {
+        guard isActive, arguments.contains("-APUITestSampleHistory"),
+              let defaults = UserDefaults(suiteName: "archive-processor-uitest-history-\(UUID())") else { return nil }
+        let run = ProcessingRun(date: Date(), providerLabel: "Apple Vision", modelName: "Apple Vision",
+                                fileCount: 6, succeeded: 5, failed: 1, batchMode: false,
+                                modeLabel: "Standard", cost: 0)
+        guard let history = try? JSONEncoder().encode([run]) else { return nil }
+        defaults.register(defaults: [DefaultsKeys.processingHistory: history])
+        return ProcessingHistoryStore(defaults: defaults)
+    }()
+
     /// Every UI-test launch gets an app-owned scratch backup, including Live Capture paths. The test runner
     /// cannot create this inside the app sandbox, so derive it from this process's temporary directory.
     static var backupDirectory: URL? {

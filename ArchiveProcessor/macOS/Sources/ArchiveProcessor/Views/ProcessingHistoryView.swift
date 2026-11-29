@@ -11,7 +11,11 @@ struct ProcessingHistoryView: View {
     static let windowID = "processing-history"
 
     @Environment(\.dismiss) private var dismiss
+#if DEBUG
+    @ObservedObject private var store = ProcessorUITestConfiguration.scratchProcessingHistory ?? .shared
+#else
     @ObservedObject private var store = ProcessingHistoryStore.shared
+#endif
 
     @State private var showClearConfirm = false
 
@@ -116,7 +120,8 @@ private struct ProcessingHistoryRow: View {
         HStack(spacing: 6) {
             Text("\(run.fileCount) \(run.fileCount == 1 ? "file" : "files")")
             if run.failed > 0 {
-                Text("· \(run.succeeded) ✓  \(run.failed) ✗").foregroundStyle(.orange)
+                Text("· \(run.succeeded) succeeded, \(run.failed) failed")
+                    .accessibilityIdentifier("ap.history.fileOutcomes")
             }
             if let n = run.secondReaderPages, n > 0 {
                 Text("· \(n) read by a second reader")

@@ -29,9 +29,14 @@ final class AppearanceSettingUITests: XCTestCase {
 
     func testPickingLightAndDarkChangesOpenWindowsLiveAndSurvivesARelaunch() throws {
         // First launch clears any stored choice (scratch defaults), so this is System, the guest's appearance.
-        launch(keepAppearance: false)
+        launch(keepAppearance: false, extra: ["-APUITestSampleHistory"])
         let main = mainWindow()
         let sheet = try showHistorySheet(in: main)
+        let outcomes = sheet.descendants(matching: .any)["ap.history.fileOutcomes"].firstMatch
+        XCTAssertTrue(outcomes.waitForExistence(timeout: 5))
+        XCTAssertTrue([outcomes.label, outcomes.value as? String ?? ""].contains {
+            $0.contains("5 succeeded, 1 failed")
+        })
         let systemIsDark = luminance(of: main, "system-main") < 0.5
 
         // Each pick is made in Settings with the History sheet open; Settings is then closed so the main window
@@ -44,6 +49,10 @@ final class AppearanceSettingUITests: XCTestCase {
             closeSettings(settings)
             expect(luminance(of: main, "\(slug)-main"), dark: dark, "the main window")
             expect(luminance(of: sheet, "\(slug)-sheet"), dark: dark, "the open History sheet")
+            let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+            let contrast = try XCTUnwrap(pixels.contrast(under: outcomes.frame))
+            XCTAssertGreaterThanOrEqual(contrast, 4.5, "Both file counts must be readable in \(title)")
+            print("[history] File outcomes in \(title): \(contrast):1")
         }
         app.terminate()
 

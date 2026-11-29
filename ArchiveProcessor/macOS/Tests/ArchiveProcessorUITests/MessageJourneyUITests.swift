@@ -293,6 +293,8 @@ final class MessageJourneyUITests: XCTestCase {
             XCTAssertEqual(String(describing: identify.value ?? ""), "1")
             closeSettings(settings)
             let slug = "nested-\(mode.lowercased())"
+            XCTAssertTrue(text("Add images, PDFs or folders to process.").waitForExistence(timeout: 5))
+            shot("\(slug)-empty")
             XCTAssertTrue(text("No tagging").exists, "Process Files must follow the preference in Settings")
             XCTAssertFalse(element("ap.ocr.taggingPicker").exists)
             XCTAssertFalse(element("ap.segmentation.picker").exists)

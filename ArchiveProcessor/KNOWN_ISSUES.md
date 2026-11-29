@@ -18,12 +18,15 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - **Review dialogs** use readable text for rotation, classification, page status and the flagged
   break. The Collection name field fits inside its sheet, Manual Tagging points to the fields
   below the images, and Segment & Tag identifies the remaining pages. (accepted: fixed history)
-- **Process Files** names folders in its drop instructions and uses readable text for the
-  preservation-copy estimate. The Accounts key wizard link covers all four providers, and Live
-  Capture uses the exact name of the Process Files tab. (accepted: fixed history)
+- **Process Files** names folders in its drop instructions and in the explanation beside disabled
+  Start. The preservation-copy estimate uses readable text. The Accounts key wizard link covers
+  all four providers, and Live Capture uses the exact name of the Process Files tab.
+  (accepted: fixed history)
 - **Interrupted Run** describes saved results before filing finishes. Pending Batch shows the
   model name once and only shows the key instruction when the current configuration lacks a
   key. (accepted: fixed history)
+- **Processing History** spells out how many files succeeded and failed using the regular text
+  color. The previous orange counts had 2.31:1 contrast in the Light sheet. (accepted: fixed history)
 
 [VM audit evidence](../verification/evidence/processor/W40.proc-e2e-user-routes.md).
 (W40.proc-e2e-user-routes-test-suite)

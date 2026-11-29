@@ -96,11 +96,12 @@ final class ProcessorUITests: XCTestCase {
 
     /// A disabled Start names the unmet condition. A PDF-only rebuild explains why segmentation is skipped.
     func testDisabledStartAndSegmentationSayWhy() throws {
+        relaunch(extra: ["-preOCRedInput", "NO"])
         let start = element("ap.ocr.startBlockedReason")
         XCTAssertTrue(start.waitForExistence(timeout: 10), "an empty window says why Start is disabled")
-        XCTAssertTrue(renderedText(of: start).contains("Add images or PDFs"),
-                      "with nothing dropped the reason is the files: \(renderedText(of: start))")
-        relaunch(extra: ["-APUITestSyntheticMultiPagePDF"])
+        XCTAssertTrue(renderedText(of: start).contains("Add images, PDFs or folders to process."),
+                      "with nothing dropped the reason names all supported inputs: \(renderedText(of: start))")
+        relaunch(extra: ["-APUITestSyntheticMultiPagePDF", "-preOCRedInput", "NO"])
         let reason = element("ap.ocr.startBlockedReason")
         XCTAssertTrue(reason.waitForExistence(timeout: 10), "a file is queued and Start is still disabled, so say why")
         XCTAssertTrue(renderedText(of: reason).contains("API key"),
@@ -109,6 +110,11 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(seg.exists, "the main window says why segmentation is skipped for a multi-page PDF")
         XCTAssertTrue(renderedText(of: seg).contains("multi-page PDF"), "reason text: \(renderedText(of: seg))")
         attachScreenshot("processor-start-blocked-reason")
+
+        relaunch(extra: ["-preOCRedInput", "YES"])
+        let pdfOnlyStart = element("ap.ocr.startBlockedReason")
+        XCTAssertTrue(pdfOnlyStart.waitForExistence(timeout: 10))
+        XCTAssertTrue(renderedText(of: pdfOnlyStart).contains("Add PDFs or folders containing PDFs."))
     }
 
     func testIncompleteGatewayBlocksStartWithOpenRouterSelected() {

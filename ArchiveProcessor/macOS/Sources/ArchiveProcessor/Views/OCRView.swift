@@ -1289,7 +1289,9 @@ struct OCRView: View {
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
         if checkingInputLocation { return "Checking the selected files’ location…" }
         if checkingCodexSignIn { return "Checking the Codex CLI sign-in…" }
-        if droppedFiles.isEmpty { return "Add images or PDFs to process." }
+        if droppedFiles.isEmpty {
+            return preOCRedInput ? "Add PDFs or folders containing PDFs." : "Add images, PDFs or folders to process."
+        }
         if !stagedSelection.isEmpty,
            capture.hasCompletedHandoff(in: droppedFiles.filter { stagedSelection.contains($0) }) {
             return "This selection includes photos already filed. To process another capture, start from Live Capture."
