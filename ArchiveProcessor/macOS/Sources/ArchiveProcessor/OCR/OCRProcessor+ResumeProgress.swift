@@ -24,10 +24,12 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
     /// The stage waiting for an answer while an earlier page decision is still editable.
     var collectionPhase: CollectionPageReviewPhase? = nil
     var windowTaggingPhase: WindowTaggingReviewPhase? = nil
+    /// Answered gaps can follow a label change only when the same proposal still describes the pair.
+    var windowFlaggedProposals: [String: GapProposal]? = nil
 }
 
 enum WindowTaggingReviewPhase: String, Codable, Sendable {
-    case flags, skim, tagging, frozen
+    case labels, flags, skim, tagging, frozen
 }
 
 enum CollectionPageReviewPhase: String, Codable, Sendable {
@@ -379,7 +381,8 @@ extension OCRProcessor {
     }
 
     /// Save the selected Segment & Tag decisions before moving the review cursor.
-    func persistManualSegmentAndTagProgress(completed: Bool, segments: [CompletedManualSegment]) -> Bool {
+    func persistManualSegmentAndTagProgress(completed: Bool, segments: [CompletedManualSegment],
+                                            rotatedReadings: [Int: OCRResult] = [:]) -> Bool {
         guard !manualSegImages.isEmpty else { return false }
         let filePaths = manualSegImages.map { $0.url.standardizedFileURL.path }
         let sources = manualSegImages.map(\.url)
@@ -388,7 +391,7 @@ extension OCRProcessor {
         for img in manualSegImages {
             let path = img.url.standardizedFileURL.path
             kinds[path] = img.kind == .box ? "box" : (img.kind == .folder ? "folder" : "document")
-            rotations[path] = img.rotationDegrees
+            rotations[path] = rotatedReadings[img.fileIndex]?.rotationDegrees ?? img.rotationDegrees
         }
         let removedPaths = manualSegRemoved.sorted().compactMap { idx -> String? in
             manualSegImages.indices.contains(idx) ? manualSegImages[idx].url.standardizedFileURL.path : nil
@@ -411,7 +414,7 @@ extension OCRProcessor {
                 standingDating: seg.tags.standingDating
             )
         }
-        return mutatePostOCRProgress(sources: sources, requireSave: true) { progress in
+        return mutatePostOCRProgress(sources: sources, requireSave: true, rotatedReadings: rotatedReadings) { progress in
             progress.manualSegmentAndTag = SavedManualSegmentAndTagReview(
                 filePaths: filePaths,
                 kinds: kinds,

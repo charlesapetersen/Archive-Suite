@@ -23,6 +23,8 @@ final class ReviewUndoHistory {
 
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
+    var canUndoLabelEdit: Bool { past.last?.labelRowID != nil }
+    var canRedoLabelEdit: Bool { future.last?.labelRowID != nil }
 
     func tracking<Value: Equatable>(_ draft: Binding<Value>, labelRowID: UUID? = nil,
                                     draftScope: Draft? = nil, onReplay: @escaping () -> Void = {}) -> Binding<Value> {
@@ -133,15 +135,16 @@ final class ReviewUndoHistory {
 struct ReviewUndoButtons: View {
     let history: ReviewUndoHistory
     var usesKeyboardShortcuts = true
+    var labelEditsOnly = false
 
     var body: some View {
         Button("Undo") { history.undo() }
             .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: .command) : nil)
-            .disabled(!history.canUndo)
+            .disabled(labelEditsOnly ? !history.canUndoLabelEdit : !history.canUndo)
             .accessibilityIdentifier("ap.review.undo")
         Button("Redo") { history.redo() }
             .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
-            .disabled(!history.canRedo)
+            .disabled(labelEditsOnly ? !history.canRedoLabelEdit : !history.canRedo)
             .accessibilityIdentifier("ap.review.redo")
     }
 }

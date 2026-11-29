@@ -39,9 +39,9 @@ enum RetainedWindowAction {
 /// The flagged pass and its optional skim use the same proposals and edit history.
 @MainActor
 final class WindowBoundaryReview {
-    let pages: WindowStagePages
-    let proposals: [GapProposal]
-    let baselineResults: [OCRResult?]
+    var pages: WindowStagePages
+    var proposals: [GapProposal]
+    var baselineResults: [OCRResult?]
     let history = ReviewUndoHistory()
     var retainedPages: (jobs: [OCRJob], removed: Set<URL>)?
     var boundaryPages: (jobs: [OCRJob], removed: Set<URL>)?
@@ -49,6 +49,7 @@ final class WindowBoundaryReview {
     var taggingReview: ManualTaggingReview?
     var manualTopology: WindowManualTopology?
     var showsSkim = true
+    var answeredProposals: [String: GapProposal]?
     lazy var collectionNames = CollectionNameReview(history: history)
     var retainsTaggingReview: Bool { retainedPages != nil }
 
@@ -56,6 +57,27 @@ final class WindowBoundaryReview {
         self.pages = pages
         self.proposals = proposals
         self.baselineResults = baselineResults
+    }
+}
+
+/// The paid replies describe the source images and text. Box and folder choices only
+/// affect which of those replies become boundary proposals.
+private struct RetainedWindowReplies {
+    let pages: WindowStagePages
+    let texts: [String]
+    let spec: ApproachSpec?
+    let answered: [WindowKey: WindowAnswer]
+    let initialProposals: [GapProposal]
+
+    func proposals(for candidate: WindowStagePages, texts candidateTexts: [String]) -> [GapProposal]? {
+        guard candidate.fileIndices == pages.fileIndices, candidate.urls == pages.urls, candidateTexts == texts else {
+            return nil
+        }
+        if candidate.photoKinds == pages.photoKinds { return initialProposals }
+        // Prove the saved replies describe the same model proposals before recombining them for a new label choice.
+        guard OCRProcessor.partialProposals(pages: pages, spec: spec, answered: answered, texts: texts) == initialProposals
+        else { return nil }
+        return OCRProcessor.partialProposals(pages: candidate, spec: spec, answered: answered, texts: texts)
     }
 }
 
@@ -90,11 +112,6 @@ extension OCRProcessor {
                                     reviewWholeRun: Bool = true,
                                     reviewTags: (@MainActor (WindowBoundaryReview) async -> RetainedWindowAction)? = nil) async -> WindowStageOutcome {
         segmentationCheckSummary = nil
-        // The photos are known before the windows run, as the figures were scored (Part 3 §1).
-        await showBoxFolderConfirmation(files: files, runConfig: runConfig)
-        guard !Task.isCancelled else { return .stopped }
-
-        let pages = windowStagePages(files: files)
         // Read once for the whole stage, so the proposals, the review's heading and the skim agree.
         let partner: SegmentationApproach?
         if approach != .local {
@@ -104,6 +121,27 @@ extension OCRProcessor {
         } else {
             partner = SegmentationApproach.storedLocalPartner()
         }
+        if let reviewTags {
+            let pages = windowStagePages(files: files)
+            let review = WindowBoundaryReview(pages: pages, proposals: [],
+                                              baselineResults: pages.fileIndices.map { jobs[$0].result })
+            review.showsSkim = reviewWholeRun
+            windowBoundaryReview = review
+            defer {
+                if windowBoundaryReview === review {
+                    windowBoundaryReview = nil
+                    flaggedGapItems = []
+                }
+            }
+            return await reviewRetainedWindow(
+                review, files: files, approach: approach, partner: partner, runConfig: runConfig,
+                outputDirectory: outputDirectory, settings: settings, reviewTags: reviewTags)
+        }
+
+        // Standalone runs apply the label selection before sending the windows.
+        await showBoxFolderConfirmation(files: files, runConfig: runConfig)
+        guard !Task.isCancelled else { return .stopped }
+        let pages = windowStagePages(files: files)
         let proposals: [GapProposal]
         switch await windowProposals(pages: pages, approach: approach, partner: partner) {
         case .some(let p): proposals = p
@@ -130,12 +168,6 @@ extension OCRProcessor {
             flaggedReviewApproachName = SegmentationOptionsStore.shared?.approach(approach)?.label
                 ?? approach.rawValue
             flaggedReviewPartnerName = partner.map { SegmentationOptionsStore.shared?.approach($0)?.label ?? $0.rawValue }
-        }
-        if let reviewTags {
-            review.showsSkim = reviewWholeRun
-            return await reviewRetainedWindow(
-                review, files: files, approach: approach, partner: partner, runConfig: runConfig,
-                outputDirectory: outputDirectory, settings: settings, reviewTags: reviewTags)
         }
         if !flaggedGapItems.isEmpty {
             guard await waitForWindowFlags() else { return .stopped }
@@ -194,18 +226,61 @@ extension OCRProcessor {
         }
         let paths = files.map { $0.standardizedFileURL.path }
         let saved = savedPostOCRProgress.fullSegmentationReview.flatMap { $0.filePaths == paths ? $0 : nil }
-        var phase = saved?.windowTaggingPhase ?? (flaggedGapItems.isEmpty ? .skim : .flags)
-        guard phase == .flags || FlaggedReview.isComplete(flaggedGapItems) else {
-            stopAfterReviewSaveFailure()
-            return .stopped
+        var phase = saved?.windowTaggingPhase ?? .labels
+        review.answeredProposals = saved?.windowFlaggedProposals
+        if !prepareRetainedWindowLabels(files: files, saved: savedPostOCRProgress.boxFolderConfirmation) {
+            guard phase != .frozen else {
+                stopAfterFrozenReviewMismatch()
+                return .stopped
+            }
+            if phase != .labels { review.answeredProposals = [:] }
+            phase = .labels
         }
+        var replies: RetainedWindowReplies?
         var hasDraft = false
-        reviewCheckedFileIndices = Set(flaggedGapItems.map { review.pages.fileIndices[$0.id + 1] })
         reviewSkimNote = FlaggedReview.skimNote(approach, partner: partner, options: SegmentationOptionsStore.shared)
         while !Task.isCancelled {
             jobs = original.jobs
             removedSourceURLs = original.removed
             collectionSegments = []
+            let fromLabels = phase == .labels
+            if fromLabels {
+                if !boxFolderConfirmItems.isEmpty {
+                    guard persistRetainedWindowSelection(.labels) else { return .stopped }
+                    await waitForRetainedWindowLabels()
+                    guard !Task.isCancelled else { return .stopped }
+                }
+                phase = .flags
+                guard persistRetainedWindowSelection(.flags) else { return .stopped }
+            }
+            guard installRetainedWindowLabels() else { return .stopped }
+            let pages = windowStagePages(files: files)
+            let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
+            if let replies {
+                guard let proposals = replies.proposals(for: pages, texts: texts) else {
+                    stopAfterFrozenReviewMismatch()
+                    return .stopped
+                }
+                review.proposals = proposals
+            } else {
+                guard let proposals = await windowProposals(pages: pages, approach: approach, partner: partner),
+                      !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stopped }
+                let spec = try? SegmentationOptionsStore.shared?.spec(for: approach, partner: partner)
+                replies = RetainedWindowReplies(pages: pages, texts: texts, spec: spec,
+                                                answered: activePendingRun?.segmentationWindows ?? [:],
+                                                initialProposals: proposals)
+                review.proposals = proposals
+            }
+            review.pages = pages
+            review.baselineResults = pages.fileIndices.map { jobs[$0].result }
+            refreshRetainedFlaggedGaps(review, approach: approach, partner: partner, fromLabels: fromLabels)
+            if phase != .flags, !FlaggedReview.isComplete(flaggedGapItems) {
+                guard phase != .frozen else {
+                    stopAfterFrozenReviewMismatch()
+                    return .stopped
+                }
+                phase = .flags
+            }
             let opensFlags = phase == .flags && !flaggedGapItems.isEmpty
             guard applyWindowBoundaryChoices(review) else { return .stopped }
             review.boundaryPages = (jobs, removedSourceURLs)
@@ -216,10 +291,16 @@ extension OCRProcessor {
             }
             if phase == .flags || phase == .skim {
                 guard persistRetainedWindowSelection(opensFlags ? .flags : .skim) else { return .stopped }
+                review.rewind = nil
                 if opensFlags || review.showsSkim {
                     await waitForWindowSkim(runConfig: runConfig, opensFlags: opensFlags)
                 }
-                guard !Task.isCancelled, persistRetainedWindowSelection(.tagging) else { return .stopped }
+                guard !Task.isCancelled else { return .stopped }
+                if let target = review.rewind {
+                    phase = target
+                    continue
+                }
+                guard persistRetainedWindowSelection(.tagging) else { return .stopped }
             }
             installRetainedPageDecisions()
             rebuildSegments(files: files)
@@ -243,6 +324,32 @@ extension OCRProcessor {
             return .done
         }
         return .stopped
+    }
+
+    private func refreshRetainedFlaggedGaps(_ review: WindowBoundaryReview, approach: SegmentationApproach,
+                                            partner: SegmentationApproach?, fromLabels: Bool) {
+        let pages = review.pages
+        let proposals = Dictionary(uniqueKeysWithValues: review.proposals.filter { $0.flagged && !$0.fixed }.map {
+            (pages.urls[$0.gap + 1].path, $0)
+        })
+        let saved = activePendingRun?.segmentationAnswers ?? [:]
+        if review.answeredProposals == nil {
+            // Compatibility for a run saved before its checked proposals were recorded separately.
+            review.answeredProposals = proposals.filter { saved[$0.key] != nil }
+        }
+        let matching = saved.filter { path, _ in
+            guard let proposal = proposals[path] else { return false }
+            return review.answeredProposals?[path] == proposal
+        }
+        let previous = flaggedGapItems.indices.contains(flaggedGapFocus) ? flaggedGapItems[flaggedGapFocus].id : nil
+        let rotations = pages.fileIndices.map { jobs[$0].result?.rotationDegrees ?? 0 }
+        flaggedGapItems = FlaggedReview.items(proposals: review.proposals, pages: pages, rotations: rotations,
+                                             prior: matching)
+        let retainedFocus = previous.flatMap { gap in flaggedGapItems.firstIndex { $0.id == gap } }
+        flaggedGapFocus = (fromLabels ? nil : retainedFocus) ?? flaggedGapItems.firstIndex { $0.answer == nil } ?? 0
+        flaggedReviewApproachName = SegmentationOptionsStore.shared?.approach(approach)?.label ?? approach.rawValue
+        flaggedReviewPartnerName = partner.map { SegmentationOptionsStore.shared?.approach($0)?.label ?? $0.rawValue }
+        reviewCheckedFileIndices = Set(flaggedGapItems.map { pages.fileIndices[$0.id + 1] })
     }
 
     private func applyWindowBoundaryChoices(_ review: WindowBoundaryReview, updateSkim: Bool = false) -> Bool {
@@ -541,25 +648,44 @@ extension OCRProcessor {
 
     /// Record a flag choice against the same pair shown when its history entry was created.
     /// An unanswered gap removes its saved entry so Resume asks it again.
-    func setFlaggedGapAnswer(_ answer: FlaggedGapAnswer?, for item: FlaggedGapItem, at index: Int) {
+    @discardableResult
+    func setFlaggedGapAnswer(_ answer: FlaggedGapAnswer?, for item: FlaggedGapItem, at index: Int) -> Bool {
         let fromTagging = isReplayingFromWindowTagging
         guard awaitingFlaggedReview || fromTagging || (awaitingDocumentReview && windowBoundaryReview?.history.isReplaying == true),
-              flaggedGapItems.indices.contains(index),
-              flaggedGapItems[index].leftURL == item.leftURL, flaggedGapItems[index].rightURL == item.rightURL,
-              flaggedGapItems[index].answer != answer else { return }
+              let liveIndex = matchingFlaggedGap(item, at: index),
+              flaggedGapItems[liveIndex].answer != answer else { return false }
         let path = item.rightURL.path
+        let review = windowBoundaryReview
+        let oldInputs = review?.answeredProposals
+        if let review, review.retainsTaggingReview, review.proposals.indices.contains(item.id) {
+            review.answeredProposals?[path] = answer == nil ? nil : review.proposals[item.id]
+        }
         guard persistWindowSegmentationProgress(answers: answer.map { [path: SavedGapAnswer($0)] },
                                                 clearingAnswer: answer == nil ? path : nil,
                                                 invalidateSkim: true,
-                                                retainedSelection: retainedWindowSelection(.flags)) else { return }
-        flaggedGapItems[index].answer = answer
-        flaggedGapFocus = index
+                                                retainedSelection: retainedWindowSelection(.flags)) else {
+            review?.answeredProposals = oldInputs
+            return false
+        }
+        flaggedGapItems[liveIndex].answer = answer
+        flaggedGapFocus = liveIndex
         if fromTagging {
             requestRetainedWindowRewind(.flags)
         } else if awaitingDocumentReview {
             awaitingDocumentReview = false
             awaitingFlaggedReview = true
         }
+        return true
+    }
+
+    private func matchingFlaggedGap(_ item: FlaggedGapItem, at index: Int) -> Int? {
+        func matches(_ candidate: FlaggedGapItem) -> Bool {
+            var previous = item
+            previous.answer = candidate.answer
+            return previous == candidate
+        }
+        if flaggedGapItems.indices.contains(index), matches(flaggedGapItems[index]) { return index }
+        return flaggedGapItems.firstIndex(where: matches)
     }
 
     /// Done and a later skim redo can both return to the same suspended document review.

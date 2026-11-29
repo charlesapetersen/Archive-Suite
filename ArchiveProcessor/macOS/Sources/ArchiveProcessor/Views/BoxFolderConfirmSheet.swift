@@ -7,10 +7,25 @@ import AppKit
 struct BoxFolderConfirmSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
-    private var history: ReviewUndoHistory { processor.earlyPageReview?.history ?? localHistory }
+    private var retainedWindow: WindowBoundaryReview? {
+        processor.windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
+    }
+    private var history: ReviewUndoHistory { processor.earlyPageReview?.history ?? retainedWindow?.history ?? localHistory }
 
     private func reviewItem(_ item: DocumentReviewItem) -> Binding<DocumentReviewItem> {
         let processor = processor
+        if let retainedWindow {
+            let current = { [weak processor] in processor?.boxFolderConfirmItems.first { $0.id == item.id } }
+            let apply: (DocumentReviewItem) -> Bool = { [weak processor] in processor?.setRetainedWindowLabel($0) ?? false }
+            return Binding(
+                get: { current() ?? item },
+                set: { [weak retainedWindow] edited in
+                    guard let retainedWindow, let previous = current(), apply(edited) else { return }
+                    retainedWindow.history.recordDecision(labelRowID: item.id,
+                                                          undo: { apply(previous) }, redo: { apply(edited) })
+                }
+            )
+        }
         return history.tracking(Binding(
             get: { processor.boxFolderConfirmItems.first { $0.id == item.id } ?? item },
             set: { processor.setBoxFolderReviewItem($0) }
@@ -60,7 +75,7 @@ struct BoxFolderConfirmSheet: View {
                 if processor.canReopenSegmentationReview {
                     Button("Back to Segmentation") { processor.reopenSegmentationReview() }
                 }
-                ReviewUndoButtons(history: history)
+                ReviewUndoButtons(history: history, labelEditsOnly: retainedWindow != nil)
                 Button("Confirm") {
                     processor.confirmBoxFolderReview()
                 }

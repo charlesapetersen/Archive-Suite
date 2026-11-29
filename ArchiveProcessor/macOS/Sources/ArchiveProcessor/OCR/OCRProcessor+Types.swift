@@ -138,6 +138,25 @@ final class EarlyPageReview {
 }
 
 @MainActor
+final class SegmentTagRotationReview {
+    struct Reservation {
+        let source: URL
+        let jobID: UUID
+        let output: URL
+        let generation: UUID
+    }
+
+    let history = ReviewUndoHistory()
+    let startedAt: Date
+    let reservations: [Reservation]
+
+    init(startedAt: Date, reservations: [Reservation]) {
+        self.startedAt = startedAt
+        self.reservations = reservations
+    }
+}
+
+@MainActor
 final class CollectionNameReview {
     struct Candidate: Hashable {
         struct Box: Hashable {

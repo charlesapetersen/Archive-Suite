@@ -1255,7 +1255,9 @@ extension OCRProcessor {
         manualSegCancelTagging()
         manualSegFocus = manualSegPendingStart ?? 0
 
-        let names = reviewCollections.map { _ in CollectionNameReview(history: ReviewUndoHistory()) }
+        let names = reviewCollections.map { _ in
+            CollectionNameReview(history: segmentTagRotationReview?.history ?? ReviewUndoHistory())
+        }
         segmentTagCollectionReview = names
         defer {
             if segmentTagCollectionReview === names { segmentTagCollectionReview = nil }

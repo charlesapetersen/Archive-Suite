@@ -442,7 +442,7 @@ enum SegmentationReviewTestDriver {
         if let item = p.flaggedGapItems.first, let review = p.windowBoundaryReview {
             let answer = Binding(
                 get: { p.flaggedGapItems.first?.answer },
-                set: { p.setFlaggedGapAnswer($0, for: item, at: 0) }
+                set: { _ = p.setFlaggedGapAnswer($0, for: item, at: 0) }
             )
             review.history.tracking(answer).wrappedValue = .split
         }

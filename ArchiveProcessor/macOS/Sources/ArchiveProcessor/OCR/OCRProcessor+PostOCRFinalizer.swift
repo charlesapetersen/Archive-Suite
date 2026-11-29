@@ -25,6 +25,8 @@ extension OCRProcessor {
 
         let segPlan = segmentationPlan(tagging: mode, runConfig: runConfig)
         let preGrouped = plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty
+        let combinedWindow = tagging && (mode == .autoDate || mode == .human)
+            && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
         let reviewPerPage = (segPlan == .perPageReview || segPlan == .noTagging)
             && (tagging || plan.enableCollectionSegmentation)
             && (plan.reviewWholeRun || segPlan == .noTagging)
@@ -41,6 +43,13 @@ extension OCRProcessor {
         let allReadingsHaveHeldOutputs = defersOutputWrites && jobs.map(\.sourceURL) == files && jobs.allSatisfy { job in
             guard job.status == .succeeded, let output = outputURLMap[job.sourceURL] else { return false }
             return deferredOutputs[output]?.request.source == job.sourceURL
+        }
+        let rotationReview = plan.origin == .fresh && plan.reviewRotation && combinedWindow
+            && !preGrouped && allReadingsHaveHeldOutputs
+            ? makeSegmentTagRotationReview(files: files) : nil
+        segmentTagRotationReview = rotationReview
+        defer {
+            if segmentTagRotationReview === rotationReview { segmentTagRotationReview = nil }
         }
         let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
             && hasPreparedPaidReviewOutputs(files: files, continuingDraft: savedPageReview?.collectionPhase != nil)
@@ -136,8 +145,6 @@ extension OCRProcessor {
         // W49.proc-unified-pipeline-2 — the reviews above settled each page's rotation and class: write the outputs
         // held back since OCR, each once, before tagging writes their tags. Segment & Tag settles both in its own
         // window and writes them there.
-        let combinedWindow = tagging && (mode == .autoDate || mode == .human)
-            && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
         let collectionsFollowSegmentTag = combinedWindow && catalogueRun != nil
             && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)

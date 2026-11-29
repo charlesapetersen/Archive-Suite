@@ -333,6 +333,77 @@ extension OCRProcessor {
         }
     }
 
+    func prepareRetainedWindowLabels(files: [URL], saved: SavedBoxFolderConfirmation?) -> Bool {
+        boxFolderConfirmItems = files.enumerated().compactMap { index, source in
+            guard jobs.indices.contains(index), !removedSourceURLs.contains(source),
+                  let result = jobs[index].result,
+                  result.classification == .boxLabel || result.classification == .folderLabel else { return nil }
+            return DocumentReviewItem(fileIndex: index, fileName: source.lastPathComponent, fileURL: source,
+                                      classification: result.classification, rotationDegrees: result.rotationDegrees)
+        }
+        let paths = boxFolderConfirmItems.map { $0.fileURL.standardizedFileURL.path }
+        if let saved {
+            guard saved.itemPaths == paths else { return false }
+            for (index, path) in paths.enumerated() {
+                if let classification = saved.classifications[path] {
+                    boxFolderConfirmItems[index].classification = classification
+                }
+            }
+            return true
+        }
+        return paths.isEmpty
+    }
+
+    func waitForRetainedWindowLabels() async {
+        await withCheckedContinuation { continuation in
+            boxFolderConfirmContinuation = continuation
+            statusMessage = "Confirm box and folder identifications."
+            awaitingBoxFolderConfirmation = true
+        }
+    }
+
+    /// Use the labels only as candidate classes. The working PDFs and tags are untouched.
+    func installRetainedWindowLabels() -> Bool {
+        for item in boxFolderConfirmItems {
+            guard jobs.indices.contains(item.fileIndex), jobs[item.fileIndex].sourceURL == item.fileURL else {
+                stopAfterFrozenReviewMismatch()
+                return false
+            }
+            let index = item.fileIndex
+            let classification = item.classification ?? .documentStart
+            jobs[index].classification = classification
+            if let result = jobs[index].result {
+                jobs[index].result = result.with(classification: classification, rotationDegrees: result.rotationDegrees)
+            }
+        }
+        return true
+    }
+
+    func setRetainedWindowLabel(_ item: DocumentReviewItem) -> Bool {
+        guard let review = windowBoundaryReview, review.retainsTaggingReview,
+              let index = boxFolderConfirmItems.firstIndex(where: {
+                  $0.id == item.id && $0.fileURL == item.fileURL
+              }), boxFolderConfirmItems[index] != item else { return false }
+        let fromSkim = review.history.isReplaying && documentReviewContinuation != nil
+            && (awaitingFlaggedReview || awaitingDocumentReview)
+        let fromTags = isReplayingFromWindowTagging
+        guard awaitingBoxFolderConfirmation || fromSkim || fromTags else { return false }
+        let previous = boxFolderConfirmItems[index]
+        boxFolderConfirmItems[index] = item
+        guard persistRetainedWindowSelection(.labels) else {
+            boxFolderConfirmItems[index] = previous
+            return false
+        }
+        if fromSkim {
+            review.rewind = .labels
+            awaitingFlaggedReview = false
+            closeDocumentReview()
+        } else if fromTags {
+            requestRetainedWindowRewind(.labels)
+        }
+        return true
+    }
+
     func waitForWindowSkim(runConfig: SessionProcessingConfig?, opensFlags: Bool) async {
         await withCheckedContinuation { continuation in
             documentReviewContinuation = continuation
@@ -346,8 +417,9 @@ extension OCRProcessor {
     }
 
     func retainedWindowSelection(_ phase: WindowTaggingReviewPhase) -> SavedFullSegmentationReview? {
-        guard let original = windowBoundaryReview?.retainedPages else { return nil }
-        let rows = phase == .flags ? [] : documentReviewItems
+        guard let review = windowBoundaryReview, let original = review.retainedPages else { return nil }
+        let usesSkim = phase != .labels && phase != .flags
+        let rows = usesSkim ? documentReviewItems : []
         let paths = original.jobs.map { $0.sourceURL.standardizedFileURL.path }
         let classes = Dictionary(uniqueKeysWithValues: rows.compactMap { row in
             row.classification.map { (row.fileURL.standardizedFileURL.path, $0) }
@@ -355,14 +427,22 @@ extension OCRProcessor {
         return SavedFullSegmentationReview(
             filePaths: paths, classifications: classes,
             removedPaths: rows.filter(\.markedForRemoval).map { $0.fileURL.standardizedFileURL.path },
-            enclosureCovers: phase == .flags ? [:] : enclosureCoverChoices, windowTaggingPhase: phase
+            enclosureCovers: usesSkim ? enclosureCoverChoices : [:], windowTaggingPhase: phase,
+            windowFlaggedProposals: review.answeredProposals
         )
     }
 
     func persistRetainedWindowSelection(_ phase: WindowTaggingReviewPhase,
                                          automaticCandidate: SavedAutomaticReview? = nil) -> Bool {
         guard let selection = retainedWindowSelection(phase) else { return false }
-        return persistWindowSegmentationProgress(retainedSelection: selection, automaticCandidate: automaticCandidate)
+        let labels = SavedBoxFolderConfirmation(
+            itemPaths: boxFolderConfirmItems.map { $0.fileURL.standardizedFileURL.path },
+            classifications: Dictionary(uniqueKeysWithValues: boxFolderConfirmItems.compactMap { row in
+                row.classification.map { (row.fileURL.standardizedFileURL.path, $0) }
+            })
+        )
+        return persistWindowSegmentationProgress(retainedSelection: selection, automaticCandidate: automaticCandidate,
+                                                retainedLabels: labels)
     }
 
     var isReplayingFromWindowTagging: Bool {
@@ -1190,6 +1270,96 @@ extension OCRProcessor {
             statusMessage = "Classification updated in the working list. The merged PDF's classification header could not be updated."
         }
     }
+    /// Keep the separate rotation review and the combined filmstrip on the same held readings.
+    func makeSegmentTagRotationReview(files: [URL]) -> SegmentTagRotationReview? {
+        guard !files.isEmpty, Set(files.map { $0.standardizedFileURL.path }).count == files.count,
+              jobs.map(\.sourceURL) == files, let pending = activePendingRun,
+              activePendingBatch == nil, activePendingMixedPDF == nil, !pending.preOCRedInput, pending.fileURLs == files,
+              let run = catalogueRun, run.hasWorkingDirectory else { return nil }
+        var reservations: [SegmentTagRotationReview.Reservation] = []
+        for (index, source) in files.enumerated() {
+            guard let output = outputURLMap[source], run.contains(output),
+                  !FileManager.default.fileExists(atPath: output.path),
+                  pending.completedOutputPaths?[String(index)] == output.path,
+                  let held = deferredOutputs[output], held.request.source == source, held.request.outputURL == output,
+                  let sealed = pending.completedResults[String(index)], sealed.text != nil,
+                  jobs[index].result?.rotationDegrees == sealed.rotationDegrees,
+                  held.request.result.rotationDegrees == sealed.rotationDegrees else { return nil }
+            reservations.append(.init(source: source, jobID: jobs[index].id, output: output, generation: held.generation))
+        }
+        return SegmentTagRotationReview(startedAt: pending.startedAt, reservations: reservations)
+    }
+
+    func selectSegmentTagRotation(_ item: DocumentReviewItem, at index: Int) {
+        guard let review = segmentTagRotationReview, reviewRotationOnly, awaitingDocumentReview,
+              review.reservations.indices.contains(index), documentReviewItems.indices.contains(index) else { return }
+        let previous = documentReviewItems[index]
+        guard previous.id == item.id, previous.rotationDegrees != item.rotationDegrees,
+              let reading = deferredOutputs[review.reservations[index].output]?.request.result else { return }
+        let apply: (Int, Bool?, Int) -> Bool = { [weak self, weak review] degrees, unsure, expected in
+            guard let self, let review else { return false }
+            return self.applySegmentTagRotation(degrees, unsure: unsure, replacing: expected, at: index, review: review)
+        }
+        guard apply(item.rotationDegrees, nil, previous.rotationDegrees) else { return }
+        review.history.recordDecision(
+            undo: { apply(previous.rotationDegrees, reading.rotationUnsure, item.rotationDegrees) },
+            redo: { apply(item.rotationDegrees, nil, previous.rotationDegrees) }
+        )
+    }
+
+    private func applySegmentTagRotation(_ degrees: Int, unsure: Bool?, replacing expected: Int,
+                                         at index: Int, review: SegmentTagRotationReview) -> Bool {
+        let reservation = review.reservations[index]
+        guard segmentTagRotationReview === review, defersOutputWrites, !Task.isCancelled,
+              activePendingBatch == nil, activePendingMixedPDF == nil,
+              let pending = activePendingRun, pending.startedAt == review.startedAt,
+              pending.fileURLs.indices.contains(index), pending.fileURLs[index] == reservation.source,
+              pending.completedOutputPaths?[String(index)] == reservation.output.path,
+              pending.completedResults[String(index)]?.rotationDegrees == expected,
+              jobs.indices.contains(index), jobs[index].id == reservation.jobID,
+              jobs[index].sourceURL == reservation.source, jobs[index].status == .succeeded,
+              let result = jobs[index].result, result.rotationDegrees == expected,
+              catalogueRun?.hasWorkingDirectory == true, catalogueRun?.contains(reservation.output) == true,
+              outputURLMap[reservation.source] == reservation.output,
+              !FileManager.default.fileExists(atPath: reservation.output.path),
+              let held = deferredOutputs[reservation.output], held.generation == reservation.generation,
+              held.request.source == reservation.source, held.request.outputURL == reservation.output,
+              held.request.result.rotationDegrees == expected else { return false }
+
+        var turned = held.request.result.with(classification: held.request.result.classification, rotationDegrees: degrees)
+        turned.rotationUnsure = unsure
+        let changes = [index: turned]
+        if reviewRotationOnly && awaitingDocumentReview {
+            guard documentReviewContinuation != nil, documentReviewItems.indices.contains(index),
+                  documentReviewItems[index].fileURL == reservation.source,
+                  documentReviewItems[index].rotationDegrees == expected else { return false }
+            guard mutatePostOCRProgress(sources: [reservation.source], requireSave: true, rotatedReadings: changes, { _ in }) else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            documentReviewItems[index].rotationDegrees = degrees
+        } else {
+            let reviewingFilmstrip = awaitingManualSegTag && manualSegContinuation != nil && manualSegTaggingRange == nil
+            let reviewingNames = awaitingCollectionConfirmation && collectionConfirmationContinuation != nil
+                && segmentTagCollectionReview?.history === review.history
+            guard review.history.isReplaying, reviewingFilmstrip || reviewingNames,
+                  manualSegImages.indices.contains(index), manualSegImages[index].fileIndex == index,
+                  manualSegImages[index].url == reservation.source, manualSegImages[index].rotationDegrees == expected,
+                  !manualSegConsumed.contains(index), !manualSegRemoved.contains(index) else { return false }
+            // Resume reads both the sealed OCR result and the filmstrip draft's selected angle.
+            guard persistManualSegmentAndTagProgress(completed: false, segments: manualSegCompleted,
+                                                     rotatedReadings: changes) else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            manualSegImages[index].rotationDegrees = degrees
+            manualSegFocus = index
+        }
+        applyRetainedRotations(changes)
+        reopenSegmentAndTagFromCollection()
+        return true
+    }
+
     /// Dedicated, standalone rotation-review pass (separate from the tagging/segmentation review).
     /// Shows every page with a rotation control; on confirm, writes the chosen rotation into each job
     /// and regenerates the output PDF where it changed, so the exported JPG (written later) matches.
@@ -1198,6 +1368,7 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil,
         followedBySegmentation: Bool = false
     ) async {
+        let retainsHeldTurns = segmentTagRotationReview != nil
         if followedBySegmentation {
             rememberRotationBaseline()
             documentReviewFiles = files
@@ -1231,7 +1402,7 @@ extension OCRProcessor {
         }
         reviewRotationOnly = false
 
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !retainsHeldTurns else { return }
 
         // Apply rotation changes back to jobs and regenerate the affected output PDFs.
         // Each regeneration awaits (its layer reads the page with Vision, W42.int-s5), so the jobs may be cleared or

@@ -9,7 +9,8 @@ struct DocumentSegmentReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
     private var history: ReviewUndoHistory {
-        processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
+        if rotationOnly, let review = processor.segmentTagRotationReview { return review.history }
+        return processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
     }
     @State private var thumbnailSize: CGFloat = 400
     @State private var focusedIndex: Int = 0
@@ -79,6 +80,10 @@ struct DocumentSegmentReviewSheet: View {
 
     private func reviewItem(at index: Int) -> Binding<DocumentReviewItem> {
         let processor = processor
+        if rotationOnly, processor.segmentTagRotationReview != nil {
+            return Binding(get: { processor.documentReviewItems[index] },
+                           set: { processor.selectSegmentTagRotation($0, at: index) })
+        }
         return history.tracking(Binding(
             get: { processor.documentReviewItems[index] },
             set: { processor.setDocumentReviewItem($0, at: index) }

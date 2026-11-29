@@ -1069,7 +1069,8 @@ extension OCRProcessor {
                                            invalidateSkim: Bool = false,
                                            covers: [String: String]? = nil,
                                            retainedSelection: SavedFullSegmentationReview? = nil,
-                                           automaticCandidate: SavedAutomaticReview? = nil) -> Bool {
+                                           automaticCandidate: SavedAutomaticReview? = nil,
+                                           retainedLabels: SavedBoxFolderConfirmation? = nil) -> Bool {
         guard !Task.isCancelled else { return false }
         func revisedAnswers(_ prior: [String: SavedGapAnswer]?) -> [String: SavedGapAnswer]? {
             var revised = prior ?? [:]
@@ -1089,9 +1090,12 @@ extension OCRProcessor {
                 }
                 var progress = run.postOCRProgress ?? PostOCRResumeProgress()
                 progress.fullSegmentationReview = retainedSelection
+                if let retainedLabels { progress.boxFolderConfirmation = retainedLabels }
                 if let automaticCandidate {
                     progress.automaticReview = automaticCandidate
-                } else if retainedSelection.windowTaggingPhase == .flags || retainedSelection.windowTaggingPhase == .skim {
+                } else if retainedSelection.windowTaggingPhase == .labels
+                            || retainedSelection.windowTaggingPhase == .flags
+                            || retainedSelection.windowTaggingPhase == .skim {
                     progress.automaticReview?.acceptedForCollection = false
                     progress.collectionReview = nil
                 }

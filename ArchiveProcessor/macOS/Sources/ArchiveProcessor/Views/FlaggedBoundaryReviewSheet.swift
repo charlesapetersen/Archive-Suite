@@ -189,11 +189,14 @@ struct FlaggedBoundaryReviewSheet: View {
         let index = focus
         let item = items[index]
         let processor = processor
-        let decision = Binding(
-            get: { processor.flaggedGapItems[index].answer },
-            set: { processor.setFlaggedGapAnswer($0, for: item, at: index) }
-        )
-        history.tracking(decision).wrappedValue = a
+        if item.answer != a {
+            guard processor.setFlaggedGapAnswer(a, for: item, at: index) else { return }
+            history.recordDecision(undo: { [weak processor] in
+                processor?.setFlaggedGapAnswer(item.answer, for: item, at: index) ?? false
+            }, redo: { [weak processor] in
+                processor?.setFlaggedGapAnswer(a, for: item, at: index) ?? false
+            })
+        }
         guard processor.awaitingFlaggedReview else { return }
         let next = processor.flaggedGapItems.indices.first { $0 > index && processor.flaggedGapItems[$0].answer == nil }
             ?? processor.flaggedGapItems.indices.first { processor.flaggedGapItems[$0].answer == nil }
