@@ -42,11 +42,12 @@ The P2 triage pass shipped (see `CLAUDE.md` §Implementation map):
   detection via `TagSimilarity` and corpus-wide bulk rename already shipped).
 
 ## Lower priority / long-term
-- **An on-device model pass for Copy Cleaned for Prose.** Measured and declined for now (W40.reader-prose-model,
-  2026-11-12): macOS 27's Foundation Models model, labelling lines behind the word guard, tied the rules on labels
-  and lost on breaks. Reopen with a new OS model version or a task adapter; the bench is
-  `scripts/prose-model/`. Queued behind the nice-to-have gate as `W40.reader-prose-more` (owner, 2026-11-12), with
-  a stronger truth and the rules' own failures first.
+- **An on-device model pass for Copy Cleaned for Prose.** The owner-reviewed
+  follow-up (W40.reader-prose-more, 2026-11-29) tested Apple Foundation Models
+  and Qwen3.5 4B. The existing instant rules led both on the screened
+  held-out pages. Reopen with a distinct OS model or another promising local
+  model and a larger independently labelled split with verified OCR
+  provenance. [Follow-up measurements](scripts/prose-model/README.md#measurement-card--owner-reviewed-follow-up-2026-11-29)
 - **Cloud-drive support** (Google Drive / File Provider): conflict-copy handling, materialization
   policy, cloud-side tag-durability verification. (v1 assumes local disk.) (queued: W49.reader-cloud-drives behind
   nice-to-have, and W49.cloud-drive-first-launch-warning, owner 2026-11-20)

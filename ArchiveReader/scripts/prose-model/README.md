@@ -194,7 +194,7 @@ Swift's per-worktree scratch path.
    source and omit ABBYY FineReader or unknown provenance. Copy just the
    eligible, unchanged records into a separate JSONL file. Resolve notes in
    a private copy of the owner fold, keeping the original intact.
-7. Run `score_review.py CACHE --split tune --selection ELIGIBLE.jsonl
+7. Run `python3 score_review.py CACHE --split tune --selection ELIGIBLE.jsonl
    --resolved-truth RESOLVED.jsonl` to measure the rules and tune candidates.
    Run `--split held-out` after freezing candidate changes. Supply each
    candidate's page-label JSONL with `--candidate PATH`. For a rule variant,
@@ -203,7 +203,7 @@ Swift's per-worktree scratch path.
    text, rows or geometry. To compare models against a variant's verified
    output, pass it as `--baseline VARIANT.jsonl`.
 8. Run Apple's existing `prosebench fm` command on the screened input. For
-   the small local comparison, run `local_labels.py ELIGIBLE.jsonl SNAPSHOT
+   the small local comparison, run `python local_labels.py ELIGIBLE.jsonl SNAPSHOT
    QWEN-RAW.jsonl` in the existing MLX-VLM environment using the shared heavy
    lock and a cached `lmstudio-community/Qwen3.5-4B-MLX-4bit` snapshot.
    Then run `prosebench guard-labels ELIGIBLE.jsonl QWEN-RAW.jsonl QWEN.jsonl`.
@@ -216,6 +216,11 @@ Keep the manifest, images, page text, drafts, answer key and answers in the
 local cache. Commit aggregate counts and the measurement card only.
 
 ## Measurement card — owner-reviewed follow-up, 2026-11-29
+
+The existing Copy Cleaned for Prose rules remain the app's instant copy
+path. A rule variant improved on the tuning pages and produced identical
+output on the held-out pages. Neither local model improved the held-out
+comparison.
 
 - **Truth.** Qwen3-VL 8B and Gemma 3 12B labelled the same frozen OCR lines
   and source images independently. The revised worksheet let the owner
@@ -250,9 +255,40 @@ local cache. Commit aggregate counts and the measurement card only.
 - **Scope.** The final split cannot validate list recovery, multi-column
   selections, first pages, or pages of fully handwritten text. Notes about
   running folios and continuations across page boundaries help interpret the
-  answers. The study uses isolated page selections. The two explicit
-  within-block breaks were joined by the current cleaner. Keeping all single
+  answers. The study uses isolated page selections. The current cleaner
+  joined both of the explicitly marked within-block breaks. Keeping all single
   newlines is available through the existing copy setting.
+
+### Results
+
+The variant treats a full bracketed annotation between a sentence end and
+a fresh line as a heading on the PDF path, and excludes an explicit
+“Page N of M” folio from headings. It was frozen on the tune split. On 116
+tune reference lines, exact labels improved from 106 to 109, heading
+recall from 2/4 to 3/4, and noninitial break F1 from 0.812 to 0.882.
+List recall stayed at zero. The variant passed the word guard on every
+eligible page. Its output and labels matched the existing rules byte for
+byte on both held-out pages.
+
+| Held-out references | Method | Exact labels | Break precision | Break recall | Break F1 |
+|---|---|---:|---:|---:|---:|
+| All | Rules and rule variant | 67/75 | 0.692 | 1.000 | 0.818 |
+| All | Apple Foundation Models | 66/75 | 0.636 | 0.778 | 0.700 |
+| Owner labels | Rules and rule variant | 7/12 | 0.714 | 1.000 | 0.833 |
+| Owner labels | Apple Foundation Models | 6/12 | 0.667 | 0.800 | 0.727 |
+| Owner labels | Qwen3.5 4B | 6/12 | 0.800 | 0.800 | 0.800 |
+
+On all held-out reference lines, the rules and variant found 4 of 8
+headings and Apple found 3. On owner-labelled lines, the rules and Qwen
+each found one of four headings. Apple refused one of the seven pages,
+one of the two held-out pages, and scoring credited the rules on it.
+Qwen returned complete labels and passed the word guard on all seven.
+Median elapsed time per attempt was 2.48 s for Apple and 8.38 s for
+Qwen, excluding Qwen's one-time model load. Paired document resampling
+put Apple's all-reference break F1 difference at −0.200 to 0.000 and
+Qwen's owner-only break F1 difference at −0.167 to 0.000. With two
+held-out documents these ranges describe this sample.
+[Qwen3.5 MLX snapshot](https://huggingface.co/lmstudio-community/Qwen3.5-4B-MLX-4bit/tree/c43ee1d65576a5d98de1e8405cac93c371a655c1)
 
 ### Apple routes
 
@@ -260,7 +296,8 @@ The same historical 40 prompts on macOS 27.2.1 produced the same labels as
 macOS 27.2 on all 38 pages that passed on both runs, with two refusals on
 each. That earlier rerun is separate from the screened comparison. It
 gives no evidence of a newer model route on this machine. Apple's final
-adapter toolkit targets macOS 26.0-era model versions and is incompatible
-with macOS 27 and later. The seven-page comparison uses the installed
-macOS 27 model. [Apple adapter toolkit](https://developer.apple.com/apple-intelligence/foundation-models-adapter/)
+adapter toolkit supports macOS 26 and is tied to a single system model per
+adapter. macOS 27 and later are outside its compatibility range. The
+seven-page comparison uses the installed macOS 27 model.
+[Apple adapter toolkit](https://developer.apple.com/apple-intelligence/foundation-models-adapter/)
 · [Apple model-version guidance](https://developer.apple.com/documentation/foundationmodels/updating-prompts-for-new-model-versions)

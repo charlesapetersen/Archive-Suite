@@ -20115,3 +20115,16 @@ the same three lines and landing them separately would silently revert part of t
   the exact linked page. Reviewed the guest screenshots and ran the Reader render guards, Notes and Reader unit
   smokes, and the Processor settings and local processing smokes. No rehearsal bench cache was used.
   <!-- /W50.rc-onboarding-sample -->
+
+- [x] **W40.reader-prose-more — more research and work to improve Copy Cleaned for Prose [M]** · §Nice-to-have (1.1 release) & 2.0 release — W46 / W50 (lane: reader) (uses: build,model:4) (blocked-on: W46.nice-to-have, W40.reader-prose-more-owner-ok, W40.reader-prose-more-truth-owner-ok) — Owner, 2026-11-12: "queue for the nice-to-have stage more research and work to improve Copy for Clean Prose". Start from W40.reader-prose-model's report (`ArchiveReader/scripts/prose-model/README.md`), whose truth was two open drafters' agreement on page 1 of 39 typed pages, which the owner did not check. Against it the rules find 6 of 20 headings and 8 of 16 list items, and their paragraph breaks have precision 0.47 (they split where both drafters see a continuation). The work: (1) a stronger truth for the structure labels (more pages, later pages, multi-column and handwritten-OCR pages, the disputed rows ruled through the gateway or by an owner sheet under the owner-sheet rules; never by Claude subagents); (2) the rules' own failures against it, fixed where a fix holds on a held-out split and passes the word guard; (3) the model routes the report's Scope left open, each only if it can beat the tuned rules: a Foundation Models adapter trained for the labels, a newer OS model, a small open model on the Mac. Every change keeps the word guard and the rules' instant copy; a model pass, if one wins, runs in the background and falls back to the rules. Report with a measurement card; the ArchiveReader/POTENTIAL_FEATURES.md reopen line moves here. Owner, 2026-11-28 walkthrough, opted to do the revised private review. The new sheet has 80 line questions and nine source checks on 22 screened scans.
+  SHIPPED 2026-11-29 (this commit). The owner returned the revised review. Two of 19 answered agreement checks
+  corrected a draft label. After source screening, the owner's exclusions and the OCR provenance screen, seven of
+  37 pages qualified for the new comparison. The rule variant moved from 106/116 to 109/116 exact on the tune split
+  and matched the current rules' output on both held-out OCR companion pages (67/75 exact). Apple scored 66/75
+  with one fallback. Qwen3.5 4B scored 6/12 owner-labelled held-out lines against 7/12 for the rules.
+  Copy Cleaned for Prose keeps its instant rules. The [measurement card](ArchiveReader/scripts/prose-model/README.md#measurement-card--owner-reviewed-follow-up-2026-11-29)
+  records the two within-block line breaks, sample limits, Apple rerun and adapter compatibility. Reader smoke
+  reported 1,142 tests with eight skipped and zero failures. The write-surface lint and all 33 mutation checks passed.
+  Kept the private worksheet, original frozen review packets and compact scoring audit for reproducibility.
+  Removed intermediate preview renders, a compiled helper and rebuildable survey scratch (about 295 MiB).
+  <!-- /W40.reader-prose-more -->
