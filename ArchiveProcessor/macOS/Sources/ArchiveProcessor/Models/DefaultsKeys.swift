@@ -88,8 +88,7 @@ enum DefaultsKeys {
     /// `ClaudeRoute` rawValue: Claude's windows by API key or by the user's own `claude` plan, asked only when both
     /// exist (W36.seg-opt-subscription). Absent ⇒ API key.
     static let segmentationClaudeRoute = "segmentationClaudeRoute"
-    /// `ChatGPTRoute` rawValue: ChatGPT's windows by API key or by the user's ChatGPT plan (Sign in with ChatGPT),
-    /// asked only when both exist (W36.seg-opt-siwc). Absent ⇒ API key.
+    /// `ChatGPTRoute` rawValue: ChatGPT's windows by API key, app sign-in, or Codex CLI. Absent ⇒ API key.
     static let segmentationChatGPTRoute = "segmentationChatGPTRoute"
     /// `SegmentationApproach` rawValue of the online approach the 2B on this Mac is checked against
     /// (`SegmentationOptions.partnerApproaches`, W46.seg-review-rule): the user then checks the gaps where the two

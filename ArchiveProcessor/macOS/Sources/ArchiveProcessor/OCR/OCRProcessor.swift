@@ -271,6 +271,8 @@ class OCRProcessor: ObservableObject {
     /// A headless driver's approach for the next run, in place of the stored setting (which a run otherwise
     /// takes, as Process Files does). Nil in normal use.
     var segmentationApproach: SegmentationApproach?
+    /// A running Process Files job keeps the ChatGPT transport chosen at Start.
+    var activeChatGPTWindowRoute: ChatGPTRoute?
     /// Test seams for `SegmentationReviewTestDriver`: a recorded transport instead of the Keychain's keys, and a
     /// manifest save that never reaches the operator's real pending-run file. Nil in normal use.
     var windowTransportOverride: (any WindowTransport)?

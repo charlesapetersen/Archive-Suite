@@ -75,6 +75,94 @@ enum SegmentationChatGPTTestDriver {
         section("6 401"); await unauthorized()
         section("7 routes and chooser"); routesAndChooser()
         section("8 sign-out"); await signOut()
+        section("9 Codex CLI"); await codexWindows()
+    }
+
+    private static func codexWindows() async {
+        guard let options = SegmentationOptionsStore.shared,
+              let spec = try? options.spec(for: .openai), let voter = spec.voters.first else {
+            check("9 bundled ChatGPT voter", false); return
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("fake-codex-\(UUID())")
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: dir) }
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: false)
+            let binary = dir.appendingPathComponent("codex")
+            let fake = #"""
+            #!/bin/sh
+            set -eu
+            [ "${OPENAI_API_KEY-unset}" = unset ] || exit 20
+            if [ "$3" = login ]; then
+                [ "$4" = status ]
+                cat "$(dirname "$0")/login-status" >&2
+                exit 0
+            fi
+            [ "$1 $2 $3" = '-a never exec' ]
+            out='' images=0
+            while [ "$#" -gt 0 ]; do
+                case "$1" in
+                    --model) shift; [ "$1" = gpt-6.1-sol ] ;;
+                    'model_reasoning_effort="low"') low=yes ;;
+                    --output-last-message) shift; out="$1" ;;
+                    --image)
+                        shift
+                        images=$((images + 1))
+                        [ "$(cat "$1")" = "page-$images" ] ;;
+                    --ephemeral) ephemeral=yes ;;
+                    --ignore-user-config) isolated=yes ;;
+                    --sandbox) shift; [ "$1" = read-only ] ;;
+                    -) [ "$#" = 1 ] ;;
+                esac
+                shift
+            done
+            [ "$images ${ephemeral:-no} ${isolated:-no} ${low:-no}" = '2 yes yes yes' ]
+            case "$(cat)" in
+                'synthetic prompt') printf '%s' 'synthetic answer' > "$out" ;;
+                'at limit') printf '%s\n' 'ERROR: Your workspace is out of credits' >&2; exit 1 ;;
+                *) exit 21 ;;
+            esac
+            """#
+            try fake.write(to: binary, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: binary.path)
+            let status = dir.appendingPathComponent("login-status")
+            try "Logged in using ChatGPT".write(to: status, atomically: true, encoding: .utf8)
+
+            let routes = SegmentationRoutes(hasCodexCLI: true, chatGPTRoute: .codexCLI)
+            eq("9 signed-in Codex needs no app credential", WindowStageTransport.credentialIssue(spec, routes: routes), nil)
+            let row = SegmentationRow.make(.openai, options: options, pageCount: 1000, routes: routes, today: day)
+            check("9 Codex is priced as a ChatGPT plan",
+                  row.canRun && row.apiDollars == nil && row.costLines.contains { $0.contains("through Codex CLI") })
+            let keys: [WindowProvider: String] = [.openai: "unused"]
+            if case .failure(let missing) = WindowStageTransport.make(spec, keys: keys, claudeBinary: nil, chatGPTRoute: .codexCLI) {
+                eq("9 a missing Codex binary cannot fall back to a saved key", missing.description, CodexWindowTransport.binaryMissing)
+            } else { check("9 a missing Codex binary cannot fall back to a saved key", false) }
+            guard case .success(let transport) = WindowStageTransport.make(
+                spec, keys: [:], claudeBinary: nil, chatGPTRoute: .codexCLI, codexBinary: binary.path) else {
+                check("9 Codex builds a window transport", false); return
+            }
+
+            func request(_ prompt: String) -> WindowRequest {
+                WindowRequest(voter: voter, prompt: prompt, images: [Data("page-1".utf8), Data("page-2".utf8)], pageNumbers: [3, 4])
+            }
+            eq("9 Codex reads stdin and both ordered images, then returns only its last message",
+               try await transport.send(request("synthetic prompt")), "synthetic answer")
+            do {
+                _ = try await transport.send(request("at limit"))
+                check("9 Codex credits exhausted pause the run", false)
+            } catch WindowTransportError.usageLimit {
+                check("9 Codex credits exhausted pause the run", true)
+            }
+            try "Logged in using an API key".write(to: status, atomically: true, encoding: .utf8)
+            do {
+                _ = try await transport.send(request("synthetic prompt"))
+                check("9 the CLI must be signed into ChatGPT", false)
+            } catch WindowTransportError.fatal(let message) {
+                eq("9 the CLI must be signed into ChatGPT", message, CodexWindowTransport.signInRequired)
+            }
+        } catch {
+            check("9 scratch CLI round-trip", false, String(describing: error))
+        }
     }
 
     // MARK: Fixtures
@@ -460,7 +548,7 @@ enum SegmentationChatGPTTestDriver {
         eq("7 plan chosen but signed out → refused, never the key", route(spec, [.openai: "k"], nil, .plan),
            "missing:ChatGPT is set to go by your ChatGPT plan, but ChatGPT is not signed in. Sign in with ChatGPT, or choose By API key.")
         eq("7 neither → missing", route(spec, [:], nil, .plan),
-           "missing:ChatGPT needs an OpenAI API key or Sign in with ChatGPT.")
+           "missing:ChatGPT needs an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Settings › Accounts.")
         eq("7 the mix: Claude by its plan, ChatGPT by its plan", route(mixSpec, [:], auth, .apiKey, claude: "/bin/echo"), "plan")
         if case .success(let t) = WindowStageTransport.make(mixSpec, keys: [:], claudeBinary: "/bin/echo", claudeBilling: .subscription, chatGPT: auth) {
             check("7 the run says Using ChatGPT plan", OCRProcessor.usesChatGPTPlan(t) && OCRProcessor.usesPlan(t))

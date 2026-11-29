@@ -195,6 +195,32 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "accounts-chatgpt-sign-in-check")
     }
 
+    func testAccountsOffersCodexForDocumentBreaks() {
+        // The resolver only needs an executable here, and Settings never launches it.
+        guard let settings = launch(["-localAgentTool", "codex", "-localAgentBinaryPath", "/usr/bin/false"])
+        else { return }
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+
+        let picker = settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch
+        let scroll = settings.scrollViews.firstMatch
+        for _ in 0..<12 where !picker.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -130) }
+        guard picker.isHittable else { return XCTFail(settings.debugDescription) }
+        XCTAssertTrue(settings.buttons["ap.segmentation.chatGPTSignIn"].exists)
+        let help = settings.staticTexts["ap.segmentation.chatGPTWorkspaceHelp"].firstMatch
+        XCTAssertTrue(help.exists)
+        let helpText = help.value as? String ?? help.label
+        XCTAssertTrue(helpText.contains("workspace may block this sign-in"))
+
+        picker.click()
+        let codex = app.menuItems["Through Codex CLI"].firstMatch
+        guard codex.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        codex.click()
+        XCTAssertTrue(settings.staticTexts["ap.segmentation.usingCodex"].waitForExistence(timeout: 5))
+        shoot(settings, "accounts-codex-document-breaks")
+        picker.click()
+        app.menuItems["By API key"].firstMatch.click()
+    }
+
     private func keychainSecretReads() throws -> [String] {
         guard FileManager.default.fileExists(atPath: keychainReadLog.path) else { return [] }
         return try String(contentsOf: keychainReadLog, encoding: .utf8).split(separator: "\n").map(String.init)

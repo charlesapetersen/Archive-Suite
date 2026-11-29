@@ -19950,3 +19950,12 @@ the same three lines and landing them separately would silently revert part of t
   through both menus. The existing appearance test exercised the Tools history sheet in light and dark.
   The Debug build, 18 Processor unit tests, and the key-free Settings smoke check passed.
   <!-- /W40.fix-processor-help-and-history-menus -->
+
+- [x] **W40.fix-processor-codex-cli-segmentation — Add Codex CLI (`codex exec`) transport for ChatGPT document-break segmentation [S-M · S3]** · §W40 verification (lane: processor) (uses: build,vm) (blocked-on: W40.fix-processor-codex-cli-detect) — Owner, 2026-11-28: university/Enterprise ChatGPT workspaces (e.g. Stanford) block OAuth *Sign in with ChatGPT* ("Your organization restricts access to this open-source app"), whereas `codex exec` works on those accounts and `WindowPrompts.swift` (`c1`) was already measured on `codex exec`. Mirror `RunSegmentation.swift`'s `.claudeCLI` route by adding a `.codexCLI` window transport so users with a signed-in Codex CLI can run document-break segmentation (alongside OCR, classification, tagging, and collection ID) entirely through the CLI without an OpenAI API key or OSS OAuth sign-in. Also add a brief note beside *Sign in with ChatGPT* explaining that university/organization workspaces often restrict OSS OAuth sign-in and can use the Codex CLI or an institutional API gateway instead. Unit-test routing/credential checks and verify in Settings UI tests.
+  SHIPPED 2026-11-29 (this commit). Settings › Accounts offers Through Codex CLI for ChatGPT document breaks.
+  The transport checks the CLI login, attaches ordered page images to the measured c1 prompt, and preserves
+  the run on a usage limit. The bundled CLI confirmed ChatGPT sign-in locally. A scratch stand-in verified
+  routing, sign-in failures, page order, final output and usage limits. All 20 unit tests, the headless
+  segmentation checks, and the focused Accounts test in the off-screen VM passed. The standard Processor
+  smoke processed two synthetic pages. Live inference through the institutional Codex login remains unverified.
+  <!-- /W40.fix-processor-codex-cli-segmentation -->

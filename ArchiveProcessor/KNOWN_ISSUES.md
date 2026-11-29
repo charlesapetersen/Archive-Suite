@@ -2,6 +2,15 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Workspace sign-in restrictions blocked ChatGPT document breaks
+
+In **Settings › Accounts › ChatGPT plan (for document breaks)**, choose **Through Codex CLI**
+when your workspace supports Codex. In **Settings › Processing**, choose **ChatGPT only** or
+**Claude and ChatGPT together** for document breaks. The Codex route uses the CLI's saved
+ChatGPT login and can use the executable installed with ChatGPT.app. The app checks the login
+before sending pages and reports an exhausted workspace allowance as a resumable stop.
+(W40.fix-processor-codex-cli-segmentation)
+
 ## FIXED (2026-11-29) — Handbook and run history were hard to find
 
 **Help › Handbook** opens the Settings Handbook alongside the existing diagnostics commands.

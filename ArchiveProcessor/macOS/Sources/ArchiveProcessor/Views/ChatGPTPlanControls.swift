@@ -18,17 +18,25 @@ struct ChatGPTPlanControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let account = routes.chatGPTAccount {
-                if routes.offersChatGPTRouteChoice {
-                    Picker("Pay for ChatGPT", selection: $routeRaw) {
-                        Text("By API key").tag(ChatGPTRoute.apiKey.rawValue)
-                        Text("By your ChatGPT plan").tag(ChatGPTRoute.plan.rawValue)
+            if routes.offersChatGPTRouteChoice {
+                Picker("ChatGPT connection", selection: $routeRaw) {
+                    Text(routes.hasChatGPTPlan && !routes.hasOpenAIKey ? "Automatic" : "By API key")
+                        .tag(ChatGPTRoute.apiKey.rawValue)
+                    Text("By your ChatGPT plan").tag(ChatGPTRoute.plan.rawValue)
+                    if routes.offersCodexRoute {
+                        Text("Through Codex CLI").tag(ChatGPTRoute.codexCLI.rawValue)
                     }
-                    .pickerStyle(.segmented)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("ap.segmentation.chatGPTRoute")
-                    .onChange(of: routeRaw) { _, raw in routes.chatGPTRoute = ChatGPTRoute(rawValue: raw) ?? .apiKey }
                 }
+                .pickerStyle(.menu)
+                .controlSize(.small)
+                .accessibilityIdentifier("ap.segmentation.chatGPTRoute")
+            }
+            if routes.chatGPTUsesCodex {
+                Text("Document breaks use the ChatGPT account signed in to Codex CLI.")
+                    .font(.caption)
+                    .accessibilityIdentifier("ap.segmentation.usingCodex")
+            }
+            if let account = routes.chatGPTAccount {
                 HStack(spacing: 8) {
                     if routes.chatGPTByPlan {
                         Label("Using ChatGPT plan", systemImage: "checkmark.seal")
@@ -76,10 +84,18 @@ struct ChatGPTPlanControls: View {
                     }
                     HelpButton(text: "Run ChatGPT's share of segmentation on your own ChatGPT plan instead of an OpenAI API key. You sign in on OpenAI's own page in your browser; Archive Processor never sees your password. ChatGPT reports no usage figure an app can read, so the cost shown is the token count and what the same calls would cost by API key. Your plan's own limits apply; see Manage usage in ChatGPT's settings.")
                 }
+                Text("A university or organization workspace may block this sign-in. If your workspace allows it, use Codex CLI for document breaks or an institutional API gateway for reading pages.")
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.segmentation.chatGPTWorkspaceHelp")
             }
             if let error {
                 Text(error).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
+        }
+        .onChange(of: routeRaw) { _, raw in
+            routes.chatGPTRoute = ChatGPTRoute(rawValue: raw) ?? .apiKey
+            NotificationCenter.default.post(name: .apiKeyChanged, object: nil)
         }
         // A sign-in left waiting when the view goes away would hold the loopback port for its whole timeout.
         .onDisappear { signInTask?.cancel() }

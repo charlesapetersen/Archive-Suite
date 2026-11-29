@@ -480,7 +480,7 @@ extension OCRProcessor {
                 await self?.askPlanCheck(prompt) ?? false
             }
         let claudeBinary = ClaudeCLIBilling.binaryPath()
-        var routes = SegmentationRoutes.current()
+        var routes = SegmentationRoutes.current(chatGPTRoute: activeChatGPTWindowRoute)
         routes.localPartner = partner
         let transport: any WindowTransport
         let injected = windowTransportOverride.map({ Result<any WindowTransport, WindowStageTransport.Missing>.success($0) })
@@ -492,7 +492,7 @@ extension OCRProcessor {
         switch injected ?? WindowStageTransport.current(
             spec, claudeBinary: routes.claudeUsesCLI ? claudeBinary : nil,
             claudeBilling: routes.claudeBilling, claudeRoute: routes.claudeUsesCLI ? .plan : .apiKey,
-            gate: gate, checkClaudeBilling: monthlySpend != nil
+            chatGPTRoute: routes.chatGPTRoute, gate: gate, checkClaudeBilling: monthlySpend != nil
         ) {
         case .success(let t): transport = t
         case .failure(let missing):
@@ -505,6 +505,9 @@ extension OCRProcessor {
         }
         // OpenAI requires the app to say when the ChatGPT plan powers the requests (W36.seg-opt-siwc).
         if Self.usesChatGPTPlan(transport) { statusMessage += " (Using ChatGPT plan)" }
+        if (transport as? RoutingWindowTransport)?.routes[.openai] is CodexWindowTransport {
+            statusMessage += " (Using Codex CLI)"
+        }
         // Keep this run's ratio for the next folder, however the windows end (usage.md step 5).
         defer {
             Task {

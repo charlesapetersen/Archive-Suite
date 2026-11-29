@@ -322,7 +322,7 @@ extension SettingsTraining {
                 if approach != .mix, routes.claudeThroughOpenRouter, let id = OpenRouterRoute.through(
                     provider: .anthropic, modelID: v.modelID)?.model.id { return .openRouter(modelID: id) }
                 return .key("anthropic")
-            case .openai: return routes.chatGPTByPlan ? .plan("chatgpt") : .key("openai")
+            case .openai: return routes.chatGPTByPlan || routes.chatGPTUsesCodex ? .plan("chatgpt") : .key("openai")
             case .openrouter: return .openRouter(modelID: v.modelID)
             }
         }

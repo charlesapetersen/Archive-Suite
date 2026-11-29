@@ -37,6 +37,7 @@ struct OCRView: View {
     /// Which keys / `claude` the segmentation approaches can use; read on appear and on a key change, never
     /// while rendering.
     @State private var segmentationRoutes = SegmentationRoutes.none
+    @State private var checkingCodexSignIn = false
     /// Re-renders the estimate once OpenRouter's prices and listing have been read (W41.app-openrouter-unmeasured).
     @State private var openRouterListingRead = 0
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
@@ -70,6 +71,7 @@ struct OCRView: View {
         routes.claudeRoute = segmentationClaudeRoute
         routes.chatGPTRoute = segmentationChatGPTRoute
         routes.hasClaudeCLI = claudeBinary != nil
+        routes.hasCodexCLI = CodexWindowTransport.binaryPath() != nil
         return WindowStageTransport.credentialIssue(spec, routes: routes)?.description
     }
 
@@ -1283,6 +1285,7 @@ struct OCRView: View {
         if processor.pendingRunInfo != nil { return "Resume or dismiss the interrupted run above first." }
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
         if checkingInputLocation { return "Checking the selected files’ location…" }
+        if checkingCodexSignIn { return "Checking the Codex CLI sign-in…" }
         if droppedFiles.isEmpty { return "Add images or PDFs to process." }
         if !stagedSelection.isEmpty,
            capture.hasCompletedHandoff(in: droppedFiles.filter { stagedSelection.contains($0) }) {
@@ -2040,7 +2043,10 @@ struct OCRView: View {
                 mistralKey: KeychainHelper.exists(account: LLMProvider.mistral.rawValue))
                 .map { ($0, "reading a page the first reader refuses") }
         }
-        ways += SettingsTraining.segmentationWays(segmentationPlan, routes: segmentationRoutes,
+        var routes = segmentationRoutes
+        routes.chatGPTRoute = segmentationChatGPTRoute
+        routes.hasCodexCLI = CodexWindowTransport.binaryPath() != nil
+        ways += SettingsTraining.segmentationWays(segmentationPlan, routes: routes,
                                                   options: try? SegmentationOptions.loadBundled())
             .map { ($0, "finding where documents begin") }
         return SettingsTraining.runWarning(ways, resources: resources)
@@ -2069,7 +2075,7 @@ struct OCRView: View {
         runProcessing()
     }
 
-    private func runProcessing(confirmedMonthlyLimit: Bool = false) {
+    private func runProcessing(confirmedMonthlyLimit: Bool = false, verifiedCodexBinary: String? = nil) {
         refreshSystemReaderAvailability()
         guard canStartProcessing, let outDir = outputDirectory else { return }
         // A confirmation sheet may have been open while a key or sign-in changed. Check again
@@ -2117,6 +2123,36 @@ struct OCRView: View {
                     + "\(CostEstimate.money(remaining)) remains of this month's \(CostEstimate.money(limit)) limit. \(detail)"
                 return
             }
+        }
+        if segmentationChatGPTRoute == .codexCLI,
+           windowSegmentationSpec?.voters.contains(where: { $0.provider == .openai }) == true,
+           let binary = CodexWindowTransport.binaryPath(), binary != verifiedCodexBinary {
+            let inputFiles = droppedFiles
+            let generation = intakeGeneration
+            let plan = segmentationPlan
+            let partner = localSegmenterPartner
+            let warning = trainingRunWarning()
+            checkingCodexSignIn = true
+            Task {
+                do {
+                    try await CodexWindowTransport(binaryPath: binary).verifySignIn()
+                } catch WindowTransportError.fatal(let message) {
+                    checkingCodexSignIn = false
+                    processor.statusMessage = message
+                    return
+                } catch {
+                    checkingCodexSignIn = false
+                    return
+                }
+                checkingCodexSignIn = false
+                // A changed intake or routing choice needs a new Start and its normal confirmations.
+                guard generation == intakeGeneration, droppedFiles == inputFiles, outputDirectory == outDir,
+                      segmentationPlan == plan, localSegmenterPartner == partner,
+                      segmentationChatGPTRoute == .codexCLI, CodexWindowTransport.binaryPath() == binary,
+                      trainingRunWarning() == warning else { return }
+                runProcessing(confirmedMonthlyLimit: confirmedMonthlyLimit, verifiedCodexBinary: binary)
+            }
+            return
         }
         let apiKey = readAPIKey()
         if runNeedsAPIKey && apiKey.isEmpty {
@@ -2167,6 +2203,7 @@ struct OCRView: View {
             .filter { !$0.isEmpty }
 
         let gateway = currentGatewayConfig
+        let chatGPTWindowRoute = segmentationChatGPTRoute
         processor.processingTask = Task {
             await processor.startProcessing(
                 files: droppedFiles,
@@ -2188,7 +2225,8 @@ struct OCRView: View {
                 segmentationContext: context,
                 gatewayConfig: gateway,
                 localAgent: currentLocalAgentConfig,
-                postCorrectionRequested: ocrPostCorrection && !useGateway && !useLocalAgent
+                postCorrectionRequested: ocrPostCorrection && !useGateway && !useLocalAgent,
+                chatGPTWindowRoute: chatGPTWindowRoute
             )
         }
     }

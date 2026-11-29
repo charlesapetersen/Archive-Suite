@@ -204,22 +204,28 @@ enum WindowStageTransport {
     }
 
     private enum Route {
-        case api, claudeCLI, chatGPTPlan, claudeThroughOpenRouter, local
+        case api, claudeCLI, codexCLI, chatGPTPlan, claudeThroughOpenRouter, local
     }
 
     private static func route(for provider: WindowProvider, in spec: ApproachSpec,
                               hasKey: (WindowProvider) -> Bool, hasClaudeCLI: Bool, claude: ClaudeRoute,
-                              hasChatGPTPlan: Bool, chatGPT: ChatGPTRoute) -> Result<Route, Missing> {
+                              hasChatGPTPlan: Bool, hasCodexCLI: Bool, chatGPT: ChatGPTRoute) -> Result<Route, Missing> {
         if provider == .local { return .success(.local) }
         let keyed = hasKey(provider)
         if provider == .anthropic, hasClaudeCLI, claude == .plan || !keyed {
             return .success(.claudeCLI)
         }
         if provider == .openai {
-            if hasChatGPTPlan, chatGPT == .plan || !keyed { return .success(.chatGPTPlan) }
-            if chatGPT == .plan, keyed {
+            switch chatGPT.resolve(hasAPIKey: keyed, hasAppSignIn: hasChatGPTPlan, hasCodexCLI: hasCodexCLI) {
+            case .apiKey: return .success(.api)
+            case .plan: return .success(.chatGPTPlan)
+            case .codexCLI: return .success(.codexCLI)
+            case nil where chatGPT == .codexCLI:
+                return .failure(Missing(description: CodexWindowTransport.binaryMissing))
+            case nil where chatGPT == .plan && keyed:
                 return .failure(Missing(description:
                     "ChatGPT is set to go by your ChatGPT plan, but ChatGPT is not signed in. Sign in with ChatGPT, or choose By API key."))
+            case nil: break
             }
         }
         if keyed { return .success(.api) }
@@ -234,7 +240,7 @@ enum WindowStageTransport {
                 : "Claude needs an Anthropic API key, an OpenRouter API key or a signed-in claude."))
         case .gemini: return .failure(Missing(description: "Gemini needs an API key."))
         case .openrouter: return .failure(Missing(description: "GLM-5.3 Flash needs an OpenRouter API key."))
-        case .openai: return .failure(Missing(description: "ChatGPT needs an OpenAI API key or Sign in with ChatGPT."))
+        case .openai: return .failure(Missing(description: "ChatGPT needs an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Settings › Accounts."))
         case .local: return .success(.local)
         }
     }
@@ -245,19 +251,18 @@ enum WindowStageTransport {
             if case .failure(let missing) = route(
                 for: voter.provider, in: spec, hasKey: routes.hasKey,
                 hasClaudeCLI: routes.hasClaudeCLI, claude: routes.claudeRoute,
-                hasChatGPTPlan: routes.hasChatGPTPlan, chatGPT: routes.chatGPTRoute
+                hasChatGPTPlan: routes.hasChatGPTPlan, hasCodexCLI: routes.hasCodexCLI, chatGPT: routes.chatGPTRoute
             ) { return missing }
         }
         return nil
     }
 
     /// The transport for an approach's voters, from what the user has: by API key where there is one, else Claude
-    /// through the user's own `claude` and ChatGPT through the signed-in ChatGPT plan. With both routes, use
-    /// the user's selection. `gate` meters and pauses the subscription Claude calls. `chatGPT` is the
-    /// signed-in account, or nil.
+    /// through the user's own `claude` and ChatGPT through the app sign-in or the explicitly selected Codex CLI.
+    /// `gate` meters and pauses the subscription Claude calls.
     static func make(_ spec: ApproachSpec, keys: [WindowProvider: String], claudeBinary: String?,
                      route: ClaudeRoute = .apiKey, claudeBilling: ClaudeCLIBilling = .unknown,
-                     chatGPT: ChatGPTAuth? = nil, chatGPTRoute: ChatGPTRoute = .apiKey,
+                     chatGPT: ChatGPTAuth? = nil, chatGPTRoute: ChatGPTRoute = .apiKey, codexBinary: String? = nil,
                      gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false, http: APIWindowTransport.HTTP? = nil,
                      local: (baseURL: String, modelID: String) = (LocalSegmenter.defaultBaseURL,
                                                                   LocalSegmenter.defaultModelID),
@@ -270,7 +275,7 @@ enum WindowStageTransport {
             let provider = voter.provider
             switch Self.route(for: provider, in: spec, hasKey: { !(keys[$0] ?? "").isEmpty },
                               hasClaudeCLI: claudeBinary != nil, claude: route,
-                              hasChatGPTPlan: chatGPT != nil, chatGPT: chatGPTRoute) {
+                              hasChatGPTPlan: chatGPT != nil, hasCodexCLI: codexBinary != nil, chatGPT: chatGPTRoute) {
             case .success(.local):
                 var transport = LocalWindowTransport(baseURL: local.baseURL, modelID: local.modelID)
                 if let http { transport.http = http }
@@ -281,6 +286,10 @@ enum WindowStageTransport {
                     routes[provider] = LocalAgentWindowTransport(binaryPath: claudeBinary, billing: claudeBilling,
                                                                 gate: claudeBilling == .subscription ? gate : nil,
                                                                 checkBilling: checkClaudeBilling)
+                }
+            case .success(.codexCLI):
+                if let codexBinary {
+                    routes[provider] = CodexWindowTransport(binaryPath: codexBinary)
                 }
             case .success(.chatGPTPlan):
                 if let chatGPT {
@@ -296,9 +305,10 @@ enum WindowStageTransport {
         return .success(RoutingWindowTransport(routes: routes))
     }
 
-    /// Reads the Keychain (keys and the ChatGPT sign-in) and looks for `claude`. Never call it from a view body.
+    /// Reads credentials and resolves the selected CLI. Never call it from a view body.
     static func current(_ spec: ApproachSpec, defaults: UserDefaults = .standard,
                         claudeBinary: String?, claudeBilling: ClaudeCLIBilling, claudeRoute: ClaudeRoute,
+                        chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil,
                         gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false)
         -> Result<any WindowTransport, Missing> {
         // The model on this Mac must be the shipped one or carry the training kit's manifest (W46.kit-gate).
@@ -306,8 +316,10 @@ enum WindowStageTransport {
            let why = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)) {
             return .failure(Missing(description: why))
         }
+        let chatGPTRoute = requestedChatGPTRoute ?? ChatGPTRoute.stored(defaults)
+        let providers = Set(spec.voters.map(\.provider))
         var keys: [WindowProvider: String] = [:]
-        for p in Set(spec.voters.map(\.provider)) {
+        for p in providers where p != .openai || chatGPTRoute != .codexCLI {
             guard let account = p.keychainAccount else { continue }
             keys[p] = KeychainHelper.load(account: account.rawValue) ?? ""
         }
@@ -317,8 +329,12 @@ enum WindowStageTransport {
         }
         return make(spec, keys: keys,
                     claudeBinary: claudeBinary, route: claudeRoute, claudeBilling: claudeBilling,
-                    chatGPT: ChatGPTAuth.shared.isSignedIn ? ChatGPTAuth.shared : nil,
-                    chatGPTRoute: ChatGPTRoute.stored(defaults), gate: gate, checkClaudeBilling: checkClaudeBilling,
+                    chatGPT: providers.contains(.openai) && chatGPTRoute != .codexCLI && ChatGPTAuth.shared.isSignedIn
+                        ? ChatGPTAuth.shared : nil,
+                    chatGPTRoute: chatGPTRoute,
+                    codexBinary: providers.contains(.openai) && chatGPTRoute == .codexCLI
+                        ? CodexWindowTransport.binaryPath(defaults) : nil,
+                    gate: gate, checkClaudeBilling: checkClaudeBilling,
                     local: (LocalSegmenter.baseURL(defaults), LocalSegmenter.modelID(defaults)))
     }
 }

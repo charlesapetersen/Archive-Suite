@@ -36,6 +36,8 @@ struct SettingsAccountsTab: View {
             segmentationRoutes = .none
             refreshCredentialStatus()
         }
+        .onChange(of: localAgentTool) { _, _ in refreshCredentialStatus() }
+        .onChange(of: localAgentBinaryPath) { _, _ in refreshCredentialStatus() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in refreshCredentialStatus() }
         .sheet(isPresented: $showLocalAgentWizard) { LocalAgentWizard { showLocalAgentWizard = false } }
         .sheet(isPresented: $showKeyWizard) { ProviderKeyWizard { showKeyWizard = false } }
@@ -49,6 +51,7 @@ struct SettingsAccountsTab: View {
     private func refreshCredentialStatus() {
         savedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { KeychainHelper.exists(account: $0) })
         segmentationRoutes.hasOpenAIKey = savedKeyAccounts.contains(LLMProvider.openai.rawValue)
+        segmentationRoutes.hasCodexCLI = CodexWindowTransport.binaryPath() != nil
         segmentationRoutes.chatGPTRoute = ChatGPTRoute.stored()
         hasSavedChatGPTSignIn = KeychainHelper.exists(account: KeychainChatGPTCredentialStore.account)
         if !hasSavedChatGPTSignIn {
@@ -94,9 +97,9 @@ struct SettingsAccountsTab: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("ChatGPT plan (for document breaks)")
+                    .accessibilityIdentifier("ap.settings.chatGPTPlan")
                 ChatGPTPlanControls(routes: $segmentationRoutes, canInspectSavedSignIn: hasSavedChatGPTSignIn)
             }
-            .accessibilityIdentifier("ap.settings.chatGPTPlan")
         }
     }
 

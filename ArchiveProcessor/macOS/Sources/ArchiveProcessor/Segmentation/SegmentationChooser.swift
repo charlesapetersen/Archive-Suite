@@ -10,6 +10,7 @@ struct SegmentationRoutes: Equatable, Sendable {
     var hasOpenAIKey = false
     var hasOpenRouterKey = false
     var hasClaudeCLI = false
+    var hasCodexCLI = false
     var claudeBilling: ClaudeCLIBilling = .unknown
     /// Which way Claude goes when both an Anthropic key and `claude` exist (W36.seg-opt-subscription).
     var claudeRoute: ClaudeRoute = .apiKey
@@ -17,7 +18,7 @@ struct SegmentationRoutes: Equatable, Sendable {
     var chatGPTAccount: String?
     /// A ChatGPT registration is saved whose tokens went bad: offer to forget it, so another account can sign in.
     var chatGPTStale = false
-    /// Which way ChatGPT goes when both an OpenAI key and a ChatGPT sign-in exist.
+    /// How the user wants ChatGPT to propose document breaks.
     var chatGPTRoute: ChatGPTRoute = .apiKey
     /// The plan's share, measured on this account by earlier runs.
     var planCalibration = PlanCalibrationStore()
@@ -52,24 +53,31 @@ struct SegmentationRoutes: Equatable, Sendable {
     /// The route is the user's to choose only when both exist.
     var offersClaudeRouteChoice: Bool { hasClaudeCLI && hasAnthropicKey }
     var hasChatGPTPlan: Bool { chatGPTAccount != nil }
-    /// ChatGPT's windows go by the user's ChatGPT plan: signed in, and either no key or the user chose the plan.
-    var chatGPTByPlan: Bool { hasChatGPTPlan && (!hasOpenAIKey || chatGPTRoute == .plan) }
-    var offersChatGPTRouteChoice: Bool { hasChatGPTPlan && hasOpenAIKey }
+    private var resolvedChatGPTRoute: ChatGPTRoute? {
+        chatGPTRoute.resolve(hasAPIKey: hasOpenAIKey, hasAppSignIn: hasChatGPTPlan, hasCodexCLI: hasCodexCLI)
+    }
+    var chatGPTByPlan: Bool { resolvedChatGPTRoute == .plan }
+    var chatGPTUsesCodex: Bool { resolvedChatGPTRoute == .codexCLI }
+    var offersCodexRoute: Bool { hasCodexCLI || chatGPTRoute == .codexCLI }
+    var offersChatGPTRouteChoice: Bool { offersCodexRoute || (hasChatGPTPlan && hasOpenAIKey) }
 
-    /// Reads the Keychain and looks for `claude`. Never call it from a view body.
-    static func current(_ defaults: UserDefaults = .standard) -> SegmentationRoutes {
+    /// Reads the Keychain and looks for the CLIs. Never call it from a view body.
+    static func current(_ defaults: UserDefaults = .standard,
+                        chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil) -> SegmentationRoutes {
         // The path override belongs to whichever CLI the OCR backend uses; it names `claude` only when that is it.
-        let chatGPT = ChatGPTAuth.shared.store.load(allowInteraction: false)
+        let chatGPTRoute = requestedChatGPTRoute ?? ChatGPTRoute.stored(defaults)
+        let chatGPT = chatGPTRoute == .codexCLI ? nil : ChatGPTAuth.shared.store.load(allowInteraction: false)
         return SegmentationRoutes(
             hasAnthropicKey: KeychainHelper.exists(account: LLMProvider.anthropic.rawValue),
             hasGeminiKey: KeychainHelper.exists(account: LLMProvider.gemini.rawValue),
             hasOpenAIKey: KeychainHelper.exists(account: LLMProvider.openai.rawValue),
             hasOpenRouterKey: KeychainHelper.exists(account: LLMProvider.openrouter.rawValue),
             hasClaudeCLI: ClaudeCLIBilling.binaryPath(defaults) != nil,
+            hasCodexCLI: CodexWindowTransport.binaryPath(defaults) != nil,
             claudeRoute: ClaudeRoute.stored(defaults),
             chatGPTAccount: chatGPT?.isUsable == true ? (chatGPT?.email ?? "ChatGPT account") : nil,
             chatGPTStale: chatGPT?.isUsable == false,
-            chatGPTRoute: ChatGPTRoute.stored(defaults),
+            chatGPTRoute: chatGPTRoute,
             planCalibration: PlanCalibrationStore.load(defaults),
             localPartner: SegmentationApproach.storedLocalPartner(defaults),
             localModelUnavailableReason: LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)))
@@ -100,10 +108,10 @@ struct SegmentationRoutes: Equatable, Sendable {
     /// A voter can run by API key, Claude through the user's own `claude`, ChatGPT through the user's ChatGPT plan,
     /// and the model on this Mac when its configured weights are available (W50.rc-local-seg-gate).
     func canRun(_ p: WindowProvider) -> Bool {
-        (p == .local && localModelUnavailableReason == nil)
+        if p == .openai { return resolvedChatGPTRoute != nil }
+        return (p == .local && localModelUnavailableReason == nil)
             || hasKey(p)
             || (p == .anthropic && hasClaudeCLI)
-            || (p == .openai && hasChatGPTPlan)
     }
 
     /// `canRun(_:)` for one approach's voter: Claude outside the mix also runs on an OpenRouter key
@@ -190,14 +198,16 @@ struct SegmentationRow: Equatable, Sendable {
         // Which providers this approach needs, and which of them the user can reach.
         let providers = providerOrder(entry)
         let missing = providers.filter { !routes.canRun($0, approach: approach) }
-        let missingKeys = missing.filter { $0 != .local && !routes.hasKey($0) }
+        let missingKeys = missing.filter {
+            $0 != .local && !routes.hasKey($0) && ($0 != .openai || routes.chatGPTRoute != .codexCLI)
+        }
         let reason: String?
         if missing.isEmpty {
             reason = nil
         } else if missing == [.local], let localReason = routes.localModelUnavailableReason {
             reason = localReason
         } else {
-            reason = "Needs " + missing.map { needPhrase($0, approach: approach) }.joined(separator: " and ") + "."
+            reason = "Needs " + missing.map { needPhrase($0, approach: approach, routes: routes) }.joined(separator: " and ") + "."
         }
 
         let (lines, notes, dollars, costUnconfirmed) = approach.proposesBoundaries
@@ -328,7 +338,7 @@ struct SegmentationRow: Equatable, Sendable {
                 }
                 continue
             }
-            if provider == .openai, routes.chatGPTByPlan {
+            if provider == .openai, routes.chatGPTByPlan || routes.chatGPTUsesCodex {
                 anyChatGPTPlan = true
                 chatGPTTokens += (tokens?.appTokensPer1000Pages ?? 0) * Double(n) / 1000
                 chatGPTNotional += cost.listUSDPer1000Pages * Double(n) / 1000
@@ -373,8 +383,9 @@ struct SegmentationRow: Equatable, Sendable {
         }
         if anyChatGPTPlan {
             let tokenText = chatGPTTokens > 0 ? "about \(tokenCount(chatGPTTokens)) tokens, " : ""
+            let routeName = routes.chatGPTUsesCodex ? "Using ChatGPT plan through Codex CLI" : "Using ChatGPT plan"
             lines.append("ChatGPT plan: \(tokenText)roughly \(dollars(chatGPTNotional)) "
-                         + "of API calls at list price (approximate). Using ChatGPT plan")
+                         + "of API calls at list price (approximate). \(routeName)")
         }
         let total = anyAPI || claudeCLIKey ? apiList + claudeCLIUSD : anyLocal && !anyPlan && !anyChatGPTPlan ? 0 : nil
         return (lines, notes, total, costUnconfirmed)
@@ -444,14 +455,16 @@ struct SegmentationRow: Equatable, Sendable {
         }
     }
 
-    private static func needPhrase(_ p: WindowProvider, approach: SegmentationApproach) -> String {
+    private static func needPhrase(_ p: WindowProvider, approach: SegmentationApproach, routes: SegmentationRoutes) -> String {
         switch p {
         case .anthropic:
             // Claude outside the mix also runs on an OpenRouter key (W41.app-openrouter-claude).
             return approach == .mix ? "an Anthropic API key, or the claude tool installed and signed in"
                 : "an Anthropic or OpenRouter API key, or the claude tool installed and signed in"
         case .gemini: return "a Gemini API key"
-        case .openai: return "an OpenAI API key, or Sign in with ChatGPT"
+        case .openai:
+            if routes.chatGPTRoute == .codexCLI { return "Codex CLI installed and signed in to ChatGPT" }
+            return "an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Accounts"
         case .openrouter: return "an OpenRouter API key"
         case .local: return "mlx-vlm running on this Mac"
         }

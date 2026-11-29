@@ -3349,7 +3349,8 @@ extension OCRProcessor {
         gatewayConfig: GatewayConfig? = nil,
         localAgent requestedLocalAgent: LocalAgentConfig? = nil,
         resumingMixedPDF: PendingMixedPDF? = nil,
-        postCorrectionRequested: Bool = false
+        postCorrectionRequested: Bool = false,
+        chatGPTWindowRoute: ChatGPTRoute? = nil
     ) async {
         // A mixed PDF resume keeps the choice its record saved at Start (owner call 30: Resume skips only a review the
         // user turned off; W40.fix-processor-resume-reviews). An older record without it reads as on.
@@ -3495,7 +3496,11 @@ extension OCRProcessor {
             guard let resumingMixedPDF else { return true }
             return Self.loadPendingMixedPDF()?.integrity == resumingMixedPDF.integrity
         }) else { return }
-        defer { catalogueRunLease = nil }
+        activeChatGPTWindowRoute = chatGPTWindowRoute
+        defer {
+            activeChatGPTWindowRoute = nil
+            catalogueRunLease = nil
+        }
         isProcessing = true
         failedFiles = [:]
         clearOutputWarnings()

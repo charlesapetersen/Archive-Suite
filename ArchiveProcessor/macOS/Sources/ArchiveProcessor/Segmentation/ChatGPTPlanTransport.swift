@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 // MARK: - ChatGPT by the user's plan (W36.seg-opt-siwc)
 //
@@ -9,13 +10,11 @@ import Foundation
 // There is no usage meter to read, so nothing here measures the plan; the chooser shows the token figure and its
 // notional price instead, and a usage limit stops the run resumably with the "Manage usage" link.
 
-/// Which way ChatGPT's windows are paid for when the user has both an OpenAI key and a signed-in ChatGPT account.
-enum ChatGPTRoute: String, CaseIterable, Sendable {
-    case apiKey
-    case plan
+typealias ChatGPTRoute = ChatGPTWindowRoute
 
-    static func stored(_ defaults: UserDefaults = .standard) -> ChatGPTRoute {
-        defaults.string(forKey: DefaultsKeys.segmentationChatGPTRoute).flatMap(ChatGPTRoute.init(rawValue:)) ?? .apiKey
+extension ChatGPTWindowRoute {
+    static func stored(_ defaults: UserDefaults = .standard) -> Self {
+        defaults.string(forKey: DefaultsKeys.segmentationChatGPTRoute).flatMap(Self.init(rawValue:)) ?? .apiKey
     }
 }
 
