@@ -57,6 +57,7 @@ public struct CatalogueEdit: Sendable {
 
 struct CatalogueEditPatch {
     let edits: [CatalogueEdit]
+    var modelProposal = false
 
     func applying(to record: CatalogueRecord) throws -> CatalogueRecord {
         var contents = try Fields(record)
@@ -65,7 +66,7 @@ struct CatalogueEditPatch {
         for edit in edits {
             guard seen.insert(edit.target).inserted else { throw CatalogueEdit.Invalid.repeatedTarget(edit.target) }
             let prior = try contents.value(at: edit.target)
-            let replacement = try edit.apply(prior)
+            let replacement = try edit.apply(prior, modelProposal: modelProposal)
             if prior != replacement {
                 try contents.set(replacement, at: edit.target)
                 changed = true
@@ -206,7 +207,7 @@ struct CatalogueEditPatch {
 }
 
 private extension CatalogueEdit {
-    func apply(_ prior: Data?) throws -> Data? {
+    func apply(_ prior: Data?, modelProposal: Bool) throws -> Data? {
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         if case .pageViewRotation = target {
@@ -220,8 +221,17 @@ private extension CatalogueEdit {
             }
         }
         var field = try CatalogueJSON.Object(prior ?? Data("{}".utf8))
-        if let origin = field["origin"], !["user", "model", "imported"].contains(try decoder.decode(String.self, from: origin)) {
+        let origin = try field["origin"].map { try decoder.decode(String.self, from: $0) }
+        if let origin, !["user", "model", "imported"].contains(origin) {
             throw Invalid.unsupportedFieldData(target)
+        }
+        if modelProposal, prior != nil {
+            guard origin == "model" || origin == "imported",
+                  let state = field["state"], try decoder.decode(String.self, from: state) == "value",
+                  let revision = field["fieldRevision"],
+                  try decoder.decode(UUID.self, from: revision)
+                    != field["checkedRevision"].flatMap({ try decoder.decode(UUID?.self, from: $0) })
+            else { throw CatalogueWriter.ProposalRefusal.protectedField(target) }
         }
         switch change {
         case .check(let checked):
@@ -238,7 +248,8 @@ private extension CatalogueEdit {
                 throw Invalid.incompatibleValue(target)
             }
             if encoded.unchanged { return prior }
-            try update(&field, state: "value", value: encoded.data, encoder: encoder)
+            try update(&field, state: "value", value: encoded.data, encoder: encoder,
+                       origin: modelProposal ? "model" : "user")
         case .clear:
             if try field["state"].map({ try decoder.decode(String.self, from: $0) }) == "cleared" { return prior }
             if target.isDate, let value = field["value"],
@@ -250,11 +261,12 @@ private extension CatalogueEdit {
         return try field.encoded()
     }
 
-    func update(_ field: inout CatalogueJSON.Object, state: String, value: Data?, encoder: JSONEncoder) throws {
+    func update(_ field: inout CatalogueJSON.Object, state: String, value: Data?, encoder: JSONEncoder,
+                origin: String = "user") throws {
         field["state"] = try encoder.encode(state)
         field["value"] = value
         field["fieldRevision"] = try encoder.encode(UUID())
-        field["origin"] = try encoder.encode("user")
+        field["origin"] = try encoder.encode(origin)
         field["checkedRevision"] = nil
     }
 

@@ -67,6 +67,7 @@ public struct CatalogueWriter: Sendable {
     }
 
     func commit(targets: [CatalogueEdit.Target], basedOn base: ItemFacts.FileFacts,
+                validate: () throws -> Void = {},
                 prepare: (ItemFacts.FileFacts, Scope) throws -> CatalogueRecord) throws -> Receipt {
         let occurrence = base.pair.occurrence
         var recoveryArtifact: String?
@@ -75,6 +76,7 @@ public struct CatalogueWriter: Sendable {
                 try withLock(on: parent) {
                     let scope = Scope(root: root, parent: parent, filename: filename, base: base)
                     let live = try readLive(in: scope)
+                    try validate()
                     let candidate = try prepare(live.facts, scope)
                     guard candidate.revision != live.facts.revision.facts else {
                         return Receipt(before: live.facts, after: live.facts, recoveryArtifact: nil, inverse: nil)
@@ -98,6 +100,7 @@ public struct CatalogueWriter: Sendable {
                         throw Failure.changedDuringSave
                     }
                     try boundary(.beforeExchange)
+                    try validate()
                     // The reads above validate contents. Check the exact entries again immediately
                     // before exchanging names, since the lock only constrains cooperating writers.
                     try reader.validateScope(root: root, parent: parent)

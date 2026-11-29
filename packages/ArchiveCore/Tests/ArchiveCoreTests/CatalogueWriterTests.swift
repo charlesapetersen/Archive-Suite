@@ -6,6 +6,48 @@ import Testing
 
 @Suite("Guarded companion saves", .timeLimit(.minutes(1)))
 struct CatalogueWriterTests {
+    @Test func modelProposalUsesExactBaseAndKeepsRecovery() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let writer = CatalogueWriter(reader: try fixture.reader())
+        let base = try fixture.selection()
+        let edits: [CatalogueWriter.ModelEdit] = [.init(.title, .text("Proposed"))]
+        #expect(try CatalogueWriter.previewModelProposal(edits, documentID: fixture.document, basedOn: base))
+        #expect(try Data(contentsOf: fixture.companion) == base.pair.record.originalJSON)
+        let receipt = try writer.saveModelProposal(edits, documentID: fixture.document, basedOn: base, validate: {})
+        let artifact = fixture.root.appendingPathComponent(try #require(receipt.recoveryArtifact))
+        #expect(try Data(contentsOf: artifact) == base.pair.record.originalJSON)
+        #expect(receipt.after.pair.record.documents.first?.fields?.title?.origin == "model")
+        #expect(try title(receipt.after.pair.record) == "Proposed")
+        #expect(throws: CatalogueWriter.ProposalRefusal.changedBase) {
+            try writer.saveModelProposal([.init(.publication, .text("Gazette"))], documentID: fixture.document,
+                                         basedOn: base, validate: {})
+        }
+        #expect(try Data(contentsOf: fixture.pdf) == fixture.pdfBytes)
+    }
+
+    @Test func modelProposalRefusesCheckedClearedAndUncheckedUserFields() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let writer = CatalogueWriter(reader: try fixture.reader())
+        let target = CatalogueEdit.Target.document(fixture.document, .title)
+        let edits: [CatalogueWriter.ModelEdit] = [.init(.title, .text("Proposed"))]
+        let model = try writer.saveModelProposal(edits, documentID: fixture.document,
+                                                 basedOn: fixture.selection(), validate: {})
+        let checked = try writer.save([.init(target, .check(true))], basedOn: model.after)
+        let corrected = try writer.save([.init(target, .set(.text("Corrected")))], basedOn: checked.after)
+        let cleared = try writer.save([.init(target, .clear)], basedOn: corrected.after)
+        for base in [checked.after, corrected.after, cleared.after] {
+            #expect(throws: CatalogueWriter.ProposalRefusal.protectedField(target)) {
+                try CatalogueWriter.previewModelProposal(edits, documentID: fixture.document, basedOn: base)
+            }
+        }
+        #expect(throws: CatalogueWriter.ProposalRefusal.protectedField(target)) {
+            try writer.saveModelProposal(edits, documentID: fixture.document, basedOn: cleared.after, validate: {})
+        }
+        #expect(try Data(contentsOf: fixture.companion) == cleared.after.pair.record.originalJSON)
+    }
+
     @Test func independentWritersPreserveThreeDisjointEditsOnOneBase() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
