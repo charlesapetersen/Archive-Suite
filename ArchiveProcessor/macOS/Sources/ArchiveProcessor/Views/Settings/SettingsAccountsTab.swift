@@ -123,7 +123,7 @@ struct SettingsAccountsTab: View {
     @ViewBuilder private var apiKeySection: some View {
         Section {
             Button { showKeyWizard = true } label: {
-                Label("Guided key setup — Gemini, Mistral & OpenAI", systemImage: "wand.and.stars")
+                Label("Guided key setup…", systemImage: "wand.and.stars")
             }
             .accessibilityIdentifier("ap.settings.guidedKeySetup")
             .id(SettingsSearchDestination.keys)
@@ -139,7 +139,7 @@ struct SettingsAccountsTab: View {
                 }
             }
         } header: {
-            HelpLabel("API keys (stored in the macOS Keychain)", help: "New here? “Guided key setup” creates a Gemini, Mistral or OpenAI key step by step, with a live check that it works. Gemini and Mistral have free tiers; OpenAI is pay-as-you-go. To paste a key you already have, choose its provider below. You only need one provider.")
+            HelpLabel("API keys (stored in the macOS Keychain)", help: "Guided key setup walks you through creating and checking a key. To enter a key you already have, choose its provider below. One provider is enough.")
         }
     }
 

@@ -286,7 +286,7 @@ extension OCRProcessor {
     }
     /// W49.proc-fix-s042 — the end-of-run tagging count: documents whose call failed are named, not counted as tagged.
     nonisolated static func taggedSegmentsSuffix(segments: Int, failures: [(name: String, reason: String)]) -> String {
-        guard !failures.isEmpty else { return " \(segments) segments tagged." }
+        guard !failures.isEmpty else { return " \(segments) segment\(segments == 1 ? "" : "s") tagged." }
         let n = failures.count
         let reasons = Array(NSOrderedSet(array: failures.map(\.reason))) as? [String] ?? []
         return " \(segments - n) of \(segments) segments tagged. ⚠️ \(n) document\(n == 1 ? "'s tagging call" : "s' tagging calls")"

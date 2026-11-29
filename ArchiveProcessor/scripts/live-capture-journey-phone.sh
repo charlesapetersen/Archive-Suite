@@ -32,7 +32,12 @@ mkdir -p "$RUN/shots"; LOG="$RUN/phone.log"; : > "$LOG"
 export OUT="$RUN/shots"
 log(){ printf '[phone %s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOG"; }
 RELAYS=()
-cleanup(){ for p in "${RELAYS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; }
+cleanup() {
+  local relay
+  for relay in "${RELAYS[@]:-}"; do
+    [ -z "$relay" ] || kill "${relay#*:}" 2>/dev/null || true
+  done
+}
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 die(){ log "FAIL: $*"; echo "PHONE_LEG_FAIL $*" >> "$LOG"; exit 1; }
@@ -82,10 +87,25 @@ for spec in "${PHASES[@]}"; do
   tart exec "$VM" bash -c "sed -i '' -E 's/token=[^ ]+/token=[REDACTED]/g' '$ready'" || true
   [ -n "$port" ] && [ "${#token}" -ge 32 ] || die "phase $phase: no port/token in the READY line"
   case "$token" in *[!ABCDEFGHJKMNPQRSTUVWXYZ23456789]*) die "phase $phase: READY token has invalid characters";; esac
-  log "phase $phase: Mac listening on $port; relaying"
-  python3 "$HERE/tcp-relay.py" "$port" "tart:$VM" >> "$RUN/relay-$phase.log" 2>&1 &
-  RELAYS+=($!)
-  for _ in $(seq 1 30); do grep -q '^\[relay\]' "$RUN/relay-$phase.log" && break; sleep 1; done
+  relay_pid=""
+  for relay in "${RELAYS[@]:-}"; do
+    if [ "${relay%%:*}" = "$port" ]; then relay_pid="${relay#*:}"; break; fi
+  done
+  if [ -n "$relay_pid" ]; then
+    kill -0 "$relay_pid" 2>/dev/null || die "phase $phase: the relay on $port stopped before reuse"
+    log "phase $phase: reusing the relay on $port"
+  else
+    log "phase $phase: Mac listening on $port; relaying"
+    python3 "$HERE/tcp-relay.py" "$port" "tart:$VM" >> "$RUN/relay-$phase.log" 2>&1 &
+    relay_pid=$!
+    RELAYS+=("$port:$relay_pid")
+    for _ in $(seq 1 30); do
+      grep -q '^\[relay\]' "$RUN/relay-$phase.log" && break
+      kill -0 "$relay_pid" 2>/dev/null || die "phase $phase: the relay on $port stopped before pairing"
+      sleep 1
+    done
+    grep -q '^\[relay\]' "$RUN/relay-$phase.log" || die "phase $phase: the relay on $port did not start"
+  fi
   # A fresh companion per phase: the previous phase's Mac is gone, and pairing starts at the CONNECT screen.
   "$ADB" shell pm clear "$PKG" >/dev/null 2>&1 || true
   "$ADB" shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true

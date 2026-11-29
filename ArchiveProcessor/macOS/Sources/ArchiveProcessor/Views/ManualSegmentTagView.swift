@@ -31,7 +31,7 @@ func confirmDiscardRun(_ message: String, discard: () -> Void) {
 struct ManualSegmentTagView: View {
     @ObservedObject var processor: OCRProcessor
     // Open (and re-show each photo) zoomed to 150% with the top edge anchored, so the first lines are
-    // readable immediately; ZoomableImageView top-anchors when zoom > 1. Press 0 to fit the whole page.
+    // readable immediately; ZoomableImageView top-anchors when zoom > 1. Press 0 to reset this view.
     @State private var zoom: CGFloat = 1.5
     // Set once the user zooms or scrolls; navigation then PRESERVES the zoom/scroll state instead of
     // snapping back to 150%-top. `resetToken` is bumped by "0" to force a re-anchor to the top.
@@ -54,7 +54,8 @@ struct ManualSegmentTagView: View {
 
     // Progress counters.
     private var taggedDocs: Int { processor.manualSegCompleted.count }
-    private var remainingDocs: Int { processor.manualSegRemainingDocCount }
+    private var remainingPages: Int { processor.manualSegRemainingDocCount }
+    private var remainingPageText: String { "\(remainingPages) page\(remainingPages == 1 ? "" : "s") remaining" }
     private var boxCount: Int { images.indices.filter { images[$0].kind == .box && !processor.manualSegRemoved.contains($0) }.count }
     private var folderCount: Int { images.indices.filter { images[$0].kind == .folder && !processor.manualSegRemoved.contains($0) }.count }
 
@@ -103,7 +104,7 @@ struct ManualSegmentTagView: View {
             Text(progressLine).font(.caption).foregroundStyle(.primary).lineLimit(1)
                 .accessibilityIdentifier("ap.segmentTag.progress")
             Spacer(minLength: 12)
-            Text("← → photo · ⏎ end & tag · B/F/D · X remove · Space preview")
+            Text("← → photo · ⏎ end & tag · +/− zoom · Space preview")
                 .font(.caption2).foregroundStyle(.primary).lineLimit(1).layoutPriority(-1)
             if !tagging {
                 ReviewUndoButtons(history: reviewHistory, usesKeyboardShortcuts: false)
@@ -119,14 +120,14 @@ struct ManualSegmentTagView: View {
                 .disabled(!processor.manualSegCanFinish)
                 .help(processor.manualSegCanFinish
                       ? "Apply all tags and continue."
-                      : "Tag or remove every document first (\(remainingDocs) left).")
+                      : "Tag or remove every document first (\(remainingPageText)).")
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
     }
 
     private var progressLine: String {
         var parts = ["\(taggedDocs) document\(taggedDocs == 1 ? "" : "s") tagged"]
-        if remainingDocs > 0 { parts.append("\(remainingDocs) remaining") }
+        if remainingPages > 0 { parts.append(remainingPageText) }
         if boxCount > 0 { parts.append("\(boxCount) box\(boxCount == 1 ? "" : "es")") }
         if folderCount > 0 { parts.append("\(folderCount) folder\(folderCount == 1 ? "" : "s")") }
         return parts.joined(separator: "   ·   ")
@@ -203,16 +204,7 @@ struct ManualSegmentTagView: View {
         .font(.caption)
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(.ultraThinMaterial, in: Capsule())
-        .foregroundStyle(badgeColor(img, removed: removed, inPending: inPending))
-    }
-
-    private func badgeColor(_ img: ManualSegImage, removed: Bool, inPending: Bool) -> Color {
-        if removed { return .red }
-        switch img.kind {
-        case .box: return .red
-        case .folder: return .purple
-        case .document: return inPending ? Color.accentColor : .primary
-        }
+        .foregroundStyle(.primary)
     }
 
     // MARK: Filmstrip (remaining photos; pending segment highlighted)
@@ -224,7 +216,7 @@ struct ManualSegmentTagView: View {
                     ForEach(images.indices.filter { !processor.manualSegConsumed.contains($0) }, id: \.self) { i in
                         filmstripCell(i).id(i)
                     }
-                    if remainingDocs == 0 {
+                    if remainingPages == 0 {
                         Text("All documents tagged — click Finish ▸")
                             .font(.caption).foregroundStyle(.primary)
                             .padding(.horizontal, 12)
@@ -252,7 +244,7 @@ struct ManualSegmentTagView: View {
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(border, lineWidth: isFocus ? 3 : 1.5))
                 .overlay(alignment: .topLeading) { kindGlyph(img, removed: removed).padding(3) }
                 .opacity(removed ? 0.4 : 1)
-            Text("\(i + 1)").font(.caption2).foregroundStyle(isFocus ? Color.accentColor : .primary)
+            Text("\(i + 1)").font(.caption2).foregroundStyle(.primary)
         }
         .contentShape(Rectangle())
         .onTapGesture { processor.manualSegFocus = i; canvasFocused = true }

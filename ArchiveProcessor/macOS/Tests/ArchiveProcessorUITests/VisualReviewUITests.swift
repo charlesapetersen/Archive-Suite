@@ -284,6 +284,14 @@ final class VisualReviewUITests: XCTestCase {
 
             relaunch(dark: dark, extra: ["-APUITestFlaggedReview"])
             if element("flaggedReview.counter").waitForExistence(timeout: 10) {
+                let gap = app.staticTexts["flaggedReview.currentGap"].firstMatch
+                XCTAssertTrue(gap.exists)
+                if let pixels = ScreenPixels(XCUIScreen.main.screenshot()), let contrast = pixels.contrast(under: gap.frame) {
+                    XCTAssertGreaterThanOrEqual(contrast, 4.5, "Check this gap must be readable in \(prefix)")
+                    print("[visual] current gap contrast \(prefix): \(contrast):1")
+                } else {
+                    missing.append("current gap contrast in \(prefix)")
+                }
                 shoot("flagged-review-first")
                 element("flaggedReview.split").click()
                 pause(0.5)

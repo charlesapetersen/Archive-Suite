@@ -372,7 +372,7 @@ final class ProcessorUITests: XCTestCase {
     /// answer moves to the next gap, and the answers come back in order. W46.seg-check-blind: only Split and Join
     /// are offered, and the model's proposal is not shown. Synthetic pages, no run behind it.
     func testFlaggedBoundaryPassNeedsEveryAnswerBeforeDone() throws {
-        relaunch(extra: ["-APUITestFlaggedReview"])
+        relaunch(extra: LayoutGuard.darkSettingArguments + ["-APUITestFlaggedReview"])
 
         let counter = element("flaggedReview.counter")
         XCTAssertTrue(counter.waitForExistence(timeout: 10), "the flagged pass must open")
@@ -392,6 +392,16 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(element("flaggedReview.page.6").exists, "context is bounded to six pages")
         XCTAssertTrue(element("flaggedReview.currentGap").exists, "the gap to check is marked")
         XCTAssertFalse(element("flaggedReview.answer.3").exists, "an unanswered neighbour reveals no proposal")
+        XCTAssertTrue(waitUntil {
+            guard let pixels = ScreenPixels(XCUIScreen.main.screenshot()) else { return false }
+            return [2, 3].allSatisfy { index in
+                let page = self.element("flaggedReview.page.\(index)").frame
+                // Sample the printed line well inside the paper, clear of the edge and the filename.
+                let ink = CGRect(x: page.minX + page.width * 0.16, y: page.minY + page.height * 0.38,
+                                 width: page.width * 0.68, height: page.height * 0.19)
+                return (pixels.inkHeight(under: ink) ?? 0) > 10
+            }
+        }, "both fixed-white sample pages must show their printed line in Dark mode")
         attachScreenshot("processor-flagged-review-first-gap")
 
         app.typeKey("s", modifierFlags: [])

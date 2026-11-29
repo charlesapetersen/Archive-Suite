@@ -93,7 +93,7 @@ struct ProcessableItemRow: View {
                         .help("Rotation applied when processing this file.")
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color.orange.opacity(0.15))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.primary)
                         .clipShape(Capsule())
                 }
                 if let classification = item.classification {
@@ -101,7 +101,7 @@ struct ProcessableItemRow: View {
                         .font(.caption2)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(classificationColor(classification).opacity(0.15))
-                        .foregroundStyle(classificationColor(classification))
+                        .foregroundStyle(.primary)
                         .clipShape(Capsule())
                 }
                 if !showTagsList, !item.appliedTags.isEmpty {

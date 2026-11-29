@@ -69,9 +69,9 @@ struct FlaggedBoundaryReviewSheet: View {
 
     private func gap(_ item: FlaggedGapItem) -> some View {
         VStack(spacing: 12) {
-            Text("Up to three pages on each side. Scroll sideways for context; only your own answers are marked.")
+            Text("Scroll sideways to see up to three pages on each side. Only your answers are marked.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
             GeometryReader { geometry in
                 ScrollViewReader { scroll in
                     ScrollView(.horizontal) {
@@ -144,7 +144,7 @@ struct FlaggedBoundaryReviewSheet: View {
         }
         .font(.caption)
         .multilineTextAlignment(.center)
-        .foregroundStyle(current ? Color.accentColor : Color.primary)
+        .foregroundStyle(.primary)
         .frame(width: 56)
     }
 

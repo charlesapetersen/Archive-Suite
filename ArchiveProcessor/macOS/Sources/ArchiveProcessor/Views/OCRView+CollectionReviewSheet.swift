@@ -184,17 +184,17 @@ struct CollectionReviewRow: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.red.opacity(0.15))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.primary)
                     .clipShape(Capsule())
             }
             .frame(minWidth: 180, alignment: .leading)
 
-            Spacer()
+            Spacer(minLength: 0)
 
             // Collection name (editable)
             CollectionNameField(prompt: "Collection name", name: name,
                                 history: history, focus: focus, fieldID: item.fileIndex)
-                .frame(width: 280)
+                .frame(idealWidth: 280, maxWidth: 280)
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 8)

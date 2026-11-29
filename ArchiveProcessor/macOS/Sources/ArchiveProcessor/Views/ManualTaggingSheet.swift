@@ -41,7 +41,7 @@ struct ManualTaggingSheet: View {
                         .foregroundStyle(.primary)
                 }
                 Spacer()
-                Text("← → image   Space = preview")
+                Text("Scroll below the images to edit tags · ← → image · Space preview")
                     .font(.caption2).foregroundStyle(.primary)
             }
             .padding()
@@ -247,7 +247,7 @@ struct ManualTagSegmentView: View {
                                     } else {
                                         Text(img.url.lastPathComponent)
                                             .font(.caption2)
-                                            .foregroundStyle(idx == focusedImage ? Color.accentColor : .primary)
+                                            .foregroundStyle(.primary)
                                             .lineLimit(1)
                                             .truncationMode(.middle)
                                             .frame(maxWidth: 560)

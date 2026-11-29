@@ -1013,7 +1013,7 @@ private struct LiveProcessingBox: View {
                       systemImage: liveMode ? "bolt.fill" : "tray.and.arrow.down")
                     .font(.callout).fontWeight(.medium)
                 Text(liveMode ? "Each segment is OCR'd & tagged as you capture; finish the session to name collections."
-                              : "Captures collect here; use Process to send them to the Files tab.")
+                              : "Captures collect here. Use Process to send them to Process Files.")
                     .font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Change in Settings (⌘,).").font(.caption2).foregroundStyle(.primary)

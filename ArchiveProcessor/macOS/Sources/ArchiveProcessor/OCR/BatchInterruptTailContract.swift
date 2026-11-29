@@ -335,7 +335,7 @@ enum BatchInterruptTailContract {
         // this check instead of silently orphaning it. Neither `nil` (nothing on disk) nor the "failed a
         // self-consistency check" line (found but rejected) can satisfy it.
         let batchFragment = "1 files via \(provider.rawValue) \(fixtureModel.displayName)."
-        let runFragment = "0/1 files completed via \(provider.rawValue) \(fixtureModel.displayName)."
+        let runFragment = "results saved for 0/1 files via \(provider.rawValue) \(fixtureModel.displayName)."
         let bannersAreTheFixtures = batchSaved && runSaved
             && fresh.pendingBatchInfo?.contains(batchFragment) == true
             && fresh.pendingRunInfo?.contains(runFragment) == true

@@ -68,7 +68,7 @@ struct TypedDateField: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("\(accessibilityID).dayWarning")
             } else {
-                Text("\(label): \(d.display)").font(.caption2).foregroundStyle(.secondary)
+                Text("\(label): \(d.display)").font(.caption2).foregroundStyle(.primary)
                     .accessibilityIdentifier("\(accessibilityID).reads")
             }
         case .empty:

@@ -428,7 +428,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let summary = review.staticTexts.matching(NSPredicate(
             format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
         )).firstMatch
-        XCTAssertTrue(text(of: summary).contains("1 removed"), "leave the accepted removal in the recovery record")
+        XCTAssertTrue(text(of: summary).contains("1 removed"), "redo the removal before accepting the review again")
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(review, "the revised page review is confirmed before interruption")
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
         XCTAssertEqual(try ocrCallCount(name), 6)
 
         let out = try launch(name, settings, preservePendingRun: true)
@@ -730,7 +733,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
             XCTAssertTrue(resume.waitForExistence(timeout: 20) && resume.isEnabled)
             let saved = app.staticTexts.matching(NSPredicate(
-                format: "label CONTAINS '6/6 files completed' OR value CONTAINS '6/6 files completed'")).firstMatch
+                format: "label CONTAINS 'results saved for 6/6 files' OR value CONTAINS 'results saved for 6/6 files'")).firstMatch
             XCTAssertTrue(saved.exists, "the interrupted-run box reports all six cached pages")
             // Change the live setting after interruption. The late collection review should follow the
             // original run's saved choice even when the setting now asks for the opposite.
@@ -804,6 +807,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let date = sheet.textFields["ap.date.own"]
         let next = sheet.buttons["Next"]
         XCTAssertTrue(next.exists)
+        shot("\(name)-first-card")
+        revealManualDate(date, in: sheet)
         date.click()
         date.typeText("1968")
         XCTAssertTrue(sheet.staticTexts["ap.date.own.reads"].waitForExistence(timeout: 5))
@@ -866,9 +871,12 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 60))
         next.click()
         waitForCard(2)
+        shot("\(name)-second-card")
+        revealManualDate(date, in: manual)
         date.click()
         date.typeText("1968")
         XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        shot("\(name)-date-entered")
         for card in 3...6 {
             next.click()
             waitForCard(card)
@@ -1039,6 +1047,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let next = manual.buttons["Next"]
         let undo = manual.buttons["ap.review.undo"]
         XCTAssertTrue(date.waitForExistence(timeout: 60))
+        revealManualDate(date, in: manual)
         date.click()
         date.typeText("1968")
         XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
@@ -1294,6 +1303,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let undo = manual.buttons["ap.review.undo"]
         let redo = manual.buttons["ap.review.redo"]
         XCTAssertTrue(date.waitForExistence(timeout: 60))
+        revealManualDate(date, in: manual)
         date.click()
         date.typeText("1968")
         XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
@@ -1746,6 +1756,9 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let pending = app.staticTexts.matching(NSPredicate(
             format: "label CONTAINS '6 files via Gemini' OR value CONTAINS '6 files via Gemini'")).firstMatch
         XCTAssertTrue(pending.exists, "the real pending-batch banner recognizes the saved journal")
+        XCTAssertFalse(text(of: pending).contains("Gemini Gemini"))
+        XCTAssertFalse(app.staticTexts["ap.ocr.pendingBatchKeyNotice"].exists,
+                       "a ready batch does not tell the operator to enter a key")
         shot("s035-paid-resume")
         resume.click()
 
@@ -1761,10 +1774,12 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(boxes.waitForExistence(timeout: 60))
         boxes.buttons["ap.review.undo"].click()
         _ = reviewWindow("Document Segmentation Review", timeout: 60)
-        XCTAssertFalse(text(of: summary).contains("removed"))
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let restoredSummary = text(of: summary)
+        XCTAssertFalse(restoredSummary.contains("removed"))
         shot("s035-paid-removal-undone")
 
-        // The earlier acceptance and its undo are both durable before the labels are confirmed.
+        // Resume reopens the page draft and retains the restored photo after undo.
         _ = try launch("s035-paid", args, collectionID: true, preservePendingRun: true)
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
         resume.click()
@@ -1777,7 +1792,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         var reviews = ["whole-run pages"]
         while !done.exists && Date() < deadline {
             if page.exists {
-                reviews.append("unexpected pages on second resume")
+                reviews.append("restored page draft")
+                XCTAssertTrue(summary.waitForExistence(timeout: 5))
+                XCTAssertEqual(text(of: summary), restoredSummary, "Resume keeps the restored photo")
+                shot("s035-paid-restored-page-draft")
                 app.typeKey(.return, modifierFlags: [])
                 waitGone(page, "page review confirms")
             } else if names.exists {
@@ -1799,7 +1817,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         print("[s035] paid Resume: \(reviews); \(text(of: done))")
         if !done.exists { dump(app, "paid Resume did not finish") }
         XCTAssertTrue(text(of: done).hasPrefix("Done. 6 succeeded, 0 failed."))
-        XCTAssertEqual(reviews, ["whole-run pages", "box and folder labels", "final tagging", "collection names"])
+        XCTAssertEqual(reviews, ["whole-run pages", "restored page draft", "box and folder labels", "final tagging", "collection names"])
         shot("s035-paid-done")
         for (pdf, original) in legacy {
             XCTAssertEqual(try Data(contentsOf: pdf), original)
@@ -2038,10 +2056,9 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(files[1]?.tags.contains("Box") == true, "photo 1 carries the Box item type")
         XCTAssertTrue(files[2]?.tags.contains("Folder") == true, "photo 2 carries the Folder item type")
         XCTAssertFalse(files[2]?.tags.contains("Box") == true, "and not Box")
-        // The stand-in's tag reply names these subjects; it answers the separate dating prompt "ok", so the date is
-        // Date Uncertain. What matters here is that photo 4, made a Continuation by hand, carries photo 3's tags.
+        // The stand-in names these subjects. The continuation resolves them from the PDF that starts the document.
         XCTAssertTrue(files[3]?.tags.contains("War Department") == true, "photo 3's document is tagged")
-        XCTAssertEqual(files[4]?.tags, files[3]?.tags, "photo 4 is tagged as part of photo 3's document")
+        try expectContinuation(4, of: 3, in: files)
         return files
     }
 
@@ -2114,13 +2131,13 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         canvas.click()
         app.typeKey(.rightArrow, modifierFlags: [])
         app.typeKey("x", modifierFlags: [])
-        expectProgress("5 remaining")
+        expectProgress("5 pages remaining")
         XCTAssertTrue(undo.isEnabled)
         undo.click()
-        expectProgress("6 remaining")
+        expectProgress("6 pages remaining")
         canvas.click()
         app.typeKey("z", modifierFlags: [.command, .shift])
-        expectProgress("5 remaining")
+        expectProgress("5 pages remaining")
 
         app.typeKey(.rightArrow, modifierFlags: [])
         app.typeKey(.return, modifierFlags: [])
@@ -2219,7 +2236,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         nameUndo.click()
         _ = reviewWindow("Segment & Tag", timeout: 18)
         let progress = window.staticTexts["ap.segmentTag.progress"]
-        XCTAssertTrue(text(of: progress).contains("6 remaining"))
+        XCTAssertTrue(text(of: progress).contains("6 pages remaining"))
         let undo = window.buttons["ap.review.undo"]
         let redo = window.buttons["ap.review.redo"]
         let save = window.buttons["Save ▸"]
@@ -2287,16 +2304,16 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertNil(files[5], "photo 5, removed by hand, has no output")
         expectClassifications(files, [1: "Box", 2: "Folder", 3: "Document Start", 4: "Continuation", 6: "Document Start"],
                               run: "b")
-        for n in [3, 4] {
-            let tags = files[n]?.tags ?? []
-            for want in ["1917", "3 March", "Day 12", "Signal Corps", "Q2"] {
-                XCTAssertTrue(tags.contains(want), "photo \(n) carries the typed \(want): \(tags)")
-            }
-            XCTAssertFalse(tags.contains("War Department"), "photo \(n): no generated subject reached a manual document")
+        let three = try XCTUnwrap(files[3]).tags
+        for want in ["1917-03-12", "Signal Corps", "Q2"] {
+            XCTAssertTrue(three.contains(want), "photo 3 carries the typed \(want): \(three)")
         }
+        XCTAssertFalse(three.contains("War Department"), "no generated subject reached a manual document")
+        try expectContinuation(4, of: 3, in: files)
+        XCTAssertTrue(files[4]?.tags.contains("Q2") == true, "the continuation retains its file-level quality")
         let six = files[6]?.tags ?? []
         XCTAssertTrue(six.contains("1919") && six.contains("Aviation"), "photo 6 carries its own typed tags: \(six)")
-        XCTAssertFalse(six.contains("1917") || six.contains("Signal Corps"), "and not the first document's: \(six)")
+        XCTAssertFalse(six.contains("1917-03-12") || six.contains("Signal Corps"), "and not the first document's: \(six)")
         XCTAssertTrue(files[1]?.tags.contains("Box") == true && files[2]?.tags.contains("Folder") == true)
         return files
     }
@@ -2331,6 +2348,17 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [gone], timeout: 10)
     }
 
+    /// At the guest's window height the page image can fill the card and put Date below the scroll viewport.
+    private func revealManualDate(_ field: XCUIElement, in sheet: XCUIElement) {
+        let cardScroll = sheet.scrollViews.containing(.textField, identifier: "ap.date.own").firstMatch
+        XCTAssertTrue(cardScroll.exists)
+        if !cardScroll.frame.contains(field.frame) {
+            cardScroll.scroll(byDeltaX: 0, deltaY: -340)
+        }
+        XCTAssertTrue(cardScroll.frame.contains(field.frame), "scroll the date field into the visible card")
+        XCTAssertTrue(field.isHittable)
+    }
+
     // MARK: Launch and waiting
 
     private func launch(_ name: String, _ settings: [String], collectionID: Bool = false,
@@ -2345,6 +2373,11 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         } else {
             ["-APUITestInputImages", (input ?? dir.appendingPathComponent("in")).path, "-preOCRedInput", "NO"]
         }
+        let appearance: [String] = switch ProcessInfo.processInfo.environment["W40D2_APPEARANCE"] {
+        case "light": LayoutGuard.lightSettingArguments
+        case "dark": LayoutGuard.darkSettingArguments
+        default: []
+        }
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode", "-APUITestLocalAgent",
             "-APUITestOutputDirectory", out.path, "-outputDirectory", out.path,
@@ -2356,7 +2389,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             // Keep the journey on its stand-in reader. The separate date and item-field contracts
             // exercise enrichment with offline transports.
             "-macItemFields", "NO", "-tagVocabulary", ""
-        ] + inputs + settings)
+        ] + inputs + settings + appearance)
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",   // keychain quiet; the window still draws
             "ARCHIVEPROC_TEST_STATE_ROOT": scratchRoot.appendingPathComponent("state").path,
@@ -2541,6 +2574,32 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let companion = pdf.appendingPathExtension("archivesuite.json")
         guard let data = try? Data(contentsOf: companion) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    private func expectContinuation(_ continuation: Int, of owner: Int, in files: [Int: Output]) throws {
+        let first = try XCTUnwrap(files[owner])
+        let rest = try XCTUnwrap(files[continuation])
+        let ownerRecord = try XCTUnwrap(catalogueRecord(for: first.pdf))
+        let ownerFileID = try XCTUnwrap(ownerRecord["fileID"] as? String)
+        let ownerDocuments = try XCTUnwrap(ownerRecord["documents"] as? [[String: Any]])
+        XCTAssertEqual(ownerDocuments.count, 1)
+        let owned = try XCTUnwrap(ownerDocuments.first)
+        let documentID = try XCTUnwrap(owned["id"] as? String)
+        XCTAssertEqual(owned["ownerFileID"] as? String, ownerFileID)
+        XCTAssertNotNil(owned["fields"], "the document start supplies the fields")
+
+        let continuationRecord = try XCTUnwrap(catalogueRecord(for: rest.pdf))
+        let continuationDocuments = try XCTUnwrap(continuationRecord["documents"] as? [[String: Any]])
+        XCTAssertEqual(continuationDocuments.count, 1)
+        let linked = try XCTUnwrap(continuationDocuments.first)
+        XCTAssertEqual(linked["id"] as? String, documentID)
+        XCTAssertEqual(linked["ownerFileID"] as? String, ownerFileID)
+        XCTAssertNil(linked["fields"], "the continuation only links to those fields")
+        for record in [ownerRecord, continuationRecord] {
+            let pages = try XCTUnwrap(record["pages"] as? [[String: Any]])
+            XCTAssertEqual(pages.map { $0["documentID"] as? String }, [documentID, documentID],
+                           "the image and transcription share the document membership")
+        }
     }
 
     /// The filed PDF's fields read from its adjacent `.archivesuite.json` catalogue companion as tag-style tokens.

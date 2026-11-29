@@ -38,12 +38,13 @@ final class NamesEstimateJourneyUITests: XCTestCase {
             "-sendPreviousImage", "NO", "-imageResolutionPercent", "100", "-contextCharCount", "0",
             "-skipAlreadyProcessed", "NO", "-preOCRedInput", "NO"
         ])
-        app.launchEnvironment = ["ARCHIVEPROC_HEADLESS": "1"]
+        app.launchEnvironment = [
+            "ARCHIVEPROC_HEADLESS": "1",
+            "ARCHIVEPROC_TEST_STATE_ROOT": scratch.appendingPathComponent("state").path
+        ]
         app.launch(); app.activate()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
-        if app.descendants(matching: .any)["ap.ocr.resumeRun"].waitForExistence(timeout: 2) {
-            app.buttons["Dismiss"].firstMatch.click()
-        }
+        XCTAssertFalse(app.descendants(matching: .any)["ap.ocr.resumeRun"].exists)
         // Enter numeric prices through their real fields. Launch arguments are strings, while
         // GatewayConfig reads stored numeric values; the earlier driver bypasses that distinction.
         app.showSettingsWindow()
@@ -162,10 +163,13 @@ final class NamesEstimateJourneyUITests: XCTestCase {
                 "-sendPreviousImage", "NO", "-useInstitutionalComputeImport", "NO",
                 "-skipAlreadyProcessed", "YES", "-preOCRedInput", "NO"
             ])
-            app.launchEnvironment = ["ARCHIVEPROC_HEADLESS": "1"]
+            app.launchEnvironment = [
+                "ARCHIVEPROC_HEADLESS": "1",
+                "ARCHIVEPROC_TEST_STATE_ROOT": scratch.appendingPathComponent("state").path
+            ]
             app.launch()
             XCTAssertTrue(app.descendants(matching: .any)["ap.ocr.dropZone"].waitForExistence(timeout: 15))
-            if app.descendants(matching: .any)["ap.ocr.resumeRun"].exists { app.buttons["Dismiss"].firstMatch.click() }
+            XCTAssertFalse(app.descendants(matching: .any)["ap.ocr.resumeRun"].exists)
             let rows = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'check-photo' OR value BEGINSWITH 'check-photo'"))
             addThroughPicker(photo)
             XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))

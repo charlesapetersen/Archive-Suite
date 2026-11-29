@@ -222,9 +222,9 @@ enum ProcessorUITestConfiguration {
         guard isActive, let index = arguments.firstIndex(of: "-APUITestPendingRun"),
               arguments.indices.contains(index + 1) else { return nil }
         let value = arguments[index + 1]
-        if value == "localAgent" { return ("Interrupted run (UI test): 0/2 files completed via the Local Agent.", .localAgent) }
+        if value == "localAgent" { return ("Interrupted run (UI test): results saved for 0/2 files via the Local Agent.", .localAgent) }
         guard let provider = LLMProvider(rawValue: value) else { return nil }
-        return ("Interrupted run (UI test): 0/2 files completed via \(provider.rawValue).", .direct(provider))
+        return ("Interrupted run (UI test): results saved for 0/2 files via \(provider.rawValue).", .direct(provider))
     }
     /// W47.ct-backfill: the scratch folder Tools ▸ Read Box and Folder Labels opens on, and canned reads in place of
     /// Vision and the models (a box photo reads "Box <n>", a folder photo folder "<n>", n its place in the folder).

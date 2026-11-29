@@ -508,7 +508,8 @@ extension OCRProcessor {
             statusMessage += " Source tags copied."
         }
         if c.enableCollectionSegmentation && !collectionSegments.isEmpty {
-            statusMessage += " \(collectionSegments.count) collections organized."
+            let count = collectionSegments.count
+            statusMessage += " \(count) collection\(count == 1 ? "" : "s") organized."
         }
         completedRunFirstJobID = jobs.first?.id
         postCompletionNotification()

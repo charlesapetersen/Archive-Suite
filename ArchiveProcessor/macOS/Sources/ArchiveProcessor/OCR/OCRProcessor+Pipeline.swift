@@ -1667,10 +1667,15 @@ extension OCRProcessor {
         case .appleVision:
             return "Apple Vision"
         case .direct(let provider):
-            let model = run.model.displayName
-            return model.hasPrefix(provider.rawValue) ? model : "\(provider.rawValue) \(model)"
+            return directReaderLabel(provider: provider, model: run.model)
         }
     }
+
+    private nonisolated static func directReaderLabel(provider: LLMProvider, model: LLMModel) -> String {
+        let name = model.displayName
+        return name.hasPrefix(provider.rawValue) ? name : "\(provider.rawValue) \(name)"
+    }
+
     /// Only a direct-provider resume needs the selected provider and a configured key.
     func pendingRunResumeBlockReason(hasKey: Bool, fieldProvider: LLMProvider?) -> String? {
         guard let backend = pendingRunBackend else { return "This run's record could not be verified." }
@@ -1725,7 +1730,8 @@ extension OCRProcessor {
                 formatter.dateStyle = .medium
                 formatter.timeStyle = .short
                 let dateStr = formatter.string(from: pending.submittedAt)
-                pendingBatchInfo = "Pending batch from \(dateStr): \(pending.fileURLs.count) files via \(pending.provider.rawValue) \(pending.model.displayName)."
+                let route = Self.directReaderLabel(provider: pending.provider, model: pending.model)
+                pendingBatchInfo = "Pending batch from \(dateStr): \(pending.fileURLs.count) files via \(route)."
             } else {
                 // FAIL-SAFE (Finding 4): a batch is a PAID server-side job. If its manifest fails the
                 // self-consistency guard we must NOT silently hide it (the old `= nil`) and must NEVER
@@ -1753,7 +1759,7 @@ extension OCRProcessor {
                 let dateStr = formatter.string(from: pending.startedAt)
                 let completed = pending.completedResults.count
                 let total = pending.fileURLs.count
-                pendingRunInfo = "Interrupted run from \(dateStr): \(completed)/\(total) files completed via \(Self.pendingRunRouteLabel(of: pending))."
+                pendingRunInfo = "Interrupted run from \(dateStr): results saved for \(completed)/\(total) files via \(Self.pendingRunRouteLabel(of: pending))."
                     + Self.pendingRunMissingNote(pending)
                 pendingRunBackend = Self.pendingRunBackend(of: pending)
             } else {

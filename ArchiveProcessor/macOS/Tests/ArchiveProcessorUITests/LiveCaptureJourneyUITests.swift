@@ -181,6 +181,7 @@ final class LiveCaptureJourneyUITests: XCTestCase {
         ])
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",          // keychain quiet (KeychainHelper); the window still draws
+            "ARCHIVEPROC_TEST_STATE_ROOT": scratchRoot.appendingPathComponent("state").path,
             "ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path,
             "LIVECAPTURE_AUTOSTART": "1",
             "LIVECAPTURE_TRANSPORT": "lan",

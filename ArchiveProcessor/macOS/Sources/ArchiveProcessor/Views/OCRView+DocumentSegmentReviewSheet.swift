@@ -332,22 +332,22 @@ struct DocumentReviewRow: View {
             if !rotationOnly {
                 VStack(alignment: .leading, spacing: 6) {
                     if showDocumentClasses {
-                        radioButton(label: "1 New Document", selected: item.classification == .documentStart, color: .blue) {
+                        radioButton(label: "1 New Document", selected: item.classification == .documentStart) {
                             item.classification = .documentStart
                         }
-                        radioButton(label: "2 Continuation", selected: item.classification == .documentContinuation, color: .green) {
+                        radioButton(label: "2 Continuation", selected: item.classification == .documentContinuation) {
                             item.classification = .documentContinuation
                         }
                     } else {
                         // Segmentation is irrelevant here — a page is either a plain document or a box/folder label.
-                        radioButton(label: "Document", selected: item.classification == .documentStart || item.classification == .documentContinuation || item.classification == nil, color: .gray) {
+                        radioButton(label: "Document", selected: item.classification == .documentStart || item.classification == .documentContinuation || item.classification == nil) {
                             item.classification = .documentStart
                         }
                     }
-                    radioButton(label: "3 Box", selected: item.classification == .boxLabel, color: .red) {
+                    radioButton(label: "3 Box", selected: item.classification == .boxLabel) {
                         item.classification = .boxLabel
                     }
-                    radioButton(label: "4 Folder", selected: item.classification == .folderLabel, color: .purple) {
+                    radioButton(label: "4 Folder", selected: item.classification == .folderLabel) {
                         item.classification = .folderLabel
                     }
                     if checked {
@@ -431,11 +431,11 @@ struct DocumentReviewRow: View {
         } label: {
             HStack(spacing: 3) {
                 Image(systemName: item.rotationDegrees == degrees ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(item.rotationDegrees == degrees ? .orange : .secondary)
+                    .foregroundStyle(item.rotationDegrees == degrees ? .primary : .secondary)
                     .font(.system(size: 10))
                 Text(label)
                     .font(.caption2)
-                    .foregroundStyle(item.rotationDegrees == degrees ? .orange : .primary)
+                    .foregroundStyle(.primary)
             }
         }
         .buttonStyle(.plain)
@@ -476,15 +476,15 @@ struct DocumentReviewRow: View {
         return await ArchiveThumbnail.loadImageThumbnail(url: url, maxSize: maxSize)
     }
 
-    private func radioButton(label: String, selected: Bool, color: Color, action: @escaping () -> Void) -> some View {
+    private func radioButton(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(selected ? color : .secondary)
+                    .foregroundStyle(selected ? .primary : .secondary)
                     .font(.system(size: 12))
                 Text(label)
                     .font(.caption)
-                    .foregroundStyle(selected ? color : .primary)
+                    .foregroundStyle(.primary)
             }
         }
         .buttonStyle(.plain)

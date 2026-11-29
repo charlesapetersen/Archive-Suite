@@ -826,9 +826,12 @@ struct OCRView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(info)
                                 .font(.caption)
-                            Text("Save your API key in Settings › Accounts, then click Resume.")
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
+                            if !hasConfiguredAPIKey {
+                                Text("Save your API key in Settings › Accounts, then click Resume Batch.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.primary)
+                                    .accessibilityIdentifier("ap.ocr.pendingBatchKeyNotice")
+                            }
                             HStack {
                                 Button("Resume Batch") { resumePendingBatch() }
                                     .prominentButtonStyle()
@@ -918,7 +921,7 @@ struct OCRView: View {
                          : estimate.known == Set(droppedFiles).count
                            ? "Preservation copies add \(size) for the selected originals."
                            : "Preservation copies add \(size) for the originals with known sizes.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                         .help("\(estimate.bytes.formatted()) bytes of original files with known sizes. A PDF-only share leaves these files behind.")
                 }
 
@@ -1377,7 +1380,7 @@ struct OCRView: View {
                     if processor.awaitingFinalReview {
                         Divider()
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Review tags and segmentation below. Arrow keys to navigate, 1-4 to classify, Enter to edit.")
+                            Text("Review the tags and document breaks before continuing. Arrow keys to navigate, 1-4 to classify, Enter to edit.")
                                 .font(.caption)
                                 .foregroundStyle(.primary)
                             HStack(spacing: 12) {
@@ -1502,7 +1505,7 @@ struct OCRView: View {
                     .font(.system(size: 40))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)   // decorative; the text below says what the zone is for
-                Text(checkingInputLocation ? "Checking file location…" : (preOCRedInput ? "Drop PDFs here" : "Drop images or PDFs here"))
+                Text(checkingInputLocation ? "Checking file location…" : (preOCRedInput ? "Drop PDFs or folders here" : "Drop images, PDFs or folders here"))
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Text("or use Add Files…")

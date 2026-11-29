@@ -101,11 +101,20 @@ mkdir -p "$APP_ART"
 # begins by stopping the VM and truncating logs. Without the lock a run started while the daemon's gate is
 # mid-flight kills it, and the gate reports "inconclusive" for work it was about to complete.
 VM_BOOTED=0
+PHONE_PID=""
+stop_phone_processes() {
+  [ -n "$PHONE_PID" ] || return 0
+  python3 "$TART_SAMPLER_HELPER" stop "$PHONE_PID" "$$" || return 1
+  wait "$PHONE_PID" 2>/dev/null || true
+  PHONE_PID=""
+}
+
 cleanup() {
   # An EXIT trap must reach the lock release: under the script's `set -e` one failing line in here would end
   # the trap early and leave the VM lock and the guest behind (it did, on a missing state file).
   set +e
   tart_sampler_stop
+  stop_phone_processes
   # W40.d1: the key file never outlives the run, whatever ended it.
   [ "$VM_BOOTED" = 1 ] && [ "${PROCESSOR_BULKOCR:-0}" = 1 ] && tart exec "$VM" rm -f "$BULK_GDIR/key" >/dev/null 2>&1
   if [ -n "${S044_GW_PID:-}" ]; then
@@ -281,10 +290,15 @@ elif [ "${PROCESSOR_JOURNEY:-}" = "reviews" ]; then
   [ -n "$CORRUPT_TEST_SELECTOR" ] && die "PROCESSOR_JOURNEY and CORRUPT_INDEX_FIXTURE cannot be combined."
   PROCESSOR_REVIEWS=1
   CORRUPT_TEST_SELECTOR="ArchiveProcessorUITests/ReviewDialogsJourneyUITests"
+  review_methods="$CORRUPT_TEST_SELECTOR/[[:alnum:]_]+"
   if [ -n "${ONLY_TESTING:-}" ] && [ "$ONLY_TESTING" != "$CORRUPT_TEST_SELECTOR" ] \
-     && [[ ! "$ONLY_TESTING" =~ ^$CORRUPT_TEST_SELECTOR/[[:alnum:]_]+$ ]]; then
-    die "PROCESSOR_JOURNEY=reviews needs $CORRUPT_TEST_SELECTOR or one of its tests"
+     && [[ ! "$ONLY_TESTING" =~ ^$review_methods(,$review_methods)*$ ]]; then
+    die "PROCESSOR_JOURNEY=reviews needs $CORRUPT_TEST_SELECTOR or a list of its tests"
   fi
+  case "${W40D2_APPEARANCE:-}" in
+    ''|light|dark) ;;
+    *) die "W40D2_APPEARANCE must be light or dark" ;;
+  esac
   REVIEWS_SET="$REHEARSAL/processor-set/${W40D2_COLLECTION:-RG 165 — War Department}"
   [ -d "$REVIEWS_SET" ] || die "no rehearsal box at $REVIEWS_SET (python3 ArchiveProcessor/scripts/make-processor-rehearsal.py)"
 elif [ "${PROCESSOR_JOURNEY:-}" = "namesestimate" ]; then
@@ -792,25 +806,37 @@ run_split() {
 }
 
 # --- PROCESSOR_JOURNEY=livecapture: the phone leg on the host, and the guest-side file record afterwards ---
-PHONE_PID=""
 start_phone_leg() {
   local run="$APP_ART/live-capture"
   rm -rf "$run"; mkdir -p "$run"
   tart exec "$VM" bash -lc "rm -rf '$LIVE_GDIR' && mkdir -p '$LIVE_GDIR' && date +%s > '$LIVE_GDIR/started'" \
     || die "could not prepare $LIVE_GDIR in the guest"
-  APK_PREBUILT=1 EMU_MEMORY="${EMU_MEMORY:-1536}" bash "$REPO/ArchiveProcessor/scripts/live-capture-journey-phone.sh" "$VM" "$LIVE_GDIR" "$run" \
+  APK_PREBUILT=1 EMU_MEMORY="${EMU_MEMORY:-1536}" python3 "$TART_SAMPLER_HELPER" run \
+    bash "$REPO/ArchiveProcessor/scripts/live-capture-journey-phone.sh" "$VM" "$LIVE_GDIR" "$run" \
     > "$run/phone-leg.out" 2>&1 &
   PHONE_PID=$!
   log "phone leg started (pid $PHONE_PID; log: $run/phone.log)"
 }
 stop_phone_leg() {
-  local run="$APP_ART/live-capture" line out backup
-  # `|| true`: under set -e, the killed leg's 143 from `wait` would end this script before its record and cleanup.
-  if [ -n "$PHONE_PID" ]; then kill "$PHONE_PID" 2>/dev/null || true; wait "$PHONE_PID" 2>/dev/null || true; fi
-  PHONE_PID=""
+  local run="$APP_ART/live-capture" line out backup attempt
+  # The final Android screenshot can finish after the Mac's last assertion. Give it a bounded wait.
+  if [ "$RUN_VERDICT" = succeeded ] && [ -n "$PHONE_PID" ]; then
+    for ((attempt=0; attempt<30; attempt++)); do
+      grep -q 'PHONE_LEG_DONE' "$run/phone.log" 2>/dev/null && break
+      kill -0 "$PHONE_PID" 2>/dev/null || break
+      sleep 1
+    done
+  fi
+  if ! stop_phone_processes; then
+    warn "the phone leg's owned group could not be stopped"
+    XCUITEST_FAILED=1
+  fi
   # The AVD the leg booted (headless): stop it, as e2e-phone-mac.sh does.
   "${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}/platform-tools/adb" emu kill >/dev/null 2>&1 || true
-  grep -q PHONE_LEG_DONE "$run/phone.log" 2>/dev/null || warn "the phone leg did not finish every phase (log: $run/phone.log)"
+  if ! grep -q PHONE_LEG_DONE "$run/phone.log" 2>/dev/null; then
+    warn "the phone leg did not finish every phase (log: $run/phone.log)"
+    XCUITEST_FAILED=1
+  fi
   # Outside the runner's sandbox: the filed PDFs' times and tags, and the Trash (live-capture-journey-record.sh).
   line="$(grep -o '\[w40d5\] live out=[^ ]* backup=[^ ]*' "$APP_ART/xcuitest.log" | head -1)"
   out="$(printf '%s' "$line" | sed -n 's/.* out=\([^ ]*\) .*/\1/p')"
@@ -892,7 +918,7 @@ prepare_review_dialogs() {
            '$REVIEWS_GDIR/' && chmod 755 '$REVIEWS_GDIR/fake_local_agent.py' \
       && test \$(ls '$REVIEWS_GDIR/in' | wc -l) -eq 6" \
     || die "could not copy the photos and the stand-in CLI into $REVIEWS_GDIR in the guest"
-  if [[ "$ONLY_TESTING" == *ReviewDialogsJourneyUITests || "$ONLY_TESTING" == */testCollectionMarkersWithSourceTags ]]; then
+  if [[ "$ONLY_TESTING" == "$CORRUPT_TEST_SELECTOR" || ",$ONLY_TESTING," == *,"$CORRUPT_TEST_SELECTOR/testCollectionMarkersWithSourceTags",* ]]; then
     # Give the guest copies two recognizable source tags for the copy-source journey.
     # The rehearsal share remains read-only.
     local source_tags
@@ -902,7 +928,7 @@ prepare_review_dialogs() {
         xattr -wx com.apple.metadata:_kMDItemUserTags '$source_tags' \"\$photo\" || exit 1
       done" || die "could not tag the guest scratch copies"
   fi
-  TEST_ENV="TEST_RUNNER_W40D2_DIR='$REVIEWS_GDIR' TEST_RUNNER_W40D2_PHOTOS='$photos'"
+  TEST_ENV="TEST_RUNNER_W40D2_DIR='$REVIEWS_GDIR' TEST_RUNNER_W40D2_PHOTOS='$photos' TEST_RUNNER_W40D2_APPEARANCE='${W40D2_APPEARANCE:-}'"
   log "review dialogs: six photos of $name copied to $REVIEWS_GDIR/in in the guest"
 }
 

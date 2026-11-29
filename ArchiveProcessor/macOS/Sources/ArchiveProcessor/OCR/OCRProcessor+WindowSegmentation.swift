@@ -820,7 +820,8 @@ extension OCRProcessor {
             let image = NSImage(size: NSSize(width: 300, height: 400), flipped: false) { r in
                 NSColor.white.setFill(); r.fill()
                 ("Synthetic page \(n)" as NSString).draw(at: NSPoint(x: 40, y: 200),
-                                                          withAttributes: [.font: NSFont.systemFont(ofSize: 28)])
+                                                          withAttributes: [.font: NSFont.systemFont(ofSize: 28),
+                                                                           .foregroundColor: NSColor.black])
                 return true
             }
             if let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
@@ -859,7 +860,8 @@ extension OCRProcessor {
             let image = NSImage(size: NSSize(width: 300, height: 400), flipped: false) { r in
                 NSColor.white.setFill(); r.fill()
                 ("Synthetic page \(n + 1)" as NSString).draw(at: NSPoint(x: 40, y: 200),
-                                                              withAttributes: [.font: NSFont.systemFont(ofSize: 28)])
+                                                              withAttributes: [.font: NSFont.systemFont(ofSize: 28),
+                                                                               .foregroundColor: NSColor.black])
                 return true
             }
             if let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
