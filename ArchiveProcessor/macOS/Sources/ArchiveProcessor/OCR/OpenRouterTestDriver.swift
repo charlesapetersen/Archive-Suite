@@ -255,8 +255,8 @@ enum OpenRouterTestDriver {
         check("10 no temperature, no quantizations", body?["temperature"] == nil && provider?["quantizations"] == nil)
         eq("10 low reasoning at Low", (body?["reasoning"] as? [String: Any])?["effort"] as? String, "low")
         let note = route.settingsNote
-        check("10 the note: the plan's figure, the drafter's relative, Anthropic only",
-              note.contains("96.48") && note.contains("Claude plan") && note.contains("Opus 5.5") && note.contains("Runs on Anthropic only"), note)
+        check("10 the note identifies Anthropic and disabled fallbacks",
+              note.hasPrefix("Anthropic only") && note.contains("fallbacks off"), note)
         // Listed ahead of, and not again as, its unmeasured listing entry; Opus 5.5 stays an unmeasured entry.
         func row(_ id: String) -> String {
             #"{"id":"\#(id)","name":"N","architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"pricing":{"prompt":"0.000002","completion":"0.00001"},"supported_parameters":["reasoning"]}"#
@@ -688,12 +688,9 @@ enum OpenRouterTestDriver {
                   abs(r.model.inputCostPer1M - m.inputCostPer1M * 1.1) < 1e-6 && abs(r.model.outputCostPer1M - m.outputCostPer1M * 1.1) < 1e-6,
                   "\(r.model.inputCostPer1M)/\(r.model.outputCostPer1M)")
             let note = r.settingsNote
-            check("8 \(r.model.id) note: maker, figure, fallbacks off, no batch",
-                  note.hasPrefix(m.displayName + " through OpenRouter") && note.contains("NES")
-                  && note.contains("fallbacks off") && note.contains("no batch discount"), note)
+            check("8 \(r.model.id) note: a fixed provider, fallbacks off, no batch",
+                  note.contains("only") && note.contains("fallbacks off") && note.contains("No batch discount"), note)
         }
-        eq("8 Gemini 3.8 Flash's note says it drafted part of the truth",
-           makers[0].settingsNote.contains("drafted part of their truth"), true)
         check("8 a cascade never escalates to the same model by its other route",
               !OCRCascade(routeID: OCRCascade.routeID(for: LLMModel.geminiModels[0])).applies(to: .openrouter, model: makers[0].model)
               && !OCRCascade(routeID: OCRCascade.routeID(for: makers[0].model)).applies(to: .gemini, model: LLMModel.geminiModels[0])
@@ -854,7 +851,7 @@ enum OpenRouterTestDriver {
         // W43.app-guide-refresh: every measured model is a reading row of the rule table, linked by its app route.
         let reading = SettingsRouteTable.bundled?.stage("reading")?.routes ?? []
         check("1 every measured model is linked from the rule table",
-              c.filter { !$0.settingsNote.contains("not been measured") }.allSatisfy { r in
+              c.filter(\.ocrMeasured).allSatisfy { r in
                   reading.contains { $0.appRoute == "openrouter|\(r.model.id)" } })
         // W47.wh-readers-lost-clients: and every OpenRouter reading row, the lower-scoring ones included, has its pin.
         check("1 every OpenRouter reading row runs on a pinned route",
@@ -877,7 +874,7 @@ enum OpenRouterTestDriver {
               c.allSatisfy { $0.model.displayName.contains($0.providerTag.split(separator: "/")[0]) && $0.model.displayName.contains($0.precision) },
               c.map(\.model.displayName).joined(separator: ", "))
         check("1 the Settings note names provider, precision and fallbacks",
-              c.allSatisfy { ($0.settingsNote.contains($0.precision) || $0.settingsNote.contains("lists none"))
+              c.allSatisfy { ($0.settingsNote.contains($0.precision) || $0.settingsNote.contains("precision unlisted"))
                   && $0.settingsNote.contains("fallbacks off") })
         check("1 GLM's note says its OCR is unmeasured", c[2].settingsNote.contains("not been measured"))
         check("1 the page guidance sees Qwen3.6 27B", OCRPageGuidance.builtInModelIDs.contains("qwen/qwen3.6-27b"))

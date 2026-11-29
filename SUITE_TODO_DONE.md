@@ -19896,3 +19896,16 @@ the same three lines and landing them separately would silently revert part of t
   Rehearsed on two invented pages in headless Chrome, including opening the extracted worksheet, saving, restarting, resuming, exporting and importing both readers, then exporting a third reader's ruling and settling both pages into a new reference version. Four existing Python tests passed with a regression check for the examples. No model calls or spend.
   Kept the two private ZIPs, owner instructions and import manifest in `~/Library/Caches/ArchiveSuiteRehearsal/ocr-truth/human-keyed/` for the 2.0 transcription work. The owner controls student access. The [2.0 work plan](execution-plans/items/W46.truth-96-human-keyed.md) carries the import handoff.
   <!-- /W46.truth-96-human-keyed-prep -->
+
+- [x] **W40.fix-processor-ui-copy-and-text-reduction — App-wide UI text reduction, visual ratings for local models, and button/label clarity pass [M · S3]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #5, #10, #14, #15). (1) Drastically reduce prose in **Compare routes & trade-offs (Advisor)**, **Local models**, and dialogs across Processor (move detailed guides, scoring methodology, and benchmarks to external docs/website); replace verbose local-model descriptions with a simple visual language for size/speed/quality; remove any user-facing *"the owner"* phrasing and never assume users know *"NES"*. (2) Change folder-intake prompt wording from *"Read the folders inside"* to *"Preserve the folder tree"*. (3) Clarify why *"What do these folders name?"* appears when Collection ID is off and replace the confusing **"Start without saving"** button label with plain wording. (4) Clarify or remove the cryptic **"90 degrees"** indicator in the file pane. Verify in VM UI tests.
+  SHIPPED 2026-11-29 (this commit, following Models checkpoint 3d64b2d9).
+  The Advisor and Range put selections, limits, estimates and warnings up front. The Settings Handbook now
+  explains how to compare routes and read the benchmarks. Model rows show download size, speed and reading
+  quality with labeled icons. Setup, download prompts, reader notes and Improve OCR use shorter, plainer copy.
+  Preserve Folder Tree and Only Top-Level Files describe the intake choices. The folder-label dialog explains
+  how Archive Reader uses folder names with Collection ID off. Skip Labels and Start still files in the tree,
+  and the file pane labels the applied rotation.
+  Verified 17 distinct off-screen UI tests and inspected the screenshots. Fifteen Processor unit tests and
+  the key-free Settings, Advisor, OpenRouter, local model, and OCR prompt checks passed. The scratch filing
+  and rotation smoke used synthetic pages and stand-in readers.
+  <!-- /W40.fix-processor-ui-copy-and-text-reduction -->

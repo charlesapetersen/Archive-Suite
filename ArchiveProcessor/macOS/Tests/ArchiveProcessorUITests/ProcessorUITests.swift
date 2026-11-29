@@ -493,6 +493,8 @@ final class ProcessorUITests: XCTestCase {
             XCTAssertTrue(renderedText(of: element("ap.advisor.next.\(stage)")).hasPrefix("Next step up"),
                           "the \(stage) row says its next step up")
         }
+        XCTAssertTrue(app.sheets.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Advisor guide and benchmarks")).firstMatch.exists)
         attachScreenshot("processor-advisor")
 
         // W46.settings-range-view: the Range tab, one chart per stage (choosing from it:
@@ -542,10 +544,10 @@ final class ProcessorUITests: XCTestCase {
         let reset = element("ap.advisor.reset.dating")
         XCTAssertTrue(reset.waitForExistence(timeout: 5), "the overridden dating row is Custom, with a way back")
         app.sheets.firstMatch.radioButtons["Range"].click()
-        // The app's own pick depends on the guest's memory; its row's button is "Go back to it".
+        // The app's own pick depends on the guest's memory; its row's button is "Use recommendation".
         let back = app.descendants(matching: .button)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "ap.sheet.range.dating.choose.",
-                                  "Go back to it")).firstMatch
+                                  "Use recommendation")).firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "the dates table offers the app's own pick as the way back")
         let scroll = app.sheets.firstMatch.scrollViews.firstMatch
         for _ in 0..<60 where !back.isHittable {
@@ -944,14 +946,13 @@ final class ProcessorUITests: XCTestCase {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", fragment, fragment))
                 .firstMatch.exists
         }
-        XCTAssertTrue(shown("page reader, recommended"), "the recommended reader is marked")
-        XCTAssertTrue(shown("About 6 GB to download"), "the download's size shows before it starts")
-        XCTAssertTrue(shown("9.1 GB of memory while reading"), "and the memory it needs")
-        XCTAssertTrue(shown("8.4 GB of memory while reading"), "for each model")
+        XCTAssertTrue(shown("Qwen3.5 9B (recommended)"), "the recommended reader is marked")
         attachScreenshot("processor-managed-ocr-offer")
         download.click()
         let confirm = app.buttons["Download"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "a download asks first")
+        XCTAssertTrue(shown("6 GB download"), "the download size is shown at confirmation")
+        XCTAssertTrue(shown("9.1 GB memory in use"), "the memory needs are shown at confirmation")
         attachScreenshot("processor-managed-ocr-confirm")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(download.waitForExistence(timeout: 5), "cancelling the question starts nothing")
@@ -1062,7 +1063,7 @@ final class ProcessorUITests: XCTestCase {
         if !nine.waitForExistence(timeout: 5) { attachScreenshot("processor-first-run-readers-missing") }
         XCTAssertTrue(nine.exists, "the interview offers Qwen3.5 9B by name")
         XCTAssertTrue(eight.exists, "and Qwen3-VL 8B")
-        XCTAssertTrue(shown("About 6 GB to download"), "with its download size before anything starts")
+        XCTAssertTrue(shown("6 GB download"), "with its download size before anything starts")
         XCTAssertEqual(checkboxValue(nine), 0, "nothing is ticked for download by default")
         nine.click()
         XCTAssertEqual(checkboxValue(nine), 1)
@@ -1224,7 +1225,7 @@ final class ProcessorUITests: XCTestCase {
             // Use the normal drop callback with a scratch folder. The VM cannot reliably drag Finder files.
             relaunch(extra: ["-APUITestCollectionInterview", "-APUITestDroppedPath", tree.path,
                              "-outputDirectory", folder.path], outputFolder: folder)
-            let readFolders = app.buttons["Read Folders Inside"]
+            let readFolders = app.buttons["Preserve Folder Tree"]
             XCTAssertTrue(readFolders.waitForExistence(timeout: 5))
             readFolders.click()
             let title = "Compare routes & trade-offs: the collection “\(folder.lastPathComponent)”"

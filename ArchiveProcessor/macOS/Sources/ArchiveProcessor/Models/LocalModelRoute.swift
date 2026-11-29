@@ -50,7 +50,6 @@ enum LocalModelRoute {
         let name: String
         let precision: String
         let memoryGiB: Double
-        let summary: String
         /// Seconds a page for the time estimate: measured for the 8B, estimated from memory bandwidth otherwise.
         let secondsPerPage: Double
         let ids: [Server: String]
@@ -63,12 +62,11 @@ enum LocalModelRoute {
         /// Optional longest-side pixel cap from the model card (LightOnOCR-3 4B: 2048 px).
         let maxImageSide: Int?
 
-        init(name: String, precision: String, memoryGiB: Double, summary: String, secondsPerPage: Double,
+        init(name: String, precision: String, memoryGiB: Double, secondsPerPage: Double,
              ids: [Server: String], handwrittenNES: Double, plainOCRPrompt: Bool = false, maxImageSide: Int? = nil) {
             self.name = name
             self.precision = precision
             self.memoryGiB = memoryGiB
-            self.summary = summary
             self.secondsPerPage = secondsPerPage
             self.ids = ids
             self.handwrittenNES = handwrittenNES
@@ -86,17 +84,11 @@ enum LocalModelRoute {
     // `ocr-time-like-for-like.md`; memory the whole process's peak, `ocr-mac-local*.md`).
     static let qwen35_9B4 = Pick(
         name: "Qwen3.5 9B", precision: "4-bit", memoryGiB: 9.1,
-        summary: "Measured on an 18 GB M3 Pro: 91.95 NES on the owner's 96 test pages counting a failed page as 0, the "
-            + "best reader measured on a Mac; about 34 s a page, 9.1 GB in use. Handwriting (88.1) still reads better in "
-            + "the cloud.",
         secondsPerPage: 33.73,
         ids: [.mlxVLM: "mlx-community/Qwen3.5-9B-4bit", .ollama: "qwen3.5:9b", .lmStudio: "qwen/qwen3.5-9b"],
         handwrittenNES: 88.06)
     static let qwen3VL8B4 = Pick(
         name: "Qwen3-VL 8B", precision: "4-bit", memoryGiB: 8.4,
-        summary: "Measured on an 18 GB M3 Pro: 93.62 NES on the 91 of the owner's 96 test pages it finished (89.68 "
-            + "counting the 4 it failed as 0), about 35 s a page, 8.4 GB in use. Better than Qwen3.5 9B only when "
-            + "a failed page goes to a second reader.",
         secondsPerPage: 35.09,
         ids: [.mlxVLM: "mlx-community/Qwen3-VL-8B-Instruct-4bit", .ollama: "qwen3-vl:8b", .lmStudio: "qwen/qwen3-vl-8b"],
         handwrittenNES: 89.24)
@@ -105,8 +97,6 @@ enum LocalModelRoute {
     /// median a page, 7.9 GB whole-process peak on the 18 GB M3 Pro.
     static let lightOnOCR3_4B8 = Pick(
         name: "LightOnOCR-3 4B", precision: "8-bit", memoryGiB: 7.9,
-        summary: "Measured on an 18 GB M3 Pro: 89.91 NES on the owner's 16 handwritten test pages (89.17 overall, 0 "
-            + "failed), the best handwriting reader measured on a Mac; about 24 s a page, 7.9 GB in use.",
         secondsPerPage: 23.8,
         ids: [.mlxVLM: "prithivMLmods/LightOnOCR-3-4B-MLX/8bit", .ollama: "lightonocr-3:4b",
               .lmStudio: "prithivmlmods/lightonocr-3-4b-mlx"],
@@ -160,12 +150,10 @@ enum LocalModelRoute {
     static func recommendationNote(memoryGB: Double) -> String {
         let gb = Int(memoryGB)
         guard let first = picks(memoryGB: memoryGB).first else {
-            return "This Mac has \(gb) GB of memory. No measured open-weight reader fits with room for the rest of "
-                + "the Mac; Apple Vision is the free local route."
+            return "\(gb) GB memory. Use Apple Vision on this Mac."
         }
-        var note = "This Mac has \(gb) GB of memory: \(first.name), \(first.precision) is the recommended model. "
-            + first.summary
-        if memoryGB < 18 { note += " A 16 GB Mac runs it only with little else open." }
+        var note = "\(gb) GB memory · \(first.name) recommended."
+        if memoryGB < 18 { note += " Close other apps before reading." }
         return note
     }
 

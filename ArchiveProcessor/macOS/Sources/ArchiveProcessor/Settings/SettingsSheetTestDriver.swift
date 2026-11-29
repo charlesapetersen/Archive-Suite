@@ -141,10 +141,10 @@ enum SettingsSheetTestDriver {
                   s.parts.map(\.id).joined(separator: ","))
             check("2 a segmentation pick Process Files can run is offered to it",
                   s.routeID == "seg-qwen3.5-2b-8bit" ? s.apply == .segmentation(.local) : true, "\(s.apply as Any)")
-            // W46.seg-review-rule: the 2B's card says it is zero-shot, carries the manuscript warning, and offers a partner.
+            // W46.seg-review-rule: the 2B's card flags the different training archive, manuscripts and partner check.
             if s.routeID == "seg-qwen3.5-2b-8bit" {
-                check("2 the 2B's card: zero-shot, the owner's figures not a forecast",
-                      s.labels.contains { $0.contains("zero-shot") && $0.contains("not a forecast") }, s.labels.joined(separator: " | "))
+                check("2 the 2B's card asks users to review breaks on their own pages",
+                      s.labels.contains { $0.contains("different archive") && $0.contains("your own pages") }, s.labels.joined(separator: " | "))
                 check("2 the 2B's card: the manuscript warning against the online models' range",
                       s.labels.contains { $0.contains("35.6%") && $0.contains("against 90% for the online model measured there") },
                       s.labels.joined(separator: " | "))
@@ -266,7 +266,7 @@ enum SettingsSheetTestDriver {
                 check("3 the range is labelled as Gemini 3.7's runs, the 3.8 run a single one (owner's call 8)",
                       s.labels.contains { $0.contains("84.6% to 89.8%") && $0.contains("three test runs of Gemini 3.7")
                           && $0.contains("single run") }, s.labels.joined(separator: " | "))
-                check("3 Gemini's card carries no 2B label", !s.labels.contains { $0.contains("zero-shot") })
+                check("3 Gemini's card carries no 2B label", !s.labels.contains { $0.contains("different archive") })
                 check("3 a chosen image window keeps no tie sentence of the app's pick", !s.why.contains("fewer boundaries"), s.why)
                 let text = s.alternatives.first { $0.id == "gemini3.8-flash-text" }
                 check("3 the text-only tier is an alternative with its checks beside its price",

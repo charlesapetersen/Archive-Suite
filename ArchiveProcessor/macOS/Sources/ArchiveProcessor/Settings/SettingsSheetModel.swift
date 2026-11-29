@@ -343,14 +343,16 @@ struct SettingsSheetModel {
             return r.family == .plan && SettingsSolver(table: words.table, pairs: nil, resources: words.resources,
                                                        answers: a).access(r).viaPlan
         }
+        var timeNotes: [String] = []
+        if s.hours > a.hours + 1e-9 { timeNotes.append("Over time limit (\(words.hours(a.hours)))") }
+        if let checking = Self.checkingHours(s, answers: a) {
+            timeNotes.append("Plus \(words.hours(checking)) of checking")
+        }
         var out = [
-            Total(id: "money", label: "Money for this batch", value: words.money(s.usd),
+            Total(id: "money", label: "Batch cost", value: words.money(s.usd),
                   detail: "\(Self.count(a.pages, "page")), at list prices"),
-            Total(id: "time", label: "Machine time", value: "about " + words.hours(s.hours),
-                  detail: (s.hours > a.hours + 1e-9 ? "more than the \(words.hours(a.hours)) allowed" : "within the \(words.hours(a.hours)) allowed")
-                    + (s.picks.contains { $0.flag == nil && [.cloud, .plan].contains($0.route?.family) }
-                        ? "; steps on this Mac run one after another, online ones alongside them" : "")
-                    + (Self.checkingHours(s, answers: a).map { "; plus about \(words.hours($0)) of your own checking, not counted in the time allowed" } ?? "")),
+            Total(id: "time", label: "Machine time", value: words.hours(s.hours),
+                  detail: timeNotes.isEmpty ? nil : timeNotes.joined(separator: "\n")),
         ]
         if let w = s.weightedAccuracy {
             let unread = s.picks.contains { $0.stage == "reading" && $0.flag != nil && $0.part != "all" }
@@ -363,15 +365,15 @@ struct SettingsSheetModel {
                                     usd: p.usd, hours: p.hours)
             }
             let wAfter = solver.weightedAccuracy(after)
-            out.append(Total(id: "accuracy", label: "Overall accuracy, before your checking",
-                             value: String(format: "%.0f of 100", w),
-                             detail: (wAfter.map { String(format: "%.0f of 100 after you check every place it asks; ", $0) } ?? "")
-                                + "reading, finding documents, dates and names together, each counted as much as you said it matters"
-                                + (unread ? "; pages your reading choice cannot read count as 0" : "")
-                                + (byHand ? "; finding documents by hand counts as 0 before your checking" : "")))
+            var accuracyNotes: [String] = []
+            if let wAfter { accuracyNotes.append(String(format: "After checking · %.0f/100", wAfter)) }
+            if unread { accuracyNotes.append("Pages this reader misses count as 0") }
+            if byHand { accuracyNotes.append("Manual grouping starts at 0") }
+            out.append(Total(id: "accuracy", label: "Quality before checking",
+                             value: String(format: "%.0f/100", w),
+                             detail: accuracyNotes.isEmpty ? nil : accuracyNotes.joined(separator: "\n")))
         }
-        out.append(Total(id: "plan", label: "Your subscription plan", value: planInUse ? "In use" : "Not used",
-                         detail: planInUse ? "its five-hour and weekly usage windows are used, not money" : nil))
+        out.append(Total(id: "plan", label: "Subscription plan", value: planInUse ? "In use" : "Not used", detail: nil))
         return out
     }
 
@@ -511,8 +513,10 @@ struct SettingsSheetModel {
         // user's material zero-shot, carries the manuscript warning, and on this Mac can be checked against an online
         // model so that only the gaps where the two disagree are put to the user.
         if stage.id == "segmentation", let r = route, r.id.hasPrefix("seg-qwen") {
-            labels.append("\(words.display(stage.id, r)): zero-shot on your material. It was trained on one owner's "
-                          + "archives and has never seen yours, so the owner's figures are not a forecast for your collection.")
+            labels.append("Trained on a different archive. Check the breaks on your own pages.")
+            if r.id == "seg-qwen3.5-2b-8bit" {
+                labels.append("The test-box and public figures use a higher-precision build of this model.")
+            }
             if r.kindRules.contains(where: { $0.hasPrefix("manuscripts: warning") }),
                let m = r.figure("manuscripts-public") ?? stage.route("seg-qwen3.5-2b-8bit")?.figure("manuscripts-public") {
                 // Every online route in the app's table measured there (seg-lincoln-cloud.md: Claude Sonnet 5.5's 90.4%;
@@ -531,9 +535,7 @@ struct SettingsSheetModel {
                               + ": for handwritten material, choose an online model where you can.")
             }
             if r.family == .mac {
-                labels.append("On its own its doubts are no guide, so it asks you to check most places. With an online "
-                              + "model's key it can be checked against that model (Process Files, Segmentation, \"Check it "
-                              + "against\"): it keeps its own boundaries and you check only the places where the two disagree.")
+                labels.append("Use “Check it against” to check only where this model and an online model disagree.")
             }
         }
         let localNames = stage.id == "entities" && route?.id == "nltagger"
@@ -647,7 +649,7 @@ struct SettingsSheetModel {
            let pc = r.figure("test-boxes.checks_per_100"), let bc = b.figure("test-boxes.checks_per_100"), bc < pc {
             let more = solver.usdPer1000(b, stage: stage.id) - solver.usdPer1000(r, stage: stage.id)
             why += " \(words.display(stage.id, b)) asks you to check about \(String(format: "%.0f", pc - bc)) fewer boundaries in "
-                + "100 pages for \(words.money(more)) more per 1,000 pages; “Use instead…” switches to it."
+                + "100 pages for \(words.money(more)) more per 1,000 pages; “Choose another…” switches to it."
         }
         var appPick: String?
         if let custom {
@@ -1333,18 +1335,9 @@ struct SettingsSheetWords {
         let r = p.reason
         if p.flag != nil, p.route == nil { return "Nothing can run this here." }
         if r.contains("free default") {
-            let head = "The app's free default, set by its makers rather than by the “higher wins” rule: Apple Vision is "
-                + "built into macOS and reads a typed or printed page in under a second; nothing is spent and no page "
-                + "leaves this Mac. "
-            if let hands = handsName {
-                return head + "\(hands), a free download that stays on this Mac, reads the handwriting and takes most of the "
-                    + "memory and time. The free programs listed below score slightly higher on your mix of pages; any "
-                    + "can be chosen with “Use instead…”."
-            }
-            return head + (handsUnread
-                ? "Handwritten pages are not read: the programs that read them need a key, or more memory than this Mac has."
-                : "The free programs listed below score slightly higher on your mix of pages; any can be chosen with "
-                    + "“Use instead…”.")
+            let head = "Apple Vision reads typed and printed pages quickly, on this Mac."
+            if let hands = handsName { return head + " \(hands) reads handwriting." }
+            return head + (handsUnread ? " Handwriting needs another reader." : "")
         }
         if r.contains("no route fits the ceiling and the hours") {
             return "Nothing fits both your spending and your time, so the cheapest choice that can run is used."

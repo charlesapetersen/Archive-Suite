@@ -248,7 +248,7 @@ final class MessageJourneyUITests: XCTestCase {
                extra: visionArguments + ["-APUITestDroppedPath", root.appendingPathComponent("in").path],
                collectionID: true)
 
-        let readFolders = app.buttons["Read Folders Inside"]
+        let readFolders = app.buttons["Preserve Folder Tree"]
         XCTAssertTrue(readFolders.waitForExistence(timeout: 10))
         readFolders.click()
         XCTAssertTrue(element("ap.files.treeNote").waitForExistence(timeout: 10))
@@ -327,6 +327,7 @@ final class MessageJourneyUITests: XCTestCase {
                     XCTAssertFalse(text("rotation unsure").exists, app.debugDescription)
                     XCTAssertFalse(text("rotation check failed").exists, app.debugDescription)
                     XCTAssertFalse(log.contains("Rotation warnings:"), log)
+                    XCTAssertTrue(text("Rotated 270°").exists, app.debugDescription)
                 }
                 shot(name)
                 print("[s029] \(name) \(rotations.count) vote request(s) at HTTP \(expected), rendered blue marker \(bounds.size)")
@@ -344,12 +345,14 @@ final class MessageJourneyUITests: XCTestCase {
         launch("duplicates", loadPhotos: false, extra: ["-useGateway", "YES",
                                                           "-gatewayBaseURL", "https://api.openai.com/v1",
                                                           "-gatewayModelID", "scratch-transcription"])
-        let readInside = app.buttons["Read Folders Inside"]
+        let readInside = app.buttons["Preserve Folder Tree"]
         XCTAssertTrue(readInside.waitForExistence(timeout: 10), app.debugDescription)
         readInside.click()
         start()
         let skipLevels = element("ap.containerLevels.skip")
-        if skipLevels.waitForExistence(timeout: 4) { skipLevels.click() }
+        XCTAssertTrue(skipLevels.waitForExistence(timeout: 10))
+        XCTAssertEqual(skipLevels.label, "Skip Labels and Start")
+        skipLevels.click()
         continueAfterFailures()
         waitForDone(succeeded: 0, failed: 2)
         let reads = try calls().filter { ($0["images"] as? Int) == 1 }
@@ -367,6 +370,7 @@ final class MessageJourneyUITests: XCTestCase {
         }
         let files = FileManager.default.enumerator(atPath: root.appendingPathComponent("out").path)?.allObjects as? [String] ?? []
         XCTAssertEqual(files.filter { $0.hasSuffix("/same.pdf") }.sorted(), ["in/a/same.pdf", "in/b/same.pdf"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: treeLevelMap.path))
         shot("s030-two-failures-reported-by-path")
         print("[s030] \(reads.count) refusals; outputs \(files).\n\(log)")
     }
@@ -374,7 +378,7 @@ final class MessageJourneyUITests: XCTestCase {
     func testTreeQuestionCanReadOnlyTheSelectedFoldersOwnFiles() throws {
         try launchTreeLevelsJourney()
         shot("files-tree-question")
-        app.buttons["Only Its Own Files"].click()
+        app.buttons["Only Top-Level Files"].click()
 
         XCTAssertTrue(text("cover.jpg").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(text("letter.jpg").exists)
@@ -389,13 +393,15 @@ final class MessageJourneyUITests: XCTestCase {
 
     func testTreeLevelsCanBeEditedAndSavedBeforeFiling() throws {
         try launchTreeLevelsJourney(includeCover: false)
-        app.buttons["Read Folders Inside"].click()
+        app.buttons["Preserve Folder Tree"].click()
         XCTAssertTrue(element("ap.files.treeNote").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(text("letter.jpg").exists, app.debugDescription)
 
         start()
-        let title = text("What do these folder levels name?")
+        let title = text("Label folder levels for Archive Reader")
         XCTAssertTrue(title.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(text("This uses folder names even with Collection ID off.").exists, app.debugDescription)
+        XCTAssertEqual(element("ap.containerLevels.save").label, "Save Labels and Start")
         element("ap.containerLevels.cancel").click()
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         XCTAssertTrue(element("ap.ocr.start").isEnabled, app.debugDescription)
@@ -437,9 +443,9 @@ final class MessageJourneyUITests: XCTestCase {
         launch("tree-levels", loadPhotos: false, extra: ["-useGateway", "YES",
                                                          "-gatewayBaseURL", "https://api.openai.com/v1",
                                                          "-gatewayModelID", "scratch-transcription"])
-        XCTAssertTrue(text("Read the folders inside?").waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["Read Folders Inside"].exists)
-        XCTAssertTrue(app.buttons["Only Its Own Files"].exists)
+        XCTAssertTrue(text("Preserve the folder tree?").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Preserve Folder Tree"].exists)
+        XCTAssertTrue(app.buttons["Only Top-Level Files"].exists)
         XCTAssertTrue(app.buttons["Cancel"].exists)
     }
 
@@ -453,7 +459,7 @@ final class MessageJourneyUITests: XCTestCase {
                                                          "-gatewayBaseURL", "https://api.openai.com/v1",
                                                          "-gatewayModelID", "scratch-transcription"])
 
-        let readInside = app.buttons["Read Folders Inside"]
+        let readInside = app.buttons["Preserve Folder Tree"]
         XCTAssertTrue(readInside.waitForExistence(timeout: 10), app.debugDescription)
         readInside.click()
         let warning = text("Skipped 2 folder branches more than 12 levels deep.")

@@ -12,18 +12,18 @@ struct ContainerLevelsSheet: View {
     let onSave: (ContainerLevelsDraft) -> Void
     let onSkip: () -> Void
     let onCancel: () -> Void
-    /// The texts, so Tools ▸ Read Box and Folder Labels (W47.ct-backfill) can offer the map for a folder it reads.
-    var intro = "The PDFs will be filed in the same folders inside the output folder. Check what each level of folders "
-        + "is, then save: Archive Reader shows it as each document's repository, collection, box and folder. "
-        + "Saving writes one small file, “.archivesuite/container-levels.json”, in the output folder."
-    var cancelHelp = "Do not start the run."
-    var skipTitle = "Start Without Saving"
-    var skipHelp = "File the PDFs in the folders without saving what the levels name; Archive Reader asks later."
-    var saveTitle = "Save and Start"
+    static let processingIntro = "Choose what each folder level represents in Archive Reader. PDFs follow the folder tree either way."
+
+    /// Backfill supplies its own description and actions because it does not start a run here.
+    var intro = Self.processingIntro
+    var cancelHelp = "Close this sheet without starting."
+    var skipTitle = "Skip Labels and Start"
+    var skipHelp = "Start processing. Archive Reader can ask about the folder levels later."
+    var saveTitle = "Save Labels and Start"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("What do these folder levels name?").font(.headline)
+            Text("Label folder levels for Archive Reader").font(.headline)
             Text(intro)
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ScrollView {
@@ -91,8 +91,7 @@ struct ContainerLevelsSheet: View {
     private var skippedRows: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Workflow folders, skipped").font(.callout.bold())
-            Text("Folders such as “05 Final Tagging” name a stage of work, not a level; the folders inside them take "
-                 + "their place.")
+            Text("Folders inside a skipped folder take its level.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(draft.workflowFolders, id: \.self) { path in
                 HStack {

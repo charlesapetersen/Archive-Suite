@@ -762,17 +762,14 @@ struct OCRView: View {
         .modifier(MonthlyLimitPresentation(warning: $monthlyLimitWarning) {
             runProcessing(confirmedMonthlyLimit: true)
         })
-        .alert("Read the folders inside?", isPresented: Binding(get: { treeQuestion != nil },
+        .alert("Preserve the folder tree?", isPresented: Binding(get: { treeQuestion != nil },
                                                                  set: { if !$0 { treeQuestion = nil } }),
                presenting: treeQuestion) { question in
-            Button("Read Folders Inside") { answer(question, readSubfolders: true) }
-            Button("Only Its Own Files") { answer(question, readSubfolders: false) }
+            Button("Preserve Folder Tree") { answer(question, readSubfolders: true) }
+            Button("Only Top-Level Files") { answer(question, readSubfolders: false) }
             Button("Cancel", role: .cancel) { treeQuestion = nil }
         } message: { question in
-            Text("“\(question.names.joined(separator: "”, “"))” \(question.names.count == 1 ? "holds" : "hold") folders. "
-                 + "Process Files can read the photos in them too and file each PDF in the same folders inside the "
-                 + "output folder, so Archive Reader shows its collection, box and folder. Or it reads only the "
-                 + "photos directly inside, as before.")
+            Text("Include files in subfolders of “\(question.names.joined(separator: "”, “"))” and put their PDFs in matching output folders?")
         }
         .sheet(item: $containerLevels) { draft in
             ContainerLevelsSheet(draft: draft, error: containerLevelsError, onSave: { edited in
@@ -785,7 +782,9 @@ struct OCRView: View {
             }, onSkip: {
                 containerLevels = nil
                 runProcessing()
-            }, onCancel: { containerLevels = nil })
+            }, onCancel: { containerLevels = nil },
+               intro: enableCollectionSegmentation ? ContainerLevelsSheet.processingIntro
+                    : ContainerLevelsSheet.processingIntro + " This uses folder names even with Collection ID off.")
         }
         .modifier(InstitutionalComputeResumePresentation(processor: processor) { mixedPDF in
             if mixedPDF { resumePendingMixedPDF(readWithoutClusterText: true) }

@@ -324,8 +324,6 @@ struct KindMeasurement: Equatable, Sendable {
     /// The classifier takes about 0.6 s a page on photographs (`kind-classifier.md` §6).
     static let sampleLimit = 40
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff"]
-    /// The classifier on the owner's pages after the mixed-cut rework (`kind-atrium.md`).
-    static let ownerRight = 137, ownerPages = 141
 }
 
 /// Scripts the collection interview asks about. Kurrent and Fraktur are forms of the Latin alphabet, so they are a

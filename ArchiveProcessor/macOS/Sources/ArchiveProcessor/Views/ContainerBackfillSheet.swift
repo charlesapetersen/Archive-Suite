@@ -56,10 +56,9 @@ struct ContainerBackfillSheet: View {
             Button("Read") { model.startReading() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(model.markersToRead) label photos at about \(dollars(ContainerLabelCapture.gatewayDollarsPerLabel)) each "
-                 + "through the gateway: real money. With the \(dollars(model.spentDollars)) this window has spent, that is "
-                 + "above \(dollars(ContainerBackfillModel.confirmAboveDollars)). "
-                 + "Reading with Vision alone is free.")
+            Text("\(model.markersToRead) photos at about \(dollars(ContainerLabelCapture.gatewayDollarsPerLabel)) each. "
+                 + "With \(dollars(model.spentDollars)) already spent, this exceeds \(dollars(ContainerBackfillModel.confirmAboveDollars)). "
+                 + "Apple Vision alone is free.")
         }
         .sheet(isPresented: $showingLevels) {
             if let draft = model.levelsDraft {
@@ -71,9 +70,7 @@ struct ContainerBackfillSheet: View {
                     },
                     onSkip: { showingLevels = false },
                     onCancel: { showingLevels = false },
-                    intro: "Check what each level of folders in “\(draft.tree.lastPathComponent)” names, then save: "
-                        + "Archive Reader shows it as each document's repository, collection, box and folder. Saving "
-                        + "writes one small file, “.archivesuite/container-levels.json”, in that folder.",
+                    intro: "Choose what each folder level in “\(draft.tree.lastPathComponent)” represents in Archive Reader.",
                     cancelHelp: "Close without saving.",
                     skipTitle: "Not Now",
                     skipHelp: "Close without saving; Archive Reader asks when it opens the folder.",

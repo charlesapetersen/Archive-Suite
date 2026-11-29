@@ -350,14 +350,15 @@ Process PDFs that already contain OCR text (e.g., from a previous run):
 
 - **Drag and drop** images onto the app window
 - **File selection** via standard macOS open panel
-- **Directory selection** — if you choose or drop a folder with subfolders, Process Files asks **Read the folders inside?**
-  Choose **Read Folders Inside** to include supported files in the folder and its subfolders, or **Only Its Own Files**
-  to add just the supported files directly in the selected folder.
+- **Directory selection** — when a selected folder contains subfolders, **Preserve Folder Tree** includes their files
+  and puts the PDFs in matching output folders. **Only Top-Level Files** adds the selected folder's own files.
+  Before processing a tree, **Save Labels and Start** records what each folder level represents in Archive Reader.
+  **Skip Labels and Start** still files PDFs in the tree. Folder labels use the folder names, even with Collection ID off.
 - Supported formats: JPEG, PNG, TIFF, HEIC, plus PDF (a multi-page PDF is read again page by page; with pre-OCRed input, PDFs only)
 
-**About the collection** opens before Start when the first files are added for a new output folder.
-If files are already queued when you change the output folder, the new collection can ask about those files.
-You can skip the interview or open it yourself in **Settings › Processing** (scope: this collection).
+**Compare routes & trade-offs** opens when you add the first files for a new output folder. It can also open for
+files already queued when you change the output folder. You can close the Advisor or open it yourself in
+**Settings › Processing** with that collection selected.
 
 ### Other Features
 

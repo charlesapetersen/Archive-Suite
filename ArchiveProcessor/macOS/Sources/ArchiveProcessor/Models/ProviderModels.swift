@@ -490,8 +490,8 @@ struct OpenRouterRoute: Sendable, Equatable {
     let precision: String
     /// OpenRouter's `reasoning` object as the bench sent it.
     let reasoning: Reasoning
-    /// What the bench measured for it, shown under the Settings model picker.
-    let measured: String
+    /// Whether this route has a reading benchmark.
+    var ocrMeasured = true
     /// W41.app-openrouter-any: the built-in model of another provider this route reaches (Gemini, OpenAI), on its
     /// maker's own endpoint, as the bench's `ocr_cloud.py` read it; nil for an open-weight model. A maker serves its
     /// own weights, so no precision is pinned (`quantizations` is not sent).
@@ -528,26 +528,21 @@ struct OpenRouterRoute: Sendable, Equatable {
             model: LLMModel(id: "qwen/qwen3-vl-235b-a22b-instruct", displayName: "Qwen3-VL 235B (deepinfra fp8)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.20, outputCostPer1M: 0.88, batchDiscount: 1),
-            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .none,
-            measured: "Measured on the owner's 96 test pages: 94.01 NES, every page answered, $1.22 per 1,000 pages. "
-                + "The pick when a failed page has no second reader."),
+            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .none),
         // Rule table 95.38 NES on 94 of 95 (one transport error), $1.94 per 1,000 (ocr_panel.py `qwen3.6-27b`),
         // reasoning off as the panel ran it. The open-weight pick for handwriting (92.61 on the 16; 04-reading.md §9).
         OpenRouterRoute(
             model: LLMModel(id: "qwen/qwen3.6-27b", displayName: "Qwen3.6 27B (chutes fp8)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.25, outputCostPer1M: 2.00, batchDiscount: 1),
-            providerTag: "chutes/fp8", precision: "fp8", reasoning: .off,
-            measured: "Measured on the owner's 96 test pages: 95.38 NES on the pages it answered, $1.94 per 1,000 pages; "
-                + "the best reader of handwriting in this list (92.61 on 16 pages)."),
+            providerTag: "chutes/fp8", precision: "fp8", reasoning: .off),
         // The budget segmentation voter (`cheap-models.md`, method_openrouter.py `glm5.3-flash`); offered for OCR
         // too, unmeasured there. Price worked out from the seg-cheap call log (cost against tokens, 2026-10-13).
         OpenRouterRoute(
             model: LLMModel(id: "z-ai/glm-5.3-flash", displayName: "GLM-5.3 Flash (z-ai fp8)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.15, outputCostPer1M: 0.50, batchDiscount: 1),
-            providerTag: "z-ai", precision: "fp8", reasoning: .effort("minimal"),
-            measured: "Measured for segmentation only (the budget option); its OCR has not been measured."),
+            providerTag: "z-ai", precision: "fp8", reasoning: .effort("minimal"), ocrMeasured: false),
         // W43.app-guide-refresh. Rule table 95.11 NES on 92 of 95 (3 refusals), $0.60 per 1,000 (ocr_cloud_full.py
         // `qwen3.8-flash`, Alibaba's endpoint, which lists no precision, so the request pins "unknown" as listed).
         // With a second reader for failed pages it ties Qwen3.6 27B (−0.08) and is cheaper: that profile's pick.
@@ -555,18 +550,14 @@ struct OpenRouterRoute: Sendable, Equatable {
             model: LLMModel(id: "qwen/qwen3.8-flash", displayName: "Qwen3.8 Flash (alibaba, precision unknown)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.15, outputCostPer1M: 0.47, batchDiscount: 1),
-            providerTag: "alibaba", precision: "unknown", reasoning: .off,
-            measured: "Measured on the owner's 96 test pages: 95.11 NES on the pages it answered, $0.60 per 1,000 pages; "
-                + "it refused 3 pages, so give it a second reader for failed pages."),
+            providerTag: "alibaba", precision: "unknown", reasoning: .off),
         // W43.app-guide-refresh. Rule table 93.38 NES on 91 of 95 (4 at the token cap), $0.25 per 1,000 (ocr_panel.py
         // `qwen3.5-9b`), reasoning off: the pick under a price cap below $0.60 per 1,000 (04-reading.md §9).
         OpenRouterRoute(
             model: LLMModel(id: "qwen/qwen3.5-9b", displayName: "Qwen3.5 9B (deepinfra bf16)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.10, outputCostPer1M: 0.15, batchDiscount: 1),
-            providerTag: "deepinfra/bf16", precision: "bf16", reasoning: .off,
-            measured: "Measured on the owner's 96 test pages: 93.38 NES on the pages it answered, $0.25 per 1,000 pages, "
-                + "the cheapest measured reader; 4 pages ran to the token cap."),
+            providerTag: "deepinfra/bf16", precision: "bf16", reasoning: .off),
         // W47.wh-readers-lost-clients (owner call 15): the lower-scoring hosted rows, offered at Advanced only, never a
         // default or a pick. Each on the endpoint and precision the bench pinned (ocr_panel.py, ocr_cloud.py), priced
         // from its frozen catalog listing (ocr-panel-local and ocr-panel-cloud `catalog/`, 2026-10).
@@ -574,23 +565,17 @@ struct OpenRouterRoute: Sendable, Equatable {
             model: LLMModel(id: "qwen/qwen3-vl-8b-instruct", displayName: "Qwen3-VL 8B (parasail bf16)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.25, outputCostPer1M: 0.75, batchDiscount: 1),
-            providerTag: "parasail/bf16", precision: "bf16", reasoning: .none,
-            measured: "Measured on the owner's 96 test pages: 93.85 NES on the pages it answered, $1.49 per 1,000 pages; "
-                + "Qwen3.8 Flash reads them better for less."),
+            providerTag: "parasail/bf16", precision: "bf16", reasoning: .none),
         OpenRouterRoute(
             model: LLMModel(id: "qwen/qwen3-vl-30b-a3b-instruct", displayName: "Qwen3-VL 30B-A3B (deepinfra fp8)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.15, outputCostPer1M: 0.60, batchDiscount: 1),
-            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .none,
-            measured: "Measured on the owner's 96 test pages: 91.79 NES on the pages it answered, $0.98 per 1,000 pages; "
-                + "Qwen3.8 Flash reads them better for less."),
+            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .none),
         OpenRouterRoute(
             model: LLMModel(id: "qwen/qwen3.5-35b-a3b", displayName: "Qwen3.5 35B-A3B (deepinfra fp8)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 0.14, outputCostPer1M: 1.00, batchDiscount: 1),
-            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .off,
-            measured: "Measured on the owner's 96 test pages: 92.82 NES on the pages it answered, $0.83 per 1,000 pages; "
-                + "Qwen3.8 Flash reads them better for less."),
+            providerTag: "deepinfra/fp8", precision: "fp8", reasoning: .off),
         // Mistral's own endpoint, which lists no precision; the bench sent none (a maker's route in ocr_cloud.py), and
         // pinning "unknown" as listed selects the same endpoint, as for Qwen3.8 Flash. Not a maker route: the app has
         // no Mistral chat model of its own for it to stand for (the Mistral key sends Mistral OCR only).
@@ -598,9 +583,7 @@ struct OpenRouterRoute: Sendable, Equatable {
             model: LLMModel(id: "mistralai/mistral-medium-3-5", displayName: "Mistral Medium 3.5 (mistral, precision unknown)",
                             provider: .openrouter, supportsThinking: false, returnsMd: false,
                             inputCostPer1M: 1.50, outputCostPer1M: 7.50, batchDiscount: 1),
-            providerTag: "mistral", precision: "unknown", reasoning: .off,
-            measured: "Measured on the owner's 96 test pages: 90.94 NES, every page answered, $7.29 per 1,000 pages; "
-                + "Mistral Large 4 reads them better for less."),
+            providerTag: "mistral", precision: "unknown", reasoning: .off),
     ]
 
     /// W41.app-openrouter-any — the measured models of another provider, through OpenRouter on their maker's own
@@ -647,7 +630,7 @@ struct OpenRouterRoute: Sendable, Equatable {
                             inputCostPer1M: (m.inputCostPer1M * 1.1 * 1_000_000).rounded() / 1_000_000,
                             outputCostPer1M: (m.outputCostPer1M * 1.1 * 1_000_000).rounded() / 1_000_000,
                             batchDiscount: 1),
-            providerTag: tag, precision: "", reasoning: reasoning, measured: "", maker: m)
+            providerTag: tag, precision: "", reasoning: reasoning, maker: m)
     }
 
     /// The route that reaches `model` through OpenRouter: itself for an OpenRouter model, the maker's route for a
@@ -703,7 +686,7 @@ struct OpenRouterRoute: Sendable, Equatable {
     /// fall back to another, every request says `data_collection: "deny"`, and `max_price` is `model`'s price, the one
     /// its estimate showed, unless it is unpriced. No reasoning field is sent unless the user's thinking level asks.
     static func unpinned(_ model: LLMModel) -> OpenRouterRoute {
-        OpenRouterRoute(model: model, providerTag: "", precision: "", reasoning: .none, measured: "", pinned: false)
+        OpenRouterRoute(model: model, providerTag: "", precision: "", reasoning: .none, ocrMeasured: false, pinned: false)
     }
 
     /// An unpinned model the app cannot estimate: no estimate and no `max_price`.
@@ -717,17 +700,13 @@ struct OpenRouterRoute: Sendable, Equatable {
 
     /// Under the Settings model picker for an unpinned model.
     static func unmeasuredNote(_ model: LLMModel) -> String {
-        let terms = "OpenRouter chooses which provider serves it and may fall back to another, so neither the precision "
-            + "nor whose terms apply is known; every request asks OpenRouter not to use a provider that may keep or "
-            + "train on the pages."
-        if isUnpriced(model) {
-            return "Not measured: the bench has never read pages with this model. " + unpricedEstimateMessage + " " + terms
-        }
+        let terms = "OpenRouter chooses the provider and may switch if it fails. "
+            + "Requests ask to exclude providers that keep pages or train on them."
+        if isUnpriced(model) { return "Not measured for OCR. " + unpricedEstimateMessage + " " + terms }
         let reasoning = model.supportsThinking
-            ? " Its reasoning tokens are billed as output; the estimate allows \(Int(CostEstimator.estimatedThinkingTokens(for: model))) a page." : ""
-        return "Not measured: the bench has never read pages with this model. At $\(price(model.inputCostPer1M)) in, "
-            + "$\(price(model.outputCostPer1M)) out per million tokens (OpenRouter's listing), with no batch discount; "
-            + "a provider that would charge more per token is not used." + reasoning + " " + terms
+            ? " Reasoning counts as output." : ""
+        return "Not measured for OCR. $\(price(model.inputCostPer1M)) in, $\(price(model.outputCostPer1M)) out "
+            + "per million tokens. No batch discount.\(reasoning) " + terms
     }
 
     /// This route with its price ceiling at `model`'s prices: the run's model, priced when its estimate was made
@@ -740,46 +719,30 @@ struct OpenRouterRoute: Sendable, Equatable {
             model: LLMModel(id: m.id, displayName: m.displayName, provider: m.provider, supportsThinking: m.supportsThinking,
                             returnsMd: m.returnsMd, inputCostPer1M: model.inputCostPer1M,
                             outputCostPer1M: model.outputCostPer1M, batchDiscount: m.batchDiscount),
-            providerTag: providerTag, precision: precision, reasoning: reasoning, measured: measured, maker: maker,
+            providerTag: providerTag, precision: precision, reasoning: reasoning, ocrMeasured: ocrMeasured, maker: maker,
             pinned: pinned)
     }
 
     /// This route sending `reasoning` instead (a maker's model at the user's thinking level, W41.app-openrouter-any).
     func with(reasoning: Reasoning) -> OpenRouterRoute {
         OpenRouterRoute(model: model, providerTag: providerTag, precision: precision, reasoning: reasoning,
-                        measured: measured, maker: maker, pinned: pinned)
+                        ocrMeasured: ocrMeasured, maker: maker, pinned: pinned)
     }
 
     /// Under the Settings model picker: where the model runs, so the user knows the price and the precision.
     var settingsNote: String {
-        if let maker {
-            let priced = OpenRouterPrices.priced(self)
-            let upstream = Self.upstreamName(providerTag)
-            let row = SettingsRouteTable.bundled?.stage("reading")?.routes.first { $0.appRoute == makerAppRoute }
-            let figure = row?.figure("overall").map { value -> String in
-                // Claude Sonnet 5.5's figure is its plan route's, read through `claude -p` (W41.app-openrouter-claude).
-                let how = maker.provider == .anthropic ? "read through the Claude plan" : "read this way"
-                // The geminiModels and anthropicModels comments: a drafter or its relative, so say so wherever it shows.
-                let caveat = maker.id == "gemini-3.8-flash"
-                    ? ", though it drafted part of their truth, so its lead may be partly flattery. "
-                    : maker.provider == .anthropic
-                        ? ", though Claude Opus 5.5, of the same family, drafted part of their truth, so its lead may be partly flattery. "
-                        : ". "
-                return "Measured on the owner's 96 test pages, \(how): \(String(format: "%.2f", value)) NES on the pages it answered" + caveat
-            } ?? ""
-            return "\(maker.displayName) through OpenRouter. " + figure
-                + "Runs on \(upstream) only, with OpenRouter's fallbacks off, at $\(Self.price(priced.inputCostPer1M)) in, "
-                + "$\(Self.price(priced.outputCostPer1M)) out per million tokens (\(OpenRouterPrices.source(self))), "
-                + "with no batch discount: OpenRouter has no batch here. If \(upstream) is down the page fails rather "
-                + "than going elsewhere."
-        }
-        let provider = providerTag.split(separator: "/").first.map(String.init) ?? providerTag
-        let at = precision == "unknown" ? "at the precision it serves (it lists none)" : "at \(precision)"
         let priced = OpenRouterPrices.priced(self)
-        return measured + " Runs on \(provider) only, \(at), with OpenRouter's fallbacks off: the provider the bench "
-            + "measured, at $\(Self.price(priced.inputCostPer1M)) in, $\(Self.price(priced.outputCostPer1M)) out "
-            + "per million tokens (\(OpenRouterPrices.source(self))). If that provider is down the page fails rather "
-            + "than going elsewhere."
+        let upstream = maker == nil ? (providerTag.split(separator: "/").first.map(String.init) ?? providerTag)
+            : Self.upstreamName(providerTag)
+        let build = switch precision {
+        case "": ""
+        case "unknown": " (precision unlisted)"
+        default: " (\(precision))"
+        }
+        let benchmark = ocrMeasured ? "" : " OCR has not been measured."
+        return "\(upstream)\(build) only. OpenRouter fallbacks off. "
+            + "$\(Self.price(priced.inputCostPer1M)) in, $\(Self.price(priced.outputCostPer1M)) out "
+            + "per million tokens (\(OpenRouterPrices.source(self))). No batch discount.\(benchmark)"
     }
 
     private static func price(_ v: Double) -> String { String(format: "%.2f", v) }

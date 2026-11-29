@@ -902,7 +902,7 @@ enum LocalModelsTestDriver {
               && row("qwen3-vl-8b-mlx4")?.family == .mac && row("lightonocr-3-4b-mlx8")?.family == .mac)
         check("1 every pick fits the memory it is offered at", [16.0, 18, 24, 32, 36, 48, 64, 128].allSatisfy { gb in
             LocalModelRoute.picks(memoryGB: gb).allSatisfy { $0.memoryGiB < gb * 0.9 } })
-        check("1 the 16 GB note warns about room", LocalModelRoute.recommendationNote(memoryGB: 16).contains("little else"))
+        check("1 the 16 GB note warns about room", LocalModelRoute.recommendationNote(memoryGB: 16).contains("Close other apps"))
         check("1 the note below 16 GB points to Apple Vision", LocalModelRoute.recommendationNote(memoryGB: 8).contains("Apple Vision"))
         eq("1 the measured MLX build is the bench's", LocalModelRoute.qwen3VL8B4.modelID(for: .mlxVLM),
            "mlx-community/Qwen3-VL-8B-Instruct-4bit")

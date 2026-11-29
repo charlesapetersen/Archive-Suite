@@ -9,8 +9,7 @@ struct SettingsRangeTab: View {
     var choose: (String, String?) -> Void = { _, _ in }
 
     var body: some View {
-        Text("Every measured choice for each step, set out by price and figure, so you can see the whole range and pick "
-             + "another. The figures are the same ones the Advisor's rows use; a choice here is saved when you Apply.")
+        Text("Choose a route on the chart or in the list, then click Apply.")
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
         RangeLegend(kit: model.ranges.contains { $0.kit.contains { $0.y != nil } })
@@ -18,7 +17,7 @@ struct SettingsRangeTab: View {
             SheetBox {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(chart.title).font(.headline)
-                    Text("Now: \(chart.pickName)").font(.caption).foregroundStyle(.primary)
+                    Text("Selected: \(chart.pickName)").font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } content: {
@@ -47,30 +46,30 @@ private struct RangeLegend: View {
             }
             HStack(spacing: 4) {
                 RangeMark(family: .mac, state: .unusable, picked: false, kit: false).frame(width: 12, height: 12)
-                Text("cannot be used here").font(.caption2)
+                Text("Unavailable").font(.caption2)
             }
             HStack(spacing: 4) {
                 RangeMark(family: .mac, state: .outsideLimits, picked: false, kit: false).frame(width: 12, height: 12)
-                Text("breaks your limits").font(.caption2)
+                Text("Over your limits").font(.caption2)
             }
         }
         HStack(alignment: .center, spacing: 14) {
             HStack(spacing: 4) {
                 RangeMark(family: .mac, state: .usable, picked: true, kit: false).frame(width: 12, height: 12)
-                Text("chosen now").font(.caption2)
+                Text("Selected").font(.caption2)
             }
             HStack(spacing: 4) {
                 Circle().stroke(Color.orange, style: StrokeStyle(lineWidth: 2, dash: [3, 2])).frame(width: 12, height: 12)
-                Text("your choices together").font(.caption2)
+                Text("Combined routes").font(.caption2)
             }
             HStack(spacing: 4) {
                 Circle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.2, dash: [3, 2])).frame(width: 12, height: 12)
-                Text("nothing beats it").font(.caption2)
+                Text("Best trade-off").font(.caption2)
             }
             if kit {
                 HStack(spacing: 4) {
                     RangeMark(family: .kit, state: .usable, picked: false, kit: true).frame(width: 12, height: 12)
-                    Text("after training").font(.caption2)
+                    Text("After training").font(.caption2)
                 }
             }
         }
@@ -170,8 +169,7 @@ private struct RangeChartBlock: View {
                 Text(c).font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
             if !chart.offChart.isEmpty {
-                Text("In the table but not on the chart (they find nothing by themselves, or were measured another way): "
-                     + chart.offChart.joined(separator: "; ") + ".")
+                Text("List only: " + chart.offChart.joined(separator: ", "))
                     .font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
             if !chart.kit.isEmpty {
@@ -181,7 +179,7 @@ private struct RangeChartBlock: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(k.name).font(.caption).bold().fixedSize(horizontal: false, vertical: true)
                             if let m = k.measured {
-                                Text("Measured: \(m)." + (k.y != nil ? " Drawn as a star on the chart." : ""))
+                                Text(m)
                                     .font(.caption).fixedSize(horizontal: false, vertical: true)
                             }
                             Text(k.condition).font(.caption).foregroundStyle(.primary)
@@ -194,23 +192,12 @@ private struct RangeChartBlock: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("ap.sheet.range.\(chart.id).kit.\(k.id)")
                     }
-                    if chart.kit.contains(where: { !$0.caveats.isEmpty }) {
-                        DisclosureGroup("Notes from the measurements") {
-                            VStack(alignment: .leading, spacing: 2) {
-                                ForEach(SettingsSheetWords.uniqueStrings(chart.kit.flatMap(\.caveats)), id: \.self) {
-                                    Text("• \($0)").font(.caption2).fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .font(.caption)
-                    }
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.purple.opacity(0.07)))
             }
-            Text("Every choice").font(.caption.weight(.semibold))
+            Text("Routes").font(.caption.weight(.semibold))
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(chart.rows) { row in
                     RangeRow(row: row, stage: chart.id, choose: choose)
@@ -236,9 +223,9 @@ private struct RangeRow: View {
                     if !row.familyWord.isEmpty {
                         Text("(\(row.familyWord))").font(.caption2).foregroundStyle(.primary)
                     }
-                    if row.appPick { Text("the app's own pick").font(.caption2.weight(.semibold)).foregroundStyle(.primary) }
+                    if row.appPick { Text("Recommended").font(.caption2.weight(.semibold)).foregroundStyle(.primary) }
                     if row.picked {
-                        Text(row.pickedPart ? "now chosen for part of this step" : "now chosen")
+                        Text(row.pickedPart ? "Partly selected" : "Selected")
                             .font(.caption2.weight(.semibold)).foregroundStyle(.primary)
                     }
                 }
@@ -249,14 +236,14 @@ private struct RangeRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.sheet.range.\(stage).comparison.\(row.id)")
                 }
-                Text("\(row.listPrice); \(row.batchCost); \(row.time); \(row.canUse).")
+                Text("\(row.listPrice) · \(row.batchCost) · \(row.time) · \(row.canUse)")
                     .font(.caption2)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
             if row.choosable {
-                Button(row.pickedPart ? "Use for all of this step" : row.appPick ? "Go back to it" : "Choose") { choose(row.id) }
+                Button(row.pickedPart ? "Use for entire step" : row.appPick ? "Use recommendation" : "Choose") { choose(row.id) }
                     .controlSize(.small)
                     .accessibilityIdentifier("ap.sheet.range.\(stage).choose.\(row.id)")
             }

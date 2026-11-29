@@ -225,17 +225,23 @@ struct SettingsReaderPicker: View {
 
     private var openRouterModelNote: some View {
         let model = modelStore.model(for: .openrouter)
-        return Text(unavailableOpenRouterSelection
-                    ?? (openRouterPricesRead >= 0
-                        ? (OpenRouterRoute.forModel(model.id)?.settingsNote ?? OpenRouterRoute.unmeasuredNote(model))
-                        : ""))
-            .font(.caption).foregroundStyle(.primary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier(unavailableOpenRouterSelection == nil
-                                     ? "ap.settings.openRouterRoute" : "ap.settings.openRouterUnavailable")
-            .task {
-                await OpenRouterListing.refreshAllIfStale()
-                openRouterPricesRead += 1
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(unavailableOpenRouterSelection
+                 ?? (openRouterPricesRead >= 0
+                     ? (OpenRouterRoute.forModel(model.id)?.settingsNote ?? OpenRouterRoute.unmeasuredNote(model))
+                     : ""))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier(unavailableOpenRouterSelection == nil
+                                         ? "ap.settings.openRouterRoute" : "ap.settings.openRouterUnavailable")
+            if unavailableOpenRouterSelection == nil {
+                Link("Reading benchmarks", destination: Handbook.Section.reading.url)
             }
+        }
+        .font(.caption)
+        .task {
+            await OpenRouterListing.refreshAllIfStale()
+            openRouterPricesRead += 1
+        }
     }
 }

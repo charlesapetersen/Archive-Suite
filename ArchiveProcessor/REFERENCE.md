@@ -248,12 +248,43 @@ read the page" and "Limits" sections).
 
 ### Reading figures
 
-Each reading program's accuracy is measured on 96 of the owner's pages whose text was checked by hand (typewritten,
+Each reading program's text match is measured on a 96-page panel whose text was checked by hand (typewritten,
 printed and handwritten) and, where it was run, on published test pages of the same kind. Figures closer than the
 measurements can tell apart count as ties. The checked text was first drafted with Claude and Gemini, so every
 handwriting figure is conditional on that truth: it may read a little high, and Claude's and Gemini's own figures most
 of all. "Escalate failed pages" (a page the reader fails on is read again by a stronger model) beat one model alone at
 every budget up to $5 per 1,000 pages on those 96 pages.
+
+The tested OpenRouter routes, prices and reading scores are in the [reading benchmark](../ArchiveOCRBench/README.md).
+Their figures follow the measured provider and model build. The listed Sonnet 5.5 figure comes from the Claude
+subscription run. Models outside the measured list can use different providers and builds. The picker shows listed
+per-token prices and tells you when the app cannot estimate a price. Reasoning tokens are billed as output.
+
+An experimental fallback also retries pages whose word count differs from a local Apple Vision reading by more than
+half again. In the tests it retried about one page in ten, with inconsistent gains over retrying failures alone.
+
+### Using the Advisor
+
+Enter the batch size to scale costs and time. Save answers keeps the current routes. Apply also saves route choices.
+The sheet flags changes that apply across collections, such as changing the default Process Files reader.
+
+The quality score combines reading, document breaks, dates and names using the priorities you enter. Unread pages
+score zero. Manual grouping scores zero before checking. The after-checking estimate assumes every flagged
+break you review is corrected. The time limit applies to machine time, with your checking time shown separately.
+On-device steps run in sequence. Online steps can overlap them. Subscription routes use the plan's usage allowance.
+
+Measure checks a sample on this Mac. On a 141-page test set the document type check got 137 pages right.
+You can edit the mix, including types it cannot detect. Registers use the figures for forms and tables.
+Document mix, period, languages and scripts determine which internal or public test material the Advisor uses.
+The usual comparison uses an English-language, 20th-century, Latin-alphabet panel.
+For documents, the batch estimate assumes about three pages per document.
+
+Range plots quality vertically and price per 1,000 horizontally. The price scale multiplies between equal distances.
+Routes with no additional cost share the green band. Empty marks show unavailable routes and faded marks show routes
+that exceed spending or time limits. The dashed line joins choices within the limits that offer the best trade-offs
+between price and quality. The red line shows what's left for this step after paying for the other steps.
+A star marks an after-training result where it
+can be compared on the same chart. Hover over a mark for that route's conditions and select a mark or row to choose it.
 
 ### Local model benchmarks
 
@@ -288,6 +319,22 @@ are scored on the same documents, those whose boundaries could be settled; unkno
 figure, while the checking count still counts every flagged place. "After checking" assumes every known boundary you
 are shown is corrected. Places the model is unsure of are shown to you to check, and checking every one is always
 possible; places it is sure of are not shown, and a few of them are wrong.
+
+The local boundary model learned from one archive. On different material, especially handwriting, check the suggested
+breaks. The test-box and public figures for the app's downloadable 2B model use the higher-precision build run
+on FarmShare. The downloadable 8-bit build was checked on the development and locked boxes.
+A paid second model can flag disagreements and leave the local suggestions intact. Skim the other breaks too,
+since both models can make the same mistake. See [the segmentation results](../ArchiveOCRBench/README.md) for the
+test runs, the after-training comparisons and the accuracy estimates. In the
+[200-correction adaptation test](segbench-results/seg-adapt-lora.md), the adapted model missed a start in each box
+and fell short of the requirement for use.
+
+### Image correction
+
+Image correction uses the page image and the first reading for one extra paid OpenRouter request per eligible page.
+The [image correction comparison](segbench-results/ocr-postcorrect.md) found a tie on the checked archive panel
+(−0.42 points, 95% interval −1.47 to +0.64) and a gain on 120 public readings (+1.47 points, +0.55 to +2.63).
+It worsened 4 of 57 and 10 of 120 starting readings, respectively.
 
 ### Checking time
 

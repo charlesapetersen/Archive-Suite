@@ -156,16 +156,8 @@ struct SettingsAdvisorSheet: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(SettingsAdvisor.title(target, projectName: projectName)).font(.title3.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(isPostIntake
-                     ? "Save answers keeps your current routes. Apply also saves route choices."
-                     : "Answer what you know about this material: the app's picks follow at once. Nothing is saved until "
-                       + "Save answers or Apply. Every figure was measured on test pages and says how many.")
-                    .font(.caption).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(SettingsAdvisor.title(target, projectName: projectName)).font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Picker("Show", selection: $tab) {
                 ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
@@ -180,8 +172,8 @@ struct SettingsAdvisorSheet: View {
 
     private func footer(_ m: SettingsSheetModel?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if isPostIntake, let m, let words = SettingsAdvisor.runChangeWords(m) {
-                Label("Apply also changes what Process Files runs on this Mac for all collections: \(words).",
+            if let m, let words = SettingsAdvisor.runChangeWords(m) {
+                Label("Apply changes Process Files for all collections: \(words).",
                       systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.advisor.runChanges")
@@ -190,10 +182,8 @@ struct SettingsAdvisorSheet: View {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Link(isPostIntake ? "Research benchmark" : "The full research benchmark and how it was measured",
-                     destination: URL(string: "https://claude.ai/artifact/LGb43P7kewBvqXJ6Kiwd41")!)
+                Link("Advisor guide and benchmarks", destination: Handbook.Section.advisor.url)
                     .font(.caption)
-                    .help("ArchiveOCRBench: every route measured, including the ones the app does not run.")
                     .accessibilityIdentifier("ap.advisor.bench")
                 Spacer()
                 Button(saved ? "Close" : "Cancel") { measureTask?.cancel(); planTask?.cancel(); onDone() }
@@ -205,12 +195,12 @@ struct SettingsAdvisorSheet: View {
                 Button("Save answers") { saveAnswers() }
                     .keyboardShortcut(isPostIntake ? .defaultAction : nil)
                     .disabled(!loaded || measuring || pickedFiles != nil || applying)
-                    .help("Saves your answers about this material and leaves every reader and choice as it is.")
+                    .help("Save the batch and collection answers only.")
                     .accessibilityIdentifier("ap.advisor.save")
                 Button(SettingsAdvisor.applyTitle(target)) { if let m { apply(m) } }
                     .keyboardShortcut(isPostIntake ? nil : .defaultAction)
                     .disabled(m == nil || measuring || pickedFiles != nil || applying)
-                    .help("Saves your answers and the choices shown, and switches on what Process Files runs for them.")
+                    .help("Save the answers and apply the route choices.")
                     .accessibilityIdentifier("ap.advisor.apply")
             }
         }
@@ -261,7 +251,7 @@ struct SettingsAdvisorSheet: View {
 
     private var inputs: some View {
         SheetBox {
-            Text("About this batch and this material").font(.headline)
+            Text("Batch settings").font(.headline)
         } content: {
             VStack(alignment: .leading, spacing: 8) {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
@@ -273,18 +263,18 @@ struct SettingsAdvisorSheet: View {
                                 .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 90)
                                 .multilineTextAlignment(.trailing)
                                 .accessibilityIdentifier("ap.advisor.pages")
-                            Text("for the figures below; not saved").font(.caption2).foregroundStyle(.primary)
+                            Text("For this estimate only").font(.caption2).foregroundStyle(.primary)
                         }
                     }
                     GridRow {
-                        Text("Most to spend on a batch")
+                        Text("Batch spending limit")
                         if target == .general {
                             Text(generalLimitWords).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("ap.advisor.generalLimit")
                         } else {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Picker("Most to spend on a batch", selection: batchLimit) {
+                                Picker("Batch spending limit", selection: batchLimit) {
                                     Text("Use inherited limit").tag(BatchLimit.inherited)
                                     Text("No limit").tag(BatchLimit.unlimited)
                                     Text("Set an amount").tag(BatchLimit.amount)
@@ -306,7 +296,7 @@ struct SettingsAdvisorSheet: View {
                         }
                     }
                     GridRow {
-                        Text("How long it may run")
+                        Text("Time limit")
                         Stepper(value: bind(\.hours, .hours), in: 1...168) {
                             Text(draft.answers.hours == 1 ? "1 hour" : "\(Int(draft.answers.hours)) hours")
                         }
@@ -314,7 +304,7 @@ struct SettingsAdvisorSheet: View {
                     }
                     if !isPostIntake {
                         GridRow {
-                            Text("Kinds of document")
+                            Text("Document types")
                             kindsRow
                         }
                     }
@@ -329,8 +319,8 @@ struct SettingsAdvisorSheet: View {
                         .accessibilityIdentifier("ap.advisor.preference")
                     }
                 }
-                SheetDisclosure("Change the shares of each kind", identifier: "ap.advisor.shares") { sharesRows }
-                SheetDisclosure("More about this material: period, languages, what matters most",
+                SheetDisclosure("Edit document mix", identifier: "ap.advisor.shares") { sharesRows }
+                SheetDisclosure("Dates, languages and priorities",
                                 identifier: "ap.advisor.more") { moreRows }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,12 +332,12 @@ struct SettingsAdvisorSheet: View {
     private var generalLimitWords: String {
         let cap = base.batchSpendingCapUSD
         let words = cap.map { $0 == 0 ? "nothing" : $0.formatted(.currency(code: "USD")) } ?? "no limit"
-        return "\(words.prefix(1).uppercased() + words.dropFirst()), set by the spending limit in Settings › Processing."
+        return "\(words.prefix(1).uppercased() + words.dropFirst()) (Settings › Processing)"
     }
 
     private var limitNote: String? {
         if habit == .none {
-            return "Settings › Processing's spending limit is Spend nothing, so this has no effect until it is changed there."
+            return "Spending is off in Settings › Processing."
         }
         var parts: [String] = []
         if batchLimit.wrappedValue == .inherited {
@@ -380,11 +370,11 @@ struct SettingsAdvisorSheet: View {
                     }
                         .controlSize(.small)
                         .disabled(pickedFiles != nil)
-                        .help("Looks at up to \(KindMeasurement.sampleLimit) photos and PDF pages on this Mac to tell typed, printed, handwritten and form pages apart. Nothing is sent anywhere.")
+                        .help("Check up to \(KindMeasurement.sampleLimit) pages on this Mac for document types.")
                         .accessibilityIdentifier("ap.advisor.measure")
                 }
             }
-            if !isPostIntake || draft.answers.measurement != nil {
+            if let measurementText {
                 Text(measurementText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -395,18 +385,15 @@ struct SettingsAdvisorSheet: View {
         return draft.answers.measurement == nil ? "Measure from files…" : "Measure again…"
     }
 
-    private var measurementText: String {
+    private var measurementText: String? {
         let a = draft.answers
-        if let from = a.mixInheritedFrom { return "These shares come from \(from). Measure this material to replace them." }
-        guard let m = a.measurement else {
-            return a.measuredShares.isEmpty ? "Not measured yet." : "You gave these shares."
-        }
-        var s = "Measured on \(m.sample) page\(m.sample == 1 ? "" : "s")"
-        if m.unsure > 0 { s += "; \(m.unsure) of them unsure" }
-        if m.unknown > 0 { s += "; \(m.unknown) could not be read" }
-        s += ". On the app's test pages it named the kind rightly on \(KindMeasurement.ownerRight) of \(KindMeasurement.ownerPages)."
-        if a.correctedMix { s += " You have corrected the shares." }
-        return s
+        if let from = a.mixInheritedFrom { return "Mix from \(from)" }
+        guard let m = a.measurement else { return nil }
+        var parts = ["Sample: \(m.sample) page\(m.sample == 1 ? "" : "s")"]
+        if m.unsure > 0 { parts.append("\(m.unsure) uncertain") }
+        if m.unknown > 0 { parts.append("\(m.unknown) unreadable") }
+        if a.correctedMix { parts.append("Mix edited") }
+        return parts.joined(separator: " · ")
     }
 
     @ViewBuilder private var sharesRows: some View {
@@ -421,7 +408,7 @@ struct SettingsAdvisorSheet: View {
                     get: { draft.answers.unmeasuredShares[kind] ?? 0 },
                     set: { draft.answers.unmeasuredShares[kind] = $0; draft.answers.touch(.mix) }))
             }
-            Text("Percent of the pages. The kinds marked “not measured” cannot be told by the app, so give your own estimate; registers are judged with forms and tables.")
+            Text("Estimate the share for types the app cannot detect.")
                 .font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -448,10 +435,7 @@ struct SettingsAdvisorSheet: View {
                     ForEach(SettingsStartingPoint.allCases, id: \.self) { Text($0.name).tag(SettingsStartingPoint?.some($0)) }
                 }
                 .fixedSize()
-                .help("A starting point only fills in the limits above; change any of them afterwards.")
-            }
-            if let point = draft.answers.startingPoint {
-                Text(point.summary).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                .help("Fill in editable batch limits.")
             }
             if draft.answers.filled.contains(SettingsKey.batchCeilingUSD.rawValue),
                let note = CollectionInterviewAnswers.moneyNote(point: draft.answers.startingPoint, habit: habit) {
@@ -495,7 +479,6 @@ struct SettingsAdvisorSheet: View {
                     }
                 }
             }
-            Text(judgedOnText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             Text("What matters most").font(.callout.weight(.semibold)).padding(.top, 4)
             ForEach(Array(draft.answers.order.enumerated()), id: \.element) { i, p in
                 HStack {
@@ -516,12 +499,12 @@ struct SettingsAdvisorSheet: View {
                 }
                 .frame(maxWidth: 480)
             }
-            Text("The numbers say how much each one counts when money or time has to be shared out; 0 leaves it out. Names are only looked for when they count.")
+            Text("Set a weight for each priority. Set Names to 0 to skip finding names.")
                 .font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             Stepper(value: bind(\.checkingMinutes, .checkingMinutes), in: 0...600, step: 5) {
-                Text("Minutes you will spend checking where documents begin: \(Int(draft.answers.checkingMinutes))")
+                Text("Document-break checking: \(Int(draft.answers.checkingMinutes)) min")
             }
-            .help("The app asks you to look at the places it is least sure one document ends and the next begins. More minutes, fewer mistakes.")
+            .help("Time you can spend checking uncertain document breaks.")
         }
     }
 
@@ -536,14 +519,6 @@ struct SettingsAdvisorSheet: View {
         parts += a.scriptShares.filter { $0.value > 0 }.sorted { $0.key.rawValue < $1.key.rawValue }
             .map { "\($0.key.label) \(String(format: "%g", $0.value))%" }
         return parts.isEmpty ? "the Latin alphabet" : parts.joined(separator: ", ")
-    }
-
-    private var judgedOnText: String {
-        let strata = draft.answers.mixAndStrata().strata.keys.sorted()
-        guard !strata.isEmpty else {
-            return "Your pages are judged on the app's own measured pages (English, 20th century, Latin alphabet)."
-        }
-        return "Some of your pages are judged on public test pages: " + strata.map { PublicStratum.label($0) }.joined(separator: "; ") + "."
     }
 
     // MARK: Choosing, saving and applying
@@ -706,12 +681,6 @@ struct SettingsAdvisorPage: View {
                 ForEach(model.toRelax, id: \.self) { Text("• \($0)").font(.caption).fixedSize(horizontal: false, vertical: true) }
             }
         }
-        if !compact, let words = SettingsAdvisor.runChangeWords(model) {
-            Label("Apply also switches what Process Files runs, on this Mac for every collection: \(words).",
-                  systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("ap.advisor.runChanges")
-        }
         ForEach(model.cards) { card in
             AdvisorStageRow(card: card, choose: { choose(card.id, $0) })
         }
@@ -725,6 +694,9 @@ struct AdvisorStageRow: View {
     /// The Advanced route rows are listed while Settings › Advanced offers them, and the row's own choice always.
     @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
     private var tier: RouteTier { offerExperimental ? .advanced : .standard }
+    private func showsInSummary(_ part: SettingsSheetModel.PartRow) -> Bool {
+        part.id == card.parts.first?.id || part.warning || part.id == "checking"
+    }
 
     var body: some View {
         SheetBox {
@@ -738,19 +710,9 @@ struct AdvisorStageRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(card.routeName).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     chip(card.family)
-                    chip(card.isCustom ? "Your choice" : "The app's pick", highlight: card.isCustom)
+                    if card.isCustom { chip("Your choice") }
                 }
-                ForEach(card.parts) { p in
-                    let figure = "\(p.label): \(p.figure)" + (p.routeName.map { $0 != card.routeName ? " — \($0)" : "" } ?? "")
-                    if p.warning {
-                        Label { Text(figure).fixedSize(horizontal: false, vertical: true) } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        }
-                        .font(.callout)
-                    } else {
-                        Text(figure).font(.callout).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                ForEach(card.parts.filter(showsInSummary), content: partFigure)
                 Text("Cost \(card.cost) · Time \(card.time) · Memory \(card.memory)").font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 if let trainingCost = card.trainingCost {
@@ -766,7 +728,7 @@ struct AdvisorStageRow: View {
                         .accessibilityIdentifier("ap.advisor.now.\(card.id)")
                 }
                 HStack {
-                    Menu("Use instead…") {
+                    Menu("Choose another…") {
                         ForEach(card.options.filter { $0.tier <= tier || $0.id == card.routeID }) { o in
                             Button(o.blocked.map { "\(o.name) (\($0))" } ?? o.name) { choose(o.id) }
                                 .disabled(o.blocked != nil || o.id == card.routeID)
@@ -775,14 +737,13 @@ struct AdvisorStageRow: View {
                     .fixedSize()
                     .accessibilityIdentifier("ap.advisor.override.\(card.id)")
                     if card.isCustom || card.hasOverride {
-                        Button(card.isCustom ? "Back to the app's pick" + (card.appPick.map { " (\($0))" } ?? "")
-                               : "Clear an old choice") { choose(nil) }
-                            .help("On Apply, clears your choice for this step here and wherever it was set (a project or your general defaults).")
+                        Button("Use recommendation") { choose(nil) }
+                            .help("Apply clears any saved override for this step, including an inherited one.")
                             .accessibilityIdentifier("ap.advisor.reset.\(card.id)")
                     }
                     Spacer()
                 }
-                SheetDisclosure("Why, and the measurements", identifier: "ap.advisor.details.\(card.id)") { details }
+                SheetDisclosure("Details and benchmarks", identifier: "ap.advisor.details.\(card.id)") { details }
                     .font(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -798,29 +759,26 @@ struct AdvisorStageRow: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(card.about).fixedSize(horizontal: false, vertical: true)
             Text(card.why).fixedSize(horizontal: false, vertical: true)
-            if card.better.count > 1 {
-                ForEach(card.better.dropFirst()) { b in
-                    Text("• \(b.name) would give \(b.gain): \(b.reason).").fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if !card.alternatives.isEmpty {
-                Text("Nearest alternatives you could use").font(.caption.weight(.semibold))
-                ForEach(card.alternatives) { a in
-                    Text("\(a.name) (\(a.family)): \(a.figure), \(a.cost)").fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            ForEach(card.labels, id: \.self) { Text("• \($0)").fixedSize(horizontal: false, vertical: true) }
-            if !card.evidence.isEmpty { Text(card.evidence).font(.caption2).fixedSize(horizontal: false, vertical: true) }
-            ForEach(card.caveats, id: \.self) { Text("• \($0)").font(.caption2).fixedSize(horizontal: false, vertical: true) }
-            Text("Figures from: " + card.sources.joined(separator: ", ")).font(.caption2)
-                .fixedSize(horizontal: false, vertical: true)
+            ForEach(card.parts.filter { !showsInSummary($0) }, content: partFigure)
+            ForEach(card.labels, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
             Link("How this was measured", destination: handbook.url)
                 .font(.caption)
                 .accessibilityIdentifier("ap.advisor.handbook.\(card.id)")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func partFigure(_ part: SettingsSheetModel.PartRow) -> some View {
+        let route = part.routeName.flatMap { $0 == card.routeName ? nil : $0 }
+        let figure = "\(part.label): \(part.figure)" + (route.map { " · \($0)" } ?? "")
+        if part.warning {
+            Label { Text(figure).fixedSize(horizontal: false, vertical: true) } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+        } else {
+            Text(figure).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// The Settings Handbook section that writes out how this stage's figures were measured.
@@ -833,11 +791,11 @@ struct AdvisorStageRow: View {
         }
     }
 
-    private func chip(_ text: String, highlight: Bool = false) -> some View {
+    private func chip(_ text: String) -> some View {
         Text(text)
             .font(.caption2.weight(.medium))
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(highlight ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.15)))
+            .background(Capsule().fill(Color.secondary.opacity(0.15)))
     }
 }
 

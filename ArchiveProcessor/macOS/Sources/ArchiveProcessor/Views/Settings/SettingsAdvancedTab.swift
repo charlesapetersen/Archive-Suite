@@ -89,7 +89,8 @@ struct SettingsAdvancedTab: View {
                 }
             }
         } message: {
-            Text("This restores the Advanced tuning controls to their defaults, including custom OCR text and CLI settings. Choices saved in the selected scope go back to the settings they inherit. Your gateway settings stay saved.")
+            Text("Resets Advanced tuning, including any custom OCR prompt and CLI settings. "
+                 + "Clears overrides in the selected scope. Gateway settings stay saved.")
         }
     }
 
@@ -105,14 +106,14 @@ struct SettingsAdvancedTab: View {
     @ViewBuilder private var experimentalSection: some View {
         Section("Lower-scoring and experimental choices") {
             Toggle(isOn: $offerExperimental) {
-                HelpLabel("Offer lower-scoring and experimental choices", help: "Lists, in the Reader menu, the Advisor (“Compare routes & trade-offs…”) and Re-OCR, the readers and routes that scored below what ships — such as the macOS on-device model (42.4 against Apple Vision's 83.1 on the 96 bench pages) — and the trained models checked on a small held-out set. Each says why it is lower. The app's own picks never use them.")
+                HelpLabel("Offer lower-scoring and experimental choices", help: "Adds these choices to the Reader menu, Advisor and Re-OCR for manual selection.")
             }
             .accessibilityIdentifier("ap.settings.offerExperimental")
             .id(SettingsSearchDestination.experimental)
             why("experimental")
             Toggle("Correct OCR against the page image", isOn: $ocrPostCorrection)
                 .accessibilityIdentifier("ap.settings.postCorrection")
-            Text("One extra paid OpenRouter request per eligible page, with the image and its reading. Tied on the 96 bench pages (−0.42 points, 95% interval −1.47 to +0.64); +1.47 points on 120 public readings (+0.55 to +2.63). Compared with the starting text, it worsened 4 of 57 and 10 of 120 readings.")
+            Text("Sends the image and its text to OpenRouter for one paid check per eligible page. Some readings can get worse.")
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.postCorrection.results")
@@ -120,6 +121,8 @@ struct SettingsAdvancedTab: View {
                 Text("Save an OpenRouter key in Settings › Accounts to use this stage.")
                     .font(.caption).foregroundStyle(.primary)
             }
+            Link("Image correction benchmark", destination: Handbook.Section.imageCorrection.url)
+                .font(.caption)
             SheetDisclosure("Which pages qualify", identifier: "ap.settings.postCorrection.details") {
                 Text("Uses Qwen3.6 27B via OpenRouter (Chutes) with your OpenRouter key, in standard Process Files runs with a direct API or Apple Vision. Batch jobs, gateway and CLI reads, imported text, multi-page PDF rebuilds, custom OCR prompts and pages read in regions are excluded. The collection's sharing settings can block this step.")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
@@ -160,7 +163,7 @@ struct SettingsAdvancedTab: View {
                  : useGateway ? "The Reader is this gateway now." : "Choose the gateway as the Reader in Settings › Processing to read with it.")
                 .font(.caption).foregroundStyle(.primary)
             Toggle(isOn: $gatewayLocalModel) {
-                HelpLabel("The gateway is a model on this Mac", help: "An open-weight model served on this Mac by LM Studio, Ollama or mlx-vlm. Pages are read one at a time with no key and no charge. A reply is capped at \(LocalModelRoute.maxTokens) tokens, and one that starts repeating itself is stopped as it arrives. A looped or capped page is read once more with a repetition penalty; if that fails too, the page fails, and goes to a cloud escalation model only if you allow it.")
+                HelpLabel("The gateway is a model on this Mac", help: "Use LM Studio, Ollama or mlx-vlm on this Mac. Reads one page at a time for free.", handbook: .localModels)
             }
             .id(SettingsSearchDestination.endpoints)
             .accessibilityIdentifier("ap.settings.localModel")
@@ -223,7 +226,7 @@ struct SettingsAdvancedTab: View {
 
     @ViewBuilder private var localServerRows: some View {
         if !gatewayBaseURL.isEmpty, !LocalModelRoute.isLoopback(gatewayBaseURL) {
-            Text("The Gateway URL is not on this Mac. A remote gateway reads pages faster in parallel, and is not free: turn this off for it.")
+            Text("The Gateway URL is not on this Mac. Turn off the local-model option to use a remote gateway.")
                 .font(.caption).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -358,7 +361,7 @@ struct SettingsAdvancedTab: View {
                 Text("\(m.provider.rawValue) · \(m.displayName)").tag(routeID)
             }
         } label: {
-            HelpLabel("Escalate failed pages to", help: "A page the Reader fails on (a refusal, a reply cut off, an unparsable reply, a server error) is read again by this stronger model. On the bench's 96 pages this beat one model alone at every budget up to $5 per 1,000 pages. Uses that provider's API key.", handbook: .reading)
+            HelpLabel("Escalate failed pages to", help: "Retry failed readings with a second model using that provider’s API key.", handbook: .reading)
         }
         .accessibilityIdentifier("ap.settings.cascadeRoute")
         .id(SettingsSearchDestination.cascade)
@@ -372,7 +375,7 @@ struct SettingsAdvancedTab: View {
             }
         }
         Toggle(isOn: $ocrCascadeOnDisagreement) {
-            HelpLabel("Also escalate pages whose word count disagrees with Apple Vision's", help: "Experimental. Apple Vision also reads each page on this Mac, and a page whose word count differs by more than half again is sent on too. On the bench its gain over escalating failures alone was not consistent; it escalates about one page in ten. Needs an escalation model above.")
+            HelpLabel("Also escalate pages whose word count disagrees with Apple Vision's", help: "Apple Vision checks word counts locally. Large differences trigger a retry with the selected model.", handbook: .reading)
         }
         .disabled(OCRCascade(routeID: ocrCascadeRoute).escalationModel == nil && !ocrCascadeOnDisagreement)
         .accessibilityIdentifier("ap.settings.cascadeDisagreement")

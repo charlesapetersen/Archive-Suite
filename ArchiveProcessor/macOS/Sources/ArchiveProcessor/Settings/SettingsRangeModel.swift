@@ -303,7 +303,7 @@ extension SettingsSheetModel {
                 text += Self.isTie(stage, card.routeID.flatMap(stage.route), stage.route(top.id), gap: gap / scale, answers: a)
                     ? String(format: " \(top.name) alone scores %.1f higher, which is within what the measurements can tell "
                              + "apart, so the app counts it as a tie and keeps its choice by its own rule.", gap)
-                    : String(format: " \(top.name) alone scores %.1f higher; “Use for all of this step” on its row would use it "
+                    : String(format: " \(top.name) alone scores %.1f higher; “Use for entire step” on its row would use it "
                              + "for every page.", gap)
             }
             together = .init(x: max(0, usd) / units * 1000, y: base * scale, text: text)
@@ -329,17 +329,8 @@ extension SettingsSheetModel {
         }()
         let xLabel = overnight ? "per 1,000 \(unitWord) you pay: the overnight batch price where there is one"
             : "per 1,000 \(unitWord) you pay, at list price"
-        let caption = "Each mark is one choice. Across: what 1,000 \(unitWord) cost you, at the "
-            + (overnight ? "overnight batch price where a service has one, else the list price" : "list price")
-            + ", on a scale where each step multiplies the price; choices that cost you nothing (this Mac, a plan or "
-            + "cluster you have) sit in the green band at the left, spread out only so they can be told apart; a plan you do "
-            + "not have sits at its price with a key, or in the band when it has none. Up: "
-            + "\(yLabel). Filled marks you can use; hollow ones you cannot use here (point at one to see why); faded ones you "
-            + "can use but they break your limits (the most to spend, the red line, or your time: \(words.hours(a.hours)) for "
-            + "the whole batch). A ring marks what is chosen now. The dashed line joins the choices "
-            + "within your limits that no other choice within them beats on both price and figure. Click a mark, or a "
-            + "row below, to choose it. “This batch” is the \(SettingsSheetModel.count(Int(units), String(unitWord.dropLast()))) "
-            + "the figures are for" + (stage.unit == "documents" ? " (about 3 pages each)" : "") + "."
+        let caption = "\(yLabel.prefix(1).uppercased() + yLabel.dropFirst()) · Batch: "
+            + SettingsSheetModel.count(Int(units), String(unitWord.dropLast()))
         return SettingsRangeChart(
             id: stage.id, title: words.stageTitle(stage.id), yLabel: yLabel, xLabel: xLabel, unit: unitWord,
             points: points, together: together, offChart: offChart, ceilingPer1000: leftPer1000,
@@ -431,7 +422,7 @@ extension SettingsSheetModel {
                         }
                     }
                     measured = String(format: "%.0f%% of pages in the right document on the next box of the same "
-                                      + "papers%@ (%d pages)", v, before, n)
+                                      + "papers%@ (%d pages). This test fell short of the requirement for use.", v, before, n)
                 }
             default: break
             }

@@ -88,8 +88,9 @@ struct ProcessableItemRow: View {
                     .truncationMode(.middle)
                 Spacer(minLength: 6)
                 if let rotation = item.rotationDegrees, rotation != 0 {
-                    Text("\(rotation)°")
+                    Text("Rotated \(rotation)°")
                         .font(.caption2)
+                        .help("Rotation applied when processing this file.")
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color.orange.opacity(0.15))
                         .foregroundStyle(.orange)

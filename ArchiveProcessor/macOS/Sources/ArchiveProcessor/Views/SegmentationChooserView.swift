@@ -63,7 +63,7 @@ struct SegmentationChooserView: View {
             } label: {
                 HStack {
                     Text("Segmentation")
-                    HelpButton(text: "Who proposes where each document starts. Full manual proposes nothing: you group the pages yourself, as before. Every other choice is a first draft you review: the doubtful boundaries are put in front of you one at a time, and the rest stay visible for a skim. Nothing is filed unseen.\n\nWhat each choice gets right, what it costs and how long it takes, measured on real boxes and scaled to your pages, is on the Advisor: “Compare routes & trade-offs…”.", handbook: .documentBreaks)
+                    HelpButton(text: "Group pages by hand or review the model’s suggested document breaks.", handbook: .documentBreaks)
                 }
             }
             .accessibilityIdentifier("ap.segmentation.picker")
@@ -182,7 +182,7 @@ struct LocalPartnerControls: View {
             } label: {
                 HStack {
                     Text("Check it against")
-                    HelpButton(text: "On its own this model's doubts are no guide, so it asks you to check most boundaries. Checked against an online model, it keeps its own boundaries and puts to you only the ones where the two disagree; that online model's cost applies. Where both models are wrong together nothing is flagged, so skim the result.")
+                    HelpButton(text: "An online model adds a paid check. Review breaks where the models disagree, then skim the rest.")
                 }
             }
             .controlSize(.small)

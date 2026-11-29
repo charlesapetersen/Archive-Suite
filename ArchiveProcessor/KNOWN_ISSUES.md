@@ -108,6 +108,14 @@ emulator's launcher at two densities. (accepted: fixed history, W40.fix-android-
   [Owner session evidence](../verification/sessions/processor-1-returned.md).
   (accepted: fixed by W40.fix-processor-accounts-keychain-prompts)
 
+## FIXED (2026-11-29) — Processor copy obscured route and filing choices
+
+- The Advisor shows a shorter route comparison and links to the Settings Handbook. Models shows download size,
+  speed and reading quality together. Process Files names both folder intake options, explains why folder labels
+  still apply when Collection ID is off, and labels the applied rotation on the file row.
+  [Owner session evidence](../verification/sessions/processor-1-returned.md).
+  (accepted: fixed by W40.fix-processor-ui-copy-and-text-reduction)
+
 ## FIXED (2026-11-23) — Keychain prompts when opening Processor or starting wired capture
 
 - Process Files checks for saved provider keys without opening them and reads the chosen credential when
@@ -348,7 +356,7 @@ classification edit. [Independent VM evidence](../verification/evidence/processo
 
 ## FIXED (S-049, 2026-11-21) — the README describes the folder intake prompt
 
-The README now describes the **Read the folders inside?** prompt for a folder with subfolders.
+The README describes the **Preserve the folder tree?** prompt for a folder with subfolders.
 Verified at baseline `37dbe229` in `OCRView.admit`, `OCRView.answer`, and `ProcessFilesTree.collect`
 (W49.proc-s049-verify).
 
@@ -519,7 +527,7 @@ the status explains that the change applies to the working list and the PDF stil
 - **The level map is offered once per output folder.** A map already there (an earlier run's, or one the Reader saved),
   readable or not, is used as it stands, even when the new tree is deeper or named differently; edit it in Archive
   Reader (File ▸ Container Levels… on that archive). A map above the output folder is not looked for: with the output
-  inside a Reader archive, Save writes a map for the output folder's subtree, and Start Without Saving leaves the
+  inside a Reader archive, Save Labels and Start writes a map for the output folder's subtree, and Skip Labels and Start leaves the
   outer map reading the new folders from its own root. (accepted: the map is the archive's record and is edited in the Reader, not overwritten by a run).
 - **Depth.** Process Files reads up to 12 levels below a selected folder. It lists the number of skipped folder
   branches and the first skipped path in the run summary. A selected tree whose name starts with a dot is

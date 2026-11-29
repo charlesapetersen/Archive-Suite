@@ -34,7 +34,7 @@ struct GeneralInterviewView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Set up Archive Processor").font(.title2).fontWeight(.semibold)
-                Text("A few questions about this Mac and how you like to work. Every answer can be changed later in Settings, and each collection can answer for itself.")
+                Text("You can change these choices later in Settings.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -44,7 +44,7 @@ struct GeneralInterviewView: View {
                 Section("Preservation copies") {
                     Toggle("Keep full-resolution originals", isOn: bind(\.keepPreservationCopies, .keepPreservationCopies))
                         .accessibilityIdentifier("ap.generalInterview.keepPreservationCopies")
-                    Text("Archive Processor saves the exact originals in a Preservation folder beside your reading PDFs. This uses extra space. Archive Reader can show the originals. When you share only a PDF, the originals stay behind.")
+                    Text("Keep a separate copy of each original in the Preservation folder beside your PDFs.")
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 readersSection
@@ -88,7 +88,7 @@ struct GeneralInterviewView: View {
         let offered = ManagedOCRModel.offered()
         return Section {
             LabeledContent("Apple Vision (built in)", value: rerun && ReaderChoice.current() != .appleVision ? "Ready" : "The Reader")
-            Text("Apple Vision reads typed and printed pages on this Mac, fast and at no cost. It stays the Reader unless you choose another in Settings › Processing.")
+            Text("Apple Vision reads typed and printed pages on this Mac for free.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(offered) { m in readerRow(m, recommended: m == offered.first) }
             if offered.isEmpty {
@@ -101,9 +101,14 @@ struct GeneralInterviewView: View {
         } header: {
             Text("Reading pages")
         } footer: {
-            Text(offered.isEmpty ? "Your own model server (LM Studio, Ollama or mlx-vlm) is in Settings › Advanced."
-                 : "A download starts when you save and goes on in Settings › Models, where you can cancel or remove it. Once it is there, choose it as the Reader for harder pages and handwriting. Your own model server (LM Studio, Ollama or mlx-vlm) is in Settings › Advanced.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !offered.isEmpty {
+                Text("Save starts any selected downloads. Manage them in Settings › Models.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Link("Local model benchmarks", destination: Handbook.Section.localModels.url)
+                    .font(.caption)
+            }
+            Text("Your own model server is in Settings › Advanced.")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -121,7 +126,7 @@ struct GeneralInterviewView: View {
                     .disabled(!answers.downloadsAllowed)
                     .accessibilityIdentifier("ap.generalInterview.download.\(m.shortID)")
             }
-            Text(m.plainNote + " " + m.sizeNote)
+            Text(m.sizeNote)
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }

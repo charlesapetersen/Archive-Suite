@@ -42,7 +42,7 @@ struct SettingsModelsTab: View {
                             isPresented: $confirmItemFieldsDownload, titleVisibility: .visible) {
             Button("Download") { managedItemFieldsText.download() }
         } message: {
-            Text("3.1 GB download · up to 4.4 GB disk space · 4.8 GB memory in use. From Hugging Face (Apache 2.0).")
+            Text(ManagedItemFieldsText.sizeNote + " From Hugging Face (Apache 2.0).")
         }
         .confirmationDialog("Remove Qwen3.5 4B?",
                             isPresented: $confirmItemFieldsRemove, titleVisibility: .visible) {
@@ -113,7 +113,7 @@ struct SettingsModelsTab: View {
         case .qwen3VL8B: "qwen3-vl-8b-mlx4"
         case .lightOnOCR3_4B: "lightonocr-3-4b-mlx8"
         }
-        let score = SettingsRouteTable.bundled?.stage("reading")?.routes.first { $0.id == routeID }?.strict("overall")
+        let score = SettingsRouteTable.bundled?.stage("reading")?.route(routeID)?.strict("overall")
         return HStack(spacing: 16) {
             readerMetric("Download", systemImage: "arrow.down.circle",
                          value: "\(model.model.downloadGB.formatted(.number.precision(.fractionLength(0...1)))) GB")
@@ -122,6 +122,7 @@ struct SettingsModelsTab: View {
                 .accessibilityIdentifier("ap.managedOCR.metric.speed")
             readerMetric("Quality", systemImage: "text.badge.checkmark",
                          value: score.map { "\(Int($0.rounded()))/100" } ?? "Unavailable")
+                .help("Overall text match on test pages. Failed pages score zero.")
                 .accessibilityIdentifier("ap.managedOCR.metric.quality")
         }
         .accessibilityElement(children: .contain)

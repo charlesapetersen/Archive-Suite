@@ -704,7 +704,7 @@ struct ImproveOCRView: View {
                 Text(row.name)
                 if row.isCurrent { Text("current").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
-                Text(row.figure.map { String(format: "NES %.0f", $0) } ?? "not measured").foregroundStyle(.secondary)
+                Text(row.figure.map { String(format: "Text match %.0f/100", $0) } ?? "not measured").foregroundStyle(.secondary)
                 Text(row.usdPer1000.map { String(format: "$%.2f / 1,000", $0) } ?? "price unknown").foregroundStyle(.secondary)
                 Text(row.estimateUSD.map { String(format: "$%.3f", $0) } ?? "unknown")
                 if case .needsSetup(let why) = row.readiness { Text(why).font(.caption).foregroundStyle(.orange) }

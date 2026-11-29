@@ -47,7 +47,9 @@ enum Handbook {
     /// Each value is the section heading's anchor; `scripts/test-settings-tabs.sh` holds them to REFERENCE.md.
     enum Section: String, CaseIterable {
         case handbook = "settings-handbook"
+        case advisor = "using-the-advisor"
         case reading = "reading-figures"
+        case imageCorrection = "image-correction"
         case localModels = "local-model-benchmarks"
         case documentBreaks = "document-break-figures"
         case checking = "checking-time"

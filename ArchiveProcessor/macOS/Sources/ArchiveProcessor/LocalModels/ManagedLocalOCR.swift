@@ -52,33 +52,18 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Plain words for the first-run interview (W49.proc-local-ocr-onboarding), from the scores in this type's header.
-    var plainNote: String {
-        switch self {
-        case .qwen35_9B:
-            "The most accurate reader measured on a Mac: it scored 92 out of 100 on the app's test pages, against Apple "
-                + "Vision's 83. Handwriting still reads better with an online reader."
-        case .qwen3VL8B:
-            "Close behind at 90 out of 100 on the same pages, but it gives up on more of them."
-        case .lightOnOCR3_4B:
-            "The best handwriting reader measured on a Mac (90 out of 100 on handwritten test pages, 89 overall, 0 "
-                + "failed), with a smaller download and memory footprint."
-        }
-    }
-
     /// The shared software (uv, Python and mlx-vlm), measured: about 1.3 GB, once for every model.
     static let softwareGB = 1.3
 
     /// What it needs, said before the download starts.
     var sizeNote: String {
         let m = model
-        return "About \(Self.gb(m.downloadGB)) GB to download and \(Self.gb(m.downloadGB + Self.softwareGB)) GB of disk "
-            + "space with its software (less if another model is installed), and \(Self.gb(m.peakGB)) GB of memory while "
-            + "reading, about \(Int(pick.secondsPerPage.rounded())) s a page."
+        return "\(Self.gb(m.downloadGB)) GB download · up to \(Self.gb(m.downloadGB + Self.softwareGB)) GB disk space "
+            + "· \(Self.gb(m.peakGB)) GB memory in use."
     }
 
     var downloadNote: String {
-        sizeNote + " It comes from Hugging Face under the Apache 2.0 licence. Apple Vision stays available."
+        sizeNote + " From Hugging Face (Apache 2.0)."
     }
 
     private static func gb(_ value: Double) -> String {
@@ -154,10 +139,7 @@ final class ManagedItemFieldsText: ObservableObject {
         return memoryGB >= 16
     }
 
-    static var sizeNote: String {
-        "About 3.1 GB to download and 4.4 GB of disk space with its software (less if another model is installed), and "
-            + "4.8 GB of memory while reading, about 5 s a document."
-    }
+    static let sizeNote = "3.1 GB download · up to 4.4 GB disk space · 4.8 GB memory in use."
 
     @Published private(set) var state: ManagedLocalOCR.State = .notInstalled
     @Published private(set) var partial = false
