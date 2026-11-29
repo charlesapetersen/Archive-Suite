@@ -1,0 +1,1257 @@
+{
+  "fit_policy": {
+    "optional_attempt_budget": 0.25,
+    "thresholds": {
+      "vision-first": {
+        "first": null,
+        "failure-only": null,
+        "always-stronger": null,
+        "word-count": 1.5,
+        "disagreement": 0.6,
+        "vision-confidence": 0.005
+      },
+      "lighton-first": {
+        "first": null,
+        "failure-only": null,
+        "always-stronger": null,
+        "word-count": 1.5,
+        "disagreement": 0.55,
+        "lighton-confidence": 0.035
+      }
+    }
+  },
+  "owner_development": {
+    "pages": 66,
+    "groups": 22,
+    "material_counts": {
+      "handwritten": 8,
+      "mixed": 1,
+      "printed": 19,
+      "typewritten": 38
+    },
+    "confidence_coverage": {
+      "vision": 65,
+      "lighton": 66
+    },
+    "arms": {
+      "vision-first": {
+        "first": {
+          "strict_nes_pct": 83.141,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 83.141,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 91.604,
+          "delta_vs_failure_only_points": 8.463,
+          "cluster_95pct_interval": [
+            4.255,
+            12.689
+          ],
+          "failed_pages": 1,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 10,
+          "good_crossed_below_90": 2,
+          "good_degraded_at_least_5_points": 2,
+          "improved_at_least_5_points": 23,
+          "degraded_at_least_5_points": 4,
+          "extra_read_minutes_per_1000_vs_first": 206.5,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 85.831,
+          "delta_vs_failure_only_points": 2.689,
+          "cluster_95pct_interval": [
+            0.295,
+            5.435
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 7,
+          "retry_failed": 1,
+          "optional_attempts": 7,
+          "checker_calls": 66,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 2,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 5,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 469.2,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 31.8,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 90.588,
+          "delta_vs_failure_only_points": 7.447,
+          "cluster_95pct_interval": [
+            3.682,
+            10.835
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 13,
+          "retry_failed": 1,
+          "optional_attempts": 13,
+          "checker_calls": 66,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 4,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 12,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 489.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 52.4,
+          "api_cost_usd_per_1000": 0
+        },
+        "vision-confidence": {
+          "strict_nes_pct": 87.871,
+          "delta_vs_failure_only_points": 4.73,
+          "cluster_95pct_interval": [
+            0.98,
+            9.559
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 13,
+          "retry_failed": 1,
+          "optional_attempts": 13,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 4,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 10,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 46.5,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 46.5,
+          "api_cost_usd_per_1000": 0
+        }
+      },
+      "lighton-first": {
+        "first": {
+          "strict_nes_pct": 87.083,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 87.083,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 91.604,
+          "delta_vs_failure_only_points": 4.521,
+          "cluster_95pct_interval": [
+            0.553,
+            8.352
+          ],
+          "failed_pages": 1,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 7,
+          "good_crossed_below_90": 4,
+          "good_degraded_at_least_5_points": 3,
+          "improved_at_least_5_points": 15,
+          "degraded_at_least_5_points": 7,
+          "extra_read_minutes_per_1000_vs_first": -227.6,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 87.682,
+          "delta_vs_failure_only_points": 0.599,
+          "cluster_95pct_interval": [
+            -1.564,
+            2.961
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 7,
+          "retry_failed": 1,
+          "optional_attempts": 7,
+          "checker_calls": 66,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 2,
+          "degraded_at_least_5_points": 2,
+          "extra_read_minutes_per_1000_vs_first": 35.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 31.8,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 91.154,
+          "delta_vs_failure_only_points": 4.07,
+          "cluster_95pct_interval": [
+            -0.158,
+            8.124
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 16,
+          "retry_failed": 1,
+          "optional_attempts": 16,
+          "checker_calls": 66,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 2,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 8,
+          "degraded_at_least_5_points": 4,
+          "extra_read_minutes_per_1000_vs_first": 61.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 58.5,
+          "api_cost_usd_per_1000": 0
+        },
+        "lighton-confidence": {
+          "strict_nes_pct": 87.806,
+          "delta_vs_failure_only_points": 0.722,
+          "cluster_95pct_interval": [
+            -1.218,
+            2.986
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 11,
+          "retry_failed": 1,
+          "optional_attempts": 11,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 1,
+          "good_crossed_below_90": 4,
+          "good_degraded_at_least_5_points": 3,
+          "improved_at_least_5_points": 4,
+          "degraded_at_least_5_points": 5,
+          "extra_read_minutes_per_1000_vs_first": 37.3,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 37.3,
+          "api_cost_usd_per_1000": 0
+        }
+      }
+    }
+  },
+  "owner_holdout": {
+    "pages": 30,
+    "groups": 11,
+    "material_counts": {
+      "handwritten": 8,
+      "mixed": 1,
+      "printed": 9,
+      "typewritten": 12
+    },
+    "confidence_coverage": {
+      "vision": 29,
+      "lighton": 30
+    },
+    "arms": {
+      "vision-first": {
+        "first": {
+          "strict_nes_pct": 82.921,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 82.921,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 93.089,
+          "delta_vs_failure_only_points": 10.168,
+          "cluster_95pct_interval": [
+            3.475,
+            16.155
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 6,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 16,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 181.6,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 86.872,
+          "delta_vs_failure_only_points": 3.951,
+          "cluster_95pct_interval": [
+            0.0,
+            7.543
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 3,
+          "retry_failed": 0,
+          "optional_attempts": 3,
+          "checker_calls": 30,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 3,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 408.9,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 14.4,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 86.654,
+          "delta_vs_failure_only_points": 3.734,
+          "cluster_95pct_interval": [
+            0.0,
+            7.115
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 2,
+          "retry_failed": 0,
+          "optional_attempts": 2,
+          "checker_calls": 30,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 2,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 404.6,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 10.1,
+          "api_cost_usd_per_1000": 0
+        },
+        "vision-confidence": {
+          "strict_nes_pct": 90.973,
+          "delta_vs_failure_only_points": 8.053,
+          "cluster_95pct_interval": [
+            1.108,
+            14.992
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 12,
+          "retry_failed": 0,
+          "optional_attempts": 12,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 3,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 11,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 63.1,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 63.1,
+          "api_cost_usd_per_1000": 0
+        }
+      },
+      "lighton-first": {
+        "first": {
+          "strict_nes_pct": 93.757,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 93.757,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 93.089,
+          "delta_vs_failure_only_points": -0.668,
+          "cluster_95pct_interval": [
+            -2.931,
+            2.168
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 2,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 3,
+          "degraded_at_least_5_points": 4,
+          "extra_read_minutes_per_1000_vs_first": -209.8,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 92.55,
+          "delta_vs_failure_only_points": -1.207,
+          "cluster_95pct_interval": [
+            -2.328,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 3,
+          "retry_failed": 0,
+          "optional_attempts": 3,
+          "checker_calls": 30,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 2,
+          "extra_read_minutes_per_1000_vs_first": 17.5,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 14.4,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 93.064,
+          "delta_vs_failure_only_points": -0.693,
+          "cluster_95pct_interval": [
+            -1.444,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 3,
+          "retry_failed": 0,
+          "optional_attempts": 3,
+          "checker_calls": 30,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 16.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 13.6,
+          "api_cost_usd_per_1000": 0
+        },
+        "lighton-confidence": {
+          "strict_nes_pct": 92.07,
+          "delta_vs_failure_only_points": -1.687,
+          "cluster_95pct_interval": [
+            -3.805,
+            1.157
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 9,
+          "retry_failed": 0,
+          "optional_attempts": 9,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 1,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 1,
+          "degraded_at_least_5_points": 4,
+          "extra_read_minutes_per_1000_vs_first": 38.1,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 38.1,
+          "api_cost_usd_per_1000": 0
+        }
+      }
+    }
+  },
+  "owner_holdout_print_and_typescript": {
+    "pages": 21,
+    "groups": 10,
+    "material_counts": {
+      "printed": 9,
+      "typewritten": 12
+    },
+    "confidence_coverage": {
+      "vision": 21,
+      "lighton": 21
+    },
+    "arms": {
+      "vision-first": {
+        "first": {
+          "strict_nes_pct": 92.022,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 92.022,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 97.54,
+          "delta_vs_failure_only_points": 5.518,
+          "cluster_95pct_interval": [
+            1.935,
+            9.937
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 2,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 7,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 210.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 94.229,
+          "delta_vs_failure_only_points": 2.207,
+          "cluster_95pct_interval": [
+            0.0,
+            6.045
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 1,
+          "retry_failed": 0,
+          "optional_attempts": 1,
+          "checker_calls": 21,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 1,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 465.9,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 9.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 94.229,
+          "delta_vs_failure_only_points": 2.207,
+          "cluster_95pct_interval": [
+            0.0,
+            6.045
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 1,
+          "retry_failed": 0,
+          "optional_attempts": 1,
+          "checker_calls": 21,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 1,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 465.9,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 9.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "vision-confidence": {
+          "strict_nes_pct": 95.703,
+          "delta_vs_failure_only_points": 3.681,
+          "cluster_95pct_interval": [
+            0.448,
+            7.917
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 5,
+          "retry_failed": 0,
+          "optional_attempts": 5,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 1,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 4,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 51.8,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 51.8,
+          "api_cost_usd_per_1000": 0
+        }
+      },
+      "lighton-first": {
+        "first": {
+          "strict_nes_pct": 96.572,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 96.572,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 97.54,
+          "delta_vs_failure_only_points": 0.968,
+          "cluster_95pct_interval": [
+            0.385,
+            1.719
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 1,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 2,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": -243.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 95.98,
+          "delta_vs_failure_only_points": -0.591,
+          "cluster_95pct_interval": [
+            -1.619,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 1,
+          "retry_failed": 0,
+          "optional_attempts": 1,
+          "checker_calls": 21,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 12.2,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 9.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 95.98,
+          "delta_vs_failure_only_points": -0.591,
+          "cluster_95pct_interval": [
+            -1.619,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 1,
+          "retry_failed": 0,
+          "optional_attempts": 1,
+          "checker_calls": 21,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 12.2,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 9.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "lighton-confidence": {
+          "strict_nes_pct": 95.98,
+          "delta_vs_failure_only_points": -0.591,
+          "cluster_95pct_interval": [
+            -1.619,
+            0.0
+          ],
+          "failed_pages": 0,
+          "retry_attempts": 1,
+          "retry_failed": 0,
+          "optional_attempts": 1,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 1,
+          "good_degraded_at_least_5_points": 1,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 1,
+          "extra_read_minutes_per_1000_vs_first": 9.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 9.0,
+          "api_cost_usd_per_1000": 0
+        }
+      }
+    }
+  },
+  "public_three_reader_overlap": {
+    "pages": 320,
+    "groups": 7,
+    "material_counts": {
+      "L5": 80,
+      "L6": 80,
+      "L7": 80,
+      "L8": 80
+    },
+    "confidence_coverage": {
+      "vision": 0,
+      "lighton": 0
+    },
+    "arms": {
+      "vision-first": {
+        "first": {
+          "strict_nes_pct": 39.302,
+          "delta_vs_failure_only_points": -0.603,
+          "cluster_95pct_interval": [
+            -1.568,
+            0.0
+          ],
+          "failed_pages": 15,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 39.905,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 6,
+          "retry_attempts": 15,
+          "retry_failed": 6,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 9,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 9,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 3.3,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 3.3,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 34.916,
+          "delta_vs_failure_only_points": -4.989,
+          "cluster_95pct_interval": [
+            -16.763,
+            3.701
+          ],
+          "failed_pages": 113,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 9,
+          "poor_to_good": 29,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 124,
+          "degraded_at_least_5_points": 130,
+          "extra_read_minutes_per_1000_vs_first": null,
+          "unmeasured_read_times": 320,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 41.389,
+          "delta_vs_failure_only_points": 1.484,
+          "cluster_95pct_interval": [
+            0.17,
+            2.748
+          ],
+          "failed_pages": 6,
+          "retry_attempts": 115,
+          "retry_failed": 53,
+          "optional_attempts": 100,
+          "checker_calls": 305,
+          "initial_failures_recovered": 9,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 38,
+          "degraded_at_least_5_points": 8,
+          "extra_read_minutes_per_1000_vs_first": 320.5,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 32.7,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 41.064,
+          "delta_vs_failure_only_points": 1.159,
+          "cluster_95pct_interval": [
+            -0.132,
+            2.109
+          ],
+          "failed_pages": 6,
+          "retry_attempts": 165,
+          "retry_failed": 91,
+          "optional_attempts": 150,
+          "checker_calls": 305,
+          "initial_failures_recovered": 9,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 39,
+          "degraded_at_least_5_points": 15,
+          "extra_read_minutes_per_1000_vs_first": 338.4,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 50.6,
+          "api_cost_usd_per_1000": 0
+        }
+      },
+      "lighton-first": {
+        "first": {
+          "strict_nes_pct": 59.841,
+          "delta_vs_failure_only_points": -0.375,
+          "cluster_95pct_interval": [
+            -0.862,
+            0.0
+          ],
+          "failed_pages": 19,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 60.216,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 12,
+          "retry_attempts": 19,
+          "retry_failed": 12,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 7,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 7,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 6.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 6.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 34.916,
+          "delta_vs_failure_only_points": -25.3,
+          "cluster_95pct_interval": [
+            -40.721,
+            -11.89
+          ],
+          "failed_pages": 113,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 7,
+          "poor_to_good": 3,
+          "good_crossed_below_90": 16,
+          "good_degraded_at_least_5_points": 9,
+          "improved_at_least_5_points": 19,
+          "degraded_at_least_5_points": 199,
+          "extra_read_minutes_per_1000_vs_first": -228.5,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "word-count": {
+          "strict_nes_pct": 56.404,
+          "delta_vs_failure_only_points": -3.812,
+          "cluster_95pct_interval": [
+            -6.942,
+            -1.264
+          ],
+          "failed_pages": 12,
+          "retry_attempts": 119,
+          "retry_failed": 59,
+          "optional_attempts": 100,
+          "checker_calls": 301,
+          "initial_failures_recovered": 7,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 14,
+          "degraded_at_least_5_points": 39,
+          "extra_read_minutes_per_1000_vs_first": null,
+          "unmeasured_read_times": 301,
+          "retry_read_minutes_per_1000": 35.4,
+          "api_cost_usd_per_1000": 0
+        },
+        "disagreement": {
+          "strict_nes_pct": 54.976,
+          "delta_vs_failure_only_points": -5.24,
+          "cluster_95pct_interval": [
+            -9.169,
+            -1.757
+          ],
+          "failed_pages": 12,
+          "retry_attempts": 173,
+          "retry_failed": 99,
+          "optional_attempts": 154,
+          "checker_calls": 301,
+          "initial_failures_recovered": 7,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 12,
+          "degraded_at_least_5_points": 52,
+          "extra_read_minutes_per_1000_vs_first": null,
+          "unmeasured_read_times": 301,
+          "retry_read_minutes_per_1000": 54.3,
+          "api_cost_usd_per_1000": 0
+        }
+      }
+    }
+  },
+  "public_whole_pages": {
+    "pages": 880,
+    "groups": 17,
+    "material_counts": {
+      "L1": 80,
+      "L2": 80,
+      "L3": 80,
+      "L4": 80,
+      "L5": 80,
+      "L6": 80,
+      "L7": 80,
+      "L8": 80,
+      "N1": 40,
+      "N2": 40,
+      "N3": 40,
+      "N4": 40,
+      "N5": 40,
+      "N6": 40
+    },
+    "confidence_coverage": {
+      "vision": 0,
+      "lighton": 0
+    },
+    "arms": {
+      "lighton-first": {
+        "first": {
+          "strict_nes_pct": 62.375,
+          "delta_vs_failure_only_points": -0.631,
+          "cluster_95pct_interval": [
+            -1.037,
+            -0.208
+          ],
+          "failed_pages": 85,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 0,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 0,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 0.0,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        },
+        "failure-only": {
+          "strict_nes_pct": 63.006,
+          "delta_vs_failure_only_points": 0.0,
+          "cluster_95pct_interval": [
+            0.0,
+            0.0
+          ],
+          "failed_pages": 58,
+          "retry_attempts": 85,
+          "retry_failed": 58,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 27,
+          "poor_to_good": 0,
+          "good_crossed_below_90": 0,
+          "good_degraded_at_least_5_points": 0,
+          "improved_at_least_5_points": 23,
+          "degraded_at_least_5_points": 0,
+          "extra_read_minutes_per_1000_vs_first": 8.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 8.7,
+          "api_cost_usd_per_1000": 0
+        },
+        "always-stronger": {
+          "strict_nes_pct": 46.925,
+          "delta_vs_failure_only_points": -16.081,
+          "cluster_95pct_interval": [
+            -24.898,
+            -9.339
+          ],
+          "failed_pages": 257,
+          "retry_attempts": 0,
+          "retry_failed": 0,
+          "optional_attempts": 0,
+          "checker_calls": 0,
+          "initial_failures_recovered": 27,
+          "poor_to_good": 27,
+          "good_crossed_below_90": 55,
+          "good_degraded_at_least_5_points": 44,
+          "improved_at_least_5_points": 112,
+          "degraded_at_least_5_points": 428,
+          "extra_read_minutes_per_1000_vs_first": -304.7,
+          "unmeasured_read_times": 0,
+          "retry_read_minutes_per_1000": 0.0,
+          "api_cost_usd_per_1000": 0
+        }
+      }
+    }
+  },
+  "replay_api_cost_usd": 0
+}
