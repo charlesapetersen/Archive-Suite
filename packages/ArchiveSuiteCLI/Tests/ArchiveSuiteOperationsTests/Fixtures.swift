@@ -158,8 +158,8 @@ final class Fixture {
 func sourceState(_ root: URL) throws -> [String: String] {
     let fm = FileManager.default
     let subpaths = try fm.subpathsOfDirectory(atPath: root.path)
-    return try Dictionary(uniqueKeysWithValues: subpaths.map { path in
-        let absolute = root.appendingPathComponent(path)
+    return try Dictionary(uniqueKeysWithValues: (["."] + subpaths).map { path in
+        let absolute = path == "." ? root : root.appendingPathComponent(path)
         var info = stat()
         guard lstat(absolute.path, &info) == 0 else { throw ReadFailure.unavailable }
         let mode = info.st_mode & S_IFMT

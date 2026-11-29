@@ -170,4 +170,6 @@ folder is excluded everywhere in that library.
 
 Run the headless fixtures, including the stdio integration tests, with
 `swift test --package-path packages/ArchiveSuiteCLI`. Set
-`ARCHIVE_CLI_SCALE_FIXTURE_COUNT` to include the optional cold/warm scratch PDF measurement.
+`ARCHIVE_CLI_SCALE_FIXTURE_COUNT` to include the cold, warm and one-file update measurements
+on synthetic PDFs. The [verification record](../../verification/evidence/core/W51.agent-scale-verify.md)
+includes the corpus-scale timings and source-integrity checks.

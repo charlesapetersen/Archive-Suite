@@ -223,6 +223,15 @@ struct MCPStdioTests {
                          "--edits", editsJSON, "--preview-token", token]
         let denied = try MCPClient(home: home, arguments: arguments).commandOutput(code: 1)
         #expect(denied["code"] as? String == "read_only")
+        let readOnly = try MCPClient.connect(home)
+        var apply = proposal
+        apply["previewToken"] = token
+        #expect(try readOnly.call("catalogue_propose", apply).toolError() == "read_only")
+        #expect(try readOnly.call("stage_improve_ocr", [
+            "scope": scope, "entries": [["ref": ref, "pairIndices": [0]]],
+        ]).toolError() == "read_only")
+        try readOnly.finish()
+        #expect(try sourceState(fixture.archive) == original)
         let before = try Data(contentsOf: companion)
         let saved = try MCPClient(home: home, arguments: ["--allow-writes"] + arguments).commandOutput()
         let artifact = try #require(saved["recoveryRef"] as? String)
@@ -230,12 +239,24 @@ struct MCPStdioTests {
         #expect(try Data(contentsOf: fixture.archive.appendingPathComponent(artifact)) == before)
         let catalogue = try CatalogueRecord(json: Data(contentsOf: companion))
         #expect(catalogue.documents.first?.fields?.publication?.origin == "model")
-        var apply = proposal
-        apply["previewToken"] = token
         #expect(try client.call("catalogue_propose", apply).toolError() == "conflict")
 
         let afterCatalogue = try sourceState(fixture.archive)
         #expect(afterCatalogue["Letter.pdf"] == original["Letter.pdf"])
+        let freshReadOnly = try MCPClient.connect(home)
+        #expect(try firstRef(freshReadOnly.call("archive_search", ["scope": scope]).toolJSON()) == ref)
+        _ = try freshReadOnly.call("archive_get", selection).toolJSON()
+        try freshReadOnly.finish()
+        #expect(try sourceState(fixture.archive) == afterCatalogue)
+        let rootInstance = try #require(UUID(uuidString: scope))
+        let reader = try CatalogueReader(grantedRoot: fixture.archive, rootInstanceID: rootInstance, mode: .adopted,
+                                         staysOnRootVolume: true, identifyPDF: CataloguePDFIdentity.identify)
+        let recovery = CatalogueWriter(reader: reader)
+        let occurrence = CatalogueAssociation.Occurrence(rootInstanceID: rootInstance, relativePath: pdf.lastPathComponent)
+        let record = try recovery.retainedRecord(named: artifact, at: occurrence)
+        #expect(record.originalJSON == before)
+        let report = try recovery.recoveries(at: occurrence)
+        #expect(report.artifacts.first { $0.artifact == artifact }?.state == .published)
         let impossiblePair: [String: Any] = ["scope": scope, "entries": [["ref": ref, "pairIndices": [999]]]]
         #expect(try client.call("stage_improve_ocr", impossiblePair).toolError() == "invalid_request")
         let stage: [String: Any] = ["scope": scope, "entries": [["ref": ref, "pairIndices": [0]]]]
@@ -297,9 +318,6 @@ struct MCPStdioTests {
 
         let readOnly = try MCPClient.connect(home)
         let originalState = try sourceState(fixture.notes)
-        #expect(try readOnly.call("notes_trash", [:]).toolError() == "read_only")
-        try readOnly.finish()
-        #expect(try sourceState(fixture.notes) == originalState)
         let client = try MCPClient.connect(home, allowWrites: true)
         let folderRef = try firstRef(client.call("notes_folders", ["scope": scope]).toolJSON())
         let ref = try firstRef(client.call("notes_search", ["scope": scope]).toolJSON())
@@ -312,6 +330,19 @@ struct MCPStdioTests {
             "scope": archiveScope, "ref": archiveRef, "pageIndex": 0,
         ]]
         let append: [String: Any] = ["scope": scope, "ref": ref, "base": base, "blocks": [appendedBlock]]
+        #expect(try readOnly.call("notes_append", append).toolError() == "read_only")
+        #expect(try readOnly.call("notes_trash", [
+            "scope": scope, "ref": ref, "base": base,
+        ]).toolError() == "read_only")
+        #expect(try readOnly.call("notes_create", [
+            "scope": scope, "kind": "note", "title": "Denied draft", "folder": folderRef, "blocks": [appendedBlock],
+        ]).toolError() == "read_only")
+        let deniedTrash = try MCPClient(home: home, arguments: [
+            "notes", "trash", "--scope", scope, "--ref", ref, "--base", base,
+        ]).commandOutput(code: 1)
+        #expect(deniedTrash["code"] as? String == "read_only")
+        try readOnly.finish()
+        #expect(try sourceState(fixture.notes) == originalState)
         #expect(try client.call("notes_append", append).toolJSON()["status"] as? String == "appended")
         let updated = try Data(contentsOf: markdown)
         #expect(updated.starts(with: Data(initial.utf8)))
@@ -511,10 +542,13 @@ struct MCPStdioTests {
         let copyCompanion = URL(fileURLWithPath: copy.path + CatalogueRecord.companionSuffix)
         try FileManager.default.copyItem(at: owner, to: copy)
         try FileManager.default.copyItem(at: ownerCompanion, to: copyCompanion)
+        let withDuplicate = try sourceState(fixture.archive)
         #expect(try client.call("catalogue_propose", request).toolError() == "conflict")
+        #expect(try sourceState(fixture.archive) == withDuplicate)
         try FileManager.default.removeItem(at: copy)
         try FileManager.default.removeItem(at: copyCompanion)
-        #expect(try sourceState(fixture.archive) == before)
+        // The test's own creation and cleanup changed the root directory's timestamps.
+        #expect(try sourceState(fixture.archive).filter { $0.key != "." } == before.filter { $0.key != "." })
 
         let saved = try client.call("catalogue_propose", request).toolJSON()
         #expect(saved["status"] as? String == "saved")
