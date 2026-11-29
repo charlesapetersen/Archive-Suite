@@ -28,6 +28,7 @@
 <header>
   <h1>Reader prose structure review</h1>
   <p>For each highlighted line, use the page to decide whether it continues the line before it, starts a paragraph, is a heading, or starts a list item. Use “Can’t tell” if a line is unreadable or out of order. Judge the first line as the start of a selection, even if the document continues from a previous page. Ignore OCR spelling errors.</p>
+  <p class="quiet">Some pages also ask whether the source is handwritten or has text columns. Use the original page for that check.</p>
   <p class="quiet">Unasked lines use the labels shown below unless a note corrects them. Lines without an agreed label are left out of scoring. Download your answers to save them. Use Load answers to continue from a saved file.</p>
   <p class="quiet" id="turnSummary"></p>
 </header>
@@ -69,6 +70,16 @@ const labels = {
   I4: "Starts a fourth-level or deeper item",
   "?": "Can’t tell",
 };
+const layouts = {
+  "handwriting-candidate": {
+    title: "Writing on the source page",
+    options: {handwritten: "Mainly handwritten", mixed: "Mixed handwriting and type", typed: "Mainly typed or printed", "?": "Can’t tell"},
+  },
+  "columns-candidate": {
+    title: "Body text on the source page",
+    options: {multiple: "Multiple columns of prose", single: "One column of prose", other: "A form, table, or other layout", "?": "Can’t tell"},
+  },
+};
 const get = id => document.getElementById(id);
 const frame = get("frame");
 const canvas = get("canvas");
@@ -81,7 +92,7 @@ let activeLine = 0;
 let source = false;
 
 function freshAnswers() {
-  return {review: data.review, labels: {}, exclude: {}, _notes: {}, _turns: {}};
+  return {review: data.review, labels: {}, exclude: {}, _layout: {}, _notes: {}, _turns: {}};
 }
 function el(tag, text, parent) {
   const node = document.createElement(tag);
@@ -141,13 +152,16 @@ function progress() {
   const done = data.pages.reduce((sum, p) => sum + p.asked.filter(
     i => answers.exclude[p.n] || Object.hasOwn(labels, answers.labels[p.n + "/" + i])
   ).length, 0);
-  get("status").textContent = done + " of " + total + " lines answered or excluded";
+  const pageChecks = data.pages.filter(p => p.layout);
+  const checked = pageChecks.filter(p => answers.exclude[p.n] || answers._layout[p.n]).length;
+  const pageStatus = pageChecks.length ? " • " + checked + " of " + pageChecks.length + " page checks" : "";
+  get("status").textContent = done + " of " + total + " lines answered or excluded" + pageStatus;
 }
 function drawPage(firstLine) {
   const p = currentPage();
   fields.replaceChildren();
   source = false;
-  activeLine = firstLine ?? p.asked[0];
+  activeLine = firstLine ?? p.asked[0] ?? 0;
   loadImage();
   get("jump").value = pageIndex;
   get("prev").disabled = pageIndex === 0;
@@ -160,6 +174,20 @@ function drawPage(firstLine) {
   exclude.checked = answers.exclude[p.n] || false;
   excludeLabel.append(" Exclude this page if its extraction order makes the review unreliable");
   exclude.onchange = () => { answers.exclude[p.n] = exclude.checked; progress(); };
+  if (p.layout) {
+    const {title, options} = layouts[p.layout];
+    const label = el("label", title + " ", fields);
+    label.className = "note";
+    const select = el("select", "", label);
+    el("option", "Choose one", select).value = "";
+    for (const [key, text] of Object.entries(options)) el("option", text, select).value = key;
+    select.value = answers._layout[p.n] || "";
+    select.onchange = () => {
+      if (select.value) answers._layout[p.n] = select.value;
+      else delete answers._layout[p.n];
+      progress();
+    };
+  }
   note(fields, String(p.n), "Optional page note");
   for (const i of p.asked) {
     const id = p.n + "/" + i;
@@ -215,7 +243,7 @@ get("load").onchange = async event => {
   try {
     const loaded = JSON.parse(await file.text());
     if (loaded.review !== data.review) throw new Error("These answers are from a different sheet.");
-    const maps = ["labels", "exclude", "_notes", "_turns"];
+    const maps = ["labels", "exclude", "_layout", "_notes", "_turns"];
     if (!maps.every(key => loaded[key] && typeof loaded[key] === "object" && !Array.isArray(loaded[key]))) {
       throw new Error("The answer file is incomplete.");
     }

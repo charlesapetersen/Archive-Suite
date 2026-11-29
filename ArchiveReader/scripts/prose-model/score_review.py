@@ -15,6 +15,10 @@ from select_review import frozen_input, read_jsonl
 from truth_draft import LABELS
 
 SEED = 401104
+REVIEWED_COHORTS = {
+    "handwriting-candidate": {"handwritten": "handwritten", "typed": "tagged-typed", "mixed": "mixed-writing"},
+    "columns-candidate": {"multiple": "multiple-columns", "single": "single-column", "other": "form-or-other"},
+}
 
 
 def records_by_id(records):
@@ -107,6 +111,7 @@ def score(cache, split, candidates, only_owner):
         if page["split"] != split:
             continue
         cohort = page["cohort"]
+        cohort = REVIEWED_COHORTS.get(cohort, {}).get(truth[i].get("layout"), cohort)
         rows = len(page["rows"])
         expected = labels_for(truth[i], rows, unknown=True)
         statuses = key[i]["rows"]

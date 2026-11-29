@@ -172,7 +172,8 @@ Swift's per-worktree scratch path.
    sees the numbered OCR rows and the source image, with no rule labels.
 5. Run `review_sheet.py CACHE build` to produce a local `index.html` and its
    review key. It samples up to 60 disputes across cohorts and features and
-   up to 20 random agreements. Unasked, disputed rows stay unscored. Run
+   up to 20 random agreements. A separate page question checks candidate
+   handwriting and column cohorts. Unasked, disputed rows stay unscored. Run
    `review_sheet.py CACHE fold ANSWERS.json` to create `owner-truth.jsonl`.
    Read its notes and account for each correction or exclusion before scoring.
 6. Run `score_review.py CACHE --split tune` to measure the rules and tune

@@ -17,6 +17,10 @@ from truth_draft import LABELS, MODELS
 
 SEED = 401103
 UNKNOWN = "?"
+LAYOUT_ANSWERS = {
+    "handwriting-candidate": {"handwritten", "mixed", "typed", UNKNOWN},
+    "columns-candidate": {"multiple", "single", "other", UNKNOWN},
+}
 
 
 def drafts(cache, pages, digest):
@@ -92,13 +96,14 @@ def build(cache, dispute_limit):
             else:
                 status = "unasked"
             default.append({"status": status, "label": a if a == b else None})
-        key.append({"id": page["id"], "rows": default})
-        if not prompt_rows:
+        layout = page["cohort"] if page["cohort"] in LAYOUT_ANSWERS else None
+        key.append({"id": page["id"], "rows": default, "layout": layout})
+        if not prompt_rows and layout is None:
             continue
         image = f"{n}.png"
         source = f"{n}-source.png"
         sheet["pages"].append({
-            "n": n, "pane": page["pane"], "image": image, "turn": turns[image],
+            "n": n, "pane": page["pane"], "image": image, "turn": turns[image], "layout": layout,
             "source": source if source in turns else None, "sourceTurn": turns.get(source),
             "rows": [{"text": r["t"].strip(), "box": box}
                      for r, box in zip(page["rows"], page["boxes"], strict=True)],
@@ -123,6 +128,7 @@ def fold(cache, answers_path):
     choices = answers["labels"]
     excluded = answers.get("exclude", {})
     notes = answers.get("_notes", {})
+    layouts = answers.get("_layout", {})
     counts = Counter()
     records = []
     for n, page in enumerate(key["pages"]):
@@ -152,8 +158,13 @@ def fold(cache, answers_path):
                 page_notes[str(i + 1)] = note
         if note := notes.get(str(n)):
             page_notes["_page"] = note
+        layout = layouts.get(str(n)) if page.get("layout") and not omitted else None
+        if layout is not None:
+            if layout not in LAYOUT_ANSWERS[page["layout"]]:
+                raise ValueError(f"Invalid layout answer on page {n + 1}")
+            counts[f"layout {layout}"] += 1
         records.append({"id": page["id"], "review": key["review"], "labels": labels,
-                        "_notes": page_notes, "excluded": omitted})
+                        "_notes": page_notes, "excluded": omitted, "layout": layout})
     write_jsonl(cache / "owner-truth.jsonl", records)
     print(dict(counts))
     print("Read _notes before scoring. Apply corrections or exclude ambiguous rows explicitly.")
