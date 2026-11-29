@@ -49472,6 +49472,86 @@
     "attempted": 0
    }
   },
+  "reading_followups": [
+   {
+    "model": "Soma-1X Lite (layout)",
+    "panel": "Owner photographs (pilot)",
+    "n": 18,
+    "answered": 18,
+    "capped": 0,
+    "nes": 76.45,
+    "incumbent": "Apple Vision",
+    "incumbent_nes": 61.65,
+    "delta": 14.8,
+    "lo": -0.2,
+    "hi": 29.2
+   },
+   {
+    "model": "Soma-1X Lite (layout)",
+    "panel": "Owner forms and tables (pilot)",
+    "n": 4,
+    "answered": 4,
+    "capped": 0,
+    "nes": 92.75,
+    "incumbent": "LightOnOCR-3 4B (Mac)",
+    "incumbent_nes": 44.96,
+    "delta": 47.79,
+    "lo": 24.74,
+    "hi": 60.04
+   },
+   {
+    "model": "Soma-1X Lite (layout)",
+    "panel": "Public pages (pilot)",
+    "n": 24,
+    "answered": 21,
+    "capped": 3,
+    "nes": 65.12,
+    "incumbent": "LightOnOCR-3 4B",
+    "incumbent_nes": 70.76,
+    "delta": -5.64,
+    "lo": -14.78,
+    "hi": 2.39
+   },
+   {
+    "model": "OCRia-nano-1 (CPU)",
+    "panel": "Owner photographs",
+    "n": 96,
+    "answered": 96,
+    "capped": 0,
+    "nes": 74.01,
+    "incumbent": "Apple Vision",
+    "incumbent_nes": 83.07,
+    "delta": -9.06,
+    "lo": -14.29,
+    "hi": -4.4
+   },
+   {
+    "model": "OCRia-nano-1 (CPU)",
+    "panel": "Owner typescript photographs",
+    "n": 50,
+    "answered": 50,
+    "capped": 0,
+    "nes": 91.17,
+    "incumbent": "Apple Vision",
+    "incumbent_nes": 92.18,
+    "delta": -1.01,
+    "lo": -5.19,
+    "hi": 3.47
+   },
+   {
+    "model": "OCRia-nano-1 (CPU)",
+    "panel": "Public typescripts and charters",
+    "n": 160,
+    "answered": 160,
+    "capped": 0,
+    "nes": 58.11,
+    "incumbent": "LightOnOCR-3 4B",
+    "incumbent_nes": 66.87,
+    "delta": -8.76,
+    "lo": -11.59,
+    "hi": -5.93
+   }
+  ],
   "newspaper_crop_pilot": {
    "n": 75,
    "page": "newsbench__mss3413200223-28",

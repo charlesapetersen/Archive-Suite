@@ -163,6 +163,10 @@ the pinned Small and Mini endpoints on six public pages. The
 scores the same six-page panel. Part 7 shows both pilots' coverage and scores, with billed cost for Inkling
 and load time for Colab.
 
+Part 7 also shows the [Soma and OCRia reading follow-ups](../ArchiveProcessor/segbench-results/bench-corpus/colab-benchmark-gaps-20261129.md).
+The rows give matched scores, coverage and paired intervals for each sample. OCRia's 96 owner photographs
+are the full owner set. Both public samples are partial, and Soma's owner sample has 18 photographs.
+
 Part 1 shows the [full OvisOCR3 comparison](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md)
 on 96 owner photographs and 895 public pages, with cached local baselines and the matched newspaper crop
 comparison. The [18-photo pilot](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md)

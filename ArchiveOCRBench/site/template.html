@@ -515,13 +515,19 @@ footer p { font-size: 13px; }
   <section class="panel" id="public-colab-model-sweep-pilot" hidden>
     <div class="head"><h2>Colab document reader pilot</h2><span class="meta">Six public pages · one NVIDIA L4</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Attempted</th><th>Answered</th><th>Capped</th><th>NES</th><th>NES, answered</th><th>Load time</th></tr></thead><tbody id="public-colab-model-sweep-rows"></tbody></table></div>
-    <p class="note">Soma stopped after the three-page smoke. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
+    <p class="note">Soma stopped after the three-page smoke in this run. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
+  </section>
+
+  <section class="panel" id="reading-followups">
+    <div class="head"><h2>Soma and OCRia reading follow-ups</h2></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Page set</th><th scope="col">Answered</th><th scope="col">Capped</th><th scope="col">Reader NES</th><th scope="col">Comparison reader</th><th scope="col">Comparison NES</th><th scope="col">Paired difference (95% interval)</th></tr></thead><tbody id="reading-followup-rows"></tbody></table></div>
+    <p class="note">Scores compare readers on the same pages within each row. The two public samples cover different document types. Soma's four owner forms measure page transcription. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-benchmark-gaps-20261129.md">Route recommendations and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-newspaper-crop-pilot" hidden>
     <div class="head"><h2>Local OCR on Processor newspaper crops</h2><span class="meta">One public scan</span></div>
     <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Crops read</th><th scope="col">Page NES</th><th scope="col">Words missed</th><th scope="col">Words added</th><th scope="col">Order error (matched)</th><th scope="col">Layout and reading</th></tr></thead><tbody id="public-newspaper-crop-rows"></tbody></table></div>
-    <p class="note">The 75 inputs include six outside-line crops. The Inkling crop comparison awaits approval. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
+    <p class="note">The 75 inputs include six outside-line crops. The owner declined the hosted Inkling crop comparison. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
   </section>
 
   <section class="panel" id="pub-open" hidden>
@@ -1979,6 +1985,19 @@ if (PB) {
         '</td><td>' + load + '</td></tr>';
     }).join('');
     document.getElementById('public-colab-model-sweep-pilot').hidden = false;
+  }
+  const readingRows = document.getElementById('reading-followup-rows');
+  for (const r of PB.reading_followups) {
+    const row = readingRows.insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = r.model;
+    row.append(label);
+    const interval = r.delta.toFixed(2) + ' pp (' + r.lo.toFixed(2) + ' to ' + r.hi.toFixed(2) + ')';
+    for (const value of [r.panel, r.answered + '/' + r.n, r.capped, r.nes.toFixed(2) + '%',
+      r.incumbent, r.incumbent_nes.toFixed(2) + '%', interval]) {
+      row.insertCell().textContent = value;
+    }
   }
   if (PB.newspaper_crop_pilot) {
     const r = PB.newspaper_crop_pilot;
