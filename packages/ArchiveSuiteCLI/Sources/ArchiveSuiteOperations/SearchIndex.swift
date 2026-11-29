@@ -19,6 +19,14 @@ final class SearchIndex {
         guard fd >= 0 else { throw ReadFailure.unavailable }
         defer { close(fd) }
         try Storage.checkPrivate(fd, type: S_IFREG)
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let name = url.path + suffix
+            let sidecar = open(name, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+            if sidecar < 0 && errno == ENOENT { continue }
+            guard sidecar >= 0 else { throw IndexFailure() }
+            defer { close(sidecar) }
+            do { try Storage.checkPrivate(sidecar, type: S_IFREG) } catch { throw IndexFailure() }
+        }
         var connection: OpaquePointer?
         let status = sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW, nil)
         guard status == SQLITE_OK, let connection else {
@@ -248,22 +256,41 @@ extension Storage {
     }
 
     func retire(scope: UUID) throws {
-        let path = indexURL(scope).path
-        for suffix in ["", "-journal", "-wal", "-shm"] {
-            if unlink(path + suffix) != 0 && errno != ENOENT { throw ReadFailure.unavailable }
+        let prefix = scope.uuidString + ".sqlite3"
+        try withCacheDirectory { fd in
+            for suffix in ["", "-journal", "-wal", "-shm"] { try removeCacheFile(prefix + suffix, in: fd) }
         }
     }
 
     func retireAll() throws {
+        try withCacheDirectory { fd in
+            for name in try LocalFiles.entries(fd) {
+                let parts = name.components(separatedBy: ".sqlite3")
+                guard parts.count == 2, ["", "-journal", "-wal", "-shm"].contains(parts[1]),
+                      UUID(uuidString: parts[0]) != nil else { continue }
+                try removeCacheFile(name, in: fd)
+            }
+        }
+    }
+
+    private func withCacheDirectory<T>(_ body: (Int32) throws -> T) throws -> T {
         let fd = open(cache.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
         guard fd >= 0 else { throw ReadFailure.unavailable }
         defer { close(fd) }
         try Self.checkPrivate(fd, type: S_IFDIR)
-        for name in try LocalFiles.entries(fd) {
-            let parts = name.components(separatedBy: ".sqlite3")
-            guard parts.count == 2, ["", "-journal", "-wal", "-shm"].contains(parts[1]),
-                  UUID(uuidString: parts[0]) != nil else { continue }
-            if unlinkat(fd, name, 0) != 0 && errno != ENOENT { throw ReadFailure.unavailable }
+        return try body(fd)
+    }
+
+    private func removeCacheFile(_ name: String, in fd: Int32) throws {
+        var info = stat()
+        if fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
+            if errno == ENOENT { return }
+            throw ReadFailure.unavailable
         }
+        let type = info.st_mode & S_IFMT
+        // Removing an unexpected hard link would change the linked file's inode outside the cache.
+        guard info.st_uid == geteuid(), type == S_IFLNK || (type == S_IFREG && info.st_nlink == 1)
+        else { throw ReadFailure.unavailable }
+        if unlinkat(fd, name, 0) != 0 && errno != ENOENT { throw ReadFailure.unavailable }
     }
 }

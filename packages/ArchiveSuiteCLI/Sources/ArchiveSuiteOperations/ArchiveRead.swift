@@ -233,16 +233,16 @@ struct ArchiveView {
         for pdf in current.pdfs {
             let companion = checkCompanions && visibility.grant.input.mode == .adopted
                 ? Self.companionStamp(pdf.relative + CatalogueRecord.companionSuffix, visibility: visibility) : ""
-            hash.update(data: try Wire.encode([pdf.relative, Wire.sha(try Wire.encode(pdf.version)), companion]))
+            hash.update(data: Data((pdf.relative + "\0" + pdf.version.stamp + "\0" + companion + "\0").utf8))
         }
         hash.update(data: Data([current.complete ? 1 : 0]))
         return Data(hash.finalize()).base64EncodedString()
     }
 
-    func capturedRevision() throws -> String {
+    func capturedRevision() -> String {
         var hash = SHA256()
         for (pdf, companion) in fingerprints {
-            hash.update(data: try Wire.encode([pdf.relative, Wire.sha(try Wire.encode(pdf.version)), companion]))
+            hash.update(data: Data((pdf.relative + "\0" + pdf.version.stamp + "\0" + companion + "\0").utf8))
         }
         hash.update(data: Data([complete ? 1 : 0]))
         return Data(hash.finalize()).base64EncodedString()
@@ -360,12 +360,13 @@ private struct ArchiveDetail {
 
 extension ArchiveView {
     private func indexedText(_ occurrence: ArchiveOccurrence, index: SearchIndex) throws -> (PDFText, String) {
-        let stamp = Wire.sha(try Wire.encode([Wire.sha(try Wire.encode(occurrence.pdf.version)), occurrence.companion]))
+        let stamp = occurrence.pdf.version.stamp + ":" + occurrence.companion
         if let payload = try index.payload(ref: occurrence.ref, stamp: stamp) {
             guard let decoded = try? JSONDecoder().decode(PDFText.self, from: payload) else { throw IndexFailure() }
-            return (decoded, stamp)
+            if decoded.health != "unavailable" { return (decoded, stamp) }
         }
-        return (readText(occurrence), stamp)
+        let text = readText(occurrence)
+        return (text, text.health == "unavailable" ? stamp + "-retry" : stamp)
     }
 
     private func readText(_ occurrence: ArchiveOccurrence) -> PDFText {
@@ -382,6 +383,14 @@ extension ArchiveView {
 
     private func scopeSignature() throws -> String {
         try configuration.cacheSignature(visibility)
+    }
+
+    func cacheIsCurrent(_ index: SearchIndex) throws -> Bool {
+        try index.signature() == scopeSignature() && index.refs().isSubset(of: Set(occurrences.map(\.ref)))
+    }
+
+    func fence(_ storage: Storage) throws {
+        try storage.fence(scope: visibility.grant.id, when: cacheIsCurrent)
     }
 
     private func withIndex<T>(_ storage: Storage, _ body: (SearchIndex) throws -> T) throws -> T {
@@ -409,7 +418,7 @@ extension ArchiveView {
         guard date == nil || dateRange != nil else { throw ReadFailure.invalidRequest }
         let containers = Containers(self)
         return try withIndex(storage) { index in
-            var matches: [String: ArchiveDetail] = [:]
+            var matches: [String: (title: String, date: String?)] = [:]
             try index.transaction {
                 for occurrence in occurrences {
                     let (text, stamp) = try indexedText(occurrence, index: index)
@@ -417,7 +426,7 @@ extension ArchiveView {
                     try index.store(ref: occurrence.ref, stamp: stamp, payload: Wire.encode(text),
                                     lookup: detail.lookup, body: text.body)
                     if detail.matches(tag: tag, date: dateRange, container: container) {
-                        matches[occurrence.ref] = detail
+                        matches[occurrence.ref] = (detail.title, detail.date)
                     }
                 }
             }
@@ -479,7 +488,7 @@ extension ArchiveView {
     }
 
     func get(_ ref: String, page: Int?, cursor: String?, format: ReadFormat, storage: Storage) throws -> Data {
-        try withIndex(storage) { _ in }
+        try fence(storage)
         let occurrence = try record(ref)
         let containers = Containers(self)
         let document: PDFDocument?
@@ -534,7 +543,7 @@ extension ArchiveView {
 
     func render(_ ref: String, page: Int, maxPixels: Int, format: ReadFormat, storage: Storage) throws -> Data {
         guard (1...1024).contains(maxPixels), page >= 0, format != .text else { throw ReadFailure.invalidRequest }
-        try withIndex(storage) { _ in }
+        try fence(storage)
         let occurrence = try record(ref)
         let pdf = try readPDF(occurrence)
         guard let doc = PDFDocument(data: pdf), !doc.isLocked else { throw ReadFailure.unavailable }

@@ -55,7 +55,9 @@ enum Wire {
     }
 
     static func token(_ purpose: String, _ fields: [String], key: SymmetricKey) throws -> String {
-        let mac = HMAC<SHA256>.authenticationCode(for: try encode([purpose] + fields), using: key)
+        guard fields.allSatisfy({ !$0.contains("\0") }) else { throw ReadFailure.invalidRequest }
+        let material = Data(([purpose] + fields).joined(separator: "\0").utf8)
+        let mac = HMAC<SHA256>.authenticationCode(for: material, using: key)
         return Data(mac).base64EncodedString().replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     }

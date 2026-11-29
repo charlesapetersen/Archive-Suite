@@ -23,3 +23,46 @@ through a symlink. Set the mode to `adopted` when the root uses catalogue compan
 Optional `excluded: true` hides the whole scope, including its physical subtree in overlapping
 grants. An empty array revokes all grants. Config lives in
 `~/Library/Application Support/ArchiveSuiteCLI/`. [Interface contract](../../SPEC/agent-interface.md)
+
+## Query and open
+
+Use the IDs from `config show` as `--scope`. Search and folder listings return opaque references
+for subsequent commands. The JSON output defaults to 10 rows and supplies `nextCursor` if there
+are more. Pass that value as `--cursor` with the same query and filters. A stale cursor means
+the visible inventory or its data changed. Restart the request without the cursor.
+
+```sh
+archivesuite archive search --scope ARCHIVE_SCOPE --query "meeting minutes" --date 1914 --limit 10
+archivesuite archive get --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0
+archivesuite archive stats --scope ARCHIVE_SCOPE --by containers
+archivesuite archive render-page --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0 --format png > page.png
+archivesuite notes folders --scope NOTES_SCOPE
+archivesuite notes search --scope NOTES_SCOPE --query minutes --folder FOLDER_REF
+archivesuite notes get --scope NOTES_SCOPE --ref NOTE_REF
+archivesuite open archive --scope ARCHIVE_SCOPE --ref ARCHIVE_REF
+```
+
+For compact terminal output use `--format text`. Page indices start at 0. Text results are
+limited to 8 KiB including JSON framing and pagination. Stored OCR and note bodies continue
+from a cursor when needed. A page without stored text reports it as missing. PNGs are capped
+at 1,024 pixels on the longest edge and 192 KiB. JSON PNG output carries base64 data.
+
+Legacy searches cover PDFs with Finder Read or Unread tags. Adopted searches use the
+catalogue and report missing or unverified facts. An excluded or incomplete inventory can
+leave split-document owner facts unavailable. The CLI checks Notes placements against the
+published `organization.json` mirror. Open the selected library in Archive Notes before
+using `open notes`. A Notes deep link contains a note ID, so the CLI omits the link when there
+are multiple configured libraries. Reader links require an unambiguous configured root marker.
+
+## Local storage
+
+The command defaults to read-only and all query operations leave source files and metadata
+intact. The private, disposable FTS5 cache is in `~/Library/Caches/ArchiveSuiteCLI/`.
+The owner can remove that folder between commands to rebuild it. The CLI and both apps use
+independent caches. Archive scopes skip Notes packages, and a grant cannot start inside a
+configured Notes library. Use `excludePaths` for root-relative directories and `excludeFolders`
+for Notes placement folder UUIDs. An item placed in both an allowed and an excluded Notes
+folder is excluded everywhere in that library.
+
+Run the headless fixtures with `swift test --package-path packages/ArchiveSuiteCLI`. Set
+`ARCHIVE_CLI_SCALE_FIXTURE_COUNT` to include the optional cold/warm scratch PDF measurement.

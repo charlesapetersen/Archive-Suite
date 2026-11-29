@@ -124,7 +124,7 @@ struct NotesInventory {
                 let ref = try Wire.token("note", [visibility.grant.id.uuidString, name, directory], key: configuration.key)
                 let entry = NoteOccurrence(id: id, ref: ref, relative: path, version: version)
                 occurrences.append(entry)
-                hash.update(data: try Wire.encode([ref, path, Wire.sha(try Wire.encode(version))]))
+                hash.update(data: Data((ref + "\0" + path + "\0" + version.stamp + "\0").utf8))
             } catch ReadFailure.notFound {
                 continue
             }
@@ -169,7 +169,7 @@ final class NotesView {
 
     private struct Dependencies: Codable {
         let archive: [String: String]
-        let notes: [UUID: FileVersion]
+        let notes: [String: FileVersion]
     }
 
     struct SourceState: Equatable {
@@ -227,8 +227,7 @@ final class NotesView {
                         continue
                     }
                     verified.insert(occurrence.ref)
-                    let stamp = Wire.sha(try Wire.encode([Wire.sha(try Wire.encode(occurrence.version)),
-                                                          Wire.sha(Data(note.body.utf8))]))
+                    let stamp = occurrence.version.stamp + ":" + Wire.sha(Data(note.body.utf8))
                     try index.store(ref: occurrence.ref, stamp: stamp, payload: Data([0]),
                                     lookup: ([note.title] + note.tags).joined(separator: "\n"), body: note.body)
                     if let kind, note.kind.rawValue != kind.rawValue { continue }
@@ -236,7 +235,7 @@ final class NotesView {
                     rows[occurrence.ref] = ["ref": occurrence.ref, "title": note.title, "kind": note.kind.rawValue]
                 }
                 guard try index.refs().isSubset(of: verified) else { throw IndexFailure() }
-                try index.setDependencies(Wire.encode(try capturedDependencies()))
+                try index.setDependencies(Wire.encode(capturedDependencies()))
             }
             return try index.hits(query, allowed: Set(rows.keys))
         }
@@ -357,20 +356,24 @@ final class NotesView {
         return state
     }
 
-    private func resolve(_ raw: String) -> SourceState {
+    private func resolve(_ raw: String, validatePage: Bool = true) -> SourceState {
         let hidden = SourceState(link: nil, stamp: nil, canonical: nil)
         guard let url = URL(string: raw),
               case let .readerReveal(guid, relative, page, jpeg)? = DurableLink(url: url),
               relative.lowercased().hasSuffix(".pdf"),
               let visibility = readerLinks.location(for: guid),
-              let version = readerLinks.visiblePDF(relative, in: visibility, page: page) else { return hidden }
+              let version = readerLinks.visiblePDF(relative, in: visibility, page: validatePage ? page : nil) else { return hidden }
         var stamps = [visibility.root.identity, relative]
-        guard let fingerprint = try? Wire.encode(version) else { return hidden }
-        stamps.append(Wire.sha(fingerprint))
+        stamps.append(version.stamp)
         if let jpeg {
-            guard let jpegVersion = try? visibility.withFile(jpeg, { _, info in FileVersion(info) }),
-                  let fingerprint = try? Wire.encode(jpegVersion) else { return hidden }
-            stamps.append(Wire.sha(fingerprint))
+            guard ArchiveInventory.admitsParent(of: jpeg),
+                  ["jpg", "jpeg"].contains(URL(fileURLWithPath: jpeg).pathExtension.lowercased()),
+                  let jpegVersion = try? visibility.withFile(jpeg, { fd, info in
+                      guard try LocalFiles.path(fd).utf8.elementsEqual((visibility.root.path + "/" + jpeg).utf8)
+                      else { throw ReadFailure.notFound }
+                      return FileVersion(info)
+                  }) else { return hidden }
+            stamps.append(jpegVersion.stamp)
         }
         let canonical = DurableLink.readerReveal(rootGUID: guid, relativePath: relative, page: page).url
         let dependency = DurableLink.readerReveal(rootGUID: guid, relativePath: relative, page: page,
@@ -390,27 +393,28 @@ final class NotesView {
         Wire.sha(try Wire.encode([configuration.cacheSignature(inventory.visibility), inventory.graph.revision]))
     }
 
-    private func capturedDependencies() throws -> Dependencies {
+    private func capturedDependencies() -> Dependencies {
         let publicSources = sourceStates.values.compactMap { state -> (String, String)? in
             guard let canonical = state.canonical, let stamp = state.stamp else { return nil }
             return (canonical, stamp)
         }
-        let notes = sourcesUsed.compactMap { id in byID[id].map { (id, $0.version) } }
+        let notes = sourcesUsed.compactMap { id in byID[id].map { (id.uuidString, $0.version) } }
         return Dependencies(archive: Dictionary(publicSources, uniquingKeysWith: { first, _ in first }),
                             notes: Dictionary(uniqueKeysWithValues: notes))
     }
 
-    private func fence(_ storage: Storage) throws {
-        let signature = try indexSignature()
+    func cacheIsCurrent(_ index: SearchIndex) throws -> Bool {
         let visible = Set(inventory.occurrences.map(\.ref))
-        try storage.fence(scope: inventory.visibility.grant.id) { index in
-            guard try index.signature() == signature, try index.refs().isSubset(of: visible),
-                  let data = try index.dependencies(),
-                  let previous = try? JSONDecoder().decode(Dependencies.self, from: data)
-            else { return false }
-            return previous.archive.allSatisfy { link, stamp in resolve(link).stamp == stamp }
-                && previous.notes.allSatisfy { id, version in byID[id]?.version == version }
-        }
+        guard try index.signature() == indexSignature(), try index.refs().isSubset(of: visible),
+              let data = try index.dependencies(),
+              let previous = try? JSONDecoder().decode(Dependencies.self, from: data)
+        else { return false }
+        return previous.archive.allSatisfy { link, stamp in resolve(link, validatePage: false).stamp == stamp }
+            && previous.notes.allSatisfy { id, version in UUID(uuidString: id).flatMap { byID[$0]?.version } == version }
+    }
+
+    private func fence(_ storage: Storage) throws {
+        try storage.fence(scope: inventory.visibility.grant.id, when: cacheIsCurrent)
     }
 
     private func pageEncoder(_ format: ReadFormat, _ operation: String, _ fields: [String]) throws -> PageEncoder {
@@ -422,7 +426,10 @@ final class NotesView {
         let visibility = try Visibility(inventory.visibility.grant, in: configuration)
         guard visibility.exclusions == inventory.visibility.exclusions,
               try NotesInventory(visibility, configuration: configuration).revision == inventory.revision,
-              sourceStates.allSatisfy({ raw, state in resolve(raw) == state })
+              sourceStates.allSatisfy({ raw, state in
+                  // A previously authorized page stays verified while its exact source version holds.
+                  resolve(raw, validatePage: state.link == nil) == state
+              })
         else { throw ReadFailure.unavailable }
         try readerLinks.revalidate()
     }

@@ -1,3 +1,4 @@
+import ArchiveCore
 import Foundation
 
 /// The local CLI entry point. Model callers use the scoped operation layer, separate from owner configuration.
@@ -38,28 +39,8 @@ extension ReadService {
             do {
                 let grant = try configuration.grant(scope, kind: kind)
                 let visibility = try Visibility(grant, in: configuration)
-                switch request {
-                case let .archiveSearch(_, query, tag, date, container, page):
-                    result = try ArchiveView(visibility, configuration: configuration)
-                        .search(query: query, tag: tag, date: date, container: container,
-                                page: page, format: format, storage: storage)
-                case let .archiveGet(_, ref, page, cursor):
-                    result = try ArchiveView(visibility, configuration: configuration)
-                        .get(ref, page: page, cursor: cursor, format: format, storage: storage)
-                case let .renderPage(_, ref, page, maxPixels):
-                    result = try ArchiveView(visibility, configuration: configuration, metadata: false)
-                        .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
-                case let .archiveStats(_, breakdown, page):
-                    result = try ArchiveView(visibility, configuration: configuration)
-                        .stats(breakdown: breakdown, page: page, format: format, storage: storage)
-                case let .notesSearch(_, query, kind, folder, page):
-                    result = try NotesView(visibility, configuration: configuration)
-                        .search(query: query, kind: kind, folder: folder, page: page, format: format, storage: storage)
-                case let .notesGet(_, ref, cursor):
-                    result = try NotesView(visibility, configuration: configuration)
-                        .get(ref: ref, cursor: cursor, format: format, storage: storage)
-                case let .notesFolders(_, page):
-                    result = try NotesView(visibility, configuration: configuration).folders(page: page, format: format, storage: storage)
+                result = try CorpusWalker.withDatalessMaterializationDisabled {
+                    try self.result(request, format: format, configuration: configuration, visibility: visibility)
                 }
             } catch {
                 // An unstable or inaccessible source cannot leave a usable previous cache generation.
@@ -69,7 +50,57 @@ extension ReadService {
                 }
                 throw error
             }
+            try fenceOtherScopes(configuration, except: scope)
             try sink(result)
+        }
+    }
+
+    private func result(_ request: ReadRequest, format: ReadFormat, configuration: Configuration,
+                        visibility: Visibility) throws -> Data {
+        switch request {
+        case let .archiveSearch(_, query, tag, date, container, page):
+            return try ArchiveView(visibility, configuration: configuration)
+                .search(query: query, tag: tag, date: date, container: container,
+                        page: page, format: format, storage: storage)
+        case let .archiveGet(_, ref, page, cursor):
+            return try ArchiveView(visibility, configuration: configuration)
+                .get(ref, page: page, cursor: cursor, format: format, storage: storage)
+        case let .renderPage(_, ref, page, maxPixels):
+            return try ArchiveView(visibility, configuration: configuration, metadata: false)
+                .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
+        case let .archiveStats(_, breakdown, page):
+            return try ArchiveView(visibility, configuration: configuration)
+                .stats(breakdown: breakdown, page: page, format: format, storage: storage)
+        case let .notesSearch(_, query, kind, folder, page):
+            return try NotesView(visibility, configuration: configuration)
+                .search(query: query, kind: kind, folder: folder, page: page, format: format, storage: storage)
+        case let .notesGet(_, ref, cursor):
+            return try NotesView(visibility, configuration: configuration)
+                .get(ref: ref, cursor: cursor, format: format, storage: storage)
+        case let .notesFolders(_, page):
+            return try NotesView(visibility, configuration: configuration).folders(page: page, format: format, storage: storage)
+        }
+    }
+
+    private func fenceOtherScopes(_ configuration: Configuration, except scope: UUID) throws {
+        try CorpusWalker.withDatalessMaterializationDisabled {
+            for grant in configuration.grants where grant.id != scope {
+                try storage.fence(scope: grant.id) { index in
+                    if try index.refs().isEmpty { return true }
+                    guard !grant.input.excluded, let visibility = try? Visibility(grant, in: configuration)
+                    else { return false }
+                    switch grant.input.kind {
+                    case .archive:
+                        guard let archive = try? ArchiveView(visibility, configuration: configuration, metadata: false)
+                        else { return false }
+                        return try archive.cacheIsCurrent(index)
+                    case .notes:
+                        guard let notes = try? NotesView(visibility, configuration: configuration)
+                        else { return false }
+                        return try notes.cacheIsCurrent(index)
+                    }
+                }
+            }
         }
     }
 }
@@ -107,10 +138,12 @@ extension ReadService {
             guard let configuration = try storage.load() else { throw ReadFailure.notFound }
             let kind: GrantInput.Kind = target == .archive ? .archive : .notes
             let visibility = try Visibility(configuration.grant(scope, kind: kind), in: configuration)
+            try fenceOtherScopes(configuration, except: scope)
             let link: URL
             switch target {
             case .archive:
                 let archive = try ArchiveView(visibility, configuration: configuration, metadata: false)
+                try archive.fence(storage)
                 let occurrence = try archive.record(ref)
                 let links = ReaderLinks(configuration)
                 if let pageIndex {

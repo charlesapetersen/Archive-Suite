@@ -19,8 +19,8 @@ struct ReadTests {
         _ = try fixture.writePDF("Private/private.pdf", text: "secretredflag")
         try FileManager.default.createSymbolicLink(at: fixture.archive.appendingPathComponent("alias.pdf"),
                                                    withDestinationURL: hidden.appendingPathComponent("private.pdf"))
-        #expect(Darwin.link(first.path, fixture.archive.appendingPathComponent("duplicate.pdf").path) == 0)
-        #expect(Darwin.unlink(fixture.archive.appendingPathComponent("duplicate.pdf").path) == 0)
+        let linkedPDF = try fixture.writePDF("hardlink-source.pdf", text: "secretredflag")
+        #expect(Darwin.link(linkedPDF.path, fixture.archive.appendingPathComponent("duplicate.pdf").path) == 0)
         let scope = try #require(fixture.configure([fixture.archiveGrant(excluded: ["private"])]).first)
         let before = try sourceState(fixture.archive)
         let firstResult = try fixture.json(.archiveSearch(scope: scope, query: "parliament", tag: nil,
@@ -41,6 +41,9 @@ struct ReadTests {
             #expect(rootGUID == guid)
             #expect(page == 1)
         } else { Issue.record("Expected a typed Reader link") }
+        #expect(throws: ReadFailure.notFound) {
+            try fixture.result(.archiveGet(scope: scope, ref: ref, pageIndex: Int.max, cursor: nil))
+        }
         var opened: URL?
         try fixture.service.handoff(.archive, scope: scope, ref: ref, pageIndex: 0) { opened = $0 }
         #expect(opened == link)
@@ -153,6 +156,68 @@ struct ReadTests {
         var handoff: URL?
         try fixture.service.handoff(.notes, scope: scope, ref: ref) { handoff = $0 }
         #expect(handoff?.scheme == DurableLink.notesScheme)
+    }
+
+    @Test func archivePrivacyChangeFencesNotesExcerptsAcrossScopes() throws {
+        let fixture = try Fixture()
+        let hidden = fixture.archive.appendingPathComponent("Private")
+        try fixture.makeDirectory(hidden)
+        let guid = try fixture.marker(fixture.archive)
+        let pdf = try fixture.writePDF("Source.pdf", text: "publicpdf")
+        let link = DurableLink.readerReveal(rootGUID: guid, relativePath: "Source.pdf", page: 1).url
+        let body = BlockParser.serialize(leadingText: nil, blocks: [
+            Block(kind: .readerPage, source: SourceAnchor(link: link.absoluteString, page: 1),
+                  markdown: "dependentexcerpt", unknownHeaderFields: []),
+        ])
+        _ = try fixture.writeNote("Source annotation", body: body)
+        let grants = try fixture.configure([fixture.archiveGrant(excluded: ["Private"]), fixture.notesGrant()])
+        let archive = grants[0]
+        let notes = grants[1]
+        let request: ReadRequest = .notesSearch(scope: notes, query: "dependentexcerpt", kind: nil,
+                                               folder: nil, page: .init())
+        #expect(try fixture.rows(request).count == 1)
+        #expect(try fixture.cacheContains("dependentexcerpt"))
+        try FileManager.default.moveItem(at: pdf, to: hidden.appendingPathComponent("Source.pdf"))
+        _ = try fixture.rows(.archiveSearch(scope: archive, query: "", tag: nil,
+                                            date: nil, container: nil, page: .init()))
+        #expect(try !fixture.cacheContains("dependentexcerpt"))
+        #expect(try fixture.rows(request).isEmpty)
+    }
+
+    @Test func exclusionsOverrideOverlappingGrantsAndRejectNestedNotesGrants() throws {
+        let fixture = try Fixture()
+        let excluded = fixture.archive.appendingPathComponent("Hidden")
+        try fixture.makeDirectory(excluded)
+        let nested = fixture.notes.appendingPathComponent("items").appendingPathComponent("Nested.archivenotes")
+        try fixture.makeDirectory(nested)
+        let archive = fixture.archiveGrant(excluded: ["Hidden"])
+        let child: [String: Any] = ["kind": "archive", "mode": "legacy", "path": excluded.path]
+        let grants = try fixture.configure([archive, child])
+        #expect(throws: ReadFailure.notFound) {
+            try fixture.result(.archiveSearch(scope: grants[1], query: "", tag: nil,
+                                              date: nil, container: nil, page: .init()))
+        }
+        let nestedGrant: [String: Any] = ["kind": "notes", "path": nested.path]
+        #expect(throws: ReadFailure.invalidRequest) {
+            try fixture.configure([fixture.notesGrant(), nestedGrant])
+        }
+    }
+
+    @Test func archiveReadsInheritedContainerAndLegacyDate() throws {
+        let fixture = try Fixture()
+        let box = fixture.archive.appendingPathComponent("Box 12")
+        try fixture.makeDirectory(box)
+        _ = try fixture.writePDF("Box 12/Letters.pdf", text: "committee")
+        let map = ContainerLevelMap(levels: [.box])
+        let dir = fixture.archive.appendingPathComponent(ContainerFile.folderName)
+        try fixture.makeDirectory(dir)
+        try Wire.encode(map).write(to: dir.appendingPathComponent(ContainerLevelMap.fileName))
+        let scope = try #require(fixture.configure([fixture.archiveGrant()]).first)
+        let matches = try fixture.rows(.archiveSearch(scope: scope, query: "committee", tag: "unread",
+                                                       date: "1914", container: "Box 12", page: .init()))
+        #expect(matches.count == 1)
+        let container = try fixture.json(.archiveStats(scope: scope, breakdown: .containers, page: .init()))
+        #expect(container["withContainers"] as? Int == 1)
     }
 
     @Test func utf8AndSerializedBudgetResumeExactly() throws {

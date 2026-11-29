@@ -25,6 +25,10 @@ struct FileVersion: Equatable, Codable {
     }
 
     var identity: String { "\(device):\(inode):\(bornSeconds):\(bornNanos)" }
+
+    var stamp: String {
+        "\(identity):\(modifiedSeconds):\(modifiedNanos):\(changedSeconds):\(changedNanos):\(size)"
+    }
 }
 
 enum LocalFiles {
@@ -117,8 +121,10 @@ struct LocalRoot {
         defer { close(fd) }
         let canonical = try LocalFiles.path(fd)
         guard !LocalFiles.protected(canonical) else { throw ReadFailure.unavailable }
+        let info = try LocalFiles.info(fd)
+        guard info.st_flags & UInt32(SF_DATALESS) == 0 else { throw ReadFailure.unavailable }
         self.path = canonical
-        identity = try FileVersion(LocalFiles.info(fd)).identity
+        identity = FileVersion(info).identity
     }
 
     func withRoot<T>(_ body: (Int32) throws -> T) throws -> T {

@@ -11,7 +11,14 @@ struct CLI {
         _ = umask(0o077)
         do {
             var arguments = Array(CommandLine.arguments.dropFirst())
-            if arguments.first == "--read-only" { arguments.removeFirst() }
+            if arguments.first == "--read-only" {
+                arguments.removeFirst()
+                guard arguments.first != "--allow-writes" else { throw ReadFailure.invalidRequest }
+            }
+            if arguments.first == "--allow-writes" {
+                guard arguments.dropFirst().first != "--read-only" else { throw ReadFailure.invalidRequest }
+                throw ReadFailure.readOnly
+            }
             guard arguments.reduce(0, { $0 + $1.utf8.count + 1 }) <= 128 * 1024 else {
                 throw ReadFailure.tooLarge
             }
@@ -43,10 +50,13 @@ struct CLI {
                     data.append(chunk)
                 }
                 try service.replaceConfiguration(data)
-            case ["--allow-writes"]:
-                throw ReadFailure.readOnly
             default:
-                if arguments.first == "--allow-writes" { throw ReadFailure.readOnly }
+                switch Array(arguments.prefix(2)) {
+                case ["archive", "propose"], ["archive", "stage-improve-ocr"],
+                     ["notes", "create"], ["notes", "append"], ["notes", "trash"]:
+                    throw ReadFailure.readOnly
+                default: break
+                }
                 if arguments.first == "open" {
                     try open(arguments, service: service)
                     return

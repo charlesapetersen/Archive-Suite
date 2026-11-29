@@ -96,9 +96,11 @@ struct ArchiveInventory {
     }
 
     static func admits(_ relative: String) -> Bool {
-        guard let parts = try? LocalFiles.components(relative), parts.last?.lowercased().hasSuffix(".pdf") == true else {
-            return false
-        }
+        relative.lowercased().hasSuffix(".pdf") && admitsParent(of: relative)
+    }
+
+    static func admitsParent(of relative: String) -> Bool {
+        guard let parts = try? LocalFiles.components(relative) else { return false }
         var parent = URL(fileURLWithPath: "/", isDirectory: true)
         for component in parts.dropLast() {
             parent.appendPathComponent(component, isDirectory: true)
