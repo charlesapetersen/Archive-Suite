@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W40.d1 — check a bulk OCR journey's output against the ground truth and SPEC/tag-format.md.
+"""W40.d1 — check bulk OCR output against the ground truth and the catalogue contract.
 
 Usage: journey_bulk_ocr_check.py <bulk-ocr dir> --truth <Ground Truth.csv> [--mode automatic|none|copySource]
                                  [--json <out.json>]
@@ -10,11 +10,10 @@ Usage: journey_bulk_ocr_check.py <bulk-ocr dir> --truth <Ground Truth.csv> [--mo
 
 What it checks, per PDF: `qpdf --check` and `pdfcpu validate` pass; two pages (merging is off, one image to one
 PDF); page 2 starts with the SPEC header (sentinel, source name, `<Provider> · <Model> · <D Month YYYY>`, the
-Classification the pipeline recorded); the Finder-tag xattr decoded with `xattr -px` and `plutil` equals the
-guest's reading byte for byte, and its tags follow the SPEC for the mode (Unread once and last; the item-type
-token on a label photo and nowhere else; year, month and day in their exact forms and at most one each; no
-Quality token, which a model never writes; no colour label, which a new user has not chosen). The split into
-documents is scored against the truth CSV: page labels, boundaries and whole documents. Exit 1 on any hard failure.
+Classification the pipeline recorded); the catalogue belongs to the PDF and connects each physical page to its
+document. The current metadata must be in the catalogue, and Finder tags must be absent. Use
+`--legacy-finder-tags` to read pre-catalogue captures with their original rules. The split into documents is
+scored against the truth CSV. Exit 1 on any hard failure.
 """
 import argparse
 import csv
@@ -26,6 +25,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import uuid
+import xml.etree.ElementTree as ET
 
 try:
     from pypdf import PdfReader
@@ -84,6 +85,33 @@ def label_number(path):
         return 0
     b = bytes.fromhex(re.sub(r'\s+', '', out))
     return (b[9] >> 1) & 7 if len(b) > 9 else 0
+
+
+def read_catalogue(path):
+    """Read a companion and check that it belongs to this PDF's embedded identity."""
+    with open(path + '.archivesuite.json', encoding='utf-8') as companion:
+        record = json.load(companion)
+    if record['schema'] != 1:
+        raise ValueError('unsupported catalogue schema')
+    identities = tuple(uuid.UUID(record[key]) for key in ('fileID', 'contentRevision'))
+    namespace = 'https://github.com/charlesapetersen/Archive-Suite/ns/catalogue/1.0/'
+    packet = PdfReader(path).trailer['/Root']['/Metadata'].get_data()
+    matches = ET.fromstring(packet).findall(f'.//{{{namespace}}}identity')
+    if len(matches) != 1 or tuple(map(uuid.UUID, matches[0].text.split())) != identities:
+        raise ValueError('catalogue identity does not match the PDF')
+    pages, docs = record['pages'], record['documents']
+    if len(docs) != 1 or len(pages) != 2:
+        raise ValueError('expected one document and two physical pages in the catalogue')
+    document = docs[0]
+    if any(page['physicalIndex'] != index or page['documentID'] != document['id']
+           for index, page in enumerate(pages)):
+        raise ValueError('catalogue pages do not point to the recorded document')
+    return record, document
+
+
+def field_value(fields, name, default=None):
+    field = fields.get(name, {})
+    return field['value'] if field.get('state') == 'value' else default
 
 
 def page_texts(path):
@@ -207,6 +235,7 @@ def main():
     ap.add_argument('--truth', required=True)
     ap.add_argument('--mode', default='automatic')
     ap.add_argument('--json')
+    ap.add_argument('--legacy-finder-tags', action='store_true')
     a = ap.parse_args()
     fails, warns = [], []
     runs = sorted(glob.glob(os.path.join(a.dir, 'run-*')))
@@ -243,6 +272,21 @@ def main():
             if (r.get('Status') or '').strip():
                 truth_by_no[int(r['File Number'])] = TRUTH.get(r['Status'].strip().lower())
 
+    catalogues, by_file_id = {}, {}
+    if not a.legacy_finder_tags and PdfReader:
+        for row in rows:
+            pdf = row['pdf']
+            if not pdf or not os.path.exists(os.path.join(rd, pdf)):
+                continue
+            try:
+                record, doc = read_catalogue(os.path.join(rd, pdf))
+                if record['fileID'] in by_file_id:
+                    raise ValueError('the run repeats a catalogue file identity')
+                by_file_id[record['fileID']] = doc
+                catalogues[pdf] = (record, doc)
+            except (OSError, KeyError, TypeError, ValueError, AttributeError, ET.ParseError) as error:
+                fails.append(f'{pdf}: invalid or missing catalogue: {error}')
+
     per_pdf, provs, qpdf_warn = [], set(), 0
     truth_seq, got_seq, numbers = [], [], []
     for r in rows:
@@ -278,7 +322,7 @@ def main():
         if prov:
             provs.add(prov.rsplit(' · ', 1)[0])
         hx = tag_xattr_hex(path)
-        names, entries = [], []
+        names, subjects = [], []
         if hx is None:
             fails.append(f'{label}: tag xattr unreadable (never read as empty, SPEC invariant 3)')
         else:
@@ -286,16 +330,44 @@ def main():
                 fails.append(f'{label}: missing from the guest reading of the tags')
             elif r['pdf'] in guest and guest[r['pdf']] != hx:
                 fails.append(f'{label}: host tag xattr differs from the guest reading (the copy changed it)')
-            if hx:
-                names, entries = decode_tags(hx)
-            check_tags(names, entries, r['cls'], a.mode, fails, warns, label)
+            if a.legacy_finder_tags:
+                names, entries = decode_tags(hx) if hx else ([], [])
+                check_tags(names, entries, r['cls'], a.mode, fails, warns, label)
+                subjects = [t for t in names if t not in ('Unread', 'Date Uncertain', 'Box', 'Folder')
+                            and not t.startswith('Sent With') and not DECADE.match(t)
+                            and not any(pattern.match(t) for pattern in (YEAR, MONTH, DAY))]
+            elif hx:
+                fails.append(f'{label}: current output has Finder tags')
+        if r['pdf'] in catalogues:
+            record, doc = catalogues[r['pdf']]
+            owner = by_file_id.get(doc['ownerFileID'])
+            if (not owner or owner['id'] != doc['id'] or owner['ownerFileID'] != doc['ownerFileID']
+                    or 'fields' not in owner or (doc is not owner and 'fields' in doc)):
+                fails.append(f'{label}: document membership does not resolve to its owner')
+            else:
+                fields = owner['fields']
+                subjects = field_value(fields, 'subjects', [])
+                if not isinstance(subjects, list) or not all(isinstance(s, str) for s in subjects):
+                    fails.append(f'{label}: catalogue subjects are not a list of strings')
+                    subjects = []
+                if a.mode == 'automatic':
+                    if field_value(record['fileFields'], 'readState') != 'unread':
+                        fails.append(f'{label}: automatic output is missing its unread state')
+                    if field_value(record['fileFields'], 'quality') is not None:
+                        fails.append(f'{label}: automatic output has a quality rating')
+                    expected_type = {'box_label': 'box', 'folder_label': 'folder'}.get(r['cls'])
+                    if field_value(fields, 'itemType') != expected_type:
+                        fails.append(f'{label}: catalogue item type disagrees with the classification')
+                    if expected_type is None and not 2 <= len(subjects) <= 6:
+                        warns.append(f'{label}: {len(subjects)} catalogue subjects (expected 2–6)')
         lbl = label_number(path)
         if lbl:
             fails.append(f'{label}: colour label {lbl} on output (SPEC invariant 7: none until the user picks one)')
         if a.mode == 'automatic' and r['cls'] == 'document_start' \
                 and not os.path.exists(os.path.splitext(path)[0] + '.json'):
             fails.append(f'{label}: document start without its JSON sidecar')
-        per_pdf.append({'pdf': r['pdf'], 'classification': r['cls'], 'truth': truth_by_no.get(no), 'tags': names})
+        per_pdf.append({'pdf': r['pdf'], 'classification': r['cls'], 'truth': truth_by_no.get(no),
+                        'tags': names, 'subjects': subjects})
 
     # W49.proc-fix-s042 (suspect S-042): a document filed with no subject tags must be one the run named as a failed
     # tagging call (by its first input file), and the status line must not count those as tagged. Strict on the
@@ -319,15 +391,13 @@ def main():
         for p in per_pdf:
             if p['classification'] != 'document_start':
                 continue
-            subjects = [t for t in p['tags'] if t not in ('Unread', 'Date Uncertain', 'Box', 'Folder')
-                        and not t.startswith('Sent With') and not DECADE.match(t)
-                        and not any(r.match(t) for r in (YEAR, MONTH, DAY))]
+            subjects = p['subjects']
             base = os.path.splitext(p['pdf'])[0]
             if not subjects and base not in failed_names:
                 strict(f'{p["pdf"]}: filed with no subject tags, and the run did not name it as a failed tagging call')
             if subjects and base in failed_names:
                 strict(f'{p["pdf"]}: named as a failed tagging call but carries subjects {subjects}')
-        m = re.search(r' (?:(\d+) of )?(\d+) segments tagged\.', status)
+        m = re.search(r' (?:(\d+) of )?(\d+) segments? tagged\.', status)
         if failed_calls:
             n = len(failed_calls)
             if not m or m.group(1) is None or int(m.group(2)) - int(m.group(1)) != n:
