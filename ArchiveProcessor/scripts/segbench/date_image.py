@@ -337,14 +337,13 @@ def cmd_score(a):
          "The owner's year is never in the prompt. The open arms cost $0; Gemini 3.7 Flash (W46.date-image-paid, "
          "`date_image_gateway.py`) read the images alone through the Stanford gateway, about $0.34 for the 122 at "
          "3.8's list price taken as a ceiling.", "",
-         "Measures, per document: **doc year** the document date the model gave equals the owner's year (exact; "
-         "within one); **on the page** some quoted date has the owner's year written in it (a year the model "
-         "supplied, not written in the quote, does not count); **not in ABBYY** of those, the quote is not in the "
-         "ABBYY text either (spacing and punctuation ignored); **Vision agrees** of those, Apple Vision's reading of "
-         f"the same pages has the year or the quote (Vision text is cached for {nvis} of the {len(docs)}), a check that "
-         "the date is really there rather than invented.", ""]
+         "Measures per document. **Assigned year** compares the year in the model's document-date reply to the Finder "
+         "tag and is scored as exact or within one year. **Quote with tagged year** counts documents where a model quote "
+         "carries the tag year. **Quote absent from ABBYY** ignores spacing and punctuation. **Vision agrees** counts "
+         "tagged-year quote cases where Vision text on the same pages contains the year or the quote "
+         f"(cached for {nvis} of {len(docs)} documents). The independent page-year check is reported separately.", ""]
     L += ["## By arm and variant", "",
-          "| arm | variant | parsed | doc year exact | within one | on the page | not in ABBYY | Vision agrees | median s |",
+          "| arm | variant | parsed | assigned year matches tag | within one | quote with tagged year | quote absent from ABBYY | Vision agrees | median s |",
           "|---|---|---|---|---|---|---|---|---|"]
     summary = {}
     for label, name in arms:
@@ -363,7 +362,7 @@ def cmd_score(a):
                      f"| {pct(sum(r['within1'] for r in R), len(R))} | {pct(len(hits), len(R))} "
                      f"| {pct(sum(not r['hit_in_abbyy'] for r in hits), len(hits))} "
                      f"| {pct(sum(r['vision'] for r in vis), len(vis))} | {secs[len(secs) // 2] if secs else '-'} |")
-    L += ["", "## By class (doc year exact / on the page)", "",
+    L += ["", "## By class (assigned year matches tag / quote with tagged year)", "",
           "D has no printed carrier anywhere near it; A had a previous document printing the year (the strict class).", "",
           "| arm | variant | " + " | ".join(f"{c}" for c in CLASSES) + " |", "|---|---|" + "---|" * len(CLASSES)]
     for label, name in arms:
@@ -376,10 +375,9 @@ def cmd_score(a):
                 C = [r for r in R if r["cls"] == c]
                 cells.append(f"{sum(r['exact'] for r in C)} / {sum(r['on_page'] for r in C)} of {len(C)}")
             L.append(f"| {name} | {v} | " + " | ".join(cells) + " |")
-    L += ["", "## What the page dates are", "",
-          "Of the documents whose owner year was found written on the page (either variant), the first such date: its "
-          "kind, where it is, and which page. The handwritten share decides whether the handwritten-date reader "
-          "(B test 8) is worth filing.", ""]
+    L += ["", "## What the tagged-year quotes contain", "",
+          "For documents with a tagged-year quote in either variant, these are the kind, location and page number "
+          "reported by the model for the first such quote.", ""]
     kinds = {}
     for label, name in arms:
         H = {}
@@ -417,8 +415,8 @@ def cmd_score(a):
             h = (by.get((d, "image")) if by.get((d, "image"), {}).get("on_page") else by[(d, "image+text")])["hit"]
             ok = owner[d]["page_date"].get("kind") or ""
             kind_ok += (h["kind"] in ("typed", "printed")) if "print" in ok or "typed" in ok else h["kind"] == ok
-        L.append(f"- **{name}**: found the owner's year on the page for {pct(len(found), len(own))}; kind as the owner "
-                 f"gave it for {kind_ok} of those {len(found)}. Missed: "
+        L.append(f"- **{name}** quoted the tagged year for {pct(len(found), len(own))}. The reported kind matched the "
+                 f"owner's on {kind_ok} of those {len(found)}. Cases without a tagged-year quote: "
                  + (", ".join(f"{owner[d]['id']} ({owner[d]['page_date'].get('kind')}, "
                               f"{'legible' if owner[d]['page_date'].get('legible') else 'illegible'})"
                               for d in own if d not in found) or "none") + ".")
