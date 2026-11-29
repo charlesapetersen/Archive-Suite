@@ -916,10 +916,12 @@ def public():
             "by_stratum": {st: row["overlap_pages"] for st, row in co["by_stratum"].items() if row["overlap_pages"]},
             "report": "bench-corpus/churro-overlap.md",
         }
+    inkling = PUBLIC / "inkling-2-hosted-pilot.json"
     return {"rows": rows, "farmshare": farmshare_rows,
             "paired": json.loads((PUBLIC / "routes-paired.json").read_text()),
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
-            "specialists": specialists, "open_sweep": open_sweep(num), "churro_overlap": churro_ov}
+            "specialists": specialists, "open_sweep": open_sweep(num), "churro_overlap": churro_ov,
+            "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None}
 
 
 def open_sweep(num):

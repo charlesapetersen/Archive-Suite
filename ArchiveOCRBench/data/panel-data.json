@@ -49410,6 +49410,34 @@
     "N6": 8
    },
    "report": "bench-corpus/churro-overlap.md"
+  },
+  "inkling_pilot": {
+   "small": {
+    "n": 6,
+    "answered": 5,
+    "capped": 1,
+    "unparsed": 0,
+    "missing": 0,
+    "other_errors": 0,
+    "nes": 0.6422893759421384,
+    "answered_nes": 0.7707472511305661,
+    "cost": 0.020241270000000002,
+    "unreconciled": 0,
+    "median_s": 11.455
+   },
+   "mini": {
+    "n": 6,
+    "answered": 4,
+    "capped": 1,
+    "unparsed": 1,
+    "missing": 0,
+    "other_errors": 0,
+    "nes": 0.49681151739331414,
+    "answered_nes": 0.7452172760899712,
+    "cost": 0.0059641500000000005,
+    "unreconciled": 0,
+    "median_s": 5.895
+   }
   }
  },
  "ocr_scorers": {

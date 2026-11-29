@@ -1,0 +1,654 @@
+{
+  "rows": [
+    {
+      "id": "btp__mss11049004-95",
+      "sha256": "b12c93eb095538a3bc8facd691bf6560867635fb6efeb139f9f677431f1468e5",
+      "stratum": "L1",
+      "truth_sha256": "b73866f4def6662322bd98a7d83864ba97cf01bfe0a38b9d6a493ff7d0f96266",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.912409,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.912568,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        },
+        "lightonocr3-4b": {
+          "nes": 0.888278,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        },
+        "qwen3.6-27b": {
+          "nes": 0.8663,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        },
+        "churro-3b": {
+          "nes": 0.898711,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "btp__mss11049004-95",
+            "sha256": "b12c93eb095538a3bc8facd691bf6560867635fb6efeb139f9f677431f1468e5"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "ebaae5a21f870021c86a792a0c9b7b2a6f8e55d5ed6f7b7a017a2a85e5a6bdcd",
+          "reserved": 0.30662656,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 9.69,
+          "cost": 0.00251636,
+          "usage": {
+            "prompt_tokens": 2936,
+            "completion_tokens": 1768,
+            "cost": 0.00251636,
+            "reasoning_tokens": 1583
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0.8827838827838828,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        },
+        "mini": {
+          "page": {
+            "id": "btp__mss11049004-95",
+            "sha256": "b12c93eb095538a3bc8facd691bf6560867635fb6efeb139f9f677431f1468e5"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "9d04811322bfd6f606b011536d8537946275b5eff32bdc10660109e5edc6e28f",
+          "reserved": 0.0811008,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 2.83,
+          "cost": 0.000462,
+          "usage": {
+            "prompt_tokens": 2936,
+            "completion_tokens": 806,
+            "cost": 0.000462,
+            "reasoning_tokens": 627
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0.7932960893854748,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 2
+        }
+      }
+    },
+    {
+      "id": "si__NMAAHC-007630087_00342",
+      "sha256": "7e0781509472bd1b10bf7740e56a68e427646e36ebc49da96bd791707e456f3c",
+      "stratum": "L4",
+      "truth_sha256": "519357dc936665b965a18ea61a71c1b5d0736a22de9e8592f6700016794c869f",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.691207,
+          "ok": true,
+          "order_edit": 0.451613,
+          "order_matched": 31,
+          "order_blocks": 40
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.714383,
+          "ok": true,
+          "order_edit": 0.37931,
+          "order_matched": 29,
+          "order_blocks": 40
+        },
+        "lightonocr3-4b": {
+          "nes": 0.677573,
+          "ok": true,
+          "order_edit": 0.571429,
+          "order_matched": 28,
+          "order_blocks": 40
+        },
+        "qwen3.6-27b": {
+          "nes": 0.713701,
+          "ok": true,
+          "order_edit": 0.387097,
+          "order_matched": 31,
+          "order_blocks": 40
+        },
+        "churro-3b": {
+          "nes": 0.672802,
+          "ok": true,
+          "order_edit": 0.464286,
+          "order_matched": 28,
+          "order_blocks": 40
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "si__NMAAHC-007630087_00342",
+            "sha256": "7e0781509472bd1b10bf7740e56a68e427646e36ebc49da96bd791707e456f3c"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "2e63ed34858ca168622720b6e8f2777b1a729fbe3e43dde8f7f2f75b1a9af05f",
+          "reserved": 0.30662656,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 7.49,
+          "cost": 0.00191653,
+          "usage": {
+            "prompt_tokens": 2918,
+            "completion_tokens": 1142,
+            "cost": 0.00191653,
+            "reasoning_tokens": 718
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0.7150647580095433,
+          "order_edit": 0.5517241379310345,
+          "order_matched": 29,
+          "order_blocks": 40
+        },
+        "mini": {
+          "page": {
+            "id": "si__NMAAHC-007630087_00342",
+            "sha256": "7e0781509472bd1b10bf7740e56a68e427646e36ebc49da96bd791707e456f3c"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "662365c05f9fc928119e1200ba0b5f81082eecd486e783d90ed3bc3fca2c8ffe",
+          "reserved": 0.0811008,
+          "status": "unparsed",
+          "http": 200,
+          "wall_s": 3.63,
+          "cost": 0.00057465,
+          "usage": {
+            "prompt_tokens": 2918,
+            "completion_tokens": 1186,
+            "cost": 0.00057465,
+            "reasoning_tokens": 702
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        }
+      }
+    },
+    {
+      "id": "ocrd__aepinus_bekentnis_1548_aepinus_bekentnis_1548_0007",
+      "sha256": "5d7640df6f668891a6b69f568845337bf7fd10b5906607590dcb3c2ef5f9141a",
+      "stratum": "L8",
+      "truth_sha256": "08b82f8cc2cc0c38025428c4fa49f4b89ea1a856c091f01f733bd42fd20328d7",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.856638,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 3
+        },
+        "gemini3.8-flash": {
+          "nes": 0.845339,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 3
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.827684,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 3
+        },
+        "lightonocr3-4b": {
+          "nes": 0.801554,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": 1,
+          "order_blocks": 3
+        },
+        "qwen3.6-27b": {
+          "nes": 0.83404,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 3,
+          "order_blocks": 3
+        },
+        "churro-3b": {
+          "nes": 0.893512,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 3
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "ocrd__aepinus_bekentnis_1548_aepinus_bekentnis_1548_0007",
+            "sha256": "5d7640df6f668891a6b69f568845337bf7fd10b5906607590dcb3c2ef5f9141a"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "e03b9f25fb630d1a91724a106a1fc1f85ed6f8a76e789c483e52ca9f6509e4b7",
+          "reserved": 0.30662656,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 13.22,
+          "cost": 0.00264119,
+          "usage": {
+            "prompt_tokens": 2994,
+            "completion_tokens": 1882,
+            "cost": 0.00264119,
+            "reasoning_tokens": 1358
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0.836426116838488,
+          "order_edit": 0.0,
+          "order_matched": 2,
+          "order_blocks": 3
+        },
+        "mini": {
+          "page": {
+            "id": "ocrd__aepinus_bekentnis_1548_aepinus_bekentnis_1548_0007",
+            "sha256": "5d7640df6f668891a6b69f568845337bf7fd10b5906607590dcb3c2ef5f9141a"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "48a4e683cc3b2c60ea5dc88687ebfd5c69c21c2aa52324fbc0555078c98b98b7",
+          "reserved": 0.0811008,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 8.16,
+          "cost": 0.00094125,
+          "usage": {
+            "prompt_tokens": 2994,
+            "completion_tokens": 2389,
+            "cost": 0.00094125,
+            "reasoning_tokens": 1876
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0.813969571230982,
+          "order_edit": 0.0,
+          "order_matched": 3,
+          "order_blocks": 3
+        }
+      }
+    },
+    {
+      "id": "btp__afc1945001_ms01001-11",
+      "sha256": "81e2be80f7dbd889d81d9e4a3bc3b41826e18438fff2a434da1ac9d11ac5360f",
+      "stratum": "L3",
+      "truth_sha256": "de05cbce92c0154d1bfdc8a56ec04561a32cf97d5dc18b08d139d8e28aef59e2",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.986986,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 24,
+          "order_blocks": 24
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.98346,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 24,
+          "order_blocks": 24
+        },
+        "lightonocr3-4b": {
+          "nes": 0.828729,
+          "ok": true,
+          "order_edit": 0.210526,
+          "order_matched": 19,
+          "order_blocks": 24
+        },
+        "qwen3.6-27b": {
+          "nes": 0.986273,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 24,
+          "order_blocks": 24
+        },
+        "churro-3b": {
+          "nes": 0.934392,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 21,
+          "order_blocks": 24
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "btp__afc1945001_ms01001-11",
+            "sha256": "81e2be80f7dbd889d81d9e4a3bc3b41826e18438fff2a434da1ac9d11ac5360f"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "a91938a47e16d9976f126f960411772aa9f7cbf49ff151919dc0ae92bab21a57",
+          "reserved": 0.30662656,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 9.01,
+          "cost": 0.00230508,
+          "usage": {
+            "prompt_tokens": 3218,
+            "completion_tokens": 1461,
+            "cost": 0.00230508,
+            "reasoning_tokens": 946
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0.6582984658298465,
+          "order_edit": 0.0,
+          "order_matched": 22,
+          "order_blocks": 24
+        },
+        "mini": {
+          "page": {
+            "id": "btp__afc1945001_ms01001-11",
+            "sha256": "81e2be80f7dbd889d81d9e4a3bc3b41826e18438fff2a434da1ac9d11ac5360f"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "7d0cf4c1c44f73dbf58a75d0e1d961fbc46f721c1b2f698d4a294c45829e513a",
+          "reserved": 0.0811008,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 3.39,
+          "cost": 0.00061485,
+          "usage": {
+            "prompt_tokens": 3218,
+            "completion_tokens": 1245,
+            "cost": 0.00061485,
+            "reasoning_tokens": 820
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0.7447916666666667,
+          "order_edit": 0.0,
+          "order_matched": 23,
+          "order_blocks": 24
+        }
+      }
+    },
+    {
+      "id": "newsbench__mss3413200223-28",
+      "sha256": "7ed2d873197c822fba560ba5b7eaab05b342e2a04d9e34b64465a0c0fc205a1a",
+      "stratum": "L9",
+      "truth_sha256": "ef4d3a41fbd9a3f8bc41e990e2ba5dc1b0004022bf87d08372b04996da803f24",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.983713,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 70,
+          "order_blocks": 72
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.995329,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 72,
+          "order_blocks": 72
+        },
+        "lightonocr3-4b": {
+          "nes": 0.993375,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 71,
+          "order_blocks": 72
+        },
+        "qwen3.6-27b": {
+          "nes": 0.993574,
+          "ok": true,
+          "order_edit": 0.0,
+          "order_matched": 70,
+          "order_blocks": 72
+        },
+        "churro-3b": {
+          "nes": 0.0,
+          "ok": false,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "newsbench__mss3413200223-28",
+            "sha256": "7ed2d873197c822fba560ba5b7eaab05b342e2a04d9e34b64465a0c0fc205a1a"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "8a86d82b989864580208669a59c59ee3a148b325b47957f5c3b2d5addbd856c4",
+          "reserved": 0.30662656,
+          "status": "length",
+          "http": 200,
+          "wall_s": 70.23,
+          "cost": 0.00881923,
+          "usage": {
+            "prompt_tokens": 3638,
+            "completion_tokens": 8192,
+            "cost": 0.00881923,
+            "reasoning_tokens": 8190
+          },
+          "finish": "length",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "mini": {
+          "page": {
+            "id": "newsbench__mss3413200223-28",
+            "sha256": "7ed2d873197c822fba560ba5b7eaab05b342e2a04d9e34b64465a0c0fc205a1a"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "37cc5eb213ce99a3c64769adc40b3ea57bcf7278ccd3ccd90d154e7b73252590",
+          "reserved": 0.0811008,
+          "status": "length",
+          "http": 200,
+          "wall_s": 17.3,
+          "cost": 0.00273045,
+          "usage": {
+            "prompt_tokens": 3638,
+            "completion_tokens": 8192,
+            "cost": 0.00273045,
+            "reasoning_tokens": 2673
+          },
+          "finish": "length",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        }
+      }
+    },
+    {
+      "id": "devanagari__dudhadasa1900_07",
+      "sha256": "24ec4f92c690e17d28af8cc70e473dcb9c24717694508f925eb00093148b877d",
+      "stratum": "N6",
+      "truth_sha256": "9a70b7ce2954f8f96abfe915e924e66d1a43997195cd6b7c05507ca1c704ba1e",
+      "baseline": {
+        "gemini3.7-flash-gw": {
+          "nes": 0.830579,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "infinity-parser2-pro": {
+          "nes": 0.921569,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "lightonocr3-4b": {
+          "nes": 0.793175,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "qwen3.6-27b": {
+          "nes": 0.749737,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "churro-3b": {
+          "nes": 0.977833,
+          "ok": true,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        }
+      },
+      "hosted": {
+        "small": {
+          "page": {
+            "id": "devanagari__dudhadasa1900_07",
+            "sha256": "24ec4f92c690e17d28af8cc70e473dcb9c24717694508f925eb00093148b877d"
+          },
+          "model": "thinkingmachines/inkling-2-small",
+          "revision": "thinkingmachines/inkling-2-small-20261107",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "1e6edae48734bfb43917244e9cbda7505a029ee2bb5705cb6d3550ca17c6f52e",
+          "reserved": 0.30662656,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 16.73,
+          "cost": 0.00204288,
+          "usage": {
+            "prompt_tokens": 2558,
+            "completion_tokens": 1383,
+            "cost": 0.00204288,
+            "reasoning_tokens": 758
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-small",
+          "response_provider": "DeepInfra",
+          "nes": 0.7611630321910696,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        },
+        "mini": {
+          "page": {
+            "id": "devanagari__dudhadasa1900_07",
+            "sha256": "24ec4f92c690e17d28af8cc70e473dcb9c24717694508f925eb00093148b877d"
+          },
+          "model": "thinkingmachines/inkling-2-mini",
+          "revision": "thinkingmachines/inkling-2-mini-20261120",
+          "endpoint": "deepinfra/fp4",
+          "request_sha256": "461c7e9cc7c7f8d0eaa7d6bf092b08721d5cb35e3bb5c660cb003ebb74d72092",
+          "reserved": 0.0811008,
+          "status": "ok",
+          "http": 200,
+          "wall_s": 9.45,
+          "cost": 0.00064095,
+          "usage": {
+            "prompt_tokens": 2558,
+            "completion_tokens": 1497,
+            "cost": 0.00064095,
+            "reasoning_tokens": 822
+          },
+          "finish": "stop",
+          "response_model": "thinkingmachines/inkling-2-mini",
+          "response_provider": "DeepInfra",
+          "nes": 0.6288117770767613,
+          "order_edit": null,
+          "order_matched": null,
+          "order_blocks": null
+        }
+      }
+    }
+  ],
+  "summary": {
+    "small": {
+      "n": 6,
+      "answered": 5,
+      "capped": 1,
+      "unparsed": 0,
+      "missing": 0,
+      "other_errors": 0,
+      "nes": 0.6422893759421384,
+      "answered_nes": 0.7707472511305661,
+      "cost": 0.020241270000000002,
+      "unreconciled": 0,
+      "median_s": 11.455
+    },
+    "mini": {
+      "n": 6,
+      "answered": 4,
+      "capped": 1,
+      "unparsed": 1,
+      "missing": 0,
+      "other_errors": 0,
+      "nes": 0.49681151739331414,
+      "answered_nes": 0.7452172760899712,
+      "cost": 0.0059641500000000005,
+      "unreconciled": 0,
+      "median_s": 5.895
+    }
+  },
+  "small_minus_mini": {
+    "n": 6,
+    "delta": 0.14547785854882422,
+    "p": 0.1924807519248075,
+    "lo": -0.013916434712538747,
+    "hi": 0.3872339305700711
+  },
+  "total_billed_usd": 0.02620542,
+  "output_token_limit": 8192
+}

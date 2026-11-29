@@ -41,8 +41,8 @@ or price changes. The free Inkling endpoint's published logging policy makes it 
 
 | Model | Public evidence and price | Disposition |
 |---|---|---|
-| Inkling 2 Small | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-small/endpoints), `thinkingmachines/inkling-2-small-20261107`, DeepInfra FP4 $0.285/$0.95, present in the live retention catalogue | First public smoke, then common panel if provider and authorization permit. |
-| Inkling 2 Mini | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-mini/endpoints), `thinkingmachines/inkling-2-mini-20261120`, DeepInfra FP4 $0.075/$0.30, present in the live retention catalogue | Low-cost paired model family check. Match the self-hosted vision/runtime path before treating the difference as a provider effect. |
+| Inkling 2 Small | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-small/endpoints), `thinkingmachines/inkling-2-small-20261107`, DeepInfra FP4 $0.285/$0.95, present in the live retention catalogue | Five usable replies from six public pages. [Pilot results](inkling-2-hosted-pilot.md). |
+| Inkling 2 Mini | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-mini/endpoints), `thinkingmachines/inkling-2-mini-20261120`, DeepInfra FP4 $0.075/$0.30, present in the live retention catalogue | Four usable replies from six public pages. [Pilot results](inkling-2-hosted-pilot.md). |
 | Gemini 4 Hydrogen | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints), Google AI Studio, `google/gemini-4-hydrogen-20261112`, $1.50/$7.50 | The owner-set run tied 3.8 Flash and cost $11.39 per 1,000. Its full public counterpart is already on the deferred list (~$10.20); keep it out of this pilot. |
 | Gemini 4 Neon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints), `google/gemini-4-neon-20261118`, Google Vertex Global $3/$15 | Excluded from the six-page hosted pilot by the owner in the November 28 walkthrough. |
 | Gemini 4 Argon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints), catalogued Oct 13, $2/$10 introductory | Review current rate before any public sample. |
@@ -68,6 +68,9 @@ HTTP 422, so no account-specific IDs were recovered. Recheck after the reset bef
 The institutional rate card needs Stanford sign-in. Public provider rates are estimates for relay planning.
 See the measured [Hydrogen owner-set benchmark](../../../ArchiveOCRBench/README.md) and its
 [deferred public comparison](../../../execution-plans/paid-runs-deferred.md).
+
+The [completed Inkling hosted pilot](inkling-2-hosted-pilot.md) billed $0.02620542. Both routes hit the
+output limit on the newspaper. The six-page comparison did not identify either as a candidate for a full run.
 
 ## Common public pilot and incumbent scores
 

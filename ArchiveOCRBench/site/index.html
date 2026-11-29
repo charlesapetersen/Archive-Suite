@@ -494,6 +494,12 @@ footer p { font-size: 13px; }
     <p class="note" id="vision-language-note"></p>
   </section>
 
+  <section class="panel" id="public-inkling-pilot" hidden>
+    <div class="head"><h2>Inkling 2 hosted pilot</h2><span class="meta">Six public pages · OpenRouter DeepInfra FP4</span></div>
+    <div class="tbl"><table><thead><tr><th>Model</th><th>Answered</th><th>NES</th><th>NES, answered</th><th>Median request time</th><th>Billed</th></tr></thead><tbody id="public-inkling-rows"></tbody></table></div>
+    <p class="note">Each of six document types contributed one page. NES is normalized edit similarity, with failed replies scored zero. The pilot covers public pages only. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md">Per-page comparisons and measurement card</a>.</p>
+  </section>
+
   <section class="panel" id="pub-open" hidden>
     <div class="head"><h2>Open models on all 895 pages</h2><span class="meta">FarmShare L40S cards (one each, Ling four) · a review baseline, nothing adopted</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Route</th><th>Precision</th><th>Answered / 895</th><th>NES</th><th>NES, answered</th><th>chrF2</th><th>Words missed</th><th>Words added</th><th>NES, original 440</th><th>GPU minutes</th></tr></thead><tbody id="pub-open-rows"></tbody></table></div>
@@ -50014,6 +50020,34 @@ true,
 "N6":8
 },
 "report":"bench-corpus/churro-overlap.md"
+},
+"inkling_pilot":{
+"small":{
+"n":6,
+"answered":5,
+"capped":1,
+"unparsed":0,
+"missing":0,
+"other_errors":0,
+"nes":0.6422893759421384,
+"answered_nes":0.7707472511305661,
+"cost":0.020241270000000002,
+"unreconciled":0,
+"median_s":11.455
+},
+"mini":{
+"n":6,
+"answered":4,
+"capped":1,
+"unparsed":1,
+"missing":0,
+"other_errors":0,
+"nes":0.49681151739331414,
+"answered_nes":0.7452172760899712,
+"cost":0.0059641500000000005,
+"unreconciled":0,
+"median_s":5.895
+}
 }
 },
 "ocr_scorers":{
@@ -79831,6 +79865,15 @@ if (PB) {
       '</td><td>' + r.ok + '/' + r.n + '</td><td>' + p1(r.nes) + '</td><td>' + p1(r.nes_answered) + '</td><td>' + p1(second) +
       '</td><td>' + (r.cost ? '$' + r.cost.toFixed(3) : '–') + '</td></tr>';
   }).join('');
+  if (PB.inkling_pilot) {
+    document.getElementById('public-inkling-rows').innerHTML = [['small', 'Small'], ['mini', 'Mini']].map(([key, label]) => {
+      const r = PB.inkling_pilot[key];
+      const latency = r.median_s == null ? '–' : r.median_s.toFixed(1) + ' s';
+      return '<tr><td>Inkling 2 ' + label + '</td><td>' + r.answered + '/' + r.n + '</td><td>' +
+        p1(r.nes) + '</td><td>' + p1(r.answered_nes) + '</td><td>' + latency + '</td><td>$' + r.cost.toFixed(4) + '</td></tr>';
+    }).join('');
+    document.getElementById('public-inkling-pilot').hidden = false;
+  }
   const P2 = PB.paired, all = P2.by_stratum.all;
   if (all) document.getElementById('pub-pair').textContent = P2.a + ' minus ' + P2.b + ', paired over all ' + all.n +
     ' pages: ' + (100 * all.delta).toFixed(1) + ' NES points (95% interval ' + (100 * all.lo).toFixed(1) + ' to ' +

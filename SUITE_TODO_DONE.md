@@ -19791,3 +19791,9 @@ the same three lines and landing them separately would silently revert part of t
 
 - [x] **W46.gateway-google-models — newer Gemini models on the Stanford gateway** · §Nice-to-have — SUPERSEDED 2026-11-28 (owner). The dating image pass, TABME++ A04 segmentation comparison and held-out rotation arm are part of W46.model-sweep. Use the relay catalogue as offered and check eligible hosted alternatives for models absent from it. The December 1 budget timing still applies to relay spending. The access-request step is retired.
   <!-- /W46.gateway-google-models -->
+
+- [x] **W46.model-sweep-hosted — pilot Inkling 2 Small and Mini on six public OCR pages [S]** · §Nice-to-have (1.1 release) & 2.0 release (lane: segbench) (uses: light,paid) — SHIPPED 2026-11-28 (this commit).
+  - Owner approved on November 28. Checked one frozen public page on Small, then compared both pinned OpenRouter DeepInfra FP4 routes on the same six pages. The successful smoke counts once. Twelve calls billed $0.02620542 under the shared $7 model-sweep ceiling. The two Inkling routes were the only models sent requests.
+  - Small answered 5/6 with 64.23% strict NES. Mini answered 4/6 with 49.68%. Both capped on the newspaper and Mini failed the form response format. The pilot does not warrant a full run for either route. Matched comparisons, coverage, cost and the measurement card are in the [hosted pilot report](ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md). ArchiveOCRBench was rebuilt.
+  - Raw replies and the shared ledger remain in engine artifacts for the parent sweep to reproduce the scores and reconcile billing. The staged JPEGs belong to the parent sweep and were read in place. The pilot wrote no rebuildable bench-cache files.
+  <!-- /W46.model-sweep-hosted -->
