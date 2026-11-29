@@ -21,6 +21,54 @@ enum ContainerLabelCapture {
     /// The parser's reader when the photo's own Vision lines could not be had and the run's OCR text stood in: a route
     /// the bench has not scored (an LLM transcript may join or reflow the label's lines).
     static let ocrTextReader = "ocr-text+parser"
+    static let qwenBoxReader = "qwen3-vl-8b"
+
+    struct BoxPhoto {
+        let index: Int
+        let source: URL
+        let rotation: Int
+    }
+
+    @MainActor
+    static func usesQwenBoxFallback(gateway: GatewayConfig?) async -> Bool {
+        guard enabled, gateway?.isLocalModel == true, gateway?.managedOCR == .qwen3VL8B,
+              LocalModelSupervisor.serving.isInstalled(ManagedOCRModel.qwen3VL8B.model) else { return false }
+        return await ContainerLabelGemma.find(gateway: gateway) == nil
+    }
+
+    /// Run after the Gemma stage returns, and only when the preflight found no separate Gemma server.
+    @MainActor
+    static func readMissingBoxNumbers(_ photos: [BoxPhoto]) async -> [Int: ContainerValue] {
+        let model = ManagedOCRModel.qwen3VL8B.model
+        let supervisor = LocalModelSupervisor.serving
+        guard !photos.isEmpty, !Task.isCancelled, supervisor.isInstalled(model) else { return [:] }
+        return (try? await supervisor.withStage(model) {
+            var proposals: [Int: ContainerValue] = [:]
+            for photo in photos {
+                try Task.checkCancellation()
+                guard enabled else { break }
+                guard let jpeg = ImageEncoding.uprightJPEG(url: photo.source, rotationDegrees: photo.rotation,
+                                                           longEdge: imageLongSide) else { continue }
+                guard let raw = try? await supervisor.read(model, image: jpeg, prompt: ContainerLabelReader.localModelPrompt,
+                                                           maxTokens: ContainerLabelGemma.maxTokens,
+                                                           timeout: ContainerLabelGemma.timeout,
+                                                           proceed: { enabled }) else { break }
+                proposals[photo.index] = explicitBoxProposal(raw)
+            }
+            try Task.checkCancellation()
+            return enabled ? proposals : [:]
+        }) ?? [:]
+    }
+
+    /// Match the complete proposal before canonicalization so a bare number, a range, or a list is never accepted.
+    static func explicitBoxProposal(_ raw: String) -> ContainerValue? {
+        guard let value = ContainerLabelReader.modelFields(fromReply: raw)[.container],
+              value.unicodeScalars.allSatisfy(\.isASCII),
+              value.lowercased().range(of: #"\A(?:box|carton) +[0-9]+[a-z]?\z"#,
+                                       options: .regularExpression) != nil else { return nil }
+        return ContainerLabelReader.proposals(lines: [], type: .box, model: [.container: value],
+                                              modelReader: qwenBoxReader, at: Date())[.container]
+    }
 
     enum Fallback: String, Codable, Sendable {
         case vision, ocrText, unread
@@ -147,7 +195,7 @@ enum ContainerLabelCapture {
         let folder: URL
         let fileName: String
         let type: ItemType
-        let fields: ContainerFieldSet
+        var fields: ContainerFieldSet
         let text: String
         /// The type came from the companion's Box or Folder button (`ContainerMarker.startedByUser`).
         let startedByUser: Bool

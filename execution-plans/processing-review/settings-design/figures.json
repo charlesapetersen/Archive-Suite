@@ -2850,7 +2850,7 @@
    "s_doc": 5.9,
    "s_est": false,
    "peak_gb": 0,
-   "note": "the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18); a model served on this Mac and Apple's name tagger keep the first 3,000 (EntityExtractor.macTextCap), since 8,000 is unmeasured there (ent-8k-paired.md Scope); measured with Gemini 3.8 Flash on Apple Vision text, where the app withholds the sender (rule ent-vision-hands, owner call 11): the sender gain reaches users only on text a model read. No model-read text of the 138 is cached; on the owner's 96 pages the readers' text runs 1.01 to 1.05 times Vision's length, so about the same letters run past 3,000 (a proxy on other pages, W47.wh-ent-8k-apply)",
+   "note": "the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18). The app-managed Qwen3-VL 8B also reads 8,000 characters of model OCR. Other local models, the Mac's Vision-text route and Apple's name tagger read 3,000 (local-field-inputs.md); measured with Gemini 3.8 Flash on Apple Vision text, where the app withholds the sender (rule ent-vision-hands, owner call 11): the sender gain reaches users only on text a model read. No model-read text of the 138 is cached; on the owner's 96 pages the readers' text runs 1.01 to 1.05 times Vision's length, so about the same letters run past 3,000 (a proxy on other pages, W47.wh-ent-8k-apply)",
    "source": "settings-routes.json, stage entities, row gemini-entity-feature",
    "f1": {
     "sender": 0.81,

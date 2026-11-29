@@ -58,7 +58,7 @@ Each field holds `{ "value": V, "source": S }`, and may add `reader` and `confid
 |---|---|
 | `value` | A string. `""` set by the user means "none here": it hides a value from any other source. An empty value from any other source is no value. |
 | `source` | `path` (the folder tree, Route B), `label` (a label read, Route A) or `user`. |
-| `reader` | For `label`: the route that read it, e.g. `vision+parser`, `gpt-5.6-luna`, `gemma-3-12b`. Kept when the user confirms. |
+| `reader` | For `label`: the route that read it, e.g. `vision+parser`, `gpt-5.6-luna`, `gemma-3-12b`, `qwen3-vl-8b`. Kept when the user confirms. |
 | `confidence` | Optional, 0 to 1: the reader's own, or the measured rate for that field and route. A display hint, never a rule. |
 | `at` | When the value was set (ISO 8601). |
 
@@ -69,6 +69,10 @@ from GPT 5.6 Luna on the gateway, else Gemma 3 12B, proposed and confirmed once 
 Vision + parser; collection subtitle, box title, folder title and other marks from the user. The Processor asks Gemma
 on a server on the same Mac that lists it, or uses the local reader downloaded with the operator's consent
 (W49.proc-gemma-offer-download). If no model supplies values, the label card says which text the parser used.
+When a run uses the app-managed Qwen3-VL 8B and the Processor finds no separate Gemma server, it can fill a
+missing box or carton number from the label photo. Process Files and Live Capture at Finish do this in a separate
+pass after Gemma. The proposal must be a single explicit Box or Carton number. The parser and operator keep
+precedence, and Qwen supplies only the box or carton number.
 
 `path` values are worked out from the tree and the level map each time they are read and are **never stored**, so
 renaming a folder renames its value. A stored `path` value from another writer is read as `path`.

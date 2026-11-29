@@ -2739,6 +2739,8 @@ final class LiveCaptureProcessor: ObservableObject {
         guard !pending.isEmpty else { deferredGemmaLabelGroups.removeAll(); return }
         let gateway = config?.textGateway
         let startedGeneration = clearGeneration
+        let useQwenBoxFallback = await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway)
+        var boxReads: [(groupId: String, fields: ContainerFieldSet, photo: ContainerLabelCapture.BoxPhoto)] = []
         let runBatch: @MainActor () async -> Void = {
             for seg in pending {
                 guard self.clearGeneration == startedGeneration else { return }
@@ -2761,13 +2763,34 @@ final class LiveCaptureProcessor: ObservableObject {
                 if r.gatewayCalled { self.labelCharges[seg.groupId, default: 0] += r.dollars }
                 self.session.mergeDeferredLabelRead(groupId: seg.groupId, read: r.fields,
                                                     modelAnswered: r.modelAnswered, fallback: r.fallback)
-                self.deferredGemmaLabelGroups.remove(seg.groupId)
+                if useQwenBoxFallback, itemType == .box, r.fields[.container] == nil,
+                   self.session.containerFields[seg.groupId]?[.container] == nil {
+                    let photo = ContainerLabelCapture.BoxPhoto(index: boxReads.count, source: photoURL, rotation: rotation)
+                    boxReads.append((seg.groupId, r.fields, photo))
+                } else {
+                    self.deferredGemmaLabelGroups.remove(seg.groupId)
+                }
             }
         }
         if gateway == nil || gateway?.isLocalModel == true {
             try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, runBatch)
         } else {
             await runBatch()
+        }
+        guard clearGeneration == startedGeneration, !Task.isCancelled else { return }
+        let recovered = if !boxReads.isEmpty, await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway) {
+            await ContainerLabelCapture.readMissingBoxNumbers(boxReads.map(\.photo))
+        } else {
+            [Int: ContainerValue]()
+        }
+        guard clearGeneration == startedGeneration, !Task.isCancelled else { return }
+        for box in boxReads {
+            let groupId = box.groupId
+            deferredGemmaLabelGroups.remove(groupId)
+            var fields = session.containerFields[groupId] ?? box.fields
+            guard fields[.container] == nil, let number = recovered[box.photo.index] else { continue }
+            fields[.container] = number
+            session.mergeDeferredLabelRead(groupId: groupId, read: fields, modelAnswered: true, fallback: nil)
         }
     }
 

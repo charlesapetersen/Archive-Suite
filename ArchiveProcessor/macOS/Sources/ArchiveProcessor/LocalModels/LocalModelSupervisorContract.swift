@@ -54,6 +54,11 @@ enum LocalModelSupervisorContract {
             if data["prompt"] == "SLOW":
                 time.sleep(2)
             text = "%s %d %d %d" % (os.environ["ARCHIVE_MODEL_REPO"], os.getpid(), others, data["max_tokens"])
+            if (os.environ["ARCHIVE_MODEL_REPO"] == "mlx-community/Qwen3-VL-8B-Instruct-4bit"
+                    and data["prompt"].startswith("This photo was taken in an archive reading room.")):
+                with open(os.path.join(os.environ["HOME"], "qwen-label-reads"), "a") as f:
+                    f.write("read\n")
+                text = json.dumps({"container": "Carton 007B", "collection_number": "discard this"})
             body = json.dumps({"text": text}).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))

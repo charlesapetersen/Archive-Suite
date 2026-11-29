@@ -11375,7 +11375,7 @@
      },
      "memory": null,
      "caveats": [
-      "the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18); a model served on this Mac and Apple's name tagger keep the first 3,000 (EntityExtractor.macTextCap), since 8,000 is unmeasured there (ent-8k-paired.md Scope)",
+      "the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18). The app-managed Qwen3-VL 8B also reads 8,000 characters of model OCR. Other local models, the Mac's Vision-text route and Apple's name tagger read 3,000 (local-field-inputs.md)",
       "measured with Gemini 3.8 Flash on Apple Vision text, where the app withholds the sender (rule ent-vision-hands, owner call 11): the sender gain reaches users only on text a model read. No model-read text of the 138 is cached; on the owner's 96 pages the readers' text runs 1.01 to 1.05 times Vision's length, so about the same letters run past 3,000 (a proxy on other pages, W47.wh-ent-8k-apply)",
       "paired and run twice against the 3,000-character call it replaced: sender +0.107 [+0.038, +0.189] and +0.108 [+0.034, +0.194] against a rerun drift of -0.013 and -0.012, all on the 48 letters past 3,000 characters (0.46 against 0.80); recipient, place and city tie (ent-8k-paired.md)",
       "behind the app's correspondence gate (the tagging reply's format) 134 of 138 pass; the gate lets 4 of 21 non-correspondence documents through (ent-feature.md, measured at 3,000 characters)",
@@ -11610,6 +11610,7 @@
       "shipped tagging prompt on Vision text, 138 documents (ent-local-shipped.md); against Gemini 3.7 on the same input: sender -0.105 (-0.173 to -0.045), recipient -0.110, place a tie",
       "on the 82 the old prompt on ABBYY text also scored, a tie on every field (sender +0.065, -0.038 to +0.167)",
       "handwritten_or_mixed is the old ABBYY reply's (ent-score.md)",
+      "The dedicated correspondence call took sender F1 from 0.329 to 0.553 with the longer window on 48 long letters. The app uses it for model OCR on the managed 8B (local-field-inputs.md).",
       "on Vision text: typed and printed pages only, never the sender, never handwritten (ent-robust.md)"
      ],
      "kind_rules": [

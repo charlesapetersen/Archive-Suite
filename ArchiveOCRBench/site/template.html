@@ -614,6 +614,14 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th scope="col">Size</th><th scope="col">Marker</th><th scope="col">Field</th><th scope="col">Distinct labels</th><th scope="col">Paired turns</th><th scope="col">Current correct</th><th scope="col">Revised correct</th><th scope="col">Current where written</th><th scope="col">Revised where written</th><th scope="col">Current false fills</th><th scope="col">Revised false fills</th></tr></thead><tbody id="container-app-path-rows"></tbody></table></div>
       <div class="tbl"><table><thead><tr><th scope="col">Size</th><th scope="col">Request</th><th scope="col">Reads</th><th scope="col">Gemma answered</th><th scope="col">File sent as is</th><th scope="col">Image MB (median / p95)</th><th scope="col">Read s (median / p95)</th><th scope="col">Server GiB (median / highest)</th></tr></thead><tbody id="container-app-path-resources"></tbody></table></div>
     </details>
+    <details id="offline-fields" hidden>
+      <summary>Offline label numbers and correspondence fields</summary>
+      <p class="note">The label table counts numbers the app can keep on each marker type, from a held-out set of 135 photos. The correspondence table uses 138 letters and the 48 whose OCR exceeds 3,000 characters. Correspondence names match at up to two edits. A wrong proposal and a missed name can occur on the same document.</p>
+      <div class="tbl"><table><thead><tr><th>Reader</th><th>Field</th><th>Correct / written</th><th>Wrong when written</th><th>Missed when written</th><th>Filled when blank / blank</th><th>Abstained</th></tr></thead><tbody id="offline-label-rows"></tbody></table></div>
+      <div class="tbl"><table><thead><tr><th>Reader and input</th><th>Documents</th><th>Field</th><th>Correct</th><th>Wrong</th><th>Missed</th><th>Abstained</th><th>Precision</th><th>F1</th></tr></thead><tbody id="offline-entity-rows"></tbody></table></div>
+      <div class="tbl"><table><thead><tr><th>Mac input</th><th>Attempted</th><th>Parsed</th><th>Median s</th><th>p95 s</th><th>Peak MLX GiB</th><th>Peak process GiB</th><th>Processor open</th></tr></thead><tbody id="offline-resource-rows"></tbody></table></div>
+      <p class="note">The photo and OCR routes use prompts suited to their inputs. The long-text test uses the same prompt with a larger excerpt. Source and measurement card <code>ArchiveProcessor/segbench-results/local-field-inputs.md</code>.</p>
+    </details>
     <p class="note">The reference comes from owner answers, rules and cases where three readers agreed, including Google’s Gemini 3.7 Flash. The scope is the external mlx-vlm route. Source and measurement card <code>ArchiveProcessor/segbench-results/ct-gemma-route-fields.md</code>.</p>
   </section>
 
@@ -1882,6 +1890,12 @@ if (labelResults) {
     renderLabelRows('container-app-path-rows', labelResults.app_path);
     renderLabelRows('container-app-path-resources', labelResults.app_path_resources);
     document.getElementById('container-app-path').hidden = false;
+  }
+  if (labelResults.offline_fields) {
+    renderLabelRows('offline-label-rows', labelResults.offline_fields.labels);
+    renderLabelRows('offline-entity-rows', labelResults.offline_fields.correspondence);
+    renderLabelRows('offline-resource-rows', labelResults.offline_fields.resources);
+    document.getElementById('offline-fields').hidden = false;
   }
   document.getElementById('container-labels').hidden = false;
 }

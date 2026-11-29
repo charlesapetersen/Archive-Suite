@@ -135,7 +135,7 @@ def label_scores(truth, pred, incumbent=None):
 def box_candidate(reading):
     """Only an explicit box or carton type and its own number can fill a gap."""
     value = (reading or {}).get("container")
-    if value and re.fullmatch(r"(?:box|carton)\s+\d+[a-z]?", value, flags=re.IGNORECASE):
+    if value and re.fullmatch(r"(?:box|carton) +[0-9]+[a-z]?", value, flags=re.IGNORECASE | re.ASCII):
         return labels.CT.canon("container", value)
     return None
 
@@ -155,6 +155,10 @@ def entity_scores(truth, preds, texts=None, cap=0, only_ids=None):
     rows = [{"truth": truth[case], "pred": preds.get(case) or {}, "text": ""}
             for case in ids]
     out = ent_truth.score_rows(rows, levels=("exact", "ed2"))
+    city_pred, city_truth = entity.by_city({case: preds.get(case) for case in ids},
+                                         {case: truth[case] for case in ids})
+    city_rows = [{"truth": city_truth[case], "pred": city_pred[case], "text": ""} for case in ids]
+    out["sending_place"]["city_ed2"] = ent_truth.score_rows(city_rows, levels=("ed2",))["sending_place"]["ed2"]
     for f, field in out.items():
         field["abstentions"] = sum(not ent_truth.ent_names(row["pred"].get(f)) for row in rows
                                    if f not in row["truth"].get("unscored", ()))
@@ -192,7 +196,37 @@ def paired_entities(base, candidate, truth, ids):
         graded = sorted(case for case in ids if field not in truth[case].get("unscored", ()))
         if graded:
             out[field] = entity.paired(base, candidate, graded, truth, field)
+    graded = sorted(case for case in ids if "sending_place" not in truth[case].get("unscored", ()))
+    if graded:
+        gt = {case: truth[case] for case in graded}
+        before, cities = entity.by_city({case: base[case] for case in graded}, gt)
+        after, _ = entity.by_city({case: candidate[case] for case in graded}, gt)
+        out["sending_place_city"] = entity.paired(before, after, graded, cities, "sending_place")
     return out
+
+
+def sender_quote_windows(truth, texts, ids):
+    """Where the reference's written sender quote became available to a text call."""
+    counts = Counter()
+    for case in ids:
+        if "sender" in truth[case].get("unscored", ()):
+            continue
+        for sender in truth[case].get("sender", ()):
+            if sender["class"] != "named":
+                continue
+            quote = sender.get("quote")
+            text = texts[case]
+            if not ent_feature.norm(quote):
+                counts["no_reference_quote"] += 1
+            elif ent_feature.evidence(quote, text, 3000)[0] == "quoted":
+                counts["in_first_3000"] += 1
+            elif ent_feature.evidence(quote, text, 8000)[0] == "quoted":
+                counts["between_3000_and_8000"] += 1
+            elif ent_feature.evidence(quote, text, len(text))[0] == "quoted":
+                counts["past_8000"] += 1
+            else:
+                counts["absent_from_ocr"] += 1
+    return counts
 
 
 def report(args):
@@ -220,10 +254,13 @@ def report(args):
         raise ValueError("missing Gemma incumbent response")
     entity_rows = {row["id"]: row for row in ent_truth.load_truth()}
     entity_truth = {case: entity_rows[orig] for case, orig in identities["entity"].items()}
+    typed = {case for case, row in entity_truth.items() if row["hand"] in ("typed", "printed")}
     docs = {doc["id"]: doc for _, doc in entity.rows()}
     texts = {case: entity.vision_text(docs[orig]) for case, orig in identities["entity"].items()}
     out = {"incumbents": {"vision": label_scores(label_truth, vision),
-                          "gemma": label_scores(label_truth, gemma)}}
+                          "gemma": label_scores(label_truth, gemma)},
+           "long_letters_sender_quote_windows": sender_quote_windows(
+               entity_truth, texts, frozen["entity-app-text-8k"])}
     archives = {path.stem: checkpoint_records(path) for path in sorted(args.colab.glob("*.zip"))}
     archives["mac-8b"] = (json.loads(path.read_text())
                          for path in sorted(args.output.glob("*/*.json")))
@@ -261,10 +298,21 @@ def report(args):
             paired_ids = text.keys() & other.keys()
             if paired_ids:
                 compared[mode] = {"delta_f1": paired_entities(text, other, entity_truth, paired_ids),
+                                  "typed_delta_f1": paired_entities(text, other, entity_truth, paired_ids & typed),
                                   "baseline": entity_scores(entity_truth, text, texts, 3000, paired_ids),
                                   "candidate": entity_scores(entity_truth, other, texts if mode.endswith("-8k") else None,
                                                              8000, paired_ids)}
         out[route]["paired_against_3k"] = compared
+        long_text = replies.get("entity-app-text-8k", {})
+        photos = replies.get("entity-image", {})
+        if len(long_text) == len(frozen["entity-app-text-8k"]) and len(text) == len(frozen["entity-app-text"]):
+            combined = text | long_text  # apply the wider window only on long letters
+            out[route]["photo_on_typed_text_abstentions"] = {}
+            for field in ent_truth.FIELDS:
+                blanks = {case for case in typed & photos.keys()
+                          if not (combined[case] or {}).get(field)}
+                out[route]["photo_on_typed_text_abstentions"][field] = entity_scores(
+                    entity_truth, photos, only_ids=blanks)[field]
     return out
 
 

@@ -15,16 +15,18 @@ enum EntityExtractor {
     /// on Gemini 3.8 Flash, the first 8,000 lift the sender +0.107 over the first 3,000, all on the letters that run
     /// past 3,000 (`segbench-results/ent-8k-paired.md`).
     static let textCap = 8000
-    /// The characters a model on this Mac, and Apple's name tagger, read: the 8,000 were measured on a cloud model
-    /// only (`ent-8k-paired.md`, Scope), so this Mac keeps the window it was measured with.
+    /// The default for other models on this Mac, and the window Apple's name tagger reads.
     static let macTextCap = 3000
     /// A quote with this many letters or more may be found at edit distance `nearDistance`.
     static let nearLetters = 5
     static let nearDistance = 2
 
-    /// The window for a route: `macTextCap` for a model served on this Mac, `textCap` otherwise.
-    static func cap(gatewayConfig: GatewayConfig?) -> Int {
-        gatewayConfig?.isLocalModel == true ? macTextCap : textCap
+    /// W46.local-field-inputs: use the longer window where the measured 8B can supply a sender, on model OCR.
+    /// Vision-derived text already omits that field under the existing policy.
+    static func cap(gatewayConfig: GatewayConfig?, textSource: EntityRunPolicy.TextSource) -> Int {
+        guard gatewayConfig?.isLocalModel == true else { return textCap }
+        if gatewayConfig?.managedOCR == .qwen3VL8B, textSource == .reader { return textCap }
+        return macTextCap
     }
 
     /// The part of the document the call sends and the check reads: the first `cap` Unicode scalars, as the bench
@@ -183,7 +185,7 @@ enum EntityExtractor {
             let fields = LocalNameFinder.extract(text)
             return EntityResult(decision: decision, outcome: .extracted(fields))
         }
-        let window = cap(gatewayConfig: gatewayConfig)
+        let window = cap(gatewayConfig: gatewayConfig, textSource: decision.textSource)
         let raw: String
         do {
             raw = try await LLMTextClient.complete(prompt: prompt(text: text, cap: window), provider: provider, model: model,

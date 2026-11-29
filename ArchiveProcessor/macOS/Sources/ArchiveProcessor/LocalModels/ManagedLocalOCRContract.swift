@@ -1,5 +1,6 @@
 #if DEBUG // a test contract, compiled out of Release
 import AppKit
+import ArchiveCore
 import VisionOCRKit
 import Foundation
 
@@ -247,6 +248,7 @@ enum ManagedLocalOCRContract {
               "\(bothEvents)")
         try? await s.remove(LocalModelSupervisor.qwen35_4b)
         NetworkSession.testTransport = nil
+        await checkQwenBoxFallback(page: page, scratch: scratch, root: root, gateway: config, check: check)
 
         // 5. A removal waits for a read in flight (another model's here), and a page for a removed model fails as one,
         //    without starting a worker.
@@ -281,6 +283,112 @@ enum ManagedLocalOCRContract {
                 && s.events.filter { $0.hasPrefix("load") }.count == loadsBefore && requests().count == beforeServer,
               "\(serverHits.models) \(undatedAfter.imageNote)")
         return out
+    }
+
+    /// A blank label, a label with a parser number, and a folder go through the actual Process Files stage.
+    /// The managed worker supplies a different box number and an unrelated field, so both precedence and filtering
+    /// are checked on the file the app writes. An external Gemma listing takes the managed Qwen fallback out of use.
+    private static func checkQwenBoxFallback(page: URL, scratch: URL, root: URL, gateway: GatewayConfig,
+                                            check: (String, Bool, String) -> Void) async {
+        let fm = FileManager.default
+        let output = scratch.appending(path: "labels")
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var enabled = arguments
+        enabled[DefaultsKeys.readContainerLabels] = true
+        defaults.setVolatileDomain(enabled, forName: UserDefaults.argumentDomain)
+        let savedList = ContainerLabelGemma.listModels
+        defer {
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            ContainerLabelGemma.listModels = savedList
+        }
+        ContainerLabelGemma.listModels = { _ in ["gemma3:12b"] }
+        await ContainerLabelGemma.forget()
+        let externalGemma = await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway)
+        check("7 a separate Gemma server leaves the Qwen box fallback off", !externalGemma, "")
+        ContainerLabelGemma.listModels = { _ in [] }
+        await ContainerLabelGemma.forget()
+
+        let processor = OCRProcessor()
+        processor.currentGateway = gateway
+        do {
+            try fm.createDirectory(at: output, withIntermediateDirectories: true)
+            for (offset, row) in [("", DocumentClassification.boxLabel),
+                                  ("Box 12", .boxLabel), ("Folder 8", .folderLabel)].enumerated() {
+                let source = scratch.appending(path: "label-\(offset).jpg")
+                let written = output.appending(path: String(format: "%06d Label.pdf", offset + 1))
+                try fm.copyItem(at: page, to: source)
+                try Data("scratch PDF".utf8).write(to: written)
+                var job = OCRJob(sourceURL: source)
+                job.status = .succeeded
+                job.classification = row.1
+                job.result = OCRResult(text: row.0, classification: row.1, errorMessage: nil, errorCode: nil)
+                processor.jobs.append(job)
+                processor.outputURLMap[source] = written
+            }
+        } catch {
+            check("7 scratch label fixtures", false, "\(error)")
+            return
+        }
+        _ = await processor.recordContainerLabels(moves: [:], outputDirectory: output, preOCRedInput: false)
+        let file = ContainerFileStore.load(directory: output).document
+        let runs = file?.runs ?? []
+        let boxes = runs.filter { $0.level == .box }
+        let folders = runs.filter { $0.level == .folder }
+        let calls = try? String(contentsOf: root.appending(path: "qwen-label-reads"), encoding: .utf8)
+        check("7 Qwen sees only the box the parser left blank", calls == "read\n", "\(String(describing: calls))")
+        check("7 Qwen fills only the explicit box number with its provenance",
+              boxes.first?.fields[.container]?.value == "Carton 7B"
+                && boxes.first?.fields[.container]?.reader == ContainerLabelCapture.qwenBoxReader
+                && !runs.contains(where: { $0.fields[.collectionNumber] != nil }), "")
+        check("7 the parser still owns its box and folder numbers",
+              boxes.last?.fields[.container]?.value == "Box 12" && folders.first?.fields[.folder]?.value == "8", "")
+        for raw in [#"{"container":"7"}"#, #"{"container":"Box 1/2"}"#, #"{"container":"Box 7, Carton 8"}"#,
+                    #"{"container":"Series 8"}"#, #"{"container":null}"#] {
+            check("7 a blank, range or non-box proposal is rejected",
+                  ContainerLabelCapture.explicitBoxProposal(raw) == nil, raw)
+        }
+        await checkQwenLiveBoxFallback(page: page, scratch: scratch, gateway: gateway, check: check)
+        let allCalls = try? String(contentsOf: root.appending(path: "qwen-label-reads"), encoding: .utf8)
+        check("7 Live Capture sends only its unedited blank", allCalls == "read\nread\n", "")
+        await ContainerLabelGemma.forget()
+    }
+
+    private static func checkQwenLiveBoxFallback(page: URL, scratch: URL, gateway: GatewayConfig,
+                                                check: (String, Bool, String) -> Void) async {
+        let staging = scratch.appending(path: "staging")
+        guard let jpeg = try? Data(contentsOf: page),
+              (try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)) != nil else {
+            check("7 scratch Live Capture labels", false, "")
+            return
+        }
+        let config = SessionProcessingConfig(
+            provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: .low, apiKey: "",
+            taggingMode: .none, rotationMode: .off, mergeDocuments: false, outputDirectory: scratch,
+            customOCRPrompt: "", imageScale: 1.0, standardImageMB: 2.0, ocrWorkerCount: 1,
+            tagVocabulary: [], gateway: gateway, outputImageFile: false, pdfImageMB: 2.0,
+            exportedImageMB: 2.0, textColumns: 1, localAgent: nil, visionTextLLM: nil,
+            keepPreservationCopies: false)
+        let session = CaptureSession()
+        session._recoveryTestBeginLive(config: config, stagingDir: staging)
+        session.liveProcessor._testFinalizeTasks = []
+        LiveCaptureProcessor._recoveryTestOCRStub = OCRResult(text: "", classification: nil, errorMessage: nil,
+                                                              errorCode: nil)
+        defer { LiveCaptureProcessor._recoveryTestOCRStub = nil }
+        _ = session.ingest(jpeg: jpeg, groupId: "Blank", seq: 1, type: .box, quality: nil,
+                           year: nil, month: nil, deviceName: "TestPhone")
+        _ = session.ingest(jpeg: jpeg, groupId: "Edited", seq: 2, type: .box, quality: nil,
+                           year: nil, month: nil, deviceName: "TestPhone")
+        await session.liveProcessor._testAwaitFinalizes()
+        var userFields = session.containerFields["Edited"] ?? ContainerFieldSet()
+        userFields[.container] = ContainerValue("Box 66", source: .user)
+        _ = session.applyContainerFields(groupId: "Edited", fields: userFields)
+        await session.liveProcessor.runDeferredGemmaLabelBatch()
+        check("7 Live Capture fills its unedited blank at Finish and keeps the user number",
+              session.containerFields["Blank"]?[.container]?.value == "Carton 7B"
+                && session.containerFields["Blank"]?[.container]?.reader == ContainerLabelCapture.qwenBoxReader
+                && session.containerFields["Edited"]?[.container] == userFields[.container]
+                && session.liveProcessor.deferredGemmaLabelGroups.isEmpty, "")
     }
 
     /// The requests the contract's stand-in for the user's mlx-vlm server received: each one's model and port.

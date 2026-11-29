@@ -20,15 +20,22 @@ dedicated prompt at the same length tie on every field once both carry the place
 the real choice is family, not prompt [I]. W47.wh-ent-8k-paired (2026-11-19) has since paired it with the shipped entity
 call, fresh, run twice, on Gemini 3.8 Flash: sender +0.107 (+0.038 to +0.189) and +0.108 on the replicate against a rerun
 drift of about -0.01, all on the 48 documents past 3,000 characters; recipient and place tie (`ent-8k-paired.md`) [M].
-The owner moved the window to 8,000 (call 18, 2026-11-19), and W47.wh-ent-8k-apply built it on the cloud routes; a
-model served on this Mac and Apple's name tagger keep 3,000, where 8,000 is unmeasured. The gain was measured on Apple
-Vision text, where the app withholds the sender (rule `ent-vision-hands`, owner call 11), so it reaches users only on
+The owner moved the window to 8,000 (call 18, 2026-11-19), and W47.wh-ent-8k-apply built it on the cloud routes.
+The gain was measured on Apple Vision text, where the app withholds the sender (rule `ent-vision-hands`, owner call 11).
+It reaches users only on
 text a model read. No model-read text of the 138 is in the bench cache to count; on the owner's 96 pages the readers'
 text runs 1.01 to 1.05 times as long as Vision's (median page 1.00), so about the same letters run past 3,000 [M, a
 proxy on other pages: `ent-robust`'s cached readings]. On Vision text 20 of the 42 long letters with a named sender
 name it first in the first 3,000 characters, 10 between 3,000 and 8,000 and 5 past 8,000 [M, counted by W47.wh-ent-8k-apply
 on the cached Vision text against `ent_truth.load_truth()` by full name or surname, kept in no result file]; a model reader that transcribes a signature Vision misses
 would add senders at the end of a letter, which favours the longer window [I].
+
+W46.local-field-inputs paired the windows on the 18 GB Mac with app-managed Qwen3-VL 8B's pinned weights,
+using the 48 long letters' saved Vision transcriptions. Sender F1 rose from 0.329 to 0.553. The paired gain on
+typed and printed long letters was +0.171 (95% +0.038 to +0.316). Recipient and sending place changes were small.
+On the app-managed 8B, the longer window now applies to model OCR where a sender can be recorded. The Mac's
+Vision-text route, other local models and Apple's name tagger use 3,000 characters. The bench transcription is
+a proxy for model OCR in this comparison. See `segbench-results/local-field-inputs.md`.
 
 ## 3. The rule for the settings layer
 
@@ -121,7 +128,7 @@ The stage header above is kept apart from the route rows, which follow as a list
   "cost": {"usd_1000_list": 4.39, "usd_1000_batch": null, "price_read": null, "source": {"file": "ent-8k-paired.md", "route": "8k prompt", "attribute": "one more call per correspondence document, Gemini 3.8 Flash's price to 31 December, metered tokens of the 138 calls", "value": "$4.39 per 1,000"}},
   "time": {"per_unit_s": 5.9, "measured": true, "measured_on": "AI Studio with the personal key, median of the 138 calls", "source": {"file": "ent-8k-paired.md", "route": "8k prompt", "attribute": "median a call", "value": "Median 5.9 s"}},
   "memory": null,
-  "caveats": ["the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18); a model served on this Mac and Apple's name tagger keep the first 3,000 (EntityExtractor.macTextCap), since 8,000 is unmeasured there (ent-8k-paired.md Scope)",
+  "caveats": ["the first 8,000 characters on a cloud route (W47.wh-ent-8k-apply, owner call 18). The app-managed Qwen3-VL 8B also reads 8,000 characters of model OCR. Other local models, the Mac's Vision-text route and Apple's name tagger read 3,000 (local-field-inputs.md)",
    "measured with Gemini 3.8 Flash on Apple Vision text, where the app withholds the sender (rule ent-vision-hands, owner call 11): the sender gain reaches users only on text a model read. No model-read text of the 138 is cached; on the owner's 96 pages the readers' text runs 1.01 to 1.05 times Vision's length, so about the same letters run past 3,000 (a proxy on other pages, W47.wh-ent-8k-apply)",
    "paired and run twice against the 3,000-character call it replaced: sender +0.107 [+0.038, +0.189] and +0.108 [+0.034, +0.194] against a rerun drift of -0.013 and -0.012, all on the 48 letters past 3,000 characters (0.46 against 0.80); recipient, place and city tie (ent-8k-paired.md)",
    "behind the app's correspondence gate (the tagging reply's format) 134 of 138 pass; the gate lets 4 of 21 non-correspondence documents through (ent-feature.md, measured at 3,000 characters)",
@@ -185,6 +192,7 @@ The stage header above is kept apart from the route rows, which follow as a list
   "caveats": ["shipped tagging prompt on Vision text, 138 documents (ent-local-shipped.md); against Gemini 3.7 on the same input: sender -0.105 (-0.173 to -0.045), recipient -0.110, place a tie",
    "on the 82 the old prompt on ABBYY text also scored, a tie on every field (sender +0.065, -0.038 to +0.167)",
    "handwritten_or_mixed is the old ABBYY reply's (ent-score.md)",
+   "The dedicated correspondence call took sender F1 from 0.329 to 0.553 with the longer window on 48 long letters. The app uses it for model OCR on the managed 8B (local-field-inputs.md).",
    "on Vision text: typed and printed pages only, never the sender, never handwritten (ent-robust.md)"],
   "kind_rules": ["handwritten: only on the 8B's own reading, with the quote check (ent-robust.md: 0.79)", "handwritten via Vision text: do not show"],
   "fallback": "none", "conditions": []},

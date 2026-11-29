@@ -52,6 +52,7 @@ extension OCRProcessor {
         }
         // W47.ct-capture-gemma: with Gemma on this Mac the read takes about 13 s a label, so the line says how long.
         var pace = ""
+        let useQwenBoxFallback = await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway)
         if gateway == nil || gateway?.isLocalModel == true, await ContainerLabelGemma.prepare(gateway: gateway) {
             let minutes = Int((Double(labels.count) * ContainerLabelGemma.secondsPerLabel / 60).rounded(.up))
             pace = " with Gemma 3 12B on this Mac, about \(minutes) min"
@@ -60,7 +61,7 @@ extension OCRProcessor {
         var markers: [ContainerLabelCapture.FiledMarker] = []
         var calls = 0
         var successfulReads = 0
-        var fallbacks = 0
+        var fallbacks: Set<Int> = []
         var dollars = 0.0
         var modelUnavailable = false
         defer {
@@ -90,7 +91,7 @@ extension OCRProcessor {
                     activeRunHistory?.labelCalls += 1
                     activeRunHistory?.labelDollars += r.dollars
                 }
-                if r.fallback != nil { fallbacks += 1 }
+                if r.fallback != nil { fallbacks.insert(markers.count) }
                 markers.append(ContainerLabelCapture.FiledMarker(folder: label.output.deletingLastPathComponent(),
                                                                  fileName: label.output.lastPathComponent, type: label.type,
                                                                  fields: r.fields, text: label.text, startedByUser: false))
@@ -99,17 +100,31 @@ extension OCRProcessor {
         // W49.proc-local-model-supervisor: on this Mac the labels are one stage, so the label reader stays loaded
         // from the first label to the last and no other app-managed model is loaded between them.
         if gateway == nil || gateway?.isLocalModel == true {
-            do { try await LocalModelSupervisor.shared.withStage(ManagedGemma.model, readLabels) } catch { cancelled = true }
+            do { try await LocalModelSupervisor.serving.withStage(ManagedGemma.model, readLabels) } catch { cancelled = true }
         } else {
             await readLabels()
         }
         guard !cancelled, !Task.isCancelled else { return nil }
+        if useQwenBoxFallback, await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway) {
+            let missingBoxes = labels.indices.compactMap { index -> ContainerLabelCapture.BoxPhoto? in
+                let label = labels[index]
+                guard label.type == .box, markers[index].fields[.container] == nil else { return nil }
+                return .init(index: index, source: label.source, rotation: label.rotation)
+            }
+            let recovered = await ContainerLabelCapture.readMissingBoxNumbers(missingBoxes)
+            guard !Task.isCancelled else { return nil }
+            for (index, number) in recovered {
+                markers[index].fields[.container] = number
+                fallbacks.remove(index)
+            }
+        }
+        guard !Task.isCancelled else { return nil }
         let problem = await Task.detached(operation: { ContainerLabelCapture.record(markers) }).value
         let unavailableNote = modelUnavailable
             ? "The configured gateway reported that GPT 5.6 Luna was unavailable for box and folder label reading."
             : nil
-        let fallbackNote = fallbacks == 0 ? nil
-            : "No model supplied suggestions for \(fallbacks) box or folder label\(fallbacks == 1 ? "" : "s"). Check the proposals in Archive Reader."
+        let fallbackNote = fallbacks.isEmpty ? nil
+            : "No model supplied suggestions for \(fallbacks.count) box or folder label\(fallbacks.count == 1 ? "" : "s"). Check the proposals in Archive Reader."
         let limitNote = monthlyStopMessage == nil ? nil
             : "The monthly spending limit stopped model suggestions for some box and folder labels."
         let lines = [limitNote, unavailableNote, fallbackNote, problem, skippedNote].compactMap { $0 }

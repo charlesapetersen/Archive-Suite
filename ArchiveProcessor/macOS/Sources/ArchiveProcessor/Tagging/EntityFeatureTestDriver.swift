@@ -130,9 +130,23 @@ enum EntityFeatureTestDriver {
               && !macPrompt.contains(String(repeating: "a", count: 3001)) && !macPrompt.contains("TAIL"))
         let local = GatewayConfig(baseURL: "http://127.0.0.1:8080/v1", modelID: "m", displayName: "m", localModel: true)
         let hosted = GatewayConfig(baseURL: "https://aiapi-prod.stanford.edu/v1", modelID: "m", displayName: "m")
-        check("2 the window is 3,000 on a model served on this Mac and 8,000 on every other route",
-              EntityExtractor.cap(gatewayConfig: local) == 3000 && EntityExtractor.cap(gatewayConfig: hosted) == 8000
-              && EntityExtractor.cap(gatewayConfig: nil) == 8000)
+        check("2 the window is 3,000 on an external local model and 8,000 on a hosted route",
+              EntityExtractor.cap(gatewayConfig: local, textSource: .reader) == 3000
+                && EntityExtractor.cap(gatewayConfig: hosted, textSource: .vision) == 8000
+                && EntityExtractor.cap(gatewayConfig: nil, textSource: .reader) == 8000)
+        var managed = local
+        managed.baseURL = ManagedOCRModel.baseURL
+        managed.modelID = ManagedOCRModel.qwen3VL8B.rawValue
+        managed.managedModel = managed.modelID
+        let wider = EntityExtractor.cap(gatewayConfig: managed, textSource: .reader)
+        let vision = EntityExtractor.cap(gatewayConfig: managed, textSource: .vision)
+        let lateSignature = String(repeating: "x", count: 4000) + "\nAlice Green"
+        check("2 a late signature can be quoted on the managed 8B's model-text route",
+              wider == 8000 && EntityExtractor.prompt(text: lateSignature, cap: wider).contains("Alice Green")
+                && EntityExtractor.evidence(quote: "Alice Green", in: lateSignature, cap: wider) == .quoted(distance: 0))
+        check("2 managed 8B on Vision text and other local models keep the shorter window",
+              vision == 3000 && !EntityExtractor.prompt(text: lateSignature, cap: vision).contains("Alice Green")
+                && EntityExtractor.cap(gatewayConfig: local, textSource: .reader) == 3000)
     }
 
     // MARK: 3. The run policy

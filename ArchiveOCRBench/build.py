@@ -1976,6 +1976,14 @@ def main():
                 [["Bench size", *r] for r in table_after(app_md, heading)]
                 + [["Full size", *r] for r in table_after(app_md, heading, nth=1)])
             container_labels["app_path_resources"] = table_after(app_md, "## Time and memory")
+        local_fields = RESULTS / "local-field-inputs.md"
+        if local_fields.exists():
+            field_md = local_fields.read_text()
+            container_labels["offline_fields"] = {
+                "labels": table_after(field_md, "## Eligible label fields"),
+                "correspondence": table_after(field_md, "## Correspondence fields"),
+                "resources": table_after(field_md, "## Mac timing and memory"),
+            }
     tag_charts = tag_subset_charts(routes, extra, inputs, op, regions, regions_gw, layout_photo_data)
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()),
              "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes), "rerun_noise": rerun_noise(),
