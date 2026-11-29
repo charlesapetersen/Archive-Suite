@@ -46,6 +46,7 @@ struct ArchiveProcessorApp: App {
             ProcessorFileCommands()
             ProcessingCommands()
             DiagnosticsCommands()
+            ProcessorHelpCommands()
         }
 
         // Window ▸ Tags (W40.tag-window-processor): the shared Tags window over the Processor's two lists.
@@ -54,8 +55,30 @@ struct ArchiveProcessorApp: App {
         }
         .defaultSize(width: 560, height: 520)
 
+        Window("Processing History", id: ProcessingHistoryView.windowID) {
+            ProcessingHistoryView()
+        }
+        .defaultSize(width: 640, height: 480)
+
         Settings {
             SettingsView()
+        }
+    }
+}
+
+private struct ProcessorHelpCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+
+    var body: some Commands {
+        CommandGroup(before: .help) {
+            Button("Handbook") {
+                openURL(Handbook.Section.handbook.url)
+            }
+            Button("Run History") {
+                openWindow(id: ProcessingHistoryView.windowID)
+            }
+            Divider()
         }
     }
 }

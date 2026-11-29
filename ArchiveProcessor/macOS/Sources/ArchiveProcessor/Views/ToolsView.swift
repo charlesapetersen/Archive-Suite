@@ -124,7 +124,7 @@ struct ToolsView: View {
             ContainerBackfillSheet(makeModel: Self.backfillModel) { showContainerBackfill = false }
         }
         .sheet(isPresented: $showHistory) {
-            ProcessingHistoryView(onDismiss: { showHistory = false })
+            ProcessingHistoryView()
         }
         .sheet(isPresented: $showResolutionDropSheet) {
             ResolutionDropSheet { url in

@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Handbook and run history were hard to find
+
+**Help › Handbook** opens the Settings Handbook alongside the existing diagnostics commands.
+**Help › Run History** and **Window › Processing History** open the same processing log.
+[Owner session evidence](../verification/sessions/processor-1-returned.md).
+(W40.fix-processor-help-and-history-menus)
+
 ## FIXED (2026-11-29) — Detect and Verify missed Codex installed with ChatGPT
 
 Processor checks the Codex executable bundled with ChatGPT.app when it cannot find a standalone

@@ -179,6 +179,28 @@ final class ProcessorUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    func testHelpAndWindowMenusOfferHandbookDiagnosticsAndRunHistory() {
+        XCTAssertTrue(element("ap.ocr.dropZone").waitForExistence(timeout: 10))
+        let menuBar = app.menuBars.firstMatch
+        menuBar.menuBarItems["Help"].click()
+        let helpItems = menuBar.menuBarItems["Help"].menuItems
+        for title in ["Handbook", "Copy Diagnostics Info", "Export Logs…", "Report a Bug / Send Feedback…"] {
+            XCTAssertTrue(helpItems[title].exists, "Help offers \(title)")
+            XCTAssertTrue(helpItems[title].isEnabled, "Help enables \(title)")
+        }
+        helpItems["Run History"].click()
+
+        let history = app.windows["Processing History"]
+        XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Help opens the history window")
+        attachScreenshot("processor-history-from-help")
+        history.buttons["Done"].click()
+        XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Done closes the history window")
+
+        menuBar.menuBarItems["Window"].click()
+        menuBar.menuBarItems["Window"].menuItems["Processing History"].click()
+        XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Window reopens Processing History")
+    }
+
     /// W40.fix-suite-shortcuts: File ▸ Add Files… (⌘O) and Choose Output Folder… (⇧⌘O, the suite's "choose
     /// folder" key) open the panels their buttons open, and Processing ▸ Stop Processing is listed on ⌘.
     func testFileMenuShortcutsOpenTheirPanels() throws {

@@ -281,13 +281,19 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
 With No tagging, Undo can reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group. Completed paid batches and searchable PDFs can use the history with per-page or window segmentation when the run has a private working copy for every page.
 
-### Tools tab
+### Help, run history, and tools
 
-Diagnostics live in the **Tools** tab (next to Process Files and Live Capture):
+Use **Help › Handbook** for the Settings Handbook. **Help** also offers **Copy Diagnostics Info**,
+**Export Logs…**, and **Report a Bug / Send Feedback…**.
+
+**Help › Run History** and **Window › Processing History** open the same window. It shows past Process
+Files runs, with the provider, model, file counts, and estimated cost for each run. You can also open
+the history from **Tools › View History…**. No API key is needed.
+
+The **Tools** tab (next to Process Files and Live Capture) also offers two OCR diagnostics:
 
 - **Compare Models** — run one image through several provider/model combinations side by side, with diff highlighting, and adopt a model directly from the results.
 - **Test Resolution** — OCR one image at 10, 20, 40, 60, 80 and 100% resolution and compare each reading with the full-size one (a similarity score and a word diff), then adopt a resolution. It shows the text, not the cost, and needs an API key, so it doesn't run with Apple Vision.
-- **Processing History** — past Process Files runs: provider and model, file counts, and each run's estimated cost. No API key needed.
 
 ### Settings window (⌘,)
 

@@ -2,14 +2,16 @@ import SwiftUI
 
 /// A simple, read-only log of completed Process-Files runs: when each ran, with which provider/model,
 /// how many files succeeded/failed, and its estimator-derived cost. Backed by `ProcessingHistoryStore`
-/// (JSON in UserDefaults — never the corpus). Presented as a sheet from the Tools tab.
+/// (JSON in UserDefaults — never the corpus). Available from the menu bar and the Tools tab.
 ///
 /// The cost shown is the SAME per-model pricing math the pre-run estimator uses, applied to each run's
 /// ACTUAL parameters (no provider returns per-call token usage) — a close estimate of real spend, not a
 /// billed figure. The footnote says so.
 struct ProcessingHistoryView: View {
+    static let windowID = "processing-history"
+
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = ProcessingHistoryStore.shared
-    let onDismiss: () -> Void
 
     @State private var showClearConfirm = false
 
@@ -43,7 +45,7 @@ struct ProcessingHistoryView: View {
                 }
             }
             Spacer()
-            Button("Done", action: onDismiss).keyboardShortcut(.defaultAction)
+            Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
         }
         .padding(16)
     }
