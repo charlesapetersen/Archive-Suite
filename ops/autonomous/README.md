@@ -1493,7 +1493,9 @@ in a `vision-ocr` folder with its own `MOVED-2026-10-31-vision-ocr.md`; 5 Nov: `
 `MOVED-2026-11-05-b.md`; then `enh-ocr-input/images`, `lines` and `lines-jobs.tsv` and `sherlock-results/`
 `enh-ocr-input-20261022` and `ent-robust-20261029`, 0.8 GB, with `MOVED-2026-11-05-c.md`; then `mixed-def/pages`, 1.8 GB, with
 `MOVED-2026-11-05-d.md`, after W46.mixed-route-bands shipped; 28 Nov: `reader-sample`, 8.5 GB, with `MOVED-2026-11-28.md`; 29 Nov: returned the 8.5 GiB `reader-sample`
-scratch set to OneDrive after W40.reader-prose-more finished, with `MOVED-2026-11-29.md`). The walkthrough moves what is
+scratch set to OneDrive after W40.reader-prose-more finished, with `MOVED-2026-11-29.md`. On the same date,
+the owner backed up the finished 5.10 GB Archive Processor user-route audit in
+`2026-11-29-Claude-project-backup/w40-route-audit`, with its own `MOVED-2026-11-29.md`). The walkthrough moves what is
 movable now (`~/Claude/CLAUDE.md`, "The walkthrough", step 7). Sessions cannot
 read OneDrive (macOS blocks `~/Library/CloudStorage`), so an item that needs a moved folder reports it and asks the
 owner to copy it back to its original path, rather than failing or downloading it again. Sizes 29 Oct; each when nothing open reads it:
