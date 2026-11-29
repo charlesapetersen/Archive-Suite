@@ -93,7 +93,8 @@ struct ModelSelectionSheet: View {
                 if !missingKeys.isEmpty {
                     Text("— missing API key for: \(missingKeys.sorted().joined(separator: ", "))")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("ap.compareModels.missingKeys")
                 }
                 Spacer()
                 Button("Select Image…") {

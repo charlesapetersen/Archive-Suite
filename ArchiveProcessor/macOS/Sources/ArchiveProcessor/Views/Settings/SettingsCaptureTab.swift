@@ -33,9 +33,7 @@ struct SettingsCaptureTab: View {
                 .accessibilityIdentifier("ap.settings.readContainerLabels")
                 .id(SettingsSearchDestination.captureLabels)
                 if readContainerLabels {
-                    Text(gemma.installed
-                         ? "Label reader: Gemma 3 12B is installed on this Mac (manage it in Settings › Models)."
-                         : "Label reader: Gemma 3 12B is not installed; download it in Settings › Models.")
+                    Text(labelReaderStatus)
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.settings.labelReader")
@@ -64,6 +62,14 @@ struct SettingsCaptureTab: View {
             driveSignedIn = KeychainHelper.load(account: DriveAuth.refreshTokenAccount) != nil
             relayOpen = driveSignedIn || !driveClientId.isEmpty
         }
+    }
+
+    private var labelReaderStatus: String {
+        if !ManagedGemma.supported {
+            return "The built-in Gemma 3 12B download is unavailable on this Mac. Apple Vision can still read label text."
+        }
+        if gemma.installed { return "Gemma 3 12B is installed. Manage it in Settings › Models." }
+        return "Download Gemma 3 12B in Settings › Models for additional label suggestions."
     }
 
     // The Mac always listens on the LAN and also relays through Google Drive whenever it is signed in: there is no

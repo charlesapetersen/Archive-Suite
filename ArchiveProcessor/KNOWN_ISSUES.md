@@ -2,6 +2,23 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Folder intake and unclear controls in the Processor route audit
+
+- **Add Files** accepts a selected folder and opens the tree choice. The native picker used to enter
+  the folder without admitting it. Image and PDF selection still use the same picker and validation.
+  (accepted: fixed history)
+- **OCR Failures** shows the whole error under each filename. The file-list error uses readable text
+  color, and a red icon marks the failed file. (accepted: fixed history)
+- **Process Files** hides unrelated cloud estimates while the chosen on-device reader is missing
+  or still downloading. Start describes the download it needs. (accepted: fixed history)
+- **Live Capture** keeps both counts visible on the Discard button at minimum window width.
+  **Capture** explains the Apple Vision fallback when the app's Gemma download is unavailable.
+  **Tools** puts the key requirement beside Test Resolution, and Compare Models uses higher-contrast
+  text for its missing-key message. (accepted: fixed history)
+
+[VM audit evidence](../verification/evidence/processor/W40.proc-e2e-user-routes.md).
+(W40.proc-e2e-user-routes-test-suite)
+
 ## FIXED (2026-11-29) — Workspace sign-in restrictions blocked ChatGPT document breaks
 
 In **Settings › Accounts › ChatGPT plan (for document breaks)**, choose **Through Codex CLI**

@@ -58,7 +58,7 @@ final class VisualReviewUITests: XCTestCase {
         scratchRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("archive-processor-visual-\(UUID().uuidString)", isDirectory: true)
         shotDirectory = scratchRoot.appendingPathComponent("shots", isDirectory: true)
-        for sub in ["IN", "OUT", "shots"] {
+        for sub in ["IN", "OUT", "shots", "state"] {
             try FileManager.default.createDirectory(at: scratchRoot.appendingPathComponent(sub, isDirectory: true),
                                                     withIntermediateDirectories: true)
         }
@@ -340,8 +340,10 @@ final class VisualReviewUITests: XCTestCase {
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode",
             "-APUITestOutputDirectory", scratchRoot.appendingPathComponent("OUT").path,
+            "-outputDirectory", scratchRoot.appendingPathComponent("OUT").path,
         ] + appearanceArguments(dark: dark) + extra)
         app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = scratchRoot.appendingPathComponent("state").path
         app.launch()
         app.activate()
         if !app.windows.firstMatch.waitForExistence(timeout: 10) {
@@ -387,6 +389,7 @@ final class VisualReviewUITests: XCTestCase {
         let predicate: NSPredicate
         switch title {
         case "API Gateway": predicate = NSPredicate(format: "title BEGINSWITH %@ OR title ENDSWITH %@ OR title ENDSWITH %@", "Gateway", "(gateway)", "(local server on this Mac)")
+        case "Direct API": predicate = NSPredicate(format: "title BEGINSWITH %@", "Gemini · ")
         case "Local CLI Agent": predicate = NSPredicate(format: "title ENDSWITH %@", "on its own sign-in")
         default: predicate = NSPredicate(format: "title == %@", title)
         }

@@ -169,31 +169,44 @@ final class MessageJourneyUITests: XCTestCase {
     }
 
     func testMissingManagedReaderBlocksStartAndOffersDownload() throws {
-        try prepare()
-        launch("local-reader-setup", loadPhotos: false, extra: [
-            "-APUITestSyntheticMultiPagePDF", "-APUITestManagedOCR",
-            "-useGateway", "YES", "-useLocalAgent", "NO",
-            "-gatewayManagedModel", "mlx-community/Qwen3.5-9B-4bit"
-        ])
-        let reason = element("ap.ocr.startBlockedReason")
-        let download = app.buttons["ap.ocr.downloadReader"]
-        XCTAssertTrue(download.waitForExistence(timeout: 10), reason.debugDescription)
-        XCTAssertTrue(text("Download Qwen3.5 9B before starting").exists)
-        XCTAssertFalse(element("ap.ocr.start").isEnabled)
-        app.typeKey("r", modifierFlags: .command)
-        XCTAssertTrue(download.exists, "the Start shortcut must stay blocked too")
+        for mode in ["Light", "Dark"] {
+            try prepare()
+            try makePhoto("in/letter.jpg")
+            // Represents a saved model choice whose files are missing. The VM is below the model's memory floor.
+            launch("local-reader-setup", loadPhotos: false, extra: [
+                "-APUITestManagedOCR",
+                "-useGateway", "YES", "-useLocalAgent", "NO",
+                "-gatewayManagedModel", "mlx-community/Qwen3.5-9B-4bit"
+            ])
+            closeSettings(chooseAppearance(mode))
+            app.buttons["Add Files…"].click()
+            app.selectPathInOpenPanel(root.appendingPathComponent("in/letter.jpg"), button: "Open")
+            XCTAssertTrue(text("letter.jpg").waitForExistence(timeout: 5))
+            let reason = element("ap.ocr.startBlockedReason")
+            let download = app.buttons["ap.ocr.downloadReader"]
+            XCTAssertTrue(download.waitForExistence(timeout: 10), reason.debugDescription)
+            XCTAssertTrue(text("Download Qwen3.5 9B before starting").exists)
+            XCTAssertFalse(element("ap.ocr.start").isEnabled)
+            XCTAssertFalse(text("Whole-page estimate").exists, "the missing local reader should not show cloud pricing")
+            app.typeKey("r", modifierFlags: .command)
+            XCTAssertTrue(download.exists, "the Start shortcut must stay blocked too")
 
-        reveal(download, in: app.scrollViews.firstMatch)
-        download.click()
-        let confirm = app.buttons["Download"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the inline download must ask before starting")
-        shot("processor-missing-reader-download")
-        confirm.click()
+            let slug = "missing-reader-\(mode.lowercased())"
+            reveal(download, in: app.scrollViews.firstMatch)
+            shot("\(slug)-blocked")
+            download.click()
+            let confirm = app.buttons["Download"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the inline download must ask before starting")
+            shot("\(slug)-confirm")
+            confirm.click()
 
-        XCTAssertTrue(text("finish downloading").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("ap.ocr.start").isEnabled)
-        XCTAssertFalse(download.exists, "there is only one download per model")
-        shot("processor-missing-reader-downloading")
+            XCTAssertTrue(text("finish downloading").waitForExistence(timeout: 10))
+            XCTAssertFalse(element("ap.ocr.start").isEnabled)
+            XCTAssertFalse(text("Whole-page estimate").exists)
+            XCTAssertFalse(download.exists, "there is only one download per model")
+            shot("\(slug)-downloading")
+            app.terminate()
+        }
     }
 
     func testUnavailableSystemReaderBlocksStartInVM() throws {
@@ -258,6 +271,215 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(element("ap.containerLevels.save").waitForExistence(timeout: 10),
                       "Start should advance to the folder-level mapping sheet before OCR.")
         shot("processor-vision-folder-tree-start")
+    }
+
+    func testNestedFolderJourneySavesLabelsWritesPDFsAndOpensFlaggedPage() throws {
+        for mode in ["Light", "Dark"] {
+            try prepare()
+            let input = root.appendingPathComponent("in/Letters")
+            let output = root.appendingPathComponent("out")
+            // Keep real PDF writing observable between XCUITest's accessibility polls.
+            let names = ["review-letter"] + (1...23).map { "clear-\($0)" }
+            for name in names {
+                try makePhoto("in/Letters/Box 17/Folder 8/\(name).jpg", width: 1600, height: 2200)
+            }
+            // macOS Vision cannot recognize text in this guest. Substitute only its OCR response so the
+            // intake, Settings, Advisor, filing, PDF generation and inspection use the shipping controls.
+            launchScratchRoute(visionReplies: "flagged-ocr")
+            let settings = chooseAppearanceAndVision(mode)
+            let identify = element("ap.settings.identifyCollections")
+            reveal(identify, in: settings.scrollViews.firstMatch)
+            if String(describing: identify.value ?? "") != "1" { identify.click() }
+            XCTAssertEqual(String(describing: identify.value ?? ""), "1")
+            closeSettings(settings)
+            let slug = "nested-\(mode.lowercased())"
+            XCTAssertTrue(text("No tagging").exists, "Process Files must follow the preference in Settings")
+            XCTAssertFalse(element("ap.ocr.taggingPicker").exists)
+            XCTAssertFalse(element("ap.segmentation.picker").exists)
+
+            app.typeKey("o", modifierFlags: [.command, .shift])
+            app.selectPathInOpenPanel(output, button: "Select Output Folder")
+            app.buttons["Add Files…"].click()
+            app.selectPathInOpenPanel(input, button: "Open")
+            let preserve = app.buttons["Preserve Folder Tree"]
+            XCTAssertTrue(preserve.waitForExistence(timeout: 5))
+            shot("\(slug)-intake")
+            preserve.click()
+            let save = element("ap.advisor.save")
+            XCTAssertTrue(save.waitForExistence(timeout: 10))
+            XCTAssertTrue(save.isEnabled)
+            XCTAssertTrue(element("ap.advisor.apply").isEnabled)
+            shot("\(slug)-advisor")
+            save.click()
+            XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: output
+                .appendingPathComponent(".archivesuite/collection-settings.json").path))
+
+            // Set the format after the Advisor opens on the empty collection and saves its settings file.
+            let outputSettings = app.showSettingsWindow()
+            XCTAssertTrue(app.showSettingsPanel("Output"))
+            let format = element("ap.settings.pdfFormat")
+            reveal(format, in: outputSettings.scrollViews.firstMatch)
+            format.click()
+            app.menuItems["Image + separate text page"].click()
+            closeSettings(outputSettings)
+            XCTAssertTrue(element("ap.files.treeNote").exists)
+            XCTAssertTrue(element("ap.ocr.timeEstimate").exists)
+            XCTAssertFalse(element("ap.ocr.turnOffCollectionID").exists)
+            shot("\(slug)-ready")
+            start()
+            let saveLabels = element("ap.containerLevels.save")
+            XCTAssertTrue(saveLabels.waitForExistence(timeout: 10))
+            XCTAssertTrue(text("Container: Box 17").exists)
+            element("ap.containerLevels.level1").click()
+            app.menuItems["Series"].firstMatch.click()
+            XCTAssertTrue(text("Series: Letters").waitForExistence(timeout: 5))
+            shot("\(slug)-folder-labels")
+
+            let started = Date()
+            saveLabels.click()
+            let writing = text("Writing PDF ")
+            XCTAssertTrue(writing.waitForExistence(timeout: 30), "PDF progress should identify the file being written")
+            let snapshot = try writing.snapshot()
+            let progress = [snapshot.label, snapshot.value as? String ?? ""].joined(separator: " ")
+            XCTAssertTrue(progress.contains("of \(names.count) · "), progress)
+            XCTAssertTrue(names.contains { progress.contains("\($0).jpg") }, progress)
+            shot("\(slug)-writing")
+            waitForDone(succeeded: names.count)
+            print("[user-route] \(slug) completed in \(Date().timeIntervalSince(started)) s. Observed \(progress).")
+            shot("\(slug)-complete")
+
+            let map = output.appendingPathComponent(".archivesuite/container-levels.json")
+            let labels = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: map)) as? [String: Any])
+            XCTAssertEqual(labels["levels"] as? [String], ["series", "box", "folder"])
+            let destination = output.appendingPathComponent("Letters/Box 17/Folder 8")
+            let filed = try FileManager.default.contentsOfDirectory(at: destination, includingPropertiesForKeys: nil)
+            XCTAssertEqual(Set(filed.filter { $0.pathExtension == "pdf" }.map(\.lastPathComponent)),
+                           Set(names.map { "\($0).pdf" }))
+            for name in names {
+                let pdf = try XCTUnwrap(PDFDocument(url: destination.appendingPathComponent("\(name).pdf")))
+                XCTAssertEqual(pdf.pageCount, 2)
+                let page = try XCTUnwrap(pdf.page(at: 1)?.string)
+                XCTAssertTrue(page.split(whereSeparator: \.isNewline).contains { $0 == "Reading for \(name)" })
+            }
+
+            let inspect = app.buttons["Inspect review-letter.jpg"].firstMatch
+            reveal(inspect, in: app.scrollViews.firstMatch)
+            inspect.click()
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.staticTexts["Reading for review-letter"].waitForExistence(timeout: 10))
+            XCTAssertTrue(sheet.images["Source scan"].firstMatch.exists)
+            shot("\(slug)-inspection")
+            sheet.buttons["Done"].click()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    func testFlatVisionFailureCanBeCancelledAfterRealFileIntake() throws {
+        for mode in ["Light", "Dark"] {
+            try prepare()
+            // The fixture contains a coloured edge and no text. This run calls Apple's actual OCR.
+            try makePhoto("in/blank.jpg")
+            launchScratchRoute()
+            let settings = chooseAppearanceAndVision(mode)
+            let identify = element("ap.settings.identifyCollections")
+            reveal(identify, in: settings.scrollViews.firstMatch)
+            if String(describing: identify.value ?? "") == "1" { identify.click() }
+            closeSettings(settings)
+
+            app.typeKey("o", modifierFlags: [.command, .shift])
+            app.selectPathInOpenPanel(root.appendingPathComponent("out"), button: "Select Output Folder")
+            app.buttons["Add Files…"].click()
+            app.selectPathInOpenPanel(root.appendingPathComponent("in/blank.jpg"), button: "Open")
+            XCTAssertTrue(text("blank.jpg").waitForExistence(timeout: 5))
+            XCTAssertFalse(element("ap.files.treeNote").exists)
+            let slug = "flat-\(mode.lowercased())"
+            shot("\(slug)-ready")
+            start()
+
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.staticTexts["OCR Failures"].waitForExistence(timeout: 20))
+            let reason = sheet.descendants(matching: .any)["ap.ocr.retryFailureReason"].firstMatch
+            XCTAssertTrue(reason.waitForExistence(timeout: 5))
+            XCTAssertTrue(sheet.frame.contains(reason.frame), "the reason must fit within the dialog")
+            let displayedReason = [reason.label, reason.value as? String ?? ""].max(by: { $0.count < $1.count }) ?? ""
+            XCTAssertFalse(displayedReason.isEmpty)
+            shot("\(slug)-ocr-failures")
+            sheet.buttons["Cancel"].click()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
+            XCTAssertTrue(text("Cancelled.").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Resume Run"].exists)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("state/pending_run.json").path))
+            let output = try XCTUnwrap(FileManager.default.enumerator(
+                at: root.appendingPathComponent("out"), includingPropertiesForKeys: nil))
+            XCTAssertFalse(output.contains { ($0 as? URL)?.pathExtension == "pdf" })
+            let rowReason = element("ap.files.failureReason")
+            XCTAssertTrue(rowReason.waitForExistence(timeout: 5))
+            let rowText = [rowReason.label, rowReason.value as? String ?? ""].max(by: { $0.count < $1.count }) ?? ""
+            let fullReason = rowText.replacingOccurrences(of: #" \(vision_[a-z_]+\)$"#, with: "", options: .regularExpression)
+            XCTAssertEqual(displayedReason, fullReason, "the dialog should show the full error")
+            let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+            let contrast = try XCTUnwrap(pixels.contrast(under: rowReason.frame))
+            XCTAssertGreaterThanOrEqual(contrast, 4.5, "the cancelled run's OCR error must be readable in \(mode)")
+            print("[user-route] \(slug): OCR failure reason contrast \(contrast):1")
+            shot("\(slug)-cancelled")
+            app.terminate()
+        }
+    }
+
+    private func launchScratchRoute(visionReplies: String? = nil) {
+        let output = root.appendingPathComponent("out").path
+        app.launchArguments = UITestLaunch.deterministicWindowState + [
+            "-APUITestMode", "-APUITestOutputDirectory", output,
+            "-preOCRedInput", "NO", "-mergeDocuments", "NO", "-reviewRotation", "NO", "-outputImageFile", "NO",
+        ] + (visionReplies == nil ? [] : ["-APUITestCollectionInterview"])
+        app.launchEnvironment = [
+            "ARCHIVEPROC_HEADLESS": "1",
+            "ARCHIVEPROC_TEST_STATE_ROOT": root.appendingPathComponent("state").path,
+        ]
+        if let visionReplies { app.launchEnvironment["AP_MESSAGE_JOURNEY"] = visionReplies }
+        app.launch()
+        XCTAssertTrue(element("ap.mode.picker").waitForExistence(timeout: 15))
+    }
+
+    private func chooseAppearance(_ mode: String) -> XCUIElement {
+        let settings = app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Appearance"))
+        element("ap.settings.appearance").click()
+        app.menuItems[mode].click()
+        return settings
+    }
+
+    private func chooseAppearanceAndVision(_ mode: String) -> XCUIElement {
+        let settings = chooseAppearance(mode)
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let scroll = settings.scrollViews.firstMatch
+        let tagging = element("ap.settings.taggingMode")
+        reveal(tagging, in: scroll)
+        tagging.click()
+        app.menuItems["Automatic (LLM)"].click()
+        app.chooseReader("Apple Vision (on this Mac)")
+        let judgement = element("ap.settings.visionUseLLMJudgment")
+        reveal(judgement, in: scroll)
+        if String(describing: judgement.value ?? "") == "1" { judgement.click() }
+        let useNoTagging = element("ap.settings.visionUseNoTagging")
+        reveal(useNoTagging, in: scroll)
+        let explanation = element("ap.ocr.reOCRExplanation")
+        XCTAssertTrue(explanation.exists)
+        XCTAssertTrue([explanation.label, explanation.value as? String ?? ""].contains { $0.contains("only transcribes") },
+                      "Process Files should show the conflict from Settings")
+        useNoTagging.click()
+        XCTAssertTrue(useNoTagging.waitForNonExistence(timeout: 5))
+        let mainMode = element("ap.ocr.taggingMode")
+        XCTAssertTrue(mainMode.exists)
+        XCTAssertTrue([mainMode.label, mainMode.value as? String].contains("No tagging"))
+        return settings
+    }
+
+    private func closeSettings(_ settings: XCUIElement) {
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
     }
 
     private var visionArguments: [String] {
@@ -675,6 +897,11 @@ final class MessageJourneyUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         let path = root.appendingPathComponent("\(name).png")
-        if (try? png.write(to: path)) != nil { print("[shot] \(name): wrote \(path.path)") }
+        do {
+            try png.write(to: path, options: .atomic)
+            print("[shot] \(name): wrote \(path.path)")
+        } catch {
+            XCTFail("Could not save \(name): \(error)")
+        }
     }
 }

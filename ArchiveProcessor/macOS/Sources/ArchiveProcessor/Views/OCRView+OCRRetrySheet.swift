@@ -29,22 +29,26 @@ struct OCRRetrySheet: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(processor.failedFileIndices, id: \.self) { index in
                         let job = processor.jobs[index]
-                        HStack(spacing: 8) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.red)
-                                .font(.caption)
-                            Text(job.sourceURL.lastPathComponent)
-                                .font(.system(size: 11, design: .monospaced))
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Spacer()
-                            if let msg = job.result?.errorMessage {
-                                Text(String(msg.prefix(50)))
-                                    .font(.caption2)
-                                    .foregroundStyle(.primary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.red)
+                                    .font(.caption)
+                                Text(job.sourceURL.lastPathComponent)
+                                    .font(.system(size: 11, design: .monospaced))
                                     .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            if let msg = job.result?.errorMessage {
+                                Text(msg)
+                                    .font(.caption)
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                    .accessibilityIdentifier("ap.ocr.retryFailureReason")
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 2)
                         .padding(.horizontal, 8)
                     }

@@ -65,9 +65,6 @@ struct ToolsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Tools").font(.title).fontWeight(.bold)
-                Text("One-off diagnostics. They use your current API key (set in Settings, ⌘,).")
-                    .font(.callout).foregroundStyle(.primary)
-
                 toolCard(
                     title: "Compare Models",
                     systemImage: "rectangle.split.3x1",
@@ -79,7 +76,8 @@ struct ToolsView: View {
                 toolCard(
                     title: "Test Resolution",
                     systemImage: "arrow.down.right.and.arrow.up.left",
-                    detail: "OCR one image at 10–100% resolution to see how downscaling affects accuracy and cost. Uses the current provider/model.",
+                    detail: "Read one image at several resolutions with the current model to compare accuracy and cost."
+                        + (apiKey.isEmpty ? " Add the API key for the current route in Settings › Accounts." : ""),
                     buttonTitle: "Test Resolution…",
                     disabled: apiKey.isEmpty || (useGateway && currentGatewayConfig == nil) || isRunningResolutionTest
                 ) { showResolutionDropSheet = true }
@@ -103,10 +101,6 @@ struct ToolsView: View {
                 ) { showContainerBackfill = true }
                 .accessibilityIdentifier("ap.tools.backfill")
 
-                if apiKey.isEmpty {
-                    Label("Set an API key in Settings (⌘,) to run these.", systemImage: "key")
-                        .font(.caption).foregroundStyle(.orange)
-                }
                 Spacer()
             }
             .padding(24)

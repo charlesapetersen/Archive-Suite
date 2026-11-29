@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 // Processor has deliberately no corpus fixture. Every launch below receives an unguessable scratch
@@ -179,26 +180,56 @@ final class ProcessorUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
-    func testHelpAndWindowMenusOfferHandbookDiagnosticsAndRunHistory() {
+    func testHelpAndWindowMenusOfferHandbookDiagnosticsAndRunHistory() throws {
         XCTAssertTrue(element("ap.ocr.dropZone").waitForExistence(timeout: 10))
         let menuBar = app.menuBars.firstMatch
-        menuBar.menuBarItems["Help"].click()
         let helpItems = menuBar.menuBarItems["Help"].menuItems
-        for title in ["Handbook", "Copy Diagnostics Info", "Export Logs…", "Report a Bug / Send Feedback…"] {
-            XCTAssertTrue(helpItems[title].exists, "Help offers \(title)")
-            XCTAssertTrue(helpItems[title].isEnabled, "Help enables \(title)")
-        }
-        helpItems["Run History"].click()
-
         let history = app.windows["Processing History"]
-        XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Help opens the history window")
-        attachScreenshot("processor-history-from-help")
-        history.buttons["Done"].click()
-        XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Done closes the history window")
+        let https = try XCTUnwrap(URL(string: "https://github.com"))
+        let browserURL = try XCTUnwrap(NSWorkspace.shared.urlForApplication(toOpen: https))
+        let browserID = try XCTUnwrap(Bundle(url: browserURL)?.bundleIdentifier)
+        let browser = XCUIApplication(bundleIdentifier: browserID)
+        let browserWasRunning = browser.state != .notRunning
+        defer { if !browserWasRunning && browser.state != .notRunning { browser.terminate() } }
 
-        menuBar.menuBarItems["Window"].click()
-        menuBar.menuBarItems["Window"].menuItems["Processing History"].click()
-        XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Window reopens Processing History")
+        for mode in ["Light", "Dark"] {
+            pickAppearance(mode)
+            let slug = mode.lowercased()
+
+            menuBar.menuBarItems["Help"].click()
+            for title in ["Handbook", "Copy Diagnostics Info", "Export Logs…", "Report a Bug / Send Feedback…"] {
+                XCTAssertTrue(helpItems[title].exists, "Help offers \(title)")
+                XCTAssertTrue(helpItems[title].isEnabled, "Help enables \(title)")
+            }
+            attachScreenshot("processor-help-menu-\(slug)", screenshot: XCUIScreen.main.screenshot())
+            let clipboard = NSPasteboard.general
+            let beforeCopy = clipboard.changeCount
+            helpItems["Copy Diagnostics Info"].click()
+            XCTAssertTrue(waitUntil { clipboard.changeCount > beforeCopy }, "the command copies fresh diagnostics")
+            let diagnostics = clipboard.string(forType: .string) ?? ""
+            XCTAssertTrue(diagnostics.contains("com.archiveprocessor.app"), "diagnostics identify the app")
+            XCTAssertTrue(diagnostics.contains("\nmacOS: "), "diagnostics include the OS version")
+
+            if mode == "Light" {
+                menuBar.menuBarItems["Help"].click()
+                helpItems["Handbook"].click()
+                XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 12), "Handbook opens the default browser")
+                app.activate()
+            }
+            menuBar.menuBarItems["Help"].click()
+            helpItems["Run History"].click()
+            XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Help opens the history window")
+            attachScreenshot("processor-history-from-help-\(slug)", screenshot: history.screenshot())
+            history.buttons["Done"].click()
+            XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Done closes the history window")
+
+            menuBar.menuBarItems["Window"].click()
+            attachScreenshot("processor-window-menu-\(slug)", screenshot: XCUIScreen.main.screenshot())
+            menuBar.menuBarItems["Window"].menuItems["Processing History"].click()
+            XCTAssertTrue(history.buttons["Done"].waitForExistence(timeout: 5), "Window reopens Processing History")
+            history.buttons["Done"].click()
+            XCTAssertTrue(history.waitForNonExistence(timeout: 5))
+        }
     }
 
     /// W40.fix-suite-shortcuts: File ▸ Add Files… (⌘O) and Choose Output Folder… (⇧⌘O, the suite's "choose
@@ -934,23 +965,41 @@ final class ProcessorUITests: XCTestCase {
         let tools = [window.radioButtons["Tools"], window.buttons["Tools"]].first { $0.exists }
         guard let tools else { return XCTFail("the main window must offer the Tools mode") }
         tools.click()
-        let compare = window.buttons["Compare Models…"]
-        XCTAssertTrue(compare.waitForExistence(timeout: 5), "Tools must offer Compare Models")
-        compare.click()
+        for mode in ["Light", "Dark"] {
+            pickAppearance(mode)
+            let slug = mode.lowercased()
+            let compare = window.buttons["Compare Models…"]
+            XCTAssertTrue(compare.waitForExistence(timeout: 5), "Tools must offer Compare Models")
+            let hint = "Add the API key for the current route in Settings › Accounts."
+            XCTAssertTrue(window.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                hint, hint)).firstMatch.exists)
+            XCTAssertFalse(window.buttons["Test Resolution…"].isEnabled)
+            XCTAssertTrue(window.buttons["View History…"].isEnabled)
+            XCTAssertTrue(window.buttons["Read Labels in a Folder…"].isEnabled)
+            attachScreenshot("processor-tools-key-hint-\(slug)")
+            compare.click()
 
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "Compare Models must open its selection sheet")
-        let ticked = { sheet.checkBoxes.allElementsBoundByIndex.filter { ($0.value as? Int) == 1 }.count }
-        if ticked() == 0 { sheet.checkBoxes.firstMatch.click() }
-        let count = ticked()
-        XCTAssertGreaterThan(count, 0, "the test needs a ticked model")
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.waitForExistence(timeout: 5), "Compare Models must open its selection sheet")
+            let ticked = { sheet.checkBoxes.allElementsBoundByIndex.filter { ($0.value as? Int) == 1 }.count }
+            if ticked() == 0 { sheet.checkBoxes.firstMatch.click() }
+            let count = ticked()
+            XCTAssertGreaterThan(count, 0, "the test needs a ticked model")
 
-        let summary = element("compareModels.selectionSummary")
-        XCTAssertTrue(summary.waitForExistence(timeout: 5), "the footer must show the selection summary")
-        XCTAssertEqual(renderedText(of: summary), "\(count) model\(count == 1 ? "" : "s") selected, 0 can run",
-                       "a ticked model without a key is selected, not missing from the count")
-        attachScreenshot("processor-compare-models-count")
-        sheet.buttons["Cancel"].click()
+            let summary = element("compareModels.selectionSummary")
+            XCTAssertTrue(summary.waitForExistence(timeout: 5), "the footer must show the selection summary")
+            XCTAssertEqual(renderedText(of: summary), "\(count) model\(count == 1 ? "" : "s") selected, 0 can run",
+                           "a ticked model without a key is counted as selected")
+            let warning = element("ap.compareModels.missingKeys")
+            XCTAssertTrue(warning.waitForExistence(timeout: 5))
+            let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+            let contrast = try XCTUnwrap(pixels.contrast(under: warning.frame))
+            XCTAssertGreaterThanOrEqual(contrast, 4.5, "The missing-key caption must be readable in \(mode)")
+            print("[tools] Compare Models missing-key contrast in \(mode): \(contrast):1")
+            attachScreenshot("processor-compare-models-count-\(slug)")
+            sheet.buttons["Cancel"].click()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        }
     }
 
     func testGemmaOfferDisclosesSizeAndCanBeDismissed() {
@@ -1294,35 +1343,12 @@ final class ProcessorUITests: XCTestCase {
 
     private func chooseCollection(_ folder: URL) {
         app.typeKey("o", modifierFlags: [.command, .shift])
-        selectPathInOpenPanel(folder, button: "Select Output Folder")
+        app.selectPathInOpenPanel(folder, button: "Select Output Folder")
     }
 
     private func addCollectionInput(_ file: URL) {
         app.buttons["Add Files…"].click()
-        selectPathInOpenPanel(file, button: "Open")
-    }
-
-    private func selectPathInOpenPanel(_ url: URL, button label: String) {
-        let button = app.buttons[label].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        app.typeKey("g", modifierFlags: [.command, .shift])
-        let panel = app.dialogs["open-panel"]
-        let goToFolder = panel.sheets["GoToWindow"]
-        // Typed before the sheet's field is up, the path is lost and the panel stays where it was.
-        XCTAssertTrue(goToFolder.textFields["PathTextField"].waitForExistence(timeout: 5), "Go to Folder opens")
-        app.typeText(url.deletingLastPathComponent().path)
-        app.typeKey(.return, modifierFlags: [])
-        // On macOS 27 a Return can only pick the sheet's suggestion row, leaving the sheet over the file list.
-        if !goToFolder.waitForNonExistence(timeout: 3) { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(goToFolder.waitForNonExistence(timeout: 5), "the Go to Folder sheet closes")
-        let item = panel.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR value == %@",
-            url.lastPathComponent, url.lastPathComponent)).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
-        item.click()
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: button)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, app.debugDescription)
-        button.click()
-        XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+        app.selectPathInOpenPanel(file, button: "Open")
     }
 
     /// W46.settings-interviews: Settings' collection section opens the collection interview, and Skip saves nothing.
@@ -1576,6 +1602,15 @@ final class ProcessorUITests: XCTestCase {
         if let panel { XCTAssertTrue(app.showSettingsPanel(panel), "Settings must have a \(panel) panel") }
     }
 
+    private func pickAppearance(_ title: String) {
+        openSettings("Appearance")
+        let settings = app.settingsWindow
+        settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch.click()
+        app.menuItems[title].click()
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+    }
+
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
     }
@@ -1590,8 +1625,8 @@ final class ProcessorUITests: XCTestCase {
         return element.label
     }
 
-    private func attachScreenshot(_ name: String) {
-        let screenshot = app.screenshot()
+    private func attachScreenshot(_ name: String, screenshot captured: XCUIScreenshot? = nil) {
+        let screenshot = captured ?? app.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -1638,5 +1673,27 @@ extension XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += UITestLaunch.deterministicWindowState
         return app
+    }
+
+    func selectPathInOpenPanel(_ url: URL, button label: String) {
+        let panel = dialogs["open-panel"]
+        let button = panel.buttons[label].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), panel.debugDescription)
+        typeKey("g", modifierFlags: [.command, .shift])
+        let goToFolder = panel.sheets["GoToWindow"]
+        XCTAssertTrue(goToFolder.textFields["PathTextField"].waitForExistence(timeout: 5), "Go to Folder opens")
+        typeText(url.deletingLastPathComponent().path)
+        typeKey(.return, modifierFlags: [])
+        // On macOS 27 the first Return sometimes selects the suggestion without closing the sheet.
+        if !goToFolder.waitForNonExistence(timeout: 3) { typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(goToFolder.waitForNonExistence(timeout: 5), "the Go to Folder sheet closes")
+        let item = panel.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR value == %@",
+            url.lastPathComponent, url.lastPathComponent)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), panel.debugDescription)
+        item.click()
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: button)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed, panel.debugDescription)
+        button.click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5), panel.debugDescription)
     }
 }

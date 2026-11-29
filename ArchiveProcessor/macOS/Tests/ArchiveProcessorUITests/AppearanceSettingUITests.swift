@@ -144,9 +144,17 @@ final class AppearanceSettingUITests: XCTestCase {
         if (try? shot.pngRepresentation.write(to: url, options: .atomic)) != nil {
             print("[shot] appearance-\(name): wrote \(url.path)")
         }
-        guard let cg = shot.image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            XCTFail("no image for \(name)"); return .nan
+        guard let mean = shot.meanLuminance else {
+            XCTFail("could not read the pixels of \(name)"); return .nan
         }
+        print("[appearance] \(name): luminance \(String(format: "%.3f", mean))")
+        return mean
+    }
+}
+
+extension XCUIScreenshot {
+    @MainActor var meanLuminance: Double? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let side = 64
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -156,13 +164,11 @@ final class AppearanceSettingUITests: XCTestCase {
             context.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
             return true
         }
-        guard drawn else { XCTFail("could not read the pixels of \(name)"); return .nan }
+        guard drawn else { return nil }
         var sum = 0.0
         for i in stride(from: 0, to: pixels.count, by: 4) {
             sum += 0.2126 * Double(pixels[i]) + 0.7152 * Double(pixels[i + 1]) + 0.0722 * Double(pixels[i + 2])
         }
-        let mean = sum / Double(side * side) / 255
-        print("[appearance] \(name): luminance \(String(format: "%.3f", mean))")
-        return mean
+        return sum / Double(side * side) / 255
     }
 }

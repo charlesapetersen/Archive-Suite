@@ -548,11 +548,12 @@ struct LiveCaptureView: View {
                 liveProc.clearSession()
             }
         } label: {
-            // At the window's minimum width the full count truncated to "Discard 3 processed…"; the short form
-            // keeps both counts whole (W40.fix-processor-visual-polish). VoiceOver always hears the full title.
+            // The compact title may need two lines beside Finish at the minimum width.
             ViewThatFits(in: .horizontal) {
                 Text(clearButtonTitle)
                 Text(clearButtonShortTitle)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
             .accessibilityLabel(clearButtonTitle)

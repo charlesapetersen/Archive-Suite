@@ -70,6 +70,89 @@ final class SettingsTabsUITests: XCTestCase {
         try tour(appearance: "dark")
     }
 
+    func testColdSettingsJourneyUsesEveryTabInBothAppearances() throws {
+        continueAfterFailure = false
+        app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
+        let state = scratchRoot.appendingPathComponent("state")
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: false)
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
+        // The stand-in supplies Keychain presence without a credential. Keep the normal privacy filtering on.
+        let settings = try XCTUnwrap(launch(["-APUITestStandInKey", "Gemini", "-APUITestKeepPagesOnMac"]))
+        XCTAssertTrue(app.descendants(matching: .any)["ap.ocr.dropZone"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Resume Run"].exists)
+        for mode in ["Light", "Dark"] {
+            XCTAssertTrue(app.showSettingsPanel("Appearance"))
+            let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
+            XCTAssertTrue(waitUntil { appearance.isHittable })
+            appearance.click()
+            app.menuItems[mode].click()
+            XCTAssertTrue(waitUntil { appearance.value as? String == mode })
+
+            XCTAssertTrue(app.showSettingsPanel("Processing"))
+            let search = settings.textFields["ap.settings.search"].firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.click()
+            search.typeText("dark mode")
+            let result = settings.buttons["ap.settings.search.result.appearance.Appearance"].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 5))
+            shoot(settings, "cold-settings-search-\(mode.lowercased())")
+            result.click()
+            XCTAssertTrue(waitUntil { appearance.isHittable }, "Search opens the Appearance picker")
+
+            for title in XCUIApplication.settingsPanels {
+                let before = try keychainSecretReads()
+                XCTAssertTrue(app.showSettingsPanel(title))
+                LayoutGuard.waitUntilSettled(settings)
+                if title == "Accounts" {
+                    let edit = settings.buttons["ap.settings.editKey.Gemini"].firstMatch
+                    XCTAssertTrue(edit.waitForExistence(timeout: 5))
+                    XCTAssertEqual(edit.label, "Edit Gemini API key", "Accounts shows an existing key")
+                    XCTAssertEqual(try keychainSecretReads(), before, "Opening Accounts must never request a secret")
+                }
+                if title == "Capture", ProcessInfo.processInfo.physicalMemory < 16 * 1_024 * 1_024 * 1_024 {
+                    let labelReader = settings.staticTexts["ap.settings.labelReader"].firstMatch
+                    let toggle = settings.descendants(matching: .any)["ap.settings.readContainerLabels"].firstMatch
+                    let turnedOn = !labelReader.exists
+                    if turnedOn { toggle.click() }
+                    defer { if turnedOn { toggle.click() } }
+                    XCTAssertTrue(labelReader.waitForExistence(timeout: 5))
+                    XCTAssertTrue(text(of: labelReader).contains("Gemma 3 12B download is unavailable"))
+                    XCTAssertTrue(text(of: labelReader).contains("Apple Vision can still read label text"))
+                    shoot(settings, "cold-settings-\(mode.lowercased())-capture")
+                    continue
+                }
+                if title == "Processing" {
+                    let banner = settings.staticTexts["ap.settings.readerOffMacGrayed"].firstMatch
+                    let privacy = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
+                    let turnedOn = !banner.exists
+                    if turnedOn { privacy.click() }
+                    defer { if turnedOn { privacy.click() } }
+                    XCTAssertTrue(waitUntil { banner.isHittable })
+                    let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+                    let contrast = try XCTUnwrap(pixels.contrast(under: banner.frame))
+                    XCTAssertGreaterThanOrEqual(contrast, 4.5, "Privacy explanation contrast in \(mode)")
+                    let luminance = try XCTUnwrap(settings.screenshot().meanLuminance)
+                    XCTAssertEqual(luminance < 0.5, mode == "Dark", "Settings must draw the selected appearance")
+                    print("[settings] cold journey privacy contrast in \(mode): \(contrast):1")
+                    shoot(settings, "cold-settings-\(mode.lowercased())-processing")
+                } else {
+                    shoot(settings, "cold-settings-\(mode.lowercased())-\(title.lowercased())")
+                }
+            }
+        }
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        let beforeEditing = try keychainSecretReads()
+        let edit = settings.buttons["ap.settings.editKey.Gemini"].firstMatch
+        for _ in 0..<12 where !edit.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -140) }
+        XCTAssertTrue(edit.isHittable)
+        edit.click()
+        let sheet = settings.sheets.firstMatch
+        XCTAssertTrue(sheet.secureTextFields["ap.settings.keyEditor.field"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(try keychainSecretReads(), beforeEditing + ["Gemini"], "The spy records a real editor request")
+        sheet.buttons["Cancel"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
     func testModelsShowDownloadSpeedAndQualityAtAGlance() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Models"))

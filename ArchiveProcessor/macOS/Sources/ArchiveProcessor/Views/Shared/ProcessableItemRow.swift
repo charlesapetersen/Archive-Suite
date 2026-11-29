@@ -65,7 +65,7 @@ struct ItemActionHandler: ProcessableItemActions {
 
 /// One compact row rendering any `ProcessableItem`. Collapsed by default so the common case stays small;
 /// expands inline (on selection) to an OCR-text preview + an action-button row built from
-/// `availableActions`. Preserves the Files pane's red failure-reason line and adds an amber line for
+/// `availableActions`. Shows a failure reason and adds an amber line for
 /// `succeededNoText` / `succeededPlaceholderImage`, now available to both panes.
 struct ProcessableItemRow: View {
     let item: any ProcessableItem
@@ -141,13 +141,13 @@ struct ProcessableItemRow: View {
                 .padding(.leading, 22)
             }
 
-            // Failure reason (red) or the image-only warning (amber). Wraps rather than truncates so
-            // it's legible in a narrow panel.
+            // Wrap the reason so it stays legible in a narrow panel. The status icon marks the failed item.
             if case .failed = item.state, let msg = failureText {
                 Text(msg)
-                    .font(.caption2).foregroundStyle(.red)
+                    .font(.caption2).foregroundStyle(.primary)
                     .padding(.leading, 22)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.files.failureReason")
             } else if case .succeededNoText = item.state {
                 Text("Pages without OCR text will be filed image-only.")
                     .font(.caption2).foregroundStyle(.orange)

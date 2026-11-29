@@ -1034,7 +1034,7 @@ struct OCRView: View {
                         }
                         .padding(4)
                     }
-                } else if costEstimate != nil || pdfPageEstimate != nil {
+                } else if managedReaderSetupIssue == nil && (costEstimate != nil || pdfPageEstimate != nil) {
                     GroupBox("Cost Estimate") {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
@@ -1883,7 +1883,8 @@ struct OCRView: View {
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
-        panel.allowedContentTypes = [.image, .jpeg, .png, .tiff, .pdf]
+        // Include folders so Open can admit the selection instead of just navigating into it.
+        panel.allowedContentTypes = [.image, .jpeg, .png, .tiff, .pdf, .folder]
         if panel.runModal() == .OK {
             admit(panel.urls, sortAll: false)   // W47.ct-processor-intake
         }
