@@ -1950,6 +1950,7 @@ def main():
             elif k.removesuffix("-nothink") in op["models"]:
                 sys.exit(f"dating model {k} has an OpenRouter price but no token means in inputs.json")
     pub = public()
+    photo_pilot = json.loads((PUBLIC / "ovisocr3-owner-photo-pilot.json").read_text())["groups"]
     label_report = RESULTS / "ct-gemma-route-fields.md"
     container_labels = None
     if label_report.exists():
@@ -1994,6 +1995,9 @@ def main():
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
              "seg_magazine_rule": seg_magazine_rule(),
              "public": pub, "ocr_scorers": ocr_scorers(), "container_labels": container_labels,
+             "owner_photo_pilot": {group: {route: [stats["n"], round(100 * stats["nes"], 2)]
+                                           for route, stats in routes.items()}
+                                   for group, routes in photo_pilot.items()},
              "vision_language_auto": json.loads(VISION_LANGUAGE_AUTO.read_text()) if VISION_LANGUAGE_AUTO.exists() else None,
              "ppocrv6_hands": ppocrv6_hands(pub and pub["open_sweep"]),
              "hands_icl": {k: v for k, v in json.loads((RESULTS / "ocr-ppocrv6-hands-paid.json").read_text()).items()

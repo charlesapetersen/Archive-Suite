@@ -161,6 +161,10 @@ the pinned Small and Mini endpoints on six public pages. The
 scores the same six-page panel. Part 7 shows both pilots' coverage and scores, with billed cost for Inkling
 and load time for Colab.
 
+Part 1 also shows [OvisOCR3 on 18 matched owner photographs](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md)
+alongside the cached Apple Vision and LightOnOCR-3 reads. The pilot has its own table because it covers a subset
+of the owner panel.
+
 ## What is here
 
 | Path | What it is |

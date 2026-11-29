@@ -95,6 +95,12 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th>Runs</th><th>Identical page texts</th><th>Failure flips</th><th>Page move, mean / max</th><th>Paired difference, strict</th><th>Paired difference, answered</th></tr></thead><tbody id="rerun-pairs"></tbody></table></div>
   </section>
 
+  <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
+    <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on photographed archive pages</h2><span class="meta">18 matched photos</span></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Pilot group</th><th scope="col">Pages</th><th scope="col">OvisOCR3 NES %</th><th scope="col">Apple Vision NES %</th><th scope="col">LightOnOCR-3 NES %</th></tr></thead><tbody id="owner-photo-pilot-rows"></tbody></table></div>
+    <p class="note">All three readers completed all 18 pages. OvisOCR3 gained most on forms and lost to LightOnOCR-3 on handwriting. This subset includes lower-sharpness pages and has no photographed newspapers. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md">pilot report</a> gives paired intervals, missed and added words, and timing.</p>
+  </section>
+
   <div class="legend" aria-label="Chart legend">
     <span><i class="sw" style="background:var(--accent)"></i>Best value: nothing cheaper scores higher</span>
     <span><i class="sw" style="background:var(--other)"></i>Cloud panel</span>
@@ -54410,6 +54416,180 @@ true,
 ]
 ]
 },
+"owner_photo_pilot":{
+"All photos":{
+"OvisOCR3":[
+18,
+80.34
+],
+"Apple Vision":[
+18,
+61.65
+],
+"LightOnOCR-3":[
+18,
+71.59
+]
+},
+"Kind proxy subset":{
+"OvisOCR3":[
+16,
+81.59
+],
+"Apple Vision":[
+16,
+60.51
+],
+"LightOnOCR-3":[
+16,
+73.2
+],
+"Kind-based cache proxy":[
+16,
+69.56
+]
+},
+"typewritten":{
+"OvisOCR3":[
+4,
+82.58
+],
+"Apple Vision":[
+4,
+89.65
+],
+"LightOnOCR-3":[
+4,
+80.36
+],
+"Kind-based cache proxy":[
+4,
+89.65
+]
+},
+"printed":{
+"OvisOCR3":[
+4,
+85.41
+],
+"Apple Vision":[
+4,
+60.56
+],
+"LightOnOCR-3":[
+4,
+80.29
+],
+"Kind-based cache proxy":[
+4,
+60.56
+]
+},
+"handwritten":{
+"OvisOCR3":[
+4,
+82.73
+],
+"Apple Vision":[
+4,
+50.97
+],
+"LightOnOCR-3":[
+4,
+87.19
+],
+"Kind-based cache proxy":[
+4,
+87.19
+]
+},
+"form":{
+"OvisOCR3":[
+4,
+75.64
+],
+"Apple Vision":[
+4,
+40.85
+],
+"LightOnOCR-3":[
+4,
+44.96
+],
+"Kind-based cache proxy":[
+4,
+40.85
+]
+},
+"mixed":{
+"OvisOCR3":[
+2,
+70.31
+],
+"Apple Vision":[
+2,
+70.84
+],
+"LightOnOCR-3":[
+2,
+58.72
+]
+},
+"control":{
+"OvisOCR3":[
+6,
+93.07
+],
+"Apple Vision":[
+6,
+73.66
+],
+"LightOnOCR-3":[
+6,
+93.68
+],
+"Kind-based cache proxy":[
+6,
+89.59
+]
+},
+"lower sharpness":{
+"OvisOCR3":[
+6,
+74.08
+],
+"Apple Vision":[
+6,
+60.45
+],
+"LightOnOCR-3":[
+6,
+71.55
+],
+"Kind-based cache proxy":[
+6,
+68.67
+]
+},
+"form or mixed":{
+"OvisOCR3":[
+6,
+73.87
+],
+"Apple Vision":[
+6,
+50.85
+],
+"LightOnOCR-3":[
+6,
+49.55
+],
+"Kind-based cache proxy":[
+4,
+40.85
+]
+}
+},
 "vision_language_auto":{
 "rows":[
 {
@@ -78707,6 +78887,15 @@ true,
 }
 }
 };
+const photoReaders = ['OvisOCR3', 'Apple Vision', 'LightOnOCR-3'];
+const photoGroups = [['All photos', 'All photos'], ['typewritten', 'Typescript'], ['printed', 'Print'],
+  ['handwritten', 'Handwriting'], ['form', 'Form'], ['mixed', 'Mixed'],
+  ['control', 'Sharpness controls'], ['lower sharpness', 'Lower sharpness']];
+document.getElementById('owner-photo-pilot-rows').innerHTML = photoGroups.map(([key, label]) => {
+  const group = DATA.owner_photo_pilot[key];
+  return '<tr><th scope="row">' + label + '</th><td>' + group.OvisOCR3[0] + '</td>' +
+    photoReaders.map(route => '<td>' + group[route][1].toFixed(2) + '</td>').join('') + '</tr>';
+}).join('');
 const FREE = 0.17;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const money = v => v === 0 ? 'free' : '$' + v.toFixed(2);

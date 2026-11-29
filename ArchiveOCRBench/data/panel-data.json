@@ -53792,6 +53792,180 @@
    ]
   ]
  },
+ "owner_photo_pilot": {
+  "All photos": {
+   "OvisOCR3": [
+    18,
+    80.34
+   ],
+   "Apple Vision": [
+    18,
+    61.65
+   ],
+   "LightOnOCR-3": [
+    18,
+    71.59
+   ]
+  },
+  "Kind proxy subset": {
+   "OvisOCR3": [
+    16,
+    81.59
+   ],
+   "Apple Vision": [
+    16,
+    60.51
+   ],
+   "LightOnOCR-3": [
+    16,
+    73.2
+   ],
+   "Kind-based cache proxy": [
+    16,
+    69.56
+   ]
+  },
+  "typewritten": {
+   "OvisOCR3": [
+    4,
+    82.58
+   ],
+   "Apple Vision": [
+    4,
+    89.65
+   ],
+   "LightOnOCR-3": [
+    4,
+    80.36
+   ],
+   "Kind-based cache proxy": [
+    4,
+    89.65
+   ]
+  },
+  "printed": {
+   "OvisOCR3": [
+    4,
+    85.41
+   ],
+   "Apple Vision": [
+    4,
+    60.56
+   ],
+   "LightOnOCR-3": [
+    4,
+    80.29
+   ],
+   "Kind-based cache proxy": [
+    4,
+    60.56
+   ]
+  },
+  "handwritten": {
+   "OvisOCR3": [
+    4,
+    82.73
+   ],
+   "Apple Vision": [
+    4,
+    50.97
+   ],
+   "LightOnOCR-3": [
+    4,
+    87.19
+   ],
+   "Kind-based cache proxy": [
+    4,
+    87.19
+   ]
+  },
+  "form": {
+   "OvisOCR3": [
+    4,
+    75.64
+   ],
+   "Apple Vision": [
+    4,
+    40.85
+   ],
+   "LightOnOCR-3": [
+    4,
+    44.96
+   ],
+   "Kind-based cache proxy": [
+    4,
+    40.85
+   ]
+  },
+  "mixed": {
+   "OvisOCR3": [
+    2,
+    70.31
+   ],
+   "Apple Vision": [
+    2,
+    70.84
+   ],
+   "LightOnOCR-3": [
+    2,
+    58.72
+   ]
+  },
+  "control": {
+   "OvisOCR3": [
+    6,
+    93.07
+   ],
+   "Apple Vision": [
+    6,
+    73.66
+   ],
+   "LightOnOCR-3": [
+    6,
+    93.68
+   ],
+   "Kind-based cache proxy": [
+    6,
+    89.59
+   ]
+  },
+  "lower sharpness": {
+   "OvisOCR3": [
+    6,
+    74.08
+   ],
+   "Apple Vision": [
+    6,
+    60.45
+   ],
+   "LightOnOCR-3": [
+    6,
+    71.55
+   ],
+   "Kind-based cache proxy": [
+    6,
+    68.67
+   ]
+  },
+  "form or mixed": {
+   "OvisOCR3": [
+    6,
+    73.87
+   ],
+   "Apple Vision": [
+    6,
+    50.85
+   ],
+   "LightOnOCR-3": [
+    6,
+    49.55
+   ],
+   "Kind-based cache proxy": [
+    4,
+    40.85
+   ]
+  }
+ },
  "vision_language_auto": {
   "rows": [
    {

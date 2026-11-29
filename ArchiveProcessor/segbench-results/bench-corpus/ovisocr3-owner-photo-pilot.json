@@ -1,0 +1,673 @@
+{
+  "groups": {
+    "All photos": {
+      "OvisOCR3": {
+        "n": 18,
+        "ok": 18,
+        "nes": 0.803380401828472,
+        "miss": 0.07249938559842713,
+        "add": 0.08454165642664045,
+        "missed_words": 295,
+        "added_words": 344,
+        "truth_words": 4069,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 18,
+        "ok": 18,
+        "nes": 0.6165450525165849,
+        "miss": 0.23887933153108873,
+        "add": 0.14770213811747357,
+        "missed_words": 972,
+        "added_words": 601,
+        "truth_words": 4069,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 18,
+        "ok": 18,
+        "nes": 0.7159013214988978,
+        "miss": 0.09756696977144262,
+        "add": 0.13541410666011305,
+        "missed_words": 397,
+        "added_words": 551,
+        "truth_words": 4069,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "Kind proxy subset": {
+      "OvisOCR3": {
+        "n": 16,
+        "ok": 16,
+        "nes": 0.8159168569384738,
+        "miss": 0.06737496760818865,
+        "add": 0.08370044052863436,
+        "missed_words": 260,
+        "added_words": 323,
+        "truth_words": 3859,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 16,
+        "ok": 16,
+        "nes": 0.6050590552769854,
+        "miss": 0.23866286602746825,
+        "add": 0.14174656646799688,
+        "missed_words": 921,
+        "added_words": 547,
+        "truth_words": 3859,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 16,
+        "ok": 16,
+        "nes": 0.7319925433999493,
+        "miss": 0.09873024099507645,
+        "add": 0.13863695257838818,
+        "missed_words": 381,
+        "added_words": 535,
+        "truth_words": 3859,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 16,
+        "ok": 16,
+        "nes": 0.6956027526009438,
+        "miss": 0.14019175952319254,
+        "add": 0.09873024099507645,
+        "missed_words": 541,
+        "added_words": 381,
+        "truth_words": 3859,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "typewritten": {
+      "OvisOCR3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8257852507742685,
+        "miss": 0.012552301255230125,
+        "add": 0.08607292289300658,
+        "missed_words": 21,
+        "added_words": 144,
+        "truth_words": 1673,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8964671801352497,
+        "miss": 0.07890017931858936,
+        "add": 0.06455469216975493,
+        "missed_words": 132,
+        "added_words": 108,
+        "truth_words": 1673,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8036012154521225,
+        "miss": 0.016138673042438732,
+        "add": 0.12253436939629408,
+        "missed_words": 27,
+        "added_words": 205,
+        "truth_words": 1673,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8964671801352497,
+        "miss": 0.07890017931858936,
+        "add": 0.06455469216975493,
+        "missed_words": 132,
+        "added_words": 108,
+        "truth_words": 1673,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "printed": {
+      "OvisOCR3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8541452764410457,
+        "miss": 0.04738400789733465,
+        "add": 0.06120434353405726,
+        "missed_words": 48,
+        "added_words": 62,
+        "truth_words": 1013,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.6055625338980347,
+        "miss": 0.17077986179664364,
+        "add": 0.19447186574531095,
+        "missed_words": 173,
+        "added_words": 197,
+        "truth_words": 1013,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8028923176295887,
+        "miss": 0.07601184600197433,
+        "add": 0.029615004935834157,
+        "missed_words": 77,
+        "added_words": 30,
+        "truth_words": 1013,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.6055625338980347,
+        "miss": 0.17077986179664364,
+        "add": 0.19447186574531095,
+        "missed_words": 173,
+        "added_words": 197,
+        "truth_words": 1013,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "handwritten": {
+      "OvisOCR3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.8273061031416092,
+        "miss": 0.13615023474178403,
+        "add": 0.1111111111111111,
+        "missed_words": 87,
+        "added_words": 71,
+        "truth_words": 639,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.5096882151507736,
+        "miss": 0.6917057902973396,
+        "add": 0.30203442879499215,
+        "missed_words": 442,
+        "added_words": 193,
+        "truth_words": 639,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.871863004446607,
+        "miss": 0.09702660406885759,
+        "add": 0.04225352112676056,
+        "missed_words": 62,
+        "added_words": 27,
+        "truth_words": 639,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.871863004446607,
+        "miss": 0.09702660406885759,
+        "add": 0.04225352112676056,
+        "missed_words": 62,
+        "added_words": 27,
+        "truth_words": 639,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "form": {
+      "OvisOCR3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.7564307973969722,
+        "miss": 0.1947565543071161,
+        "add": 0.08614232209737828,
+        "missed_words": 104,
+        "added_words": 46,
+        "truth_words": 534,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.4085182919238839,
+        "miss": 0.3258426966292135,
+        "add": 0.09176029962546817,
+        "missed_words": 174,
+        "added_words": 49,
+        "truth_words": 534,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.4496136360714791,
+        "miss": 0.40262172284644193,
+        "add": 0.5112359550561798,
+        "missed_words": 215,
+        "added_words": 273,
+        "truth_words": 534,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.4085182919238839,
+        "miss": 0.3258426966292135,
+        "add": 0.09176029962546817,
+        "missed_words": 174,
+        "added_words": 49,
+        "truth_words": 534,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "mixed": {
+      "OvisOCR3": {
+        "n": 2,
+        "ok": 2,
+        "nes": 0.7030887609484571,
+        "miss": 0.16666666666666666,
+        "add": 0.1,
+        "missed_words": 35,
+        "added_words": 21,
+        "truth_words": 210,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 2,
+        "ok": 2,
+        "nes": 0.7084330304333799,
+        "miss": 0.24285714285714285,
+        "add": 0.2571428571428571,
+        "missed_words": 51,
+        "added_words": 54,
+        "truth_words": 210,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 2,
+        "ok": 2,
+        "nes": 0.5871715462904854,
+        "miss": 0.0761904761904762,
+        "add": 0.0761904761904762,
+        "missed_words": 16,
+        "added_words": 16,
+        "truth_words": 210,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "control": {
+      "OvisOCR3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.930674258333192,
+        "miss": 0.046473029045643155,
+        "add": 0.04273858921161826,
+        "missed_words": 112,
+        "added_words": 103,
+        "truth_words": 2410,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.7365953606685993,
+        "miss": 0.23153526970954358,
+        "add": 0.10954356846473029,
+        "missed_words": 558,
+        "added_words": 264,
+        "truth_words": 2410,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.9367756889326273,
+        "miss": 0.04771784232365145,
+        "add": 0.03443983402489627,
+        "missed_words": 115,
+        "added_words": 83,
+        "truth_words": 2410,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.8959358856348286,
+        "miss": 0.1053941908713693,
+        "add": 0.06763485477178423,
+        "missed_words": 254,
+        "added_words": 163,
+        "truth_words": 2410,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "lower sharpness": {
+      "OvisOCR3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.7408168285714235,
+        "miss": 0.048087431693989074,
+        "add": 0.1901639344262295,
+        "missed_words": 44,
+        "added_words": 174,
+        "truth_words": 915,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.6045499254541061,
+        "miss": 0.20655737704918034,
+        "add": 0.25573770491803277,
+        "missed_words": 189,
+        "added_words": 234,
+        "truth_words": 915,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.715462002752918,
+        "miss": 0.05573770491803279,
+        "add": 0.19562841530054645,
+        "missed_words": 51,
+        "added_words": 179,
+        "truth_words": 915,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.6866592600184324,
+        "miss": 0.12349726775956284,
+        "add": 0.18469945355191256,
+        "missed_words": 113,
+        "added_words": 169,
+        "truth_words": 915,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    },
+    "form or mixed": {
+      "OvisOCR3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.7386501185808004,
+        "miss": 0.1868279569892473,
+        "add": 0.09005376344086022,
+        "missed_words": 139,
+        "added_words": 67,
+        "truth_words": 744,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Apple Vision": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.5084898714270493,
+        "miss": 0.3024193548387097,
+        "add": 0.13844086021505375,
+        "missed_words": 225,
+        "added_words": 103,
+        "truth_words": 744,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "LightOnOCR-3": {
+        "n": 6,
+        "ok": 6,
+        "nes": 0.49546627281114786,
+        "miss": 0.31048387096774194,
+        "add": 0.38844086021505375,
+        "missed_words": 231,
+        "added_words": 289,
+        "truth_words": 744,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      },
+      "Kind-based cache proxy": {
+        "n": 4,
+        "ok": 4,
+        "nes": 0.4085182919238839,
+        "miss": 0.3258426966292135,
+        "add": 0.09176029962546817,
+        "missed_words": 174,
+        "added_words": 49,
+        "truth_words": 534,
+        "order": {
+          "n": 0,
+          "edit": null,
+          "matched": 0,
+          "blocks": 0
+        }
+      }
+    }
+  },
+  "paired": {
+    "Apple Vision": {
+      "n": 18,
+      "delta": 0.18683534931188708,
+      "p": 0.010498950104989501,
+      "lo": 0.06121234280378364,
+      "hi": 0.313116421989379,
+      "win": 16,
+      "lose": 2,
+      "tie": 0
+    },
+    "LightOnOCR-3": {
+      "n": 18,
+      "delta": 0.08747908032957422,
+      "p": 0.16318368163183683,
+      "lo": -0.020266181415036374,
+      "hi": 0.20383774119180517,
+      "win": 11,
+      "lose": 6,
+      "tie": 1
+    },
+    "Kind-based cache proxy": {
+      "n": 16,
+      "delta": 0.12031410433752998,
+      "p": 0.10178982101789821,
+      "lo": -0.01165487333356812,
+      "hi": 0.2562546437888875,
+      "win": 12,
+      "lose": 4,
+      "tie": 0
+    }
+  },
+  "runtime": {
+    "ovis_load_s": 209.6,
+    "ovis_processing_s": 11.6,
+    "ovis_recorded_request_s": 8.51,
+    "lighton_recorded_request_s": 433.21,
+    "colab_runtime": "G4",
+    "interactive_read_seconds": 15.2,
+    "session_included_units": 1.86
+  }
+}
