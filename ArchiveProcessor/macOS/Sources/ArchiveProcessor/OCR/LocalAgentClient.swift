@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 /// OCR + text-completion backend that runs a locally installed CLI (`claude` / `gemini` / `codex`). Exposes the same two
 /// operations as `OpenAICompatibleClient` (`ocr` → `OCRResult`, `textCompletion` → `String`) so it
@@ -177,22 +178,8 @@ struct LocalAgentClient: Sendable {
     /// returning nil for an invalid override prevents a typo or stale setting from silently launching a
     /// different installation. Standard locations are searched only when no override was supplied.
     static func resolveBinaryPath(tool: LocalAgentTool, override: String) -> String? {
-        let fm = FileManager.default
-        let trimmed = override.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            guard NSString(string: trimmed).isAbsolutePath else { return nil }
-            return fm.isExecutableFile(atPath: trimmed) ? trimmed : nil
-        }
-        let home = NSHomeDirectory()
-        let name = tool.binaryName
-        let candidates = [
-            "\(home)/.local/bin/\(name)",
-            "/opt/homebrew/bin/\(name)",
-            "/usr/local/bin/\(name)",
-            "\(home)/.npm-global/bin/\(name)",
-            "/usr/bin/\(name)",
-        ]
-        return candidates.first { fm.isExecutableFile(atPath: $0) }
+        LocalAgentBinary.resolve(name: tool.binaryName, override: override, home: NSHomeDirectory(),
+                                 isExecutable: FileManager.default.isExecutableFile(atPath:))
     }
 
     // MARK: - Invocation

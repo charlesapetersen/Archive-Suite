@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Detect and Verify missed Codex installed with ChatGPT
+
+Processor checks the Codex executable bundled with ChatGPT.app when it cannot find a standalone
+install in the usual locations. An executable path entered in Settings still takes precedence.
+(W40.fix-processor-codex-cli-detect)
+
 ## FIXED (2026-11-29) — Process Files appeared to stall while writing PDFs
 
 Process Files shows the photo name and its position while writing each PDF. Preparing and filing
