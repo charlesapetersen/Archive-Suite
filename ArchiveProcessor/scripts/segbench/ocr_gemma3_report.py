@@ -4,6 +4,7 @@
   python3 ocr_rescore.py --merge gemma3-12b-mlx4                          # its 96 rows into ocr-scorers
   python3 ocr_rescore.py --merge gemma3-12b-mlx4 --merge-set public895    # its 895 rows (both under uv run, as there)
   python3 ocr_gemma3_report.py                                            # segbench-results/ocr-gemma3-12b.{md,json}
+  python3 ocr_gemma3_report.py --from-aggregates                          # render Markdown without the private run cache
 
 Reads saved files only: the bench's per-page scores (ocr-scorers-pages.csv, every route through one scorer), the
 readings' timing and memory (ocr_mac_local's meta per page) and the memory guard's whole-process rows. NES strict
@@ -13,6 +14,7 @@ bootstrap interval and permutation p (ocr_panel_score.paired).
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import json
@@ -197,12 +199,26 @@ def speed_lines(sp, label):
 
 
 def main():
-    scores, meta = page_scores(), metas()
-    out = {w: summarise(scores[w], meta[w], w) for w in COMPARE}
-    out['build'] = {'repo': 'mlx-community/gemma-3-12b-it-4bit', 'revision': '86cc6a8dedbc456dd0e4af01a9d09f396f77e558',
-                    'prompt': 'the OCR panel prompt (ocr_panel.PROMPT)', 'max_tokens': P.MAX_TOKENS, 'temperature': 0,
-                    'image': f'{P.SIDE} px JPEG q90, resized by the model processor', 'machine': 'Apple M3 Pro, 18 GB'}
-    OUT_JSON.write_text(json.dumps(out, indent=1))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--from-aggregates', action='store_true', help='render from committed scores and timings')
+    args = parser.parse_args()
+    scores = page_scores()
+    if args.from_aggregates:
+        out = json.loads(OUT_JSON.read_text())
+    else:
+        meta = metas()
+        out = {w: summarise(scores[w], meta[w], w) for w in COMPARE}
+        out['build'] = {'repo': 'mlx-community/gemma-3-12b-it-4bit', 'revision': '86cc6a8dedbc456dd0e4af01a9d09f396f77e558',
+                        'prompt': 'the OCR panel prompt (ocr_panel.PROMPT)', 'max_tokens': P.MAX_TOKENS, 'temperature': 0,
+                        'image': f'{P.SIDE} px JPEG q90, resized by the model processor', 'machine': 'Apple M3 Pro, 18 GB'}
+        OUT_JSON.write_text(json.dumps(out, indent=1))
+    public_vision_pages = len(scores['public895'].get('apple-vision', {}))
+    OUT_MD.write_text(render_report(out, public_vision_pages))
+    o, u = out['owner96'], out['public895']
+    print(f"report: 96 {o['read']} read, {f1(o['strict'])} strict; 895 {u['read']} read, {f1(u['strict'])} strict")
+
+
+def render_report(out, public_vision_pages):
     o, u = out['owner96'], out['public895']
     L = ['# W46.ocr-gemma3-12b — Gemma 3 12B 4-bit for whole pages on our Mac', '',
          "The Processor's box and folder label reader (`mlx-community/gemma-3-12b-it-4bit` at revision `86cc6a8d`, the "
@@ -256,7 +272,7 @@ def main():
                   f"{s['read']} pages, one at a time, on an Apple M3 Pro with 18 GB ({sp['runtime']}; "
                   f"{sp['load_s_median']:.0f} s median model load). Total reading time {sp['wall_total_h']:.1f} h.", '']
             L += speed_lines(sp, label)
-    L += assessment(o, u)
+    L += assessment(o, u, public_vision_pages)
     from ocr_card import card, TRUTH_96, NOISE_96, DRAW_96
     L += ['', *card(
         TRUTH_96 + ' The 895: each public dataset\'s own ground truth, frozen with the set (W43.corpus-build); not '
@@ -268,19 +284,19 @@ def main():
         'The same request on both sets: the pinned build, the panel prompt, 8,192 tokens, temperature 0, the loop stop '
         'above and the same '
         '2,400 px JPEGs every route on the bench read (the 455 public images remade by the same encoder). Every route '
-        'is scored by the one scorer; failures count 0 on both sides of a pair. Apple Vision has 320 of the 895 '
-        '(its Latin strata), so its pairs there are on those. Speed and memory are one M3 Pro with 18 GB, one page '
+        'is scored by the one scorer; failures count 0 on both sides of a pair. Apple Vision has '
+        f'{public_vision_pages} of the public pages; the comparison uses only the overlap with Gemma. '
+        'Speed and memory are one M3 Pro with 18 GB, one page '
         'at a time, with the owner\'s usual apps open.',
         f"n = 96 and {u['read']} (of 895), paired per page with a bootstrap interval. Greedy local decoding is deterministic on one "
         "machine (`ocr-rerun-noise.md`). " + NOISE_96 + ' Speed and memory are one run of each page.',
         'One model at one quantisation and one prompt, on this Mac. Gemma 3\'s vision encoder sees each page at its '
         'fixed 896 px square, whatever the input size, so this measures that build as the Processor ships it, not '
         'Gemma 3 with tiled input. It does not settle a route for labels, which `ct-gemma-route-fields.md` measured.')]
-    OUT_MD.write_text('\n'.join(L).rstrip('\n') + '\n')
-    print(f"report: 96 {o['read']} read, {f1(o['strict'])} strict; 895 {u['read']} read, {f1(u['strict'])} strict")
+    return '\n'.join(L).rstrip('\n') + '\n'
 
 
-def assessment(o, u):
+def assessment(o, u, public_vision_pages):
     """The plain-words verdict on the app's on-computer page OCR, from the figures above."""
     vis = {w: next((c for c in s['compare'] if c['route'] == 'apple-vision'), None) for w, s in (('owner96', o), ('public895', u))}
     best = max((c for c in o['compare'] if c['route'] not in ('apple-vision', 'gemini3.7-flash-gw')),
@@ -290,18 +306,27 @@ def assessment(o, u):
         c = vis[w]
         if c:
             tie = c['lo'] <= 0 <= c['hi']
-            L.append(f"- Against Apple Vision on {SET_NAME[w]} ({c['n']} pages): Gemma {f1(c['gemma'])} against "
+            sample = (f"the {c['n']} matched public pages" if w == 'public895'
+                      else f"{SET_NAME[w]} ({c['n']} pages)")
+            L.append(f"- Against Apple Vision on {sample}: Gemma {f1(c['gemma'])} against "
                      f"{f1(c['other'])}, {100 * c['delta']:+.2f} points ({'a tie' if tie else 'better' if c['delta'] > 0 else 'worse'}).")
+            if w == 'public895' and c['n'] < public_vision_pages:
+                L.append(f"  Gemma did not read the other {public_vision_pages - c['n']} Vision-scored pages, "
+                         f"so the difference across all {public_vision_pages} is unknown.")
     if best:
         L.append(f"- Against the best Mac-local reader on the 96, {best['name']}: Gemma {f1(best['gemma'])} against "
                  f"{f1(best['other'])}, {100 * best['delta']:+.2f} points.")
     if 'speed' in o:
-        L.append(f"- Speed: a median {o['speed']['wall_median']:.0f} s a page on the 96, so 102k pages would be about "
-                 f"{102000 * o['speed']['wall_median'] / 86400:.0f} days of continuous reading; Apple Vision reads a page "
-                 "in about a second.")
-    L.append(f"- Verdict: not a candidate. It loses to Apple Vision by a wide margin on both sets, fails "
-             f"{o['pages'] - o['ok']} of the 96 and {u['read'] - u['ok']} of {u['read']} public pages (mostly loops), "
-             "and is slower; the public figures are a partial sample, but a gap this size would not close on the rest.")
+        speed = o['speed']
+        mean_s = speed['wall_total_h'] * 3600 / o['read']
+        days = speed['wall_total_h'] * 102_000 / (24 * o['read'])
+        L.append(f"- Speed: median {speed['wall_median']:.0f} s. The {o['read']} attempts took "
+                 f"{speed['wall_total_h']:.5f} h in total, averaging {mean_s:.2f} s per attempt, including failures. "
+                 f"At the same mix and conditions, 102,000 serial page attempts would take about {days:.1f} days "
+                 "of reading. Model loading and other processing add time. Apple Vision reads a page in about a second.")
+    L.append(f"- Verdict: keep Apple Vision for whole-page OCR. Across the {o['read']} owner attempts Gemma was slower, "
+             f"scored lower and failed {o['read'] - o['ok']} times (mostly loops). "
+             f"It also failed on {u['read'] - u['ok']} of its {u['read']} public attempts.")
     return L
 
 

@@ -42,12 +42,14 @@ class MacLocal(unittest.TestCase):
         for p in ('p001', 'p002', 'p086'):
             self.reading('hosted', p, 'the quick brown fox')
         self.reading('local', 'p001', 'the quick brown fox')
-        self.reading('local', 'p002', None, status='failed', finish='length')  # a failure scores as empty
-        self.reading('local', 'p086', 'zzz')
+        self.reading('local', 'p002', None, status='failed', finish='length', wall_s=40)  # a failure scores as empty
+        self.reading('local', 'p086', 'zzz', wall_s=100)
         M.report()
         out = (self.root / 'out/r.md').read_text()
         self.assertIn('4-bit penalty (local − hosted NES): -50.00 points** over 2 pages', out)
         self.assertIn('1 failed (1 hit max_tokens)', out)
+        self.assertIn('median 40 s per page. The 3 serial attempts averaged 50.00 s', out)
+        self.assertIn('102,000 attempts would take about 59.0 days', out)
         self.assertIn('p002 (typewritten): hosted 100.0 → local 0.0 (local reading failed: length)', out)
         self.assertNotIn('quick brown', out)  # no page text in the public report
         groups = (self.root / 'out/ocr-mac-local-groups.csv').read_text().splitlines()

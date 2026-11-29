@@ -334,6 +334,7 @@ def report():
 
     metas = [m for job in jobs() if (m := load_reading(OUT / (job['id'] + '.json'))[0])]
     wall = [m['wall_s'] for m in metas]; peak = [m['mlx_peak_gb'] for m in metas]
+    total_s = sum(wall)
     ptok = [m['prompt_tokens'] for m in metas]; ctok = [m['completion_tokens'] for m in metas]
     hosted_ptok = [hm.get('prompt_tokens') for p in done if (hm := p['hosted_meta']).get('prompt_tokens')]
     L += ['', '## Speed and memory on the 18 GB M3 Pro', '',
@@ -347,7 +348,7 @@ def report():
           f'| input tokens (image + prompt) | {statistics.median(ptok):.0f} | {pct(ptok, .9):.0f} | {max(ptok):.0f} |',
           f'| output tokens | {statistics.median(ctok):.0f} | {pct(ctok, .9):.0f} | {max(ctok):.0f} |',
           f'| MLX peak memory, GB | {statistics.median(peak):.2f} | {pct(peak, .9):.2f} | {max(peak):.2f} |', '',
-          f'Total reading time {sum(wall)/60:.0f} min for {len(metas)} pages; '
+          f'Total reading time {total_s/60:.0f} min for {len(metas)} attempts; '
           f'{sum(m["status"] != "ok" for m in metas)} failed ({sum(m["finish"] == "length" for m in metas)} hit max_tokens). '
           + (f'The hosted route saw a median {statistics.median(hosted_ptok):.0f} input tokens on the same pages, '
              'so both read the image at the same visual resolution.' if hosted_ptok else '')]
@@ -359,8 +360,10 @@ def report():
           f'{statistics.fmean(m["wall_s"] for m in metas if m["finish"] == "length") / 60 if loops else 0:.1f} minutes. '
           'A local route needs a repetition stop or a much lower token cap scaled to the page, and a retry or fallback on such a page.',
           '- Accept any KIND line and keep the text after `TEXT:`; a strict parser throws away readings like the one above.',
-          f'- Speed is about {statistics.median(wall):.0f} s a page, so 102k pages (the corpus’s PDF count, at one photograph each) would be about '
-          f'{102000 * statistics.median(wall) / 86400:.0f} days of continuous reading on this Mac. '
+          f'- Speed: median {statistics.median(wall):.0f} s per page. The {len(wall)} serial attempts averaged '
+          f'{total_s / len(wall):.2f} s, including failures. At one page per PDF and the same mix and conditions, '
+          f'102,000 attempts would take about {102_000 * total_s / (86_400 * len(wall)):.1f} days of reading. '
+          'Model loading and other processing add time. '
           f'Roughly {statistics.median(m["first_token_s"] for m in metas):.0f} s of each page is image encoding and prefill, '
           'fixed by the 2400 px input; generation runs at about '
           f'{statistics.median(m["gen_tps"] for m in metas):.0f} tokens a second.',
@@ -387,8 +390,9 @@ def report():
                     'n = 96 pages, paired on the same pages. Greedy local decoding is deterministic on one machine '
                     '(`ocr-rerun-noise.md`); the hosted side is one reading. ' + NOISE_96 + ' Speed and memory are '
                     'one run of each page, so they are typical figures, not a distribution.',
-                    'One model at one quantisation, on this Mac only; the owner\'s 96, not the public 895. The 102k-page '
-                    'day count is an extrapolation at one photograph a PDF.')]
+                    'One model at one quantisation, on this Mac only. Accuracy covers the owner\'s 96. Timing includes '
+                    'the agreement-only originals because those attempts were timed with the rest. The batch '
+                    'projection assumes one photograph per PDF and the measured mix.')]
     REPORT.write_text('\n'.join(L) + '\n')
     print(f'report: {len(done)} paired pages, penalty {100*mean:+.2f} NES points')
     report_hw()

@@ -43,14 +43,14 @@ Largest drops (NES points; page ids are private-cache keys, not corpus names):
 | output tokens | 419 | 928 | 8192 |
 | MLX peak memory, GB | 6.91 | 6.91 | 7.64 |
 
-Total reading time 88 min for 99 pages; 4 failed (3 hit max_tokens). The hosted route saw a median 4556 input tokens on the same pages, so both read the image at the same visual resolution.
+Total reading time 88 min for 99 attempts; 4 failed (3 hit max_tokens). The hosted route saw a median 4556 input tokens on the same pages, so both read the image at the same visual resolution.
 
 ## What it means for the app route (W41.app-local-models)
 
 - Where both routes finished a page, 4-bit reads as well as bf16 (-0.18 NES points over 91 pages). The strict penalty comes from whole-page failures, not from worse reading.
 - 3 of 99 pages ran away to the 8192-token limit (a repetition loop), each costing 7.3 minutes. A local route needs a repetition stop or a much lower token cap scaled to the page, and a retry or fallback on such a page.
 - Accept any KIND line and keep the text after `TEXT:`; a strict parser throws away readings like the one above.
-- Speed is about 41 s a page, so 102k pages (the corpus’s PDF count, at one photograph each) would be about 48 days of continuous reading on this Mac. Roughly 25 s of each page is image encoding and prefill, fixed by the 2400 px input; generation runs at about 24 tokens a second.
+- Speed: median 41 s per page. The 99 serial attempts averaged 53.31 s, including failures. At one page per PDF and the same mix and conditions, 102,000 attempts would take about 62.9 days of reading. Model loading and other processing add time. Roughly 25 s of each page is image encoding and prefill, fixed by the 2400 px input; generation runs at about 24 tokens a second.
 - Memory: 7.6 GB at MLX's peak, about 8.4 GB of whole-process footprint, on an 18 GB Mac with the owner's usual apps open. It ran without the memory guard tripping, but with memory pressure at "warn"; 18 GB is enough for this model only with little else heavy running.
 - The load time (2 s) is with the weights already in the file cache; a cold first load reads 5.5 GB from disk.
 
@@ -65,5 +65,5 @@ Available memory guard whole-process rows (resumed collects may lack a row) (dat
 - **Selection.** All 96 accuracy pages (the three agreement-only letters excluded, as on the panel), one reading each; none chosen by a route's reading or by ABBYY text.
 - **Comparison.** The 4-bit MLX model on the Mac against the hosted panel's bf16 `qwen3-vl-8b` row: the same 2,400 px JPEG inputs, prompt, 8,192-token cap and temperature 0, one scorer, failed or cut-off readings empty on both sides. Speed and memory are one Apple M3 Pro with 18 GB, one page at a time, with the owner's usual apps open.
 - **Noise.** n = 96 pages, paired on the same pages. Greedy local decoding is deterministic on one machine (`ocr-rerun-noise.md`); the hosted side is one reading. The rerun floor on the 96 is `ocr-rerun-noise.md`'s: a gap under 0.49 NES points, or a paired interval across 0, is a tie. Speed and memory are one run of each page, so they are typical figures, not a distribution.
-- **Scope.** One model at one quantisation, on this Mac only; the owner's 96, not the public 895. The 102k-page day count is an extrapolation at one photograph a PDF.
+- **Scope.** One model at one quantisation, on this Mac only. Accuracy covers the owner's 96. Timing includes the agreement-only originals because those attempts were timed with the rest. The batch projection assumes one photograph per PDF and the measured mix.
 
