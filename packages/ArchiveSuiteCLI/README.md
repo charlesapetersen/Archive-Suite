@@ -56,6 +56,12 @@ are multiple configured libraries. Reader links require an unambiguous configure
 
 ## Connect an MCP host
 
+See the suite's [setup commands, Skill, and Claude Desktop extension](../../README.md#archive-suite-with-an-agent).
+The installed Desktop extension selects from your saved CLI grants and stays read-only. Its additional
+exclusions apply to each selected root. When any configured archive is outside the extension's selection,
+Reader links and verified Reader excerpts can be unavailable because the server cannot check for
+duplicate archive markers across the full set. `archivesuite://scopes` lists available selected scope IDs.
+
 Configure the host to launch the absolute path to the built `archivesuite` executable with
 arguments `["mcp", "--read-only"]`. The server is read-only by default and uses the grants
 from `config replace`. Give the host the scope IDs from `config show`. Only grant content

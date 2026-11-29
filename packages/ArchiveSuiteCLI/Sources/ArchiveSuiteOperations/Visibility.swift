@@ -24,7 +24,8 @@ struct Visibility: Sendable {
                 exclusions.append(Exclusion(path: otherRoot.path, identity: otherRoot.identity))
                 continue
             }
-            for path in other.input.excludePaths {
+            let extra = configuration.selects(other) ? configuration.desktop?.excludePaths ?? [] : []
+            for path in other.input.excludePaths + extra {
                 let exclusion = try otherRoot.withEntry(path, directory: true) { fd, info in
                     Exclusion(path: try LocalFiles.path(fd), identity: FileVersion(info).identity)
                 }

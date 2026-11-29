@@ -10,7 +10,7 @@ struct WriteOutcome {
 extension ReadService {
     package func prepareWrite(_ request: ArchiveWriteRequest, allowWrites: Bool, format: ReadFormat = .json,
                               fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) async throws -> PreparedRead {
-        guard allowWrites else { throw ReadFailure.readOnly }
+        guard allowWrites, desktop == nil else { throw ReadFailure.readOnly }
         let lock = try storage.acquireLock()
         guard let configuration = try storage.load() else { throw ReadFailure.notFound }
         let (scope, action) = request.target

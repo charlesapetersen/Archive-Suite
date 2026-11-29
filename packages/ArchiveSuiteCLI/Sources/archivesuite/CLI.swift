@@ -36,6 +36,7 @@ struct CLI {
                     Usage: archivesuite [--read-only|--allow-writes] <command>
                       mcp
                       config [show|replace]
+                      setup claude-code|codex|antigravity|cursor [--print]
                       archive search --scope ID [--query TEXT] [--tag TAG] [--date DATE] [--container TEXT]
                       archive get --scope ID --ref REF [--page INDEX] [--cursor CURSOR]
                       archive render-page --scope ID --ref REF --page INDEX [--max-pixels N] [--format json|png]
@@ -56,6 +57,18 @@ struct CLI {
                     """)
             case ["mcp"]:
                 try await ArchiveMCP.run(service: service, allowWrites: allowWrites)
+            case let args where args.prefix(2) == ["mcp", "--desktop-bundle"]:
+                guard !allowWrites else { throw ReadFailure.readOnly }
+                guard args.count >= 5 else { throw ReadFailure.invalidRequest }
+                // MCPB leaves the exact placeholder in args for a blank optional directory.
+                let notes = args[4] == "${user_config.notes_library}" ? "" : args[4]
+                let selection = try DesktopSelection(
+                    archives: Array(args.dropFirst(5)), notes: notes, exclusions: args[3], readOnly: args[2]
+                )
+                try await ArchiveMCP.run(service: ReadService(desktop: selection), allowWrites: false)
+            case let args where args.first == "setup":
+                guard !allowWrites else { throw ReadFailure.invalidRequest }
+                try ClientSetup.run(Array(args.dropFirst()))
             case ["config"], ["config", "show"]:
                 try FileHandle.standardOutput.write(contentsOf: service.showConfiguration() + Data([10]))
             case ["config", "replace"]:
@@ -90,6 +103,9 @@ struct CLI {
                     try output(bytes, format: format)
                 }
             }
+        } catch let error as ClientSetup.Failure {
+            try? FileHandle.standardError.write(contentsOf: Data((error.message + "\n").utf8))
+            exit(1)
         } catch {
             let recovery = error as? WriteRecovery
             let failure = recovery == nil ? (error as? ReadFailure ?? .unavailable) : .recoveryRequired

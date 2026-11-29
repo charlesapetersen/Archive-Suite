@@ -9,6 +9,73 @@ import Testing
 @testable import ArchiveSuiteOperations
 
 struct MCPStdioTests {
+    @Test func desktopSelectionNarrowsLiveGrantsAndWarmCache() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let extra = fixture.dir.appendingPathComponent("Extra Archive")
+        let ungranted = fixture.dir.appendingPathComponent("Unshared Archive")
+        for path in [extra, ungranted, fixture.archive.appendingPathComponent("Private"),
+                     fixture.archive.appendingPathComponent("Host only")] {
+            try fixture.makeDirectory(path)
+        }
+        _ = try fixture.writePDF("Public.pdf", text: "desktop public")
+        _ = try fixture.writePDF("Private/Private.pdf", text: "secret permanent")
+        _ = try fixture.writePDF("Host only/Other.pdf", text: "secret desktop excluded")
+        let grant = fixture.archiveGrant(excluded: ["Private"])
+        let ids = try home.configure([grant, ["kind": "archive", "mode": "legacy", "path": extra.path],
+                                      fixture.notesGrant()])
+        let archive = ids[0], other = ids[1], notes = ids[2]
+        let originalState = try sourceState(fixture.archive)
+        let standard = try MCPClient.connect(home)
+        let warm = try standard.call("archive_search", ["scope": archive, "query": "desktop excluded"]).toolJSON()
+        #expect((warm["rows"] as? [[String: Any]])?.count == 1)
+        try standard.finish()
+
+        let arguments = ["mcp", "--desktop-bundle", "true", "[\"Host only\"]",
+                         "${user_config.notes_library}", fixture.archive.path, ungranted.path]
+        let desktop = try MCPClient.connect(home, arguments: arguments)
+        let scopes = try desktop.request("resources/read", ["uri": "archivesuite://scopes"]).result()
+        let contents = try #require(scopes["contents"] as? [[String: Any]])
+        let payload = try #require(contents.only?["text"] as? String)
+        let selected = try #require(JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [[String: String]])
+        #expect(selected.only?["scope"] == archive)
+        #expect(selected.only?["kind"] == "archive")
+        let visible = try desktop.call("archive_search", ["scope": archive]).toolJSON()
+        let rows = try #require(visible["rows"] as? [[String: Any]])
+        #expect(rows.count == 1)
+        #expect(!String(decoding: try Wire.json(visible), as: UTF8.self).contains("secret"))
+        #expect(try desktop.call("archive_search", ["scope": other]).toolError() == "not_found")
+        #expect(try desktop.call("notes_search", ["scope": notes]).toolError() == "not_found")
+        #expect(try desktop.call("notes_create", [:]).toolError() == "read_only")
+        #expect(try sourceState(fixture.archive) == originalState)
+
+        _ = try home.configure([fixture.notesGrant()])
+        #expect(try desktop.call("archive_search", ["scope": archive]).toolError() == "not_found")
+        try desktop.finish()
+        let desktopNotes = try MCPClient.connect(home, arguments: [
+            "mcp", "--desktop-bundle", "true", "[]", fixture.notes.path,
+        ])
+        let noteScopes = try desktopNotes.request("resources/read", ["uri": "archivesuite://scopes"]).result()
+        let noteContents = try #require(noteScopes["contents"] as? [[String: Any]])
+        let notePayload = try #require(noteContents.only?["text"] as? String)
+        let selectedNotes = try #require(JSONSerialization.jsonObject(with: Data(notePayload.utf8)) as? [[String: String]])
+        #expect(selectedNotes.only?["scope"] == notes)
+        #expect(selectedNotes.only?["kind"] == "notes")
+        try desktopNotes.finish()
+
+        var badArguments = arguments
+        badArguments[2] = "false"
+        let readWrite = try MCPClient(home: home, arguments: badArguments)
+        try readWrite.finish(code: 1, diagnostic: true)
+        badArguments[2] = "true"
+        badArguments[3] = "[\"../outside\"]"
+        let invalidExclude = try MCPClient(home: home, arguments: badArguments)
+        try invalidExclude.finish(code: 1, diagnostic: true)
+        badArguments.remove(at: 3)
+        let missingExclude = try MCPClient(home: home, arguments: badArguments)
+        try missingExclude.finish(code: 1, diagnostic: true)
+    }
+
     @Test func discoveryAndInvalidRequests() throws {
         let fixture = try Fixture()
         let home = try ScratchMCPHome(fixture)
@@ -768,7 +835,11 @@ private final class MCPClient {
 
     static func connect(_ home: ScratchMCPHome, explicitReadOnly: Bool = false, allowWrites: Bool = false) throws -> MCPClient {
         let flags = explicitReadOnly ? ["--read-only"] : allowWrites ? ["--allow-writes"] : []
-        let client = try MCPClient(home: home, arguments: ["mcp"] + flags)
+        return try connect(home, arguments: ["mcp"] + flags)
+    }
+
+    static func connect(_ home: ScratchMCPHome, arguments: [String]) throws -> MCPClient {
+        let client = try MCPClient(home: home, arguments: arguments)
         let reply = try client.request("initialize", [
             "protocolVersion": "2025-11-25", "clientInfo": ["name": "stdio-fixture", "version": "1"], "capabilities": [:],
         ]).result()

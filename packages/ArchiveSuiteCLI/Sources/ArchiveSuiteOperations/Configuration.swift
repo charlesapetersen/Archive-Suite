@@ -62,6 +62,11 @@ struct Configuration: Codable, Sendable {
     let secret: Data
     let generation: UUID
     let grants: [Grant]
+    var desktop: DesktopSelection? = nil
+
+    private enum CodingKeys: CodingKey { case secret, generation, grants }
+
+    func selects(_ grant: Grant) -> Bool { desktop?.includes(grant) ?? true }
 
     var key: SymmetricKey { SymmetricKey(data: secret) }
 
@@ -106,12 +111,16 @@ struct Configuration: Codable, Sendable {
     }
 
     func cacheSignature(_ visibility: Visibility) throws -> String {
-        Wire.sha(try Wire.encode(["fts5-v1", generation.uuidString, visibility.grant.id.uuidString, visibility.root.identity,
-                                  Wire.sha(try Wire.encode(visibility.exclusions))]))
+        var fields = ["fts5-v1", generation.uuidString, visibility.grant.id.uuidString, visibility.root.identity,
+                      Wire.sha(try Wire.encode(visibility.exclusions))]
+        if let desktop { fields.append(try desktop.cachePolicy(for: grants)) }
+        return Wire.sha(try Wire.encode(fields))
     }
 
     func grant(_ id: UUID, kind: GrantInput.Kind) throws -> Grant {
-        guard let grant = grants.first(where: { $0.id == id && $0.input.kind == kind && !$0.input.excluded }) else {
+        guard let grant = grants.first(where: {
+            $0.id == id && $0.input.kind == kind && !$0.input.excluded && selects($0)
+        }) else {
             throw ReadFailure.notFound
         }
         return grant

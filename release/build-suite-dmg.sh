@@ -1,10 +1,10 @@
 #!/bin/bash
 # build-suite-dmg.sh — build all three Archive Suite apps (Release), stamp consistent versions + git SHA,
-# verify signatures and entitlements, and package them into ONE combined DMG.
+# verify signatures and entitlements, and package them and the signed Agent Tools into one DMG.
 #
 # Usage:  release/build-suite-dmg.sh <version> [--no-build]
 #   <version>    e.g. 1.0.0  → produces /tmp/ArchiveSuite-1.0.0.dmg, volume "Archive Suite 1.0.0"
-#   --no-build   reuse the existing Release .app bundles instead of rebuilding (faster for re-packaging)
+#   --no-build   reuse existing Release .app bundles. Agent Tools are always built and signed.
 #
 # Optional environment variables:
 #   BUILD_NUMBER     CFBundleVersion integer/string (default: git rev-list --count HEAD)
@@ -12,6 +12,7 @@
 #   TEAM_ID          Optional DEVELOPMENT_TEAM when signing with a Developer ID certificate
 #   NOTARY_PROFILE   Keychain profile for `xcrun notarytool submit --wait` + `xcrun stapler staple`
 #                    (requires a Developer ID Application SIGN_IDENTITY)
+#   MCPB_COMMAND, MCPB_SIGN_CERT, MCPB_SIGN_KEY, MCPB_SIGN_INTERMEDIATE   see build-agent-tools.sh
 #
 # The DMG is a build artifact — never commit it. Without SIGN_IDENTITY/NOTARY_PROFILE, builds use
 # the local self-signed certificate and are not notarized: on macOS 15+ Sequoia and later, users
@@ -88,6 +89,11 @@ for a in "${APPS[@]}"; do build_one "$a" || exit 1; done
 STAGE_PARENT="$(mktemp -d)"
 STAGE="$STAGE_PARENT/Archive Suite"
 mkdir -p "$STAGE/.background"
+if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools"; then
+  echo "✗ Agent Tools build or signing failed" >&2
+  rm -rf "$STAGE_PARENT"
+  exit 1
+fi
 for a in "${APPS[@]}"; do
   IFS=: read -r projdir scheme appname <<<"$a"
   src="$ROOT/$projdir/build/rel/Build/Products/$REL/$appname"
@@ -153,6 +159,7 @@ tell application "Finder"
     set position of item "ArchiveReader.app" of container window to {300, 230}
     set position of item "ArchiveNotes.app" of container window to {450, 230}
     set position of item "Applications" of container window to {640, 230}
+    set position of item "Agent Tools" of container window to {635, 345}
     update without registering applications
     delay 1
     close

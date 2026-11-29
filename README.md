@@ -41,6 +41,54 @@ app from Applications, dismiss the Gatekeeper alert and then go to
 
 You can build just the apps you need, but the Suite is designed to be used together.
 
+## Archive Suite with an agent
+
+The local `archivesuite` command searches PDFs, stored OCR, notes, and extracts and returns page
+numbers and source links when available. Start by granting only folders you want the client to
+read. See the [CLI grant instructions](packages/ArchiveSuiteCLI/README.md#archive-suite-cli).
+The server runs on your Mac. Your agent client can send returned material to its model provider.
+
+**Host-shell agents.** Copy `archivesuite` from the DMG's **Agent Tools** folder to a stable location
+on your `PATH`, or [build it from source](packages/ArchiveSuiteCLI/README.md). Copy the
+[`archive-suite` Skill folder](packages/ArchiveSuiteCLI/skills/archive-suite) to your client's skill
+directory to teach the agent how to search and cite from the command line. To register the same
+command as a read-only MCP server, run the setup command for your client.
+
+| Client | MCP setup command | Personal Skill directory |
+|---|---|---|
+| Claude Code | `archivesuite setup claude-code` | `~/.claude/skills/` |
+| Codex | `archivesuite setup codex` | `~/.agents/skills/` |
+| Antigravity | `archivesuite setup antigravity` | `~/.gemini/config/skills/` |
+| Cursor | `archivesuite setup cursor` | `~/.cursor/skills/` |
+
+Close Cursor or Antigravity before editing their settings with the helper. Claude Code and Codex
+setup use their respective command-line clients on your `PATH`. Add `--print` to preview the
+registration or configure it by hand. Restart the client and give the agent the relevant scope
+IDs from `archivesuite config show`. See [Claude Code MCP](https://code.claude.com/docs/en/mcp),
+[Codex MCP](https://developers.openai.com/codex/mcp), [Antigravity MCP](https://antigravity.google/docs/ide-mcp),
+and [Cursor MCP](https://cursor.com/docs/mcp).
+
+**Claude Desktop and Cowork.** Open `ArchiveSuite.mcpb` from **Agent Tools**, or drag it into
+Claude Desktop's extension manager. Select already-granted archive roots and optionally a
+`.archivenotes` library in the extension settings. Leave unused entries blank. Keep **Read-only
+access** enabled. The selection limits what the extension shares from your grants. Use
+**Additional excluded folders** for a JSON array such as `["Private"]` when that directory exists
+in every selected root. Your CLI exclusions also apply. Restart the extension after changing its
+settings and ask for the scope list at `archivesuite://scopes`, or provide a selected scope ID from
+`archivesuite config show`. Use a local Desktop session with extensions enabled.
+[Claude Desktop extensions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+· [Cowork and local connectors](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile).
+
+**Build the Agent Tools folder from source.** Install the official packager with
+`npm install -g @anthropic-ai/mcpb@2.1.2`, then run
+`release/build-agent-tools.sh 1.1.0 /path/to/agent-tools` in a worktree. The builder stages a
+universal macOS executable, the signed extension, the Skill, and license notices. Its default
+local signing identity and PEM files come from `ops/setup-signing-cert.sh`. Distribution builds
+can set `SIGN_IDENTITY` for macOS and `MCPB_SIGN_CERT`, `MCPB_SIGN_KEY`, and optionally
+`MCPB_SIGN_INTERMEDIATE` for the bundle's signing certificate, key, and intermediate. A local
+self-signed bundle is subject to the client's extension policy. The combined DMG builder uses
+this same staging step. [MCPB packaging and signing](https://github.com/modelcontextprotocol/mcpb/blob/main/CLI.md).
+
 ## The irreplaceable-files guarantee
 
 Archival images cannot be re‑shot and their tagging is enormously time‑consuming. **Archive Reader

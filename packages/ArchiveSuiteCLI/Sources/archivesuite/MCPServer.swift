@@ -5,10 +5,11 @@ import MCP
 enum ArchiveMCP {
     private static let workflowName = "archive_suite_workflow"
     private static let workflowURI = "archivesuite://guide/workflow"
+    private static let scopesURI = "archivesuite://scopes"
     private static let workflow = """
         # Work with Archive Suite
 
-        Start with an archive or Notes scope ID supplied by the owner. An archive GUID, path, or link is not a scope ID.
+        Start with an archive or Notes scope ID supplied by the owner or the Desktop bundle's archivesuite://scopes resource.
         Use archive_search to find PDFs by stored text and metadata, then archive_get for the specific occurrence.
         Use notes_folders to find placement folders, notes_search to find notes or extracts, and notes_get to read them.
         Follow nextCursor with the same request and filters. If a cursor expires, restart the request.
@@ -71,8 +72,16 @@ enum ArchiveMCP {
         }
         await server.withMethodHandler(ListResources.self) { params in
             guard params.cursor == nil else { throw resourceFailure(.staleCursor) }
-            return .init(resources: [.init(name: workflowName, uri: workflowURI, description: workflowDescription,
-                                           mimeType: "text/markdown", size: workflow.utf8.count)])
+            var resources: [Resource] = [
+                .init(name: workflowName, uri: workflowURI, description: workflowDescription,
+                      mimeType: "text/markdown", size: workflow.utf8.count),
+            ]
+            if service.hasDesktopSelection {
+                resources.append(.init(name: "archive_suite_scopes", uri: scopesURI,
+                                       description: "The local scopes selected in the extension settings.",
+                                       mimeType: "application/json"))
+            }
+            return .init(resources: resources)
         }
         await server.withMethodHandler(ListResourceTemplates.self) { params in
             guard params.cursor == nil else { throw resourceFailure(.staleCursor) }
@@ -83,10 +92,17 @@ enum ArchiveMCP {
                 return .init(contents: [.text(workflow, uri: workflowURI, mimeType: "text/markdown")])
             }
             do {
-                let request = try resourceRequest(params.uri)
                 let id = try await transport.requestID()
-                let read = try service.prepare(request, format: .json) { bytes in
-                    try fits(ReadResource.self, id: id, result: resourceResult(bytes, uri: params.uri))
+                let read: ReadService.PreparedRead
+                if params.uri == scopesURI {
+                    read = try service.prepareDesktopScopes { bytes in
+                        try fits(ReadResource.self, id: id, result: resourceResult(bytes, uri: params.uri))
+                    }
+                } else {
+                    let request = try resourceRequest(params.uri)
+                    read = try service.prepare(request, format: .json) { bytes in
+                        try fits(ReadResource.self, id: id, result: resourceResult(bytes, uri: params.uri))
+                    }
                 }
                 let result = resourceResult(read.bytes, uri: params.uri)
                 await transport.retainUntilSent(read)

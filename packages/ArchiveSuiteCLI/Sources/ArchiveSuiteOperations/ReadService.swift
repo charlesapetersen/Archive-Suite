@@ -5,10 +5,18 @@ import Foundation
 /// The local CLI entry point. Model callers use the scoped operation layer, separate from owner configuration.
 public struct ReadService: Sendable {
     let storage: Storage
+    let desktop: DesktopSelection?
 
-    public init() { storage = .standard }
+    public init() { self.init(storage: .standard) }
 
-    init(storage: Storage) { self.storage = storage }
+    init(storage: Storage, desktop: DesktopSelection? = nil) {
+        self.storage = storage
+        self.desktop = desktop
+    }
+
+    package init(desktop: DesktopSelection) { self.init(storage: .standard, desktop: desktop) }
+
+    package var hasDesktopSelection: Bool { desktop != nil }
 
     public func showConfiguration() throws -> Data {
         try storage.withLock {
@@ -56,11 +64,12 @@ extension ReadService {
     package func prepare(_ request: ReadRequest, format: ReadFormat,
                          fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws -> PreparedRead {
         let lock = try storage.acquireLock()
-        guard let configuration = try storage.load() else { throw ReadFailure.notFound }
+        guard var configuration = try storage.load() else { throw ReadFailure.notFound }
+        configuration.desktop = desktop
         let (scope, kind) = request.target
+        let grant = try configuration.grant(scope, kind: kind)
         let result: Data
         do {
-            let grant = try configuration.grant(scope, kind: kind)
             let visibility = try Visibility(grant, in: configuration)
             result = try CorpusWalker.withDatalessMaterializationDisabled {
                 try self.result(request, format: format, configuration: configuration, visibility: visibility,
@@ -76,6 +85,31 @@ extension ReadService {
         }
         try fenceOtherScopes(configuration, except: scope)
         return PreparedRead(bytes: result, lock: lock)
+    }
+
+    package func prepareDesktopScopes(fits: (Data) throws -> Bool) throws -> PreparedRead {
+        guard let desktop else { throw ReadFailure.notFound }
+        let lock = try storage.acquireLock()
+        var configuration = try storage.load() ?? .empty
+        configuration.desktop = desktop
+        struct Scope: Encodable {
+            let scope: UUID
+            let kind: GrantInput.Kind
+            let name: String?
+        }
+        let scopes = CorpusWalker.withDatalessMaterializationDisabled {
+            configuration.grants.compactMap { grant -> Scope? in
+                guard desktop.includes(grant), !grant.input.excluded,
+                      let visibility = try? Visibility(grant, in: configuration) else { return nil }
+                return Scope(scope: grant.id, kind: grant.input.kind,
+                             name: URL(fileURLWithPath: visibility.root.path).lastPathComponent)
+            }
+        }
+        let named = try Wire.encode(scopes)
+        if try fits(named) { return PreparedRead(bytes: named, lock: lock) }
+        let compact = try Wire.encode(scopes.map { Scope(scope: $0.scope, kind: $0.kind, name: nil) })
+        guard try fits(compact) else { throw ReadFailure.tooLarge }
+        return PreparedRead(bytes: compact, lock: lock)
     }
 
     private func result(_ request: ReadRequest, format: ReadFormat, configuration: Configuration,
@@ -108,7 +142,7 @@ extension ReadService {
 
     private func fenceOtherScopes(_ configuration: Configuration, except scope: UUID) throws {
         try CorpusWalker.withDatalessMaterializationDisabled {
-            for grant in configuration.grants where grant.id != scope {
+            for grant in configuration.grants where grant.id != scope && configuration.selects(grant) {
                 try storage.fence(scope: grant.id) { index in
                     if try index.refs().isEmpty { return true }
                     guard !grant.input.excluded, let visibility = try? Visibility(grant, in: configuration)

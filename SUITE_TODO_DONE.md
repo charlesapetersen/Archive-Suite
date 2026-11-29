@@ -20041,3 +20041,10 @@ the same three lines and landing them separately would silently revert part of t
   Scratch tests cover original YAML, a concurrent replacement, symlink and exclusion refusal,
   collision-safe Trash and Put Back, and mirror reload and restart.
   <!-- /W51.agent-notes-write -->
+
+- [x] **W51.agent-skill-and-setup — companion Agent Skill (`SKILL.md`), one-click `.mcpb` bundle, client setup helper, and DMG bundling [S]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  (lane: suite) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-catalogue-write, W51.agent-notes-write) — Author a concise `SKILL.md` teaching host-shell agents Archive Suite's domain rules, CLI commands, and safety invariants; package a signed one-click `ArchiveSuite.mcpb` bundle (`server.type: "binary"`, `manifest.json` with `user_config` for archive roots, `.archivenotes` library, exclude list, and read-only default) for drag-and-drop install into Claude Desktop & Cowork; add `archivesuite setup` for Claude Code, Codex, Antigravity, and Cursor; wire the signed `archivesuite` binary and `.mcpb` output into `release/build-suite-dmg.sh`; and document setup in `README.md`.
+  - Desktop starts read-only and intersects its selected physical paths with live CLI grants. Its additional exclusions narrow that policy. The packaged Skill and setup instructions cover the local host-shell workflow.
+  - Verified the universal Release binary and detached MCPB signature against scratch credentials. The unpacked binary matched the signed staged executable and answered an MCP handshake with empty default scopes. A modified payload failed signature verification. All 20 CLI tests passed, including live grant revocation, Notes selection and exclusion fencing after a warm index. All four setup routes passed in a temporary home with native CLI stubs for Claude Code and Codex. Skill validation and write-surface lint passed.
+  - Live extension installation and DMG creation remain release checks. No corpus data or bench cache was used.
+  <!-- /W51.agent-skill-and-setup -->

@@ -37,6 +37,10 @@ The operation layer enforces it.
   calls, change grants, resolve arbitrary links, fetch remote assets or launch an app. Logs omit
   paths, queries, document text, note bodies and arguments. The package and setup helper apply the
   same read-only default and keep config outside the apps' containers.
+- The Desktop MCP bundle is read-only and can select exact roots and a Notes library from the
+  owner's existing local grants. An empty selection grants no content. Additional root-relative
+  exclusions intersect with the active policy and cannot restore an excluded path. The bundle
+  exposes selected scope IDs in the bounded `archivesuite://scopes` resource.
 
 ## Tools
 

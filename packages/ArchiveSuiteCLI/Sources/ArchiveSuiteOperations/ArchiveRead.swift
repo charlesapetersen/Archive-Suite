@@ -609,7 +609,7 @@ struct ReaderLinks {
         for grant in configuration.grants where grant.input.kind == .archive {
             do {
                 let marker: Data?
-                if grant.input.excluded {
+                if grant.input.excluded || !configuration.selects(grant) {
                     // A hidden replica must not be accessed to decide whether a visible link is unambiguous.
                     complete = false
                     continue

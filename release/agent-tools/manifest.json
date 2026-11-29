@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.3",
+  "name": "archive-suite",
+  "display_name": "Archive Suite",
+  "version": "1.1.0",
+  "description": "Search and cite PDFs, stored OCR, notes and extracts from selected local Archive Suite scopes.",
+  "author": { "name": "Archive Suite" },
+  "compatibility": { "platforms": ["darwin"] },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/archivesuite",
+    "mcp_config": {
+      "command": "${__dirname}/server/archivesuite",
+      "args": [
+        "mcp", "--desktop-bundle", "${user_config.read_only}", "${user_config.exclude_paths}",
+        "${user_config.notes_library}", "${user_config.archive_roots}"
+      ]
+    }
+  },
+  "user_config": {
+    "archive_roots": {
+      "type": "directory",
+      "title": "Archive roots",
+      "description": "Choose folders already granted with archivesuite config. Empty shares no archives.",
+      "multiple": true,
+      "default": []
+    },
+    "notes_library": {
+      "type": "directory",
+      "title": "Notes library",
+      "description": "Choose a granted .archivenotes folder. Empty shares no Notes library.",
+      "default": ""
+    },
+    "exclude_paths": {
+      "type": "string",
+      "title": "Additional excluded folders",
+      "description": "JSON array of directory names relative to each selected root. Each listed folder must exist in each selected root. Example [\"Private\",\"Reading/Restricted\"].",
+      "sensitive": true,
+      "default": "[]"
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only access",
+      "description": "Keep enabled to connect. This extension requires read-only access.",
+      "default": true
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true
+}
