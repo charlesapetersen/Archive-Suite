@@ -1,0 +1,177 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+struct GrantInput: Codable {
+    let kind: Kind
+    let path: String
+    let mode: ArchiveMode?
+    let excluded: Bool
+    let excludePaths: [String]
+    let excludeFolders: [UUID]
+
+    enum Kind: String, Codable { case archive, notes }
+    enum ArchiveMode: String, Codable { case adopted, legacy }
+
+    static func decode(_ data: Data) throws -> [Self] {
+        guard let objects = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              objects.count <= 64 else { throw ReadFailure.invalidRequest }
+        return try objects.map { object in
+            guard Set(object.keys).isSubset(of: ["kind", "path", "mode", "excluded", "excludePaths", "excludeFolders"]),
+                  let rawKind = object["kind"] as? String, let kind = Kind(rawValue: rawKind),
+                  let path = object["path"] as? String else { throw ReadFailure.invalidRequest }
+            var fields = object
+            fields["excluded"] = fields["excluded"] ?? false
+            fields["excludePaths"] = fields["excludePaths"] ?? [String]()
+            fields["excludeFolders"] = fields["excludeFolders"] ?? [String]()
+            let input = try JSONDecoder().decode(Self.self, from: Wire.json(fields))
+            guard input.excludePaths.count <= 256, input.excludeFolders.count <= 256,
+                  kind == .notes || input.excludeFolders.isEmpty,
+                  (kind == .archive && input.mode != nil)
+                    || (kind == .notes && input.mode == nil && URL(fileURLWithPath: path).pathExtension == "archivenotes") else {
+                throw ReadFailure.invalidRequest
+            }
+            return input
+        }
+    }
+}
+
+struct Grant: Codable {
+    let id: UUID
+    let input: GrantInput
+    let rootIdentity: String
+
+    func root() throws -> LocalRoot {
+        let root = try LocalRoot(path: input.path)
+        guard root.identity == rootIdentity, root.path.utf8.elementsEqual(input.path.utf8) else {
+            throw ReadFailure.unavailable
+        }
+        return root
+    }
+}
+
+struct Configuration: Codable {
+    let secret: Data
+    let generation: UUID
+    let grants: [Grant]
+
+    var key: SymmetricKey { SymmetricKey(data: secret) }
+
+    static var empty: Self {
+        let key = SymmetricKey(size: .bits256)
+        return Self(secret: key.withUnsafeBytes { Data($0) }, generation: UUID(), grants: [])
+    }
+
+    func replacing(with inputs: [GrantInput], storage: Storage) throws -> Self {
+        var grants: [Grant] = []
+        var identities = Set<String>()
+        for input in inputs {
+            let root = try LocalRoot(path: input.path)
+            guard !storage.conflicts(with: root.path), identities.insert(root.identity).inserted else {
+                throw ReadFailure.invalidRequest
+            }
+            for relative in input.excludePaths {
+                _ = try root.withEntry(relative, directory: true) { fd, _ in try LocalFiles.path(fd) }
+            }
+            let normalized = GrantInput(kind: input.kind, path: root.path, mode: input.mode, excluded: input.excluded,
+                                        excludePaths: input.excludePaths, excludeFolders: input.excludeFolders)
+            let id = self.grants.first {
+                $0.rootIdentity == root.identity && $0.input.kind == input.kind
+                    && $0.input.path.utf8.elementsEqual(root.path.utf8)
+            }?.id ?? UUID()
+            grants.append(Grant(id: id, input: normalized, rootIdentity: root.identity))
+        }
+        return Self(secret: secret, generation: UUID(), grants: grants)
+    }
+
+    func grant(_ id: UUID, kind: GrantInput.Kind) throws -> Grant {
+        guard let grant = grants.first(where: { $0.id == id && $0.input.kind == kind && !$0.input.excluded }) else {
+            throw ReadFailure.notFound
+        }
+        return grant
+    }
+}
+
+struct Storage {
+    let config: URL
+    let cache: URL
+
+    static var standard: Self {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return Self(config: home.appendingPathComponent("Library/Application Support/ArchiveSuiteCLI"),
+                    cache: home.appendingPathComponent("Library/Caches/ArchiveSuiteCLI"))
+    }
+
+    func conflicts(with path: String) -> Bool {
+        let blocked = [config.path, cache.path, FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library").path]
+        return blocked.contains {
+            let lhs = path.folding(options: [.caseInsensitive], locale: nil)
+            let rhs = $0.folding(options: [.caseInsensitive], locale: nil)
+            return LocalFiles.contains(lhs, rhs) || LocalFiles.contains(rhs, lhs)
+        }
+    }
+
+    func withLock<T>(_ body: () throws -> T) throws -> T {
+        try prepare(config)
+        try prepare(cache)
+        let path = config.appendingPathComponent("lock").path
+        let fd = open(path, O_RDWR | O_CREAT | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw ReadFailure.unavailable }
+        defer { close(fd) }
+        try Self.checkPrivate(fd, type: S_IFREG)
+        let start = ContinuousClock.now
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            guard (errno == EWOULDBLOCK || errno == EINTR), start.duration(to: .now) < .seconds(5) else {
+                throw ReadFailure.unavailable
+            }
+            usleep(50_000)
+        }
+        return try body()
+    }
+
+    func load() throws -> Configuration? {
+        let fd = open(config.appendingPathComponent("config.json").path,
+                      O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
+        if fd < 0 && errno == ENOENT { return nil }
+        guard fd >= 0 else { throw ReadFailure.unavailable }
+        defer { close(fd) }
+        try Self.checkPrivate(fd, type: S_IFREG)
+        let configuration = try JSONDecoder().decode(Configuration.self, from: LocalFiles.read(fd, limit: Wire.requestLimit))
+        guard configuration.secret.count == 32 else { throw ReadFailure.unavailable }
+        return configuration
+    }
+
+    func save(_ configuration: Configuration) throws {
+        let data = try Wire.encode(configuration)
+        guard data.count <= Wire.requestLimit else { throw ReadFailure.tooLarge }
+        let temporary = config.appendingPathComponent(UUID().uuidString).path
+        let fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw ReadFailure.unavailable }
+        defer { close(fd); unlink(temporary) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+        try handle.write(contentsOf: data)
+        guard fsync(fd) == 0, rename(temporary, config.appendingPathComponent("config.json").path) == 0 else {
+            throw ReadFailure.unavailable
+        }
+    }
+
+    private func prepare(_ url: URL) throws {
+        let parent = url.deletingLastPathComponent()
+        let parentFD = open(parent.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard parentFD >= 0 else { throw ReadFailure.unavailable }
+        defer { close(parentFD) }
+        let name = url.lastPathComponent
+        if mkdirat(parentFD, name, 0o700) != 0 && errno != EEXIST { throw ReadFailure.unavailable }
+        let fd = openat(parentFD, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw ReadFailure.unavailable }
+        defer { close(fd) }
+        try Self.checkPrivate(fd, type: S_IFDIR)
+    }
+
+    static func checkPrivate(_ fd: Int32, type: mode_t) throws {
+        let info = try LocalFiles.info(fd)
+        guard info.st_mode & S_IFMT == type, info.st_mode & 0o077 == 0, info.st_uid == geteuid(),
+              type == S_IFDIR || info.st_nlink == 1 else { throw ReadFailure.unavailable }
+    }
+}
