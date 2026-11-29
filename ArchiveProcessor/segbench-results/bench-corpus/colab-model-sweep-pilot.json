@@ -1,0 +1,237 @@
+{
+  "summary": {
+    "ovisocr3": {
+      "revision": "5b252386ba615bd464a5a26597560eaba87dae5c",
+      "prompt_sha256": "e037cf0013a757e19eae6d4d701f3b90848449fbebe44d1f8fa7d8ca4a5af9a7",
+      "load_s": 330.7,
+      "wall_s": 55.5,
+      "n": 6,
+      "attempted": 6,
+      "answered": 6,
+      "nes": 0.8379680271092779,
+      "answered_nes": 0.8379680271092779,
+      "capped": 0,
+      "errors": 0
+    },
+    "soma-1x-lite-layout": {
+      "revision": "8f320903089dcc088eb8c87f08f5ea164339992b",
+      "prompt_sha256": "9fe5766490fa1e5394c6bd13d1e804303e0cb6bd86c887394acde91022b8bcd2",
+      "load_s": 216.7,
+      "wall_s": null,
+      "n": 6,
+      "attempted": 3,
+      "answered": 2,
+      "nes": 0.2939945595312827,
+      "answered_nes": 0.8819836785938481,
+      "capped": 1,
+      "errors": 0
+    },
+    "minicpm-ocr-1-page": {
+      "skipped": true,
+      "n": 6,
+      "attempted": 0
+    }
+  },
+  "runtime": {
+    "gpu_name": "NVIDIA L4",
+    "gpu_memory_total_mib": 23034,
+    "peak_gpu_ram_gb_observed": 18.8,
+    "cell_runtimes": {
+      "cell_1_mount_and_check": "36s",
+      "cell_2_pip_install_vllm": "3m",
+      "cell_3_run_pack": "13m"
+    },
+    "versions": {
+      "vllm": "0.31.0",
+      "torch": "2.13.0+cu130",
+      "transformers": "5.17.0"
+    }
+  },
+  "ovisocr3_minus_incumbents": {
+    "gemini3.7-flash-gw": {
+      "baseline_nes": 0.876922,
+      "n": 6,
+      "delta": -0.03895397289072213,
+      "p": 0.35076492350764926,
+      "lo": -0.09997870031948645,
+      "hi": 0.022070754538042192
+    },
+    "infinity-parser2-pro": {
+      "baseline_nes": 0.8924988333333334,
+      "n": 6,
+      "delta": -0.05453080622405546,
+      "p": 0.032396760323967606,
+      "lo": -0.10906027322489399,
+      "hi": -0.006048040581172975
+    },
+    "lightonocr3-4b": {
+      "baseline_nes": 0.8304473333333333,
+      "n": 6,
+      "delta": 0.007520693775944535,
+      "p": 0.7536246375362464,
+      "lo": -0.07530267492464165,
+      "hi": 0.09019896592903798
+    },
+    "qwen3.6-27b": {
+      "baseline_nes": 0.8572708333333333,
+      "n": 6,
+      "delta": -0.019302806224055447,
+      "p": 0.5357464253574643,
+      "lo": -0.09711223859417062,
+      "hi": 0.06362944666011965
+    },
+    "churro-3b": {
+      "baseline_nes": 0.7295416666666666,
+      "n": 6,
+      "delta": 0.10842636044261121,
+      "p": 0.9678032196780322,
+      "lo": -0.10395706052605481,
+      "hi": 0.47120970301182313
+    }
+  },
+  "filtered_manifest_sha256": "3fd0ff81a7ef954c93dac5c6a7e536413313cec4948e5d8ccaea1aed3ba3c8c9",
+  "filtered_base_sha256": "4f2c54cd0f9122668129a67cc1f897858fbbbf89dea4d6c5be7c04dd1637d7d7",
+  "rows": [
+    {
+      "id": "btp__mss11049004-95",
+      "sha256": "b12c93eb095538a3bc8facd691bf6560867635fb6efeb139f9f677431f1468e5",
+      "truth_sha256": "b73866f4def6662322bd98a7d83864ba97cf01bfe0a38b9d6a493ff7d0f96266",
+      "stratum": "L1",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.781021897810219,
+          "order_edit": 0.0,
+          "order_blocks": 2,
+          "order_matched": 2,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 175
+        },
+        "soma-1x-lite-layout": {
+          "ok": true,
+          "nes": 0.8981481481481481,
+          "order_edit": 0.0,
+          "order_blocks": 2,
+          "order_matched": 2,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 298
+        },
+        "minicpm-ocr-1-page": null
+      }
+    },
+    {
+      "id": "si__NMAAHC-007630087_00342",
+      "sha256": "7e0781509472bd1b10bf7740e56a68e427646e36ebc49da96bd791707e456f3c",
+      "truth_sha256": "519357dc936665b965a18ea61a71c1b5d0736a22de9e8592f6700016794c869f",
+      "stratum": "L4",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.5480572597137015,
+          "order_edit": 0.6363636363636364,
+          "order_blocks": 40,
+          "order_matched": 22,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 492
+        },
+        "soma-1x-lite-layout": {
+          "ok": false,
+          "nes": 0.0,
+          "status": "cap",
+          "finish": "length",
+          "completion_tokens": 8192
+        },
+        "minicpm-ocr-1-page": null
+      }
+    },
+    {
+      "id": "ocrd__aepinus_bekentnis_1548_aepinus_bekentnis_1548_0007",
+      "sha256": "5d7640df6f668891a6b69f568845337bf7fd10b5906607590dcb3c2ef5f9141a",
+      "truth_sha256": "08b82f8cc2cc0c38025428c4fa49f4b89ea1a856c091f01f733bd42fd20328d7",
+      "stratum": "L8",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.8128531073446328,
+          "order_edit": 0.0,
+          "order_blocks": 3,
+          "order_matched": 3,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 504
+        },
+        "soma-1x-lite-layout": {
+          "ok": true,
+          "nes": 0.865819209039548,
+          "order_edit": null,
+          "order_blocks": 3,
+          "order_matched": 1,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 631
+        },
+        "minicpm-ocr-1-page": null
+      }
+    },
+    {
+      "id": "btp__afc1945001_ms01001-11",
+      "sha256": "81e2be80f7dbd889d81d9e4a3bc3b41826e18438fff2a434da1ac9d11ac5360f",
+      "truth_sha256": "de05cbce92c0154d1bfdc8a56ec04561a32cf97d5dc18b08d139d8e28aef59e2",
+      "stratum": "L3",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.9799723756906077,
+          "order_edit": 0.0,
+          "order_blocks": 24,
+          "order_matched": 23,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 297
+        },
+        "soma-1x-lite-layout": null,
+        "minicpm-ocr-1-page": null
+      }
+    },
+    {
+      "id": "newsbench__mss3413200223-28",
+      "sha256": "7ed2d873197c822fba560ba5b7eaab05b342e2a04d9e34b64465a0c0fc205a1a",
+      "truth_sha256": "ef4d3a41fbd9a3f8bc41e990e2ba5dc1b0004022bf87d08372b04996da803f24",
+      "stratum": "L9",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.9933419457418264,
+          "order_edit": 0.0,
+          "order_blocks": 72,
+          "order_matched": 71,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 6789
+        },
+        "soma-1x-lite-layout": null,
+        "minicpm-ocr-1-page": null
+      }
+    },
+    {
+      "id": "devanagari__dudhadasa1900_07",
+      "sha256": "24ec4f92c690e17d28af8cc70e473dcb9c24717694508f925eb00093148b877d",
+      "truth_sha256": "9a70b7ce2954f8f96abfe915e924e66d1a43997195cd6b7c05507ca1c704ba1e",
+      "stratum": "N6",
+      "routes": {
+        "ovisocr3": {
+          "ok": true,
+          "nes": 0.9125615763546798,
+          "status": "ok",
+          "finish": "stop",
+          "completion_tokens": 668
+        },
+        "soma-1x-lite-layout": null,
+        "minicpm-ocr-1-page": null
+      }
+    }
+  ]
+}

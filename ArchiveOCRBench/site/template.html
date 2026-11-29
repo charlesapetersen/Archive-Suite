@@ -500,6 +500,12 @@ footer p { font-size: 13px; }
     <p class="note">Each of six document types contributed one page. NES is normalized edit similarity, with failed replies scored zero. The pilot covers public pages only. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md">Per-page comparisons and measurement card</a>.</p>
   </section>
 
+  <section class="panel" id="public-colab-model-sweep-pilot" hidden>
+    <div class="head"><h2>Colab document reader pilot</h2><span class="meta">Six public pages · one NVIDIA L4</span></div>
+    <div class="tbl"><table><thead><tr><th>Model</th><th>Attempted</th><th>Answered</th><th>Capped</th><th>NES</th><th>NES, answered</th><th>Load time</th></tr></thead><tbody id="public-colab-model-sweep-rows"></tbody></table></div>
+    <p class="note">Soma stopped after the three-page smoke. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
+  </section>
+
   <section class="panel" id="pub-open" hidden>
     <div class="head"><h2>Open models on all 895 pages</h2><span class="meta">FarmShare L40S cards (one each, Ling four) · a review baseline, nothing adopted</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Route</th><th>Precision</th><th>Answered / 895</th><th>NES</th><th>NES, answered</th><th>chrF2</th><th>Words missed</th><th>Words added</th><th>NES, original 440</th><th>GPU minutes</th></tr></thead><tbody id="pub-open-rows"></tbody></table></div>
@@ -1905,6 +1911,19 @@ if (PB) {
         p1(r.nes) + '</td><td>' + p1(r.answered_nes) + '</td><td>' + latency + '</td><td>$' + r.cost.toFixed(4) + '</td></tr>';
     }).join('');
     document.getElementById('public-inkling-pilot').hidden = false;
+  }
+  if (PB.colab_model_sweep_pilot) {
+    const models = [['ovisocr3', 'OvisOCR3'], ['soma-1x-lite-layout', 'Soma-1X Lite (layout)'],
+      ['minicpm-ocr-1-page', 'MiniCPM-OCR 1.0']];
+    document.getElementById('public-colab-model-sweep-rows').innerHTML = models.map(([key, label]) => {
+      const r = PB.colab_model_sweep_pilot[key];
+      const answered = r.answered == null ? '–' : r.answered + '/' + r.n;
+      const load = r.load_s == null ? '–' : r.load_s.toFixed(1) + ' s';
+      return '<tr><td>' + label + '</td><td>' + r.attempted + '/' + r.n + '</td><td>' + answered +
+        '</td><td>' + (r.capped ?? '–') + '</td><td>' + p1(r.nes) + '</td><td>' + p1(r.answered_nes) +
+        '</td><td>' + load + '</td></tr>';
+    }).join('');
+    document.getElementById('public-colab-model-sweep-pilot').hidden = false;
   }
   const P2 = PB.paired, all = P2.by_stratum.all;
   if (all) document.getElementById('pub-pair').textContent = P2.a + ' minus ' + P2.b + ', paired over all ' + all.n +

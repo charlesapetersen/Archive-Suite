@@ -156,7 +156,10 @@ MinerU2.5-Pro failed at load and are listed as not scored. Report:
 The [November document-reader survey](../ArchiveProcessor/segbench-results/bench-corpus/model-sweep-20261128.md)
 records the new open and hosted candidates, provider revisions and first pilot panel. The
 [Inkling 2 hosted pilot](../ArchiveProcessor/segbench-results/bench-corpus/inkling-2-hosted-pilot.md) compares
-the pinned Small and Mini endpoints on six public pages. Part 7 shows its six-page scores and billed cost.
+the pinned Small and Mini endpoints on six public pages. The
+[Colab pilot](../ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md)
+scores the same six-page panel. Part 7 shows both pilots' coverage and scores, with billed cost for Inkling
+and load time for Colab.
 
 ## What is here
 

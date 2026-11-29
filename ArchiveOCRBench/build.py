@@ -917,11 +917,13 @@ def public():
             "report": "bench-corpus/churro-overlap.md",
         }
     inkling = PUBLIC / "inkling-2-hosted-pilot.json"
+    colab = PUBLIC / "colab-model-sweep-pilot.json"
     return {"rows": rows, "farmshare": farmshare_rows,
             "paired": json.loads((PUBLIC / "routes-paired.json").read_text()),
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
             "specialists": specialists, "open_sweep": open_sweep(num), "churro_overlap": churro_ov,
-            "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None}
+            "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
+            "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None}
 
 
 def open_sweep(num):

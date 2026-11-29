@@ -103,3 +103,8 @@ relay Gemini 3.7 Flash on L4 (83.22) and L9 (96.81), CHURRO-3B on L8 (92.61) and
 and Qwen3.6 27B on L3 (96.03). These averages include strict failures and use only routes
 with a record for every page in the stratum. A route can lead the stratum and have a lower
 score on the single fixed pilot page.
+
+The [Colab pilot](colab-model-sweep-pilot.md) and [Inkling hosted pilot](inkling-2-hosted-pilot.md)
+returned on this panel. Neither pilot selected a route for a full run. OvisOCR3 finished all six pages
+but trailed Infinity-Parser2-Pro on the mean, Soma capped on the form, and the installed vLLM runtime
+could not load MiniCPM. Both Inkling routes capped on the newspaper.

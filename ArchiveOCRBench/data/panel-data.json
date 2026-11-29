@@ -49438,6 +49438,39 @@
     "unreconciled": 0,
     "median_s": 5.895
    }
+  },
+  "colab_model_sweep_pilot": {
+   "ovisocr3": {
+    "revision": "5b252386ba615bd464a5a26597560eaba87dae5c",
+    "prompt_sha256": "e037cf0013a757e19eae6d4d701f3b90848449fbebe44d1f8fa7d8ca4a5af9a7",
+    "load_s": 330.7,
+    "wall_s": 55.5,
+    "n": 6,
+    "attempted": 6,
+    "answered": 6,
+    "nes": 0.8379680271092779,
+    "answered_nes": 0.8379680271092779,
+    "capped": 0,
+    "errors": 0
+   },
+   "soma-1x-lite-layout": {
+    "revision": "8f320903089dcc088eb8c87f08f5ea164339992b",
+    "prompt_sha256": "9fe5766490fa1e5394c6bd13d1e804303e0cb6bd86c887394acde91022b8bcd2",
+    "load_s": 216.7,
+    "wall_s": null,
+    "n": 6,
+    "attempted": 3,
+    "answered": 2,
+    "nes": 0.2939945595312827,
+    "answered_nes": 0.8819836785938481,
+    "capped": 1,
+    "errors": 0
+   },
+   "minicpm-ocr-1-page": {
+    "skipped": true,
+    "n": 6,
+    "attempted": 0
+   }
   }
  },
  "ocr_scorers": {
