@@ -193,4 +193,4 @@ def mineru(blocks):
     return tidy('\n\n'.join(texts)), boxes
 
 
-REDUCE = {'olmocr': olmocr, 'chandra': chandra, 'dots': dots, 'deepseek': deepseek, 'churro': churro}
+REDUCE = {'plain': lambda raw: (raw.strip(), []), 'olmocr': olmocr, 'chandra': chandra, 'dots': dots, 'deepseek': deepseek, 'churro': churro}

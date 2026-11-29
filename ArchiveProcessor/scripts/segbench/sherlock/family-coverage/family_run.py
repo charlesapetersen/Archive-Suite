@@ -87,7 +87,10 @@ def messages(cfg, url):
     if cfg.get('prompt_role') == 'system':
         return [{'role': 'system', 'content': cfg['prompt']}, {'role': 'user', 'content': [image]}]
     text = {'type': 'text', 'text': (cfg.get('prompt_prefix') or '') + cfg['prompt']}
-    return [{'role': 'user', 'content': [text, image] if cfg.get('text_first') else [image, text]}]
+    user = {'role': 'user', 'content': [text, image] if cfg.get('text_first') else [image, text]}
+    if cfg.get('system_prompt'):
+        return [{'role': 'system', 'content': cfg['system_prompt']}, user]
+    return [user]
 
 
 def engine_kwargs(cfg):
@@ -170,7 +173,7 @@ class Vllm:
         self.llm = llm
 
     def settings(self):
-        return {'engine': describe(self.engine), 'sampling': describe(self.sampling), 'mode': self.cfg['mode'],
+        settings = {'engine': describe(self.engine), 'sampling': describe(self.sampling), 'mode': self.cfg['mode'],
                 'prompt_role': self.cfg.get('prompt_role', 'user'), 'text_first': bool(self.cfg.get('text_first')),
                 'prompt_prefix': self.cfg.get('prompt_prefix'), 'max_side': self.cfg.get('max_side'),
                 'upscale': bool(self.cfg.get('upscale')),
@@ -180,6 +183,9 @@ class Vllm:
                 'vllm_worker_multiproc_method': os.environ['VLLM_WORKER_MULTIPROC_METHOD'],
                 'vllm_use_v2_model_runner': os.environ.get('VLLM_USE_V2_MODEL_RUNNER'),
                 'triton_allow_non_constexpr_globals': os.environ.get('TRITON_ALLOW_NON_CONSTEXPR_GLOBALS')}
+        if self.cfg.get('system_prompt'):
+            settings['system_prompt_sha256'] = hashlib.sha256(self.cfg['system_prompt'].encode()).hexdigest()
+        return settings
 
     def _generate(self, pages):
         if self.cfg['mode'] == 'chat':

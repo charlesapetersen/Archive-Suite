@@ -1,0 +1,48 @@
+[
+  {
+    "key": "ovisocr3",
+    "model": "ATH-MaaS/OvisOCR3",
+    "ref": "5b252386ba615bd464a5a26597560eaba87dae5c",
+    "expected_sha": "5b252386ba615bd464a5a26597560eaba87dae5c",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt_file": "prompts/plain_ocr.txt",
+    "vllm": {"gdn_prefill_backend": "triton", "max_num_seqs": 3},
+    "reduce": "plain",
+    "weight_limit_bytes": 2000000000,
+    "sets": ["895"],
+    "card": "https://huggingface.co/ATH-MaaS/OvisOCR3"
+  },
+  {
+    "key": "soma-1x-lite-layout",
+    "model": "AminiTech/Soma-1X-lite",
+    "ref": "8f320903089dcc088eb8c87f08f5ea164339992b",
+    "expected_sha": "8f320903089dcc088eb8c87f08f5ea164339992b",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt_file": "user_prompt.txt",
+    "system_prompt_file": "system_prompt.txt",
+    "vllm": {"dtype": "bfloat16", "max_num_seqs": 3},
+    "reduce": "chandra",
+    "weight_limit_bytes": 5000000000,
+    "sets": ["895"],
+    "card": "https://huggingface.co/AminiTech/Soma-1X-lite"
+  },
+  {
+    "key": "minicpm-ocr-1-page",
+    "model": "openbmb/MiniCPM-OCR-1.0",
+    "ref": "883ca368d17335b9ce5aa6fef4d000ef0684fcaa",
+    "expected_sha": "883ca368d17335b9ce5aa6fef4d000ef0684fcaa",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Text Recognition:",
+    "vllm": {"trust_remote_code": true, "max_num_seqs": 3},
+    "reduce": "plain",
+    "weight_limit_bytes": 3000000000,
+    "sets": ["895"],
+    "card": "https://huggingface.co/openbmb/MiniCPM-OCR-1.0"
+  }
+]

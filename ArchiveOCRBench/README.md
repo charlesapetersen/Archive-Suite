@@ -153,6 +153,10 @@ charts, headline, speed and scorer tables and part 7's tables, outside part 5's 
 MinerU2.5-Pro failed at load and are listed as not scored. Report:
 `ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md`.
 
+The [November document-reader survey](../ArchiveProcessor/segbench-results/bench-corpus/model-sweep-20261128.md)
+records the new open and hosted candidates, provider revisions and first pilot panel. Its catalogue entries
+await measured runs.
+
 ## What is here
 
 | Path | What it is |

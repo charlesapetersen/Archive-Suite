@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import colab_pack as C  # noqa: E402
+import colab_prepare as P  # noqa: E402
 
 
 class ColabPackTests(unittest.TestCase):
@@ -104,6 +105,25 @@ class ColabPackTests(unittest.TestCase):
             (res / "895/demo/status.json").write_text('{"state":"changed"}\n')
             with self.assertRaises(SystemExit):
                 C.main(["fetch", str(res), "W46.test", "--artifact", str(art), "--no-release"])
+
+    def test_public_pilot_needs_only_pinned_public_pages_and_preserves_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = root / "public895.jsonl"
+            selection = root / "pilot-public.json"
+            output = root / "pilot-public.jsonl"
+            rows = [{"id": str(i), "sha256": str(i) * 64, "image": f"/public/{i}.jpg"} for i in range(5)]
+            dataset.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            ids = [{key: row[key] for key in ("id", "sha256")} for row in rows[3::-1]]
+            selection.write_text(json.dumps(ids))
+            P.stage_public_pilot(selection, dataset, output)
+            self.assertEqual([json.loads(line) for line in output.read_text().splitlines()], rows[3::-1])
+            self.assertEqual([json.loads(line) for line in (root / "pilot3.jsonl").read_text().splitlines()], rows[3:0:-1])
+            ids[0]["sha256"] = "drift"
+            selection.write_text(json.dumps(ids))
+            with self.assertRaisesRegex(ValueError, "missing or drifted"):
+                P.stage_public_pilot(selection, dataset, output)
+            self.assertEqual([json.loads(line) for line in output.read_text().splitlines()], rows[3::-1])
 
     def test_run_pack_notebook_cells_parse_as_valid_python(self):
         nb = json.loads((HERE / "run_pack.ipynb").read_text(encoding="utf-8"))

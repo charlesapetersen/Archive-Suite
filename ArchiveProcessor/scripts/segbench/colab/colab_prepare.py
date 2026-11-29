@@ -27,6 +27,33 @@ def _pkg_version(name: str) -> str | None:
         return None
 
 
+def stage_public_pilot(selection: Path, dataset: Path, output: Path) -> None:
+    """Select checksum-pinned rows from Colab's frozen public manifest."""
+    rows = [json.loads(line) for line in dataset.read_text().splitlines() if line.strip()]
+    public = {row["id"]: row for row in rows}
+    if len(rows) != len(public):
+        raise ValueError("Duplicate page IDs in the public manifest")
+    chosen = json.loads(selection.read_text())
+    if not chosen or len({row["id"] for row in chosen}) != len(chosen):
+        raise ValueError("The pilot needs a nonempty list of distinct pages")
+    selected = []
+    for row in chosen:
+        found = public.get(row["id"])
+        if found is None or found["sha256"] != row["sha256"]:
+            raise ValueError(f"Pilot page missing or drifted: {row['id']}")
+        selected.append(found)
+    if len(selected) < 3:
+        raise ValueError("The pilot needs at least three pages for the smoke gate")
+    outputs = {output: selected, output.with_name("pilot3.jsonl"): selected[:3]}
+    manifests = {path: "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+                 for path, rows in outputs.items()}
+    for path, manifest in manifests.items():
+        if path.exists() and path.read_text() != manifest:
+            raise ValueError("Pilot manifest changed; use a separate result directory")
+    for path, manifest in manifests.items():
+        path.write_text(manifest)
+
+
 def prepare_all(candidates_path: Path, root895: Path, root96: Path) -> list[dict]:
     import boxes_setup as S  # noqa: E402
     import family_setup as FS  # noqa: E402
@@ -57,6 +84,9 @@ def prepare_all(candidates_path: Path, root895: Path, root96: Path) -> list[dict
             results.append(rec)
             continue
         try:
+            for field in ("prompt", "system_prompt"):
+                if rec.get(f"{field}_file"):
+                    rec[field] = (Path(rec["snapshot"]) / rec[f"{field}_file"]).read_text().strip()
             if not (rec.get("prompt") or "").strip():
                 raise RuntimeError("no prompt in prepared.json")
             import torch
@@ -102,6 +132,9 @@ def prepare_all(candidates_path: Path, root895: Path, root96: Path) -> list[dict
 def main(argv=None) -> int:
     if argv is None:
         argv = sys.argv[1:]
+    if len(argv) == 4 and argv[0] == "public-pilot":
+        stage_public_pilot(*(Path(path) for path in argv[1:]))
+        return 0
     if len(argv) != 3:
         raise SystemExit("usage: colab_prepare.py CANDIDATES.json ROOT895 ROOT96")
     prepare_all(Path(argv[0]), Path(argv[1]), Path(argv[2]))

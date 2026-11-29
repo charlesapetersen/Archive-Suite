@@ -1,0 +1,26 @@
+[
+  {
+    "id": "btp__mss11049004-95",
+    "sha256": "b12c93eb095538a3bc8facd691bf6560867635fb6efeb139f9f677431f1468e5"
+  },
+  {
+    "id": "si__NMAAHC-007630087_00342",
+    "sha256": "7e0781509472bd1b10bf7740e56a68e427646e36ebc49da96bd791707e456f3c"
+  },
+  {
+    "id": "ocrd__aepinus_bekentnis_1548_aepinus_bekentnis_1548_0007",
+    "sha256": "5d7640df6f668891a6b69f568845337bf7fd10b5906607590dcb3c2ef5f9141a"
+  },
+  {
+    "id": "btp__afc1945001_ms01001-11",
+    "sha256": "81e2be80f7dbd889d81d9e4a3bc3b41826e18438fff2a434da1ac9d11ac5360f"
+  },
+  {
+    "id": "newsbench__mss3413200223-28",
+    "sha256": "7ed2d873197c822fba560ba5b7eaab05b342e2a04d9e34b64465a0c0fc205a1a"
+  },
+  {
+    "id": "devanagari__dudhadasa1900_07",
+    "sha256": "24ec4f92c690e17d28af8cc70e473dcb9c24717694508f925eb00093148b877d"
+  }
+]
