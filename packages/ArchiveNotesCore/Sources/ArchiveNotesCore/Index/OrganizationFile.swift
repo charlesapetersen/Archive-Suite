@@ -1,12 +1,12 @@
 import Foundation
 
 /// The graph `OrganizationFile.load` reads.
-typealias OrganizationFileGraph = (folders: [VFolder], memberships: [Membership], assignments: [TemplateAssignment])
+public typealias OrganizationFileGraph = (folders: [VFolder], memberships: [Membership], assignments: [TemplateAssignment])
 
 /// Atomic export/import of the organizational graph to `organization.json` (§4).
 /// The JSON file is the durable mirror: it survives DB wipes and computer moves.
 /// Authoritative for folder/membership/assignment data (the DB is the disposable cache — §11).
-enum OrganizationFile {
+public enum OrganizationFile {
     private struct Payload: Codable {
         var schema: Int = 1
         var folders: [VFolder]
@@ -23,7 +23,7 @@ enum OrganizationFile {
     /// was reported as saved while the mirror stayed **stale** — and a later DB loss restored the
     /// obsolete organization. The failure is not "the file is missing": a failed atomic write leaves the
     /// PREVIOUS contents in place, which is exactly why it can go unnoticed.
-    static func export(folders: [VFolder], memberships: [Membership],
+    public static func export(folders: [VFolder], memberships: [Membership],
                        assignments: [TemplateAssignment], to storeRoot: URL) throws {
         let payload = Payload(folders: folders, memberships: memberships, assignments: assignments)
         let encoder = JSONEncoder()
@@ -35,7 +35,7 @@ enum OrganizationFile {
     }
 
     /// Load the organizational graph from `<storeRoot>/organization.json`, if it exists.
-    static func load(from storeRoot: URL) -> (folders: [VFolder], memberships: [Membership],
+    public static func load(from storeRoot: URL) -> (folders: [VFolder], memberships: [Membership],
                                                assignments: [TemplateAssignment])? {
         let url = storeRoot.appendingPathComponent("organization.json")
         guard let data = try? Data(contentsOf: url) else { return nil }

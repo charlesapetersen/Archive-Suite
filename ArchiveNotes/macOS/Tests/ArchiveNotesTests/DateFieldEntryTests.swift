@@ -2,6 +2,7 @@ import Testing
 import ArchiveCore
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W23.l4 — the metadata strip's date row. `DateFieldEntry` holds the rules the view used to carry
 // inline, so what a commit composes from (year text, month index, day text) is testable without

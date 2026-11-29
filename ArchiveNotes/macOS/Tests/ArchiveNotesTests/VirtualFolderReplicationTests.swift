@@ -9,6 +9,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @MainActor
 @Suite("VirtualFolderReplication — memberships + replicants + delete-last-instance guard (§1.5)")

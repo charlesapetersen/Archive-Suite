@@ -1,5 +1,6 @@
 import XCTest
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 final class NotesFilterTests: XCTestCase {
 

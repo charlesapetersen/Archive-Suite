@@ -4,6 +4,7 @@ import ArchiveCoreUI
 import SwiftUI
 import XCTest
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.fix-notes-list-overrun: accessibility bounds can fit while the glyphs draw across
 /// neighbouring columns. Render the production cell factory in a real table, with an empty

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W24.cal1-validator — the date row's days-in-month rule follows the item's calendar. With a calendar
 // chosen (Settings switch on), a day is judged by that calendar's month lengths and converted to the

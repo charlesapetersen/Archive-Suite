@@ -1,5 +1,6 @@
 import AppKit
 import ArchiveCore
+import ArchiveNotesCore
 
 /// Reads archive-link payloads from the pasteboard, imports thumbnail assets,
 /// and produces source-block entries ready for editor insertion.

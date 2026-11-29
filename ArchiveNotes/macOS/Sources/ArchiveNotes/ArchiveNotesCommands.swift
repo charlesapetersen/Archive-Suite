@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import ArchiveNotesCore
 
 /// Format menu for the editor, dispatched via FocusedValue to the active editor's FormattingContext.
 struct FormatCommands: Commands {

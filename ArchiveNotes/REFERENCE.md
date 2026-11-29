@@ -17,42 +17,7 @@ macOS/Sources/ArchiveNotes/
                                    (Note ▸ Attach Zotero Link…), ExtractCommands (Extract ▸ Create
                                    Extract ⌘⌥E / Append to Extract…, W7-S2), LayoutCommands (View ▸
                                    Side by Side / List Above Note, W48), DebugBlockCommands
-  Models/
-    NotesFilter.swift              The filter bar's state + matches(_:folderItemIDs:) (kind/quality/
-                                   date-range — own OR sent-with date, same value both bounds (W37) —
-                                   /tags ALL|ANY/title-substring/graph folder-membership/round-up),
-                                   tolerant init(from:) (W6-S4). Smart folders store rules instead:
-    NotesAdvancedSearch.swift      Advanced Search rule tree (W40.notes-advanced-search): fields, rows,
-                                   groups, NotesRuleContext (FTS hits + folder subtrees), filter-bar →
-                                   rules (NotesAdvancedSearch(filter:keyword:)), narrowed(by:). What a
-                                   smart folder's queryJSON holds and what NotesModel.scope is. Shared
-                                   parts: ArchiveCore Search/AdvancedSearchRules.swift
   Store/
-    Item.swift                     Item/ZoteroRef/UnknownKey domain models; normalizedDate is THE
-                                   write-path date normalizer (decade floors; month/day downgrade to the
-                                   finest precision the string supports — incl. an impossible day, W23.l4)
-    (GregorianDay.swift            moved to ArchiveCore Calendars/ in W40.suite-date-design)
-                                   Does (year, month, day) name a real day? — the calendar every date
-                                   INPUT seam validates against (Item.normalizedDate, DateFieldEntry,
-                                   ZoteroCSLItem.mappedDate). Arithmetic, NOT Foundation.Calendar:
-                                   ICU's hybrid calls 1500-02-29 valid and 1582-10-10 invalid, both wrong
-                                   for an archival corpus; Feb 29 is allowed under either reckoning that
-                                   could have produced the date (proleptic Gregorian / pre-1582 Julian)
-                                   (W23.l4)
-    Template.swift                 Template projection (id/name/kind) + pure TemplateResolution
-                                   (nearest-ancestor walk + dangling detection, §16.4) (W6-S6)
-    FrontMatterCodec.swift         Hand-rolled YAML front-matter (de)serializer; `additional_dates` (W37:
-                                   one `sent_with` entry; unreadable entries written back verbatim)
-    BlockParser.swift              Block/SourceAnchor + HTML-comment header parser
-    NoteStore.swift                actor — UUID-folder CRUD, atomic writes, coordinated Trash delete
-                                   (file-presenter refusal preserves the note, W9.d12c), assets, and
-                                   hidden per-item date-facet + pending-subject projection ledgers (never
-                                   authority; retry preserves exact Finder-tag removal ownership);
-                                   container-generic workers also back template storage under
-                                   Templates/<uuid>/ (create/load/save/delete/allTemplates) (W6-S6);
-                                   writeReservedAsset (pre-named, no re-disambiguation, never-overwrite,
-                                   component-boundary) + nonisolated static path helpers + rootURL (W7-S5);
-                                   allItemRefs() read-only enumeration for the full index (re)build (W8-S7)
     RootFolderStore.swift          Security-scoped bookmark to the Notes library; none chosen (first launch,
                                    needsLibrary) or one that no longer opens leaves no store: no hidden default;
                                    records each library a launch opens on Open Recent (W49.notes-library-ux)
@@ -68,22 +33,9 @@ macOS/Sources/ArchiveNotes/
                                    W40.fix-notes-choose-store). Each store has its own index file
                                    (NotesModel.indexFileName)
     RootMarkerStore.swift          Idempotent .archive-suite-root.json lifecycle
-    SourceAnchor+NotePassage.swift note-passage provenance anchor factory + notePassageTarget parser
-                                   (reuses ArchiveCore.DurableLink §8.2 URL) (W7-S1);
-                                   [Block].distinctSourceNoteCount for the extract Sources column (W7-S4);
-                                   notePassageSourceUsage groups inspector provenance by source (W9.d10)
     NotesPassagePayload.swift      Copy-in-Notes → paste-into-Extract pasteboard payload
                                    (com.archivenotes.passage; snapshot bytes per segment) (W7-S1)
   Index/
-    NoteIndexRow.swift             NoteIndexRow (extraction payload) + ItemSummary (list/sort projection);
-                                   both carry sourceCount/sourceNoteCount (distinct source notes) (W7-S4)
-    NotesIndex.swift               actor — FTS5 + items table + org CRUD (folders/memberships/templates);
-                                   allSummaries() list projection (W6-S3); items.source_count column +
-                                   additive migration (W7-S4); open() is ALL-OR-NOTHING — a failed
-                                   PRAGMA/migration/schema step discards the handle (W23.m9);
-                                   multi-row org transactions deleteFolderGraph / moveMembership /
-                                   deleteTemplateAssignments — whole methods, NOT an exposed BEGIN/COMMIT
-                                   (invariant: no suspension between BEGIN and COMMIT) (W23.m13)
     NotesIndexer.swift             @MainActor driver — incremental build, parallel extraction, search;
                                    read-only filename/title diagnostic, including unchanged-mtime renames (W9.d12d);
                                    prune via pure `pruneDecision` two-emission gate (empty-snapshot-safe,
@@ -101,7 +53,6 @@ macOS/Sources/ArchiveNotes/
                                    making BOTH minting seams (addMembership, moveMembership) refuse an item
                                    whose confirmed delete is in flight, so nothing follows a note into the
                                    Trash (W23.h3-fu)
-    OrganizationFile.swift         Atomic export/import of org graph to organization.json
   Links/
     NotesDeepLinkRouter.swift      Parses `archivenotes://open` and retains the latest request until
                                    `NotesModel.isIndexReady`; then hands it to the model's shared
@@ -496,7 +447,6 @@ macOS/Sources/ArchiveNotes/
     RoundupYearSuggestion.swift    Exact linked-PDF year reads in already-granted roots; own short scopes,
                                    marker/containment checks, cancellation, no scans or automatic writes
   Zotero/
-    ZoteroRef.swift                ZoteroRef/ZoteroLibrary/ZoteroRefKind value types (§D.1)
     ZoteroSelectLink.swift         Pure total parser for zotero://select/… links (§D.2)
     ZoteroClient.swift             actor — probe cascade (BBT→localAPI→unavailable), CSL fetch,
                                    citation fetch, in-memory cache, injected ZoteroTransport (§D.3/D.4);
@@ -753,6 +703,53 @@ macOS/Tests/ArchiveNotesTests/
                                    view-model confirm/cancel (fill-empty, replace-with-confirm,
                                    no-write-on-cancel, stamps only the matching ref), plus scratch
                                    atomic commit for a source-block attachment preserving a concurrent body edit (W9.b1)
+
+packages/ArchiveNotesCore/Sources/ArchiveNotesCore/
+  Models/
+    NotesFilter.swift              The filter bar's state + matches(_:folderItemIDs:) (kind/quality/
+                                   date-range — own OR sent-with date, same value both bounds (W37) —
+                                   /tags ALL|ANY/title-substring/graph folder-membership/round-up),
+                                   tolerant init(from:) (W6-S4). Smart folders store rules instead:
+    NotesAdvancedSearch.swift      Advanced Search rule tree (W40.notes-advanced-search): fields, rows,
+                                   groups, NotesRuleContext (FTS hits + folder subtrees), filter-bar →
+                                   rules (NotesAdvancedSearch(filter:keyword:)), narrowed(by:). What a
+                                   smart folder's queryJSON holds and what NotesModel.scope is. Shared
+                                   parts: ArchiveCore Search/AdvancedSearchRules.swift
+    MarkdownSearchText.swift       Removes inline tags for search and passage matching
+  Store/
+    Item.swift                     Item/UnknownKey domain models; normalizedDate is THE
+                                   write-path date normalizer (decade floors; month/day downgrade to the
+                                   finest precision the string supports — incl. an impossible day, W23.l4)
+    Template.swift                 Template projection (id/name/kind) + pure TemplateResolution
+                                   (nearest-ancestor walk + dangling detection, §16.4) (W6-S6)
+    FrontMatterCodec.swift         Hand-rolled YAML front-matter (de)serializer; `additional_dates` (W37:
+                                   one `sent_with` entry; unreadable entries written back verbatim)
+    BlockParser.swift              Block/SourceAnchor + HTML-comment header parser
+    NoteStore.swift                actor — UUID-folder CRUD, atomic writes, coordinated Trash delete
+                                   (file-presenter refusal preserves the note, W9.d12c) and assets;
+                                   container-generic workers also back template storage under
+                                   Templates/<uuid>/ (create/load/save/delete/allTemplates) (W6-S6);
+                                   writeReservedAsset (pre-named, no re-disambiguation, never-overwrite,
+                                   component-boundary) + nonisolated static path helpers + rootURL (W7-S5);
+                                   allItemRefs() read-only enumeration for the full index (re)build (W8-S7)
+    SourceAnchor+NotePassage.swift note-passage provenance anchor factory + notePassageTarget parser
+                                   (reuses ArchiveCore.DurableLink §8.2 URL) (W7-S1);
+                                   [Block].distinctSourceNoteCount for the extract Sources column (W7-S4);
+                                   notePassageSourceUsage groups inspector provenance by source (W9.d10)
+  Index/
+    NoteIndexRow.swift             NoteIndexRow (extraction payload) + ItemSummary (list/sort projection);
+                                   both carry sourceCount/sourceNoteCount (distinct source notes) (W7-S4)
+    NotesIndex.swift               actor — FTS5 + items table + org CRUD (folders/memberships/templates);
+                                   allSummaries() list projection (W6-S3); items.source_count column +
+                                   additive migration (W7-S4); open() is ALL-OR-NOTHING — a failed
+                                   PRAGMA/migration/schema step discards the handle (W23.m9);
+                                   multi-row org transactions deleteFolderGraph / moveMembership /
+                                   deleteTemplateAssignments — whole methods, NOT an exposed BEGIN/COMMIT
+                                   (invariant: no suspension between BEGIN and COMMIT) (W23.m13)
+    OrganizationRecords.swift      Folder, membership and template-assignment records
+    OrganizationFile.swift         Atomic export/import of org graph to organization.json
+  Zotero/
+    ZoteroRef.swift                ZoteroRef/ZoteroLibrary/ZoteroRefKind value types (§D.1)
 
 packages/ArchiveCore/              Shared read-side contract — see root CLAUDE.md repo map
   Tags/                            DocumentTags, GeneratedTags, TagReading, TagEditing, TagWrite

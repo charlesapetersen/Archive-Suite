@@ -1,5 +1,6 @@
 import AppKit
 import ArchiveCore
+import ArchiveNotesCore
 
 // NoteExport.swift — File ▸ Export… and File ▸ Print… for notes and extracts (W49.notes-export-print).
 //

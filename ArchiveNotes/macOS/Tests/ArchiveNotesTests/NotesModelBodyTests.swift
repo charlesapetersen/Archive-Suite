@@ -3,6 +3,7 @@ import Foundation
 import AppKit
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W7-S1a — the note-body load/save path on `NotesModel` (`loadBody`/`setBody`). Drives it against a
 // scratch `mktemp` store (Prime Directive #1 — never a real corpus) and asserts: the body round-trips

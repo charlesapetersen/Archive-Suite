@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ArchiveNotesCore
 
 /// Pure, testable presentation values for a Zotero chip (label, glyph, a11y id, help).
 /// Extracted from the SwiftUI view so the display logic can be unit-tested without

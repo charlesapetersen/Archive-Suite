@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 // MARK: - Folder tree, scopes, folder mutations & Trash (W49.notes-model-split)
 

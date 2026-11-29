@@ -2,65 +2,70 @@ import Foundation
 import ArchiveCore
 
 /// Preserves an unrecognized YAML key and its raw text for round-trip fidelity.
-struct UnknownKey: Sendable, Equatable {
-    let key: String
-    let rawLines: [String]
+public struct UnknownKey: Sendable, Equatable {
+    public let key: String
+    public let rawLines: [String]
+
+    public init(key: String, rawLines: [String]) {
+        self.key = key
+        self.rawLines = rawLines
+    }
 }
 
 /// The domain model for a note or extract (00-overview §3.1, §5).
 /// Serialized to/from Markdown with YAML front-matter via `FrontMatterCodec`.
-struct Item: Sendable, Equatable, Identifiable {
-    enum Kind: String, Sendable, Codable { case note, extract }
+public struct Item: Sendable, Equatable, Identifiable {
+    public enum Kind: String, Sendable, Codable { case note, extract }
     /// Core's precision, so the suite's typed date field (`ArchiveCore.DateFieldEntry`) reads and writes it directly.
-    typealias DatePrecision = ArchiveDate.Precision
+    public typealias DatePrecision = ArchiveDate.Precision
 
-    var id: UUID
-    var kind: Kind
-    var title: String
-    var date: String?
-    var datePrecision: DatePrecision?
-    var dateUncertain: Bool
-    var quality: Int?
-    var tags: [String]
-    var zotero: [ZoteroRef]
-    var roundup: Bool
-    var created: Date
-    var modified: Date
-    var schema: Int
+    public var id: UUID
+    public var kind: Kind
+    public var title: String
+    public var date: String?
+    public var datePrecision: DatePrecision?
+    public var dateUncertain: Bool
+    public var quality: Int?
+    public var tags: [String]
+    public var zotero: [ZoteroRef]
+    public var roundup: Bool
+    public var created: Date
+    public var modified: Date
+    public var schema: Int
 
-    var blocks: [Block]
+    public var blocks: [Block]
 
-    var unknownFrontMatter: [UnknownKey]
+    public var unknownFrontMatter: [UnknownKey]
     /// Raw body text between the front-matter closing `---` and the first block header.
     /// nil when the body starts directly with a `<!-- block:` header (or is empty).
-    var trailingBodyRaw: String?
+    public var trailingBodyRaw: String?
 
     /// W37.dual-date: the covering letter's date (front-matter `additional_dates`, role `sent_with`).
     /// `date`/`datePrecision`/`dateUncertain` stay the item's OWN date; this is a second, separately
     /// labelled whole value, so its precision can never cross-pair with the own date's components.
-    var sentWith: ArchiveDate? = nil
+    public var sentWith: ArchiveDate? = nil
     /// Speculative sent-with date — independent of `dateUncertain`. Meaningless without `sentWith`.
-    var sentWithUncertain: Bool = false
+    public var sentWithUncertain: Bool = false
     /// `additional_dates` entries this build does not understand (another role, a second `sent_with`,
     /// an invalid value), kept verbatim so a save never silently drops owner-written YAML.
-    var unparsedAdditionalDates: [UnknownKey] = []
+    public var unparsedAdditionalDates: [UnknownKey] = []
     /// W24.cal1-toggle: the calendar this item's day-precision dates are SHOWN in (front-matter
     /// `display_calendar`). Display only — `date` and `sentWith` stay the stored ISO 8601 values whatever
     /// this says — and ignored unless Settings ▸ "Show dates in other calendars" is on. nil = as stored.
-    var displayCalendar: DisplayCalendar? = nil
+    public var displayCalendar: DisplayCalendar? = nil
 
     /// Chronological sort key: the item's OWN date, falling back to the sent-with date when it has none
     /// (owner, 2026-10-05; `sortsBySentWith` labels the fallback). nil when neither exists.
-    var sortDate: Int? { ownSortDate ?? sentWith?.sortKey }
+    public var sortDate: Int? { ownSortDate ?? sentWith?.sortKey }
 
     /// The own date's sort key alone (no sent-with fallback).
-    var ownSortDate: Int? { Self.sortKey(date: date, precision: datePrecision) }
+    public var ownSortDate: Int? { Self.sortKey(date: date, precision: datePrecision) }
 
     /// True when `sortDate` comes from the sent-with fallback.
-    var sortsBySentWith: Bool { ownSortDate == nil && sentWith != nil }
+    public var sortsBySentWith: Bool { ownSortDate == nil && sentWith != nil }
 
     /// Each role's sort key, for a date filter that matches either date (`DateRangeFilter`).
-    static func dateKeysByRole(own: Int?, sentWith: ArchiveDate?) -> [DateRole: Int] {
+    public static func dateKeysByRole(own: Int?, sentWith: ArchiveDate?) -> [DateRole: Int] {
         var keys: [DateRole: Int] = [:]
         if let own { keys[.own] = own }
         if let sentWith { keys[.sentWith] = sentWith.sortKey }
@@ -73,7 +78,7 @@ struct Item: Sendable, Equatable, Identifiable {
     /// (`year * 10_000 + month * 100 + day`; decade → `decade * 10_000`; nil if no usable date). The
     /// string-parsing/guards below are Notes-specific input handling — a component too coarse for its
     /// precision yields nil, matching the prior behavior exactly.
-    static func sortKey(date: String?, precision datePrecision: DatePrecision?) -> Int? {
+    public static func sortKey(date: String?, precision datePrecision: DatePrecision?) -> Int? {
         guard let date else { return nil }
         switch datePrecision {
         case .decade:
@@ -92,13 +97,40 @@ struct Item: Sendable, Equatable, Identifiable {
             return DocumentTags.sortDateKey(year: yr, month: mo, day: dy, decade: nil)
         }
     }
+
+    public init(id: UUID, kind: Kind, title: String, date: String? = nil, datePrecision: DatePrecision? = nil,
+                dateUncertain: Bool, quality: Int? = nil, tags: [String], zotero: [ZoteroRef], roundup: Bool,
+                created: Date, modified: Date, schema: Int, blocks: [Block], unknownFrontMatter: [UnknownKey],
+                trailingBodyRaw: String? = nil, sentWith: ArchiveDate? = nil, sentWithUncertain: Bool = false,
+                unparsedAdditionalDates: [UnknownKey] = [], displayCalendar: DisplayCalendar? = nil) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.date = date
+        self.datePrecision = datePrecision
+        self.dateUncertain = dateUncertain
+        self.quality = quality
+        self.tags = tags
+        self.zotero = zotero
+        self.roundup = roundup
+        self.created = created
+        self.modified = modified
+        self.schema = schema
+        self.blocks = blocks
+        self.unknownFrontMatter = unknownFrontMatter
+        self.trailingBodyRaw = trailingBodyRaw
+        self.sentWith = sentWith
+        self.sentWithUncertain = sentWithUncertain
+        self.unparsedAdditionalDates = unparsedAdditionalDates
+        self.displayCalendar = displayCalendar
+    }
 }
 
 extension Item {
     /// The Core whole-value date a normalized front-matter `(date, precision)` pair names, or nil when
     /// the pair is not self-consistent or outside `ArchiveDate`'s supported 3–4 digit year range.
     /// Notes stores a decade as its start year ("1950", precision `decade`), as for the own date.
-    static func archiveDate(_ date: String?, precision: DatePrecision?) -> ArchiveDate? {
+    public static func archiveDate(_ date: String?, precision: DatePrecision?) -> ArchiveDate? {
         guard let date, let precision,
               normalizedDate(date, precision: precision) == (date, precision) else { return nil }
         let parts = date.split(separator: "-").compactMap { Int($0) }
@@ -112,7 +144,7 @@ extension Item {
     }
 
     /// The front-matter `(date, precision)` spelling of a Core date — the inverse of `archiveDate`.
-    static func frontMatterDate(_ value: ArchiveDate) -> (date: String, precision: DatePrecision) {
+    public static func frontMatterDate(_ value: ArchiveDate) -> (date: String, precision: DatePrecision) {
         switch value.precision {
         case .decade: return (String(value.year), .decade)
         case .year:   return (value.wireValue, .year)
@@ -136,7 +168,7 @@ extension Item {
     ///     rather than clamping is deliberate: clamping to Feb 28 would assert a day the source never
     ///     said, while month precision states exactly what is known.
     /// Pure + locale-independent; the single source of truth for the write path and unit-tested directly.
-    static func normalizedDate(_ date: String?,
+    public static func normalizedDate(_ date: String?,
                                precision: DatePrecision?) -> (date: String?, precision: DatePrecision?) {
         guard let raw = date?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return (nil, nil) }
         let parts = raw.split(separator: "-").map(String.init)

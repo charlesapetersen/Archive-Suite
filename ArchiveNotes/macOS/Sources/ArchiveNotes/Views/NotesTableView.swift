@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import ArchiveCore
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 // MARK: - NSViewRepresentable bridge
 

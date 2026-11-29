@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W8-S1 §1.1 — adversarial / property / fuzz coverage for the YAML front-matter codec.
 ///

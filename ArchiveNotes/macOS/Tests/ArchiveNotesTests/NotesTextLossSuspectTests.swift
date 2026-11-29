@@ -1,6 +1,7 @@
 import Testing
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-suspects-text — the reproduce attempts for suspects S-019, S-020 and S-009 (phase rule 5a), and
 /// W49.notes-s043-reproduce's for S-043: each

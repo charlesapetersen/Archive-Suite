@@ -1,6 +1,7 @@
 import SwiftUI
 import ArchiveCore
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 /// The tags on a set of notes, for a multi-selection's inspector and context menu (W49.notes-multiselect-actions):
 /// each tag once, in the form a save writes it (`NotesTagVocabulary.titleCased`, so "intel" on one note and "Intel"

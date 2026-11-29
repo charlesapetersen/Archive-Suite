@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @MainActor
 struct OrganizationStoreTests {

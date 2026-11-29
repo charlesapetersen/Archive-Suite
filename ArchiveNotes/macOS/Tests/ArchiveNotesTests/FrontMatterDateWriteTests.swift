@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W6-S7 — the date write path. `NotesModel.setDate` / `setDateUncertain` rewrite the item's own
 // front-matter (never a Finder tag — 00-overview D2) atomically via the `NoteStore` actor, then

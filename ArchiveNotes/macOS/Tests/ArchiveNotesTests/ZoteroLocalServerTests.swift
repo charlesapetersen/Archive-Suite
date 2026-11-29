@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // MARK: - W8-S5 — ZoteroClientTests over a stubbed local HTTP server (plan §1.8)
 //

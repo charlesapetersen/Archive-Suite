@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W6-S3: deterministic, nil-last, multi-level sort over `ItemSummary` (`NotesSort`).
 struct NotesSortTests {

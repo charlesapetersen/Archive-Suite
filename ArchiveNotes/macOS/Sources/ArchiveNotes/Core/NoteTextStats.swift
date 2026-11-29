@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// The inspector's word and character count (W49.notes-polish-small). It counts the text a reader sees: block
 /// headers, image references, link targets, HTML tags and Markdown markers are left out, and line breaks are

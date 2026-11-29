@@ -2,18 +2,18 @@ import Foundation
 import ArchiveCore
 
 /// Reference to a persisted note on disk (Sendable for cross-actor transport).
-struct ItemRef: Sendable {
-    let id: UUID
-    let url: URL
-    let mtime: Double
+public struct ItemRef: Sendable {
+    public let id: UUID
+    public let url: URL
+    public let mtime: Double
     /// Monotonic, NoteStore-local revision for this item's last save. Unlike a filesystem identifier,
     /// this changes even when a metadata-preserving replacement retains the same inode.
-    let revision: UInt64
+    public let revision: UInt64
     /// Captured immediately after a store write so a deferred tag projection can prove the file was not
     /// replaced by a later edit before it reaches the audited writer.
-    let identity: FileIdentity?
+    public let identity: FileIdentity?
 
-    init(id: UUID, url: URL, mtime: Double, revision: UInt64 = 0, identity: FileIdentity? = nil) {
+    public init(id: UUID, url: URL, mtime: Double, revision: UInt64 = 0, identity: FileIdentity? = nil) {
         self.id = id
         self.url = url
         self.mtime = mtime
@@ -25,19 +25,24 @@ struct ItemRef: Sendable {
 /// The outcome of one atomic item transaction (`NoteStore.withItem`/`withTemplate`): the item
 /// exactly as it was written and its on-disk ref. Callers index/publish `item` rather than re-reading
 /// the store, so what they show is what landed.
-struct ItemTransaction: Sendable {
-    let item: Item
-    let ref: ItemRef
+public struct ItemTransaction: Sendable {
+    public let item: Item
+    public let ref: ItemRef
+
+    public init(item: Item, ref: ItemRef) {
+        self.item = item
+        self.ref = ref
+    }
 }
 
 /// A note waiting in the store's Trash (W40.fix-notes-delete-undo).
-struct TrashedNote: Sendable, Identifiable, Equatable {
-    let id: UUID
-    let title: String
-    let kind: Item.Kind
-    let deletedAt: Date
+public struct TrashedNote: Sendable, Identifiable, Equatable {
+    public let id: UUID
+    public let title: String
+    public let kind: Item.Kind
+    public let deletedAt: Date
     /// The folders that held it when it was deleted; Put Back files it there again where they exist.
-    let formerFolderIds: [UUID]
+    public let formerFolderIds: [UUID]
 }
 
 /// The single persistence layer for Archive Notes' UUID-folder store.
@@ -49,20 +54,20 @@ struct TrashedNote: Sendable, Identifiable, Equatable {
 /// **Delete contract:** `delete` moves the item dir to the store's `Trash/` (recoverable, Put Back). The
 /// delete-last-membership guard (00-overview section 3.6) is enforced by the caller (W6 UI),
 /// not here -- this is the low-level primitive that assumes the guard already passed.
-actor NoteStore {
+public actor NoteStore {
     /// Each successful item/template content save advances its local revision.
     private var revisions: [UUID: UInt64] = [:]
 
-    enum StoreError: Error, Sendable {
+    public enum StoreError: Error, Sendable {
         case writeFailed(String)
         case notFound(UUID)
         case readFailed(String)
         case assetWriteFailed(String)
     }
 
-    let root: URL
+    private let root: URL
 
-    init(root: URL) {
+    public init(root: URL) {
         self.root = root
     }
 
@@ -70,53 +75,53 @@ actor NoteStore {
 
     /// The store's root URL. Immutable + `Sendable`, so it is safe to read synchronously off-actor —
     /// the @MainActor `ItemAssetStore` (W7-S5) reads it to derive `assets/` paths without an actor hop.
-    nonisolated var rootURL: URL { root }
+    public nonisolated var rootURL: URL { root }
 
     /// Pure path math for an item's dir / assets dir, exposed `nonisolated static` so the @MainActor
     /// `ItemAssetStore` can compute the *same* paths this actor writes to — keeping the on-disk layout a
     /// single source of truth (no divergence between the synchronous asset-name reservation and the
     /// actor's byte write).
-    nonisolated static func itemDir(root: URL, id: UUID) -> URL {
+    public nonisolated static func itemDir(root: URL, id: UUID) -> URL {
         root.appendingPathComponent("items", isDirectory: true)
             .appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
     }
 
-    nonisolated static func assetsDir(root: URL, id: UUID) -> URL {
+    public nonisolated static func assetsDir(root: URL, id: UUID) -> URL {
         itemDir(root: root, id: id).appendingPathComponent("assets", isDirectory: true)
     }
 
-    func itemDir(_ id: UUID) -> URL { Self.itemDir(root: root, id: id) }
+    public func itemDir(_ id: UUID) -> URL { Self.itemDir(root: root, id: id) }
 
-    func assetsDir(_ id: UUID) -> URL { Self.assetsDir(root: root, id: id) }
+    public func assetsDir(_ id: UUID) -> URL { Self.assetsDir(root: root, id: id) }
 
     /// Templates area (00-overview §3.7): `<root>/Templates/<uuid>/<Name>.md`, parallel to `items/`.
     /// Kept separate so templates never leak into the note list / All Notes count / FTS index.
-    func templatesDir() -> URL {
+    public func templatesDir() -> URL {
         root.appendingPathComponent("Templates", isDirectory: true)
     }
 
-    func templateDir(_ id: UUID) -> URL {
+    public func templateDir(_ id: UUID) -> URL {
         templatesDir().appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
     }
 
     // MARK: - CRUD (notes — thin wrappers over the container-generic workers)
 
-    func create(_ item: Item) throws -> ItemRef { recordRevision(try createEntry(item, in: itemDir(item.id))) }
-    func load(_ id: UUID) throws -> Item { try loadEntry(id, in: itemDir(id)) }
+    public func create(_ item: Item) throws -> ItemRef { recordRevision(try createEntry(item, in: itemDir(item.id))) }
+    public func load(_ id: UUID) throws -> Item { try loadEntry(id, in: itemDir(id)) }
 
     /// Whole-item overwrite. ⚠️ **W23.h2 — to EDIT an existing item, use `withItem` instead.** Pairing
     /// `load` with `save` re-opens the lost-update window this store now closes: the save writes the
     /// *whole* item, so it silently discards every field a concurrent edit changed in between. This
     /// primitive is for callers that already hold the authoritative item (tests, a full re-write).
-    func save(_ item: Item) throws -> ItemRef { recordRevision(try saveEntry(item, in: itemDir(item.id))) }
+    public func save(_ item: Item) throws -> ItemRef { recordRevision(try saveEntry(item, in: itemDir(item.id))) }
 
     /// Result of an editor save. A conflict never rewrites the original: its current body is returned
     /// and the complete in-app draft (including its assets) is durable in a separate UUID folder.
-    struct BodySave: Sendable {
-        let current: ItemTransaction
-        let recoveredDraft: ItemTransaction?
+    public struct BodySave: Sendable {
+        public let current: ItemTransaction
+        public let recoveredDraft: ItemTransaction?
 
-        var body: String {
+        public var body: String {
             BlockParser.serialize(leadingText: current.item.trailingBodyRaw, blocks: current.item.blocks)
         }
     }
@@ -124,7 +129,7 @@ actor NoteStore {
     /// Compare the editor's own loaded/saved body inside the read→write boundary. File coordination
     /// extends the actor's serialization to cooperating external editors/sync clients. Metadata-only
     /// edits do not conflict. No suspension is allowed between the comparison and replacement.
-    func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) throws -> BodySave {
+    public func saveBody(_ markdown: String, basedOn expectedBody: String, for id: UUID) throws -> BodySave {
         let url = try mdURL(for: id, in: itemDir(id))
         var coordinationError: NSError?
         var result: Result<BodySave, Error>?
@@ -174,7 +179,7 @@ actor NoteStore {
     /// Duplicate Note (W49.notes-polish-small): the note's fields and body under a fresh id, titled "<title> copy". Its
     /// `assets/` is copied before the copy's .md is written, as a recovered draft's is, so every relative image
     /// reference in the copy resolves in its own folder. The original is only read.
-    func duplicate(_ id: UUID) throws -> ItemTransaction {
+    public func duplicate(_ id: UUID) throws -> ItemTransaction {
         var copy = try load(id)
         copy.id = UUID()
         copy.title = Self.copyTitle(copy.title)
@@ -190,7 +195,7 @@ actor NoteStore {
         return ItemTransaction(item: copy, ref: ref)
     }
 
-    nonisolated static func copyTitle(_ title: String) -> String {
+    public nonisolated static func copyTitle(_ title: String) -> String {
         "\(title.isEmpty ? "Untitled" : title) copy"
     }
 
@@ -229,7 +234,7 @@ actor NoteStore {
     /// raised when the disk refused (full/read-only volume, no permission, a locked entry) — two
     /// outcomes a caller must not conflate, because only the second one leaves the note on disk. Ask
     /// `itemExists` rather than classifying the error (W23.m12).
-    func delete(_ id: UUID, formerFolders: [UUID] = []) throws {
+    public func delete(_ id: UUID, formerFolders: [UUID] = []) throws {
         let dir = itemDir(id)
         guard FileManager.default.fileExists(atPath: dir.path) else { throw StoreError.notFound(id) }
         let fm = FileManager.default
@@ -250,7 +255,7 @@ actor NoteStore {
     /// decide whether a failed `delete` left the note behind (W23.m12): the note's index row may only
     /// be dropped once the note is genuinely gone, and the *fact* is more trustworthy than the error
     /// type — `trashItem` can fail for reasons that neither leave nor remove the directory reliably.
-    func itemExists(_ id: UUID) -> Bool {
+    public func itemExists(_ id: UUID) -> Bool {
         FileManager.default.fileExists(atPath: itemDir(id).path)
     }
 
@@ -273,13 +278,13 @@ actor NoteStore {
     /// caller's stale copy) and must be synchronous, which is what makes the transaction atomic —
     /// do the async part (asset copies, parsing, clock reads) *before* the call and capture the
     /// result. A throwing `mutate` aborts the transaction and leaves the `.md` untouched.
-    func withItem(_ id: UUID,
+    public func withItem(_ id: UUID,
                   _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
         try withEntry(id, in: itemDir(id), mutate)
     }
 
     /// `withItem` for a template (same atomicity, `Templates/<uuid>/` container).
-    func withTemplate(_ id: UUID,
+    public func withTemplate(_ id: UUID,
                       _ mutate: @Sendable (inout Item) throws -> Void) throws -> ItemTransaction {
         try withEntry(id, in: templateDir(id), mutate)
     }
@@ -295,7 +300,7 @@ actor NoteStore {
         return ItemTransaction(item: item, ref: ref)
     }
 
-    func allItemIDs() -> [UUID] {
+    public func allItemIDs() -> [UUID] {
         let itemsDir = root.appendingPathComponent("items", isDirectory: true)
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: itemsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
@@ -303,12 +308,12 @@ actor NoteStore {
         return entries.compactMap { UUID(uuidString: $0.lastPathComponent) }
     }
 
-    func mdURL(for id: UUID) throws -> URL { try mdURL(for: id, in: itemDir(id)) }
+    public func mdURL(for id: UUID) throws -> URL { try mdURL(for: id, in: itemDir(id)) }
 
     /// Read the current authoritative item and the identity/mtime of the same on-disk revision. This
     /// is used after an optimistic metadata projection loses its identity check: callers must not put
     /// the older transaction into the disposable index and briefly show stale metadata in the UI.
-    func currentItemTransaction(_ id: UUID) throws -> ItemTransaction {
+    public func currentItemTransaction(_ id: UUID) throws -> ItemTransaction {
         let url = try mdURL(for: id)
         let item = try loadEntry(id, in: itemDir(id))
         let mtime = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)?
@@ -323,7 +328,7 @@ actor NoteStore {
     /// whose `.md` can't be located are skipped (best-effort, like `allTemplates`). The mtime uses the
     /// same `timeIntervalSinceReferenceDate` convention `createEntry` / `saveEntry` stamp, so the
     /// indexer's mtime skip-map (`NotesIndex.existingMTimes`) compares like-for-like.
-    func allItemRefs() -> [ItemRef] {
+    public func allItemRefs() -> [ItemRef] {
         var refs: [ItemRef] = []
         for id in allItemIDs() {
             guard let url = try? mdURL(for: id) else { continue }
@@ -337,7 +342,7 @@ actor NoteStore {
     /// Every on-disk item that parses, as a list summary — the note list's source while the index is
     /// unavailable (W40.fix-notes-index-failure-empty). Reads each `.md`; an unreadable one is skipped,
     /// as the indexer skips it.
-    func allItemSummaries() -> [ItemSummary] {
+    public func allItemSummaries() -> [ItemSummary] {
         allItemRefs().compactMap { ref in
             (try? load(ref.id)).map { ItemSummary(item: $0, mtime: ref.mtime) }
         }
@@ -356,14 +361,14 @@ actor NoteStore {
         let folderIds: [UUID]
     }
 
-    func trashDir() -> URL { root.appendingPathComponent("Trash", isDirectory: true) }
+    public func trashDir() -> URL { root.appendingPathComponent("Trash", isDirectory: true) }
 
-    func trashedItemDir(_ id: UUID) -> URL {
+    public func trashedItemDir(_ id: UUID) -> URL {
         trashDir().appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
     }
 
     /// Every note in the Trash, newest deletion first.
-    func trashedNotes() -> [TrashedNote] {
+    public func trashedNotes() -> [TrashedNote] {
         guard let dirs = try? FileManager.default.contentsOfDirectory(
             at: trashDir(), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
         ) else { return [] }
@@ -387,7 +392,7 @@ actor NoteStore {
     /// A home folder with no note in it (an asset write that landed after the delete recreated
     /// `items/<uuid>/assets/`) is not a note: it goes to the Finder's Trash first, so it cannot block
     /// the put-back for good.
-    func putBack(_ id: UUID) throws -> [UUID] {
+    public func putBack(_ id: UUID) throws -> [UUID] {
         let source = trashedItemDir(id)
         guard FileManager.default.fileExists(atPath: source.path) else { throw StoreError.notFound(id) }
         let destination = itemDir(id)
@@ -406,7 +411,7 @@ actor NoteStore {
     }
 
     /// Send a trashed note on to the Finder's Trash (still recoverable there). Never `removeItem`.
-    func emptyFromTrash(_ id: UUID) throws { try deleteEntry(id, in: trashedItemDir(id)) }
+    public func emptyFromTrash(_ id: UUID) throws { try deleteEntry(id, in: trashedItemDir(id)) }
 
     /// Does this directory hold a note's `.md`, at any depth? Conservative: anything unreadable counts
     /// as a note, so a stray is only ever cleared when it provably holds none.
@@ -420,7 +425,7 @@ actor NoteStore {
         return flag.failed
     }
 
-    func isTrashed(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: trashedItemDir(id).path) }
+    public func isTrashed(_ id: UUID) -> Bool { FileManager.default.fileExists(atPath: trashedItemDir(id).path) }
 
     private func trashRecord(in dir: URL) -> TrashRecord? {
         guard let data = try? Data(contentsOf: dir.appendingPathComponent(Self.trashRecordName)) else { return nil }
@@ -451,22 +456,22 @@ actor NoteStore {
 
     // MARK: - CRUD (templates — same primitives, stored under Templates/)
 
-    func createTemplate(_ item: Item) throws -> ItemRef {
+    public func createTemplate(_ item: Item) throws -> ItemRef {
         recordRevision(try createEntry(item, in: templateDir(item.id)))
     }
-    func loadTemplate(_ id: UUID) throws -> Item { try loadEntry(id, in: templateDir(id)) }
+    public func loadTemplate(_ id: UUID) throws -> Item { try loadEntry(id, in: templateDir(id)) }
     /// Whole-template overwrite — see `save`'s warning; to EDIT a template use `withTemplate`.
-    func saveTemplate(_ item: Item) throws -> ItemRef {
+    public func saveTemplate(_ item: Item) throws -> ItemRef {
         recordRevision(try saveEntry(item, in: templateDir(item.id)))
     }
 
     /// Move the template directory to the Trash (recoverable). Never `removeItem`.
-    func deleteTemplate(_ id: UUID) throws { try deleteEntry(id, in: templateDir(id)) }
+    public func deleteTemplate(_ id: UUID) throws { try deleteEntry(id, in: templateDir(id)) }
 
     /// Every template on disk, projected to `Template` (id / name=title / kind) by decoding each
     /// `Templates/<uuid>/<Name>.md`. Unreadable entries are skipped (best-effort listing). Sorted by
     /// localized name for stable menu/list order.
-    func allTemplates() -> [Template] {
+    public func allTemplates() -> [Template] {
         guard let dirs = try? FileManager.default.contentsOfDirectory(
             at: templatesDir(), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
         ) else { return [] }
@@ -548,9 +553,8 @@ actor NoteStore {
 
         // Replace content atomically while retaining the existing file metadata. Finder tags and the
         // color label belong to this note file, not its YAML bytes; `Data.write(.atomic)` alone swaps
-        // in a new inode and silently drops those xattrs before NotesTagProjector can fresh-read and
-        // reconcile them. FileManager's default replacement preserves destination metadata without
-        // deciding or writing any tag value here (NotesTagProjector remains the only tag writer).
+        // in a new inode and silently drops those xattrs. FileManager's default replacement
+        // preserves the destination file metadata.
         let text = FrontMatterCodec.encode(item)
         let replacementURL = dir.appendingPathComponent(".notes-replacement-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: replacementURL) }
@@ -607,7 +611,7 @@ actor NoteStore {
 
     // MARK: - Assets
 
-    func importAsset(_ data: Data, preferredName: String, into id: UUID) throws -> String {
+    public func importAsset(_ data: Data, preferredName: String, into id: UUID) throws -> String {
         let dir = assetsDir(id)
         let fm = FileManager.default
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -634,7 +638,7 @@ actor NoteStore {
     ///    renders as a missing-asset placeholder, never a silent byte replacement.
     ///  - **Component boundary:** `name` must be a single path component, so a crafted name can't escape
     ///    the item's `assets/` dir.
-    func writeReservedAsset(_ data: Data, name: String, into id: UUID) throws {
+    public func writeReservedAsset(_ data: Data, name: String, into id: UUID) throws {
         guard !name.isEmpty, !name.contains("/"), name != "..", name != "." else {
             throw StoreError.assetWriteFailed("unsafe asset name: \(name)")
         }
@@ -658,7 +662,7 @@ actor NoteStore {
 
     // MARK: - Filename sanitization
 
-    static func sanitizedTitle(_ title: String) -> String {
+    public static func sanitizedTitle(_ title: String) -> String {
         var s = title
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")

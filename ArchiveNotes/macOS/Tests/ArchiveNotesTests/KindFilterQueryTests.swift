@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 // W7-S4 — extract-viewer featuring. Two pure, window-server-free concerns:
 //   1. the `NotesFilter` KIND predicate over `ItemSummary` (`.notes` / `.extracts` / `.all`), the

@@ -2,6 +2,7 @@ import XCTest
 import SwiftUI
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-clear-all-advanced (owner session notes-2 row 26): an Advanced Search in effect is plain, as a
 /// chip in the filter bar's In effect row, and Clear All takes the row away. Lays the real bar out headlessly at the

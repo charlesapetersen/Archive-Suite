@@ -11,15 +11,15 @@ import ArchiveCore
 ///
 /// An `actor` so the SQLite connection is confined to one isolation domain (safe under Swift 6);
 /// indexing runs off the main actor while the UI stays responsive.
-actor NotesIndex {
-    enum IndexError: Error { case open(String), sql(String) }
+public actor NotesIndex {
+    public enum IndexError: Error { case open(String), sql(String) }
 
     private var db: OpaquePointer?
     private let url: URL
 
     private let TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    init(url: URL) { self.url = url }
+    public init(url: URL) { self.url = url }
 
     /// Open (creating if needed) and bring the schema up to date. **All-or-nothing:** it either
     /// returns with `db` fully set up, or it throws with `db` back to nil. That nil is as load-bearing
@@ -28,7 +28,7 @@ actor NotesIndex {
     /// no-op and poison the DB for the life of the process (W23.m9). It costs more here than in
     /// Reader: this file also holds the app-owned `folders`/`memberships` tables, not only the
     /// disposable FTS cache.
-    func open() throws {
+    public func open() throws {
         guard db == nil else { return }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
@@ -243,7 +243,7 @@ actor NotesIndex {
         return sqlite3_step(stmt) == SQLITE_ROW
     }
 
-    func close() { discardHandle() }
+    public func close() { discardHandle() }
 
     /// Release the connection and clear `db`. Uses `sqlite3_close_v2`, which — unlike `sqlite3_close`
     /// — never returns BUSY: it hands the handle back even if a statement outlived a mid-setup
@@ -256,7 +256,7 @@ actor NotesIndex {
 
     /// All stored (uuid-string, mtime) pairs in one query — the indexer pulls this once to
     /// partition items into work (mtime differs) vs skipped.
-    func existingMTimes() -> [String: Double] {
+    public func existingMTimes() -> [String: Double] {
         guard let stmt = prepare("SELECT id, mtime FROM items WHERE roundup IS NOT NULL;") else { return [:] }
         defer { sqlite3_finalize(stmt) }
         var map: [String: Double] = [:]
@@ -272,7 +272,7 @@ actor NotesIndex {
 
     /// Batch-insert multiple rows in one transaction. All extraction must be done BEFORE calling
     /// this — no `await`/suspension between BEGIN and COMMIT (actor-reentrancy invariant).
-    func upsertBatch(_ rows: [NoteIndexRow]) throws {
+    public func upsertBatch(_ rows: [NoteIndexRow]) throws {
         guard !rows.isEmpty else { return }
         try exec("BEGIN IMMEDIATE;")
         do {
@@ -379,13 +379,13 @@ actor NotesIndex {
     /// Full-text search -> matching item UUIDs in **bm25 relevance order** (best match first).
     /// Column weights (FTS5 column order: title, tags, links, body): title=10, tags=6, linked-document names=3,
     /// body=1 — prose-tuned per §1.4/§16.5.
-    func search(_ query: String, limit: Int? = nil) -> [UUID] {
+    public func search(_ query: String, limit: Int? = nil) -> [UUID] {
         search(expression: ftsMatchExpression(query), limit: limit)
     }
 
     /// Full-text search with a ready FTS5 expression, in bm25 order: an Advanced Search text rule's, which
     /// `AdvancedSearchText.ftsExpression` builds so no typed text is FTS5 syntax (W40.notes-advanced-search).
-    func search(expression match: String, limit: Int? = nil) -> [UUID] {
+    public func search(expression match: String, limit: Int? = nil) -> [UUID] {
         guard !match.isEmpty else { return [] }
         let sql = limit == nil
             ? "SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 10.0, 6.0, 3.0, 1.0);"
@@ -406,7 +406,7 @@ actor NotesIndex {
     // MARK: - ItemSummary projection
 
     /// Load an ItemSummary for a specific UUID from the items table.
-    func summary(for id: UUID) -> ItemSummary? {
+    public func summary(for id: UUID) -> ItemSummary? {
         guard let stmt = prepare("""
             SELECT id, title, kind, date, date_precision, date_uncertain,
                    sort_date, quality, created, modified, mtime, managed_tags, source_count, roundup,
@@ -422,7 +422,7 @@ actor NotesIndex {
     /// Load every indexed item as an `ItemSummary` (the item-list projection, §16.5). Used by the
     /// browser to render the list without touching `.md` files. Ordering is left to the UI
     /// (`NotesSort`); rows that fail to decode (corrupt UUID) are skipped rather than aborting.
-    func allSummaries() -> [ItemSummary] {
+    public func allSummaries() -> [ItemSummary] {
         guard let stmt = prepare("""
             SELECT id, title, kind, date, date_precision, date_uncertain,
                    sort_date, quality, created, modified, mtime, managed_tags, source_count, roundup,
@@ -438,7 +438,7 @@ actor NotesIndex {
     }
 
     /// All indexed item IDs as a set.
-    func allIndexedIDs() -> Set<UUID> {
+    public func allIndexedIDs() -> Set<UUID> {
         guard let stmt = prepare("SELECT id FROM items;") else { return [] }
         defer { sqlite3_finalize(stmt) }
         var set = Set<UUID>()
@@ -450,7 +450,7 @@ actor NotesIndex {
         return set
     }
 
-    func indexedCount() -> Int {
+    public func indexedCount() -> Int {
         guard let stmt = prepare("SELECT count(*) FROM items;") else { return 0 }
         defer { sqlite3_finalize(stmt) }
         return sqlite3_step(stmt) == SQLITE_ROW ? Int(sqlite3_column_int64(stmt, 0)) : 0
@@ -460,7 +460,7 @@ actor NotesIndex {
 
     /// Delete items by UUID from both the items and FTS tables. Batches of 500 rows per
     /// transaction. Fully synchronous within each transaction (no await between BEGIN/COMMIT).
-    func deleteItems(_ ids: [UUID]) throws {
+    public func deleteItems(_ ids: [UUID]) throws {
         guard !ids.isEmpty else { return }
         let batchSize = 500
         for start in stride(from: 0, to: ids.count, by: batchSize) {
@@ -493,7 +493,7 @@ actor NotesIndex {
     // MARK: - Maintenance
 
     /// Post-pass maintenance: merge FTS segments and truncate the WAL.
-    func performMaintenance(rowsIndexed: Int) {
+    public func performMaintenance(rowsIndexed: Int) {
         if rowsIndexed > 5000 {
             try? exec("INSERT INTO fts(fts) VALUES('optimize');")
         } else if rowsIndexed > 0 {
@@ -506,7 +506,7 @@ actor NotesIndex {
 
     /// Build a safe FTS5 MATCH expression: `"term1" "term2"*` (implicit AND), doubling embedded
     /// quotes. Last token gets `*` prefix-wildcard if >2 chars for as-you-type matching.
-    nonisolated func ftsMatchExpression(_ query: String) -> String {
+    public nonisolated func ftsMatchExpression(_ query: String) -> String {
         let tokens = query.split(whereSeparator: { $0.isWhitespace })
         guard !tokens.isEmpty else { return "" }
         return tokens.enumerated()
@@ -526,7 +526,7 @@ actor NotesIndex {
     /// read so far: `OrganizationStore.load` adopts what they return as the folder graph and may export
     /// it over `organization.json`, so a half-read must not look like a whole one
     /// (W40.fix-notes-index-failure-empty-fu1).
-    func allFolders() throws -> [VFolder] {
+    public func allFolders() throws -> [VFolder] {
         guard let stmt = prepare("SELECT id, name, parent_id, sort_order, kind, query_json FROM folders;") else { throw IndexError.sql(lastMessage) }
         defer { sqlite3_finalize(stmt) }
         var result: [VFolder] = []
@@ -550,7 +550,7 @@ actor NotesIndex {
         return result
     }
 
-    func insertFolder(_ f: VFolder) throws {
+    public func insertFolder(_ f: VFolder) throws {
         try run("""
             INSERT OR REPLACE INTO folders(id, name, parent_id, sort_order, kind, query_json)
             VALUES(?, ?, ?, ?, ?, ?);
@@ -581,7 +581,7 @@ actor NotesIndex {
     /// 2. It removes the delete-and-reinsert entirely, so no rename's correctness rests on the FK
     ///    having been declared NO ACTION. Declare `ON DELETE CASCADE` here one day and a REPLACE
     ///    *would* silently empty the folder; an in-place UPDATE cannot.
-    func updateFolder(_ f: VFolder) throws {
+    public func updateFolder(_ f: VFolder) throws {
         try run("""
             UPDATE folders SET name = ?, parent_id = ?, sort_order = ?, kind = ?, query_json = ?
             WHERE id = ?;
@@ -595,13 +595,13 @@ actor NotesIndex {
         }
     }
 
-    func deleteFolder(id: UUID) throws {
+    public func deleteFolder(id: UUID) throws {
         try run("DELETE FROM folders WHERE id = ?;") { self.bindText($0, 1, id.uuidString) }
     }
 
     // MARK: - Membership CRUD
 
-    func allMemberships() throws -> [Membership] {
+    public func allMemberships() throws -> [Membership] {
         guard let stmt = prepare("SELECT item_id, folder_id, added_at FROM memberships;") else { throw IndexError.sql(lastMessage) }
         defer { sqlite3_finalize(stmt) }
         var result: [Membership] = []
@@ -619,7 +619,7 @@ actor NotesIndex {
         return result
     }
 
-    func insertMembership(_ m: Membership) throws {
+    public func insertMembership(_ m: Membership) throws {
         try run("INSERT OR IGNORE INTO memberships(item_id, folder_id, added_at) VALUES(?, ?, ?);") { stmt in
             self.bindText(stmt, 1, m.itemId.uuidString)
             self.bindText(stmt, 2, m.folderId.uuidString)
@@ -627,18 +627,18 @@ actor NotesIndex {
         }
     }
 
-    func deleteMembership(item: UUID, folder: UUID) throws {
+    public func deleteMembership(item: UUID, folder: UUID) throws {
         try run("DELETE FROM memberships WHERE item_id = ? AND folder_id = ?;") { stmt in
             self.bindText(stmt, 1, item.uuidString)
             self.bindText(stmt, 2, folder.uuidString)
         }
     }
 
-    func deleteMembershipsForFolder(_ folderId: UUID) throws {
+    private func deleteMembershipsForFolder(_ folderId: UUID) throws {
         try run("DELETE FROM memberships WHERE folder_id = ?;") { self.bindText($0, 1, folderId.uuidString) }
     }
 
-    func deleteMembershipsForItem(_ itemId: UUID) throws {
+    public func deleteMembershipsForItem(_ itemId: UUID) throws {
         try exec("BEGIN IMMEDIATE;")
         do {
             try run("DELETE FROM memberships WHERE item_id = ?;") { self.bindText($0, 1, itemId.uuidString) }
@@ -652,7 +652,7 @@ actor NotesIndex {
     /// Remove legacy memberships whose folder row is genuinely gone, once per store. The caller must
     /// restore the fixed-ID system folders first: their older ghost memberships are recoverable data.
     /// Returns the number found on the first run, including zero; returns nil after the sweep is stamped.
-    func sweepGhostMembershipsOnce() throws -> Int? {
+    public func sweepGhostMembershipsOnce() throws -> Int? {
         let key = "w23-m15-ghost-memberships-v1"
         if try organizationMaintenanceCompleted(key) { return nil }
 
@@ -687,7 +687,7 @@ actor NotesIndex {
 
     // MARK: - Template assignment CRUD
 
-    func allTemplateAssignments() throws -> [TemplateAssignment] {
+    public func allTemplateAssignments() throws -> [TemplateAssignment] {
         guard let stmt = prepare("SELECT folder_id, template_id FROM template_assignments;") else { throw IndexError.sql(lastMessage) }
         defer { sqlite3_finalize(stmt) }
         var result: [TemplateAssignment] = []
@@ -704,14 +704,14 @@ actor NotesIndex {
         return result
     }
 
-    func insertTemplateAssignment(_ a: TemplateAssignment) throws {
+    public func insertTemplateAssignment(_ a: TemplateAssignment) throws {
         try run("INSERT OR REPLACE INTO template_assignments(folder_id, template_id) VALUES(?, ?);") { stmt in
             self.bindText(stmt, 1, a.folderId.uuidString)
             self.bindText(stmt, 2, a.templateId.uuidString)
         }
     }
 
-    func deleteTemplateAssignment(folder: UUID) throws {
+    public func deleteTemplateAssignment(folder: UUID) throws {
         try run("DELETE FROM template_assignments WHERE folder_id = ?;") { self.bindText($0, 1, folder.uuidString) }
     }
 
@@ -732,7 +732,7 @@ actor NotesIndex {
     /// the memberships while the DB has none. `load()` prefers the DB whenever it holds folders, so the
     /// next launch adopts the lossy half as the durable truth and the items are orphaned with no §3.6
     /// confirmation ever shown.
-    func deleteFolderGraph(id: UUID, reparentedChildren: [VFolder]) throws {
+    public func deleteFolderGraph(id: UUID, reparentedChildren: [VFolder]) throws {
         try exec("BEGIN IMMEDIATE;")
         do {
             // `updateFolder`, not `insertFolder`: these rows already exist, so this is an update, and
@@ -754,7 +754,7 @@ actor NotesIndex {
     /// member-less and a move can still never trip the §3.6 delete-last-instance guard. Because it is a
     /// transaction, a failed source-removal no longer leaves the item **replicated in both folders**
     /// while the UI reports a move (W23.m13): the target add rolls back with it.
-    func moveMembership(item: UUID, from source: UUID, to target: UUID, addedAt: Date) throws {
+    public func moveMembership(item: UUID, from source: UUID, to target: UUID, addedAt: Date) throws {
         try exec("BEGIN IMMEDIATE;")
         do {
             try insertMembership(Membership(itemId: item, folderId: target, addedAt: addedAt))
@@ -768,7 +768,7 @@ actor NotesIndex {
 
     /// Clear several folders' template assignments as ONE unit, so a failure part-way through cannot
     /// leave some folders pointing at a template and others not (W23.m13).
-    func deleteTemplateAssignments(folders: [UUID]) throws {
+    public func deleteTemplateAssignments(folders: [UUID]) throws {
         guard !folders.isEmpty else { return }
         try exec("BEGIN IMMEDIATE;")
         do {
@@ -803,7 +803,7 @@ actor NotesIndex {
 
     // MARK: - Bulk organization replace (for JSON import on DB wipe)
 
-    func replaceOrganization(folders: [VFolder], memberships: [Membership],
+    public func replaceOrganization(folders: [VFolder], memberships: [Membership],
                              assignments: [TemplateAssignment]) throws {
         try exec("BEGIN IMMEDIATE;")
         do {

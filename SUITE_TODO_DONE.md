@@ -19810,3 +19810,9 @@ the same three lines and landing them separately would silently revert part of t
   - Folder and library exclusions apply before indexing and at result delivery. The disposable FTS5 cache stays in the CLI's own cache directory, outside the apps' sandbox containers.
   - Reviewed the specification against the existing writer, Notes storage and OCR hand-off contracts. The remaining W51 implementation items own runtime verification. This item used no corpus or bench-cache files.
   <!-- /W51.agent-spec -->
+
+- [x] **W51.agent-notes-core — extract UI-free `ArchiveNotesCore` Swift package from Archive Notes [M · Tier-2]** · §Model interface (lane: notes) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-spec) — Move Archive Notes' non-UI storage, model, codec and search layer (`Item`, `FrontMatterCodec`, `BlockParser`, `NoteStore`, `NotesIndex`, `OrganizationFile`, `NotesAdvancedSearch`, `SourceAnchor+NotePassage`) into `packages/ArchiveNotesCore/` (Swift 6, macOS 14+, zero AppKit/SwiftUI imports), following `packages/ArchiveCore`'s single-seam rule. Rewire `ArchiveNotes` (`macOS/project.yml`) to link `ArchiveNotesCore` with zero behavior change; verify clean builds, `swift test` in `packages/ArchiveNotesCore`, and `./test-smoke.sh notes`. — SHIPPED 2026-11-28 (this commit).
+  - The Notes app and future headless clients share one implementation of note storage, Markdown and provenance codecs, the organization file, and search. The package reads and writes the existing Notes library and SQLite formats.
+  - The app retains its UI, bookmark handling and background index driver. The write-surface lint covers the extracted package, and the mutation harness follows the relocated source and object files.
+  - Verified three standalone package tests on a scratch library, 284 XCTest and 1,329 Swift Testing checks in the Notes smoke suite, and all 33 write-surface lint checks. No bench-cache files were created.
+  <!-- /W51.agent-notes-core -->

@@ -1,6 +1,7 @@
 import Testing
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// The block-header chip's action buttons must match what the block supports:
 /// a Zotero block gets "Open in Zotero"; a reader block keeps Reveal + Preview (W5-S4).

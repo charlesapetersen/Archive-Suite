@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W7-S6 — the app-terminate / window-close autosave flush that closes the force-quit data-loss window.
 // The body editor autosaves on a ~600 ms debounce; a hard ⌘Q doesn't reliably fire `.onDisappear`, so an

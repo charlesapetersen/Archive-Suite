@@ -16,7 +16,7 @@ extension SourceAnchor {
     /// Build an extract's provenance anchor pointing back to a source note + block ordinal.
     /// `sourceDateDisplay` is the already-rendered date string (caller uses the shared date
     /// formatter — W7 does not hand-roll date formatting); empty ⟹ the label is just the title.
-    static func notePassage(sourceNoteId: UUID,
+    public static func notePassage(sourceNoteId: UUID,
                             sourceBlockIndex: Int,
                             sourceTitle: String,
                             sourceDateDisplay: String) -> SourceAnchor {
@@ -36,7 +36,7 @@ extension SourceAnchor {
     /// extract-references-notes-only coercion keys off. Tolerates the canonical §8.2
     /// `open?id=<UUID>#block-<n>` (via `DurableLink`) and, read-only for forward safety, the older
     /// §6 sketch spelling `archivenotes://note/<UUID>#block-<n>` that no shipped writer emits.
-    var notePassageTarget: (id: UUID, block: Int?)? {
+    public var notePassageTarget: (id: UUID, block: Int?)? {
         guard let ref = noteRef, let url = URL(string: ref) else { return nil }
         if case let .notesOpen(id, block)? = DurableLink(url: url) {
             return (id, block)
@@ -58,7 +58,7 @@ extension SourceAnchor {
 extension Sequence where Element == Block {
     /// One source note represented by one or more note-passage blocks in an extract. The saved
     /// display label remains available if the source note is later deleted or no longer indexed.
-    var notePassageSourceUsage: [ExtractSourceUsage] {
+    public var notePassageSourceUsage: [ExtractSourceUsage] {
         var order: [UUID] = []
         var counts: [UUID: Int] = [:]
         var labels: [UUID: String] = [:]
@@ -80,7 +80,7 @@ extension Sequence where Element == Block {
     /// Notes (which never carry note-passage provenance) and freeform / reader / zotero blocks
     /// contribute 0, so a plain note or a source-less extract reports 0 (the column renders blank).
     /// Pure + deterministic; the index projects it so the list never re-reads `.md` files.
-    var distinctSourceNoteCount: Int {
+    public var distinctSourceNoteCount: Int {
         var ids = Set<UUID>()
         for block in self where block.kind == .notePassage {
             if let id = block.source?.notePassageTarget?.id { ids.insert(id) }
@@ -89,8 +89,8 @@ extension Sequence where Element == Block {
     }
 }
 
-struct ExtractSourceUsage: Identifiable, Sendable, Equatable {
-    let id: UUID
-    let passageCount: Int
-    let snapshotLabel: String?
+public struct ExtractSourceUsage: Identifiable, Sendable, Equatable {
+    public let id: UUID
+    public let passageCount: Int
+    public let snapshotLabel: String?
 }

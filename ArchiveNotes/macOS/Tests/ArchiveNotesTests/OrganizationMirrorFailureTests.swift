@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m10 — `organization.json` is the documented durable mirror (§4/§11): the graph is rebuilt from
 /// it after a DB wipe or a move to another Mac. Before this item, `OrganizationFile.export` swallowed

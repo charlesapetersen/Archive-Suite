@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W8-S1 §1.1 (block-header slice) — the §6 `<!-- block: … -->` grammar at the storage layer
 /// (`BlockParser`). Complements `BlockParserTests` (W2-S1) and `BlockChipTests` (editor layer)

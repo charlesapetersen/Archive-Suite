@@ -1,6 +1,7 @@
 import XCTest
 @testable import ArchiveNotes
 import ArchiveCore
+import ArchiveNotesCore
 
 /// Verify Item.sortDate parity with the SPEC formula (DocumentTags.sortDate:89-92):
 ///   year * 10_000 + month * 100 + day

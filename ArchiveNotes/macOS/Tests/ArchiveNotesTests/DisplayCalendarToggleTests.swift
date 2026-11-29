@@ -5,6 +5,7 @@ import Vision
 import SQLite3
 import ArchiveCore
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 // W24.cal1-toggle — the Settings switch (default off) and the per-item display calendar. Display only:
 // these tests pin that the stored ISO date is the same bytes before and after a calendar is chosen, that

@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("EditorBindingTests — W3-S1 editor plumbing")
 struct EditorBindingTests {

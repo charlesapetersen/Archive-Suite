@@ -1,5 +1,6 @@
 import AppKit
 import ArchiveCore
+import ArchiveNotesCore
 
 /// W47.ct-zotero — what a source block's archive knows about its document: the archival location the chip shows, and
 /// the CSL-JSON "Copy for Zotero" puts on the clipboard (`ZoteroExport`, the same export as the Reader's), and what

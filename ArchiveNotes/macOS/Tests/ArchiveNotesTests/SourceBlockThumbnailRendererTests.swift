@@ -10,6 +10,7 @@ import AppKit
 import CoreGraphics
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @MainActor
 @Suite("Pasted Reader page thumbnail fallback (W9.b4)")

@@ -3,6 +3,7 @@ import Testing
 import AppKit
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Exercises the real model/store editing path (YAML front matter authoritative; no Finder-tag mirroring).
 @Suite("NoteMetadataEditingTests")

@@ -5,6 +5,7 @@
 // front-matter fields) instead of `ArchiveFile` (path identity, Finder tags). Per 06-viewers §4.
 
 import Foundation
+import ArchiveNotesCore
 
 /// Sortable item-list columns. `relevance` ordering is injected at `recompute()` time (from the
 /// FTS bm25 rank, W6-S4), never via the comparator — matching Reader's `SortField.relevance`.

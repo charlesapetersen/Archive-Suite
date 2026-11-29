@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W6-S2 tests for `NotesModel`'s folder-tree slice: mutation wiring through the (real, scratch)
 /// `OrganizationStore`, tree rebuild, scope selection, and the pure helpers. Mirrors the scratch-env

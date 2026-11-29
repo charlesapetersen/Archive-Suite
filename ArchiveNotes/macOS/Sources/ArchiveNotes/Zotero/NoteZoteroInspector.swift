@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveNotesCore
 
 /// Note-front-matter references, distinct from the editor's insert-source-block command. The link is
 /// saved first, so an offline Zotero never prevents attachment. Every write uses the audited model path.

@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveNotesCore
 
 /// The per-window **Trash** (W40.fix-notes-delete-undo): shown in the item pane when the sidebar
 /// "Trash" row is active. Lists every deleted note waiting in the store's `Trash/`, newest first,

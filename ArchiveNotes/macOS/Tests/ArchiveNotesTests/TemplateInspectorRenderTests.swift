@@ -2,6 +2,7 @@ import XCTest
 import SwiftUI
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-template-fields (owner session notes-2 row 18): the inspector shows a template's folders and the
 /// fields its notes start with, and a selected folder's template. Lays the real views out headlessly over a scratch

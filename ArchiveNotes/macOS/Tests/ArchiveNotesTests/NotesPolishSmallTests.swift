@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W49.notes-polish-small — Duplicate Note, the inspector's word/character count and the editor focus request.
 // Scratch `mktemp` libraries only, never a real corpus (Prime Directive #1).

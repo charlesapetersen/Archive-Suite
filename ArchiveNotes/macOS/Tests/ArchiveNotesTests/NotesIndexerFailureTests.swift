@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m9 (failure mode 1) — the Notes indexing driver must not settle as if a failed build succeeded.
 ///

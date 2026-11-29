@@ -18,7 +18,7 @@ xcodebuild -scheme ArchiveNotes -configuration Debug -derivedDataPath ./build/DD
 ```
 Prereq: `brew install xcodegen` (or run `ArchiveNotes/bootstrap.sh`, which installs XcodeGen if missing). `-derivedDataPath`
 isolates DerivedData (not the shared user-level Clang cache) — treat it as "separate DerivedData per
-worktree." Notes depends on the local `packages/ArchiveCore` Swift package and pinned Swift cmark for Markdown source ranges.
+worktree." Notes uses the local `packages/ArchiveCore` and `packages/ArchiveNotesCore` Swift packages and pinned Swift cmark for Markdown source ranges.
 
 ## THE non-negotiable rule (this app writes to your notes — and can touch the corpus)
 - **Only `Core/NotesTagProjector.swift` may write Finder tags**, and only onto a note's **own** `.md`
@@ -39,7 +39,7 @@ worktree." Notes depends on the local `packages/ArchiveCore` Swift package and p
   (adversarial review + scratch-copy tests) on every change — see Verification below.
 
 ## Ownership lanes (one agent each)
-- **Store/Index** — `Store/` + `Index/` — the on-disk store (`NoteStore` UUID-folder CRUD, atomic
+- **Store/Index** — `packages/ArchiveNotesCore/` and the app’s `Index/` — the on-disk store (`NoteStore` UUID-folder CRUD, atomic
   writes, assets, Trash delete), the disposable FTS5 cache (`NotesIndex`/`NotesIndexer`), the folder
   graph (`OrganizationStore`), and the `FrontMatterCodec`/`BlockParser` on-disk format.
 - **Browse UI** — `Core/` + `Views/` — `NotesModel` (the `@MainActor` façade), `NotesNavigationModel`,
@@ -58,7 +58,7 @@ worktree." Notes depends on the local `packages/ArchiveCore` Swift package and p
 - **The tag/PDF contract** — [`../SPEC/tag-format.md`](../SPEC/tag-format.md). Reader, Processor, and
   Notes must interpret the shared tags and date facets identically; a divergence risks corrupting or
   mis-reading irreplaceable data.
-- **The on-disk front-matter format** (`Store/FrontMatterCodec.swift`) — must round-trip losslessly
+- **The on-disk front-matter format** (`ArchiveNotesCore`’s `FrontMatterCodec.swift`) — must round-trip losslessly
   (unknown keys preserved byte-for-byte); it *is* the durable note format.
 - **`macOS/project.yml`** (never hand-edit `.pbxproj`; edit `project.yml` + `xcodegen generate`).
 

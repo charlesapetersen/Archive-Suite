@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-zotero-paste (owner's Notes session 2, rows 27 and 28): ⌘V of a `zotero://select/…` link attaches
 /// it as Attach Zotero Link… does, and a greyed Auto-fill from Zotero… says why.

@@ -3,6 +3,7 @@ import SwiftUI
 import PDFKit
 import ArchiveCore
 import Combine
+import ArchiveNotesCore
 
 /// Shows an NSPopover with a lightweight PDF preview for a source block's
 /// archivereader:// link. Resolves the link via `ReaderLinkResolver`, then

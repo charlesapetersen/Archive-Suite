@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W40.notes-detail-layout — the list's Date and Tags cells are edited in place (owner session notes-1, row 7: "the
 // date and the tags can't be edited in the list, as the title can"). The cell edits go through the inspector's own

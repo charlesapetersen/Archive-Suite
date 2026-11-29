@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("Zotero auto-fill — CSL→front-matter mapping + confirmation view-model")
 struct ZoteroAutoFillTests {

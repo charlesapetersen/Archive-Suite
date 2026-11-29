@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// A node in the Notes virtual folder tree — **id-keyed (UUID), user-authored and mutable**, unlike
 /// Reader's path-derived, read-only `FolderNode` (`NavigationModel.swift:8-16`). Built from

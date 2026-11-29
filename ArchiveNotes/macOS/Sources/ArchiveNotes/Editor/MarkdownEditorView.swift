@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ArchiveNotesCore
 
 /// A handle the host view can call to push the editor's pending (debounced) serialize into its
 /// `markdown` binding **synchronously** — used before a selection switch so a flush-on-switch captures

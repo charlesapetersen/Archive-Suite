@@ -3,6 +3,7 @@ import Foundation
 import Darwin
 import ArchiveCore
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.tag-rename-suite (Tier-2 — a front-matter and Finder-mirror write on every note carrying a subject, and a record
 /// in the archive). Rename and merge reach every note and extract carrying the subject, front matter first and then the

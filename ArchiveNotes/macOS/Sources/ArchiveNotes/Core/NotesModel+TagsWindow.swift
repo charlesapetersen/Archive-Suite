@@ -1,6 +1,7 @@
 import Foundation
 import ArchiveCore
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 // MARK: - Window ▸ Tags over the notes and extracts (W40.tag-window-notes, Tier-2)
 //

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W7-S2 (c) — the model-level Create / Append-Extract actions the Extract-menu commands drive. Runs
 // against a scratch `mktemp` store (Prime Directive #1 — never a real store or corpus) and asserts the

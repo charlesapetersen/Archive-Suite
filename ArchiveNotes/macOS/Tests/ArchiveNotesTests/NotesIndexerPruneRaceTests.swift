@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.l2 — a cancelled prune task must not be able to defeat the two-emission absence gate.
 ///

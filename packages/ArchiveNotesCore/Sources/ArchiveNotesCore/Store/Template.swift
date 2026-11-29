@@ -5,28 +5,28 @@ import Foundation
 /// edited in the normal editor and instantiated by "New from template" (which clones its front-matter
 /// defaults + body into a fresh item). This lightweight projection is what folder menus + the template
 /// list bind to; the full backing `Item` is loaded from `NoteStore` only when instantiating.
-struct Template: Sendable, Equatable, Identifiable {
+public struct Template: Sendable, Equatable, Identifiable {
     /// Stable id — the backing item's `id` (also the `Templates/<uuid>/` folder name and the value
     /// stored in `template_assignments.template_id`, §16.4).
-    let id: UUID
+    public let id: UUID
     /// Display name = the backing item's title (its filename projection).
-    var name: String
+    public var name: String
     /// note | extract — "New from template" only offers templates matching the active window's default
     /// kind (06-viewers §6).
-    var kind: Item.Kind
+    public var kind: Item.Kind
     // The fields a note made from it starts with, edited in the template's inspector
     // (W40.fix-notes-template-fields, notes-2 row 18). `NotesModel.newItem` copies them from the backing item.
-    var date: String? = nil
-    var datePrecision: Item.DatePrecision? = nil
-    var dateUncertain = false
-    var quality: Int? = nil
-    var tags: [String] = []
+    public var date: String? = nil
+    public var datePrecision: Item.DatePrecision? = nil
+    public var dateUncertain = false
+    public var quality: Int? = nil
+    public var tags: [String] = []
 
-    init(id: UUID, name: String, kind: Item.Kind) {
+    public init(id: UUID, name: String, kind: Item.Kind) {
         (self.id, self.name, self.kind) = (id, name, kind)
     }
 
-    init(_ item: Item) {
+    public init(_ item: Item) {
         self.init(id: item.id, name: item.title, kind: item.kind)
         (date, datePrecision, dateUncertain) = (item.date, item.datePrecision, item.dateUncertain)
         (quality, tags) = (item.quality, item.tags)
@@ -41,7 +41,7 @@ struct Template: Sendable, Equatable, Identifiable {
 /// walk falls through to the ancestor / "Blank") **and** reported so the caller can lazily clear it
 /// (§6 edge case). Total by construction (visited-set + guard cap), so a corrupt parent graph can't
 /// spin it.
-enum TemplateResolution {
+public enum TemplateResolution {
     /// - Parameters:
     ///   - folderId: the folder to resolve from (`nil` = no scope → no template).
     ///   - folders: the full folder set (drives the `parentId` walk).
@@ -49,7 +49,7 @@ enum TemplateResolution {
     ///   - existingTemplateIDs: ids of templates that currently exist on disk.
     /// - Returns: the resolved template id (`nil` ⟹ "Blank"), plus the folder ids whose assignment is
     ///   dangling (points at a missing template) and should be cleared.
-    static func resolve(folderId: UUID?,
+    public static func resolve(folderId: UUID?,
                         folders: [VFolder],
                         assignments: [TemplateAssignment],
                         existingTemplateIDs: Set<UUID>) -> (templateId: UUID?, dangling: [UUID]) {

@@ -2,6 +2,7 @@ import XCTest
 import AppKit
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-library-ux — File ▸ Open Recent's list, the open library's name, and New being off with no
 /// library. Every library and list here is scratch: a temp folder and a throwaway defaults suite, never the

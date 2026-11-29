@@ -2,6 +2,7 @@ import Testing
 import Foundation
 @testable import ArchiveNotes
 import ArchiveCore
+@testable import ArchiveNotesCore
 
 /// W37.dual-date — the item's own date plus a separately labelled sent-with (covering letter) date:
 /// front-matter `additional_dates` round-trip, own-date sort with sent-with fallback, either-role date

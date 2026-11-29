@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W7-S3 — jump-to-source resolution + provenance-chip labeling. Pure logic over an in-memory
 /// `[ItemSummary]` (the shared `NotesModel.allItems`), plus the ordinal→range wrapper for scroll and

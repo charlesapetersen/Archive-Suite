@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.fix-notes-delete-undo (Tier-2 — the delete path). A confirmed delete moves the note into the
 /// store's own `Trash/`, recording the folders that held it; Put Back (the Trash view, and Edit ▸ Undo)

@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W23.h2 — same-item edit transactions must never lose an update.
 //

@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W23.m15 — the two system folders the app itself files into (Inbox for `newItem`, Extracts for
 /// `createExtract`, §16.6) were deletable, and deleting one was **permanent**:

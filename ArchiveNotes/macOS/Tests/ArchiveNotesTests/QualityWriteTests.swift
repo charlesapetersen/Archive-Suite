@@ -2,6 +2,7 @@ import Testing
 import Foundation
 @testable import ArchiveNotes
 import ArchiveCore
+import ArchiveNotesCore
 
 // W19.q4 + W49.storage-finder-drop-mirror — the quality write path. `NotesModel.setQuality` persists
 // the authoritative front-matter `quality` value on the canonical 0...3 scale and updates the index,

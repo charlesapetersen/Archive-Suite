@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 /// Renders a thumbnail for a pasted Reader *page* link when that pasteboard payload did not include
 /// one. It resolves only the exact, already-granted target path: a paste must never start a basename

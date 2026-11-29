@@ -9,6 +9,7 @@ import AppKit
 import PDFKit
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @MainActor
 @Suite("Source block archival location and Copy for Zotero (W47.ct-zotero)")

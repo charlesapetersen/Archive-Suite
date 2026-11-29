@@ -1,6 +1,7 @@
 import XCTest
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-chip-access — a source chip's buttons (Jump, Reveal, Preview, the Zotero actions) must work without
 /// the pointer: through VoiceOver (the chip in the editor's accessibility tree, its actions as custom actions), a

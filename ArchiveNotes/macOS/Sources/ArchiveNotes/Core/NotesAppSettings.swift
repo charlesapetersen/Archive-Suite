@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import ArchiveNotesCore
 
 /// `UserDefaults` keys for the Notes browser layout + window state (W6-S1). Kept in one place so
 /// the shell view and the persistence accessor agree — mirrors ArchiveReader's `SettingsKey`

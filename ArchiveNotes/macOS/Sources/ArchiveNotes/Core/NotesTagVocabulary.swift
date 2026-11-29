@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 /// The Finder-tag vocabulary that `NotesTagProjector` manages on each note's `.md` file.
 ///

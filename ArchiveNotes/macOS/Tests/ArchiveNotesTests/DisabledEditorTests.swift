@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("Disabled editor — loading cannot mutate text or assets")
 @MainActor

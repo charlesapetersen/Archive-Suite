@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-auto-copy-images — an image a note names outside its `assets/` is copied in instead of
 /// showing Blocked. Scratch temp stores only (never the real Notes store or the corpus). The read seam

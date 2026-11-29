@@ -6,7 +6,7 @@
 #      write choke-point — ArchiveCore's `CoordinatedTagWriter` (Tags/TagWrite.swift).
 #   2) NO file in either tree may call a move / rename / delete / trash / content-write API,
 #      except at the individually audited sites in the ALLOW list below.
-#   3) ArchiveCore must remain UI-free: no `import AppKit` or `import SwiftUI` in its sources.
+#   3) ArchiveCore and ArchiveNotesCore must remain UI-free: no `import AppKit` or `import SwiftUI` in its sources.
 #      The suite's shared controls live in the package's separate `ArchiveCoreUI` target instead,
 #      which rules 1-2 and the enumerator rule still read (gate-fix, 2026-11-06).
 #
@@ -90,17 +90,18 @@ cd "$REPO_ROOT" || { echo "✗ cannot cd to $REPO_ROOT"; exit 1; }
 SRC_READER="ArchiveReader/macOS/Sources/ArchiveReader"
 SRC_CORE="packages/ArchiveCore/Sources/ArchiveCore"
 SRC_NOTES="ArchiveNotes/macOS/Sources/ArchiveNotes"
+SRC_NOTES_CORE="packages/ArchiveNotesCore/Sources/ArchiveNotesCore"
 SRC_CORE_UI="packages/ArchiveCore/Sources/ArchiveCoreUI"   # the shared controls & UI helpers; UI by design
 
-SRC_TAGWRITE=(    "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_CORE_UI" )
+SRC_TAGWRITE=(    "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_NOTES_CORE" "$SRC_CORE_UI" )
 SRC_DESTRUCTIVE=( "$SRC_READER" "$SRC_CORE" "$SRC_CORE_UI" )
-SRC_ENUMERATOR=(  "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_CORE_UI" )
-SRC_UI_FREE=(     "$SRC_CORE" )
+SRC_ENUMERATOR=(  "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_NOTES_CORE" "$SRC_CORE_UI" )
+SRC_UI_FREE=(     "$SRC_CORE" "$SRC_NOTES_CORE" )
 
 # The UNION — every tree any rule reads. Guard (a) below existence-checks exactly these, so a tree
 # that appears in a rule list but not here would never be checked, and a rename would put that rule
 # back to being silently skipped by grep. Guard (a2) checks for precisely that drift.
-SRCS=( "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_CORE_UI" )
+SRCS=( "$SRC_READER" "$SRC_CORE" "$SRC_NOTES" "$SRC_NOTES_CORE" "$SRC_CORE_UI" )
 
 SEP=$'\x1f'   # unit separator — cannot occur in Swift source, so a code line can't forge a key
 
@@ -380,11 +381,10 @@ scan_stream enumerator \
   "FileManager.enumerator without errorHandler: — it SILENTLY skips directories it cannot read:" \
   < <(enumerators_without_error_handler "${SRC_ENUMERATOR[@]}")
 
-# 4) ArchiveCore is a shared domain package, so app frameworks belong in the app targets. Anchor the
-# import statement while accepting leading import attributes such as `@preconcurrency`: prose explaining
-# this rule is not an import, and neither is a type name containing it.
+# 4) App frameworks belong in app targets. Anchor the import statement and accept leading import
+# attributes such as `@preconcurrency` without matching a mention of an import in prose.
 scan ui-import \
-  "UI-framework import in ArchiveCore (move the code behind an app boundary):" \
+  "UI-framework import in a domain package (move the code behind an app boundary):" \
   '^[[:space:]]*(@[^[:space:]]+[[:space:]]+)*import[[:space:]]+(AppKit|SwiftUI)($|[[:space:]])' \
   "${SRC_UI_FREE[@]}"
 

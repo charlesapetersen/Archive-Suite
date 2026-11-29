@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W6-S3: pure item-list cell rendering (`ItemSummary` display helpers).
 struct ItemSummaryDisplayTests {

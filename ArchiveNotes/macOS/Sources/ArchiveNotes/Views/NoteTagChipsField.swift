@@ -1,5 +1,6 @@
 import SwiftUI
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 /// The tags a search asks for, as chips with a remove button, and the suite's tag field to add more
 /// (W40.fix-notes-tag-fields; owner session notes-2 rows 20 and 24: the filter bar's tag field was far too small and

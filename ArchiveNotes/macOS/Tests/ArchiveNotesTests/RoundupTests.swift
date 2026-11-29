@@ -3,6 +3,7 @@ import Testing
 import PDFKit
 import ArchiveCore
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 @MainActor
 @Suite("Round-up notes (W9.d6)")

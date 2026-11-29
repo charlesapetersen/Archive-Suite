@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W49.notes-reload-library — File ▸ Reload Library picks up notes and folders changed on disk outside the
 /// app, without a relaunch, and never loads the disk over this session's own changes.

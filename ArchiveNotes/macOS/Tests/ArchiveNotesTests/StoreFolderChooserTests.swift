@@ -2,6 +2,7 @@ import XCTest
 import AppKit
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-choose-store and W49.notes-store-format — File ▸ New Library… and Open Library…: which
 /// places may become the `.archivenotes` library, that the pick survives a relaunch and the notes are then

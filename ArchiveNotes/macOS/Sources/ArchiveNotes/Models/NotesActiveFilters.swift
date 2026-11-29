@@ -7,6 +7,7 @@
 // control is always visible on the bar, so it is never a chip.
 
 import Foundation
+import ArchiveNotesCore
 
 /// One thing in effect that narrows the list.
 enum NotesFilterFacet: Hashable, Sendable {

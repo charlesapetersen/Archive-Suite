@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveNotesCore
 
 /// Formatting toolbar shown above the editor, reflecting and driving the current formatting state.
 struct FormattingToolbar: View {

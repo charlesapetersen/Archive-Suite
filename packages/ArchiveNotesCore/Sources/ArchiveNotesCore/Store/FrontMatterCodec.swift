@@ -4,9 +4,9 @@ import ArchiveCore
 /// Hand-rolled strict YAML front-matter (de)serializer for the locked
 /// Archive Notes schema (00-overview §5). Round-trip preserves unknown keys
 /// verbatim and emits a stable canonical field order.
-enum FrontMatterCodec {
+public enum FrontMatterCodec {
 
-    enum CodecError: Error, Sendable {
+    public enum CodecError: Error, Sendable {
         case missingFrontMatter
         case unterminatedFrontMatter
         case missingId
@@ -14,7 +14,7 @@ enum FrontMatterCodec {
 
     // MARK: - Decode
 
-    static func decode(_ text: String) throws -> Item {
+    public static func decode(_ text: String) throws -> Item {
         let (frontMatterLines, body) = try splitFrontMatter(text)
 
         let fields = parseFrontMatter(frontMatterLines)
@@ -50,7 +50,7 @@ enum FrontMatterCodec {
 
     // MARK: - Encode
 
-    static func encode(_ item: Item) -> String {
+    public static func encode(_ item: Item) -> String {
         var lines: [String] = ["---"]
 
         lines.append("schema: \(item.schema)")
@@ -233,7 +233,7 @@ enum FrontMatterCodec {
     ]
 
     /// W24.cal1-toggle: the item's display calendar, a `DisplayCalendar` raw value.
-    static let displayCalendarKey = "display_calendar"
+    public static let displayCalendarKey = "display_calendar"
 
     /// Takes the region's lines rather than its text: `splitFrontMatter` has already split them on any
     /// of the three line terminators, so this half no longer needs the document normalized to LF first
@@ -426,9 +426,9 @@ enum FrontMatterCodec {
     private static let knownAdditionalDateKeys: Set<String> = ["role", "date", "precision", "uncertain"]
     /// `UnknownKey.key` of a kept entry whose role is `sent_with`, so a user edit of that role can retire
     /// it (otherwise clearing the date would let a second hand-written entry take its place on reload).
-    static let sentWithAdditionalDateKey = "additional_dates.sent_with"
+    public static let sentWithAdditionalDateKey = "additional_dates.sent_with"
     /// `UnknownKey.key` of a whole non-block `additional_dates:` value kept verbatim (header line included).
-    static let inlineAdditionalDatesKey = "additional_dates.inline"
+    public static let inlineAdditionalDatesKey = "additional_dates.inline"
     private static let strictBools: Set<String> = ["true", "false", "yes", "no", "on", "off"]
 
     /// Parse the `additional_dates:` block list starting at line `idx`; returns the lines consumed.
@@ -577,7 +577,7 @@ enum FrontMatterCodec {
 
     // MARK: - Scalar quoting
 
-    static func unquoteScalar(_ s: String) -> String {
+    public static func unquoteScalar(_ s: String) -> String {
         let t = s.trimmingCharacters(in: .whitespaces)
         if t.count >= 2 {
             if t.hasPrefix("\"") && t.hasSuffix("\"") {
@@ -593,7 +593,7 @@ enum FrontMatterCodec {
         return t
     }
 
-    static func quoteScalar(_ s: String) -> String {
+    public static func quoteScalar(_ s: String) -> String {
         if needsQuoting(s) {
             let escaped = s
                 .replacingOccurrences(of: "\\", with: "\\\\")

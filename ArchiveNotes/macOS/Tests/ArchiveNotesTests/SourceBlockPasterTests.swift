@@ -1,6 +1,7 @@
 import XCTest
 @testable import ArchiveNotes
 import ArchiveCore
+import ArchiveNotesCore
 
 final class SourceBlockPasterTests: XCTestCase {
 

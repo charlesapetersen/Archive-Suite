@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import ArchiveCore
+import ArchiveNotesCore
 
 /// The Advanced Search form (W40.notes-advanced-search), on the Reader's design: Finder-style rule rows under
 /// "Match all/any of the following rules", each a field, an operator and a value, with − and + at the end of the

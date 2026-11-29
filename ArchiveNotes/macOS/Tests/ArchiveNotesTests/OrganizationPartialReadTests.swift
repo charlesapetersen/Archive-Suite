@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.fix-notes-index-failure-empty-fu1 — a database that opens and lists its folders but fails
 /// part-way through its memberships used to be adopted as the folder graph: the reads stopped at the

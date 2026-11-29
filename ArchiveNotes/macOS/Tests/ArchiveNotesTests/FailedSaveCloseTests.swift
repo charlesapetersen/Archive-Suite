@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-failed-save-close — a save the store refuses must survive the editor closing and the app
 /// quitting. Real scratch store; the refusal is made by removing write permission from the note's own

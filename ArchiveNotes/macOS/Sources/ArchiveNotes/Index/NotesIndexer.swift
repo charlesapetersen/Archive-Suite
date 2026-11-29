@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// Drives the background content-indexing of Archive Notes items into `NotesIndex`, and
 /// answers full-text queries. Forked from Reader's `ContentIndexer`, adapted for UUID-keyed

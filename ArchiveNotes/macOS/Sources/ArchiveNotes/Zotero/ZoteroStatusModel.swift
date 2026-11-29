@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ArchiveNotesCore
 
 /// Bridges the off-main `ZoteroClient` actor to SwiftUI and surfaces a
 /// clipboard-detected Zotero link to the UI (00-overview §D.5).

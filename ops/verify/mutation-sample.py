@@ -27,8 +27,8 @@ OUT_BASE = pathlib.Path(os.environ.get("MUT_OUT", "/tmp/mutation-sample"))
 TAGW = "packages/ArchiveCore/Sources/ArchiveCore/Tags/TagWrite.swift"
 CSES = "ArchiveProcessor/macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift"
 LCP = "ArchiveProcessor/macOS/Sources/ArchiveProcessor/Capture/LiveCaptureProcessor.swift"
-NSTORE = "ArchiveNotes/macOS/Sources/ArchiveNotes/Store/NoteStore.swift"
-FMC = "ArchiveNotes/macOS/Sources/ArchiveNotes/Store/FrontMatterCodec.swift"
+NSTORE = "packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/NoteStore.swift"
+FMC = "packages/ArchiveNotesCore/Sources/ArchiveNotesCore/Store/FrontMatterCodec.swift"
 RTW = "ArchiveReader/macOS/Sources/ArchiveReader/Core/TagWriter.swift"
 NAV = "ArchiveReader/macOS/Sources/ArchiveReader/Views/NavigationModel.swift"
 LEDGER = "ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift"
@@ -104,16 +104,17 @@ MUTANTS = {
      "if false {\n                targetURL = Self.disambiguate(targetURL, in: dir)", "a rename onto an existing file is not disambiguated"),
     ("N06", NSTORE, "_ = try fm.replaceItemAt(targetURL, withItemAt: replacementURL, backupItemName: nil, options: [])",
      "try Data(text.utf8).write(to: targetURL, options: [.atomic])", "a save replaces the inode and drops the file's Finder tags"),
-    ("N07", NSTORE, "guard (revisions[ref.id] ?? 0) == ref.revision else { return false }",
-     "guard (revisions[ref.id] ?? 0) == ref.revision || true else { return false }", "a stale revision still writes (lost update)"),
+    ("N07", NSTORE, "if body != expectedBody && body != markdown {",
+     "if body != expectedBody && body == markdown {", "a stale body save overwrites the external edit instead of recovering a draft"),
     ("N08", NSTORE, "item.trailingBodyRaw = parsed.leadingText\n                    item.blocks = parsed.blocks",
      "item.blocks = parsed.blocks", "the text before the first block is not saved"),
     ("N09", FMC, "lines.append(\"modified: \\(formatISO(item.modified))\")",
      "lines.append(\"modified: \\(formatISO(item.created))\")", "the modified date is written as the created date"),
     ("N10", FMC, "result += BlockParser.serialize(leadingText: item.trailingBodyRaw, blocks: item.blocks)",
      "result += BlockParser.serialize(leadingText: \"\", blocks: item.blocks)", "the leading body text is dropped on save"),
-    ("N11", FMC, "if s.hasPrefix(\" \") || s.hasSuffix(\" \") { return true }",
-     "if s.hasPrefix(\" \") && s.hasSuffix(\" \") { return true }", "a value with one edge space is written unquoted (space lost)"),
+    ("N11", FMC, "CharacterSet.whitespaces.contains(head) || CharacterSet.whitespaces.contains(tail) { return true }",
+     "CharacterSet.whitespaces.contains(head) && CharacterSet.whitespaces.contains(tail) { return true }",
+     "a value with whitespace at one edge is written unquoted (whitespace lost)"),
     ("N12", FMC, "lines.append(\"date_uncertain: \\(item.dateUncertain)\")",
      "lines.append(\"date_uncertain: \\(!item.dateUncertain)\")", "date_uncertain is written inverted"),
   ],
@@ -228,7 +229,9 @@ class Area:
             app = {"reader": "ArchiveReader", "notes": "ArchiveNotes", "processor": "ArchiveProcessor"}[n]
             base = ROOT / f"{app}/macOS/build/{'DD' if n == 'processor' else 'mut-DD'}/Build/Intermediates.noindex"
             obj = pathlib.Path(stem).stem + ".o"
-            cands = [p for p in base.rglob(obj) if f"/{app}.build/" in str(p) and "Objects-normal" in str(p)]
+            target = "ArchiveNotesCore" if pathlib.Path(src).parts[:2] == ("packages", "ArchiveNotesCore") else app
+            cands = [p for p in base.rglob(obj)
+                     if f"{target}.build" in p.parts and "Objects-normal" in p.parts]
         if not cands:
             return None
         h = hashlib.sha256()

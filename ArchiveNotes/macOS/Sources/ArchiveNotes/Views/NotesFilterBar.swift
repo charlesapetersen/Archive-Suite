@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 /// The item-list filter bar (06-viewers §4, W6-S4). Binds a per-window `NotesNavigationModel` and
 /// surfaces the kind segmented control, quality (Q1–Q3) toggles, a tag filter with chips (every tag must match), a

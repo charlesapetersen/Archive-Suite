@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 // W40.notes-underline-highlight (owner's Notes session 2, row 7). CommonMark has no underline or highlight, so Notes
 // writes them as the HTML tags most renderers show: `<u>…</u>` and `<mark>…</mark>`. These pin the Markdown each

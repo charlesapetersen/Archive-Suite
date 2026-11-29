@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveNotesCore
 
 /// NSTextView subclass enforcing TextKit 2. Never access `layoutManager` — it silently
 /// downgrades to TextKit 1 and disables NSTextAttachmentViewProvider (future chips).

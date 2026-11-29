@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 struct OrganizationFileTests {
     @Test func roundTrip() throws {

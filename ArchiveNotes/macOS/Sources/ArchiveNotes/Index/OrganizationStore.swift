@@ -1,31 +1,5 @@
 import Foundation
-
-// MARK: - Value types (Sendable, Codable — cross-actor payloads per §16.9)
-
-/// A virtual folder in the organizational graph (§3, §4).
-struct VFolder: Sendable, Equatable, Identifiable, Codable {
-    var id: UUID
-    var name: String
-    var parentId: UUID?
-    var sortOrder: Int
-    enum Kind: String, Sendable, Codable { case normal, smart }
-    var kind: Kind
-    /// Encoded `NotesAdvancedSearch` rules for smart folders (§16.3); nil for normal folders.
-    var queryJSON: String?
-}
-
-/// A membership binding an item to a folder (many-to-many replication).
-struct Membership: Sendable, Equatable, Codable {
-    var itemId: UUID
-    var folderId: UUID
-    var addedAt: Date
-}
-
-/// A template assigned to a folder; W6 resolves via ancestor walk (§16.4).
-struct TemplateAssignment: Sendable, Equatable, Codable {
-    var folderId: UUID
-    var templateId: UUID
-}
+import ArchiveNotesCore
 
 /// Result of `removeMembership`: `.removed` if the membership was deleted,
 /// `.wasLastInstance` if removing would leave the item with zero memberships

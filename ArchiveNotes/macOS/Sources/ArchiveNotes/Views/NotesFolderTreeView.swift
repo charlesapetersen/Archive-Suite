@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import ArchiveNotesCore
 
 /// The Notes browser's left pane — the **mutable, id-keyed virtual folder tree** (06-viewers §2,
 /// W6-S2). Adapts Reader's `SidebarView` (`ArchiveReader/.../Views/SidebarView.swift`): a

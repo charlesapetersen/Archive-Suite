@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m12 — a move-to-Trash the disk REFUSES must leave the note both on disk and *discoverable*.
 ///

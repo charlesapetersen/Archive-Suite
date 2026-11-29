@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// Pure, total parser for `zotero://select/…` links (00-overview §D.2), and for the page-anchored
 /// `zotero://open-pdf/…?page=N` links Zotero copies for a place in a PDF (W49.notes-zotero-page-links).

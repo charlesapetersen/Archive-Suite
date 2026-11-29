@@ -1,5 +1,6 @@
 import AppKit
 import ArchiveCore
+import ArchiveNotesCore
 
 /// Reference wrapper so a `SourceAnchor` (value type) can ride on an `NSAttributedString.Key`.
 /// Immutable + `@unchecked Sendable` — all fields are `let`.

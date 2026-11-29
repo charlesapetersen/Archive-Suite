@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveNotesCore
 
 /// Main-actor bridge between Markdown strings and styled `NSAttributedString`.
 /// Parsing creates AppKit attributes and attachments, so it runs on the main actor.

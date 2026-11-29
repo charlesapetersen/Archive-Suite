@@ -1,6 +1,7 @@
 import SwiftUI
 import ArchiveCoreUI
 import AppKit
+import ArchiveNotesCore
 
 /// The reusable 3-pane browsing shell (folder tree │ item list │ detail), instantiated as the
 /// Notes window and the Extracts window (06-viewers §1, W6-S1). W6-S2 swapped in the folder tree;

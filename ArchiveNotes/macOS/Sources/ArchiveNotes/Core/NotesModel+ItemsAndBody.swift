@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 // MARK: - Items, extracts, metadata, body & Zotero edits (W49.notes-model-split)
 

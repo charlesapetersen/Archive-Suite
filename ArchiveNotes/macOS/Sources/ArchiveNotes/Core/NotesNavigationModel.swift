@@ -16,6 +16,7 @@
 import Foundation
 import Combine
 import ArchiveCore
+import ArchiveNotesCore
 
 /// Cancellation shared with a detached corpus-scale recompute. NSLock keeps the flag Sendable without
 /// holding a lock across filtering or sorting work.

@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.fix-notes-small-wins (owner, notes-2 row 6): at launch each window opens the note it had open when
 /// Notes quit. A relaunch is a fresh `NotesNavigationModel` over the same defaults; every test uses a scratch

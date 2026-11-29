@@ -1,6 +1,7 @@
 import XCTest
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Tests for block-header chip parse → serialize round-trip via `MarkdownBridge`.
 /// Exercises the editor-layer block model (chips as NSTextAttachments with `noteBlockSource`

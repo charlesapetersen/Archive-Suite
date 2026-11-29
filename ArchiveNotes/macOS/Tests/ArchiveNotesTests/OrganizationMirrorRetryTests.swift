@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m10-fu — a durable mirror that went stale must be RE-TRIED, not just re-reported.
 ///

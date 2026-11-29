@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m3 (Tier-2) — the inline-image read seam **end to end**, on scratch stores (temp dirs; never the
 /// real Notes store or the archival corpus). `AssetPathResolverTests` covers the resolver in isolation;

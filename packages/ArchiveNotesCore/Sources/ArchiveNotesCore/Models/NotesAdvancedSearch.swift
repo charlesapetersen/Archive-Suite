@@ -15,7 +15,7 @@
 import Foundation
 import ArchiveCore
 
-enum NotesRuleField: String, Codable, Sendable, CaseIterable {
+public enum NotesRuleField: String, Codable, Sendable, CaseIterable {
     /// Title, tags, linked-document names and body: the columns the filter bar's search box searches.
     case text
     /// The note's body alone (the index's `body` column).
@@ -32,11 +32,11 @@ enum NotesRuleField: String, Codable, Sendable, CaseIterable {
     /// A nested list of rules with its own all/any (`NotesSearchRule.combine`, `children`).
     case group
 
-    var isText: Bool { self == .text || self == .noteText }
+    public var isText: Bool { self == .text || self == .noteText }
 
     /// What a row's `text` holds for this field; a field change to another kind clears it, so note words never
     /// become tags or a date.
-    var textKind: Int {
+    public var textKind: Int {
         switch self {
         case .text, .noteText, .title: return 0
         case .tags: return 1
@@ -46,7 +46,7 @@ enum NotesRuleField: String, Codable, Sendable, CaseIterable {
     }
 
     /// The operators a row for this field offers, the first being the default.
-    var operators: [RuleOperator] {
+    public var operators: [RuleOperator] {
         switch self {
         case .text, .noteText: return [.allWords, .phrase, .anyWords, .noWords]
         case .title: return [.contains, .doesNotContain, .beginsWith, .endsWith]
@@ -59,32 +59,32 @@ enum NotesRuleField: String, Codable, Sendable, CaseIterable {
 }
 
 /// One row. Which value fields it reads depends on `field`; the others keep their defaults.
-struct NotesSearchRule: Codable, Equatable, Identifiable, Sendable {
-    var id = UUID()
-    var field: NotesRuleField
-    var op: RuleOperator
+public struct NotesSearchRule: Codable, Equatable, Identifiable, Sendable {
+    public var id = UUID()
+    public var field: NotesRuleField
+    public var op: RuleOperator
     /// Words or phrase (text fields), the title text, tags separated by commas, the "from" or only date.
-    var text: String = ""
+    public var text: String = ""
     /// The "to" date of `between`.
-    var text2: String = ""
-    var kind: Item.Kind = .note
+    public var text2: String = ""
+    public var kind: Item.Kind = .note
     /// Quality levels 1–3; 0 stands for "no quality".
-    var qualities: Set<Int> = []
+    public var qualities: Set<Int> = []
     /// A new row tests the item's own date (W40.suite-date-design); a row saved without the key keeps `either`.
-    var dateRole: DateRoleChoice = .own
+    public var dateRole: DateRoleChoice = .own
     /// A folder rule's folder: membership in it or any folder below it (graph, not path).
-    var folderId: UUID?
+    public var folderId: UUID?
     /// A group row's own all/any and rules.
-    var combine: RuleCombine = .all
-    var children: [NotesSearchRule] = []
+    public var combine: RuleCombine = .all
+    public var children: [NotesSearchRule] = []
 
-    init(field: NotesRuleField, op: RuleOperator? = nil) {
+    public init(field: NotesRuleField, op: RuleOperator? = nil) {
         self.field = field
         self.op = op ?? field.operators[0]
     }
 
     /// Every key but the field is optional on decode, so a rule saved before a value field existed still loads.
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         field = try c.decode(NotesRuleField.self, forKey: .field)
         op = try c.decodeIfPresent(RuleOperator.self, forKey: .op) ?? field.operators[0]
@@ -99,23 +99,23 @@ struct NotesSearchRule: Codable, Equatable, Identifiable, Sendable {
         children = try c.decodeIfPresent([NotesSearchRule].self, forKey: .children) ?? []
     }
 
-    static func group(_ combine: RuleCombine, _ children: [NotesSearchRule]) -> NotesSearchRule {
+    public static func group(_ combine: RuleCombine, _ children: [NotesSearchRule]) -> NotesSearchRule {
         var r = NotesSearchRule(field: .group); r.combine = combine; r.children = children
         return r
     }
 
-    static func folder(_ id: UUID) -> NotesSearchRule {
+    public static func folder(_ id: UUID) -> NotesSearchRule {
         var r = NotesSearchRule(field: .folder); r.folderId = id
         return r
     }
 
     /// The tags of a tags row: its text split on commas, trimmed, empty pieces dropped.
-    var tagList: [String] {
+    public var tagList: [String] {
         text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Whether the row has a value to test. An inactive row is skipped (it neither passes nor fails).
-    var isActive: Bool {
+    public var isActive: Bool {
         switch field {
         case .text, .noteText: return !AdvancedSearchText.words(text).isEmpty
         case .title: return !text.trimmingCharacters(in: .whitespaces).isEmpty
@@ -128,68 +128,73 @@ struct NotesSearchRule: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    var dateBounds: DateRangeFilter? { AdvancedSearchText.dateBounds(op: op, from: text, to: text2) }
+    public var dateBounds: DateRangeFilter? { AdvancedSearchText.dateBounds(op: op, from: text, to: text2) }
 
     /// The FTS5 expression whose hits a text rule needs, or nil for other rules. For `noWords` it is the items
     /// to leave out (any of the words).
-    var ftsExpression: String? {
+    public var ftsExpression: String? {
         guard field.isText, isActive else { return nil }
         return AdvancedSearchText.ftsExpression(op: op, text: text, column: field == .noteText ? "body" : nil)
     }
 }
 
 /// What the in-memory test cannot see on the item: the index's and the folder graph's answers.
-struct NotesRuleContext: Sendable {
+public struct NotesRuleContext: Sendable {
     /// Per text rule id, the items matching its `ftsExpression`. A text rule missing here (its query has not
     /// returned yet) is skipped like an inactive one.
-    var textHits: [UUID: Set<UUID>] = [:]
+    public var textHits: [UUID: Set<UUID>] = [:]
     /// Per folder id, the items in it or any folder below it. A folder missing here holds nothing.
-    var folderItems: [UUID: Set<UUID>] = [:]
+    public var folderItems: [UUID: Set<UUID>] = [:]
+
+    public init(textHits: [UUID: Set<UUID>] = [:], folderItems: [UUID: Set<UUID>] = [:]) {
+        self.textHits = textHits
+        self.folderItems = folderItems
+    }
 }
 
-struct NotesAdvancedSearch: Codable, Equatable, Sendable {
-    var combine: RuleCombine = .all
-    var rules: [NotesSearchRule] = []
+public struct NotesAdvancedSearch: Codable, Equatable, Sendable {
+    public var combine: RuleCombine = .all
+    public var rules: [NotesSearchRule] = []
 
     /// The form's opening rows, as the Reader's (owner, 2026-11-04): text, tags and a date. Empty, so they match
     /// everything until filled in.
-    static var starter: NotesAdvancedSearch {
+    public static var starter: NotesAdvancedSearch {
         NotesAdvancedSearch(combine: .all, rules: [NotesSearchRule(field: .text), NotesSearchRule(field: .tags),
                                                    NotesSearchRule(field: .date)])
     }
 
     /// A normal folder's scope: the items in it or below it.
-    static func folderScope(_ id: UUID) -> NotesAdvancedSearch {
+    public static func folderScope(_ id: UUID) -> NotesAdvancedSearch {
         NotesAdvancedSearch(combine: .all, rules: [.folder(id)])
     }
 
-    init(combine: RuleCombine = .all, rules: [NotesSearchRule] = []) {
+    public init(combine: RuleCombine = .all, rules: [NotesSearchRule] = []) {
         self.combine = combine
         self.rules = rules
     }
 
     /// Both keys optional on decode, as each rule's are; a rule with an unknown field still fails, so a smart
     /// folder that cannot be read says so rather than matching everything.
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         combine = try c.decodeIfPresent(RuleCombine.self, forKey: .combine) ?? .all
         rules = try c.decodeIfPresent([NotesSearchRule].self, forKey: .rules) ?? []
     }
 
-    var isActive: Bool { rules.contains(where: \.isActive) }
+    public var isActive: Bool { rules.contains(where: \.isActive) }
 
     /// Every active text rule, groups included, for the caller to run through the index.
-    var textRules: [NotesSearchRule] {
+    public var textRules: [NotesSearchRule] {
         func walk(_ rules: [NotesSearchRule]) -> [NotesSearchRule] {
             rules.flatMap { $0.field == .group ? walk($0.children) : ($0.ftsExpression == nil ? [] : [$0]) }
         }
         return walk(rules)
     }
 
-    var hasTextRules: Bool { !textRules.isEmpty }
+    public var hasTextRules: Bool { !textRules.isEmpty }
 
     /// Every folder an active folder rule names, groups included.
-    var folderIDs: Set<UUID> {
+    public var folderIDs: Set<UUID> {
         func walk(_ rules: [NotesSearchRule]) -> [UUID] {
             rules.flatMap { r -> [UUID] in
                 if r.field == .group { return walk(r.children) }
@@ -200,12 +205,12 @@ struct NotesAdvancedSearch: Codable, Equatable, Sendable {
     }
 
     /// The folder a plain folder scope names (`folderScope`), else nil.
-    var plainFolderScope: UUID? {
+    public var plainFolderScope: UUID? {
         guard combine == .all, rules.count == 1, rules[0].field == .folder, rules[0].op == .is else { return nil }
         return rules[0].folderId
     }
 
-    func matches(_ item: ItemSummary, _ context: NotesRuleContext) -> Bool {
+    public func matches(_ item: ItemSummary, _ context: NotesRuleContext) -> Bool {
         Self.evaluate(rules, combine, item, context)
     }
 
@@ -269,7 +274,7 @@ extension NotesAdvancedSearch {
     /// it in the form. The search box's own rule is kept: it searches every column and its last word matches as
     /// a prefix when longer than two characters (`NotesIndex.ftsMatchExpression`). `includingKind: false` leaves
     /// the window's kind control out, for the form, which keeps that control on the window.
-    init(filter f: NotesFilter, keyword: String, includingKind: Bool = true) {
+    public init(filter f: NotesFilter, keyword: String, includingKind: Bool = true) {
         var rules: [NotesSearchRule] = []
         // As the live query: a `*` typed inside the box is no prefix except on the last word.
         var ws = keyword.split(whereSeparator: { $0.isWhitespace }).map(String.init)
@@ -318,7 +323,7 @@ extension NotesAdvancedSearch {
     }
 
     /// `self` narrowed by `more`: both must match. Flat when `self` is "all", else `self` becomes a group.
-    func narrowed(by more: NotesAdvancedSearch) -> NotesAdvancedSearch {
+    public func narrowed(by more: NotesAdvancedSearch) -> NotesAdvancedSearch {
         guard more.isActive else { return self }
         guard isActive else { return more }
         let mine = combine == .all ? rules : [NotesSearchRule.group(combine, rules)]

@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveNotesCore
 
 // W7-S3 — jump-to-source resolution + provenance-chip labeling for extract note-passage blocks.
 //

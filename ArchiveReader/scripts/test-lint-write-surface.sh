@@ -6,7 +6,7 @@
 # was exactly that — the Reader's `TagWriter` had delegated its writes to ArchiveCore, which the
 # lint did not look at, so rule 1 had nothing left to catch.
 #
-# Everything runs against a COPY of the two linted trees in a mktemp dir, via the lint's TEST-ONLY
+# Everything runs against a COPY of the linted trees in a mktemp dir, via the lint's TEST-ONLY
 # `LINT_WRITE_SURFACE_ROOT` override. Nothing is ever planted in the real repo.
 #
 # The rule-3 cases (W26.walk1) exist for the same reason: `grep 'enumerator(at:'` matches ZERO
@@ -26,6 +26,7 @@ CORE_SRC="packages/ArchiveCore/Sources/ArchiveCore"
 # The fixture must therefore carry the Notes tree as well, or the missing-root guard fires on every
 # case and the control stops meaning anything.
 NOTES_SRC="ArchiveNotes/macOS/Sources/ArchiveNotes"
+NOTES_CORE_SRC="packages/ArchiveNotesCore/Sources/ArchiveNotesCore"
 # gate-fix (2026-11-06): the package's shared controls are their own target, read by every rule but 3.
 CORE_UI_SRC="packages/ArchiveCore/Sources/ArchiveCoreUI"
 
@@ -38,7 +39,7 @@ trap cleanup EXIT
 fresh_tree() {
   cleanup
   SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/lint-write-surface-test.XXXXXX")"
-  for s in "$READER_SRC" "$CORE_SRC" "$NOTES_SRC" "$CORE_UI_SRC"; do
+  for s in "$READER_SRC" "$CORE_SRC" "$NOTES_SRC" "$NOTES_CORE_SRC" "$CORE_UI_SRC"; do
     mkdir -p "$SCRATCH/$(dirname "$s")"
     cp -R "$REPO/$s" "$SCRATCH/$(dirname "$s")/"
   done
@@ -60,7 +61,7 @@ expect() {
 
 echo "── control ─────────────────────────────────────────────────────────────────"
 fresh_tree
-expect 0 "clean copy of both trees passes" "write-surface lint clean"
+expect 0 "clean copy of the linted trees passes" "write-surface lint clean"
 
 echo "── the item's own gate: a planted tag write in a NEW ArchiveCore file ───────"
 fresh_tree
@@ -269,6 +270,21 @@ SWIFT
 expect 1 "a tag write in the NOTES tree FAILS (the choke-point rule is suite-wide)" \
   "Store/PlantedNotesTagWrite.swift"
 
+echo "── the extracted Notes package retains the tag, enumerator and UI import guards ──"
+fresh_tree
+printf 'func planted(_ url: NSURL) throws { try url.setResourceValue(["Read"], forKey: .tagNamesKey) }\n' \
+  > "$SCRATCH/$NOTES_CORE_SRC/Store/PlantedCoreTagWrite.swift"
+expect 1 "a tag write in ArchiveNotesCore FAILS" "Store/PlantedCoreTagWrite.swift"
+
+fresh_tree
+printf 'let planted = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)\n' \
+  > "$SCRATCH/$NOTES_CORE_SRC/Index/PlantedCoreWalk.swift"
+expect 1 "an errorHandler-less enumerator in ArchiveNotesCore FAILS" "Index/PlantedCoreWalk.swift"
+
+fresh_tree
+printf 'import SwiftUI\n' > "$SCRATCH/$NOTES_CORE_SRC/Store/PlantedCoreImport.swift"
+expect 1 "a SwiftUI import in ArchiveNotesCore FAILS" "Store/PlantedCoreImport.swift"
+
 echo "── W9.c3: ArchiveCore has no AppKit or SwiftUI imports ─────────────────────"
 fresh_tree
 mkdir -p "$SCRATCH/$CORE_SRC/Boundary"
@@ -307,7 +323,7 @@ import SwiftUI
 import AppKit
 struct PlantedControl {}
 SWIFT
-expect 0 "an AppKit/SwiftUI import in ArchiveCoreUI passes (rule 3 is ArchiveCore's alone)" "lint clean"
+expect 0 "an AppKit/SwiftUI import in ArchiveCoreUI passes" "lint clean"
 
 fresh_tree
 cat > "$SCRATCH/$CORE_UI_SRC/PlantedUITagWrite.swift" <<'SWIFT'

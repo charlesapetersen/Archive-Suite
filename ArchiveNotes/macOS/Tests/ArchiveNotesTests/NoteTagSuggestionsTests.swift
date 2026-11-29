@@ -1,5 +1,6 @@
 import XCTest
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.fix-notes-tag-entry: the tags Notes' tag field suggests.
 @MainActor

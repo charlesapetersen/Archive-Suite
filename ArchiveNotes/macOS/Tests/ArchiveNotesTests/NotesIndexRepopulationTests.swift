@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m9-fu2 — a repaired index must be REFILLED, not merely re-opened.
 ///

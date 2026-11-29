@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("NoteStore — UUID-folder CRUD")
 struct NoteStoreTests {

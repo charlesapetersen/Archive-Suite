@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveNotesCore
 
 /// Protocol abstracting asset storage for the editor. The editor calls `addAsset` to persist
 /// pasted/dragged images and `resolve` to load thumbnails from relative paths.

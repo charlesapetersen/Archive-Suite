@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-zotero-page-links: a `zotero://open-pdf/…?page=N` link attaches as an attachment block that names the
 /// page, and its chip's Open in Zotero opens the PDF there; an item block keeps `zotero://select`.

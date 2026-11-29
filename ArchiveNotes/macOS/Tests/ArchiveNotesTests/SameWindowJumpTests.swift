@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import SwiftUI
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-same-window-jump — a jump into the note whose editor is first responder. Freeze-during-edit
 /// skips the content re-apply there, so before scrolling the editor flushes the pending edit and installs

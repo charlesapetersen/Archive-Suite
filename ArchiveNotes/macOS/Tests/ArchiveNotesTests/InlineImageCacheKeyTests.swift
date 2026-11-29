@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W23.m11 — the app-wide inline-image thumbnail cache must be keyed by **the file whose bytes were
 /// read**, not by the markdown reference that named it. Scratch stores only (temp dirs; never the real

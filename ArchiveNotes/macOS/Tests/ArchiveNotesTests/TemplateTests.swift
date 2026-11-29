@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W6-S6 — Templates. Three layers: the pure nearest-ancestor resolver (no I/O), the `NoteStore`
 // template storage (scratch `mktemp` dir — never a real corpus, Prime Directive #1), and the

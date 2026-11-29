@@ -1,6 +1,7 @@
 import SwiftUI
 import ArchiveCore
 import ArchiveCoreUI
+import ArchiveNotesCore
 
 /// The **inspector panel**'s fields for the selected note/extract (W40.notes-detail-layout): Round-up or
 /// Sources, document DATE (one typed field + a "date uncertain" toggle), QUALITY, the item's

@@ -1,6 +1,7 @@
 import XCTest
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W7-S2 (b) — the read side of Extracts: the block-ordinal map + the live-editor
 /// `PassageSelectionSource`. Fixtures build a rendered note via `MarkdownBridge.parse` (chips come

@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 // MARK: - Transport abstraction
 

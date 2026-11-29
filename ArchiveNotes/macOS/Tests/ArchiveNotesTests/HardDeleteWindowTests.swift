@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W23.h3-fu (Tier-2 — the destructive seam). The **hard-delete window**: while a confirmed delete is
 /// in flight, no replicate or move may mint a membership onto the note being trashed.

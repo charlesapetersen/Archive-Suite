@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Opt-in corpus-scale acceptance check. The runner flag enables a guarded fixture under the test host's
 /// temporary directory; ordinary unit runs report it SKIPPED (W40.a4: it used to `return` and report a pass).

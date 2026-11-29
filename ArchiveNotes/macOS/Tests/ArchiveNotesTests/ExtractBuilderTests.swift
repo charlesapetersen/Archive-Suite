@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W7-S1 — Extract data model + ExtractBuilder snapshot core. Pure/model tests + scratch-store
 // persistence tests (never the real store or corpus — Prime Directive #1).

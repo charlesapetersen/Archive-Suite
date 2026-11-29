@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// Pure, UI-free clipboard detection for Zotero select links (00-overview §D.5).
 ///

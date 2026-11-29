@@ -38,7 +38,7 @@ per-file descriptions and backstory are in [`REFERENCE.md`](REFERENCE.md), read 
 ## Stack & build
 
 - **XcodeGen** — `macOS/project.yml` is authoritative; the `.xcodeproj` is generated and gitignored.
-  `brew install xcodegen`, Xcode 16, macOS 14+, Swift 6. Depends on `packages/ArchiveCore`.
+  `brew install xcodegen`, Xcode 16, macOS 14+, Swift 6. Uses `packages/ArchiveCore` and the UI-free `packages/ArchiveNotesCore` for the Notes store, codecs and search.
 - **Build:** `cd ArchiveNotes/macOS && xcodegen generate && xcodebuild -scheme ArchiveNotes -configuration Debug -derivedDataPath ./build/DD build`
 - **Run:** `./launch.sh notes` from the repo root, or `cd ArchiveNotes && ./launch.sh`.
 - **Test:** `./test-smoke.sh notes` from the repo root, or `cd ArchiveNotes && ./test-smoke.sh`. It uses the
@@ -154,7 +154,7 @@ reasoning: REFERENCE.md.
 Moved to [`REFERENCE.md`](REFERENCE.md), under the same headings:
 
 - **§Implementation Map** — the full source and test file map (`macOS/Sources/ArchiveNotes/`,
-  `macOS/Tests/ArchiveNotesTests/`, `packages/ArchiveCore/`), per-file descriptions and wave tags. Its rules are
+  `macOS/Tests/ArchiveNotesTests/`, `packages/ArchiveNotesCore/`, `packages/ArchiveCore/`), per-file descriptions and wave tags. Its rules are
   in §*Code invariants* above.
 - **§Core Directive — file safety (detail)** — the container store path and why the corpus is writable by the OS.
 - **§Stack & build (detail)** — GUI harness fixture contents, check catalog, durable-link E2E detail, signing

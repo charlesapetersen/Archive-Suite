@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import XCTest
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Real AppKit field-editor handoff in an unordered window; nothing reaches the host display.
 @MainActor

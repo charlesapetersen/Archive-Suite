@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import PDFKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-export-print — File ▸ Export… and Print…. Every write goes to a scratch folder under the test host's
 /// temporary directory; the "library" here is a scratch store made by the test.

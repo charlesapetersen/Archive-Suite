@@ -2,6 +2,7 @@ import ArchiveCore
 import Foundation
 import Testing
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.e6 — parser robustness for the note file format. `NotesFrontMatterTests` (W8-S1) already fuzzes
 /// random blobs and simple items; this suite takes a FULL note (Zotero refs, a sent-with date, a display

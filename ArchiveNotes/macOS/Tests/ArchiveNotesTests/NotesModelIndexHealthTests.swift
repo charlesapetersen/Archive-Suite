@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W23.m9-fu — the model's OWN index reads must report an unavailable index, not answer `[]`.
 ///

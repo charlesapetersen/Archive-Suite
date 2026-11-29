@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 // MARK: - CSL → front-matter mapping (00-overview §D.4)
 

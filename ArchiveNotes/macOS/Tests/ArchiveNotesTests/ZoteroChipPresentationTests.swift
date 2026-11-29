@@ -1,5 +1,6 @@
 import Testing
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Pure presentation logic for the Zotero chip (label / glyph / a11y id), extracted
 /// from `ZoteroChipView` so it is testable without instantiating a SwiftUI view (W5-S4).

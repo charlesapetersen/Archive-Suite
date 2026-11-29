@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W40.fix-notes-date-entry — one typed field per date. The owner (Notes guided session 1, row 22): "I
 // shouldn't have to click 'Set' or 'Clear' for the Year. I shouldn't have to choose 'Decade', 'Year',

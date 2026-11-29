@@ -3,6 +3,7 @@ import Foundation
 import ArchiveCore
 import ArchiveCoreUI
 import CryptoKit
+import ArchiveNotesCore
 
 /// The UI façade every Notes view binds to (00-overview §16.1). It owns the single organization graph
 /// (`OrganizationStore`) and — in the app path — the backing index + store-root, and exposes the

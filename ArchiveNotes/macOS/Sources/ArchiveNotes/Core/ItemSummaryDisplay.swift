@@ -5,6 +5,7 @@
 
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 extension ItemSummary {
     /// Human-readable date for the Date column, derived from `date` + `datePrecision` per the SPEC

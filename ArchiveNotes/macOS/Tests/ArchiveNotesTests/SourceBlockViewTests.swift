@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import PDFKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // MARK: - ThumbnailImageCache
 

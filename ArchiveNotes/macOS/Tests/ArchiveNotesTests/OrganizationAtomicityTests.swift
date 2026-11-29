@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W23.m13 — the Notes façade documents its organization mutations as atomic, but three of them spanned
 /// several independent awaited writes with no transaction and no rollback:

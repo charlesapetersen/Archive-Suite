@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W6-S5 (Tier-2 — the delete path). Exercises the replication + **delete-last-instance guard** end to
 /// end on a **scratch** store (`mktemp`-style temp dir, never a real corpus — Prime Directive #1):

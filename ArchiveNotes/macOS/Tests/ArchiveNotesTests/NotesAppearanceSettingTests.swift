@@ -2,6 +2,7 @@ import Testing
 import AppKit
 import ArchiveCore
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 // W48.appearance-notes — the Notes side of the Appearance setting: its stored value and default in a scratch
 // defaults suite, the UI-test reset that keeps one test's choice out of the next, and the one AppKit colour Notes

@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W23.m9 — `NotesIndex.open()` must be all-or-nothing.
 ///

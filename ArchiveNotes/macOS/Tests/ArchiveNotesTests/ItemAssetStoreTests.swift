@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W7-S5 (Tier-2) — the item-scoped inline-image asset store's file-write path, on a **scratch** store
 /// (temp dir; never the real Notes store or the archival corpus). Proves the sync↔async bridge keeps the

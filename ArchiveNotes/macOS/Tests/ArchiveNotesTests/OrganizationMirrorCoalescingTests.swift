@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W49.notes-org-export-async — a mutation no longer encodes and rewrites the whole `organization.json`
 /// on the main actor. It marks the mirror dirty; a short debounce gathers a burst into one write,

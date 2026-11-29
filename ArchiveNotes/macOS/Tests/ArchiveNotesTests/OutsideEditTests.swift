@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-outside-edit-overwrite — real scratch .md edits, outside NoteStore's actor/revisions.
 @Suite("Outside edits — original and in-app draft both survive")

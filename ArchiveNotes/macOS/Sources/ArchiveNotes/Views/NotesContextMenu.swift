@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveNotesCore
 
 /// Retains a closure so a plain `NSMenuItem` can fire it. `NSMenuItem.target` is a weak reference, so
 /// the trampoline is also stashed in the item's `representedObject` (strong) to keep it alive for the

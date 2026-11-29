@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W6-S3: per-window item-list view model (`NotesNavigationModel`) — kind filtering, sort, selection→
 /// detail, generation bumps, instance counts, and the shared-source refresh path. Also stands in for

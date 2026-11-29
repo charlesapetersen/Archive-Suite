@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import ArchiveCore
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.notes-advanced-search — the rule tree in memory (every field and operator, groups, inactive rows), the
 /// filter-bar conversion against `NotesFilter.matches`, the text rules against a real FTS5 index, and the model

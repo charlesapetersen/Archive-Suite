@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("Note-level Zotero attachment — audited scratch transactions")
 @MainActor

@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W8-S7 §3.4 — the deterministic index-ready signal the GUI harness polls before asserting FTS /
 /// relevance results (instead of racing the async background build). Covers the `NotesIndexer`

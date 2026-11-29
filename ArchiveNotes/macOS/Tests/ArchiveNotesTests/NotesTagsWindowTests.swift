@@ -4,6 +4,7 @@ import Darwin
 import ArchiveCore
 import ArchiveCoreUI
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.tag-window-notes (Tier-2 — a front-matter and Finder-mirror write on every note carrying a tag, and a record in
 /// the archive). The shared Tags window over Notes: the list is every note's and extract's subjects; Rename, Merge and

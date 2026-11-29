@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 @Suite("MarkdownBridgeTests — W3-S2 attributed↔Markdown bridge")
 struct MarkdownBridgeTests {

@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveNotesCore
 
 /// The per-window **templates manager** (06-viewers §6): shown in the item pane when the sidebar
 /// "Templates" row (or a folder's "Template ▸ Manage…") is active. Lists every template (both kinds,

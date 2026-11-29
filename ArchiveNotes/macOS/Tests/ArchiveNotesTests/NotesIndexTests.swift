@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// Tests for `NotesIndex` actor: FTS5 search with prose-tuned BM25 weights, incremental
 /// mtime-skip, sanitizer safety, two-emission prune gate, and WAL checkpoint.

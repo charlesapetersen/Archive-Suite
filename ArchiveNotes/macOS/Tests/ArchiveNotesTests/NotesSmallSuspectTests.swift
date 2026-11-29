@@ -4,6 +4,7 @@ import SwiftUI
 import ArchiveCore
 import ArchiveCoreUI
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W49.notes-suspects-small — the reproduce attempts for suspects S-012, S-016, S-010, S-011 and S-014 (phase rule
 /// 5a; S-008 needs a real quit and relaunch, so it runs in the VM, `NotesWindowSizeQuitUITests`). Each takes the

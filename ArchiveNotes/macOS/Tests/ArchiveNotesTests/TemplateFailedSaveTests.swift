@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// W40.fix-notes-failed-save-close-fu1 — a template body the store refuses must survive quit, a crash and
 /// the window closing, as a note's does. Real scratch store; the refusal is made by removing write

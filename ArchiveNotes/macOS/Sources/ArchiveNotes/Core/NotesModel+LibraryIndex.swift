@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 // MARK: - Item list, index lifecycle, reload & search (W49.notes-model-split)
 

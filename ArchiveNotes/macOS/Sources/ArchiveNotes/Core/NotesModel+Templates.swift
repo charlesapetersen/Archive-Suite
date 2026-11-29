@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import ArchiveNotesCore
 
 // MARK: - Templates (W6-S6 — §3.7, §6, §16.4; split in W49.notes-model-split)
 

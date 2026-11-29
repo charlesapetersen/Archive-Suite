@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W49.notes-multiselect-actions (Tier-2 — the delete path, front-matter and tag-projection writes). Several selected
 /// notes are deleted after ONE prompt, through the same guarded delete as one note's (every placement removed inside

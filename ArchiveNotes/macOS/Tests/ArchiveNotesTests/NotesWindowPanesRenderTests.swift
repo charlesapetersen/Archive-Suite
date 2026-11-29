@@ -2,6 +2,7 @@ import XCTest
 import SwiftUI
 import AppKit
 @testable import ArchiveNotes
+@testable import ArchiveNotesCore
 
 /// W40.notes-window-panes (owner session notes-2 row 22): with the tag bar under the note hidden, the inspector edits
 /// the tags. Lays the real tag editor out headlessly, both ways, over a scratch store (never the real one) and checks

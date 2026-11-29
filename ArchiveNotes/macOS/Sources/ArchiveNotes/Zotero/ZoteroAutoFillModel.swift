@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveNotesCore
 
 /// One durable Zotero reference as it is represented on the selected note: inspector front matter,
 /// editor source blocks, or both, without guessing which of several citations a user meant.

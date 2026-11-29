@@ -1,18 +1,28 @@
 import Foundation
 
 /// A source anchor identifying the provenance of a block (00-overview §3.3).
-struct SourceAnchor: Sendable, Equatable {
-    var link: String?
-    var display: String?
-    var page: Int?
-    var thumbRef: String?
-    var zoteroSelect: String?
-    var noteRef: String?
+public struct SourceAnchor: Sendable, Equatable {
+    public var link: String?
+    public var display: String?
+    public var page: Int?
+    public var thumbRef: String?
+    public var zoteroSelect: String?
+    public var noteRef: String?
+
+    public init(link: String? = nil, display: String? = nil, page: Int? = nil, thumbRef: String? = nil,
+                zoteroSelect: String? = nil, noteRef: String? = nil) {
+        self.link = link
+        self.display = display
+        self.page = page
+        self.thumbRef = thumbRef
+        self.zoteroSelect = zoteroSelect
+        self.noteRef = noteRef
+    }
 }
 
 /// A content block with optional provenance (00-overview §3.2, §6).
-struct Block: Sendable {
-    enum Kind: String, Sendable {
+public struct Block: Sendable {
+    public enum Kind: String, Sendable {
         case freeform
         case readerPage = "reader-page"
         case readerDoc = "reader-doc"
@@ -21,16 +31,25 @@ struct Block: Sendable {
         case notePassage = "note-passage"
     }
 
-    var kind: Kind
-    var source: SourceAnchor?
-    var markdown: String
-    var unknownHeaderFields: [(String, String)]
+    public var kind: Kind
+    public var source: SourceAnchor?
+    public var markdown: String
+    public var unknownHeaderFields: [(String, String)]
     /// The block was read from an incomplete or malformed header. Its markdown includes the raw opener.
-    var headerless = false
+    public var headerless = false
+
+    public init(kind: Kind, source: SourceAnchor? = nil, markdown: String,
+                unknownHeaderFields: [(String, String)], headerless: Bool = false) {
+        self.kind = kind
+        self.source = source
+        self.markdown = markdown
+        self.unknownHeaderFields = unknownHeaderFields
+        self.headerless = headerless
+    }
 }
 
 extension Block: Equatable {
-    static func == (lhs: Block, rhs: Block) -> Bool {
+    public static func == (lhs: Block, rhs: Block) -> Bool {
         lhs.kind == rhs.kind &&
         lhs.headerless == rhs.headerless &&
         lhs.source == rhs.source &&
@@ -43,12 +62,12 @@ extension Block: Equatable {
 
 // MARK: - Parser & serializer
 
-enum BlockParser {
+public enum BlockParser {
     private static let headerMarker = "<!-- block:"
 
     /// Parse the body text (everything after the front-matter closing `---`) into
     /// optional leading text + an ordered list of blocks per §6.
-    static func parse(_ body: String) -> (leadingText: String?, blocks: [Block]) {
+    public static func parse(_ body: String) -> (leadingText: String?, blocks: [Block]) {
         if body.isEmpty { return (nil, []) }
 
         var positions: [String.Index] = []
@@ -93,7 +112,7 @@ enum BlockParser {
     /// terminator section below (`W3.notes-cr-line-start`).
     ///
     /// Text is written through `escapingHeaderLines`, so a line of it that reads as a header stays text.
-    static func serialize(leadingText: String?, blocks: [Block]) -> String {
+    public static func serialize(leadingText: String?, blocks: [Block]) -> String {
         var out = escapingHeaderLines(leadingText ?? "")
         if !blocks.isEmpty, !out.isEmpty, !endsWithLineTerminator(out) { out += "\n" }
         for (i, block) in blocks.enumerated() {
@@ -113,7 +132,7 @@ enum BlockParser {
     /// An open header can round-trip as-is (W40.e6). Once its visible text contains a closer, put
     /// that text in an explicit freeform block and escape the opener so even field-shaped prose
     /// stays visible. Reuse the same serialization for the editor's headerless chip and the store.
-    static func serializeHeaderlessBody(_ markdown: String) -> String {
+    public static func serializeHeaderlessBody(_ markdown: String) -> String {
         if headerlessCloser(in: markdown) != nil {
             let block = Block(kind: .freeform, source: nil, markdown: markdown, unknownHeaderFields: [])
             return serializeHeader(block) + escapingHeaderLines(markdown)
@@ -121,7 +140,7 @@ enum BlockParser {
         return escapingHeaderLines(markdown, skippingFirstLine: true)
     }
 
-    static func headerlessCloser(in markdown: String) -> Range<String.Index>? {
+    public static func headerlessCloser(in markdown: String) -> Range<String.Index>? {
         guard markdown.range(of: headerMarker, options: .anchored) != nil else { return nil }
         return markdown.range(of: "-->")
     }
@@ -150,12 +169,12 @@ enum BlockParser {
 
     /// True for the `Character`s that are exactly one line break: `"\n"`, `"\r"`, and the merged
     /// `"\r\n"` grapheme.
-    static func isLineBreak(_ character: Character) -> Bool {
+    public static func isLineBreak(_ character: Character) -> Bool {
         character.unicodeScalars.allSatisfy(isLineTerminator)
     }
 
     /// True if `text` already ends a line, so a header written straight after it begins one.
-    static func endsWithLineTerminator(_ text: String) -> Bool {
+    public static func endsWithLineTerminator(_ text: String) -> Bool {
         guard let last = text.unicodeScalars.last else { return false }
         return isLineTerminator(last)
     }
@@ -166,7 +185,7 @@ enum BlockParser {
     /// `"\r\n"` grapheme. `FrontMatterCodec.splitFrontMatter` uses that to find the front-matter fence
     /// without rewriting the body (W3.notes-cr-line-start-fu1) — it asks here rather than re-deriving
     /// the terminator test, which is how the four bugs above came to exist in the first place.
-    static func splitLines(_ text: String) -> [Substring] {
+    public static func splitLines(_ text: String) -> [Substring] {
         text.split(omittingEmptySubsequences: false, whereSeparator: { isLineBreak($0) })
     }
 
@@ -176,7 +195,7 @@ enum BlockParser {
     /// terminator can also arrive percent-encoded (`rel=A.pdf%0D`), where no amount of splitting or
     /// trimming the pasted TEXT will remove it, and the result is a source anchor naming a path that
     /// cannot exist. Asked here rather than re-derived there, for the reason in `splitLines`.
-    static func containsLineTerminator(_ text: String) -> Bool {
+    public static func containsLineTerminator(_ text: String) -> Bool {
         text.unicodeScalars.contains(where: isLineTerminator)
     }
 
@@ -185,7 +204,7 @@ enum BlockParser {
     /// `splitLines` remains the single authority for LF / CR LF / lone-CR handling; joining with one
     /// space preserves the readable pieces without allowing a value to mint another header field.
     /// An embedded HTML-comment closer is separated visibly so it cannot end the header early.
-    static func sanitizedHeaderFieldValue(_ value: String) -> String {
+    public static func sanitizedHeaderFieldValue(_ value: String) -> String {
         let singleLine = containsLineTerminator(value)
             ? splitLines(value).joined(separator: " ")
             : value
@@ -195,7 +214,7 @@ enum BlockParser {
     /// The same invariant for every string field of a source anchor. `MarkdownBridge` uses this at
     /// the one seam that authors a thumbnail body line, so `display` and `thumbRef` cannot be safe in
     /// the header while still breaking the `![display](thumb)` line beside it.
-    static func sanitizedHeaderSource(_ source: SourceAnchor) -> SourceAnchor {
+    public static func sanitizedHeaderSource(_ source: SourceAnchor) -> SourceAnchor {
         SourceAnchor(
             link: source.link.map(sanitizedUnquotedHeaderFieldValue),
             display: source.display.map(sanitizedHeaderFieldValue),
@@ -228,12 +247,12 @@ enum BlockParser {
     ///
     /// `skippingFirstLine` is for text that does not begin a line where it is written, and for a headerless
     /// block, whose first line is the unclosed opener that must be read back as one.
-    static func escapingHeaderLines(_ text: String, skippingFirstLine: Bool = false) -> String {
+    public static func escapingHeaderLines(_ text: String, skippingFirstLine: Bool = false) -> String {
         rewritingHeaderLines(text, skippingFirstLine: skippingFirstLine, escape: true)
     }
 
     /// The inverse of `escapingHeaderLines`. `parse` applies it to every piece of text it returns.
-    static func unescapingHeaderLines(_ text: String) -> String {
+    public static func unescapingHeaderLines(_ text: String) -> String {
         rewritingHeaderLines(text, skippingFirstLine: false, escape: false)
     }
 

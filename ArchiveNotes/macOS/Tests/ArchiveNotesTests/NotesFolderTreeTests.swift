@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import ArchiveNotes
+import ArchiveNotesCore
 
 /// Pure tests for the W6-S2 folder-tree build (`NotesFolderNode.buildNormalForest` /
 /// `smartFolderNodes`) — no live store, just hand-built `[VFolder]` + `[Membership]`.
