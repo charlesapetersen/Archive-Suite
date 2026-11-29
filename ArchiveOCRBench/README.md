@@ -164,6 +164,8 @@ and load time for Colab.
 Part 1 also shows [OvisOCR3 on 18 matched owner photographs](../ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-owner-photo-pilot.md)
 alongside the cached Apple Vision and LightOnOCR-3 reads. The pilot has its own table because it covers a subset
 of the owner panel.
+Part 7 shows the [local newspaper crop pilot](../ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md)
+on the one public scan that capped in both whole-page Inkling runs.
 
 ## What is here
 

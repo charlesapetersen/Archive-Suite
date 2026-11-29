@@ -49471,6 +49471,41 @@
     "n": 6,
     "attempted": 0
    }
+  },
+  "newspaper_crop_pilot": {
+   "n": 75,
+   "page": "newsbench__mss3413200223-28",
+   "plan_sha256": "145d486ab0b74cf179a44169dbef6d40508b6878e158293c2a45510f32451c89",
+   "request_manifest_sha256": "748f33b3dd3da5df426fd46a35c3535bf375f018ed73f0c183b11bcd8303c594",
+   "image_bytes": 6035506,
+   "errors": 0,
+   "caps": 0,
+   "regions": 69,
+   "outside": 6,
+   "prepare_seconds": 25.493089079856873,
+   "read_seconds": 55.25,
+   "input_tokens": 14380,
+   "output_tokens": 7055,
+   "scores": {
+    "nes": 0.8705157507701481,
+    "chrf": 0.9530184378333577,
+    "words": 5265,
+    "hyp_words": 5121,
+    "missed": 220,
+    "added": 76,
+    "illegible": 0
+   },
+   "order": {
+    "blocks": 72,
+    "matched": 53,
+    "edit": 0.18867924528301888
+   },
+   "model": "PaddleOCR-VL 1.6 4-bit",
+   "model_load_seconds": 1.3,
+   "reading_wall_with_load_seconds": 57,
+   "assembly_seconds_under": 0.001,
+   "cost_usd": 0,
+   "fallback": false
   }
  },
  "ocr_scorers": {

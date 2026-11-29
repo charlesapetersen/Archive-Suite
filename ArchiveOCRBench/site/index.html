@@ -512,6 +512,12 @@ footer p { font-size: 13px; }
     <p class="note">Soma stopped after the three-page smoke. MiniCPM's architecture was unsupported by this vLLM runtime. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/colab-model-sweep-pilot.md">Per-page comparisons and measurement card</a>.</p>
   </section>
 
+  <section class="panel" id="public-newspaper-crop-pilot" hidden>
+    <div class="head"><h2>Local OCR on Processor newspaper crops</h2><span class="meta">One public scan</span></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Crops read</th><th scope="col">Page NES</th><th scope="col">Words missed</th><th scope="col">Words added</th><th scope="col">Order error (matched)</th><th scope="col">Layout and reading</th></tr></thead><tbody id="public-newspaper-crop-rows"></tbody></table></div>
+    <p class="note">The 75 inputs include six outside-line crops. The Inkling crop comparison awaits approval. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
+  </section>
+
   <section class="panel" id="pub-open" hidden>
     <div class="head"><h2>Open models on all 895 pages</h2><span class="meta">FarmShare L40S cards (one each, Ling four) · a review baseline, nothing adopted</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Route</th><th>Precision</th><th>Answered / 895</th><th>NES</th><th>NES, answered</th><th>chrF2</th><th>Words missed</th><th>Words added</th><th>NES, original 440</th><th>GPU minutes</th></tr></thead><tbody id="pub-open-rows"></tbody></table></div>
@@ -50095,6 +50101,41 @@ true,
 "n":6,
 "attempted":0
 }
+},
+"newspaper_crop_pilot":{
+"n":75,
+"page":"newsbench__mss3413200223-28",
+"plan_sha256":"145d486ab0b74cf179a44169dbef6d40508b6878e158293c2a45510f32451c89",
+"request_manifest_sha256":"748f33b3dd3da5df426fd46a35c3535bf375f018ed73f0c183b11bcd8303c594",
+"image_bytes":6035506,
+"errors":0,
+"caps":0,
+"regions":69,
+"outside":6,
+"prepare_seconds":25.493089079856873,
+"read_seconds":55.25,
+"input_tokens":14380,
+"output_tokens":7055,
+"scores":{
+"nes":0.8705157507701481,
+"chrf":0.9530184378333577,
+"words":5265,
+"hyp_words":5121,
+"missed":220,
+"added":76,
+"illegible":0
+},
+"order":{
+"blocks":72,
+"matched":53,
+"edit":0.18867924528301888
+},
+"model":"PaddleOCR-VL 1.6 4-bit",
+"model_load_seconds":1.3,
+"reading_wall_with_load_seconds":57,
+"assembly_seconds_under":0.001,
+"cost_usd":0,
+"fallback":false
 }
 },
 "ocr_scorers":{
@@ -80206,6 +80247,15 @@ if (PB) {
         '</td><td>' + load + '</td></tr>';
     }).join('');
     document.getElementById('public-colab-model-sweep-pilot').hidden = false;
+  }
+  if (PB.newspaper_crop_pilot) {
+    const r = PB.newspaper_crop_pilot;
+    document.getElementById('public-newspaper-crop-rows').innerHTML = '<tr><th scope="row">' + r.model +
+      '</th><td>' + (r.n - r.errors - r.caps) + '/' + r.n + '</td><td>' + (100 * r.scores.nes).toFixed(2) +
+      '%</td><td>' + r.scores.missed + '</td><td>' + r.scores.added + '</td><td>' +
+      r.order.edit.toFixed(3) + ' (' + r.order.matched + '/' + r.order.blocks + ')</td><td>' +
+      (r.prepare_seconds + r.reading_wall_with_load_seconds).toFixed(1) + ' s</td></tr>';
+    document.getElementById('public-newspaper-crop-pilot').hidden = false;
   }
   const P2 = PB.paired, all = P2.by_stratum.all;
   if (all) document.getElementById('pub-pair').textContent = P2.a + ' minus ' + P2.b + ', paired over all ' + all.n +
