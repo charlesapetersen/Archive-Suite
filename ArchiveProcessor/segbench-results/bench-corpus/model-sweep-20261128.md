@@ -41,10 +41,10 @@ or price changes. The free Inkling endpoint's published logging policy makes it 
 
 | Model | Public evidence and price | Disposition |
 |---|---|---|
-| Inkling 2 Small | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-small/endpoints), `thinkingmachines/inkling-2-small-20261107`, DeepInfra FP4 $0.285/$0.95; other FP4 offers | First public smoke, then common panel if provider and authorization permit. |
-| Inkling 2 Mini | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-mini/endpoints), `thinkingmachines/inkling-2-mini-20261120`, Darkbloom NVFP4 $0.02625/$0.105 | Low-cost paired model family check. Match the self-hosted vision/runtime path before treating the difference as a provider effect. |
+| Inkling 2 Small | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-small/endpoints), `thinkingmachines/inkling-2-small-20261107`, DeepInfra FP4 $0.285/$0.95, present in the live retention catalogue | First public smoke, then common panel if provider and authorization permit. |
+| Inkling 2 Mini | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/thinkingmachines/inkling-2-mini/endpoints), `thinkingmachines/inkling-2-mini-20261120`, DeepInfra FP4 $0.075/$0.30, present in the live retention catalogue | Low-cost paired model family check. Match the self-hosted vision/runtime path before treating the difference as a provider effect. |
 | Gemini 4 Hydrogen | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints), Google AI Studio, `google/gemini-4-hydrogen-20261112`, $1.50/$7.50 | The owner-set run tied 3.8 Flash and cost $11.39 per 1,000. Its full public counterpart is already on the deferred list (~$10.20); keep it out of this pilot. |
-| Gemini 4 Neon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints), `google/gemini-4-neon-20261118`, $3/$15 | First new Gemini public OCR candidate. Compare with the cached 3.8 rows where present. |
+| Gemini 4 Neon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints), `google/gemini-4-neon-20261118`, Google Vertex Global $3/$15 | First new Gemini public OCR candidate. Compare with the cached 3.8 rows where present. |
 | Gemini 4 Argon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints), catalogued Oct 13, $2/$10 introductory | Review current rate before any public sample. |
 | Gemini 4 Carbon | [OpenRouter listing](https://openrouter.ai/google/gemini-4-carbon), $2/$10 introductory, [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) | Recheck after the November promotion. Keep behind the cheaper Hydrogen screen. |
 | Gemini 3.8 Flash | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints), Google AI Studio, `google/gemini-3.8-flash-20260902`, $0.75/$3.75 promo | Existing comparator; Stanford announces it now. |
@@ -52,6 +52,12 @@ or price changes. The free Inkling endpoint's published logging policy makes it 
 | GPT-6 Astra | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/openai/gpt-6-astra/endpoints), `openai/gpt-6-astra-20260903`, OpenAI flex $5/$25 | Image-input upper bound for hard order errors if cheaper routes leave a specific gap; check against previous paid panel first. |
 | Claude Fable 5.2 | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/anthropic/claude-fable-5.2/endpoints), November | Review price before use; prioritize lower-priced arms. |
 | Mistral Large 4 | [First-party model and API card](https://docs.mistral.ai/models/mistral-large-4) | Already in the October owner panel as mistral-large-4-0. Use that row for this revision instead of repeating inference. |
+
+On Nov 28, OpenRouter's live endpoint metadata returned HTTP 200 and listed image input for the three shortlisted
+models, with DeepInfra FP4 for both Inkling variants and Google Vertex Global for Neon. All three pinned routes were
+present in the [retention catalogue](https://openrouter.ai/api/v1/endpoints/zdr). Darkbloom's cheaper Mini endpoint
+and AI Studio's Neon endpoint were absent from that catalogue at the time of the check. The first Inkling smoke
+can reserve $0.306627 at the pinned rates even if it is billed for the entire published context plus the output cap.
 
 Stanford's [release notes](https://uit.stanford.edu/service/aiplayground/release-notes) list Gemini 3.8 Flash and
 3.1 Flash-Lite API access on Oct 30. Its [November notice](https://uit.stanford.edu/news/stanford-ai-tools-november-2026-platform-updates)
@@ -88,3 +94,9 @@ Each cell is the existing score on the exact pilot page. Sources are
 Inspect reading order separately where the existing scorer has block truth. L4 matched-block order edit
 distance was 0.379 for Infinity and 0.387 for Qwen3.6 on this page (lower is better). CHURRO's newspaper was
 a strict failure. The primary OCR rows retain empty, failed and capped pages as zero.
+
+The leaders on the six complete strata in the same CSV are Infinity-Parser2-Pro on L1 (92.14),
+relay Gemini 3.7 Flash on L4 (83.22) and L9 (96.81), CHURRO-3B on L8 (92.61) and N6 (91.97),
+and Qwen3.6 27B on L3 (96.03). These averages include strict failures and use only routes
+with a record for every page in the stratum. A route can lead the stratum and have a lower
+score on the single fixed pilot page.
