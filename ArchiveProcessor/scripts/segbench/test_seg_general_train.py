@@ -9,8 +9,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from PIL import Image
-
 import data
 import method_window
 import seg_general_data as general
@@ -23,6 +21,8 @@ import train_seg
 
 class GeneralTraining(unittest.TestCase):
     def test_image_only_archive_never_reads_old_ocr_and_keeps_masks(self):
+        from PIL import Image
+
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             jpeg_root = root / "source"
