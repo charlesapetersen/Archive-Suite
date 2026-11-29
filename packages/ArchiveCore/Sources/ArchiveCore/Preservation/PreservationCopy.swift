@@ -20,7 +20,7 @@ public enum PreservationCopy {
         }
     }
 
-    static func isDocumentFolder(_ url: URL) -> Bool {
+    public static func isDocumentFolder(_ url: URL) -> Bool {
         let name = url.lastPathComponent
         guard UUID(uuidString: name) != nil else { return false }
         return url.deletingLastPathComponent().lastPathComponent.caseInsensitiveCompare(directoryName) == .orderedSame

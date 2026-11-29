@@ -1,0 +1,89 @@
+import ArchiveSuiteOperations
+import Foundation
+
+struct Command {
+    private var options: [String: String]
+
+    init(_ arguments: ArraySlice<String>) throws {
+        guard arguments.count.isMultiple(of: 2) else { throw ReadFailure.invalidRequest }
+        var options: [String: String] = [:]
+        var index = arguments.startIndex
+        while index < arguments.endIndex {
+            let flag = arguments[index]
+            guard flag.hasPrefix("--"), options[flag] == nil else { throw ReadFailure.invalidRequest }
+            options[flag] = arguments[index + 1]
+            index += 2
+        }
+        self.options = options
+    }
+
+    mutating func take(_ key: String) -> String? { options.removeValue(forKey: "--" + key) }
+
+    mutating func need(_ key: String) throws -> String {
+        guard let value = take(key), !value.isEmpty else { throw ReadFailure.invalidRequest }
+        return value
+    }
+
+    mutating func optionalInt(_ key: String) throws -> Int? {
+        guard let value = take(key) else { return nil }
+        guard let number = Int(value), number >= 0 else { throw ReadFailure.invalidRequest }
+        return number
+    }
+
+    mutating func enumValue<T: RawRepresentable>(_ key: String, as _: T.Type) throws -> T? where T.RawValue == String {
+        guard let value = take(key) else { return nil }
+        guard let parsed = T(rawValue: value) else { throw ReadFailure.invalidRequest }
+        return parsed
+    }
+
+    mutating func scope() throws -> UUID {
+        guard let id = UUID(uuidString: try need("scope")) else { throw ReadFailure.invalidRequest }
+        return id
+    }
+
+    mutating func page() throws -> ReadRequest.ListPage {
+        ReadRequest.ListPage(limit: try optionalInt("limit") ?? 10, cursor: take("cursor"))
+    }
+
+    func finish() throws {
+        guard options.isEmpty else { throw ReadFailure.invalidRequest }
+    }
+
+    static func read(_ arguments: [String]) throws -> (ReadRequest, ReadFormat) {
+        guard arguments.count >= 2 else { throw ReadFailure.invalidRequest }
+        var command = try Command(arguments.dropFirst(2))
+        let scope = try command.scope()
+        let format = try command.enumValue("format", as: ReadFormat.self) ?? .json
+        let request: ReadRequest
+        switch (arguments[0], arguments[1]) {
+        case ("archive", "search"):
+            request = try .archiveSearch(scope: scope, query: command.take("query") ?? "",
+                                         tag: command.take("tag"), date: command.take("date"),
+                                         container: command.take("container"), page: command.page())
+        case ("archive", "get"):
+            request = try .archiveGet(scope: scope, ref: command.need("ref"),
+                                      pageIndex: command.optionalInt("page"), cursor: command.take("cursor"))
+        case ("archive", "render-page"):
+            guard let page = try command.optionalInt("page") else { throw ReadFailure.invalidRequest }
+            request = try .renderPage(scope: scope, ref: command.need("ref"), pageIndex: page,
+                                       maxPixels: command.optionalInt("max-pixels") ?? 1024)
+        case ("archive", "stats"):
+            request = try .archiveStats(scope: scope, breakdown: command.enumValue("by", as: ReadRequest.Breakdown.self) ?? .tags,
+                                         page: command.page())
+        case ("notes", "search"):
+            request = try .notesSearch(scope: scope, query: command.take("query") ?? "",
+                                       kind: command.enumValue("kind", as: ReadRequest.NoteKind.self),
+                                       folder: command.take("folder"), page: command.page())
+        case ("notes", "get"):
+            request = try .notesGet(scope: scope, ref: command.need("ref"), cursor: command.take("cursor"))
+        case ("notes", "folders"):
+            request = try .notesFolders(scope: scope, page: command.page())
+        default:
+            throw ReadFailure.invalidRequest
+        }
+        try command.finish()
+        if format == .png, case .renderPage = request { return (request, format) }
+        guard format != .png else { throw ReadFailure.invalidRequest }
+        return (request, format)
+    }
+}

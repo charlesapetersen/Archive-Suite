@@ -100,18 +100,31 @@ public actor PDFThumbnailer {
             return nil
         }
 
+        return Self.render(sourcePage, width: spec.pointWidth * spec.scale)
+    }
+
+    /// Renders an already authorized PDF snapshot without an on-disk cache. Page indices are zero-based.
+    public nonisolated static func boundedPNG(pdf: Data, pageIndex: Int, longestEdge: Int) -> Data? {
+        guard pageIndex >= 0, longestEdge > 0, let document = PDFDocument(data: pdf),
+              pageIndex < document.pageCount, let page = document.page(at: pageIndex) else { return nil }
+        return render(page, width: CGFloat(longestEdge), longestEdge: CGFloat(longestEdge))
+    }
+
+    private static func render(_ sourcePage: PDFPage, width requestedWidth: CGFloat,
+                               longestEdge: CGFloat? = nil) -> Data? {
         let mediaBox = sourcePage.bounds(for: .cropBox)
-        guard mediaBox.width > 0, mediaBox.height > 0 else { return nil }
-        // `draw(with:to:)` applies the page's own /Rotate, so a quarter-turned page needs a canvas of the turned
-        // shape; sized from the unturned box, its picture fell mostly outside the bitmap (W40.reader-page-views).
+        guard mediaBox.width.isFinite, mediaBox.height.isFinite,
+              mediaBox.width > 0, mediaBox.height > 0 else { return nil }
+        // `draw(with:to:)` applies the page's own /Rotate. Size the canvas using the displayed aspect.
         let quarterTurned = ((sourcePage.rotation / 90) % 2 + 2) % 2 == 1
         let shown = quarterTurned ? CGSize(width: mediaBox.height, height: mediaBox.width) : mediaBox.size
-
         let aspect = shown.height / shown.width
-        let pxWidth = spec.pointWidth * spec.scale
+        let pxWidth = longestEdge.map { min(requestedWidth, $0 / max(1, aspect)) } ?? requestedWidth
         let pxHeight = pxWidth * aspect
-        let width = Int(pxWidth.rounded(.up))
-        let height = Int(pxHeight.rounded(.up))
+        let maxWidth = longestEdge ?? pxWidth.rounded(.up)
+        let maxHeight = longestEdge ?? pxHeight.rounded(.up)
+        guard let width = Int(exactly: min(maxWidth, pxWidth.rounded(.up))),
+              let height = Int(exactly: min(maxHeight, pxHeight.rounded(.up))) else { return nil }
         guard width > 0, height > 0,
               let context = CGContext(
                 data: nil,
@@ -127,7 +140,7 @@ public actor PDFThumbnailer {
 
         // Both the raw bitmap context and PDF page use Quartz's bottom-left coordinate system. Draw
         // directly into a private bitmap: neither the source PDF nor its PDFPage is modified.
-        let scale = CGFloat(width) / shown.width
+        let scale = (longestEdge == nil ? CGFloat(width) : pxWidth) / shown.width
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)

@@ -39,6 +39,21 @@ enum Wire {
         Data(SHA256.hash(data: data)).base64EncodedString()
     }
 
+    static func query(_ value: String) throws -> String {
+        guard value.utf8.count <= 1024 else { throw ReadFailure.tooLarge }
+        guard !value.contains("\0") else { throw ReadFailure.invalidRequest }
+        return value.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+    }
+
+    static func prefix(_ text: String, bytes limit: Int) -> String {
+        let bytes = text.utf8
+        var end = bytes.index(bytes.startIndex, offsetBy: limit, limitedBy: bytes.endIndex) ?? bytes.endIndex
+        while end < bytes.endIndex && end > bytes.startIndex && bytes[end] & 0xC0 == 0x80 {
+            bytes.formIndex(before: &end)
+        }
+        return String(decoding: bytes[..<end], as: UTF8.self)
+    }
+
     static func token(_ purpose: String, _ fields: [String], key: SymmetricKey) throws -> String {
         let mac = HMAC<SHA256>.authenticationCode(for: try encode([purpose] + fields), using: key)
         return Data(mac).base64EncodedString().replacingOccurrences(of: "+", with: "-")

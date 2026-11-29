@@ -16,5 +16,8 @@ let package = Package(
         .target(name: "ArchiveSuiteOperations", dependencies: ["ArchiveCore", "ArchiveNotesCore"],
                 linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "archivesuite", dependencies: ["ArchiveSuiteOperations"]),
+        .testTarget(name: "ArchiveSuiteOperationsTests", dependencies: [
+            "ArchiveSuiteOperations", "ArchiveCore", "ArchiveNotesCore",
+        ]),
     ]
 )

@@ -1,0 +1,151 @@
+import ArchiveCore
+import ArchiveNotesCore
+import CoreGraphics
+import CoreText
+import Darwin
+import Foundation
+import Testing
+@testable import ArchiveSuiteOperations
+
+final class Fixture {
+    let dir: URL
+    let archive: URL
+    let notes: URL
+    let cache: URL
+    let service: ReadService
+
+    init() throws {
+        let parent = URL(fileURLWithPath: "/private/tmp")
+        dir = parent.appendingPathComponent("ArchiveSuiteCLI-test-" + UUID().uuidString)
+        archive = dir.appendingPathComponent("Archive")
+        notes = dir.appendingPathComponent("Research.archivenotes")
+        cache = dir.appendingPathComponent("Cache")
+        service = ReadService(storage: .init(config: dir.appendingPathComponent("Config"), cache: cache))
+        try makeDirectory(archive)
+        try makeDirectory(notes.appendingPathComponent("items"))
+    }
+
+    deinit { try? FileManager.default.removeItem(at: dir) }
+
+    func makeDirectory(_ url: URL) throws {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    func configure(_ grants: [[String: Any]]) throws -> [UUID] {
+        try service.replaceConfiguration(JSONSerialization.data(withJSONObject: grants))
+        let result = try JSONSerialization.jsonObject(with: service.showConfiguration())
+        let entries = try #require(result as? [[String: Any]])
+        return try entries.map { try #require(UUID(uuidString: $0["id"] as? String ?? "")) }
+    }
+
+    func archiveGrant(mode: String = "legacy", excluded: [String] = []) -> [String: Any] {
+        ["kind": "archive", "mode": mode, "path": archive.path, "excludePaths": excluded]
+    }
+
+    func notesGrant(excluded: [UUID] = []) -> [String: Any] {
+        ["kind": "notes", "path": notes.path, "excludeFolders": excluded.map(\.uuidString)]
+    }
+
+    func marker(_ url: URL, kind: RootKind = .reader) throws -> UUID {
+        let marker = RootMarker(guid: UUID(), name: "Scratch", kind: kind, createdAt: Date())
+        try Wire.encode(marker).write(to: url.appendingPathComponent(RootMarker.filename))
+        return marker.guid
+    }
+
+    func result(_ request: ReadRequest, format: ReadFormat = .json) throws -> Data {
+        var data = Data()
+        try service.publish(request, format: format) { data = $0 }
+        return data
+    }
+
+    func json(_ request: ReadRequest) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: result(request)) as? [String: Any])
+    }
+
+    func rows(_ request: ReadRequest) throws -> [[String: Any]] {
+        try #require(try json(request)["rows"] as? [[String: Any]])
+    }
+
+    func cacheContains(_ value: String) throws -> Bool {
+        let files = try FileManager.default.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)
+        return try files.contains { try Data(contentsOf: $0).range(of: Data(value.utf8)) != nil }
+    }
+
+    func writePDF(_ path: String, text: String?, identity: CataloguePDFIdentity? = nil,
+                  size: CGSize = .init(width: 200, height: 400)) throws -> URL {
+        let url = archive.appendingPathComponent(path)
+        var box = CGRect(origin: .zero, size: size)
+        let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
+        if let identity {
+            let packet = Data("""
+                <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                </rdf:RDF></x:xmpmeta>
+                """.utf8)
+            let metadata = try #require(identity.adding(to: packet))
+            context.addDocumentMetadata(metadata as CFData)
+        }
+        context.beginPDFPage(nil)
+        context.setFillColor(CGColor(red: 0.1, green: 0.4, blue: 0.8, alpha: 1))
+        context.fill(box.insetBy(dx: 5, dy: 5))
+        if let text {
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            let font = CTFontCreateWithName("Helvetica" as CFString, 8, nil)
+            let attributed = NSAttributedString(string: text, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+            ])
+            context.textMatrix = .identity
+            context.textPosition = CGPoint(x: 10, y: 30)
+            CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
+        }
+        context.endPDFPage()
+        context.closePDF()
+        let tags = try PropertyListSerialization.data(fromPropertyList: ["Unread\n0", "1914\n0"],
+                                                       format: .binary, options: 0)
+        let code = tags.withUnsafeBytes {
+            setxattr(url.path, "com.apple.metadata:_kMDItemUserTags", $0.baseAddress, $0.count, 0, 0)
+        }
+        #expect(code == 0)
+        return url
+    }
+
+    func writeCompanion(for pdf: URL, identity: CataloguePDFIdentity, title: String,
+                        owner: UUID? = nil, document: UUID = UUID()) throws {
+        let ownerID = owner ?? identity.fileID
+        var logicalDocument: [String: Any] = ["id": document.uuidString, "ownerFileID": ownerID.uuidString]
+        if ownerID == identity.fileID {
+            logicalDocument["fields"] = [
+                "title": ["state": "value", "value": title, "fieldRevision": UUID().uuidString, "origin": "user"],
+                "subjects": ["state": "value", "value": ["Letters"], "fieldRevision": UUID().uuidString, "origin": "user"],
+            ]
+        }
+        let catalogue: [String: Any] = [
+            "schema": 1, "fileID": identity.fileID.uuidString, "contentRevision": identity.contentRevision.uuidString,
+            "revision": UUID().uuidString, "parents": [], "fileFields": [:],
+            "pages": [["id": UUID().uuidString, "physicalIndex": 0, "documentID": document.uuidString, "role": "page"]],
+            "documents": [logicalDocument],
+        ]
+        let companion = pdf.deletingLastPathComponent().appendingPathComponent(pdf.lastPathComponent + CatalogueRecord.companionSuffix)
+        try Wire.json(catalogue).write(to: companion)
+    }
+
+    func writeNote(_ title: String, body: String, id: UUID = UUID(), kind: String = "note") throws -> UUID {
+        let entry = NoteStore.itemDir(root: notes, id: id)
+        try makeDirectory(entry)
+        let markdown = """
+            ---
+            id: \(id.uuidString.lowercased())
+            kind: \(kind)
+            title: "\(title)"
+            ---
+            \(body)
+            """
+        try Data(markdown.utf8).write(to: entry.appendingPathComponent("Note.md"))
+        return id
+    }
+
+    func graph(folders: [VFolder], membership: [(UUID, UUID)]) throws {
+        try OrganizationFile.export(folders: folders, memberships: membership.map {
+            Membership(itemId: $0.0, folderId: $0.1, addedAt: Date(timeIntervalSince1970: 0))
+        }, assignments: [], to: notes)
+    }
+}

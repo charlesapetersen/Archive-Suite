@@ -81,7 +81,17 @@ struct Configuration: Codable {
             }?.id ?? UUID()
             grants.append(Grant(id: id, input: normalized, rootIdentity: root.identity))
         }
+        for library in grants where library.input.kind == .notes {
+            guard !grants.contains(where: {
+                $0.id != library.id && LocalFiles.contains(library.input.path, $0.input.path)
+            }) else { throw ReadFailure.invalidRequest }
+        }
         return Self(secret: secret, generation: UUID(), grants: grants)
+    }
+
+    func cacheSignature(_ visibility: Visibility) throws -> String {
+        Wire.sha(try Wire.encode([generation.uuidString, visibility.grant.id.uuidString, visibility.root.identity,
+                                  Wire.sha(try Wire.encode(visibility.exclusions))]))
     }
 
     func grant(_ id: UUID, kind: GrantInput.Kind) throws -> Grant {
@@ -103,8 +113,9 @@ struct Storage {
     }
 
     func conflicts(with path: String) -> Bool {
-        let blocked = [config.path, cache.path, FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library").path]
+        let library = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library")
+        let blocked = [config.path, cache.path, library.appendingPathComponent("Containers").path,
+                       library.appendingPathComponent("Group Containers").path]
         return blocked.contains {
             let lhs = path.folding(options: [.caseInsensitive], locale: nil)
             let rhs = $0.folding(options: [.caseInsensitive], locale: nil)

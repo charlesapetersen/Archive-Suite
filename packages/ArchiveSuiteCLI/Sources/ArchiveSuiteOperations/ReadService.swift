@@ -21,7 +21,112 @@ public struct ReadService {
         try storage.withLock {
             let current = try storage.load() ?? .empty
             let replacement = try current.replacing(with: inputs, storage: storage)
+            try storage.retireAll()
             try storage.save(replacement)
+        }
+    }
+}
+
+extension ReadService {
+    /// Encodes and delivers one response while the CLI's policy/cache lock still holds.
+    public func publish(_ request: ReadRequest, format: ReadFormat = .json,
+                        to sink: (Data) throws -> Void) throws {
+        try storage.withLock {
+            guard let configuration = try storage.load() else { throw ReadFailure.notFound }
+            let (scope, kind) = request.target
+            let result: Data
+            do {
+                let grant = try configuration.grant(scope, kind: kind)
+                let visibility = try Visibility(grant, in: configuration)
+                switch request {
+                case let .archiveSearch(_, query, tag, date, container, page):
+                    result = try ArchiveView(visibility, configuration: configuration)
+                        .search(query: query, tag: tag, date: date, container: container,
+                                page: page, format: format, storage: storage)
+                case let .archiveGet(_, ref, page, cursor):
+                    result = try ArchiveView(visibility, configuration: configuration)
+                        .get(ref, page: page, cursor: cursor, format: format, storage: storage)
+                case let .renderPage(_, ref, page, maxPixels):
+                    result = try ArchiveView(visibility, configuration: configuration, metadata: false)
+                        .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
+                case let .archiveStats(_, breakdown, page):
+                    result = try ArchiveView(visibility, configuration: configuration)
+                        .stats(breakdown: breakdown, page: page, format: format, storage: storage)
+                case let .notesSearch(_, query, kind, folder, page):
+                    result = try NotesView(visibility, configuration: configuration)
+                        .search(query: query, kind: kind, folder: folder, page: page, format: format, storage: storage)
+                case let .notesGet(_, ref, cursor):
+                    result = try NotesView(visibility, configuration: configuration)
+                        .get(ref: ref, cursor: cursor, format: format, storage: storage)
+                case let .notesFolders(_, page):
+                    result = try NotesView(visibility, configuration: configuration).folders(page: page, format: format, storage: storage)
+                }
+            } catch {
+                // An unstable or inaccessible source cannot leave a usable previous cache generation.
+                if error as? ReadFailure != .invalidRequest, error as? ReadFailure != .staleCursor,
+                   error as? ReadFailure != .tooLarge {
+                    try storage.retire(scope: scope)
+                }
+                throw error
+            }
+            try sink(result)
+        }
+    }
+}
+
+extension ReadRequest {
+    fileprivate var target: (UUID, GrantInput.Kind) {
+        switch self {
+        case let .archiveSearch(scope, _, _, _, _, _),
+             let .archiveGet(scope, _, _, _),
+             let .renderPage(scope, _, _, _),
+             let .archiveStats(scope, _, _): (scope, .archive)
+        case let .notesSearch(scope, _, _, _, _),
+             let .notesGet(scope, _, _),
+             let .notesFolders(scope, _): (scope, .notes)
+        }
+    }
+}
+
+public enum HandoffTarget: String, Sendable {
+    case archive, notes
+
+    public var applicationBundleID: String {
+        switch self {
+        case .archive: "com.archivereader.app"
+        case .notes: "com.archivenotes.app"
+        }
+    }
+}
+
+extension ReadService {
+    /// Only the owner command invokes the hand-off. Its destination comes from a fresh, scoped read.
+    public func handoff(_ target: HandoffTarget, scope: UUID, ref: String, pageIndex: Int? = nil,
+                        launch: (URL) throws -> Void) throws {
+        try storage.withLock {
+            guard let configuration = try storage.load() else { throw ReadFailure.notFound }
+            let kind: GrantInput.Kind = target == .archive ? .archive : .notes
+            let visibility = try Visibility(configuration.grant(scope, kind: kind), in: configuration)
+            let link: URL
+            switch target {
+            case .archive:
+                let archive = try ArchiveView(visibility, configuration: configuration, metadata: false)
+                let occurrence = try archive.record(ref)
+                let links = ReaderLinks(configuration)
+                if let pageIndex {
+                    guard pageIndex >= 0 else { throw ReadFailure.invalidRequest }
+                    try archive.checkPage(pageIndex, in: occurrence)
+                }
+                guard let resolved = links.link(visibility, relative: occurrence.pdf.relative, pageIndex: pageIndex)
+                else { throw ReadFailure.unavailable }
+                try archive.verify(nil)
+                try links.revalidate()
+                link = resolved
+            case .notes:
+                guard pageIndex == nil else { throw ReadFailure.invalidRequest }
+                link = try NotesView(visibility, configuration: configuration).openLink(ref, storage: storage)
+            }
+            try launch(link)
         }
     }
 }
