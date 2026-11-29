@@ -40,7 +40,7 @@ enum SettingsTabsTestDriver {
               && SettingsSearchDestination.matches("Minimum confidence").first == .visionTuning)
         check("search reports no results for a blank or unmatched query",
               SettingsSearchDestination.matches("  ").isEmpty
-              && SettingsSearchDestination.matches("zzznomatch").isEmpty)
+              && SettingsSearchDestination.matches("Export segment JSON").isEmpty)
         advanced()
         routeTiers()
         readerAndPresets()
@@ -79,7 +79,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.ocrPostCorrection, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.taggingModeRaw,
             DefaultsKeys.itemTypeColourBox, DefaultsKeys.itemTypeColourFolder, DefaultsKeys.tagVocabulary,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.reviewDocumentSegmentation,
-            DefaultsKeys.enableSegmentJSON, DefaultsKeys.sendPreviousImage, DefaultsKeys.macItemFields, DefaultsKeys.mergeDocuments,
+            DefaultsKeys.sendPreviousImage, DefaultsKeys.macItemFields, DefaultsKeys.mergeDocuments,
             DefaultsKeys.customOCRPrompt, DefaultsKeys.segmentationApproach, DefaultsKeys.localSegmenterPartner,
             DefaultsKeys.localSegmenterBaseURL, DefaultsKeys.localSegmenterModelID, DefaultsKeys.rotationModeRaw,
             DefaultsKeys.reviewRotation, DefaultsKeys.imageResolutionPercent, DefaultsKeys.standardImageSizeMB,

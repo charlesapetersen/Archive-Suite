@@ -57,7 +57,6 @@ struct SettingsSearchDestination: Hashable {
     static let searchable = Self(.advanced, "Searchable pages by input format", "printed handwriting JPEG PNG PDF")
     static let imageSize = Self(.advanced, "Image send size", "resolution standard image size MB previous page")
     static let workers = Self(.advanced, "Parallel OCR workers", "concurrency throughput")
-    static let segmentJSON = Self(.advanced, "Export segment JSON", "diagnostics sidecar")
     static let log = Self(.advanced, "Processing log file", "diagnostics errors failed files")
     static let restoreAdvanced = Self(.advanced, "Restore Advanced Tuning Defaults", "reset all advanced settings")
 
@@ -66,7 +65,7 @@ struct SettingsSearchDestination: Hashable {
         appearance, preservation, pdf, orientation, filing, capture, captureLabels, relay,
         models, gemma, itemModel, newspaperHelper, subscriptions, keys,
         experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,
-        visionTuning, preOCRed, searchable, imageSize, workers, segmentJSON, log, restoreAdvanced,
+        visionTuning, preOCRed, searchable, imageSize, workers, log, restoreAdvanced,
     ]
 
     static func matches(_ query: String) -> [Self] {

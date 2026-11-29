@@ -370,7 +370,7 @@ enum LocalAgentTestDriver {
         func makeRun(localAgent: LocalAgentConfig?) -> OCRProcessor.PendingRun {
             OCRProcessor.PendingRun(
                 provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
-                fileURLs: files, outputDirectory: outDir, enableTagging: true, enableSegmentJSON: true,
+                fileURLs: files, outputDirectory: outDir, enableTagging: true,
                 enableCollectionSegmentation: false, confirmCollectionIDs: false,
                 reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
                 sendPreviousImage: false, customPrompt: nil, startedAt: Date(timeIntervalSince1970: 768_000_000),

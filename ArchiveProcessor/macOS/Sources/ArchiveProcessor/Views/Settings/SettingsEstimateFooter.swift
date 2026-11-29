@@ -28,7 +28,6 @@ struct SettingsEstimateFooter: View {
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw: String = TaggingMode.automatic.rawValue
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation: Bool = false
     @AppStorage(DefaultsKeys.sendPreviousImage) private var sendPreviousImage: Bool = false
-    @AppStorage(DefaultsKeys.enableSegmentJSON) private var enableSegmentJSON: Bool = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
@@ -102,7 +101,7 @@ struct SettingsEstimateFooter: View {
             imageTokenProvider: useGateway ? gatewayUpstreamProvider : nil, gatewayRotation: gatewayRotation,
             measuredRoute: DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false),
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
-            sidecars: enableSegmentJSON || !preOCRedInput, namesCallShare: namesCallShare)
+            readsCatalogueFacts: !preOCRedInput, namesCallShare: namesCallShare)
         let time = TimeEstimator.estimate(
             fileCount: 1000, model: model, rotationMode: rotationMode,
             sequentialOCR: false, enableTagging: tagging,

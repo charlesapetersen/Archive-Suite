@@ -17,75 +17,18 @@ final class ZoteroExportTests: XCTestCase {
         .folderTitle: "Reports 1959-1960",
     ]
 
-    // MARK: The sidecar
-
-    func testSidecarEntitiesKeepNamesAndOnlyWrittenPlaces() throws {
-        let json = """
-        {"entities": {"status": "extracted", "route": "gateway",
-          "sender": [{"name": "Max Shachtman", "evidence": "quoted", "quote": "Max"}],
-          "recipient": [{"name": "Albert Glotzer", "evidence": "inferred", "inferred_because": "addressed"}],
-          "sending_place": [{"name": "New York", "evidence": "inferred"}, {"name": "Chicago", "evidence": "quoted"}]},
-         "recipient_location": "Chicago", "publication_name": null, "format": "Letter",
-         "item_fields": {"status": "read", "kind": "letter", "recipient_place": ["Chicago, IL"]}}
-        """
-        let s = try XCTUnwrap(ZoteroSidecar.parse(Data(json.utf8)))
-        XCTAssertEqual(s.authors, ["Max Shachtman"])
-        XCTAssertEqual(s.recipients, ["Albert Glotzer"])
-        XCTAssertEqual(s.authorPlaces, ["Chicago"], "an inferred sending place is not one the document writes")
-        XCTAssertEqual(s.recipientPlaces, ["Chicago"])
-        XCTAssertEqual(s.itemFields.documentKind, "letter")
-        XCTAssertEqual(s.itemFields.recipientPlace, "Chicago, IL")
-        // W49.reader-sender-row-check: each kept name's quote or inference, for the Inspector's tooltip.
-        XCTAssertEqual(s.evidence[.sender], ["Max Shachtman: “Max”"])
-        XCTAssertEqual(s.evidence[.recipient], ["Albert Glotzer: inferred, addressed"])
-        XCTAssertEqual(s.evidence[.sendingPlace], ["Chicago: quoted"])
-        XCTAssertTrue(s.namesFromEntityCall)
-    }
-
-    func testSidecarUnknownPlaceholdersAndFailedCallsGiveNothing() throws {
-        let json = """
-        {"entities": {"status": "extracted", "sender": [{"name": "Unknown", "evidence": "unknown"}],
-          "recipient": [{"name": "Unknown", "evidence": "unknown"}], "sending_place": []},
-         "item_fields": {"status": "failed", "reason": "timeout", "kind": "memo"}}
-        """
-        let s = try XCTUnwrap(ZoteroSidecar.parse(Data(json.utf8)))
-        XCTAssertEqual(s, ZoteroSidecar())
-        XCTAssertNil(ZoteroSidecar.parse(Data("[1]".utf8)))
-    }
-
-    func testSidecarWithoutEntitiesReadsTheTaggingCallsNames() throws {
-        let json = #"{"author_name": "J. Cannon", "recipient_name": "unknown", "author_location": "  "}"#
-        let s = try XCTUnwrap(ZoteroSidecar.parse(Data(json.utf8)))
-        XCTAssertEqual(s.authors, ["J. Cannon"])
-        XCTAssertEqual(s.recipients, [])
-        XCTAssertEqual(s.authorPlaces, [])
-    }
-
-    func testSidecarIsFoundBesideThePDFOrInJSONOutput() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ZoteroSidecar-\(UUID().uuidString)")
-        let out = dir.appendingPathComponent(ZoteroSidecar.folderName)
-        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let a = dir.appendingPathComponent("00001 Letter.pdf"), b = dir.appendingPathComponent("00002 Memo.pdf")
-        try Data(#"{"author_name": "A"}"#.utf8).write(to: dir.appendingPathComponent("00001 Letter.json"))
-        try Data(#"{"author_name": "B"}"#.utf8).write(to: out.appendingPathComponent("00002 Memo.json"))
-        XCTAssertEqual(ZoteroSidecar.read(pdf: a)?.authors, ["A"])
-        XCTAssertEqual(ZoteroSidecar.read(pdf: b)?.authors, ["B"])
-        XCTAssertNil(ZoteroSidecar.read(pdf: dir.appendingPathComponent("00003.pdf")))
-    }
-
     // MARK: The item
 
     func testLetterCarriesContainerPeopleDateAndExtra() {
-        var side = ZoteroSidecar()
+        var side = ZoteroPeople()
         side.authors = ["Max Shachtman"]
         side.recipients = ["Albert Glotzer"]
         side.authorPlaces = ["New York"]
-        side.itemFields = PDFItemFields(documentKind: "letter", recipientPlace: "Chicago")
         let item = ZoteroExport.item(ZoteroSource(
             fileName: "0004.pdf", tags: tags(["1959", "3 March", "Day 12", "Date Uncertain", "Trotskyism", "OCR Poor",
                                               "Unread", "Q2"]),
-            sidecar: side, container: glotzer))
+            itemFields: PDFItemFields(documentKind: "letter", recipientPlace: "Chicago"),
+            people: side, container: glotzer))
         XCTAssertEqual(item["type"] as? String, "personal_communication")
         XCTAssertEqual(item["archive"] as? String, "Hoover Institution Archives")
         XCTAssertEqual(item["call-number"] as? String, "Mss 1036")
@@ -106,12 +49,12 @@ final class ZoteroExportTests: XCTestCase {
     }
 
     func testMemoIsALetterWithItsRecipient() {
-        var side = ZoteroSidecar()
+        var side = ZoteroPeople()
         side.authors = ["J. Cannon"]
         side.recipients = ["Political Committee"]
         side.authorPlaces = ["New York"]
         let item = ZoteroExport.item(ZoteroSource(fileName: "m.pdf",
-                                                  itemFields: PDFItemFields(documentKind: "memo"), sidecar: side))
+                                                  itemFields: PDFItemFields(documentKind: "memo"), people: side))
         XCTAssertEqual(item["type"] as? String, "personal_communication")
         XCTAssertEqual(item["genre"] as? String, "Memo")
         XCTAssertEqual((item["recipient"] as? [[String: String]])?.compactMap { $0["literal"] }, ["Political Committee"])
@@ -120,12 +63,12 @@ final class ZoteroExportTests: XCTestCase {
     }
 
     func testReportAndSpeechTakeTheirOwnTypesAndPlaces() {
-        var side = ZoteroSidecar()
+        var side = ZoteroPeople()
         side.authors = ["J. Hansen"]
         side.recipients = ["Convention"]
         side.authorPlaces = ["Detroit"]
         let report = ZoteroExport.item(ZoteroSource(fileName: "r.pdf", itemFields: PDFItemFields(documentKind: "report"),
-                                                    sidecar: side, container: glotzer))
+                                                    people: side, container: glotzer))
         XCTAssertEqual(report["type"] as? String, "report")
         XCTAssertNil(report["genre"], "the type says Report")
         XCTAssertEqual(report["publisher-place"] as? String, "Detroit")
@@ -134,7 +77,7 @@ final class ZoteroExportTests: XCTestCase {
                                       "accession: 91006", "Recipient: Convention", "File: r.pdf"])
 
         let speech = ZoteroExport.item(ZoteroSource(fileName: "s.pdf", itemFields: PDFItemFields(documentKind: "speech"),
-                                                    sidecar: side, container: glotzer))
+                                                    people: side, container: glotzer))
         XCTAssertEqual(speech["type"] as? String, "speech")
         XCTAssertEqual(speech["genre"] as? String, "Speech")
         XCTAssertEqual(speech["publisher-place"] as? String, "Detroit")
@@ -147,15 +90,14 @@ final class ZoteroExportTests: XCTestCase {
     }
 
     func testClippingTakesByLinePublicationAndKeepsThePrintedDateApart() {
-        var side = ZoteroSidecar()
+        var side = ZoteroPeople()
         side.authors = ["Someone Else"]
-        side.itemFields = PDFItemFields(title: "From The Sidecar", publication: "Sidecar Times")
         let header = PDFItemFields(documentKind: "clipping", title: "Strike Spreads", byline: "A. Reporter; B. Writer",
                                    publication: "The Militant", publicationDate: "June 3, 1946")
         let item = ZoteroExport.item(ZoteroSource(fileName: "c.pdf", tags: tags(["1946"]), itemFields: header,
-                                                  sidecar: side))
+                                                  people: side))
         XCTAssertEqual(item["type"] as? String, "article-newspaper")
-        XCTAssertEqual(item["title"] as? String, "Strike Spreads", "the page header wins over the sidecar")
+        XCTAssertEqual(item["title"] as? String, "Strike Spreads")
         XCTAssertEqual(item["container-title"] as? String, "The Militant")
         XCTAssertEqual((item["author"] as? [[String: String]])?.compactMap { $0["literal"] }, ["A. Reporter", "B. Writer"])
         XCTAssertEqual((item["issued"] as? [String: Any])?["date-parts"] as? [[Int]], [[1946]],
@@ -180,17 +122,6 @@ final class ZoteroExportTests: XCTestCase {
         XCTAssertEqual(note(item), ["File: Fromm, Box 2, Folder 4 - 0004.pdf"])
     }
 
-    func testFormatStandsInForAKindOnlyWhenItNamesOne() {
-        var side = ZoteroSidecar()
-        side.format = "Letter"
-        XCTAssertEqual(ZoteroExport.item(ZoteroSource(fileName: "a", sidecar: side))["type"] as? String,
-                       "personal_communication")
-        side.format = "Newspaper Clipping"
-        let item = ZoteroExport.item(ZoteroSource(fileName: "b", sidecar: side))
-        XCTAssertEqual(item["type"] as? String, "document")
-        XCTAssertEqual(item["genre"] as? String, "Newspaper Clipping")
-    }
-
     func testDatePartsIssuedCannotCarryAreKept() {
         XCTAssertEqual(note(ZoteroExport.item(ZoteroSource(fileName: "a", tags: tags(["3 March", "Day 12"])))),
                        ["Month: March", "Day: 12", "File: a"])
@@ -202,22 +133,11 @@ final class ZoteroExportTests: XCTestCase {
         XCTAssertEqual(note(noMonth), ["Day: 12", "File: c"])
     }
 
-    func testFormatAndSendersAreKeptWhereTheTypeDoesNotTakeThem() {
-        var side = ZoteroSidecar()
-        side.format = "Postcard"
-        side.itemFields = PDFItemFields(documentKind: "other")
-        let other = ZoteroExport.item(ZoteroSource(fileName: "a", sidecar: side))
-        XCTAssertEqual(other["genre"] as? String, "Postcard")
-        XCTAssertEqual(note(other), ["genre: Postcard", "File: a"], "Zotero's Document has no genre field")
-        side.itemFields = PDFItemFields(documentKind: "letter")
-        XCTAssertEqual(note(ZoteroExport.item(ZoteroSource(fileName: "b", sidecar: side))), ["Format: Postcard", "File: b"])
-        side.format = "Letter"
-        XCTAssertEqual(note(ZoteroExport.item(ZoteroSource(fileName: "c", sidecar: side))), ["File: c"])
-
-        var letter = ZoteroSidecar()
+    func testSendersAreKeptWhenTheItemHasAByline() {
+        var letter = ZoteroPeople()
         letter.authors = ["A. Reader", "J. Smith"]
         let item = ZoteroExport.item(ZoteroSource(fileName: "d", itemFields: PDFItemFields(
-            documentKind: "newspaper article", byline: "J. Smith"), sidecar: letter))
+            documentKind: "newspaper article", byline: "J. Smith"), people: letter))
         XCTAssertEqual((item["author"] as? [[String: String]])?.compactMap { $0["literal"] }, ["J. Smith"])
         XCTAssertEqual(note(item), ["Sender: A. Reader", "File: d"])
     }
@@ -255,7 +175,7 @@ final class ZoteroExportTests: XCTestCase {
         XCTAssertEqual(source.container[.repository], "Hoover")
         XCTAssertEqual(source.container[.container], "Box 17")
         XCTAssertEqual(source.container[.folder], "Folder 8")
-        XCTAssertEqual(source.sidecar?.authors, ["A. Writer"])
+        XCTAssertTrue(source.people.authors.isEmpty, "the retired segment export supplies no facts")
         XCTAssertNil(source.tags, "no file, no tags")
         XCTAssertEqual(ZoteroExport.item(source)["archive_location"] as? String, "Box 17, Folder 8")
         XCTAssertEqual(ContainerLookup(treeRoot: main).shown(for: root.appendingPathComponent("x.pdf")), [:])
@@ -288,30 +208,30 @@ final class ZoteroExportTests: XCTestCase {
     /// Imports an export with the installed Zotero's importer and reads each field back from the Zotero item. Skips
     /// where Zotero 10 or node is not installed.
     func testZoteroImportsEveryGatheredField() throws {
-        var letter = ZoteroSidecar()
+        var letter = ZoteroPeople()
         letter.authors = ["Max Shachtman"]
         letter.recipients = ["Albert Glotzer"]
         letter.authorPlaces = ["New York"]
-        var memo = ZoteroSidecar()
+        var memo = ZoteroPeople()
         memo.recipients = ["Political Committee"]
         memo.authorPlaces = ["New York"]
-        var speech = ZoteroSidecar()
+        var speech = ZoteroPeople()
         speech.authors = ["J. Hansen"]
         speech.authorPlaces = ["Detroit"]
         let sources = [
             ZoteroSource(fileName: "0004.pdf", tags: tags(["1959", "3 March", "Day 12", "Trotskyism"]),
                          itemFields: PDFItemFields(documentKind: "letter", recipientPlace: "Chicago"),
-                         sidecar: letter, container: glotzer, link: "archivereader://reveal?x=1"),
+                         people: letter, container: glotzer, link: "archivereader://reveal?x=1"),
             ZoteroSource(fileName: "m.pdf", tags: tags(["1960s"]), itemFields: PDFItemFields(documentKind: "memo"),
-                         sidecar: memo),
+                         people: memo),
             ZoteroSource(fileName: "c.pdf", tags: tags(["1946"]), itemFields: PDFItemFields(
                 documentKind: "newspaper article", title: "Strike Spreads", byline: "A. Reporter",
                 publication: "The Militant", publicationDate: "June 3, 1946"), container: glotzer),
             ZoteroSource(fileName: "p.pdf", itemFields: PDFItemFields(documentKind: "photograph"), container: glotzer),
             ZoteroSource(fileName: "r.pdf", tags: tags(["1959"]), itemFields: PDFItemFields(documentKind: "report"),
-                         sidecar: speech, container: glotzer),
+                         people: speech, container: glotzer),
             ZoteroSource(fileName: "s.pdf", tags: tags(["1959"]), itemFields: PDFItemFields(documentKind: "speech"),
-                         sidecar: speech, container: glotzer),
+                         people: speech, container: glotzer),
         ]
         let items = try zoteroImport(ZoteroExport.export(sources))
         XCTAssertEqual(items.count, 6)
@@ -379,11 +299,10 @@ final class ZoteroExportTests: XCTestCase {
 
     /// One document of every kind, with every variable the export writes.
     private func everyKind(subjects: [String] = ["Trotskyism", "Labor"]) -> [ZoteroSource] {
-        var side = ZoteroSidecar()
+        var side = ZoteroPeople()
         side.authors = ["Max Shachtman"]
         side.recipients = ["Albert Glotzer"]
         side.authorPlaces = ["New York"]
-        side.format = "Carbon copy"
         let kinds = ["letter", "telegram", "memo", "report", "speech", "press release", "newspaper article", "clipping",
                      "magazine article", "newsletter", "journal article", "photograph", "other", nil]
         let dates = [["1959", "3 March", "Day 12"], ["1959", "3 March"], ["1959"], ["1970s"], ["1959", "Date Uncertain"]]
@@ -392,7 +311,7 @@ final class ZoteroExportTests: XCTestCase {
                                        publication: "The Militant", publicationDate: "June 3, 1946",
                                        recipientPlace: "Chicago")
             return ZoteroSource(fileName: "\(n).pdf", tags: tags(dates[n % dates.count] + subjects + ["OCR Poor"]),
-                                itemFields: fields, sidecar: side, container: glotzer,
+                                itemFields: fields, people: side, container: glotzer,
                                 link: "archivereader://reveal?n=\(n)")
         }
     }

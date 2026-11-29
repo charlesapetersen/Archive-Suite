@@ -81,14 +81,14 @@ enum ProcessingHistoryTestDriver {
         var mixed = snapshot(fileCount: 6, batch: true, reOCR: true)
         mixed.pdfFileCount = 2
         mixed.pdfPageCount = 7
-        mixed.sidecars = true
+        mixed.readsCatalogueFacts = true
         mixed.setNamesEstimate(taggingMode: .automatic) { key in
             key == .priorities ? .strings([SettingsPriority.names.rawValue]) : nil
         }
         let mixedImages = CostEstimator.estimate(
             fileCount: 4, model: model, enableTagging: true,
             sendPreviousImage: false, contextCharCount: 0,
-            sidecars: true, namesCallShare: 157.0 / 299)
+            readsCatalogueFacts: true, namesCallShare: 157.0 / 299)
         let mixedPages = CostEstimator.estimateDirectPDFPages(pageCount: 7, model: model)
         let mixedExpected = mixedImages.totalBatch + mixedPages.totalStandard
         check("mixed batch adds names on the image route only",

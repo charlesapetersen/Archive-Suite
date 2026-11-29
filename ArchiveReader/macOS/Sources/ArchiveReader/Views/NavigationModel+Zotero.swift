@@ -6,12 +6,11 @@ import UniformTypeIdentifiers
 //
 // Selection ▸ Export to Zotero… saves one CSL-JSON file for the selected documents, with everything gathered for each
 // (`ZoteroExport`): the container as the Container column shows it, the date from its tags, the page-2 header's item
-// fields and the people and places in the Processor's sidecar. The archive is only read; the file is saved where the
+// fields and the user’s corrections. The archive is only read; the file is saved where the
 // user chooses, outside the archive folder, and Zotero takes it with File ▸ Import. Selection ▸ Add to Zotero sends the
 // same items, with the subjects as tags, to the Zotero open on this Mac (W47.ct-zotero-tags). A folder that uses
 // catalogue companions exports each PDF's catalogue record instead, through the read Notes makes for a source link
-// (`CatalogueSourceFacts`, W49.storage-notes-zotero): one item per document, and never an earlier tag, header,
-// sidecar or correction in place of a record that cannot be read.
+// (`CatalogueSourceFacts`, W49.storage-notes-zotero). A readable record gives one item per document.
 
 extension NavigationModel {
     /// `paths` nil exports the list's selection; the document window passes its open file, and `report` receives each
@@ -129,8 +128,8 @@ extension NavigationModel {
         }
     }
 
-    /// Fills each source from its file: the container (when the catalog had none), page 2's item fields, the sidecar,
-    /// and the user's item-field values (W40.reader-item-field-edit), read once per folder. Read only.
+    /// Fills each source from its file: the container (when the catalog had none), page 2's item fields and the user's
+    /// item-field values (W40.reader-item-field-edit), read once per folder. Read only.
     nonisolated static func gatherZotero(_ sources: [ZoteroSource], urls: [URL], tree: URL?,
                                          catalogueRoot: URL? = nil,
                                          memory: CatalogueReader.ReadMemory? = nil) -> [ZoteroSource] {
@@ -143,7 +142,6 @@ extension NavigationModel {
             var s = source
             if s.container.isEmpty, let lookup { s.container = lookup.shown(for: url).mapValues(\.text) }
             s.itemFields = ZoteroSource.headerItemFields(pdf: url)
-            s.sidecar = ZoteroSidecar.read(pdf: url)
             let folder = url.deletingLastPathComponent().path
             if corrections[folder] == nil { corrections[folder] = .some(UserItemFields.load(folderOf: url)) }
             s.userItemFields = corrections[folder]??.values(for: url.lastPathComponent) ?? [:]
@@ -181,7 +179,7 @@ extension NavigationModel {
     }
 
     /// Why the export may not be saved at `destination`: in or under one of `protecting`, the archive's folders, where
-    /// the Reader writes nothing but tags (a `.json` there could even take a sidecar's name). Nil when it may.
+    /// saving an export could collide with archive metadata. Nil when the destination is permitted.
     static func zoteroDestinationRefusal(_ destination: URL, protecting: [URL]) -> String? {
         // The file does not exist yet, so its folder is the one resolved (a link to the archive is the archive).
         // Compared case-folded: APFS is usually case-insensitive, and refusing one folder too many is safe.

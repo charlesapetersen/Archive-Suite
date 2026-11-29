@@ -80,9 +80,9 @@ struct RunHistorySnapshot {
     let imageScale: Double
     let rotationMode: RotationMode
     var fileCount: Int
-    /// The dating route's image switch and the JSON sidecars, for the dating and item-field terms (W49.proc-fix-s041).
+    /// The dating route's image switch and whether this run reads catalogue facts, for the estimate (W49.proc-fix-s041).
     var dateImageEveryDocument = false
-    var sidecars = false
+    var readsCatalogueFacts = false
     var namesCallShare = 0.0
     var classifyPreOCRedInput: Bool? = nil
     /// Multi-page PDFs among `fileCount` and their total pages. Those pages go to `model` directly, one
@@ -162,7 +162,7 @@ struct RunHistorySnapshot {
             measuredRoute: visionTextModel == nil
                 && DateRoute.measuredRoute(gateway: gatewayConfig, usesLocalAgent: localAgent != nil),
             dateImageEveryDocument: dateImageEveryDocument,
-            sidecars: sidecars,
+            readsCatalogueFacts: readsCatalogueFacts,
             namesCallShare: namesCallShare
         )
     }
@@ -296,7 +296,7 @@ extension RunHistorySnapshot {
         )
         dateImageEveryDocument = run.resolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
-        sidecars = run.enableSegmentJSON
+        readsCatalogueFacts = !run.preOCRedInput
         classifyPreOCRedInput = (run.enableTagging && taggingMode != .copySource) || run.enableCollectionSegmentation
         setNamesEstimate(taggingMode: taggingMode) { run.resolvedSettings?.values[$0.rawValue]?.value }
     }
@@ -332,7 +332,7 @@ extension RunHistorySnapshot {
             pdfSources: batch.mixedPDFOutcomes?.map(\.sourceURL) ?? [],
             pdfHalfRead: batch.mixedPDFOutcomes != nil
         )
-        sidecars = batch.enableSegmentJSON
+        readsCatalogueFacts = true
         setNamesEstimate(taggingMode: batch.taggingMode) { batch.resolvedSettings?.values[$0.rawValue]?.value }
         reserveNewspaperBatch(batch.newspaperManifest)
     }

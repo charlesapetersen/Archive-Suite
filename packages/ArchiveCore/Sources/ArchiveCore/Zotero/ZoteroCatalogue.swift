@@ -4,11 +4,10 @@ import Foundation
 //
 // Notes' source blocks, its year suggestion and the Reader's Zotero export read one PDF's facts through the same
 // resolver: the exact occurrence a link or a selected row names, read only, under a grant the caller already holds.
-// A PDF with a catalogue companion is described by that record alone. Its page-2 header, Finder tags, segment JSON
-// sidecar and `.archivesuite/item-fields.json` are not consulted: a record that cannot be read never falls back to
-// them, so a PDF separated from its companion cannot export an earlier correction as current. Only a PDF with no
-// companion beside it, which opens and provably carries no catalogue identity, is a legacy file and is gathered as
-// before, including one the catalogue's strict read refuses (a symbolic or hard link).
+// A PDF with a catalogue companion is described by that record alone. Its page-2 header, Finder tags and
+// `.archivesuite/item-fields.json` describe unadopted PDFs. A PDF qualifies as unadopted when it opens with no
+// catalogue identity and has no companion beside it. This includes symbolic and hard links when the catalogue’s
+// strict read refuses them.
 
 public enum CatalogueSourceFacts {
     /// One requested occurrence: a root-relative path and, for a page link, its 1-based page.
@@ -156,12 +155,11 @@ extension ZoteroSource {
                                        byline: joined(fields.byline), publication: text(fields.publication),
                                        publicationDate: value(fields.publicationDate)?.date.wireValue,
                                        recipientPlace: joined(fields.recipientPlaces))
-            var people = ZoteroSidecar()
+            var people = ZoteroPeople()
             people.authors = list(fields.senders)
             people.recipients = list(fields.recipients)
             people.authorPlaces = list(fields.sendingPlaces)
-            people.recipientPlaces = list(fields.recipientPlaces)
-            sidecar = people
+            self.people = people
         }
     }
 

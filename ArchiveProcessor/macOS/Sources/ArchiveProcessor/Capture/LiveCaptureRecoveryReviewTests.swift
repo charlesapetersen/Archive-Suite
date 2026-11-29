@@ -37,7 +37,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // per-page PDFs it rewrites may stay exactly where the first write put them.
                 mergeDocuments: false,
                 outputDirectory: rfOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: rfStaging)
@@ -248,7 +248,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // where the first write put them (same reasoning as Test 21).
                 mergeDocuments: false,
                 outputDirectory: clOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1)
         clSession._recoveryTestBeginLive(config: clConfig, stagingDir: clStaging)
@@ -456,7 +456,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // No merge: the regeneration has to SUCCEED here (same reasoning as Tests 21/22).
                 mergeDocuments: false,
                 outputDirectory: psOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: psStaging)
@@ -652,7 +652,7 @@ extension LiveCaptureRecoveryTestDriver {
             provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
             taggingMode: .human, rotationMode: .off, mergeDocuments: false,
             outputDirectory: cfOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
             textColumns: 1)
         cfSession._recoveryTestBeginLive(config: cfConfig, stagingDir: cfStaging)
@@ -881,7 +881,7 @@ extension LiveCaptureRecoveryTestDriver {
             // for real, for $0, with no network.
             taggingMode: .human, rotationMode: .off, mergeDocuments: false,
             outputDirectory: uwOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
             textColumns: 1, keepPreservationCopies: false)
         uwSession._recoveryTestBeginLive(config: uwConfig, stagingDir: uwStaging)
@@ -1236,7 +1236,7 @@ extension LiveCaptureRecoveryTestDriver {
             // `.human` — no document reaches the tag LLM; all calls below are the $0 OCR stub.
             taggingMode: .human, rotationMode: .off, mergeDocuments: false,
             outputDirectory: rsOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
             textColumns: 1)
         let rsSession = CaptureSession()
@@ -1303,7 +1303,7 @@ extension LiveCaptureRecoveryTestDriver {
         let integritySegment = LiveCaptureProcessor.StagedSegment(
             groupId: "W17-integrity", type: CaptureGroupType.document.rawValue,
             collectionKey: "__unfiled__", order: 1, pdfURLs: [integrityArtifact], imageURLs: [],
-            jsonURL: nil, boxLabelText: nil, pagesComplete: true)
+            boxLabelText: nil, pagesComplete: true)
         let integrityWriter = LiveCaptureProcessor(session: rsSession)
         integrityWriter._recoveryTestArm(stagingDir: integrityDir, config: rsConfig, staged: [integritySegment])
         integrityWriter._recoveryTestPersistManifest()
@@ -1502,7 +1502,7 @@ extension LiveCaptureRecoveryTestDriver {
             provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
             taggingMode: .human, rotationMode: .off, mergeDocuments: false,
             outputDirectory: p29Out,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: p29Gateway, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
             textColumns: 1, localAgent: p29Agent)
         let p29Session = CaptureSession()

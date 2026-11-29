@@ -104,7 +104,7 @@ enum RunQuitResumeContract {
         let runtime = builder.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil, runConfig: config)
         var run = OCRProcessor.PendingRun(
             provider: .gemini, model: model, thinkingLevel: nil, fileURLs: pages, outputDirectory: output,
-            enableTagging: false, enableSegmentJSON: false, enableCollectionSegmentation: false,
+            enableTagging: false, enableCollectionSegmentation: false,
             confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
             previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
             gatewayConfig: nil, completedResults: [:], runFingerprint: nil, exportOriginals: false,
@@ -130,7 +130,7 @@ enum RunQuitResumeContract {
         func routed(gateway: GatewayConfig?, agent: LocalAgentConfig?, provider: LLMProvider = .gemini) -> String {
             OCRProcessor.pendingRunRouteLabel(of: OCRProcessor.PendingRun(
                 provider: provider, model: model, thinkingLevel: nil, fileURLs: pages, outputDirectory: output,
-                enableTagging: false, enableSegmentJSON: false, enableCollectionSegmentation: false,
+                enableTagging: false, enableCollectionSegmentation: false,
                 confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
                 previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
                 gatewayConfig: gateway, completedResults: [:], localAgent: agent))
@@ -359,8 +359,7 @@ enum RunQuitResumeContract {
             let run = Task {
                 await processor.performBatchOCR(
                     fileURLs: [image], originalFiles: [image], provider: .gemini, model: model, thinkingLevel: nil,
-                    apiKey: "test-key", outputDirectory: out, sendPreviousImage: false, enableTagging: false,
-                    enableSegmentJSON: true)
+                    apiKey: "test-key", outputDirectory: out, sendPreviousImage: false, enableTagging: false)
             }
             processor.processingTask = run
             let sent = await waitFor { await !server.sent().isEmpty }
@@ -453,7 +452,7 @@ enum RunQuitResumeContract {
         mixed.taggingMode = .none
         guard mixed.beginMixedPDFJournal(
             originalFiles: files, pdfIndices: [1], outputDirectory: out, provider: .gemini, model: model,
-            thinkingLevel: nil, batchMode: false, enableTagging: false, enableSegmentJSON: false,
+            thinkingLevel: nil, batchMode: false, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false, reviewDocumentSegmentation: false,
             segmentationContext: SegmentationContext(previousTextCharCount: 0, sendPreviousImage: false,
                                                      customPrompt: nil, imageScale: 1),

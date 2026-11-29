@@ -6,33 +6,21 @@ import ArchiveCore
 // Page 2's item fields are read when the file's text is extracted; the user's corrections (`UserItemFields`, the
 // folder's `.archivesuite/item-fields.json`) are read beside them on every pass and after every correction, undo or
 // redo. Both are kept in the disposable content index, so search matches a corrected value and the list's Item fields
-// column shows what the Inspector shows. The JSON sidecar's sender, recipient and sending place are read with the text
-// and kept beside page 2's values (W49.reader-sidecar-names-index). Display and search only; nothing here is written
-// to an archive file.
+// column shows what the Inspector shows.
 
 struct IndexedItemFields: Equatable, Sendable {
     /// Page 2's values, as the Processor wrote them.
     var header = PDFItemFields()
     /// The user's values; "" is "none", hiding page 2's.
     var user: [CheckableField: String] = [:]
-    /// The JSON sidecar's names (`CheckableField.nameFields`), several joined with "; ".
-    var names: [CheckableField: String] = [:]
-
-    var isEmpty: Bool { header.isEmpty && user.isEmpty && names.isEmpty }
+    var isEmpty: Bool { header.isEmpty && user.isEmpty }
 
     /// What the Inspector shows: the user's values over page 2's.
     var shown: PDFItemFields { UserItemFields.applied(user, to: header) }
 
-    /// The names the Inspector shows: the user's over the sidecar's, "none" giving no name.
-    var shownNames: [CheckableField: String] { Self.shownNames(names, user: user) }
-
-    static func shownNames(_ names: [CheckableField: String],
-                           user: [CheckableField: String]) -> [CheckableField: String] {
-        var out: [CheckableField: String] = [:]
-        for f in CheckableField.nameFields {
-            if let v = user[f] ?? names[f], !v.isEmpty { out[f] = v }
-        }
-        return out
+    /// Names entered by the user. An empty correction gives no name.
+    var shownNames: [CheckableField: String] {
+        user.filter { CheckableField.nameFields.contains($0.key) && !$0.value.isEmpty }
     }
 
     /// The fields the list's column gives, title first, as one line. The names follow them (`nameFields`): a letter
@@ -58,11 +46,9 @@ struct IndexedItemFields: Equatable, Sendable {
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
-    /// The values the index searches beside the text, one per line: every non-empty one of the user's, and the
-    /// sidecar's names the user has not corrected. Page 2's own values are in the text already.
-    static func searchText(_ user: [CheckableField: String], names: [CheckableField: String] = [:]) -> String {
-        CheckableField.correctable.compactMap { f in (user[f] ?? names[f]).flatMap { $0.isEmpty ? nil : $0 } }
-            .joined(separator: "\n")
+    /// The nonempty user corrections the index searches beside the text, one per line.
+    static func searchText(_ user: [CheckableField: String]) -> String {
+        CheckableField.correctable.compactMap { user[$0].flatMap { $0.isEmpty ? nil : $0 } }.joined(separator: "\n")
     }
 
     // MARK: Stored form (a JSON object keyed by `CheckableField.jsonKey`)
@@ -88,14 +74,6 @@ struct IndexedItemFields: Equatable, Sendable {
     static func values(of fields: PDFItemFields) -> [CheckableField: String] {
         var out: [CheckableField: String] = [:]
         for f in CheckableField.itemFields { if let v = f.value(in: fields) { out[f] = v } }
-        return out
-    }
-
-    /// A sidecar's names as stored values.
-    static func names(of sidecar: ZoteroSidecar?) -> [CheckableField: String] {
-        guard let sidecar else { return [:] }
-        var out: [CheckableField: String] = [:]
-        for f in CheckableField.nameFields { if let v = f.value(in: sidecar) { out[f] = v } }
         return out
     }
 

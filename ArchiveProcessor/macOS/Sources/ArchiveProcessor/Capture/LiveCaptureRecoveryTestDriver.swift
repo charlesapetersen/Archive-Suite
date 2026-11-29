@@ -108,6 +108,7 @@ import ArchiveCore
 final class RecoveryTestFileManager: FileManager, @unchecked Sendable {
     let fakeTrash: URL
     var failTrash = false
+    var appearedAfterListing: (file: URL, contents: Data)?
     var failMoveWhen: (URL) -> Bool = { _ in false }
     private(set) var trashed: [URL] = []
     private(set) var landedInTrash: [URL] = []
@@ -128,6 +129,16 @@ final class RecoveryTestFileManager: FileManager, @unchecked Sendable {
     override func removeItem(at url: URL) throws {
         removed.append(url)
         try super.removeItem(at: url)
+    }
+
+    override func contentsOfDirectory(at url: URL, includingPropertiesForKeys keys: [URLResourceKey]?,
+                                      options mask: FileManager.DirectoryEnumerationOptions) throws -> [URL] {
+        let existing = try super.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: mask)
+        if let arrival = appearedAfterListing, arrival.file.deletingLastPathComponent() == url {
+            appearedAfterListing = nil
+            try arrival.contents.write(to: arrival.file)
+        }
+        return existing
     }
 
     override func moveItem(at srcURL: URL, to dstURL: URL) throws {
@@ -197,8 +208,8 @@ enum LiveCaptureRecoveryTestDriver {
         let pdfB = staging.appendingPathComponent("B.pdf")   // intentionally NOT created (phantom output)
         let mixed = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out, name: "Coll", appending: false, segments: [
-                (groupId: "A", pdfURLs: [pdfA], imageURLs: [], jsonURL: nil, complete: true),
-                (groupId: "B", pdfURLs: [pdfB], imageURLs: [], jsonURL: nil, complete: true),
+                (groupId: "A", pdfURLs: [pdfA], imageURLs: [], complete: true),
+                (groupId: "B", pdfURLs: [pdfB], imageURLs: [], complete: true),
             ])
         ])
         check("present-output segment A is reported filed", mixed.filedGroupIds.contains("A"))
@@ -212,7 +223,7 @@ enum LiveCaptureRecoveryTestDriver {
         let missing = staging.appendingPathComponent("MISSING.pdf")   // never created
         let lone = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out2, name: "Lost", appending: false,
-             segments: [(groupId: "X", pdfURLs: [missing], imageURLs: [], jsonURL: nil, complete: true)])
+             segments: [(groupId: "X", pdfURLs: [missing], imageURLs: [], complete: true)])
         ])
         check("0-moved finalize reports NO filed groups (sources all kept)", lone.filedGroupIds.isEmpty && lone.movedFiles == 0 && lone.allFiled == false)
 
@@ -221,7 +232,7 @@ enum LiveCaptureRecoveryTestDriver {
         let pdfC = staging.appendingPathComponent("C.pdf"); try? Data("pdfC".utf8).write(to: pdfC)
         let good = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out3, name: "Good", appending: false,
-             segments: [(groupId: "C", pdfURLs: [pdfC], imageURLs: [], jsonURL: nil, complete: true)])
+             segments: [(groupId: "C", pdfURLs: [pdfC], imageURLs: [], complete: true)])
         ])
         check("all-present plan reports allFiled + the group filed", good.allFiled && good.filedGroupIds.contains("C"))
 
@@ -249,7 +260,7 @@ enum LiveCaptureRecoveryTestDriver {
         let pdfD = staging.appendingPathComponent("D.pdf"); try? Data("pdfD".utf8).write(to: pdfD)
         let incomplete = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out5, name: "Partial", appending: false,
-             segments: [(groupId: "D", pdfURLs: [pdfD], imageURLs: [], jsonURL: nil, complete: false)])
+             segments: [(groupId: "D", pdfURLs: [pdfD], imageURLs: [], complete: false)])
         ])
         check("incomplete segment is NOT filed", !incomplete.filedGroupIds.contains("D"))
         check("incomplete segment's PDF is NOT moved (stays in staging)", incomplete.movedFiles == 0 && fm.fileExists(atPath: pdfD.path))
@@ -260,13 +271,13 @@ enum LiveCaptureRecoveryTestDriver {
         let pdfE1 = staging.appendingPathComponent("E1.pdf"); try? Data("E1".utf8).write(to: pdfE1)
         _ = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out6, name: "Reuse", appending: false,
-             segments: [(groupId: "E1", pdfURLs: [pdfE1], imageURLs: [], jsonURL: nil, complete: true)])
+             segments: [(groupId: "E1", pdfURLs: [pdfE1], imageURLs: [], complete: true)])
         ])
         let pdfE2 = staging.appendingPathComponent("E2.pdf"); try? Data("E2".utf8).write(to: pdfE2)
         // Second finalize: SAME folder + name, "New collection" (appending:false) — must not restart at 000001.
         let retry = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out6, name: "Reuse", appending: false,
-             segments: [(groupId: "E2", pdfURLs: [pdfE2], imageURLs: [], jsonURL: nil, complete: true)])
+             segments: [(groupId: "E2", pdfURLs: [pdfE2], imageURLs: [], complete: true)])
         ])
         let firstStillThere = fm.fileExists(atPath: out6.appendingPathComponent("000001 Reuse.pdf").path)
         let secondNumbered = fm.fileExists(atPath: out6.appendingPathComponent("000002 Reuse.pdf").path)
@@ -279,26 +290,24 @@ enum LiveCaptureRecoveryTestDriver {
         // output; NEVER delete output we can no longer rebuild). ---
         let legDir = tmp.appendingPathComponent("legacy", isDirectory: true)
         try? fm.createDirectory(at: legDir, withIntermediateDirectories: true)
-        // L1: re-processable (its source still exists) — stale staged output = pdf + image + json.
+        // L1: re-processable (its source still exists) — stale staged PDF and image.
         let l1pdf = legDir.appendingPathComponent("L1.pdf"); try? Data("l1".utf8).write(to: l1pdf)
         let l1img = legDir.appendingPathComponent("L1.jpg"); try? Data("l1i".utf8).write(to: l1img)
-        let l1json = legDir.appendingPathComponent("L1.json"); try? Data("{}".utf8).write(to: l1json)
         let l1 = LiveCaptureProcessor.StagedSegment(groupId: "L1", type: CaptureGroupType.document.rawValue,
-            collectionKey: "L1", order: 0, pdfURLs: [l1pdf], imageURLs: [l1img], jsonURL: l1json,
+            collectionKey: "L1", order: 0, pdfURLs: [l1pdf], imageURLs: [l1img],
             boxLabelText: nil, pagesComplete: nil)
         // L2: NOT re-processable (source gone) — its stale staged output must be PRESERVED.
         let l2pdf = legDir.appendingPathComponent("L2.pdf"); try? Data("l2".utf8).write(to: l2pdf)
         let l2 = LiveCaptureProcessor.StagedSegment(groupId: "L2", type: CaptureGroupType.document.rawValue,
-            collectionKey: "L2", order: 1, pdfURLs: [l2pdf], imageURLs: [], jsonURL: nil,
-            boxLabelText: nil, pagesComplete: nil)
+            collectionKey: "L2", order: 1, pdfURLs: [l2pdf], imageURLs: [], boxLabelText: nil, pagesComplete: nil)
         let present: Set<String> = ["L1"]   // L1's sources are all on disk; L2's are gone
         let mig = LiveCaptureProcessor.migrateLegacyManifestSegments([l1, l2]) { present.contains($0) }
         check("legacy migration KEEPS the un-reprocessable segment (source gone)", mig.keep.map(\.groupId) == ["L2"])
         check("legacy migration DROPS the re-processable segment (source present)", !mig.keep.contains { $0.groupId == "L1" })
-        check("dropped segment's stale output is DELETED (pdf+image+json)",
-              !fm.fileExists(atPath: l1pdf.path) && !fm.fileExists(atPath: l1img.path) && !fm.fileExists(atPath: l1json.path))
+        check("dropped segment's stale PDF and image are deleted",
+              !fm.fileExists(atPath: l1pdf.path) && !fm.fileExists(atPath: l1img.path))
         check("kept segment's output is PRESERVED (never delete unrecoverable output)", fm.fileExists(atPath: l2pdf.path))
-        check("deleted list reports exactly the dropped segment's 3 files", Set(mig.deleted) == Set([l1pdf, l1img, l1json]))
+        check("deleted list reports exactly the dropped segment's two files", Set(mig.deleted) == Set([l1pdf, l1img]))
 
         // --- Test 4: trashOrRemove sends a file to the Trash (leaves its original path), not a hard rm. ---
         let victim = tmp.appendingPathComponent("victim.txt")
@@ -341,46 +350,43 @@ enum LiveCaptureRecoveryTestDriver {
         rfmPdf.failMoveWhen = { $0.pathExtension == "pdf" }
         let pdfFailed = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out4p, name: "Stuck", appending: false,
-             segments: [(groupId: "F", pdfURLs: [pdfF], imageURLs: [], jsonURL: nil, complete: true)])
+             segments: [(groupId: "F", pdfURLs: [pdfF], imageURLs: [], complete: true)])
         ], fm: rfmPdf)
         check("W40 P12: a failed PDF move is counted failed and its group is NOT filed",
               pdfFailed.failedMoves == 1 && pdfFailed.movedFiles == 0 && pdfFailed.filedGroupIds.isEmpty
                 && !pdfFailed.allFiled && fm.fileExists(atPath: pdfF.path))
-        // P08 — every group files (its PDF landed) but a secondary move (the JSON) failed: that is NOT
-        //       "all filed", since the caller reclaims staging on allFiled and the JSON is still in it.
-        let out4j = tmp.appendingPathComponent("out4j", isDirectory: true)
+        // P08: the PDF lands but its image export fails. Keep staging even though the document is filed.
+        let out4image = tmp.appendingPathComponent("out4image", isDirectory: true)
         let pdfG = staging.appendingPathComponent("G.pdf"); try? Data("pdfG".utf8).write(to: pdfG)
-        let jsonG = staging.appendingPathComponent("G.json"); try? Data("{}".utf8).write(to: jsonG)
-        let rfmJson = RecoveryTestFileManager(fakeTrash: tmp.appendingPathComponent("fake-trash-p08", isDirectory: true))
-        rfmJson.failMoveWhen = { $0.pathExtension == "json" }
-        let jsonFailed = LiveCaptureProcessor._recoveryTestFinalizeMove([
-            (folder: out4j, name: "Half", appending: false,
-             segments: [(groupId: "G", pdfURLs: [pdfG], imageURLs: [], jsonURL: jsonG, complete: true)])
-        ], fm: rfmJson)
+        let imageG = staging.appendingPathComponent("G.jpg"); try? Data("imageG".utf8).write(to: imageG)
+        let rfmImage = RecoveryTestFileManager(fakeTrash: tmp.appendingPathComponent("fake-trash-p08", isDirectory: true))
+        rfmImage.failMoveWhen = { $0.pathExtension == "jpg" }
+        let imageFailed = LiveCaptureProcessor._recoveryTestFinalizeMove([
+            (folder: out4image, name: "Half", appending: false,
+             segments: [(groupId: "G", pdfURLs: [pdfG], imageURLs: [imageG], complete: true)])
+        ], fm: rfmImage)
         check("W40 P08: every group filed but a move failed is NOT allFiled",
-              jsonFailed.filedGroupIds == ["G"] && jsonFailed.failedMoves == 1 && jsonFailed.allFiled == false
-                && fm.fileExists(atPath: jsonG.path))
-        // P11 — a destination collision. Numbering continues from the collection folder's highest number, but
-        //       `JSON Output/` is not counted, so a stray `000001 <name>.json` there collides with the next
-        //       segment's JSON. The displaced file must go to the Trash (recoverable), never a hard delete.
+              imageFailed.filedGroupIds == ["G"] && imageFailed.failedMoves == 1 && !imageFailed.allFiled
+                && fm.fileExists(atPath: imageG.path))
+        // P11: a file arrives after the numbering scan and occupies the test mover's chosen image path.
         let out4c = tmp.appendingPathComponent("out4c", isDirectory: true)
-        let jsonDir4c = out4c.appendingPathComponent("JSON Output", isDirectory: true)
-        try? fm.createDirectory(at: jsonDir4c, withIntermediateDirectories: true)
-        let displaced = jsonDir4c.appendingPathComponent("000001 Clash.json")
-        try? Data("old json".utf8).write(to: displaced)
+        let displaced = out4c.appendingPathComponent("000001 Clash.jpg")
+        let oldImage = Data("old image".utf8)
+        let newImage = Data("new image".utf8)
         let pdfH = staging.appendingPathComponent("H.pdf"); try? Data("pdfH".utf8).write(to: pdfH)
-        let jsonH = staging.appendingPathComponent("H.json"); try? Data("new json".utf8).write(to: jsonH)
+        let imageH = staging.appendingPathComponent("H.jpg"); try? newImage.write(to: imageH)
         let rfmClash = RecoveryTestFileManager(fakeTrash: tmp.appendingPathComponent("fake-trash-p11", isDirectory: true))
+        rfmClash.appearedAfterListing = (displaced, oldImage)
         let clash = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: out4c, name: "Clash", appending: false,
-             segments: [(groupId: "H", pdfURLs: [pdfH], imageURLs: [], jsonURL: jsonH, complete: true)])
+             segments: [(groupId: "H", pdfURLs: [pdfH], imageURLs: [imageH], complete: true)])
         ], fm: rfmClash)
-        check("W40 P11: the collision really happened and the new JSON took the slot",
-              clash.allFiled && (try? Data(contentsOf: displaced)) == Data("new json".utf8))
-        check("W40 P11: a displaced destination goes to the Trash, never a hard delete",
-              rfmClash.trashed.map(\.lastPathComponent) == ["000001 Clash.json"] && rfmClash.removed.isEmpty
+        check("W40 P11: the new image took the occupied slot",
+              clash.allFiled && (try? Data(contentsOf: displaced)) == newImage)
+        check("W40 P11: the displaced image goes to the Trash",
+              rfmClash.trashed.map(\.lastPathComponent) == ["000001 Clash.jpg"] && rfmClash.removed.isEmpty
                 && rfmClash.landedInTrash.count == 1
-                && (try? Data(contentsOf: rfmClash.landedInTrash[0])) == Data("old json".utf8))
+                && (try? Data(contentsOf: rfmClash.landedInTrash[0])) == oldImage)
 
         // --- Test 4d (W40.fix-mut-processor-trash-tests, mutant P06): a Clear commits only with the token its
         // prepare wrote. A stale token is refused and leaves the transaction prepared, so recovery still
@@ -588,7 +594,7 @@ enum LiveCaptureRecoveryTestDriver {
         let redSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [redDoc], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: ["1948", "Red"],
-            jsonTags: GeneratedTags(subjectTags: ["Red"]), stampUnread: true)
+            catalogueTags: GeneratedTags(subjectTags: ["Red"]), stampUnread: true)
         let redPDF = redSeg.pdfURLs.first ?? tagDir
         check("a subject tag that is literally \"Red\" survives as a searchable tag",
               tagsOf(redPDF).contains("Red") && tagsOf(redPDF).contains("1948"))
@@ -601,7 +607,7 @@ enum LiveCaptureRecoveryTestDriver {
         let qualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [qualityDoc], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: ["1948"], pageQuality: "Q3",
-            jsonTags: GeneratedTags(), stampUnread: true)
+            catalogueTags: GeneratedTags(), stampUnread: true)
         let qualityPDF = qualitySeg.pdfURLs.first ?? tagDir
         check("Live Capture writes phone Q3 as Quality",
               tagsOf(qualityPDF).contains("Q3"))
@@ -614,7 +620,7 @@ enum LiveCaptureRecoveryTestDriver {
         let selectedQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [selectedQualityDoc], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: selectedQualityTags.allTags, pageQuality: "Q3",
-            jsonTags: selectedQualityTags, stampUnread: true, outputImageFile: true)
+            catalogueTags: selectedQualityTags, stampUnread: true, outputImageFile: true)
         check("W19.q6: user-selected Q3 reaches both staged PDF and image mirror without P",
               (selectedQualitySeg.pdfURLs + selectedQualitySeg.imageURLs).count == 2
               && (selectedQualitySeg.pdfURLs + selectedQualitySeg.imageURLs).allSatisfy {
@@ -624,7 +630,7 @@ enum LiveCaptureRecoveryTestDriver {
         let selectedQualityFinal = LiveCaptureProcessor._recoveryTestFinalizeMove([
             (folder: selectedQualityOut, name: "Selected Quality", appending: false, segments: [
                 (groupId: "Q3", pdfURLs: selectedQualitySeg.pdfURLs,
-                 imageURLs: selectedQualitySeg.imageURLs, jsonURL: nil, complete: true)
+                 imageURLs: selectedQualitySeg.imageURLs, complete: true)
             ])
         ])
         let finalizedQualityArtifacts = ["000001 Selected Quality.pdf", "000001 Selected Quality.jpg"]
@@ -640,7 +646,7 @@ enum LiveCaptureRecoveryTestDriver {
         let failedQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [failedQualityDoc], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: failedQualityTags.allTags, pageQuality: "Q2",
-            jsonTags: failedQualityTags, stampUnread: true)
+            catalogueTags: failedQualityTags, stampUnread: true)
         check("W19.q6: OCR failure retains the user-selected Q2 on its staged PDF",
               failedQualitySeg.pdfURLs.allSatisfy {
                   tagsOf($0).contains("OCR Failed") && tagsOf($0).contains("Q2")
@@ -652,7 +658,7 @@ enum LiveCaptureRecoveryTestDriver {
         let mergeQualityB = makeJPEG("merge-quality-b.jpg", in: tagDir)
         let mergeQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [mergeQualityA, mergeQualityB], stagingDir: tagDir, model: stubModel,
-            type: .document, baseTags: ["1948"], jsonTags: GeneratedTags(),
+            type: .document, baseTags: ["1948"], catalogueTags: GeneratedTags(),
             stampUnread: true, doMerge: true, pageQualities: ["Q1", "Q3"])
         check("W19.q7: a later phone Q3 wins over first-page Q1 on the merged PDF",
               mergeQualitySeg.pdfURLs.count == 1
@@ -665,7 +671,7 @@ enum LiveCaptureRecoveryTestDriver {
         let copyQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [copyQualityDoc], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: ["1948"], pageQuality: "Q2",
-            jsonTags: GeneratedTags(), stampUnread: false)
+            catalogueTags: GeneratedTags(), stampUnread: false)
         let copyQualityPDF = copyQualitySeg.pdfURLs.first ?? tagDir
         check("copy-source staging applies phone Q2",
               tagsOf(copyQualityPDF).contains("Q2"))
@@ -677,7 +683,7 @@ enum LiveCaptureRecoveryTestDriver {
         let clearQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [clearQualityA, clearQualityB], stagingDir: tagDir, model: stubModel,
             type: .document, baseTags: ["1948", "Q2"], pageQuality: "Q0",
-            jsonTags: GeneratedTags(), stampUnread: false, doMerge: true)
+            catalogueTags: GeneratedTags(), stampUnread: false, doMerge: true)
         let clearQualityPDF = clearQualitySeg.pdfURLs.first ?? tagDir
         check("copy-source merge treats explicit zero quality as a clear without writing Q0",
               !tagsOf(clearQualityPDF).contains(where: DocumentTags.isRatingToken)
@@ -688,7 +694,7 @@ enum LiveCaptureRecoveryTestDriver {
         let noTagQualityDoc = makeJPEG("no-tag-quality.jpg", in: tagDir)
         let noTagQualitySeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [noTagQualityDoc], stagingDir: tagDir, model: stubModel,
-            type: .document, pageQuality: "Q3", jsonTags: GeneratedTags(),
+            type: .document, pageQuality: "Q3", catalogueTags: GeneratedTags(),
             stampUnread: false, taggingMode: TaggingMode.none)
         let noTagQualityPDF = noTagQualitySeg.pdfURLs.first ?? tagDir
         check("no-tagging staging writes the phone's Q3, and nothing else",
@@ -700,7 +706,7 @@ enum LiveCaptureRecoveryTestDriver {
         let noTagCardA = makeJPEG("no-tag-card-a.jpg", in: tagDir)
         let noTagCardSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [noTagCardA], stagingDir: tagDir, model: stubModel,
-            type: .document, baseTags: noTagCard.allTags, pageQuality: "Q2", jsonTags: noTagCard,
+            type: .document, baseTags: noTagCard.allTags, pageQuality: "Q2", catalogueTags: noTagCard,
             stampUnread: false, taggingMode: TaggingMode.none, outputImageFile: true)
         let noTagCardArtifacts = noTagCardSeg.pdfURLs + noTagCardSeg.imageURLs
         check("no-tagging staging writes the tag card's subject, year and Q2 to the PDF and image mirror",
@@ -711,7 +717,7 @@ enum LiveCaptureRecoveryTestDriver {
         let noTagMergeB = makeJPEG("no-tag-merge-b.jpg", in: tagDir)
         let noTagMergeSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [noTagMergeA, noTagMergeB], stagingDir: tagDir, model: stubModel,
-            type: .document, baseTags: noTagCard.allTags, jsonTags: noTagCard,
+            type: .document, baseTags: noTagCard.allTags, catalogueTags: noTagCard,
             stampUnread: false, taggingMode: TaggingMode.none, doMerge: true, pageQualities: ["Q2", "Q2"])
         check("no-tagging staging writes the card's tags to a merged PDF too",
               noTagMergeSeg.pdfURLs.count == 1
@@ -726,7 +732,7 @@ enum LiveCaptureRecoveryTestDriver {
         let clearedDoc = makeJPEG("no-tag-cleared.jpg", in: tagDir)
         let clearedSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [clearedDoc], stagingDir: tagDir, model: stubModel,
-            type: .document, baseTags: ["1973"], pageQuality: clearedQuality, jsonTags: GeneratedTags(),
+            type: .document, baseTags: ["1973"], pageQuality: clearedQuality, catalogueTags: GeneratedTags(),
             stampUnread: false, taggingMode: TaggingMode.none)
         check("...and its PDF is written with the card's other values and no rating",
               (clearedSeg.pdfURLs.first.map(tagsOf) ?? []) == ["1973"])
@@ -735,7 +741,7 @@ enum LiveCaptureRecoveryTestDriver {
         let noTagBareDoc = makeJPEG("no-tag-bare.jpg", in: tagDir)
         let noTagBareSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [noTagBareDoc], stagingDir: tagDir, model: stubModel,
-            type: .document, jsonTags: GeneratedTags(), stampUnread: false, taggingMode: TaggingMode.none)
+            type: .document, catalogueTags: GeneratedTags(), stampUnread: false, taggingMode: TaggingMode.none)
         let noTagBarePDF = noTagBareSeg.pdfURLs.first ?? tagDir
         check("no-tagging staging with nothing set writes no tag xattr at all",
               getxattr(noTagBarePDF.path, "com.apple.metadata:_kMDItemUserTags", nil, 0, 0, 0) < 0)
@@ -746,7 +752,7 @@ enum LiveCaptureRecoveryTestDriver {
         let boxSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [boxSrc], stagingDir: tagDir, model: stubModel,
             type: .box, baseTags: ["Box", "Red"],
-            jsonTags: GeneratedTags(subjectTags: ["Box"], colorTag: "Red"), stampUnread: true)
+            catalogueTags: GeneratedTags(subjectTags: ["Box"], colorTag: "Red"), stampUnread: true)
         let boxPDF = boxSeg.pdfURLs.first ?? tagDir
         check("a box segment still gets the Finder RED label from the app's own colour", labelOf(boxPDF) == 6)
         check("...and \"Red\" appears exactly once in its tags",
@@ -756,7 +762,7 @@ enum LiveCaptureRecoveryTestDriver {
         let plainBoxSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [plainBoxSrc], stagingDir: tagDir, model: stubModel,
             type: .box, baseTags: ["Box"],
-            jsonTags: GeneratedTags(subjectTags: ["Box"], colorTag: nil), stampUnread: true)
+            catalogueTags: GeneratedTags(subjectTags: ["Box"], colorTag: nil), stampUnread: true)
         let plainBoxPDF = plainBoxSeg.pdfURLs.first ?? tagDir
         check("a box with no colour chosen carries its Box token and no Finder label",
               tagsOf(plainBoxPDF).contains("Box") && labelOf(plainBoxPDF) == 0
@@ -786,7 +792,7 @@ enum LiveCaptureRecoveryTestDriver {
         let lockedOut = wireTagDir.appendingPathComponent("held.pdf")
         let lockedSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [lockedSrc], stagingDir: wireTagDir, model: stubModel,
-            type: .document, baseTags: ["1948"], jsonTags: GeneratedTags(), stampUnread: true
+            type: .document, baseTags: ["1948"], catalogueTags: GeneratedTags(), stampUnread: true
         ) { tags, url, colour, unread in
             try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: url.path)
             defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: url.path) }
@@ -808,7 +814,7 @@ enum LiveCaptureRecoveryTestDriver {
         let m1 = makeJPEG("m1.jpg", in: mergeDir), m2 = makeJPEG("m2.jpg", in: mergeDir)
         let mergedSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [m1, m2], stagingDir: mergeDir, model: stubModel,
-            type: .document, baseTags: ["1948"], jsonTags: GeneratedTags(),
+            type: .document, baseTags: ["1948"], catalogueTags: GeneratedTags(),
             stampUnread: true, doMerge: true)
         check("merging leaves exactly one staged PDF and no stale untagged record",
               mergedSeg.pdfURLs.count == 1 && mergedSeg.untaggedOutputs.isEmpty)
@@ -1548,7 +1554,7 @@ enum LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: fu4Output,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
             LiveCaptureProcessor._recoveryTestOCRStub =
                 OCRResult(text: "should not run", classification: nil, errorMessage: nil, errorCode: nil)
@@ -1598,7 +1604,7 @@ enum LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: failOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1),
                 stagingDir: failStaging)
             LiveCaptureProcessor._recoveryTestOCRStub =

@@ -290,7 +290,7 @@ enum TextLayerTestDriver {
             session._recoveryTestBeginLive(config: SessionProcessingConfig(
                 provider: .appleVision, model: model, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: destination,
-                customOCRPrompt: "", imageScale: 1, enableSegmentJSON: false, tagVocabulary: [], gateway: nil,
+                customOCRPrompt: "", imageScale: 1, tagVocabulary: [], gateway: nil,
                 outputImageFile: false, pdfImageMB: 0, exportedImageMB: 0, textColumns: 1), stagingDir: staging)
             let processor = session.liveProcessor
             processor._testFinalizeTasks = []
@@ -424,13 +424,15 @@ enum TextLayerTestDriver {
         let occupied = out.appendingPathComponent(source.lastPathComponent).appendingPathExtension("archivesuite.json")
         let unrelated = Data("unrelated existing companion".utf8)
         try? unrelated.write(to: occupied, options: .withoutOverwriting)
+        let sourceJSON = source.deletingPathExtension().appendingPathExtension("json")
+        try? unrelated.write(to: sourceJSON, options: .withoutOverwriting)
         let earlierPDF = out.appendingPathComponent(source.lastPathComponent)
         try? original.write(to: earlierPDF, options: .withoutOverwriting)
         let processor = OCRProcessor()
         processor.taggingMode = .none
         await processor.startProcessing(files: [source], provider: .appleVision, model: LLMModel.appleVisionModels[0],
                                         thinkingLevel: nil, apiKey: "", outputDirectory: out,
-                                        batchMode: false, enableTagging: false, enableSegmentJSON: false,
+                                        batchMode: false, enableTagging: false,
                                         preOCRedInput: true, skipAlreadyProcessed: true, segmentationContext: .init())
         let pdf = out.appendingPathComponent(source.deletingPathExtension().lastPathComponent + " (2).pdf")
         let recordURL = pdf.appendingPathExtension("archivesuite.json")
@@ -439,14 +441,16 @@ enum TextLayerTestDriver {
         check("8 Process Files publishes a verified pre-OCR pair with export disabled",
               processor.outputURLMap[source] == pdf && record != nil && record?.fileID == identity?.fileID
                 && record?.contentRevision == identity?.contentRevision && (try? Data(contentsOf: source)) == original
-                && (try? Data(contentsOf: occupied)) == unrelated,
+                && (try? Data(contentsOf: occupied)) == unrelated
+                && (try? Data(contentsOf: sourceJSON)) == unrelated
+                && !fm.fileExists(atPath: pdf.deletingPathExtension().appendingPathExtension("json").path),
               processor.statusMessage)
 
         let alias = dir.appendingPathComponent("pre-ocr-alias.pdf")
         try? fm.createSymbolicLink(at: alias, withDestinationURL: source)
         await processor.startProcessing(files: [alias], provider: .appleVision, model: LLMModel.appleVisionModels[0],
                                         thinkingLevel: nil, apiKey: "", outputDirectory: out,
-                                        batchMode: false, enableTagging: false, enableSegmentJSON: false,
+                                        batchMode: false, enableTagging: false,
                                         preOCRedInput: true, segmentationContext: .init())
         check("8 Process Files refuses a pre-OCR symlink without touching its target",
               processor.jobs.first?.status == .failed && processor.outputURLMap[alias] == nil
@@ -468,7 +472,7 @@ enum TextLayerTestDriver {
         await copyProcessor.startProcessing(files: [taggedSource], provider: .appleVision,
                                             model: LLMModel.appleVisionModels[0], thinkingLevel: nil, apiKey: "",
                                             outputDirectory: copyOut, batchMode: false, enableTagging: false,
-                                            enableSegmentJSON: false, preOCRedInput: true, skipAlreadyProcessed: false,
+                                            preOCRedInput: true, skipAlreadyProcessed: false,
                                             segmentationContext: .init())
         let copiedPDF = copyProcessor.outputURLMap[taggedSource]
         let copiedRecord = catalogueRecord(at: copiedPDF)
@@ -566,13 +570,16 @@ enum TextLayerTestDriver {
             processor.preGroupedTypes = [.document, .document]
             await processor.startProcessing(files: inputs, provider: .appleVision, model: model, thinkingLevel: nil,
                                             apiKey: "", outputDirectory: out, batchMode: false,
-                                            enableTagging: false, enableSegmentJSON: false, segmentationContext: .init())
+                                            enableTagging: false, segmentationContext: .init())
             let urls = inputs.compactMap { processor.outputURLMap[$0] }
             let records = urls.compactMap { catalogueRecord(at: $0) }
             let expectedFiles = merge ? 1 : 2
             check("9 fresh Process Files publishes \(merge ? "merged" : "split") output pairs",
                   urls.count == 2 && Set(urls).count == expectedFiles && records.count == 2
                     && processor.jobs.allSatisfy { $0.status == .succeeded }
+                    && urls.allSatisfy {
+                        !fm.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("json").path)
+                    }
                     && !fm.fileExists(atPath: OCRProcessor.pendingCatalogueURL.path)
                     && !fm.fileExists(atPath: OCRProcessor.pendingRunURL.path),
                   processor.statusMessage)
@@ -607,7 +614,7 @@ enum TextLayerTestDriver {
         processor.preGroupedTypes = [.box, .folder]
         await processor.startProcessing(files: inputs, provider: .appleVision, model: model, thinkingLevel: nil,
                                         apiKey: "", outputDirectory: labelOut, batchMode: false,
-                                        enableTagging: false, enableSegmentJSON: false, segmentationContext: .init())
+                                        enableTagging: false, segmentationContext: .init())
         let labelRecords = inputs.compactMap { processor.outputURLMap[$0] }.compactMap { catalogueRecord(at: $0) }
         func itemTypeValue(_ record: CatalogueRecord) -> String? {
             if case .value(let v) = record.documents.first?.fields?.itemType?.current { return v }

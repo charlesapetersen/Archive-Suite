@@ -49,7 +49,7 @@ enum LiveCaptureTestDriver {
             provider: vision ? .appleVision : .gemini, model: model, thinkingLevel: .low, apiKey: key,
             taggingMode: vision ? .none : .automatic, rotationMode: .off, mergeDocuments: false,
             outputDirectory: outDir,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: true, tagVocabulary: [], gateway: nil,
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [], gateway: nil,
             outputImageFile: true, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
         session.beginLiveSession(config: config)
         NSLog("TESTDRIVER: live session started, model=\(session.config?.model.id ?? "?"), out=\(outDir.path)")

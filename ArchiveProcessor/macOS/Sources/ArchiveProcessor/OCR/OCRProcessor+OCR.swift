@@ -93,7 +93,6 @@ extension OCRProcessor {
         apiKey: String,
         outputDirectory: URL,
         enableTagging: Bool,
-        enableSegmentJSON: Bool,
         enableCollectionSegmentation: Bool,
         confirmCollectionIDs: Bool = false,
         reviewWholeRun: Bool = true,
@@ -197,7 +196,7 @@ extension OCRProcessor {
             origin: .preOCRed, files: files, outputDirectory: outputDirectory, runConfig: runConfig,
             settings: settings,
             text: .init(provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey),
-            enableTagging: enableTagging, enableSegmentJSON: enableSegmentJSON,
+            enableTagging: enableTagging,
             enableCollectionSegmentation: enableCollectionSegmentation, confirmCollectionIDs: confirmCollectionIDs,
             reviewWholeRun: reviewWholeRun, reviewRotation: false, phoneGroupsApply: false)
         guard await runPostOCRStages(plan) else { return }
@@ -608,8 +607,7 @@ extension OCRProcessor {
             .appendingPathComponent(baseName + "." + ext)
         return OutputFileSafety.reserveUniqueDestination(
             preferred: preferred,
-            reservedPaths: &_takenOutputPaths,
-            companionExtension: ext.lowercased() == "pdf" && exportsLocalNames ? "json" : nil
+            reservedPaths: &_takenOutputPaths
         )
     }
 
@@ -760,7 +758,6 @@ extension OCRProcessor {
         sendPreviousImage: Bool,
         enableTagging: Bool,
         enableCollectionSegmentation: Bool = false,
-        enableSegmentJSON: Bool,
         confirmCollectionIDs: Bool = false,
         reviewDocumentSegmentation: Bool = false,
         reviewWholeRun: Bool = true,
@@ -829,7 +826,6 @@ extension OCRProcessor {
             outputDirectory: outputDirectory, enableTagging: enableTagging,
             enableCollectionSegmentation: enableCollectionSegmentation,
             sendPreviousImage: sendPreviousImage, submittedAt: submittedAt,
-            enableSegmentJSON: enableSegmentJSON,
             confirmCollectionIDs: confirmCollectionIDs,
             reviewDocumentSegmentation: reviewDocumentSegmentation,
             customPrompt: customPrompt,

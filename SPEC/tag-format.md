@@ -120,13 +120,10 @@ cancel/reject/failure leaves the flag. Improve OCR also works without a flag and
 
 **Field checks (W40.reader-field-status, owner 2026-11-13).** A `Checked <Field>` tag says the user has looked at
 that field's current value and accepts it; it never holds the value. The fields are the item's dates (from its tags),
-the page-2 item fields (§2-page PDF, "Item fields") and the sender, recipient and sending place the Processor's names
-feature writes only to the JSON sidecar (its `entities` object, a sending place there kept only where the document
-writes it; else the tagging call's `author_name`, `recipient_name` and `author_location`, which are not measured;
-W49.reader-sender-row-check, owner call 24).
-The Reader lists the names only, several joined with "; ", each name's quote or "inferred" in the tooltip; the sidecar
-is read, never written. Container fields carry no tag: their check is a `user` value in
-the container file (`SPEC/containers.md`).
+the page-2 item fields (§2-page PDF, "Item fields"), and the sender, recipient and sending place corrected by
+the user in the Reader. For adopted PDFs, the corresponding values and checks live in the catalogue companion
+(SPEC/catalogue-fields.md). Container fields carry no tag: their check is a `user` value in the container file
+(`SPEC/containers.md`).
 - **Only a person's action writes one**: "Mark checked" in the Reader's Inspector, or the user's own change to a date's
   value there (`TagEditing.userDelta`), which checks that date in the same write and undo step. Clearing a date, or
   marking it uncertain, removes its check; marking it certain checks it. A date is checked only on a file that has one. Models, routes and imports never
@@ -155,7 +152,7 @@ the container file (`SPEC/containers.md`).
   its box number on a folder photo is 28 of 35, and every other field and reader falls short. Path values are not
   measured on the owner's folders. A `user` container value is checked. A value's own `confidence` is shown as a hint and never ranks it. When a new measurement moves a
   field across the rule, the table moves with it, in the same commit.
-- **The sidecar's names** (sender, recipient, sending place) are measured only against model truth, never against
+- **The generated names** (sender, recipient, sending place) are measured only against model truth, never against
   owner-checked pairs, so none clears the rule and each shows **Unchecked, lower confidence**, with the shipped call's
   quoted-name precision: senders 88 of 115, recipients 146 of 160, sending places 55 of 64
   (`segbench-results/ent-8k-paired.md`, "Precision (ed2)", first run).
@@ -166,13 +163,11 @@ the container file (`SPEC/containers.md`).
   file renamed in place, nothing deleted). UTF-8 JSON, sorted keys, at most 64 MB (the container file's size):
   `{ "schemaVersion": 1, "files": { "<file name>": { "<field>": "<value>", … } }, "updatedAt": "<ISO 8601>" }`, the
   file name as it is in the folder (compared composed, NFC), the field keys `documentKind`, `title`, `byline`,
-  `publication`, `publicationDate`, `recipientPlace`, and for the sidecar's names `sender`, `recipient`, `sendingPlace`
-(W49.reader-sender-row-check; several names kept separated by "; ", a value of separators alone stored as `""`; the
-sidecar left as it is; a name is shown in the Checks, the Reader's search and Item fields column, and exported to Zotero
-in place of the sidecar's, W49.reader-sidecar-names-index). A value replaces page 2's wherever an app shows or exports the
-  field (the Reader's Checks, its search and Item fields column through the disposable content index, the Zotero
-  export); `""` says the file has no such field, hiding page 2's (and, for the
-  kind, the tagging call's format standing in for one). Taking the user's value away removes its key, and a file left
+  `publication`, `publicationDate`, `recipientPlace`, `sender`, `recipient` and `sendingPlace`.
+  Several names are separated by "; " and a value of separators alone is stored as `""`. A value replaces page 2's
+  wherever an app shows or exports the field (the Reader's Checks, its search and Item fields column through the
+  disposable content index, and the Reader's Zotero export). `""` clears the field. Taking the user's value away
+  removes its key, and a file left
   with none its entry. **`dates`** (W47.ct-folder-date-reader; optional, absent when empty): `{ "<file name>":
   { "date": "<ArchiveDate wire value: 1966, 1966-02 or 1960s>", "uncertain": <bool>, "evidence": "<the Date evidence:
   value>", "replaced": { "date": "<wire value>", "uncertain": <bool> }, "retiredBy": "<ledger group UUID, or external>" } }` (`replaced`
@@ -375,8 +370,7 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
 - **Classification — verified values (exact strings):** `Document Start`, `Continuation`, `Box`,
   `Folder`. (These are `DocumentClassification.displayName`; the enum's Codable rawValues
   `document_start`/`document_continuation`/`box_label`/`folder_label` appear only in the Processor's own
-  saved state and, for box and folder labels, the JSON sidecar's `format`; **never** in the PDF text.
-  W49.storage-simplify-audit, 2026-11-20: the sidecar carries no classification key.)
+  saved state. The PDF text uses the display names.)
 - **Classification may be ABSENT.** It is written only when the Processor knows it; consumers **must
   degrade gracefully** (fall back to filename-sequence order + manual grouping). Never build a core
   behavior that assumes it exists.
@@ -394,7 +388,7 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
   `handwritten`, `typewritten`, `printed`, `forms`; labels Handwritten, Typewritten, Printed, Form or table.
   New output writes the explicit person's choice when supplied to `PDFGenerator.generate(pageKind:)`,
   otherwise the stored reading kind (`pageReader.readingKind` for a tagged clipping, else `pageReader.kind`),
-  otherwise a validated imported kind. A Clippings Finder tag marks layout and sidecars only; its PDF Kind
+  otherwise a validated imported kind. A Clippings Finder tag marks layout. Its PDF Kind
   keeps the classifier's hand (owner walkthrough, 2026-11-13, option (c)). The four IDs and Reader parser
   are unchanged. A known classifier kind is written even when it did not change the reader. Missing, invalid (including imported
   `mixed`), repeated or conflicting Kind is unknown, with Core diagnostics; absence is never guessed
@@ -455,12 +449,9 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
   a line without that part, or naming another date, does not, so a year, month, day or `Date Uncertain` changed in
   Finder (which records nothing) reads as the user's, as a date with no line does. Control characters and runs of white space become one space, the middle dot a
   comma, the quote is cut to 60 characters with `…`, and the line is fitted to one physical line, so it never
-  holds the provenance separator nor wraps into the body. It goes with the Finder-tag year (an output-time
-  snapshot; the tags stay authoritative) and with the sidecar's `dating` object, which carries the same evidence
-  in full. No Processor step writes the line any more (W49.storage-drop-dead-copies): the evidence is a catalogue fact
-  beside the document date (SPEC/catalogue-fields.md) and stays in the optional segment JSON's `dating` object. The
-  format above describes the line in files that already carry it. Improve OCR keeps the line. No migration is written
-  because there is nothing to migrate.
+  holds the provenance separator nor wraps into the body. This format describes the line in files that already
+  carry it. Improve OCR keeps the line. Processor writes evidence beside the document date in the catalogue
+  companion (SPEC/catalogue-fields.md, W49.storage-drop-dead-copies).
 - **Item fields (W47.item-fields-build, owner 2026-10-21).** The document's own catalogue fields, from the Processor's
   item-field call (`Tagging/ItemFieldExtractor.swift`). Gemini 3.7 Flash on the gateway uses the bench's image prompt.
   Optional lines after the date-evidence line, in the order `Document kind: `, `Title: `, `Byline: `, `Publication: `,
@@ -474,25 +465,21 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
   byline and publication date on the published kinds (the articles, newsletters, clippings and reports), the
   recipient place on letters, memos and telegrams (a letter or telegram has no title by the label definitions). A
   title printed in capitals throughout is written in title case on the line (a word with a digit, a dotted
-  abbreviation, a roman numeral or one with no vowel stays in capitals); any other title as read, and the sidecar
-  keeps it as read. A consumer must treat every line as possibly absent. A list is joined with `; `. Each
+  abbreviation, a roman numeral or one with no vowel stays in capitals). Any other title appears as read. A consumer must treat every line as possibly absent. A list is joined with `; `. Each
   value is one physical line: control characters and runs of white space become one space, the middle dot a comma,
   cut to 120 characters with `…`, and the line is fitted like the evidence line. The publication date is the issue
   date printed with the piece; it is shown and exported apart from the document's date tags and never written over
-  them. An output-time snapshot: the sidecar's `item_fields` object carries the same fields with the quotes they were
-  read from and, under `not_filled`, the fields read but left empty and why (never their values). No Processor step
-  writes the lines any more (W49.storage-drop-dead-copies): output of either route carries none, its catalogue record
-  holding the fields; a file that already carries them keeps them, and Improve OCR refuses a page that would lose them. No migration is written
-  because there is nothing to migrate.
-  **Mac item fields (W47.wh-item-fields-mac-fill, owner 2026-11-19, call 23).** For automatic tagging (catalogue-filed
-  output or segment JSON on; not pre-OCRed input), a Mac model or Local Agent run uses the two 4-bit MLX models on the Mac by default. Qwen3-VL 8B reads the
+  them. Processor writes the fields to the catalogue companion (W49.storage-drop-dead-copies). A PDF that already
+  carries the lines keeps them, and Improve OCR refuses a page that would lose them.
+  **Mac item fields (W47.wh-item-fields-mac-fill, owner 2026-11-19, call 23).** For fresh OCR with automatic tagging,
+  a Mac model or Local Agent run uses the two 4-bit MLX models on the Mac by default. Qwen3-VL 8B reads the
   same prompt with upright images at up to 1,280 px and Vision text. Its kind can fill and its byline fills on its
   own published kinds. Qwen3.5 4B reads Vision text with the text-only opening. Its publication date fills on its
   own published kinds. Title, publication and recipient place stay empty on this route. The two calls run at
   temperature 0 with thinking off. Per value, the corresponding header prefix is
   `Document kind (lower confidence): `, `Byline (lower confidence): ` or `Publication date (lower confidence): `,
-  in the same slot as the ordinary prefix. The JSON `item_fields.confidence` object maps each written field's key to
-  `"lower"`. The Reader shows the field and its bench estimate as unchecked, lower confidence until the user checks
+  in the same slot as the ordinary prefix. The catalogue companion carries the lower-confidence suggestions.
+  The Reader shows the field and its bench estimate as unchecked, lower confidence until the user checks
   or corrects it through the existing Inspector controls. Improve OCR preserves the value and its confidence together.
 - **Per-page metadata and mixed summaries.** `ExtractedContent.textPages` records zero-based physical
   text slots 1, 3, 5… (in a file with searchable pages, each text page and searchable page by its `pageRoles`, §"The

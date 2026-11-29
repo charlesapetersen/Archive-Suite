@@ -66,7 +66,7 @@ clicking**, via a headless hook built into the app (`Capture/ProcessFilesTestDri
 - A concurrent **auto-pilot** answers every review gate the way a human clicking "Continue" would
   (accepting the LLM's segmentation/tagging proposals), so it runs fully unattended.
 - The app writes only a `TEST_DONE.txt` marker + a small `manifest.tsv` (per-file classification +
-  status). **All PDF / Finder-tag / sidecar verification is done externally** by `scripts/tier2_assert.py`
+  status). **All PDF / Finder-tag / catalogue companion verification is done externally** by `scripts/tier2_assert.py`
   reading the run dir *after* the app exits. Finder tags come from `scripts/finder_tags.py`, which reads the
   `com.apple.metadata:_kMDItemUserTags` **xattr** directly — shared with `scripts/assert_mac.py` since
   `W26.oracle`, and verified by `./scripts/test-finder-tags.sh` (~2 s, no key, no app build). That proof also
@@ -106,7 +106,7 @@ clicking**, via a headless hook built into the app (`Capture/ProcessFilesTestDri
 text.` page-2 header; **`none`** → no tags; **`copySource`** → source tags copied, no `Unread`;
 **`automatic`** → date (`YYYY` + `M Month`) + 2–6 subjects, box → the `Box` token and no colour label, folder → the
 `Folder` token and no colour label (SPEC §Item type: the colour is the user's choice, none by default),
-**`Unread` stamped last**, JSON sidecar per document; and **segmentation classification vs the
+**`Unread` stamped last**, catalogue companion per PDF; and **segmentation classification vs the
 `Ground Truth Segmentation/*/…csv`** (reported as a match rate). Cost: cheapest models + small caps ≈ cents.
 
 The default suite runs `none` + `copySource` + `automatic` across the Dean and RG-165 ground-truth sets
@@ -322,7 +322,6 @@ existing scratch, key-free, no-network execution remains unchanged.
 - **`test-network-session.sh`** — paid-POST retry safety and limiter cancellation accounting, injected so no
   request leaves the machine. 7 checks as of 2026-07-31. **This is the suite that proves a retry cannot
   double-charge you.**
-- **`test-segment-json.sh`** — byte-identity of the shared `SegmentJSONBuilder` output.
 - **`test-usbmux-bridge.sh`** — the iPhone cable route's Mac end (`USBMuxBridge`) against
   `scripts/fake-usbmuxd.py`, with the driver playing the phone: the codec (48628 sent as 0xF4BD), the pool of
   four and its top-up, the `AC1` handshake (right, silent, wrong hello, another Mac's pairing), a reply the

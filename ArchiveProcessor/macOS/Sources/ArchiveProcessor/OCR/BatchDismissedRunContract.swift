@@ -44,7 +44,7 @@ enum BatchDismissedRunContract {
                                errorMessage: nil, errorCode: nil)
         let run = OCRProcessor.PendingRun(
             provider: .gemini, model: model, thinkingLevel: nil, fileURLs: [source],
-            outputDirectory: outDir, enableTagging: false, enableSegmentJSON: false,
+            outputDirectory: outDir, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
@@ -52,7 +52,7 @@ enum BatchDismissedRunContract {
         let batch = OCRProcessor.PendingBatch(
             batchId: "batches/w16-bat8", provider: .gemini, model: model, thinkingLevel: nil,
             fileURLs: [source], outputDirectory: outDir, enableTagging: false,
-            sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true, taggingMode: .none,
+            sendPreviousImage: false, submittedAt: Date(), taggingMode: .none,
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
             submittedChunkIds: ["batches/w16-bat8"])
 

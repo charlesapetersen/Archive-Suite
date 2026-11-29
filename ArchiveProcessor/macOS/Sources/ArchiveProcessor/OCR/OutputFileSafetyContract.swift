@@ -76,15 +76,15 @@ enum OutputFileSafetyContract {
             let nextPDF = OutputFileSafety.reserveUniqueDestination(preferred: occupiedPDF, reservedPaths: &reserved)
             check("reserved destination is not reused", nextPDF.lastPathComponent == "report (3).pdf")
 
-            let orphan = root.appendingPathComponent("orphan.json")
+            let orphan = root.appendingPathComponent("orphan.pdf.archivesuite.json")
             let orphanPDF = root.appendingPathComponent("orphan.pdf")
             try Data("unrelated metadata".utf8).write(to: orphan)
-            try fm.createSymbolicLink(at: root.appendingPathComponent("orphan (2).json"),
+            try fm.createSymbolicLink(at: root.appendingPathComponent("orphan (2).pdf.archivesuite.json"),
                                       withDestinationURL: root.appendingPathComponent("missing.json"))
             var pairReservations = Set<String>()
             let paired = OutputFileSafety.reserveUniqueDestination(preferred: orphanPDF, reservedPaths: &pairReservations,
-                                                                   companionExtension: "json")
-            check("paired output skips existing JSON and dangling JSON links", paired.lastPathComponent == "orphan (3).pdf")
+                                                                   reserveCatalogueCompanion: true)
+            check("paired output skips existing catalogue companions and dangling companion links", paired.lastPathComponent == "orphan (3).pdf")
             let preservedOrphan = try Data(contentsOf: orphan)
             check("paired reservation preserves older metadata", preservedOrphan == Data("unrelated metadata".utf8))
 

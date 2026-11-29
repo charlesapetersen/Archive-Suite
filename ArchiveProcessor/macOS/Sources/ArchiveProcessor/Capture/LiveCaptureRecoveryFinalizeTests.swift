@@ -16,7 +16,7 @@ extension LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .automatic, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: out,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1)
         }
@@ -30,7 +30,7 @@ extension LiveCaptureRecoveryTestDriver {
             try? PDFGenerator.writeArchival(document, to: pdf, catalogueIdentity: identity)
             return LiveCaptureProcessor.StagedSegment(
                 groupId: gid, type: CaptureGroupType.document.rawValue, collectionKey: gid, order: 0,
-                pdfURLs: [pdf], imageURLs: [], jsonURL: nil, boxLabelText: nil, pagesComplete: true,
+                pdfURLs: [pdf], imageURLs: [], boxLabelText: nil, pagesComplete: true,
                 catalogueRecords: (try? catalogue.encoded()).map { [$0] })
         }
         // `chosenExisting` is set on purpose: it makes the destination an explicit scratch folder, so
@@ -114,10 +114,11 @@ extension LiveCaptureRecoveryTestDriver {
         let finalPDF = retryOut.appendingPathComponent("000001 r6pair.pdf")
         let finalCompanion = finalPDF.appendingPathExtension("archivesuite.json")
         let retryProc = LiveCaptureProcessor(session: r6Session)
-        let optionalJSON = retryDir.appendingPathComponent("retry.json")
-        try? Data("optional export".utf8).write(to: optionalJSON)
+        let optionalImage = retryDir.appendingPathComponent("retry.jpg")
+        let exportBytes = Data("optional export".utf8)
+        try? exportBytes.write(to: optionalImage)
         var pendingSegment = stagedSeg("retry-pair", pdf: workingPDF)
-        pendingSegment.jsonURL = optionalJSON
+        pendingSegment.imageURLs = [optionalImage]
         retryProc._recoveryTestArm(stagingDir: retryDir, config: makeConfig(retryOut),
                                    staged: [pendingSegment])
         let before = try? Data(contentsOf: workingPDF)
@@ -132,18 +133,20 @@ extension LiveCaptureRecoveryTestDriver {
                   && manifestGroupIds(retryDir) == ["retry-pair"])
         try? fm.removeItem(at: finalCompanion)
         try? Data().write(to: retryOut.appendingPathComponent("000042 another.pdf"))
-        let wrongJSONFolder = tmp.appendingPathComponent("not-an-export-destination", isDirectory: true)
-        try? fm.createDirectory(at: wrongJSONFolder, withIntermediateDirectories: true)
-        try? fm.createSymbolicLink(at: retryOut.appendingPathComponent("JSON Output"), withDestinationURL: wrongJSONFolder)
+        let outside = tmp.appendingPathComponent("not-an-export-destination")
+        try? foreign.write(to: outside)
+        let blockedImage = retryOut.appendingPathComponent("000001 r6pair.jpg")
+        try? fm.createSymbolicLink(at: blockedImage, withDestinationURL: outside)
         retryProc.finalize([draft("retry-pair", into: retryOut)])
         await settle(retryProc)
         check("Finish retries the pinned number despite a newer PDF and publishes both members",
               before != nil && (try? Data(contentsOf: finalPDF)) == before
                   && (try? Data(contentsOf: finalCompanion)).flatMap { try? CatalogueRecord(json: $0) } != nil
                   && retryProc.staged.isEmpty)
-        check("an aliased optional export folder leaves the staged JSON and does not touch that folder",
-              (try? fm.contentsOfDirectory(atPath: wrongJSONFolder.path))?.isEmpty == true
-                  && fm.fileExists(atPath: optionalJSON.path))
+        check("an occupied optional image destination keeps the staged export and leaves the other file alone",
+              (try? Data(contentsOf: outside)) == foreign
+                  && (try? fm.destinationOfSymbolicLink(atPath: blockedImage.path)) == outside.path
+                  && (try? Data(contentsOf: optionalImage)) == exportBytes)
 
         // The reclaim above went to the Trash (recoverable, by design). Take our own probe folder back
         // out so a Tier-2 run doesn't leave one behind each time — best-effort, since the physical
@@ -169,7 +172,7 @@ extension LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .automatic, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: r2Out,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: r2Staging)
@@ -227,7 +230,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // So this test finalizes real segments for $0 and never touches the network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: r5Out,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: r5Staging)
@@ -322,7 +325,7 @@ extension LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: r4Out,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: r4Staging)
@@ -415,7 +418,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // mid-finalize case below finalizes for real, for $0, with no network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: r3Out,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: r3Staging)
@@ -645,7 +648,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // runs for real, for $0, with no network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: fuOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: fuStaging)
@@ -793,7 +796,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // retry triggers runs for real, for $0, with no network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: ruOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: ruStaging)
@@ -932,7 +935,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // for real, for $0, with no network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: fvOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: fvStaging)
@@ -1104,7 +1107,7 @@ extension LiveCaptureRecoveryTestDriver {
                 // Load-bearing, not incidental: see the merge note above.
                 mergeDocuments: true,
                 outputDirectory: bwOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0,
                 textColumns: 1),
             stagingDir: bwStaging)

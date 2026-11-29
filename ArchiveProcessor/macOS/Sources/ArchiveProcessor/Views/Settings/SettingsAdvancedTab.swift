@@ -35,7 +35,6 @@ struct SettingsAdvancedTab: View {
     @AppStorage(DefaultsKeys.imageResolutionPercent) private var imageScale: Double = 100
     @AppStorage(DefaultsKeys.standardImageSizeMB) private var standardImageSizeMB: Double = 3.0
     @AppStorage(DefaultsKeys.ocrWorkerCount) private var ocrWorkerCount: Int = 4
-    @AppStorage(DefaultsKeys.enableSegmentJSON) private var enableSegmentJSON = false
     @AppStorage(DefaultsKeys.writeLogFile) private var writeLogEnabled = false
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @State private var keyed: Set<LLMProvider> = []
@@ -337,12 +336,6 @@ struct SettingsAdvancedTab: View {
             workersRow
             .id(SettingsSearchDestination.workers)
             why("workers")
-            Toggle(isOn: $enableSegmentJSON) {
-                HelpLabel("Export segment JSON", help: "Writes a .json file beside each PDF for other tools. The catalogue record keeps the dates, names and item fields either way; only this file holds the low-confidence name mentions an OCR-only run finds.")
-            }
-            .accessibilityIdentifier("ap.settings.segmentJSON")
-            .id(SettingsSearchDestination.segmentJSON)
-            why("segment-json")
             Toggle(isOn: $writeLogEnabled) {
                 HelpLabel("Write a processing log file", help: "After a run, write a plain-text log to the output folder summarizing it and listing any files that failed, with the reason.")
             }

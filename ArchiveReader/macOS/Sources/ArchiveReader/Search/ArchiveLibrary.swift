@@ -80,10 +80,6 @@ final class ArchiveLibrary: ObservableObject {
     /// change, written by another app or another copy of the Reader (this one's own writes are marked and skipped),
     /// so the model reads the corrections into the index again rather than at the next pass.
     @Published var userItemFieldsRevision: UInt64 = 0
-    /// W49.reader-sidecar-names-refresh: bumped when the watcher sees a `.json` written (a Processor sidecar, beside
-    /// its PDF or in `JSON Output`), so the model reads those folders' sidecar names into the index again rather
-    /// than at the next pass. The folders wait in `touchedSidecarFolders` until the model takes them.
-    @Published var sidecarRevision: UInt64 = 0
     /// Catalogue companions the last finished tags-mode pass saw (W49.storage-finder). The Processor files new output
     /// with no Finder tags unless mirroring is on, so a folder of it lists nothing here and the empty list offers
     /// catalogue mode instead. Zero in catalogue mode and until a pass finishes. A companion the file watcher reports
@@ -93,7 +89,6 @@ final class ArchiveLibrary: ObservableObject {
     /// Each folder holding companions, by its path, to their filenames; by folder so that a watch batch clears what a
     /// removed folder held with one look-up per ancestor of each folder rather than a pass over every companion.
     var catalogueCompanionFolders: [String: Set<String>] = [:]
-    var touchedSidecarFolders: Set<String> = []
 
     /// The root being walked, so `rescan()` needs no argument.
     var root: URL?

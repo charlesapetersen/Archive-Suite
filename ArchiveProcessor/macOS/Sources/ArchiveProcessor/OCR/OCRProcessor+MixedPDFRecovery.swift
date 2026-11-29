@@ -13,7 +13,6 @@ extension OCRProcessor {
         let thinkingLevel: ThinkingLevel?
         let batchMode: Bool
         let enableTagging: Bool
-        let enableSegmentJSON: Bool
         let enableCollectionSegmentation: Bool
         let confirmCollectionIDs: Bool
         let reviewDocumentSegmentation: Bool
@@ -182,7 +181,7 @@ extension OCRProcessor {
     func beginMixedPDFJournal(
         originalFiles: [URL], pdfIndices: [Int], outputDirectory: URL,
         provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
-        batchMode: Bool, enableTagging: Bool, enableSegmentJSON: Bool,
+        batchMode: Bool, enableTagging: Bool,
         enableCollectionSegmentation: Bool, confirmCollectionIDs: Bool,
         reviewDocumentSegmentation: Bool, segmentationContext: SegmentationContext,
         gatewayConfig: GatewayConfig?, localAgent: LocalAgentConfig?,
@@ -200,7 +199,7 @@ extension OCRProcessor {
             originalFiles: originalFiles, pdfIndices: pdfIndices,
             outputDirectory: outputDirectory, provider: provider, model: model,
             thinkingLevel: thinkingLevel, batchMode: batchMode,
-            enableTagging: enableTagging, enableSegmentJSON: enableSegmentJSON,
+            enableTagging: enableTagging,
             enableCollectionSegmentation: enableCollectionSegmentation,
             confirmCollectionIDs: confirmCollectionIDs,
             reviewDocumentSegmentation: reviewDocumentSegmentation,
@@ -312,7 +311,6 @@ extension OCRProcessor {
             thinkingLevel: pending.thinkingLevel, apiKey: resolvedKey,
             outputDirectory: pending.outputDirectory, batchMode: pending.batchMode,
             enableTagging: pending.enableTagging,
-            enableSegmentJSON: pending.enableSegmentJSON,
             enableCollectionSegmentation: pending.enableCollectionSegmentation,
             confirmCollectionIDs: pending.confirmCollectionIDs,
             reviewDocumentSegmentation: pending.reviewDocumentSegmentation,

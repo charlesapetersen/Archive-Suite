@@ -201,7 +201,7 @@ class TagGenerator: ObservableObject {
         return tags
     }
 
-    /// A name field as the one string the sidecar keeps. A model may answer several names as a JSON array;
+    /// A name field as a single string in the tagging reply. A model may answer several names as a JSON array;
     /// join them with "; " rather than drop them.
     private static func names(_ value: Any?) -> String? {
         if let s = value as? String { return s }

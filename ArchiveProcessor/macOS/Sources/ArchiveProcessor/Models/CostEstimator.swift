@@ -104,7 +104,7 @@ struct CostEstimator {
     /// The image pass runs where the document's own text has no year: 32% of the owner's mix in the same report.
     /// With "date image on every document" on, every document.
     static let dateImageShare = 0.32
-    /// The item-field call (measured route only, sidecars on) sends every page's image at 1,600 px (the first 8 and
+    /// The item-field call (measured route only) sends every page's image at 1,600 px (the first 8 and
     /// last 2 of a longer document) and their text. Its bench run was the same call: drafts/gemini, $1.00 over 299
     /// documents of 627 pages (`segbench-results/item-fields-retruth.md`, "Spend"), so it is priced by the page.
     static let gatewayItemFieldPageCost = 1.00 / 627
@@ -182,9 +182,9 @@ struct CostEstimator {
         measuredRoute: Bool = false,
         /// The Dates card's "image on every document" switch (`SettingsKey.dateImageEveryDocument`).
         dateImageEveryDocument: Bool = false,
-        /// The run reads item fields and correspondence names: it writes JSON sidecars, or it reads fresh OCR and
+        /// The run reads item fields and correspondence names from fresh OCR and
         /// records them in the catalogue (Live Capture always; Process Files unless the input is pre-read text).
-        sidecars: Bool = false,
+        readsCatalogueFacts: Bool = false,
         /// Fraction of tagged documents expected to make the names call (`EntityRunPolicy.estimatedCallShare`).
         namesCallShare: Double = 0
     ) -> CostEstimate {
@@ -234,7 +234,7 @@ struct CostEstimator {
             let tagOutput = estimatedSegments * estimatedTaggingOutputTokens
             taggingCost = (tagInput / 1_000_000) * model.inputCostPer1M
                         + (tagOutput / 1_000_000) * model.outputCostPer1M
-            if sidecars, namesCallShare > 0 {
+            if readsCatalogueFacts, namesCallShare > 0 {
                 let namesCalls = estimatedSegments * namesCallShare
                 let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0 : 0
                 let rates = model.provider == .mistral
@@ -246,7 +246,7 @@ struct CostEstimator {
             if measuredRoute {
                 let imageShare = dateImageEveryDocument ? 1.0 : dateImageShare
                 datingCost = estimatedSegments * (gatewayDateTraceCallCost + imageShare * gatewayDateImageCallCost)
-                if sidecars { itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost }
+                if readsCatalogueFacts { itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost }
             } else {
                 datingCost = estimatedSegments * (estimatedDateTraceInputTokens / 1_000_000 * model.inputCostPer1M
                                                   + estimatedDateTraceOutputTokens / 1_000_000 * model.outputCostPer1M)

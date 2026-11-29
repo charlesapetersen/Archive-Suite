@@ -99,10 +99,7 @@ final class UserItemFieldsTests: XCTestCase {
     }
 
     func testZoteroExportTakesTheUsersValues() {
-        var side = ZoteroSidecar()
-        side.format = "Letter"
-        let source = ZoteroSource(fileName: "a.pdf", itemFields: PDFItemFields(documentKind: "memo", title: "Wrong"),
-                                  sidecar: side)
+        let source = ZoteroSource(fileName: "a.pdf", itemFields: PDFItemFields(documentKind: "memo", title: "Wrong"))
         var corrected = source
         corrected.userItemFields = [.title: "Right", .documentKind: "report"]
         let item = ZoteroExport.item(corrected)
@@ -110,7 +107,7 @@ final class UserItemFieldsTests: XCTestCase {
         XCTAssertEqual(item["type"] as? String, ZoteroExport.item(ZoteroSource(
             fileName: "b", itemFields: PDFItemFields(documentKind: "report")))["type"] as? String)
 
-        // "None" for the kind: the sidecar's format does not stand in for it.
+        // Clearing the kind yields the generic Document type.
         var none = source
         none.userItemFields = [.documentKind: ""]
         XCTAssertEqual(ZoteroExport.item(none)["type"] as? String, "document")
@@ -126,7 +123,7 @@ final class UserItemFieldsTests: XCTestCase {
         XCTAssertEqual(ZoteroSource.gather(pdf: pdf, lookup: nil).userItemFields, [.publication: "The Times"])
     }
 
-    // MARK: W49.reader-sender-row-check — the sidecar's names
+    // MARK: W49.reader-sender-row-check — the name fields
 
     func testNamesRoundTripOnAScratchFolderAndUnknownKeysStayStrict() throws {
         var f = UserItemFields()
@@ -150,8 +147,8 @@ final class UserItemFieldsTests: XCTestCase {
         XCTAssertNil(ContainerFileStore.loadItemFields(directory: dir).document)
     }
 
-    func testCorrectedNamesReplaceTheSidecarsAndReachZotero() {
-        var side = ZoteroSidecar()
+    func testCorrectedNamesReplaceModelNamesAndReachZotero() {
+        var side = ZoteroPeople()
         side.authors = ["Wrong Name"]
         side.recipients = ["Political Committee"]
         side.authorPlaces = ["New York"]
@@ -159,15 +156,15 @@ final class UserItemFieldsTests: XCTestCase {
                                                 .title: "ignored here"]
         let applied = UserItemFields.applied(values, to: side)
         XCTAssertEqual(applied.authors, ["Max Shachtman", "Albert Glotzer"])
-        XCTAssertEqual(applied.recipients, ["Political Committee"], "a field the user did not set is the sidecar's")
-        XCTAssertEqual(applied.authorPlaces, [], "None hides the sidecar's place")
-        var source = ZoteroSource(fileName: "m.pdf", itemFields: PDFItemFields(documentKind: "letter"), sidecar: side)
+        XCTAssertEqual(applied.recipients, ["Political Committee"], "a field the user did not set keeps its source value")
+        XCTAssertEqual(applied.authorPlaces, [], "None hides the source place")
+        var source = ZoteroSource(fileName: "m.pdf", itemFields: PDFItemFields(documentKind: "letter"), people: side)
         source.userItemFields = values
         let item = ZoteroExport.item(source)
         XCTAssertEqual((item["author"] as? [[String: String]])?.compactMap { $0["literal"] },
                        ["Max Shachtman", "Albert Glotzer"])
         XCTAssertFalse((item["note"] as? String ?? "").contains("New York"))
-        // With no sidecar at all, a name the user gave is still exported.
+        // Without source names, a name the user gave is still exported.
         var bare = ZoteroSource(fileName: "b.pdf", itemFields: PDFItemFields(documentKind: "letter"))
         bare.userItemFields = [.recipient: "J. Cannon"]
         XCTAssertEqual((ZoteroExport.item(bare)["recipient"] as? [[String: String]])?.compactMap { $0["literal"] },

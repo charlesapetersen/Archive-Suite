@@ -8,14 +8,14 @@ import PDFKit
 /// Headless, key-free ($0) self-test of the item fields (W47.item-fields-build), gated by `ITEM_FIELDS_TEST=1`
 /// (`scripts/test-item-fields.sh`). No real network: every request goes to `NetworkSession.testTransport`, and the
 /// driver stops before any call if that seam is not active. No Keychain read, no window, never the corpus: the end to
-/// end part writes scratch images, PDFs and sidecars under a temporary folder and removes it.
+/// end part writes scratch images, PDFs and catalogue journals under a temporary folder and removes it.
 ///
 ///   1. Parsing a reply as the bench does (`item_fields.parse` and `by_definition`), and the marked text.
 ///   2. The fill policy: which fields fill on which kinds; an all-capitals title in title case on the header.
-///   3. The sidecar object, and `SegmentJSONBuilder` with and without it.
+///   3. Catalogue field values, fallbacks and evidence.
 ///   4. End to end through `performTaggingPhase` on a remote gateway: the call made with the page images and the
-///      measured model, its lines in the outputs' page-2 headers; none on a route the bench did not measure, nor with
-///      sidecars off.
+///      measured model, eligible values in the catalogue fields, and the PDF headers. The direct provider and
+///      a run without a catalogue record skip that call.
 ///   5. The page-2 header lines (SPEC §2-page PDF): written at render time and by the after-the-call rewrite, read
 ///      back by Core's parser with every other line and the body unchanged.
 ///   6. The Cost Estimate (W49.proc-fix-s041, suspect S-041): a term for every kind of call part 4's runs made (the
@@ -41,7 +41,7 @@ enum ItemFieldsTestDriver {
     static func run() async {
         parsing()
         policy()
-        sidecar()
+        catalogueFields()
         headerLines()
         await endToEnd()
         estimateFigures()
@@ -143,14 +143,14 @@ enum ItemFieldsTestDriver {
         let mac = GatewayConfig(baseURL: "http://127.0.0.1:1234/v1", modelID: "q", displayName: "Q", localModel: true)
         let agent = LocalAgentConfig(tool: .claude, binaryPath: "/test/claude")
         check("2 remote gateway keeps precedence and its own fill rules",
-              P.route(gateway: gw, localAgent: nil, sidecars: true, macEnabled: true)?.isMac == false)
+              P.route(gateway: gw, localAgent: nil, readsCatalogueFacts: true, macEnabled: true)?.isMac == false)
         check("2 a Mac or Local Agent runs local item fields by default",
-              P.route(gateway: mac, localAgent: nil, sidecars: true, macEnabled: true)?.isMac == true
-              && P.route(gateway: gw, localAgent: agent, sidecars: true, macEnabled: true)?.isMac == true)
-        check("2 skip with sidecars off, Mac opt-out, or a direct provider",
-              P.route(gateway: gw, localAgent: nil, sidecars: false, macEnabled: true) == nil
-              && P.route(gateway: mac, localAgent: nil, sidecars: true, macEnabled: false) == nil
-              && P.route(gateway: nil, localAgent: nil, sidecars: true, macEnabled: true) == nil)
+              P.route(gateway: mac, localAgent: nil, readsCatalogueFacts: true, macEnabled: true)?.isMac == true
+              && P.route(gateway: gw, localAgent: agent, readsCatalogueFacts: true, macEnabled: true)?.isMac == true)
+        check("2 skip for an ineligible run, Mac opt-out, or a direct provider",
+              P.route(gateway: gw, localAgent: nil, readsCatalogueFacts: false, macEnabled: true) == nil
+              && P.route(gateway: mac, localAgent: nil, readsCatalogueFacts: true, macEnabled: false) == nil
+              && P.route(gateway: nil, localAgent: nil, readsCatalogueFacts: true, macEnabled: true) == nil)
         let image = ItemFieldExtractor.Reading(kind: "speech", title: "Other field", byline: ["Wrong"],
                                                publicationDate: "1950", recipientPlace: ["Wrong"])
         let text = ItemFieldExtractor.Reading(kind: "newsletter", byline: ["Wrong"], publicationDate: "1967")
@@ -160,61 +160,44 @@ enum ItemFieldsTestDriver {
               && mixed.title == nil && mixed.publication == nil && mixed.recipientPlace.isEmpty)
     }
 
-    // MARK: 3. The sidecar
+    // MARK: 3. Catalogue field values, fallbacks and evidence
 
-    private static func sidecar() {
-        let failedMac = ItemFieldResult(route: ItemFieldExtractor.macRoute, outcome: .mac(image: nil, text: nil))
-        let failedObject = failedMac.sidecarObject
-        check("3 a failed Mac route keeps its provenance without writing any field",
-              failedObject["status"] as? String == "failed" && failedObject["confidence"] as? [String: String] == [:]
-              && failedMac.headerFields.isEmpty)
-        var r = ItemFieldExtractor.Reading(kind: "newspaper article", title: "A Headline", byline: ["John Smith"],
-                                           publication: "The Times", publicationDate: "1967-05",
-                                           recipientPlace: [], quotes: ["title": "A Headline", "byline": "John Smith"])
-        let o = ItemFieldResult(route: "Gateway · gemini-3.7-flash", outcome: .read(r)).sidecarObject
-        check("3 the filled fields are written, the route and status named",
-              o["status"] as? String == "read" && o["kind"] as? String == "newspaper article"
-              && o["byline"] as? [String] == ["John Smith"] && o["publication"] as? String == "The Times"
-              && o["publication_date"] as? String == "1967-05" && o["route"] as? String == "Gateway · gemini-3.7-flash")
-        check("3 the title is written as read, nothing withheld", o["title"] as? String == "A Headline"
-              && o["not_filled"] == nil)
-        check("3 the filled fields' quotes are written",
-              (o["quotes"] as? [String: String]) == ["title": "A Headline", "byline": "John Smith"])
-        r.kind = "speech"
-        let s = ItemFieldResult(route: "g", outcome: .read(r)).sidecarObject
-        check("3 a byline on an unmeasured kind is not filled", s["byline"] == nil && s["publication_date"] == nil
-              && (s["not_filled"] as? [String: String])?["byline"] != nil && s["publication"] as? String == "The Times")
-        let f = ItemFieldResult(route: "g", outcome: .failed("the call failed")).sidecarObject
-        check("3 a failed call is recorded with no fields", f["status"] as? String == "failed" && f["kind"] == nil)
-
-        var tags = GeneratedTags()
-        tags.format = "newspaper article"
-        tags.publicationName = "Tagging Paper"
-        tags.recipientLocation = "Tagging Place"
-        let url = URL(fileURLWithPath: "/tmp/x.jpg")
-        func built(_ obj: [String: Any]?) -> [String: Any] {
-            guard let d = SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags, itemFields: obj),
-                  let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
-            return j
+    private static func catalogueFields() {
+        let baseline = GeneratedTags(format: "newspaper article", recipientLocation: "Tagging Place",
+                                     publicationName: "Tagging Paper")
+        func fields(_ result: ItemFieldResult?) -> ProcessorCatalogueRecord.DocumentFields {
+            ProcessorCatalogueRecord.documentFields(tags: baseline, type: nil, dateIsUserSet: false,
+                                                     subjectsAreUserSet: false, dating: nil,
+                                                     itemFields: result, entities: nil)
         }
-        let plain = built(nil)
-        check("3 without the call the sidecar is as before", plain["item_fields"] == nil
-              && plain["publication_name"] as? String == "Tagging Paper"
-              && SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags)
-              == SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags, itemFields: nil))
-        let read = built(o)
-        check("3 a read replaces the tagging call's publication, the format kept; off correspondence its place stays",
-              read["item_fields"] != nil && read["publication_name"] == nil
-              && read["recipient_location"] as? String == "Tagging Place"
-              && read["format"] as? String == "newspaper article")
-        let letterRead = built(ItemFieldResult(route: "g", outcome: .read(.init(kind: "letter", recipientPlace: ["Boston, MA"])))
-            .sidecarObject)
-        check("3 on a letter the item call's recipient place replaces the tagging call's",
-              letterRead["recipient_location"] == nil
-              && (letterRead["item_fields"] as? [String: Any])?["recipient_place"] as? [String] == ["Boston, MA"])
-        let failed = built(f)
-        check("3 a failed call leaves the tagging call's fields", failed["item_fields"] != nil
-              && failed["publication_name"] as? String == "Tagging Paper")
+        let failedMac = ItemFieldResult(route: ItemFieldExtractor.macRoute, outcome: .mac(image: nil, text: nil))
+        check("3 a failed Mac route supplies no fields", failedMac.filled == nil && failedMac.headerFields.isEmpty)
+        let route = "Gateway · gemini-3.7-flash"
+        var reading = ItemFieldExtractor.Reading(kind: "newspaper article", title: "A Headline", byline: ["John Smith"],
+                                                 publication: "The Times", publicationDate: "1967-05",
+                                                 recipientPlace: [], quotes: ["title": "A Headline", "byline": "John Smith"])
+        let record = fields(ItemFieldResult(route: route, outcome: .read(reading)))
+        check("3 the catalogue holds the filled values and their route",
+              record.documentKind?.value == "newspaper article" && record.byline?.value == ["John Smith"]
+              && record.publication?.value == "The Times" && record.publicationDate?.value?.date.wireValue == "1967-05"
+              && record.title?.value == "A Headline" && record.title?.evidence?.first?.route == route)
+        check("3 the catalogue holds the given quotes",
+              record.title?.evidence?.first?.quote == "A Headline" && record.byline?.evidence?.first?.quote == "John Smith")
+        check("3 outside correspondence the tagging call's recipient place stands",
+              record.recipientPlaces?.value == ["Tagging Place"])
+        reading.kind = "speech"
+        let speech = fields(ItemFieldResult(route: route, outcome: .read(reading)))
+        check("3 the catalogue omits a withheld byline and publication date",
+              speech.byline == nil && speech.publicationDate == nil && speech.publication?.value == "The Times")
+        let letter = fields(ItemFieldResult(route: route, outcome: .read(.init(kind: "letter", recipientPlace: ["Boston, MA"]))))
+        check("3 the item-field call's recipient place takes precedence on a letter",
+              letter.documentKind?.value == "letter" && letter.recipientPlaces?.value == ["Boston, MA"]
+              && letter.recipientPlaces?.evidence?.first?.route == route)
+        let plain = fields(nil)
+        let failed = fields(ItemFieldResult(route: route, outcome: .failed("the call failed")))
+        check("3 an absent or failed call keeps the tagging call's fields",
+              plain.title == nil && plain.publication?.value == "Tagging Paper" && plain.recipientPlaces?.value == ["Tagging Place"]
+              && failed.title == nil && failed.publication?.value == "Tagging Paper" && failed.publication?.evidence == nil)
     }
 
     // MARK: 5. The page-2 header lines
@@ -425,7 +408,7 @@ enum ItemFieldsTestDriver {
 
         // A: a two-page article · L: a one-page letter.
         let docs: [(String, Int)] = [("A", 2), ("L", 1)]
-        func processor(gateway: GatewayConfig?, out: String) -> (OCRProcessor, [String: URL]) {
+        func processor(gateway: GatewayConfig?, out: String, keepsCatalogue: Bool = true) -> (OCRProcessor, [String: URL], [String: URL]) {
             let outDir = tmp.appendingPathComponent(out, isDirectory: true)
             try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
             let p = OCRProcessor()
@@ -433,6 +416,7 @@ enum ItemFieldsTestDriver {
             p.currentGateway = gateway
             var jobs: [OCRJob] = []
             var files: [URL] = []
+            var sources: [String: URL] = [:]
             var outputs: [String: URL] = [:]
             var map: [URL: URL] = [:]
             for (name, pages) in docs {
@@ -453,30 +437,40 @@ enum ItemFieldsTestDriver {
                                                          originalFileName: src.lastPathComponent)
                     }
                     map[src] = pdf
-                    if page == 0 { outputs[name] = pdf.deletingPathExtension().appendingPathExtension("json") }
+                    if page == 0 {
+                        outputs[name] = pdf
+                        sources[name] = src
+                    }
                 }
             }
             p.jobs = jobs
             p.outputURLMap = map
             p.rebuildSegments(files: files)
-            return (p, outputs)
+            if keepsCatalogue {
+                do {
+                    p.catalogueRun = try ProcessorCatalogueRun.create(outputRoot: outDir, sources: files,
+                                                                    journal: outDir.appendingPathComponent("journal.json"),
+                                                                    preservationIntake: nil)
+                } catch {
+                    check("4 \(out): create a scratch catalogue journal", false, String(describing: error))
+                }
+            }
+            return (p, sources, outputs)
         }
-        func json(_ u: URL?) -> [String: Any] {
-            guard let u, let d = try? Data(contentsOf: u),
-                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
-            return o
+        func fields(_ processor: OCRProcessor, _ source: URL?) -> ProcessorCatalogueRecord.DocumentFields? {
+            source.flatMap { processor.catalogueDocumentFields[$0] }
         }
         let gw = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "some-tagging-model", displayName: "Gateway")
         guard let route = OpenRouterRoute.catalog.first else { check("4 an OpenRouter route", false); return }
         let fileCount = docs.reduce(0) { $0 + $1.1 }
         /// Part 6: the run's calls by kind against the estimate for its settings, then the counts cleared.
-        func estimateCovers(_ label: String, gateway: GatewayConfig?, sidecars: Bool) {
+        func estimateCovers(_ label: String, gateway: GatewayConfig?, readsCatalogueFacts: Bool) {
             let (trace, image, fields) = wire.lock.withLock { (wire.trace, wire.image, wire.fields.count) }
             wire.lock.withLock { wire.trace = 0; wire.image = 0 }
             let measured = DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false)
             let e = CostEstimator.estimate(fileCount: fileCount, model: route.model, enableTagging: true,
                                            sendPreviousImage: false, contextCharCount: 0, useGateway: gateway != nil,
-                                           measuredRoute: measured, sidecars: sidecars)
+                                           measuredRoute: measured, readsCatalogueFacts: readsCatalogueFacts)
             let docs = CostEstimator.estimatedDocuments(fileCount)
             let traceTerm = measured ? docs * CostEstimator.gatewayDateTraceCallCost
                 : docs * (CostEstimator.estimatedDateTraceInputTokens * route.model.inputCostPer1M
@@ -495,25 +489,24 @@ enum ItemFieldsTestDriver {
                   - e.collectionCost - e.rotationCost - e.datingCost - e.itemFieldCost) < 1e-12)
         }
 
-        let (g, gOut) = processor(gateway: gw, out: "gateway")
+        let (g, gSources, gOut) = processor(gateway: gw, out: "gateway")
         check("4 two segments", g.segments.count == 2, "\(g.segments.count)")
         await g.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "",
-                                    outputDirectory: tmp, enableSegmentJSON: true)
+                                    outputDirectory: tmp)
         let calls = wire.lock.withLock { wire.fields }
-        estimateCovers("gateway", gateway: gw, sidecars: true)
+        estimateCovers("gateway", gateway: gw, readsCatalogueFacts: true)
         check("4 gateway: one item-field call per document, on the measured model, with every page's image",
               calls.count == 2 && calls.allSatisfy { $0.1 == ItemFieldExtractor.gatewayModel }
               && calls.first { $0.0 == "DOCA" }?.2 == 2 && calls.first { $0.0 == "DOCL" }?.2 == 1, "\(calls)")
-        let a = json(gOut["A"]), af = a["item_fields"] as? [String: Any] ?? [:]
-        check("4 A: the article's fields filled, the title as read",
-              af["status"] as? String == "read" && af["publication"] as? String == "The Sun"
-              && af["byline"] as? [String] == ["Mary Jones"] && af["publication_date"] as? String == "1967-03-02"
-              && af["title"] as? String == "SENATE ACTS ON THE BUDGET" && af["not_filled"] == nil, "\(af)")
-        check("4 A: the tagging call's publication left out, its format kept",
-              a["publication_name"] == nil && a["format"] as? String == "newspaper article", "\(a.keys.sorted())")
+        let article = fields(g, gSources["A"])
+        check("4 A: the catalogue holds the article's fields and its title as read",
+              article?.publication?.value == "The Sun" && article?.byline?.value == ["Mary Jones"]
+              && article?.publicationDate?.value?.date.wireValue == "1967-03-02"
+              && article?.title?.value == "SENATE ACTS ON THE BUDGET"
+              && article?.documentKind?.value == "newspaper article"
+              && article?.publication?.evidence?.first?.route == "Gateway · " + ItemFieldExtractor.gatewayModel)
         func header(_ name: String) -> PDFPageHeader? {
-            guard let u = gOut[name]?.deletingPathExtension().appendingPathExtension("pdf"),
-                  let page = PDFDocument(url: u)?.page(at: 1) else { return nil }
+            guard let u = gOut[name], let page = PDFDocument(url: u)?.page(at: 1) else { return nil }
             return PDFHeaderParser.parse(page).header
         }
         let ah = header("A"), a1 = PDFDocument(url: tmp.appendingPathComponent("gateway/A1.pdf"))?.page(at: 1)
@@ -525,34 +518,35 @@ enum ItemFieldsTestDriver {
               "\(String(describing: ah)) \(String(describing: a1))")
         check("4 L: the letter's page 2 carries no item-field line",
               header("L") != nil && header("L")?.itemFields.isEmpty == true)
-        let lf = json(gOut["L"])["item_fields"] as? [String: Any] ?? [:]
-        check("4 L: the letter's recipient place filled", lf["kind"] as? String == "letter"
-              && lf["recipient_place"] as? [String] == ["Boston, MA"] && lf["not_filled"] == nil, "\(lf)")
+        let letter = fields(g, gSources["L"])
+        check("4 L: the catalogue holds the letter's recipient place",
+              letter?.documentKind?.value == "letter" && letter?.recipientPlaces?.value == ["Boston, MA"])
+        check("4 gateway: no standalone segment JSON for either document", gOut.values.allSatisfy {
+            !fm.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("json").path)
+        })
 
-        // No sidecars: no call. A key route the bench did not measure: no call, the sidecar as before.
+        // Both a run with no catalogue and a direct provider skip the item-field call.
         wire.lock.withLock { wire.fields = [] }
-        let (off, _) = processor(gateway: gw, out: "nosidecar")
-        await off.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "",
-                                      outputDirectory: tmp, enableSegmentJSON: false)
-        check("4 sidecars off: no item-field call", wire.lock.withLock { wire.fields.isEmpty })
-        estimateCovers("sidecars off", gateway: gw, sidecars: false)
-        let (key, keyOut) = processor(gateway: nil, out: "key")
-        await key.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
-                                      outputDirectory: tmp, enableSegmentJSON: true)
-        estimateCovers("a key route", gateway: nil, sidecars: true)
-        let ka = json(keyOut["A"])
+        let (off, _, _) = processor(gateway: gw, out: "ineligible", keepsCatalogue: false)
+        await off.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
+        check("4 no catalogue: no item-field call", wire.lock.withLock { wire.fields.isEmpty })
+        estimateCovers("no catalogue", gateway: gw, readsCatalogueFacts: false)
+        let (key, keySources, _) = processor(gateway: nil, out: "key")
+        await key.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key", outputDirectory: tmp)
+        estimateCovers("a key route", gateway: nil, readsCatalogueFacts: true)
+        let keyFields = fields(key, keySources["A"])
         let keyHeader = PDFDocument(url: tmp.appendingPathComponent("key/A0.pdf"))?.page(at: 1)
             .flatMap { PDFHeaderParser.parse($0).header }
         check("4 a key route: no item-field lines", keyHeader != nil && keyHeader?.itemFields.isEmpty == true)
         check("4 a key route: no item-field call, the tagging call's publication kept",
-              wire.lock.withLock { wire.fields.isEmpty } && ka["item_fields"] == nil
-              && ka["publication_name"] as? String == "Tagging Paper", "\(ka.keys.sorted())")
+              wire.lock.withLock { wire.fields.isEmpty } && keyFields?.title == nil
+              && keyFields?.publication?.value == "Tagging Paper" && keyFields?.publication?.evidence == nil)
 
         let macGateway = GatewayConfig(baseURL: "http://127.0.0.1:8080/v1", modelID: "tagging-model",
                                        displayName: "Mac", localModel: true)
-        let (mac, macOut) = processor(gateway: macGateway, out: "mac")
+        let (mac, macSources, _) = processor(gateway: macGateway, out: "mac")
         await mac.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "test-key",
-                                      outputDirectory: tmp, enableSegmentJSON: true)
+                                      outputDirectory: tmp)
         let (macRequests, mlxPeak) = wire.lock.withLock { (wire.macRequests, wire.mlxPeak) }
         check("4 the local tagger and item-field models share one server slot", mlxPeak == 1, "\(mlxPeak)")
         check("4 Mac route: two exact loopback requests per document, Vision text only on 4B",
@@ -560,13 +554,15 @@ enum ItemFieldsTestDriver {
                                                             ItemFieldExtractor.macTextModel], count: 2).flatMap { $0 }
               && macRequests.map(\.images).sorted() == [0, 0, 1, 2] && macRequests.allSatisfy(\.ok),
               "\(macRequests)")
-        let local = json(macOut["A"])["item_fields"] as? [String: Any] ?? [:]
-        check("4 Mac route: only the three permitted values and their confidence are written",
-              local["kind"] as? String == "report" && local["byline"] as? [String] == ["Mary Jones"]
-              && local["publication_date"] as? String == "1967-03-02"
-              && local["title"] == nil && local["publication"] == nil && local["recipient_place"] == nil
-              && local["confidence"] as? [String: String] == ["kind": "lower", "byline": "lower",
-                                                            "publication_date": "lower"], "\(local)")
+        let local = fields(mac, macSources["A"])
+        let macRoute = ItemFieldExtractor.macRoute
+        check("4 Mac route: the catalogue holds the three permitted results with the Mac evidence route",
+              local?.documentKind?.value == "report" && local?.byline?.value == ["Mary Jones"]
+              && local?.publicationDate?.value?.date.wireValue == "1967-03-02"
+              && local?.title == nil && local?.publication?.evidence == nil && local?.recipientPlaces == nil
+              && local?.documentKind?.evidence?.first?.route == macRoute
+              && local?.byline?.evidence?.first?.route == macRoute
+              && local?.publicationDate?.evidence?.first?.route == macRoute)
         let macHeader = PDFDocument(url: tmp.appendingPathComponent("mac/A0.pdf"))?.page(at: 1)
             .flatMap { PDFHeaderParser.parse($0).header }
         check("4 Mac route: page 2 carries no item-field line",
@@ -585,7 +581,7 @@ enum ItemFieldsTestDriver {
         if let flash = LLMModel.geminiModels.first {
             let g = CostEstimator.estimate(fileCount: 113, model: flash, enableTagging: true, sendPreviousImage: false,
                                            contextCharCount: 0, useGateway: true, imageTokenProvider: .gemini,
-                                           measuredRoute: true, sidecars: true)
+                                           measuredRoute: true, readsCatalogueFacts: true)
             check("6 the stand-in run: the dating route's calls, the image pass on 32%",
                   near(g.datingCost, docs * (0.00220 + 0.32 * 0.00284)), g.datingFormatted)
             check("6 the stand-in run: the item fields by the page", near(g.itemFieldCost, 113 * 1.00 / 627),
@@ -594,10 +590,10 @@ enum ItemFieldsTestDriver {
                                                                      g.totalStandard - g.ocrCost))
             let every = CostEstimator.estimate(fileCount: 113, model: flash, enableTagging: true, sendPreviousImage: false,
                                                contextCharCount: 0, useGateway: true, measuredRoute: true,
-                                               dateImageEveryDocument: true, sidecars: true)
+                                               dateImageEveryDocument: true, readsCatalogueFacts: true)
             check("6 image on every document: the image pass on each", near(every.datingCost, docs * (0.00220 + 0.00284)))
             let none = CostEstimator.estimate(fileCount: 113, model: flash, enableTagging: false, sendPreviousImage: false,
-                                              contextCharCount: 0, useGateway: true, measuredRoute: true, sidecars: true)
+                                              contextCharCount: 0, useGateway: true, measuredRoute: true, readsCatalogueFacts: true)
             check("6 no tagging: no dating or item-field call", none.datingCost == 0 && none.itemFieldCost == 0)
         } else {
             check("6 a Gemini model", false)

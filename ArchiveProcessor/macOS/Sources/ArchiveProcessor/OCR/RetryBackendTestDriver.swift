@@ -163,7 +163,7 @@ enum RetryBackendTestDriver {
             provider: provider, model: model, thinkingLevel: .low, apiKey: apiKey,
             taggingMode: .none, rotationMode: .off, mergeDocuments: false, outputDirectory: output,
             customOCRPrompt: "", imageScale: 1,
-            enableSegmentJSON: false, tagVocabulary: [], gateway: gateway, outputImageFile: false,
+            tagVocabulary: [], gateway: gateway, outputImageFile: false,
             pdfImageMB: 1, exportedImageMB: 1, textColumns: 1, localAgent: localAgent)
     }
 

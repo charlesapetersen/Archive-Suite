@@ -112,7 +112,6 @@ enum DefaultsKeys {
     /// W49.proc-gemma-request-verify — `ContainerLabelGemma.RequestStyle` rawValue, no UI. Absent ⇒ `current`.
     static let containerLabelGemmaRequest = "containerLabelGemmaRequest"
     static let reviewDocumentSegmentation = "reviewDocumentSegmentation"
-    static let enableSegmentJSON = "enableSegmentJSON"
     static let macItemFields = "macItemFields"
     static let tagVocabulary = "tagVocabulary"
 

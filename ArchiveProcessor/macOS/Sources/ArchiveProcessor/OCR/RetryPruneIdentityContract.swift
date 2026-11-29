@@ -259,7 +259,7 @@ enum RetryPruneIdentityContract {
             apiKey: "retry-prune-not-a-key", taggingMode: .none, rotationMode: .off,
             mergeDocuments: false, outputDirectory: outputDirectory,
             customOCRPrompt: "", imageScale: 1.0,
-            enableSegmentJSON: false, tagVocabulary: [], gateway: nil,
+            tagVocabulary: [], gateway: nil,
             outputImageFile: false, pdfImageMB: 1.0, exportedImageMB: 1.0, textColumns: 1)
     }
 

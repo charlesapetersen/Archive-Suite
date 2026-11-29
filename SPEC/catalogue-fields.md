@@ -92,16 +92,15 @@ through a changed owner.
 |---|---|
 | Page-2 Document date, Sent with and date evidence lines | Write current typed dates and associated evidence to their respective catalogue fields. A previously generated header is a dated extraction snapshot. |
 | Page-2 Document kind, Title, Byline, Publication, Publication date, Recipient place | Write the accepted initial values or new candidates to the mapped document fields. Existing generated lines remain historical. |
-| Names feature and tagging-call entities in optional segment JSON | Map observations to the name and place lists by role. `author_name` supplies a sender observation. Keep entity quotes and inferences identifiable as evidence. Catalogue creation and eligible entity gathering must work when optional segment export is off. |
+| Names feature and tagging-call entities | Map observations to the name and place lists by role. `author_name` supplies a sender observation. Keep entity quotes and inferences identifiable as evidence. OCR-only runs keep names in the transcription. |
 | Original image, full OCR body or hidden searchable text | Keep in the PDF. Preserve a title, name or date when it occurs in the source transcription. |
 | Actual OCR route/model, processing time, classification used for processing, source/page references and processing rotation | Keep PDF processing provenance. Preserve the text-page header for image/text pairs and the per-page provenance through searchable PDF XMP. An Inspector correction cannot change what a historic run did. |
 | Page order, image/text/searchable roles and document membership | Record physical indices and page/document IDs in the companion. For a pair, use the source page ID to link the image and transcription. A grouping change goes through an explicit regrouping or processing action. |
-| Segment JSON, staged requests, audit and recovery data | Keep their existing distinct purposes. Optional segment exports remain snapshots of generation. In-flight state and journals serve recovery. |
+| Staged requests, audit and recovery data | In-flight state and journals serve recovery. |
 
-Use the typed results before `PDFGenerator.headerBlock` formats, wraps or truncates them. The legacy
-`SegmentJSONBuilder` supplies entity, item-field and dating observations. A historical `enclosure_of`
-basename alone does not establish a companion relationship. Keep user-directed source tag copying
-independent of the catalogue's own field values.
+Use the typed entity, item-field and dating results before `PDFGenerator.headerBlock` formats, wraps or
+truncates them. Use the verified catalogue document IDs for an enclosure relationship. Keep user-directed
+source tag copying independent of the catalogue's own field values.
 
 For new companion output, omit generated headers' duplicate current fields while retaining the
 transcription and actual processing provenance. This applies to both visible pair headers and the

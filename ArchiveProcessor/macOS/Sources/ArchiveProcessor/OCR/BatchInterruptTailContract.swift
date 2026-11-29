@@ -173,7 +173,7 @@ enum BatchInterruptTailContract {
             processor.activePendingBatch = OCRProcessor.PendingBatch(
                 batchId: "batches/interrupted", provider: .gemini, model: model(), thinkingLevel: .low,
                 fileURLs: sources, outputDirectory: dir, enableTagging: false, sendPreviousImage: false,
-                submittedAt: Date(), enableSegmentJSON: true,
+                submittedAt: Date(),
                 lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
                 submittedChunkIds: ["batches/interrupted"])
         }
@@ -190,7 +190,7 @@ enum BatchInterruptTailContract {
         // that cleared it would discard state belonging to a different recovery path entirely.
         processor.activePendingRun = OCRProcessor.PendingRun(
             provider: .gemini, model: model(), thinkingLevel: nil,
-            fileURLs: sources, outputDirectory: dir, enableTagging: false, enableSegmentJSON: false,
+            fileURLs: sources, outputDirectory: dir, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
@@ -309,7 +309,7 @@ enum BatchInterruptTailContract {
         let batchSaved = OCRProcessor.savePendingBatch(OCRProcessor.PendingBatch(
             batchId: "batches/banner-fixture", provider: provider, model: fixtureModel,
             thinkingLevel: .low, fileURLs: [source], outputDirectory: dir,
-            enableTagging: false, sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true,
+            enableTagging: false, sendPreviousImage: false, submittedAt: Date(),
             taggingMode: taggingMode,
             runFingerprint: OCRProcessor.runFingerprint(
                 files: [source], outputDirectory: dir, taggingMode: taggingMode,
@@ -322,7 +322,7 @@ enum BatchInterruptTailContract {
         // (`pendingRunIsSelfConsistent`'s legacy arm), which is all this fixture needs to be.
         let runSaved = OCRProcessor._testWritePendingRun(OCRProcessor.PendingRun(
             provider: provider, model: fixtureModel, thinkingLevel: nil,
-            fileURLs: [source], outputDirectory: dir, enableTagging: false, enableSegmentJSON: false,
+            fileURLs: [source], outputDirectory: dir, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,

@@ -4,7 +4,7 @@ import VisionOCRKit
 
 /// W47.item-fields-build: the document's own catalogue fields (its kind, title, byline, publication, the printed issue
 /// date and where a letter's addressee is), read by one dedicated call per document after the tagging call. The
-/// result goes into the sidecar's `item_fields` object (`SegmentJSONBuilder`), never into Finder tags, and a field
+/// result supplies facts and evidence to the catalogue, and a field
 /// fills only where the bench measured this route clearing the fill rule (`ItemFieldPolicy`).
 ///
 /// The call is the bench's image prompt (`segbench/item_fields_retruth.py`, PROMPT; `test_item_fields_app.py` compares
@@ -382,9 +382,9 @@ enum ItemFieldPolicy {
     }
 
     /// The managed image call keeps its existing gateway precedence and sidecar requirement.
-    static func route(gateway: GatewayConfig?, localAgent: LocalAgentConfig?, sidecars: Bool,
+    static func route(gateway: GatewayConfig?, localAgent: LocalAgentConfig?, readsCatalogueFacts: Bool,
                       macEnabled: Bool) -> Route? {
-        guard sidecars else { return nil }
+        guard readsCatalogueFacts else { return nil }
         if localAgent == nil, let gateway, !gateway.isLocalModel { return .gateway(gateway) }
         if macEnabled, localAgent != nil || gateway?.isLocalModel == true { return .mac }
         return nil
@@ -507,7 +507,7 @@ struct ItemFieldResult: Equatable, Sendable, Codable {
     /// title case, as the owner's sheet notes ask; any other title as read (the bench's matcher folds case, so this
     /// changes no score). Every word capitalised, each part of a hyphenated one, the small words lower case unless
     /// first, last or after a colon or dash; a part `keepsCapitals` names stays in capitals. An abbreviation not in
-    /// the list comes out capitalised ("UNRRA" as "Unrra"); the sidecar keeps the value as read.
+    /// the list comes out capitalised ("UNRRA" as "Unrra"); the catalogue keeps the value as read.
     static func titleCased(_ title: String) -> String {
         guard title.contains(where: \.isUppercase), !title.contains(where: \.isLowercase) else { return title }
         let words = title.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
@@ -536,62 +536,4 @@ struct ItemFieldResult: Equatable, Sendable, Codable {
         return out.joined(separator: " ")
     }
 
-    /// The sidecar's `item_fields` object: the route, then each filled field; `not_filled` names a field the reading
-    /// had but the fill rule leaves empty, with the reason and without the value. The publication date is the printed
-    /// issue date, apart from the document's own date (`date`), which it never replaces.
-    var sidecarObject: [String: Any] {
-        var o: [String: Any] = ["route": route]
-        if case .failed(let why) = outcome {
-            o["status"] = "failed"
-            o["reason"] = why
-            return o
-        }
-        if case .mac(image: nil, text: nil) = outcome {
-            o["status"] = "failed"
-            o["reason"] = "The local models did not return item fields. " + ItemFieldExtractor.macSetup
-            o["confidence"] = [String: String]()
-            return o
-        }
-        o["status"] = "read"
-        guard let f = filled else { return o }
-        if let v = f.kind { o["kind"] = v }
-        if let v = f.title { o["title"] = v }
-        if !f.byline.isEmpty { o["byline"] = f.byline }
-        if let v = f.publication { o["publication"] = v }
-        if let v = f.publicationDate { o["publication_date"] = v }
-        if !f.recipientPlace.isEmpty { o["recipient_place"] = f.recipientPlace }
-        if !f.quotes.isEmpty { o["quotes"] = f.quotes }
-        if case .mac(let image, let text) = outcome {
-            let fields = [f.kind == nil ? nil : "kind", f.byline.isEmpty ? nil : "byline",
-                          f.publicationDate == nil ? nil : "publication_date"].compactMap { $0 }
-            o["confidence"] = Dictionary(uniqueKeysWithValues: fields.map { ($0, "lower") })
-            var reasons: [String: String] = [
-                "title": "not offered on this route", "publication": "not offered on this route",
-                "recipient_place": "not offered on this route",
-            ]
-            if image == nil {
-                reasons["kind"] = "the image call failed"
-                reasons["byline"] = "the image call failed"
-            } else if let image, !image.byline.isEmpty, f.byline.isEmpty {
-                reasons["byline"] = ItemFieldPolicy.withheld(.byline, kind: image.kind)
-            }
-            if text == nil {
-                reasons["publication_date"] = "the text call failed"
-            } else if let text, text.publicationDate != nil, f.publicationDate == nil {
-                reasons["publication_date"] = ItemFieldPolicy.withheld(.publicationDate, kind: text.kind)
-            }
-            o["not_filled"] = reasons
-        } else if case .read(let r) = outcome {
-            var notFilled: [String: String] = [:]
-            let had: [ItemFieldPolicy.Field: Bool] = [
-                .title: r.title != nil, .byline: !r.byline.isEmpty, .publication: r.publication != nil,
-                .publicationDate: r.publicationDate != nil, .recipientPlace: !r.recipientPlace.isEmpty,
-            ]
-            for (field, present) in had where present {
-                if let why = ItemFieldPolicy.withheld(field, kind: r.kind) { notFilled[field.rawValue] = why }
-            }
-            if !notFilled.isEmpty { o["not_filled"] = notFilled }
-        }
-        return o
-    }
 }

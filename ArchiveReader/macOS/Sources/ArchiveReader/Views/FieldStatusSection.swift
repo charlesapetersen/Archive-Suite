@@ -12,10 +12,6 @@ import ArchiveCoreUI
 /// W40.reader-item-field-edit: an item field's value can be corrected, set to none or added. The user's value is kept
 /// in the folder's `.archivesuite/item-fields.json` (`UserItemFields`, `NavigationModel.editItemField`) and shown in
 /// place of page 2's, as checked; page 2 itself is never rewritten.
-///
-/// W49.reader-sender-row-check: the sender, recipient and sending place the Processor's names feature writes to the
-/// JSON sidecar (`ZoteroSidecar`) are listed after the item fields, names only (the quote or "inferred" is in the
-/// tooltip), and checked and corrected the same way; the sidecar itself is never rewritten.
 struct FieldStatusSection: View {
     let files: [ArchiveFile]
     let apply: (TagEditOp) -> Void
@@ -36,7 +32,7 @@ struct FieldStatusSection: View {
         let modified: Date?
     }
 
-    /// What the inspector needs from a file's page-2 headers, and the user's own values for its item fields.
+    /// What the inspector needs from a file's page-2 headers and the user's own values for its item fields.
     struct HeaderFields: Equatable, Sendable {
         var itemFields = PDFItemFields()
         var dateEvidence: String?
@@ -45,8 +41,6 @@ struct FieldStatusSection: View {
         /// W47.ct-folder-date-reader: the folder date the Reader gave the file, with its evidence; it stands for
         /// page 2's evidence while the file still carries that date.
         var dateRecord: FolderDateRecord?
-        /// The Processor's JSON sidecar beside the file, when there is one: its sender, recipient and sending place.
-        var sidecar: ZoteroSidecar?
         /// Why the folder's item-field file cannot be read or written, when it cannot; editing is then off.
         var userProblem: String?
 
@@ -57,7 +51,7 @@ struct FieldStatusSection: View {
             dateEvidence = all.lazy.compactMap(\.dateEvidence).first
         }
 
-        /// Reads `url`'s headers, its JSON sidecar and the user's values in its folder. A file that is not a PDF gives
+        /// Reads `url`'s headers and the user's values in its folder. A file that is not a PDF gives
         /// none; a placeholder that is not on disk gives the user's values alone.
         static func read(_ url: URL, isDataless: Bool) -> HeaderFields? {
             guard url.pathExtension.lowercased() == "pdf" else { return nil }
@@ -68,7 +62,6 @@ struct FieldStatusSection: View {
                     if let doc = PDFDocument(url: url), !doc.isLocked {
                         fields = HeaderFields(headers: PDFHeaderParser.textPageHeaders(doc))
                     }
-                    fields.sidecar = ZoteroSidecar.read(pdf: url)
                 }
             }
             let folder = url.deletingLastPathComponent().resolvingSymlinksInPath()
@@ -204,10 +197,9 @@ struct ItemFieldSelectionEditor: View {
                     .accessibilityIdentifier("ar.itemFieldSelection.set")
                 Menu("More") {
                     Button("None for \(count) Files") { onEdit(field, .none) }
-                        .help("Say these files have no \(field.label.lowercased()), whatever "
-                              + "\(FieldStatusList.source(field)) reads.")
+                        .help("Set an empty value for this field on every selected file.")
                     Button("Remove Your \(field.label) from \(count) Files") { onEdit(field, .remove) }
-                        .help("Take your value away, so \(FieldStatusList.source(field))'s shows again.")
+                        .help("Remove your correction from every selected file.")
                 }
                 .controlSize(.small).fixedSize()
                 .disabled(saving)
@@ -244,7 +236,7 @@ struct FieldStatusList: View {
         let status: FieldStatus
         /// The value is the user's (`UserItemFields`), not page 2's.
         var userSet = false
-        /// What page 2 reads, for an item field; what the JSON sidecar reads, for a name.
+        /// What page 2 reads for an item field.
         var pageValue: String?
     }
 
@@ -276,26 +268,12 @@ struct FieldStatusList: View {
             }
         }
         for field in CheckableField.nameFields {
-            let side = header?.sidecar.flatMap { field.value(in: $0) }
             if let user = header?.user[field] {
                 rows.append(Row(field: field, value: user.isEmpty ? Self.noneText : user,
-                                status: FieldStatusPolicy.userNameField(sidecarValue: side), userSet: true,
-                                pageValue: side))
-            } else if let side {
-                rows.append(Row(field: field, value: side,
-                                status: FieldStatusPolicy.nameField(field, checked: tags.checkedFields.contains(field),
-                                                                    evidence: header?.sidecar?.evidence[field] ?? [],
-                                                                    fromEntityCall: header?.sidecar?.namesFromEntityCall
-                                                                        ?? true),
-                                pageValue: side))
+                                status: FieldStatusPolicy.userNameField(), userSet: true))
             }
         }
         return rows
-    }
-
-    /// Where a field's value comes from, as a menu names it.
-    static func source(_ field: CheckableField) -> String {
-        CheckableField.nameFields.contains(field) ? "the JSON sidecar" : "page 2"
     }
 
     /// How a user's "none" is shown.
@@ -340,10 +318,10 @@ struct FieldStatusList: View {
             Button("Change…") { begin(f, text: header?.user[f] == "" ? "" : row.value) }
             if header?.user[f] != "" {
                 Button("None") { onEdit(f, .none) }
-                    .help("Say this file has no \(f.label.lowercased()), whatever \(Self.source(f)) reads.")
+                    .help("Record that this file has no \(f.label.lowercased()).")
             }
             if row.userSet {
-                Button(row.pageValue.map { "Remove Your Value (\(Self.source(f)) reads “\($0)”)" } ?? "Remove Your Value") {
+                Button(row.pageValue.map { "Remove Your Value (page 2 reads “\($0)”)" } ?? "Remove Your Value") {
                     onEdit(f, .remove)
                 }
             }
@@ -351,8 +329,7 @@ struct FieldStatusList: View {
         .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
         .disabled(saving)
         .help(CheckableField.nameFields.contains(f)
-              ? "Correct the \(f.label.lowercased()) for this file; separate several names with “;”. The JSON sidecar "
-                + "is not rewritten; your value is kept beside it."
+              ? "Correct the \(f.label.lowercased()) for this file. Separate multiple names with semicolons."
               : "Correct the \(f.label.lowercased()) for this file. Page 2 is not rewritten; your value is kept beside it.")
         .accessibilityIdentifier("ar.fieldStatus.\(f).edit")
     }

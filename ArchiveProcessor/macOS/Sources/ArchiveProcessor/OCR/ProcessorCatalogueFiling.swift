@@ -88,21 +88,13 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
     func fileExport(_ source: URL, to export: URL) throws {
         let pdfParent = Array(relativePath.split(separator: "/").dropLast().map(String.init))
         let exportParent = try Self.relativeComponents(export.deletingLastPathComponent(), in: root)
-        let child = exportParent == pdfParent + ["JSON Output"] ? "JSON Output" : nil
-        guard child != nil || exportParent == pdfParent else { throw ItemFacts.Unavailable.invalid(.root) }
+        guard exportParent == pdfParent,
+              ImageEncoding.acceptedImageExtensions.contains(export.pathExtension.lowercased()) else {
+            throw ItemFacts.Unavailable.invalid(.root)
+        }
         let filer = try Self.filer(root: root, instance: rootInstanceID)
         try filer.withDestinationDirectory(at: occurrence, matching: destination) { parent in
-            guard let child else {
-                try Self.copyExport(source, to: export.lastPathComponent, in: parent)
-                return
-            }
-            guard mkdirat(parent, child, 0o755) == 0 || errno == EEXIST else { throw Self.ioError() }
-            let directory = openat(parent, child, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-            guard directory >= 0 else { throw Self.ioError() }
-            defer { close(directory) }
-            try Self.requireLocal(directory)
-            try Self.copyExport(source, to: export.lastPathComponent, in: directory)
-            guard fsync(parent) == 0 else { throw Self.ioError() }
+            try Self.copyExport(source, to: export.lastPathComponent, in: parent)
         }
     }
 

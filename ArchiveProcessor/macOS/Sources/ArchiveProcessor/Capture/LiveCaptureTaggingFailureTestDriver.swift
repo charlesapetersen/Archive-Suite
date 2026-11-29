@@ -97,8 +97,11 @@ enum LiveCaptureTaggingFailureTestDriver {
         let root = URL(fileURLWithPath: scratch).resolvingSymlinksInPath()
         let backup = URL(fileURLWithPath: backupPath).resolvingSymlinksInPath()
         let out = URL(fileURLWithPath: outputPath).resolvingSymlinksInPath()
+        let pendingState = OCRProcessor.pendingStateDirectoryFromEnvironment.resolvingSymlinksInPath()
         guard root.path.hasPrefix(temp.path + "/"), backup.path == root.path + "/backup",
-              out.path == root.path + "/out" else { throw ProbeError("paths must be under one temporary root") }
+              out.path == root.path + "/out", pendingState.path == root.path + "/state" else {
+            throw ProbeError("paths must be under one temporary root")
+        }
 
         let gateway = Gateway()
         GatewayConfig.testKeyOverride = "scratch-capture"
@@ -128,7 +131,7 @@ enum LiveCaptureTaggingFailureTestDriver {
         let config = SessionProcessingConfig(
             provider: .gemini, model: model, thinkingLevel: .low, apiKey: "",
             taggingMode: .automatic, rotationMode: .off, mergeDocuments: false, outputDirectory: out,
-            customOCRPrompt: "", imageScale: 1, enableSegmentJSON: macFields, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1, tagVocabulary: [],
             gateway: gatewayConfig,
             outputImageFile: false, pdfImageMB: 2, exportedImageMB: 3, textColumns: 1)
         let session = CaptureSession()
@@ -235,34 +238,41 @@ enum LiveCaptureTaggingFailureTestDriver {
         for (pdf, id) in zip(pdfs, documents) {
             let text = PDFTextExtractor.extract(from: pdf).text ?? ""
             guard text.contains(id) else { throw ProbeError("filed PDF lost OCR text for \(id)") }
-            let tags = Set(try MacOSTagger.readTags(from: pdf))
-            guard tags.contains("1918"), tags.contains("Unread"),
-                  id != documents.first || expectedSubjects.isSubset(of: tags) else {
-                throw ProbeError("Finder tag fixture failed for \(id): \(tags.sorted())")
+            let companion = pdf.appendingPathExtension("archivesuite.json")
+            let record = try CatalogueRecord(json: Data(contentsOf: companion))
+            guard let fields = record.documents.first(where: { $0.ownerFileID == record.fileID })?.fields,
+                  case .value(let date)? = fields.documentDate?.current, date.date.year == 1918,
+                  case .value("unread")? = record.fileFields.readState?.current else {
+                throw ProbeError("filed catalogue lost the date or unread state for \(id)")
+            }
+            if id == documents.first {
+                guard case .value(let subjects)? = fields.subjects?.current,
+                      expectedSubjects.isSubset(of: subjects) else {
+                    throw ProbeError("filed catalogue lost the control’s subjects")
+                }
+            }
+            guard try MacOSTagger.readTags(from: pdf).isEmpty,
+                  !fm.fileExists(atPath: pdf.deletingPathExtension().appendingPathExtension("json").path),
+                  !fm.fileExists(atPath: folder.appendingPathComponent("JSON Output").path) else {
+                throw ProbeError("Finish wrote a retired metadata export for \(id)")
             }
             if macFields {
-                try checkMacItemFields(filed: pdf)
+                try checkMacItemFields(filed: pdf, fields: fields)
                 lines.append("Live Capture received, staged and filed the lower-confidence Mac item fields")
             }
-            lines.append("\(pdf.lastPathComponent) (\(id)) Finder tags: \(tags.sorted())")
+            lines.append("\(pdf.lastPathComponent) (\(id)) catalogue date: \(date.date.wireValue)")
         }
         return lines.joined(separator: "\n")
     }
 
     /// Live Capture output is catalogue-filed, so its page 2 carries no item-field lines and the catalogue record
     /// holds the Mac fields, each a model value whose evidence names the Mac route the apps show as lower confidence
-    /// (W49.proc-catalogue-cutover; SPEC/tag-format.md). The opt-in segment sidecar still carries them too.
-    private static func checkMacItemFields(filed pdf: URL) throws {
+    /// (W49.proc-catalogue-cutover; SPEC/tag-format.md).
+    private static func checkMacItemFields(filed pdf: URL, fields: CatalogueRecord.DocumentFields) throws {
         let header = PDFDocument(url: pdf).flatMap { PDFHeaderParser.textPageHeaders($0).first.flatMap { $0 } }
         guard let header else { throw ProbeError("filed PDF has no page-2 header") }
         guard header.itemFields == PDFItemFields() else {
             throw ProbeError("catalogue-filed page 2 carries item-field lines: \(header.itemFields)")
-        }
-        let companion = pdf.deletingLastPathComponent()
-            .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: pdf.lastPathComponent))
-        let record = try CatalogueRecord(json: Data(contentsOf: companion))
-        guard let fields = record.documents.first(where: { $0.ownerFileID == record.fileID })?.fields else {
-            throw ProbeError("catalogue record has no owned document")
         }
         func mac<Value>(_ field: CatalogueRecord.Field<Value>?, _ name: String) throws -> Value {
             guard let field, case .value(let value) = field.current, field.origin == "model", !field.isChecked,
@@ -274,9 +284,6 @@ enum LiveCaptureTaggingFailureTestDriver {
         guard try mac(fields.documentKind, "kind") == "report", try mac(fields.byline, "byline") == ["Mary Jones"],
               try mac(fields.publicationDate, "publication date").date.wireValue == "1967-03" else {
             throw ProbeError("catalogue record holds other Mac item field values")
-        }
-        guard let sidecar = ZoteroSidecar.read(pdf: pdf), sidecar.itemFields.byline == "Mary Jones" else {
-            throw ProbeError("sidecar lost the Mac item fields")
         }
     }
 

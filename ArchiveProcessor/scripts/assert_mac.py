@@ -3,11 +3,10 @@
 
 Given the isolated TESTOUT dir and the fixtures' ground_truth.json, verify that
 every injected document actually flowed through the REAL Mac pipeline:
-  1. every unique OCR token appears in some output (PDF text layer OR a manifest), and
-  2. every expected year appears in an output filename OR a Finder tag.
+  1. every unique OCR token appears in filed PDF text, and
+  2. every expected year appears in PDF text, an output filename or a Finder tag.
 
-PDF text is extracted by the compiled `pdftext` helper (PDFKit). We also scan any
-*.json/*.txt manifest under TESTOUT so the check is robust to output layout.
+The compiled `pdftext` helper reads PDF text with PDFKit.
 
 Finder tags are read from the tag **xattr** (`finder_tags.read_tags`), never via `mdls`/Spotlight —
 TESTOUT lives under `/tmp` (`e2e-phone-mac.sh:34-35`), which Spotlight does not index, so `mdls` used
@@ -30,19 +29,7 @@ def sh(*a):
         return ""
 
 pdfs = sorted(glob.glob(os.path.join(testout, "**", "*.pdf"), recursive=True))
-manifests = (sorted(glob.glob(os.path.join(testout, "**", "*.json"), recursive=True)) +
-             sorted(glob.glob(os.path.join(testout, "**", "*.txt"), recursive=True)))
-
-# All extracted text (PDF text layers + any manifest/text sidecars).
-blob = []
-for p in pdfs:
-    blob.append(sh(pdftext, p))
-for m in manifests:
-    try:
-        blob.append(open(m, "r", errors="ignore").read())
-    except Exception:
-        pass
-alltext = "\n".join(blob)
+alltext = "\n".join(sh(pdftext, pdf) for pdf in pdfs)
 
 # Filenames + Finder tags across everything under TESTOUT (years land in the name and/or as a Finder tag).
 names = "\n".join(os.path.relpath(p, testout) for p in glob.glob(os.path.join(testout, "**", "*"), recursive=True))
@@ -57,7 +44,7 @@ for p in pdfs:
 name_tag_blob = names + "\n" + "\n".join(tag_names)
 
 print(f"[assert] TESTOUT={testout}")
-print(f"[assert] {len(pdfs)} PDF(s), {len(manifests)} manifest/text file(s)")
+print(f"[assert] {len(pdfs)} PDF(s)")
 for p in pdfs:
     print(f"[assert]   pdf: {os.path.relpath(p, testout)}")
 print(f"[assert] Finder tags on output (xattr, no Spotlight): {sorted(set(tag_names)) or '(none)'}")

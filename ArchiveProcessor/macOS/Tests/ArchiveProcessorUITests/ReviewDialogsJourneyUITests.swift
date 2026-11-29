@@ -2385,7 +2385,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             "-useAppleVision", "NO", "-useGateway", "NO", "-batchMode", "NO",
             "-selectedProvider", "Gemini",
             "-mergeDocuments", "NO", "-enableCollectionSegmentation", collectionID ? "YES" : "NO",
-            "-confirmCollectionIDs", collectionID ? "YES" : "NO", "-enableSegmentJSON", "YES",
+            "-confirmCollectionIDs", collectionID ? "YES" : "NO",
             // Keep the journey on its stand-in reader. The separate date and item-field contracts
             // exercise enrichment with offline transports.
             "-macItemFields", "NO", "-tagVocabulary", ""

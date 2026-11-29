@@ -166,7 +166,7 @@ struct ProcessorCatalogueRecord: Encodable, Sendable {
         }
         fields.recipientPlaces = item(.recipientPlace, nonempty(filled?.recipientPlace ?? []))
             ?? names([], fallback: tags.recipientLocation, route: nil)
-        if let entities, case .extracted(let read) = entities.outcome, read.mentions == nil {
+        if let entities, case .extracted(let read) = entities.outcome {
             fields.senders = entities.decision.senderWithheld == nil
                 ? names(read.senders, fallback: tags.authorName, route: entities.decision.route) : nil
             fields.recipients = names(read.recipients, fallback: tags.recipientName, route: entities.decision.route)

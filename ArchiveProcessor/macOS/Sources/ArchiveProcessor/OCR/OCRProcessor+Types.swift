@@ -23,7 +23,6 @@ struct PostOCRPlan {
     let settings: ResolvedSettingsSnapshot?
     let text: TextBackend
     let enableTagging: Bool
-    let enableSegmentJSON: Bool
     let enableCollectionSegmentation: Bool
     let confirmCollectionIDs: Bool
     /// The whole-run page review before tagging. A resume passes the run's saved choice, so it skips this review
@@ -277,7 +276,7 @@ struct SegmentTagData {
     /// "1958-03-12", "1950s"); empty = none. An invalid value is never written.
     var sentWith: String = ""
     var sentWithUncertain: Bool = false
-    /// W46.date-route-other-paths — what the dating route filled the date with (autoDate), for the sidecar and header.
+    /// W46.date-route-other-paths — what the dating route filled the date with (autoDate), for the catalogue and header.
     var datingFill: DateRoute.CardFill? = nil
     var dateEdited = false
 
@@ -340,7 +339,6 @@ struct EnclosureDateReview {
     var inheritance: DateRoute.Inheritance?
     var decision: DateRoute.Decision?
     var phoneMonth: String? = nil
-    var pendingSidecarDecision: DateRoute.Decision? = nil
     var manual: ManualOverride? = nil
 }
 
@@ -372,7 +370,7 @@ struct ManualTagSegment: Identifiable {
     /// Explicit covering-letter date (wire value); empty = take it from the relation's cover, if any.
     var sentWith: String = ""
     var sentWithUncertain: Bool = false
-    /// W46.date-route-other-paths — what the dating route filled the date with, for the sidecar and header.
+    /// W46.date-route-other-paths — what the dating route filled the date with, for the catalogue and header.
     var datingFill: DateRoute.CardFill? = nil
     var dateInheritance: DateRoute.Inheritance? = nil
     var dateEdited = false

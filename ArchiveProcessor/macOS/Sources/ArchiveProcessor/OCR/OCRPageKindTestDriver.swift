@@ -442,7 +442,7 @@ enum OCRPageKindTestDriver {
                   pick.provider == want.provider && pick.modelID == want.modelID)
         }
         // Scratch JPEG -> real OCR seam -> Codable record -> generated two-page PDF. The semantic kind stays
-        // clippings for layout and sidecars; every classifier hand keeps its own reader and four-kind header.
+        // clippings for layout. Every classifier hand keeps its own reader and four-kind header.
         await script.set(["anthropic": (200, claudeText), "generativelanguage": (200, geminiText),
                           "openrouter": (200, #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nFORM-TEXT"}}]}"#)])
         for hand in PageKindName.classifierKinds {
@@ -864,7 +864,7 @@ enum OCRPageKindTestDriver {
         let laneConfig = SessionProcessingConfig(
             provider: .appleVision, model: visionModel, thinkingLevel: .low, apiKey: "",
             taggingMode: .none, rotationMode: .off, mergeDocuments: false, outputDirectory: laneOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: nil, outputImageFile: false, pdfImageMB: 1.0, exportedImageMB: 1.0, textColumns: 1,
             pageReaders: lanePlan)
         let transportBeforeLane = NetworkSession.testTransport

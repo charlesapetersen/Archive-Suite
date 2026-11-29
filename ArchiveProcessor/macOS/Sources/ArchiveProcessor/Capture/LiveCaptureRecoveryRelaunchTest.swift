@@ -19,7 +19,7 @@ extension LiveCaptureRecoveryTestDriver {
         let prConfig = SessionProcessingConfig(
             provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
             taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: prOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
         LiveCaptureProcessor._recoveryTestOCRStub = OCRResult(
             text: nil, classification: nil, errorMessage: "Gemini API error (402): payment required",
@@ -88,7 +88,7 @@ extension LiveCaptureRecoveryTestDriver {
         let prViaGateway = SessionProcessingConfig(
             provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
             taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: prOut,
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
             gateway: GatewayConfig(baseURL: "https://gateway.invalid/v1", modelID: "test-gateway-model",
                                    displayName: "Test Gateway", inputCostPer1M: nil, outputCostPer1M: nil),
             outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)

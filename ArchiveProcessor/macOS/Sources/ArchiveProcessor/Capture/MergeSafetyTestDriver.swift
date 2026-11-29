@@ -127,7 +127,7 @@ enum MergeSafetyTestDriver {
         check("empty non-stamping merge still completes",
               !fm.fileExists(atPath: plainPDF1.path) && !fm.fileExists(atPath: plainPDF2.path))
 
-        // A JSON-only collision must advance the PDF and sidecar together before component cleanup.
+        // An unrelated same-basename JSON file must stay untouched on both sides of a merge.
         let jsonDir = root.appendingPathComponent("json-collision", isDirectory: true)
         let (jsonProcessor, jsonSource1, jsonSource2, jsonPDF1, jsonPDF2) = configuredProcessor(in: jsonDir)
         let existingJSON = jsonDir.appendingPathComponent("page-1_merged.json")
@@ -138,15 +138,13 @@ enum MergeSafetyTestDriver {
             _, _, _, _ in
         }
         let collisionMerged = jsonProcessor.outputURLMap[jsonSource1]
-        let collisionJSON = collisionMerged?.deletingPathExtension().appendingPathExtension("json")
-        check("JSON-only collision preserves the prior-run sidecar",
+        check("merge preserves the unrelated destination JSON",
               (try? String(contentsOf: existingJSON, encoding: .utf8)) == "KEEP")
-        check("JSON-only collision advances merged PDF and new sidecar together",
-              collisionMerged?.lastPathComponent == "page-1_merged (2).pdf"
-              && collisionMerged == jsonProcessor.outputURLMap[jsonSource2]
-              && collisionJSON.flatMap { try? String(contentsOf: $0, encoding: .utf8) } == "NEW")
-        check("JSON sidecar is durable before component retirement",
-              !fm.fileExists(atPath: sourceJSON.path)
+        check("unrelated JSON does not affect the merged PDF name",
+              collisionMerged?.lastPathComponent == "page-1_merged.pdf"
+              && collisionMerged == jsonProcessor.outputURLMap[jsonSource2])
+        check("merge retires component PDFs and preserves unrelated source JSON",
+              (try? String(contentsOf: sourceJSON, encoding: .utf8)) == "NEW"
               && !fm.fileExists(atPath: jsonPDF1.path)
               && !fm.fileExists(atPath: jsonPDF2.path))
 

@@ -337,17 +337,13 @@ extension OCRProcessor {
                 destination = target
                 exports = artifacts.filter { $0.source != pdf }.map { .init(prepared: $0.source, destination: $0.destination) }
             } else {
-                let json = pdf.deletingPathExtension().appendingPathExtension("json")
-                let hasJSON = FileManager.default.fileExists(atPath: json.path)
                 let desired = try catalogueOutputFolder(for: first, in: run.outputRoot)
                     .appendingPathComponent(pdf.lastPathComponent)
                 destination = OutputFileSafety.reserveUniqueDestination(preferred: desired, reservedPaths: &reserved,
-                                                                        companionExtension: hasJSON ? "json" : nil,
                                                                         reserveCatalogueCompanion: true)
                 let images = sources.compactMap { exportedImageMap[$0] }
                 let base = destination.deletingPathExtension()
-                var optional: [ProcessorCatalogueRun.Export] = hasJSON
-                    ? [.init(prepared: json, destination: base.appendingPathExtension("json"))] : []
+                var optional: [ProcessorCatalogueRun.Export] = []
                 for (index, image) in images.enumerated() {
                     let stem = images.count == 1 ? base.lastPathComponent : "\(base.lastPathComponent)-\(index + 1)"
                     let desiredImage = base.deletingLastPathComponent()

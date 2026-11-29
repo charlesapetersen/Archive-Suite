@@ -17,7 +17,7 @@ The set extends W46.fix-ent-truth's instead of building a second one (owner, 202
 date-tagging sample of 300, by the cached Gemini 3.8 tagging reply's `format`, a third from each group, round-robin
 over the collections with a fixed seed. The 300's documents carry four models' cached tagging replies (Gemini 3.8
 Flash, the app's cloud route; Qwen3.6 27B, Qwen3-VL 8B and Qwen3.5 4B, the local routes), which is what is scored:
-the app's TagGenerator prompt and parse, whose fields are also exactly what SegmentJSONBuilder writes into the JSON
+the TagGenerator prompt and parser in the benchmark baseline, whose fields the former segment writer put in JSON
 sidecar (`format`, `author_name`, `recipient_location`, `publication_name`, the date), so one score covers both.
 W46.fix-ent-truth's 72 additions have no cached replies and enter the truth only; no fresh paid tagging run is made
 (paid hosted benchmarking is on hold, owner 2026-10-17; execution-plans/paid-runs-deferred.md).

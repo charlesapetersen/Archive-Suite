@@ -18,12 +18,11 @@ import ArchiveCore
 ///      without the key decodes; a reclassification drops it, a rotation-only fix keeps it.
 ///   4. The enclosure's `Sent With` date is its cover's OWN final date (decade/year/month/day), the
 ///      uncertainty is the cover's, an undated cover gives none, and the cover never gets the enclosure's.
-///   5. End to end through `performTaggingPhase`: Finder tags + JSON sidecars on scratch outputs.
+///   5. End to end through `performTaggingPhase`: Finder tags and catalogue dates on scratch outputs.
 ///   5c. A window split that drops the proposal: the cover named in document review (owner call 33) gives
 ///      the enclosure that letter's date as Sent With; left blank, none. Never a cover after the enclosure,
 ///      never one that overrides a kept proposal.
-///   6. The JSON sidecar is unchanged when there is no sent-with date, and `GeneratedTags` round-trips
-///      the new fields (Live Capture's retained manifest).
+///   6. `GeneratedTags` round-trips its dates (Live Capture's retained manifest).
 ///   7. A generated PDF's source-date header lines strip cleanly via the shared Core parser.
 ///
 /// Writes a PASS/FAIL report to `DUAL_DATE_TEST_OUT` (or a temp file) + NSLog, then exits 0/1.
@@ -51,10 +50,22 @@ enum DualDateTestDriver {
             if case .success(let names, _) = TagReading.read(u) { return names }
             return []
         }
-        func jsonOf(_ u: URL) -> [String: Any] {
-            guard let d = try? Data(contentsOf: u),
-                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
-            return o
+        func attachScratchCatalogue(to processor: OCRProcessor, output: URL, sources: [URL]) {
+            let journal = output.appendingPathComponent("test-catalogue.json")
+            do {
+                let lease = try ProcessorCatalogueRun.Lease(journal: journal)
+                processor.catalogueRun = try ProcessorCatalogueRun.create(
+                    outputRoot: output, sources: sources, journal: journal, preservationIntake: nil)
+                processor.catalogueRunLease = lease
+            } catch {
+                check("could not attach scratch catalogue state: \(error)", false)
+            }
+        }
+        func coverSource(of source: URL, in processor: OCRProcessor) -> URL? {
+            let snapshot = processor.currentSegments(files: processor.jobs.map(\.sourceURL))
+            guard let index = snapshot.firstIndex(where: { $0.pdfURLs.first == source }),
+                  let cover = processor.effectiveCoverIndex(of: index, in: snapshot) else { return nil }
+            return snapshot[cover].pdfURLs.first
         }
         func writeOnePagePDF(_ url: URL) {
             var mediaBox = CGRect(x: 0, y: 0, width: 72, height: 72)
@@ -171,6 +182,7 @@ enum DualDateTestDriver {
         let outDir = tmp.appendingPathComponent("out", isDirectory: true)
         try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
         let processor = OCRProcessor()
+        attachScratchCatalogue(to: processor, output: outDir, sources: files)
         processor.taggingMode = .automatic
         processor.jobs = files.enumerated().map { i, url in
             var job = OCRJob(sourceURL: url)
@@ -200,10 +212,9 @@ enum DualDateTestDriver {
         check("rebuildSegments threads the persisted proposals", processor.segments.count == 8
               && processor.segments[1].enclosureOf == 0 && processor.segments[2].enclosureOf == 0)
         await processor.performTaggingPhase(provider: .anthropic, model: model, apiKey: "",
-                                            outputDirectory: outDir, enableSegmentJSON: true)
+                                            outputDirectory: outDir)
         func out(_ n: String) -> URL { outputs[u(n)]! }
         func content(_ n: String) -> ExtractedContent? { PDFHeaderParser.extract(out(n)) }
-        func json(_ n: String) -> [String: Any] { jsonOf(out(n).deletingPathExtension().appendingPathExtension("json")) }
         func sentWithTokens(_ url: URL) -> [String] { tagsOf(url).filter { $0.hasPrefix("Sent With") } }
         check("the covering letter keeps its own date and gets NO Sent With",
               tagsOf(out("L.jpg")).contains("1958") && sentWithTokens(out("L.jpg")).isEmpty)
@@ -214,8 +225,8 @@ enum DualDateTestDriver {
         // W49.storage-drop-dead-copies: the dates are catalogue facts (`rememberCatalogueFields` builds them from the
         // tags the processor holds for each page); page 2 carries no date lines.
         func filedDates(_ n: String) -> (date: String?, sentWith: String?) {
-            let tags = processor.appliedGeneratedTags[u(n)]
-            return (tags.flatMap { EnclosureDates.ownDate(of: $0)?.display }, tags?.sentWith?.display)
+            let fields = processor.catalogueDocumentFields[u(n)]
+            return (fields?.documentDate?.value?.date.display, fields?.sentWith?.value?.date.display)
         }
         func noDateLines(_ n: String) -> Bool {
             guard let h = content(n)?.textPages.first?.header else { return false }
@@ -232,41 +243,41 @@ enum DualDateTestDriver {
         check("enclosure of an undated letter: no Sent With (no neighbour borrowed)",
               tagsOf(out("E3.jpg")).contains("1955") && sentWithTokens(out("E3.jpg")).isEmpty)
         check("an unmarked neighbour: no Sent With", sentWithTokens(out("N.jpg")).isEmpty)
-        let e1 = json("E1.jpg")
-        check("enclosure sidecar: sent_with + flag + relation",
-              e1["sent_with"] as? String == "1958-03" && e1["sent_with_uncertain"] as? Bool == false
-              && e1["enclosure_of"] as? String == "L.jpg" && e1["date"] as? String == "1957")
-        let e3 = json("E3.jpg")
-        check("undated-cover sidecar keeps the relation but no date",
-              e3["enclosure_of"] as? String == "U.jpg" && e3["sent_with"] == nil)
-        let l = json("L.jpg")
-        check("letter sidecar has no W37 keys", l["sent_with"] == nil && l["enclosure_of"] == nil)
+        let e1 = processor.catalogueDocumentFields[u("E1.jpg")]
+        check("enclosure catalogue dates keep the own date, cover date and certainty",
+              e1?.documentDate?.value?.date.wireValue == "1957"
+              && e1?.sentWith?.value?.date.wireValue == "1958-03"
+              && e1?.sentWith?.value?.uncertain == false && coverSource(of: u("E1.jpg"), in: processor) == u("L.jpg"))
+        check("an undated cover keeps the relation but gives the catalogue no Sent With date",
+              coverSource(of: u("E3.jpg"), in: processor) == u("U.jpg") && filedDates("E3.jpg") == ("1955", nil))
+        check("the covering letter has neither a Sent With date nor its own cover",
+              filedDates("L.jpg") == ("Mar 1958", nil) && coverSource(of: u("L.jpg"), in: processor) == nil)
 
         // --- 5b. Review fixes: a POST-tagging reclassification strips/refreshes written Sent With. ---
         // (MED-3) E1 reclassified to a continuation of L: E1 is now part of the cover, so its pages lose
-        // the token and its sidecar the relation; E2's cover pages (L, E1, E1c) are unchanged, so it keeps
+        // their Sent With token and cover relation. E2 still belongs to the letter, so it keeps
         // its (refreshed) letter date.
         processor.updateClassification(at: 1, to: .documentContinuation)
         check("MED-3: a page that stopped being an enclosure loses its Sent With tokens",
               sentWithTokens(out("E1.jpg")).isEmpty && sentWithTokens(out("E1c.jpg")).isEmpty)
         check("review clears Sent with from both pages and preserves their recorded own date",
               ["E1.jpg", "E1c.jpg"].allSatisfy { filedDates($0) == ("1957", nil) && noDateLines($0) })
-        check("MED-3: ...and its sidecar loses sent_with + enclosure_of",
-              json("E1.jpg")["sent_with"] == nil && json("E1.jpg")["enclosure_of"] == nil)
+        check("MED-3: the continuation is no longer a separate catalogue document",
+              processor.currentSegments(files: files).first?.pdfURLs == [u("L.jpg"), u("E1.jpg"), u("E1c.jpg")])
         check("MED-3: an enclosure whose cover pages are unchanged keeps its letter date",
               sentWithTokens(out("E2.jpg")) == ["Sent With 1958-03"]
-              && json("E2.jpg")["enclosure_of"] as? String == "L.jpg")
+              && coverSource(of: u("E2.jpg"), in: processor) == u("L.jpg"))
         // (MED-3) a folder label inserted between E2 and its cover.
         processor.updateClassification(at: 2, to: .folderLabel)
         check("MED-3: a label inserted before an enclosure strips its Sent With",
-              sentWithTokens(out("E2.jpg")).isEmpty && json("E2.jpg")["sent_with"] == nil
-              && json("E2.jpg")["enclosure_of"] == nil)
+              sentWithTokens(out("E2.jpg")).isEmpty && filedDates("E2.jpg") == ("1956", nil)
+              && coverSource(of: u("E2.jpg"), in: processor) == nil)
         check("MED-3: ...and the new label page carries none either", sentWithTokens(out("E1c.jpg")).isEmpty)
         check("MED-3: the covering letter is still untouched", sentWithTokens(out("L.jpg")).isEmpty
               && tagsOf(out("L.jpg")).contains("1958"))
         processor.rebuildSegments(files: files)
         await processor.performTaggingPhase(provider: .anthropic, model: model, apiKey: "",
-                                            outputDirectory: outDir, enableSegmentJSON: true)
+                                            outputDirectory: outDir)
         let labelHeader = content("E1c.jpg")?.textPages.first?.header
         check("redo clears a former document's date snapshot from a page now tagged as a folder label",
               labelHeader != nil && labelHeader?.documentDate == nil && labelHeader?.sentWith == nil)
@@ -371,14 +382,15 @@ enum DualDateTestDriver {
             p.setEnclosureCover(pf[3].path, for: p4.path)
             check("...and a choice of it is ignored", p.currentSegments(files: files5)[4].enclosureOf == nil)
         }
-        func coverChoiceRun(_ choice: String?) async -> (tokens: [String], json: [String: Any], ownDate: Bool, sheetCover: Int?,
-                                                         afterEdit: [String]) {
+        func coverChoiceRun(_ choice: String?) async -> (tokens: [String], sentWith: String?, cover: URL?,
+                                                         ownDate: Bool, sheetCover: Int?, afterEdit: [String]) {
             let dir = tmp.appendingPathComponent("cover-\(choice == nil ? "blank" : "chosen")", isDirectory: true)
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
             let qn = ["Q0.jpg", "Q1.jpg", "Q2.jpg", "Q3.jpg"]
             let qf = qn.map(u)
             let qc: [DocumentClassification] = [.documentStart, .documentStart, .documentContinuation, .documentStart]
             let p = OCRProcessor()
+            attachScratchCatalogue(to: p, output: dir, sources: qf)
             p.taggingMode = .automatic
             p.jobs = qf.indices.map { i in
                 var job = OCRJob(sourceURL: qf[i])
@@ -408,30 +420,28 @@ enum DualDateTestDriver {
             p.rebuildSegments(files: qf)
             let sheetCover = OCRProcessor.validCoverIndex(of: 3, in: p.segments)
             await p.performTaggingPhase(provider: .anthropic, model: model, apiKey: "",
-                                        outputDirectory: dir, enableSegmentJSON: true)
+                                        outputDirectory: dir)
             let q3 = outs[qf[3]]!
-            let tokens = sentWithTokens(q3), sidecar = jsonOf(q3.deletingPathExtension().appendingPathExtension("json"))
+            let tokens = sentWithTokens(q3)
+            let sentWith = p.catalogueDocumentFields[qf[3]]?.sentWith?.value?.date.wireValue
+            let cover = coverSource(of: qf[3], in: p)
             // A later edit elsewhere re-derives every relation (MED-3 reconcile); the named cover stands.
             p.updateClassification(at: 0, to: .folderLabel)
-            return (tokens, sidecar, tagsOf(q3).contains("1957"), sheetCover, sentWithTokens(q3))
+            let ownDate = p.catalogueDocumentFields[qf[3]]?.documentDate?.value?.date.wireValue == "1957"
+            return (tokens, sentWith, cover, ownDate, sheetCover, sentWithTokens(q3))
         }
         let blank = await coverChoiceRun(nil)
         check("split cover left blank: the enclosure keeps its own date and gets no Sent With",
-              blank.ownDate && blank.tokens.isEmpty && blank.json["sent_with"] == nil && blank.json["enclosure_of"] == nil)
+              blank.ownDate && blank.tokens.isEmpty && blank.sentWith == nil && blank.cover == nil)
         let chosen = await coverChoiceRun(u("Q1.jpg").path)
         check("split cover named in review (page 2): Sent With is that letter's date, own date kept",
               chosen.ownDate && chosen.tokens == ["Sent With 1958-03"]
-              && chosen.json["sent_with"] as? String == "1958-03" && chosen.json["enclosure_of"] as? String == "Q1.jpg")
+              && chosen.sentWith == "1958-03" && chosen.cover == u("Q1.jpg"))
         check("the manual tag sheet is seeded with the named cover", chosen.sheetCover == 1 && blank.sheetCover == nil)
         check("an unrelated reclassification after tagging keeps the named cover's Sent With",
               chosen.afterEdit == ["Sent With 1958-03"] && blank.afterEdit.isEmpty)
 
-        // --- 6. JSON stability + GeneratedTags Codable. ---
-        let plainTags = GeneratedTags(year: "1968", subjectTags: ["taxes"])
-        let a = SegmentJSONBuilder.buildData(fileURLs: [u("a.pdf")], texts: ["x"], tags: plainTags)
-        let b = SegmentJSONBuilder.buildData(fileURLs: [u("a.pdf")], texts: ["x"], tags: plainTags, enclosureOf: nil)
-        check("no sent-with date → sidecar bytes unchanged", a != nil && a == b
-              && !(String(data: a ?? Data(), encoding: .utf8) ?? "").contains("sent_with"))
+        // --- 6. GeneratedTags Codable. ---
         var coded = GeneratedTags(year: "1957")
         coded.sentWith = ArchiveDate(decade: 1950)
         coded.sentWithUncertain = true
@@ -591,6 +601,7 @@ enum DualDateTestDriver {
             let urls = names.map(u)
             let classes: [DocumentClassification] = [.boxLabel, .documentStart, .documentStart, .documentStart, .documentStart]
             let p = OCRProcessor()
+            attachScratchCatalogue(to: p, output: dir, sources: urls)
             p.taggingMode = .human
             p.jobs = urls.indices.map { i in
                 var job = OCRJob(sourceURL: urls[i])
@@ -611,7 +622,7 @@ enum DualDateTestDriver {
             let task = Task { @MainActor in
                 await p.performManualTaggingPhase(
                     mode: .human, provider: .anthropic, model: model, thinkingLevel: nil,
-                    apiKey: "", outputDirectory: dir, enableSegmentJSON: true
+                    apiKey: "", outputDirectory: dir
                 )
             }
             while !p.awaitingManualTagging { await Task.yield() }
@@ -667,17 +678,15 @@ enum DualDateTestDriver {
             _ = await task.value
 
             let enclPDF = outs[urls[3]]!
-            let enclJSON = jsonOf(enclPDF.deletingPathExtension().appendingPathExtension("json"))
             let docPDF = outs[urls[4]]!
-            let docJSON = jsonOf(docPDF.deletingPathExtension().appendingPathExtension("json"))
 
-            check("W49.proc-manual-repoint-relation: re-pointed enclosure takes Letter A's Sent With + sidecar enclosure_of",
+            check("W49.proc-manual-repoint-relation: re-pointed enclosure records Letter A's Sent With and cover",
                   sentWithTokens(enclPDF) == ["Sent With 1950"]
-                  && (enclJSON["enclosure_of"] as? String) == "M1_LetterA.jpg"
+                  && p.catalogueDocumentFields[urls[3]]?.sentWith?.value?.date.wireValue == "1950"
                   && p.effectiveCoverIndex(of: 3, in: p.segments) == 1)
             check("W49.proc-manual-repoint-relation: newly pointed doc keeps explicit Sent With while recording chosen cover",
                   sentWithTokens(docPDF) == ["Sent With 1959-01"]
-                  && (docJSON["enclosure_of"] as? String) == "M2_LetterB.jpg"
+                  && p.catalogueDocumentFields[urls[4]]?.sentWith?.value?.date.wireValue == "1959-01"
                   && p.effectiveCoverIndex(of: 4, in: p.segments) == 2)
         }
 

@@ -506,7 +506,6 @@ extension OCRProcessor {
         thinkingLevel: ThinkingLevel?,
         apiKey: String,
         outputDirectory: URL,
-        enableSegmentJSON: Bool,
         files: [URL],
         runConfig: SessionProcessingConfig? = nil,
         resumingFrozenReview: Bool = false,
@@ -527,7 +526,7 @@ extension OCRProcessor {
         func tagCandidate() async {
             statusMessage = "Found \(segments.count) segments. Generating tags…"
             await performTaggingPhase(provider: provider, model: model, apiKey: apiKey,
-                                      outputDirectory: outputDirectory, enableSegmentJSON: enableSegmentJSON,
+                                      outputDirectory: outputDirectory,
                                       runConfig: runConfig, frozenAnswersOnly: resumingFrozenReview)
         }
 
@@ -626,7 +625,6 @@ extension OCRProcessor {
         thinkingLevel: ThinkingLevel?,
         apiKey: String,
         outputDirectory: URL,
-        enableSegmentJSON: Bool,
         runConfig: SessionProcessingConfig? = nil,
         reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
     ) async -> Bool {
@@ -865,7 +863,7 @@ extension OCRProcessor {
             guard await freezeRetainedWindow() else { return false }
         }
 
-        // Collection Names has settled. Apply the labels and the accepted cards' tags and sidecars.
+        // Collection Names has settled. Apply the labels and the accepted cards' tags and catalogue fields.
         applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
         for m in manualTagSegments where m.segmentIndex < segments.count {
             let seg = segments[m.segmentIndex]
@@ -881,7 +879,6 @@ extension OCRProcessor {
                                          cover: coverIndex.flatMap { cardBySegment[$0] }.map { manualTagSegments[$0].ownDateTags },
                                          into: &tags)
             let coverSourceURL = coverIndex.flatMap { segments[$0].pdfURLs.first }
-            let enclosureOfName = coverSourceURL?.lastPathComponent
             // The late Live-Capture boundary runs after this phase. Save the manual decision into
             // its aligned handoff array so it cannot re-apply the incoming phone P value afterwards.
             recordManualQualityIntent(m.quality, for: seg.pdfURLs)
@@ -909,10 +906,6 @@ extension OCRProcessor {
                 if let jobIndex = jobs.firstIndex(where: { $0.sourceURL == sourceURL }) {
                     jobs[jobIndex].appliedTags = tags.allTags
                 }
-            }
-            if enableSegmentJSON {
-                writeSegmentJSON(segment: seg, tags: tags, outputDirectory: outputDirectory,
-                                 enclosureOf: enclosureOfName, dating: dating?.sidecarObject())
             }
         }
         return true
@@ -1235,7 +1228,6 @@ extension OCRProcessor {
         thinkingLevel: ThinkingLevel?,
         apiKey: String,
         outputDirectory: URL,
-        enableSegmentJSON: Bool,
         preOCRed: Bool,
         files: [URL],
         runConfig: SessionProcessingConfig? = nil,
@@ -1502,10 +1494,6 @@ extension OCRProcessor {
                 if let jobIndex = jobs.firstIndex(where: { $0.sourceURL == sourceURL }) {
                     jobs[jobIndex].appliedTags = gtags.allTags
                 }
-            }
-            if enableSegmentJSON {
-                writeSegmentJSON(segment: seg, tags: gtags, outputDirectory: outputDirectory,
-                                 dating: dating?.sidecarObject())
             }
         }
         return true
@@ -1829,7 +1817,6 @@ extension OCRProcessor {
         model: LLMModel,
         apiKey: String,
         outputDirectory: URL,
-        enableSegmentJSON: Bool,
         runConfig: SessionProcessingConfig? = nil,
         frozenAnswersOnly: Bool = false
     ) async {
@@ -1845,14 +1832,13 @@ extension OCRProcessor {
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let maxConcurrent = min(6, total)
-        let wantsCatalogueFacts = catalogueRun != nil && activeRunHistory?.preOCRedInput != true
-        let wantsNameAndFieldReads = enableSegmentJSON || wantsCatalogueFacts
+        let wantsNameAndFieldReads = catalogueRun != nil && activeRunHistory?.preOCRedInput != true
         // W46.ent-feature: what the names policy reads that is known before a tagging reply gives its `format`.
         let entityBase: [EntityRunPolicy.Inputs] = snapshot.map {
             entityInputs(for: $0, runConfig: runConfig, provider: provider, model: model, gateway: gateway,
                          localAgent: localAgent)
         }
-        // W46.ent-feature-owner-calls: where the page text is Apple Vision's, no sidecar carries the tagging call's sender.
+        // W46.ent-feature-owner-calls: where the page text is Apple Vision's, the catalogue omits the tagging call's sender.
         let senderWithheld = entityBase.map(EntityRunPolicy.withholdsTaggingSender)
         // The new finder works on this run's generated output, including PDFs rebuilt from new OCR. Skip it on
         // an in-place input PDF whose existing text layer could be ABBYY.
@@ -1883,7 +1869,7 @@ extension OCRProcessor {
             datingInputs[i] == nil ? nil : confirmedFolderDate(for: snapshot[i], runsByFolder: &runsByFolder)
         }
         let itemFieldRoute = ItemFieldPolicy.route(gateway: gateway, localAgent: localAgent,
-                                                   sidecars: wantsNameAndFieldReads,
+                                                   readsCatalogueFacts: wantsNameAndFieldReads,
                                                    macEnabled: runConfig?.macItemFields ?? true)
         let itemFieldInputs = snapshot.map { segment in
             itemFieldRoute.flatMap { route in
@@ -1979,7 +1965,7 @@ extension OCRProcessor {
             var inputs = entityBase[i]
             inputs.format = tags.format
             guard wantsNameAndFieldReads, !Task.isCancelled, case .run(let run) = EntityRunPolicy.decide(inputs),
-                  run.localMode == nil || (localNameEligible[i]
+                  !run.usesLocalFinder || (localNameEligible[i]
                       && !snapshot[i].combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else {
                 return (i, tags, nil, dating, fields)
             }
@@ -2017,7 +2003,6 @@ extension OCRProcessor {
                     deferredEnclosures.append((i, rawTags, names, dating, fields))
                 } else {
                     finalTagsBySeg[i] = await applyGeneratedTags(rawTags, toSegmentAt: i, in: snapshot,
-                                                           enableSegmentJSON: enableSegmentJSON,
                                                            outputDirectory: outputDirectory,
                                                            runConfig: runConfig, entities: names,
                                                            dating: dating, folderDate: folderDates[i],
@@ -2043,7 +2028,6 @@ extension OCRProcessor {
             // never a neighbour's.
             let cover = Self.validCoverIndex(of: i, in: snapshot).flatMap { finalTagsBySeg[$0] }
             finalTagsBySeg[i] = await applyGeneratedTags(raw, toSegmentAt: i, in: snapshot,
-                                                   enableSegmentJSON: enableSegmentJSON,
                                                    outputDirectory: outputDirectory,
                                                    runConfig: runConfig, coverTags: cover ?? GeneratedTags(),
                                                    entities: names, dating: dating, folderDate: folderDates[i],
@@ -2070,8 +2054,7 @@ extension OCRProcessor {
     /// W46.date-route — what segment `i`'s dating route reads, or nil when no dating call is made: a box or folder
     /// label (an input to folder inheritance, never dated as a document), a document with no text unless the local
     /// image pass is on, or one whose phone date wins anyway. Neighbours are named by their first page's source file,
-    /// as the sidecar's `files` and
-    /// `enclosure_of` name pages (an output PDF may be merged away later).
+    /// so the evidence still identifies the source when output PDFs are merged.
     func datingInput(for i: Int, in snapshot: [DocumentSegment], jobBySource: [URL: Int],
                      localImage: Bool = false) -> DateRoute.Input? {
         let seg = snapshot[i]
@@ -2139,12 +2122,12 @@ extension OCRProcessor {
         return c
     }
     /// Apply generated tags to one segment's output PDFs, layering the Live Capture phone date on top
-    /// and writing the segment JSON. Runs on the main actor (called from the tagging task group).
+    /// and keeping the document catalogue fields. Runs on the main actor.
     /// W37: `coverTags` non-nil marks an enclosure — its `Sent With` date is taken from the cover's own
     /// (final) date; the cover itself is never touched here. Returns the tags actually applied.
     @discardableResult
     private func applyGeneratedTags(_ rawTags: GeneratedTags, toSegmentAt i: Int, in snapshot: [DocumentSegment],
-                                    enableSegmentJSON: Bool, outputDirectory: URL,
+                                    outputDirectory: URL,
                                     runConfig: SessionProcessingConfig?,
                                     coverTags: GeneratedTags? = nil, entities: EntityResult? = nil,
                                     dating: DateRoute.Decision? = nil, folderDate: ContainerFolderDate? = nil,
@@ -2175,12 +2158,10 @@ extension OCRProcessor {
         // W37: the tagger never proposes a sent-with date; only a relation does.
         tags.sentWith = nil
         tags.sentWithUncertain = false
-        var enclosureOfName: String? = nil
-        if let coverTags, let c = Self.validCoverIndex(of: i, in: snapshot) {
+        if let coverTags, coverIndex != nil {
             EnclosureDates.applySentWith(fromCover: coverTags, to: &tags)
-            enclosureOfName = snapshot[c].pdfURLs.first?.lastPathComponent
         }
-        rememberCatalogueFields(EntityRunPolicy.sidecarTags(tags, withholdingSender: taggingSenderWithheld),
+        rememberCatalogueFields(EntityRunPolicy.catalogueTags(tags, withholdingSender: taggingSenderWithheld),
                                 segment: segment, dateIsUserSet: phoneYear != nil || phoneMonth != nil,
                                 dating: dating, itemFields: itemFields, entities: entities)
         for sourceURL in segment.pdfURLs {
@@ -2193,13 +2174,6 @@ extension OCRProcessor {
             if let jobIndex = jobs.firstIndex(where: { $0.sourceURL == sourceURL }) {
                 jobs[jobIndex].appliedTags = tags.allTags
             }
-        }
-        if enableSegmentJSON && !segment.isBox && !segment.isFolder {
-            writeSegmentJSON(segment: segment,
-                             tags: EntityRunPolicy.sidecarTags(tags, withholdingSender: taggingSenderWithheld),
-                             outputDirectory: outputDirectory,
-                             enclosureOf: enclosureOfName, entities: entities?.sidecarObject,
-                             dating: dating?.sidecarObject(), itemFields: itemFields?.sidecarObject)
         }
         return tags
     }
@@ -2330,7 +2304,6 @@ extension OCRProcessor {
               jobs.contains(where: { job in
                   job.result?.enclosure == true || job.appliedTags.contains(where: Self.isSentWithToken)
                       || enclosureDateReviews[job.sourceURL]?.decision?.evidenceClass == .inherited
-                      || enclosureDateReviews[job.sourceURL]?.pendingSidecarDecision != nil
               }) else { return }
         let segs = currentSegments(files: jobs.map(\.sourceURL))
         let jobIndexBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) },
@@ -2400,14 +2373,6 @@ extension OCRProcessor {
                 }
                 if let dateChange {
                     review?.decision = dateChange.after
-                    if review?.pendingSidecarDecision == nil { review?.pendingSidecarDecision = dateChange.before }
-                }
-                let sidecar = outputURL.deletingPathExtension().appendingPathExtension("json")
-                let pendingSidecar = review?.pendingSidecarDecision.flatMap { before in
-                    review?.decision.map { (before: before, after: $0) }
-                }
-                if Self.patchSidecarEnclosureDates(at: sidecar, tags: tags, enclosureOf: coverName, dateChange: pendingSidecar) {
-                    review?.pendingSidecarDecision = nil
                 }
                 enclosureDateReviews[source] = review
             }
@@ -2447,132 +2412,6 @@ extension OCRProcessor {
         if (3...4).contains(digits.count), digits.allSatisfy({ ("0"..."9").contains($0) }) { return true }
         return DocumentTags.parseMonth(t) != nil
     }
-    /// Update the existing sidecar's enclosure relation and matching dating decision.
-    private nonisolated static func patchSidecarEnclosureDates(
-        at url: URL, tags: GeneratedTags, enclosureOf: String?,
-        dateChange: (before: DateRoute.Decision, after: DateRoute.Decision)?
-    ) -> Bool {
-        guard FileManager.default.fileExists(atPath: url.path) else { return true }
-        guard let data = try? Data(contentsOf: url),
-              var dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
-        let before = dict
-        dict["sent_with"] = nil
-        dict["sent_with_uncertain"] = nil
-        dict["enclosure_of"] = nil
-        if let d = tags.sentWith {
-            dict["sent_with"] = d.wireValue
-            dict["sent_with_uncertain"] = tags.sentWithUncertain
-        }
-        if let enclosureOf { dict["enclosure_of"] = enclosureOf }
-        if let dateChange, let previous = dict["dating"] as? [String: Any],
-           NSDictionary(dictionary: previous).isEqual(to: dateChange.before.sidecarObject()) {
-            dict["date"] = tags.machineDate
-            dict["date_uncertain"] = tags.dateUncertain
-            dict["dating"] = dateChange.after.sidecarObject()
-        }
-        guard !NSDictionary(dictionary: before).isEqual(to: dict) else { return true }
-        do {
-            let out = try JSONSerialization.data(withJSONObject: dict, options: [.prettyPrinted, .sortedKeys])
-            try out.write(to: url, options: .atomic)
-            return true
-        } catch {
-            os_log(.error, "Enclosure dates not written to %{public}@: %{public}@",
-                   url.lastPathComponent, String(describing: error))
-            return false
-        }
-    }
-    var exportsLocalNames: Bool {
-        guard activeRunConfig?.enableSegmentJSON != false, let settings = activeResolvedSettings?.values else {
-            return false
-        }
-        return EntityRunPolicy.usesLocalNames { settings[$0.rawValue]?.value }
-    }
-
-    /// Name mentions are independent of Finder tagging. An OCR-only run has no reliable correspondence format,
-    /// so collect them from the generated output's pages. Planned merges carry the first PDF's sidecar along
-    /// through the existing merge transaction. An in-place input has no generated destination.
-    func recordLocalNameMentions(runConfig: SessionProcessingConfig, mode: TaggingMode,
-                                 merging: [URL]? = nil, rebuiltPDFs: Set<URL>? = nil) async {
-        guard runConfig.enableSegmentJSON, exportsLocalNames,
-              rebuiltPDFs != nil || mode == .none || mode == .copySource,
-              let settings = activeResolvedSettings?.values else { return }
-
-        let generated = jobs.compactMap { job -> (pdf: URL, job: OCRJob)? in
-            guard rebuiltPDFs?.contains(job.sourceURL) ?? true,
-                  job.classification != .boxLabel, job.classification != .folderLabel,
-                  let pdf = outputURLMap[job.sourceURL], !OutputFileSafety.isSameFile(pdf, job.sourceURL),
-                  FileManager.default.fileExists(atPath: pdf.path) else { return nil }
-            return (pdf, job)
-        }
-        let bySource = Dictionary(generated.map { ($0.job.sourceURL, $0) }, uniquingKeysWith: { first, _ in first })
-        let mergedGroups = merging.map { multiPageSegmentsForMerge(files: $0) } ?? []
-        let groupedPages = mergedGroups.map { $0.pdfURLs.compactMap { bySource[$0] } }
-        let groupedSources = Set(groupedPages.flatMap { $0.map { $0.job.sourceURL } })
-        let standalone = Dictionary(grouping: generated.filter {
-            $0.job.status == .succeeded && !groupedSources.contains($0.job.sourceURL)
-        }, by: \.pdf)
-        for pages in groupedPages + Array(standalone.values) {
-            guard !Task.isCancelled else { return }
-            guard let pdf = pages.first?.pdf else { continue }
-            let json = pdf.deletingPathExtension().appendingPathExtension("json")
-            guard !FileManager.default.fileExists(atPath: json.path) else { continue }
-            let jobs = pages.map(\.job)
-            let results = jobs.map { $0.status == .succeeded ? $0.result : nil }
-            let segment = DocumentSegment(pdfURLs: jobs.map(\.sourceURL), isBox: false, isFolder: false,
-                                          texts: results.map { $0?.text ?? "" })
-            let inputs = EntityRunPolicy.inputs(results: results, runProvider: runConfig.provider.rawValue,
-                                                settings: settings, provider: runConfig.textProvider,
-                                                model: runConfig.textModel, gateway: runConfig.textGateway,
-                                                localAgent: runConfig.textLocalAgent)
-            guard let names = await EntityRunPolicy.localMentions(text: segment.combinedText, inputs: inputs),
-                  !Task.isCancelled else { continue }
-            writeSegmentJSON(segment: segment, tags: GeneratedTags(), outputDirectory: runConfig.outputDirectory,
-                             entities: names.sidecarObject, newOutputOnly: true)
-        }
-    }
-
-    private func writeSegmentJSON(segment: DocumentSegment, tags: GeneratedTags, outputDirectory: URL,
-                                  enclosureOf: String? = nil, entities: [String: Any]? = nil,
-                                  dating: [String: Any]? = nil, itemFields: [String: Any]? = nil,
-                                  newOutputOnly: Bool = false) {
-        guard let firstFile = segment.pdfURLs.first else { return }
-        if let catalogueRun {
-            guard let working = outputURLMap[firstFile], catalogueRun.contains(working) else { return }
-        }
-        // Write JSON next to the output PDF, using its base name so they match
-        let jsonURL: URL
-        if let outputPDF = outputURLMap[firstFile] {
-            if newOutputOnly {
-                guard !OutputFileSafety.isSameFile(outputPDF, firstFile),
-                      FileManager.default.fileExists(atPath: outputPDF.path) else { return }
-            }
-            jsonURL = outputPDF.deletingPathExtension().appendingPathExtension("json")
-        } else {
-            guard !newOutputOnly else { return }
-            let baseName = firstFile.deletingPathExtension().lastPathComponent
-            jsonURL = outputDirectory.appendingPathComponent(baseName + ".json")
-        }
-
-        // Body + fields come from the shared SegmentJSONBuilder; this path adds the box/folder label
-        // format override. A new OCR-only sidecar must never replace a file that already shares the basename.
-        let formatOverride = SegmentJSONBuilder.labelFormatOverride(isBox: segment.isBox, isFolder: segment.isFolder)
-        guard let data = SegmentJSONBuilder.buildData(fileURLs: segment.pdfURLs, texts: segment.texts,
-                                                      tags: tags, formatOverride: formatOverride,
-                                                      enclosureOf: enclosureOf, entities: entities,
-                                                      dating: dating, itemFields: itemFields) else { return }
-        if let automaticReview, automaticReview.buffersEffects {
-            automaticReview.sidecars[firstFile] = data
-            return
-        }
-        do {
-            try data.write(to: jsonURL, options: newOutputOnly ? .withoutOverwriting : .atomic)
-        } catch {
-            if newOutputOnly {
-                os_log(.error, "Name sidecar could not be saved for %{public}@: %{public}@",
-                       firstFile.lastPathComponent, error.localizedDescription)
-            }
-        }
-    }
     private func multiPageSegmentsForMerge(files: [URL]) -> [DocumentSegment] {
         let segs = segments.isEmpty ? currentSegments(files: files) : segments
         return segs.filter { !$0.isBox && !$0.isFolder && $0.pdfURLs.count > 1 }
@@ -2608,7 +2447,6 @@ extension OCRProcessor {
             // source — two segments sharing a source basename would otherwise overwrite each other.
             let firstOutputPDF = sourcePDFs[0]
             let baseName = firstOutputPDF.deletingPathExtension().lastPathComponent
-            let originalJSONURL = firstOutputPDF.deletingPathExtension().appendingPathExtension("json")
             func mergeParent() -> URL {
                 outputSubfolders[segment.pdfURLs[0].standardizedFileURL.path] == nil
                     ? catalogueRun?.workingRoot ?? outputDirectory : firstOutputPDF.deletingLastPathComponent()
@@ -2626,13 +2464,9 @@ extension OCRProcessor {
                 guard !Task.isCancelled, segment.pdfURLs.compactMap({ outputURLMap[$0] }) == sourcePDFs,
                       mergeParent() == mergeDirectory else { return }
 
-                // Reserve the PDF and its optional JSON sidecar after the suspension. A JSON-only prior-run
-                // collision advances the PDF too, keeping the pair aligned for downstream organization.
-                let hasJSON = FileManager.default.fileExists(atPath: originalJSONURL.path)
                 let mergedURL = OutputFileSafety.reserveUniqueDestination(
                     preferred: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"),
-                    reservedPaths: &_takenOutputPaths, companionExtension: hasJSON || exportsLocalNames ? "json" : nil)
-                let mergedJSONURL = mergedURL.deletingPathExtension().appendingPathExtension("json")
+                    reservedPaths: &_takenOutputPaths)
                 try PDFGenerator.installArchival(candidate, at: mergedURL, replacingExisting: false)
 
                 // Apply tags to the merged PDF. Prefer the first page's tags, but fall back to the
@@ -2665,19 +2499,6 @@ extension OCRProcessor {
                         _ = try MacOSTagger.applyTags(tagsToApply, to: mergedURL,
                                                      appColor: color, colorIsAuthoritative: true,
                                                      stampUnread: stampUnread)
-                    }
-                }
-
-                // Relocate the sidecar before any component PDF is retired or mapping is advanced. The
-                // transaction copy-verifies and removes the source only after the destination is durable;
-                // any error falls into the recovery path with every component and mapping still intact.
-                if hasJSON {
-                    if let catalogueRun {
-                        try catalogueRun.copyPreOCRSource(originalJSONURL, to: mergedJSONURL)
-                    } else {
-                        try OutputFileSafety.relocateArtifactSet([
-                            .init(source: originalJSONURL, destination: mergedJSONURL)
-                        ])
                     }
                 }
 

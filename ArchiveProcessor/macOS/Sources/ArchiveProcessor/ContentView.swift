@@ -113,7 +113,6 @@ struct ContentView: View {
             MultiPageReOCRTestDriver.runIfRequested()        // $0 multi-page PDF re-OCR assembly + overwrite guard (env-gated)
             ProcessingHistoryTestDriver.runIfRequested()     // $0 cost/run-log record + bounded-persist self-test (env-gated)
             IncrementalSkipTestDriver.runIfRequested()       // $0 incremental-processing skip-decision self-test (env-gated)
-            SegmentJSONBuilderTestDriver.runIfRequested()    // $0 segment-JSON sidecar byte-identity self-test (env-gated)
             DualDateTestDriver.runIfRequested()              // $0 W37 enclosure relation + Sent With date self-test (env-gated)
             LocalAgentTestDriver.runIfRequested()            // $0 Local Agent CLI backend + PendingRun resume self-test (env-gated)
             NetworkSessionTestDriver.runIfRequested()        // $0 injected HTTP retry/limiter safety test (env-gated)
@@ -149,7 +148,7 @@ struct ContentView: View {
             SettingsTabsTestDriver.runIfRequested()          // $0 W49 Settings tabs: one home tab per key
             EntityFeatureTestDriver.runIfRequested()         // $0 W46 entity feature: prompt, evidence, policy, sidecar
             DateRouteTestDriver.runIfRequested()             // $0 W46 dating route: bench cases, decision, sidecar
-            ItemFieldsTestDriver.runIfRequested()            // $0 W47 item fields: parse, fill policy, sidecar
+            ItemFieldsTestDriver.runIfRequested()            // $0 W47 item fields: parse, fill policy, catalogue
             LiveCaptureTaggingFailureTestDriver.runIfRequested() // $0 S-045, synthetic Live Capture with a refused tagging call
             TaggingFailureTestDriver.runIfRequested()        // $0 W49 a failed tagging call is reported, no wire
             ReOCRRankingTestDriver.runIfRequested()          // $0 W44 Improve OCR ranked readers, no wire

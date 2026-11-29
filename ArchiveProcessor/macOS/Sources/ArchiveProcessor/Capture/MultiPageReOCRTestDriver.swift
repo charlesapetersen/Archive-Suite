@@ -252,7 +252,7 @@ enum MultiPageReOCRTestDriver {
             let started = first.beginMixedPDFJournal(
                 originalFiles: recoveryFiles, pdfIndices: [1], outputDirectory: recoveryOut,
                 provider: .gemini, model: model, thinkingLevel: nil,
-                batchMode: false, enableTagging: false, enableSegmentJSON: true,
+                batchMode: false, enableTagging: false,
                 enableCollectionSegmentation: false, confirmCollectionIDs: false,
                 reviewDocumentSegmentation: false, segmentationContext: context,
                 gatewayConfig: nil, localAgent: nil, runConfig: recoveryConfig)
@@ -321,7 +321,7 @@ enum MultiPageReOCRTestDriver {
                     let journal = OCRProcessor.PendingBatch(
                         batchId: "", provider: .gemini, model: model, thinkingLevel: nil,
                         fileURLs: [recoveryImage], outputDirectory: recoveryOut,
-                        enableTagging: false, sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true,
+                        enableTagging: false, sendPreviousImage: false, submittedAt: Date(),
                         taggingMode: TaggingMode.none, runFingerprint: fingerprint,
                         lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
                         submittedChunkIds: [], submissionComplete: false,
@@ -356,7 +356,7 @@ enum MultiPageReOCRTestDriver {
                 let uncertainStarted = uncertain.beginMixedPDFJournal(
                     originalFiles: recoveryFiles, pdfIndices: [1], outputDirectory: recoveryOut,
                     provider: .gemini, model: model, thinkingLevel: nil,
-                    batchMode: false, enableTagging: false, enableSegmentJSON: true,
+                    batchMode: false, enableTagging: false,
                     enableCollectionSegmentation: false, confirmCollectionIDs: false,
                     reviewDocumentSegmentation: false, segmentationContext: context,
                     gatewayConfig: nil, localAgent: nil, runConfig: recoveryConfig)

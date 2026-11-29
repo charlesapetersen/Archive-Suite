@@ -14,7 +14,7 @@ import PDFKit
 /// `LiveCaptureTestDriver`); the external harness detects the marker and tears the app down. The
 /// driver deliberately does NOT read Finder tags or build JSON in-process — an in-process
 /// `JSONSerialization` of the result set wedges in this post-pipeline main-actor context — so all
-/// PDF/tag/sidecar verification is done by the external asserter (`scripts/tier2_assert.py`) reading
+/// PDF and catalogue verification is done by the external asserter (`scripts/tier2_assert.py`) reading
 /// the run dir after the app exits.
 ///
 /// ⚠️ **The tag half of that rationale is UNVERIFIED and is not a reason to keep this shape.** It used
@@ -253,7 +253,7 @@ enum ProcessFilesTestDriver {
             imageTokenProvider: gateway != nil ? (LLMProvider(rawValue: env["PROCESSFILES_GATEWAY_UPSTREAM"] ?? "") ?? .gemini) : nil,
             measuredRoute: DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false),
             dateImageEveryDocument: DateRoute.imageEveryDocument(SettingsLayerStore.shared.resolver(for: nil)),
-            sidecars: true, namesCallShare: namesCallShare)
+            readsCatalogueFacts: true, namesCallShare: namesCallShare)
         let metered = env[Self.meterEnvKey] == "1"
         let capUSD = env["PROCESSFILES_CAP_USD"].flatMap(Double.init)
         writeMarker(runDir.appendingPathComponent("estimate.txt").path,
@@ -412,7 +412,6 @@ enum ProcessFilesTestDriver {
             outputDirectory: runDir,
             batchMode: batch || storedBatchFlag,
             enableTagging: mode.enablesTagging,
-            enableSegmentJSON: true,
             enableCollectionSegmentation: collectionSegmentation,
             confirmCollectionIDs: confirmCollections,
             reviewDocumentSegmentation: reviewDocSegmentation,
@@ -480,7 +479,7 @@ enum ProcessFilesTestDriver {
         // Write the completion marker FIRST (a plain String write, which the pipeline's own file
         // writes just proved works on this actor), so the harness always sees completion. Then a
         // tiny TSV manifest of per-file classification + status from in-memory job state. All PDF /
-        // Finder-tag / sidecar verification is done by the EXTERNAL asserter reading the run dir —
+        // PDF and catalogue verification is done by the EXTERNAL asserter reading the run dir —
         // the driver deliberately does NOT read tags or build JSON here (see the type doc — the
         // JSON reason is measured; the "contends with Spotlight" one was never verified).
         let succeeded = processor.jobs.filter { "\($0.status)" == "succeeded" }.count

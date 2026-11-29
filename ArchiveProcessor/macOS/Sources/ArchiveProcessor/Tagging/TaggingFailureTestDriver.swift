@@ -145,8 +145,7 @@ enum TaggingFailureTestDriver {
             return names
         }
 
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let named = p.taggingFailureNames.map(\.name)
         check("1 B, C, D and E are recorded as failed calls, A is not; B and E (one name, two folders) are two",
               named.sorted() == ["DOCB.jpg", "DOCB.jpg", "DOCC.jpg", "DOCD.jpg"], "\(p.taggingFailureNames)")
@@ -198,8 +197,7 @@ enum TaggingFailureTestDriver {
 
         // 5. Redo: the calls answer now, so the record clears and every document gets its subjects.
         wire.lock.withLock { wire.failing = false }
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         check("5 a Redo whose calls answer clears the record", p.taggingCallFailures.isEmpty, "\(p.taggingFailureNames)")
         check("5 ...and files every document with its subjects",
               markers.allSatisfy { tagsOf($0).contains("War Department") }, "\(markers.map(tagsOf))")
@@ -212,7 +210,7 @@ enum TaggingFailureTestDriver {
         let runtime = p.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil)
         let pending = OCRProcessor.PendingRun(
             provider: .gemini, model: route.model, thinkingLevel: nil, fileURLs: files, outputDirectory: outDir,
-            enableTagging: true, enableSegmentJSON: false, enableCollectionSegmentation: false,
+            enableTagging: true, enableCollectionSegmentation: false,
             confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
             previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil,
             startedAt: Date(timeIntervalSince1970: 1_800_000_000), gatewayConfig: nil, completedResults: [:],
@@ -222,13 +220,11 @@ enum TaggingFailureTestDriver {
         defer { p.pendingRunSaveOverride = nil; p.activePendingRun = nil }
         p.activePendingRun = pending
         wire.lock.withLock { wire.failing = false; wire.asked = [:] }
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         check("6 a segment whose dating call got no readable reply is not kept, though its tags came back",
               saves.isEmpty && p.activePendingRun?.taggingProgress == nil, "\(saves.count) saves")
         wire.lock.withLock { wire.failing = true; wire.asked = [:]; wire.datingReply = #"{"year": 1918, "date_uncertain": false}"# }
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let kept = saves.last?.taggingProgress ?? [:]
         check("6 the answer that came back is kept, the four failed calls are not", kept.count == 1 && saves.count == 1,
               "\(kept.count) kept in \(saves.count) saves")
@@ -244,8 +240,7 @@ enum TaggingFailureTestDriver {
         p.activePendingRun = decoded
         for m in markers { if let u = outputs[m] { _ = try? MacOSTagger.applyTags([], to: u, stampUnread: false) } }
         wire.lock.withLock { wire.failing = false; wire.asked = [:] }
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let resumedAsks = wire.lock.withLock { wire.asked }
         check("6 a resume does not ask A's tagging call again", resumedAsks["DOCA"] == nil, "\(resumedAsks)")
         check("6 ...and asks each failed call once",
@@ -260,8 +255,7 @@ enum TaggingFailureTestDriver {
                                      errorMessage: nil, errorCode: nil)
         p.rebuildSegments(files: files)
         wire.lock.withLock { wire.asked = [:] }
-        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir,
-                                    enableSegmentJSON: false)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let changedAsks = wire.lock.withLock { wire.asked }
         check("6 a segment whose text changed is asked again", changedAsks["DOCA"] == 1, "\(changedAsks)")
         check("6 ...with B-D, whose calls read its text as a neighbour; E, beyond their reach, is not",
@@ -287,7 +281,6 @@ enum TaggingFailureTestDriver {
             enableCollectionSegmentation: true,
             sendPreviousImage: false,
             submittedAt: Date(timeIntervalSince1970: 1_800_000_000),
-            enableSegmentJSON: false,
             confirmCollectionIDs: true,
             taggingMode: .automatic,
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
@@ -297,7 +290,7 @@ enum TaggingFailureTestDriver {
             batchId: "batches/plain-1", provider: .gemini, model: model, thinkingLevel: nil,
             fileURLs: files, outputDirectory: outDir, enableTagging: false,
             enableCollectionSegmentation: false, sendPreviousImage: false,
-            submittedAt: Date(timeIntervalSince1970: 1_800_000_000), enableSegmentJSON: false
+            submittedAt: Date(timeIntervalSince1970: 1_800_000_000)
         )
         check("7 PendingBatch.keepsPostOCRProgress reflects post-OCR stages",
               batch0.keepsPostOCRProgress && !batchNoPostOCR.keepsPostOCRProgress)
@@ -453,7 +446,7 @@ enum TaggingFailureTestDriver {
         }
         await p.performManualTaggingPhase(
             mode: .human, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
-            outputDirectory: outDir, enableSegmentJSON: false
+            outputDirectory: outDir
         )
         check("7d performManualTaggingPhase reuses completed manual cards without awaiting UI",
               !p.awaitingManualTagging
@@ -480,7 +473,7 @@ enum TaggingFailureTestDriver {
         }
         await p.performManualSegmentAndTag(
             autoDate: false, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
-            outputDirectory: outDir, enableSegmentJSON: false, preOCRed: true, files: files
+            outputDirectory: outDir, preOCRed: true, files: files
         )
         check("7d performManualSegmentAndTag reuses completed manual segments without awaiting UI",
               !p.awaitingManualSegTag

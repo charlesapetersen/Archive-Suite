@@ -23,7 +23,7 @@ Three non-negotiable rules (2026-07-07, after a finalize deleted a run's origina
   error". A silently-missing output keeps its source.
 - **Trash, don't `rm`:** capture-data deletions go through `CaptureSession.trashOrRemove`, never
   `FileManager.removeItem`, so a wrong call stays recoverable.
-- **Keep a second copy until it's safe:** raw photos **and** processed PDFs/JPGs/JSON (with tags) stay in the
+- **Keep a second copy until it's safe:** raw photos **and** processed PDFs, catalogue companions and optional images stay in the
   **visible backup folder** (`<session>/`, `<session>/_processed/`) until finalize confirms the destination has
   them; never hidden or hard-purged while a run is in flight.
 
@@ -207,8 +207,7 @@ files, including in `ArchiveCaptureiOS/`); keep commits small and rebase often; 
   (a test compares byte for byte). `enclosureOf` uses the OCR `[enclosure]` marker, never adjacency. `PlanUsage`
   reads its meter from the CLI stream; `PlanRunGate` pauses at a 90% five-hour meter; Claude/ChatGPT routes ask "key or
   plan" only when both exist. A segmentation gap no window answer covered is flagged at 0 (contract:
-  `execution-plans/segmentation/04-options-build.md` Part 3 §2). Segment `.json` sidecars come from
-  `SegmentJSONBuilder`; callers write atomically. Single sources: `DefaultsKeys` (defaults keys),
+  `execution-plans/segmentation/04-options-build.md` Part 3 §2). Single sources: `DefaultsKeys` (defaults keys),
   `LLMModel.openaiModels` (OpenAI IDs/pricing); `NetworkSession` is the request choke point; `ImageEncoding` output
   is byte-identical across providers. `nonisolated(unsafe)` only for write-once statics. No Spotlight (W26.vocab).
 

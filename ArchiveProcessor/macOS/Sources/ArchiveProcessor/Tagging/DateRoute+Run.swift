@@ -339,11 +339,6 @@ extension DateRoute {
 }
 
 extension DateRoute.Decision {
-    /// Owner call 9: the 90% interval is shown only where the route measured it. W46.date-route-pipeline measured the
-    /// trace reply's own interval on the gateway's Gemini 3.7 Flash: it held the owner's year on 86% (44/51) of the
-    /// estimates, a median width of 1 year (`segbench-results/date-route-pipeline.md`, "By evidence class").
-    static let measuredCoverage = "held the owner's year on 86% (44/51) of this route's estimates (date-route-pipeline.md)"
-
     /// The tags' date fields from the decision. The month and day are written only for a year the document itself gives
     /// (W46.date-full-date): those of the dated form the year rests on, the tagging call's day kept when it read the same
     /// year and month; with no dated form, the tagging call's month and day when it read the same year. A stamp's year
@@ -476,45 +471,4 @@ extension DateRoute.Decision {
         return one.count > limit ? String(one.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "\u{2026}" : one
     }
 
-    /// The sidecar's `dating` object: the evidence class and the quote with its place on every route (owner call 9),
-    /// the interval only where measured, second-role dates with role, quote and place. An estimate whose evidence
-    /// failed is not shown: no year and no quote, only that none passed.
-    func sidecarObject() -> [String: Any] {
-        var o: [String: Any] = ["class": evidenceClass.rawValue, "route": route, "image_pass": imageNote]
-        if let step { o["step"] = step }
-        switch evidenceClass {
-        case .none:
-            let localDatingAnswered = route == DateRoute.localRulesRoute
-                || (route == DateRoute.localImageRoute && imageNote == DateRoute.imageSent)
-            o["reason"] = trace.parsed || localDatingAnswered ? "no year with checked evidence" : "the dating call gave no reply"
-        case .inherited:
-            o["source"] = sourceFile ?? "the covering letter"
-        case .folder:
-            o["source"] = sourceFile ?? "the folder"
-            if let quote { o["folder_date"] = quote }
-            if let decade { o["decade"] = "\(decade)s" }
-        default:
-            if let quote { o["quote"] = quote }
-            if let line { o["line"] = line }
-            if let page { o["page"] = page }
-            if let place { o["where"] = place }
-            if evidenceClass == .estimate {
-                o["source"] = sourceFile ?? cited ?? "self"
-                o["check"] = check.reason
-                if measured, let lo = trace.lo, let hi = trace.hi {
-                    o["interval_90"] = ["lo": lo, "hi": hi, "measured": Self.measuredCoverage]
-                }
-            }
-        }
-        if modelFlagAdded { o["uncertain_because"] = "the dating model said the document does not print its own year" }
-        if let roles = image?.secondRole, !roles.isEmpty {
-            o["second_role_dates"] = roles.map { r -> [String: Any] in
-                var e: [String: Any] = ["role": r.place == "stamp" ? "stamp" : r.kind, "quote": r.quote, "where": r.place]
-                if let p = r.page { e["page"] = p }
-                if let y = r.year { e["year"] = y }
-                return e
-            }
-        }
-        return o
-    }
 }

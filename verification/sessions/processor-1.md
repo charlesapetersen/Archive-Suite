@@ -42,7 +42,7 @@ end.
   `Preservation/<document UUID>/<file UUID>/` (`W40.fix-processor-preservation-names`).
 - **Catalogue-native output with no Finder tags.** Filed PDFs keep all fields (dates, subjects, quality, read state,
   item fields, preservation digest) in their adjacent `<name>.pdf.archivesuite.json` companion and carry **zero Finder
-  tags** (`W49.storage-finder-drop-mirror`). Segment JSON sidecars are off by default (`W49.proc-catalogue-cutover`).
+  tags** (`W49.storage-finder-drop-mirror`).
 - **App-managed local models & free Mac handwriting split.** Settings ▸ Accounts offers in-app downloads for
   Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, Qwen3.5 4B (for Mac item-field publication dates), and Gemma 3 12B (for
   box/folder labels), coordinated one-at-a-time under a 10 GB memory ceiling (`W49.proc-managed-local-ocr`,
@@ -87,10 +87,8 @@ end.
 
 Only limits that are staying open on purpose (or are queued after 1.0):
 
-- **Segment JSON sidecars are off by default.** The catalogue companion (`<name>.pdf.archivesuite.json`) holds dates,
-  subjects, quality, item fields, and correspondence names; OCR-only runs keep no separate name list (names stay
-  searchable via full-text search in Reader). Turn on *Settings ▸ Advanced ▸ Export segment JSON metadata* only if you
-  specifically want `.json` sidecars. *Tasks 2, 3.*
+- **OCR-only runs keep no separate name list.** Reader's full-text search can find names in the OCR transcription.
+  The catalogue companion holds correspondence names for eligible tagged runs. *Tasks 2, 3.*
 - **Accurate-mode helper downloads still fall back to the legacy Vision OCR GitHub release** until the five archives are
   published to Archive Suite's `visionocrkit-models-1` release (`W49.visionocrkit-drop-legacy-source-owner-ok`). Downloads
   work normally today via the fallback. *Task 1.*

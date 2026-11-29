@@ -227,7 +227,7 @@ When tagging is enabled, the app:
    - Text tags via `NSURLTagNamesKey`
    - Color labels: Red for boxes, Purple for folders
    - An **`Unread`** tag as the **last** tag on every output in automatic and manual tagging modes so freshly processed files are easy to spot and triage
-4. **Exports JSON metadata** per segment (optional, toggleable)
+4. **Files a catalogue companion** beside each PDF, with its document membership and the applicable fields
 
 ### Custom Tag Vocabularies
 
@@ -299,8 +299,7 @@ The **Tools** tab (next to Process Files and Live Capture) also offers two OCR d
 
 All durable settings live in a native macOS Settings window: provider/model/API mode, a **separate API-key field per provider** (Anthropic / Gemini / Mistral / OpenAI / OpenRouter, plus Gateway when the gateway is on, each in the Keychain), Apple Vision's no-key local controls, input & processing (pre-OCR, batch, image resolution), rotation, tagging & segmentation options, custom models, and the Live Capture processing mode. The tagging **mode** dropdown is in Settings and also in the Process Files view for quick access; the output folder is chosen in the Process Files view.
 
-**Item fields on this Mac.** In automatic tagging, with **Export segment JSON metadata** on, a Mac model or Local
-Agent run suggests kind and byline from Qwen3-VL 8B and publication date from Qwen3.5 4B. The Reader's Checks section
+**Item fields on this Mac.** With fresh OCR and automatic tagging, a Mac model or Local Agent run suggests kind and byline from Qwen3-VL 8B and publication date from Qwen3.5 4B. The Reader's Checks section
 marks the suggestions as lower confidence and lets you confirm them. Turn off **Fill item fields on this Mac**
 under **Settings › Processing** to stop the two calls.
 
@@ -325,8 +324,7 @@ The image-resolution slider is a **target fraction of a standard image size** (d
 Process Files and Live Capture file each new PDF with a matching `<PDF filename>.archivesuite.json`.
 The companion stores the PDF's current archive fields and its link to the document. A merged document
 has one PDF and one companion. When a document is split across PDFs, keep all of its pairs together
-so every page can find the companion that owns the shared document fields. The segment JSON option
-still exports OCR text and related data separately.
+so every page can find the companion that owns the shared document fields. OCR text stays in the PDF.
 
 If filing stops after preparation, **Resume Run** can finish the saved pairs locally. A row retry
 after filing creates a new pair alongside the earlier pair. In Live Capture, Finish verifies the

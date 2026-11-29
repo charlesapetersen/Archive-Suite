@@ -471,7 +471,7 @@ enum SettingsLayersTestDriver {
                              batchDiscount: 0)
         var run = OCRProcessor.PendingRun(
             provider: .gemini, model: model, thinkingLevel: nil, fileURLs: [dir.appendingPathComponent("a.jpg")],
-            outputDirectory: dir, enableTagging: false, enableSegmentJSON: false, enableCollectionSegmentation: false,
+            outputDirectory: dir, enableTagging: false, enableCollectionSegmentation: false,
             confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
             previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: day, gatewayConfig: nil,
             completedResults: [:])
@@ -484,7 +484,7 @@ enum SettingsLayersTestDriver {
         var batch = OCRProcessor.PendingBatch(
             batchId: "batches/settings-layers", provider: .gemini, model: model, thinkingLevel: nil,
             fileURLs: [dir.appendingPathComponent("a.jpg")], outputDirectory: dir, enableTagging: false,
-            sendPreviousImage: false, submittedAt: day, enableSegmentJSON: true, taggingMode: .none,
+            sendPreviousImage: false, submittedAt: day, taggingMode: .none,
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
             submittedChunkIds: ["batches/settings-layers"])
         let bare = OCRProcessor.pendingBatchLifecycleFingerprint(batch)

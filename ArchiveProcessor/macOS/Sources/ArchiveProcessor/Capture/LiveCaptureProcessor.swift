@@ -58,7 +58,6 @@ final class LiveCaptureProcessor: ObservableObject {
         var order: Int
         var pdfURLs: [URL]
         var imageURLs: [URL]
-        var jsonURL: URL?
         var boxLabelText: String?
         /// Is there a fileable PDF for every source page? `false` holds the whole segment and its sources
         /// for Retry, including when a restored PDF reflects an OCR request failure. A legacy `nil` counts
@@ -266,7 +265,7 @@ final class LiveCaptureProcessor: ObservableObject {
         staged = groupIds.enumerated().map { index, id in
             StagedSegment(groupId: id, type: types[index].rawValue,
                           collectionKey: "__unfiled__", order: index + 1,
-                          pdfURLs: [], imageURLs: [], jsonURL: nil, boxLabelText: nil,
+                          pdfURLs: [], imageURLs: [], boxLabelText: nil,
                           pagesComplete: true, placeholderSources: nil, untaggedOutputs: nil)
         }
         finalizeSummary = "⚠️ 1 segment could NOT be filed — its original photo and processed file are kept in the Backup Folder."
@@ -276,7 +275,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// W40.fix-processor-live-emptied-mixed — whether the finish summary reports something that went wrong,
     /// so the emptied pane draws a warning instead of the success check. `executePlans`' base summary
     /// ("Finalized N collections · M files moved.") never carries "⚠️", and every problem `finalizeSegment`
-    /// reports (unfiled segments, a straggler, a failed sidecar move, a placeholder scan, an untagged file,
+    /// reports (unfiled segments, a straggler, a failed image export, a placeholder scan, an untagged file,
     /// an unsaved ledger) is appended as " ⚠️ …" — so the marker is the one signal all of them share.
     /// A new problem line must keep that marker, or this reads it as a clean finish.
     nonisolated static func summaryReportsProblem(_ summary: String) -> Bool { summary.contains("⚠️") }
@@ -1022,7 +1021,6 @@ final class LiveCaptureProcessor: ObservableObject {
                 }
                 for u in old.pdfURLs { try? fm.removeItem(at: u) }
                 for u in old.imageURLs { try? fm.removeItem(at: u) }
-                if let j = old.jsonURL { try? fm.removeItem(at: j) }
             }
             releaseFinalizedGroup(gid)
             staged.removeAll { $0.groupId == gid }
@@ -1470,10 +1468,9 @@ final class LiveCaptureProcessor: ObservableObject {
         let model = config.model, gatewayName = config.gateway?.displayName
         let localAgentDisplayName = config.localAgent?.provenanceDisplayName
         let localAgentModelName = config.localAgent?.provenanceModelName
-        let writeJSON = config.enableSegmentJSON && gType == .document
-        // W46.ent-feature-owner-calls: where the page text is Apple Vision's, the sidecar carries no tagging-call sender.
-        // Kept in `jsonTags`, so a rotation-review regeneration writes the same sidecar.
-        let jsonTags = EntityRunPolicy.sidecarTags(
+        // The catalogue omits the tagging call's sender when Apple Vision read the text.
+        // Keep the filtered tags for regeneration after the rotation review.
+        let catalogueTags = EntityRunPolicy.catalogueTags(
             tags, withholdingSender: tags.authorName != nil
                 && EntityRunPolicy.withholdsTaggingSender(liveEntityInputs(results: results, config: config)))
         let dateIsUserSet = (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
@@ -1500,15 +1497,13 @@ final class LiveCaptureProcessor: ObservableObject {
         // next Finish blamed the output folder. Re-create it at the one point every segment write passes.
         ensureStagingDirectory(stagingDir)
 
-        // `[texts]`: capture the array by value. `texts` is a `var`, and capturing the variable itself shares its
-        // box with this actor; a TSan build rejects that as a data-race risk (W40.e1).
-        var outcome = await Task.detached(priority: .userInitiated) { [texts] () -> StagedSegment in
+        var outcome = await Task.detached(priority: .userInitiated) { () -> StagedSegment in
             Self.writeSegmentFiles(groupId: groupId, type: gType, collectionKey: collectionKey, order: gOrder,
                                    pages: pages, baseTags: baseTags, doMerge: doMerge, model: model,
                                    gatewayName: gatewayName, localAgentDisplayName: localAgentDisplayName,
-                                   localAgentModelName: localAgentModelName, stagingDir: stagingDir, writeJSON: writeJSON,
-                                   jsonTags: jsonTags, entities: entities, dating: dating,
-                                   itemFields: itemFields, texts: texts,
+                                   localAgentModelName: localAgentModelName, stagingDir: stagingDir,
+                                   catalogueTags: catalogueTags, entities: entities, dating: dating,
+                                   itemFields: itemFields,
                                    boxLabelText: gType == .box ? texts.first : nil,
                                    outputImageFile: outputImageFile, pdfImageMB: pdfImageMB,
                                    exportedImageMB: exportedImageMB, textColumns: textColumns,
@@ -1543,7 +1538,7 @@ final class LiveCaptureProcessor: ObservableObject {
             groupId: groupId, type: gType, order: gOrder,
             pages: pages, baseTags: baseTags, doMerge: doMerge, model: model, gatewayName: gatewayName,
             localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
-            writeJSON: writeJSON, jsonTags: jsonTags, entities: entities, dating: dating, itemFields: itemFields,
+            catalogueTags: catalogueTags, entities: entities, dating: dating, itemFields: itemFields,
             texts: texts,
             boxLabelText: gType == .box ? texts.first : nil,
             outputImageFile: outputImageFile, pdfImageMB: pdfImageMB,
@@ -1701,27 +1696,18 @@ final class LiveCaptureProcessor: ObservableObject {
         return DateRoute.dayFirstSetting(config.map(liveSettings))
     }
 
-    /// W46.ent-feature-live — the document's names for its sidecar's `entities` object, on the policy Process Files
-    /// follows (`EntityRunPolicy`, `OCRProcessor.performTaggingPhase`): only a document the tagging call tagged here
-    /// (automatic mode, not Mac-tagged, not a box or folder),
-    /// and only when the policy runs the feature on it. No nearby documents are sent, as in Process Files. A page whose
-    /// OCR failed counts as a page of unknown reader. nil = no `entities` object, and the sidecar is as before.
+    /// Reads names for the catalogue using the Process Files policy. It covers automatic documents without
+    /// Mac-entered subjects. No nearby documents are sent. An OCR failure counts as a page of unknown reader.
     private func liveEntities(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult],
                               tags: GeneratedTags, mac: MacSegmentTags?,
                               config: SessionProcessingConfig) async -> EntityResult? {
         guard group.type == .document else { return nil }
         var inputs = liveEntityInputs(results: results, config: config)
-        if config.taggingMode == .none || config.taggingMode == .copySource {
-            // Role-less mentions are kept only in the sidecar; the catalogue record has no field for them (owner,
-            // 2026-11-27, W49.proc-local-names-catalogue). With export off nothing would keep them, so don't look.
-            guard config.enableSegmentJSON else { return nil }
-            return await EntityRunPolicy.localMentions(text: segment.combinedText, inputs: inputs)
-        }
         guard config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
               tags.format != nil || inputs.lowConfidenceNames else { return nil }
         inputs.format = tags.format
         guard case .run(let run) = EntityRunPolicy.decide(inputs),
-              run.localMode == nil || !segment.combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              !run.usesLocalFinder || !segment.combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
         return await EntityExtractor.extract(text: segment.combinedText, decision: run, provider: config.textProvider,
                                              model: config.textModel, apiKey: config.textAPIKey,
@@ -1795,7 +1781,7 @@ final class LiveCaptureProcessor: ObservableObject {
     }
 
     /// W47.ct-folder-date-live — at Finish, every staged document whose folder date has changed since it was tagged (a
-    /// folder card saved after it) takes the decision it would take now, with its tags and sidecar tags, and is added
+    /// folder card saved after it) takes the decision it would take now, with its Finder and catalogue tags, and is added
     /// to `changed` for regeneration. Only a document the route dated (`routeDating`), whose source photos are still on
     /// disk (as the rotation review's regeneration requires), and whose group is still in the session. No call is made.
     private func redateFromFolders(into changed: inout Set<String>) {
@@ -1833,10 +1819,10 @@ final class LiveCaptureProcessor: ObservableObject {
         seg.dateIsUserSet = (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
         seg.dating = want
         seg.baseTags = tags.allTags
-        seg.jsonTags.year = tags.year
-        seg.jsonTags.month = tags.month
-        seg.jsonTags.day = tags.day
-        seg.jsonTags.dateUncertain = tags.dateUncertain
+        seg.catalogueTags.year = tags.year
+        seg.catalogueTags.month = tags.month
+        seg.catalogueTags.day = tags.day
+        seg.catalogueTags.dateUncertain = tags.dateUncertain
         return true
     }
 
@@ -1870,7 +1856,7 @@ final class LiveCaptureProcessor: ObservableObject {
               !tags.ocrFailed, !segment.combinedText.isEmpty,
               !Task.isCancelled,
               let route = ItemFieldPolicy.route(gateway: config.textGateway, localAgent: config.textLocalAgent,
-                                                sidecars: true,
+                                                readsCatalogueFacts: true,
                                                 macEnabled: config.macItemFields) else { return nil }
         let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
         let input = ItemFieldExtractor.Input(texts: segment.texts, pages: pages)
@@ -1916,16 +1902,12 @@ final class LiveCaptureProcessor: ObservableObject {
         let gatewayName: String?
         let localAgentDisplayName: String?
         let localAgentModelName: String?
-        let writeJSON: Bool
-        var jsonTags: GeneratedTags
-        /// W46.ent-feature-live — the names written into the sidecar, kept so a regenerated sidecar carries them
-        /// without a second call. nil when the feature did not run (and in a manifest written before it).
+        var catalogueTags: GeneratedTags
+        /// Names from the reading, reused when regenerating the catalogue record.
         let entities: EntityResult?
-        /// W46.date-route-other-paths — the dating route's decision, kept so a regenerated segment writes the same
-        /// sidecar `dating` object and header line without a second call. nil when the route did not run.
+        /// The dating decision, reused for regeneration unless a review changes the date.
         var dating: DateRoute.Decision?
-        /// W47.item-fields-build — the item fields written into the sidecar, kept so a regenerated sidecar carries
-        /// them without a second call. nil when the call did not run.
+        /// Item fields from the reading, reused when regenerating the catalogue record.
         let itemFields: ItemFieldResult?
         let texts: [String]
         let boxLabelText: String?
@@ -1953,7 +1935,7 @@ final class LiveCaptureProcessor: ObservableObject {
         init(groupId: String, type: CaptureGroupType, order: Int,
              pages: [PageWork], baseTags: [String], doMerge: Bool, model: LLMModel, gatewayName: String?,
              localAgentDisplayName: String?, localAgentModelName: String?,
-             writeJSON: Bool, jsonTags: GeneratedTags, entities: EntityResult? = nil,
+             catalogueTags: GeneratedTags, entities: EntityResult? = nil,
              dating: DateRoute.Decision? = nil, itemFields: ItemFieldResult? = nil, texts: [String],
              boxLabelText: String?,
              outputImageFile: Bool, pdfImageMB: Double, exportedImageMB: Double, textColumns: Int,
@@ -1965,7 +1947,7 @@ final class LiveCaptureProcessor: ObservableObject {
             self.pages = pages; self.baseTags = baseTags; self.doMerge = doMerge; self.model = model
             self.gatewayName = gatewayName
             self.localAgentDisplayName = localAgentDisplayName; self.localAgentModelName = localAgentModelName
-            self.writeJSON = writeJSON; self.jsonTags = jsonTags; self.entities = entities; self.dating = dating
+            self.catalogueTags = catalogueTags; self.entities = entities; self.dating = dating
             self.itemFields = itemFields
             self.texts = texts; self.boxLabelText = boxLabelText; self.outputImageFile = outputImageFile
             self.pdfImageMB = pdfImageMB; self.exportedImageMB = exportedImageMB; self.textColumns = textColumns
@@ -1983,9 +1965,8 @@ final class LiveCaptureProcessor: ObservableObject {
         groupId: String, type: CaptureGroupType, collectionKey: String, order: Int,
         pages: [PageWork], baseTags: [String], doMerge: Bool, model: LLMModel, gatewayName: String?,
         localAgentDisplayName: String?, localAgentModelName: String?,
-        stagingDir: URL, writeJSON: Bool, jsonTags: GeneratedTags, entities: EntityResult? = nil,
+        stagingDir: URL, catalogueTags: GeneratedTags, entities: EntityResult? = nil,
         dating: DateRoute.Decision? = nil, itemFields: ItemFieldResult? = nil,
-        texts: [String],
         boxLabelText: String?,
         outputImageFile: Bool, pdfImageMB: Double, exportedImageMB: Double, textColumns: Int,
         taggingMode: TaggingMode,
@@ -2008,7 +1989,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // nil for a document or no colour chosen — W40.suite-item-types),
         // passed to every tag write below so a *subject* string is never mistaken for one. See
         // `tagStagedArtifact`.
-        let appColor = jsonTags.colorTag
+        let appColor = catalogueTags.colorTag
         for (position, page) in pages.enumerated() {
             // W40.fix-processor-failed-ocr-filed-image-only — a document page whose OCR FAILED (`ocrFailed`:
             // the request got no reading) produces no output, exactly like a page whose PDF did not write. Its
@@ -2072,16 +2053,6 @@ final class LiveCaptureProcessor: ObservableObject {
         // sources (never delete a page whose output doesn't exist) and surface it as failed for retry.
         let pagesComplete = (pdfURLs.count == pages.count)
 
-        // Segment JSON (documents only), written from source page names before any merge.
-        var jsonURL: URL? = nil
-        if writeJSON, type == .document, let firstPDF = pdfURLs.first {
-            let jurl = firstPDF.deletingPathExtension().appendingPathExtension("json")
-            writeSegmentJSON(pageURLs: pages.map { $0.sourceURL }, texts: texts, tags: jsonTags,
-                             entities: entities?.sidecarObject, dating: dating?.sidecarObject(),
-                             itemFields: itemFields?.sidecarObject, to: jurl)
-            if fm.fileExists(atPath: jurl.path) { jsonURL = jurl }   // only record it if it actually wrote
-        }
-
         let mergedIdentity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
         var merged = false
         if doMerge, pdfURLs.count > 1 {
@@ -2116,14 +2087,14 @@ final class LiveCaptureProcessor: ObservableObject {
             let logicalID = UUID()
             let owner = merged ? mergedIdentity.fileID : first.identity.fileID
             let facts = ProcessorCatalogueRecord.documentFields(
-                tags: jsonTags, type: type.itemType, dateIsUserSet: dateIsUserSet, subjectsAreUserSet: subjectsAreUserSet,
+                tags: catalogueTags, type: type.itemType, dateIsUserSet: dateIsUserSet, subjectsAreUserSet: subjectsAreUserSet,
                 dating: dating, itemFields: itemFields, entities: entities)
             func record(_ identity: CataloguePDFIdentity, _ indices: Range<Int>, quality: String?)
                 throws -> (Data, ProcessorPreservationFiling?) {
                 let document = ProcessorCatalogueRecord.Document(id: logicalID, ownerFileID: owner,
                                                                 fields: identity.fileID == owner ? facts : nil)
                 let pages = cataloguePages[indices]
-                let fileFields = ProcessorCatalogueRecord.fileFields(tags: jsonTags, quality: quality,
+                let fileFields = ProcessorCatalogueRecord.fileFields(tags: catalogueTags, quality: quality,
                                                                      unread: stampUnread, failed: pages.contains { $0.failed })
                 let sourcePages = pages.map(\.page)
                 let keep: ProcessorPreservationFiling?
@@ -2160,7 +2131,7 @@ final class LiveCaptureProcessor: ObservableObject {
             }
         }
         return StagedSegment(groupId: groupId, type: type.rawValue, collectionKey: collectionKey, order: order,
-                             pdfURLs: pdfURLs, imageURLs: imageURLs, jsonURL: jsonURL, boxLabelText: boxLabelText,
+                             pdfURLs: pdfURLs, imageURLs: imageURLs, boxLabelText: boxLabelText,
                              pagesComplete: pagesComplete && catalogueRecords?.count == pdfURLs.count,
                              placeholderSources: placeholderSources,
                              untaggedOutputs: untaggedOutputs,
@@ -2230,17 +2201,6 @@ final class LiveCaptureProcessor: ObservableObject {
             NSLog("LiveCapture: Finder-tag write FAILED for \(url.lastPathComponent) — \(error)")
             return false
         }
-    }
-
-    /// Writes the metadata sidecar (OCR body + fields) via the shared `SegmentJSONBuilder`. This path
-    /// is documents-only, so it passes no box/folder label format override.
-    nonisolated private static func writeSegmentJSON(pageURLs: [URL], texts: [String], tags: GeneratedTags,
-                                                     entities: [String: Any]? = nil, dating: [String: Any]? = nil,
-                                                     itemFields: [String: Any]? = nil, to jsonURL: URL) {
-        guard let data = SegmentJSONBuilder.buildData(fileURLs: pageURLs, texts: texts, tags: tags,
-                                                      entities: entities, dating: dating,
-                                                      itemFields: itemFields) else { return }
-        try? data.write(to: jsonURL, options: .atomic)
     }
 
     nonisolated private static func ocrTask(
@@ -2704,10 +2664,10 @@ final class LiveCaptureProcessor: ObservableObject {
                                            doMerge: seg.doMerge, model: seg.model, gatewayName: seg.gatewayName,
                                            localAgentDisplayName: seg.localAgentDisplayName,
                                            localAgentModelName: seg.localAgentModelName,
-                                           stagingDir: stagingDir, writeJSON: seg.writeJSON, jsonTags: seg.jsonTags,
+                                           stagingDir: stagingDir, catalogueTags: seg.catalogueTags,
                                            entities: seg.entities, dating: seg.dating,
                                            itemFields: seg.itemFields,
-                                           texts: seg.texts, boxLabelText: seg.boxLabelText,
+                                           boxLabelText: seg.boxLabelText,
                                            outputImageFile: seg.outputImageFile, pdfImageMB: seg.pdfImageMB,
                                            exportedImageMB: seg.exportedImageMB, textColumns: seg.textColumns,
                                            taggingMode: seg.taggingMode,
@@ -2978,10 +2938,10 @@ final class LiveCaptureProcessor: ObservableObject {
                                                doMerge: seg.doMerge, model: seg.model, gatewayName: seg.gatewayName,
                                                localAgentDisplayName: seg.localAgentDisplayName,
                                                localAgentModelName: seg.localAgentModelName,
-                                               stagingDir: stagingDir, writeJSON: seg.writeJSON, jsonTags: seg.jsonTags,
+                                               stagingDir: stagingDir, catalogueTags: seg.catalogueTags,
                                                entities: seg.entities, dating: seg.dating,
                                                itemFields: seg.itemFields,
-                                               texts: seg.texts, boxLabelText: seg.boxLabelText,
+                                               boxLabelText: seg.boxLabelText,
                                                outputImageFile: seg.outputImageFile, pdfImageMB: seg.pdfImageMB,
                                                exportedImageMB: seg.exportedImageMB, textColumns: seg.textColumns,
                                                taggingMode: seg.taggingMode,
@@ -3235,15 +3195,15 @@ final class LiveCaptureProcessor: ObservableObject {
                         warning += " ⚠️ \(moveFailed) segment\(moveFailed == 1 ? "" : "s") could NOT be filed — their original photos and processed files are KEPT in the Backup Folder (nothing deleted). Check the output folder (permissions / free space / a missing output), then Finish again or recover from the Backup Folder."
                     } else if outcome.failedMoves > 0 {
                         // Every kept segment is unprocessed, yet a filed segment's secondary file (an exported
-                        // image or JSON sidecar) failed to move. Say so, or that leftover goes unmentioned.
-                        warning += " ⚠️ A secondary file (an image or JSON sidecar) of a filed document couldn't be moved — check the output folder; the leftover is in the Backup Folder."
+                        // image) failed to move. Say so, or that leftover goes unmentioned.
+                        warning += " ⚠️ An exported image of a filed document couldn't be moved — check the output folder; the leftover is in the Backup Folder."
                     }
                     self.finalizeSummary = outcome.summary + warning
                 } else {
-                    // Every document filed, but a secondary file (an exported image or JSON sidecar) couldn't
+                    // Every document filed, but an exported image couldn't
                     // be moved. No source was deleted for it; the leftover sits in the Backup Folder.
                     self.finalizeSummary = outcome.summary
-                        + " ⚠️ All documents were filed, but a secondary file (an image or JSON sidecar) couldn't be moved — check the output folder; the leftover is in the Backup Folder."
+                        + " ⚠️ All documents were filed, but an exported image couldn't be moved — check the output folder; the leftover is in the Backup Folder."
                 }
             }
             // W23.h5 — say so when a filed PDF carries no scan. Silence here is the whole bug: the operator
@@ -3572,10 +3532,9 @@ final class LiveCaptureProcessor: ObservableObject {
                 }
                 // PDFs are the authoritative output. A segment counts as "filed" (its source photos safe to
                 // delete) ONLY if it staged at least one PDF and EVERY one reached the destination. Exported
-                // images / JSON are secondary and do NOT gate deletion.
+                // images are secondary and do NOT gate deletion.
                 var pdfExpected = 0, pdfLanded = 0
                 var landed: [String] = []
-                var firstNum: Int?
                 var optionalMoves: [(URL, URL)] = []
                 func filePDF(_ source: URL, to destination: URL) {
                     defer { pdfExpected += 1 }
@@ -3608,7 +3567,6 @@ final class LiveCaptureProcessor: ObservableObject {
                     // One-file output (PDF only): number by PDF (a merged doc is already a single PDF).
                     for pdf in seg.pdfURLs {
                         seq += 1
-                        if firstNum == nil { firstNum = seq }
                         let numStr = CollectionNumbering.format(seq)
                         let dest = plan.folder.appendingPathComponent("\(numStr) \(plan.name).pdf")
                         filePDF(pdf, to: dest)
@@ -3616,15 +3574,15 @@ final class LiveCaptureProcessor: ObservableObject {
                 } else if seg.pdfURLs.count == 1 && seg.imageURLs.count > 1 {
                     // Merged multi-page document: one PDF for many page images. Number each image, then the
                     // single merged PDF at the first number.
+                    let firstNum = seq + 1
                     for img in seg.imageURLs {
                         seq += 1
-                        if firstNum == nil { firstNum = seq }
                         let numStr = CollectionNumbering.format(seq)
                         let ext = img.pathExtension.isEmpty ? "jpg" : img.pathExtension
                         fileOptional(img, to: plan.folder.appendingPathComponent("\(numStr) \(plan.name).\(ext)"))
                     }
-                    if let fn = firstNum, let pdf = seg.pdfURLs.first {
-                        let dest = plan.folder.appendingPathComponent("\(CollectionNumbering.format(fn)) \(plan.name).pdf")
+                    if let pdf = seg.pdfURLs.first {
+                        let dest = plan.folder.appendingPathComponent("\(CollectionNumbering.format(firstNum)) \(plan.name).pdf")
                         filePDF(pdf, to: dest)
                     }
                 } else {
@@ -3636,7 +3594,6 @@ final class LiveCaptureProcessor: ObservableObject {
                                                uniquingKeysWith: { first, _ in first })
                     for pdf in seg.pdfURLs {
                         seq += 1
-                        if firstNum == nil { firstNum = seq }
                         let numStr = CollectionNumbering.format(seq)
                         if let img = imgByBase[pdf.deletingPathExtension().lastPathComponent] {
                             let ext = img.pathExtension.isEmpty ? "jpg" : img.pathExtension
@@ -3645,11 +3602,6 @@ final class LiveCaptureProcessor: ObservableObject {
                         let dest = plan.folder.appendingPathComponent("\(numStr) \(plan.name).pdf")
                         filePDF(pdf, to: dest)
                     }
-                }
-                if let json = seg.jsonURL, let fn = firstNum {
-                    let jf = plan.folder.appendingPathComponent("JSON Output", isDirectory: true)
-                    if !requireCatalogue { try? fm.createDirectory(at: jf, withIntermediateDirectories: true) }
-                    fileOptional(json, to: jf.appendingPathComponent("\(CollectionNumbering.format(fn)) \(plan.name).json"))
                 }
                 // Filed iff it produced ≥1 PDF and ALL of them landed. (No PDF → never filed → source kept.)
                 if pdfExpected > 0 && pdfLanded == pdfExpected {
@@ -3758,14 +3710,14 @@ final class LiveCaptureProcessor: ObservableObject {
     /// than two correct halves wired to nothing. No OCR, no network: the OCR result is supplied.
     ///
     /// W3.cap-r1 extends it: the same staging run also reports which artifacts came back UNTAGGED, and the
-    /// tag inputs (`type`/`baseTags`/`pageQuality`/`jsonTags`/`stampUnread`/`taggingMode`) are injectable
+    /// tag inputs (`type`/`baseTags`/`pageQuality`/`catalogueTags`/`stampUnread`/`taggingMode`) are injectable
     /// so a test can drive colour-authority, Quality-canonicalization and no-tagging decisions. The
     /// optional image mirror is injectable too, so the same test can prove it receives the identical tags.
     /// defaults reproduce the original W23.h5 call exactly.
     nonisolated static func _recoveryTestStageSegment(
         sources: [URL], stagingDir: URL, model: LLMModel,
         type: CaptureGroupType = .document, baseTags: [String] = [],
-        pageQuality: String? = nil, jsonTags: GeneratedTags = GeneratedTags(),
+        pageQuality: String? = nil, catalogueTags: GeneratedTags = GeneratedTags(),
         stampUnread: Bool = false, taggingMode: TaggingMode? = nil, doMerge: Bool = false,
         outputImageFile: Bool = false, pageQualities: [String?]? = nil,
         readerClassification: DocumentClassification? = nil,
@@ -3788,8 +3740,8 @@ final class LiveCaptureProcessor: ObservableObject {
         let seg = writeSegmentFiles(groupId: "T", type: type, collectionKey: "T", order: 0,
                                     pages: pages, baseTags: baseTags, doMerge: doMerge, model: model,
                                     gatewayName: nil, localAgentDisplayName: nil, localAgentModelName: nil,
-                                    stagingDir: stagingDir, writeJSON: false,
-                                    jsonTags: jsonTags, texts: [], boxLabelText: nil,
+                                    stagingDir: stagingDir,
+                                    catalogueTags: catalogueTags, boxLabelText: nil,
                                     outputImageFile: outputImageFile, pdfImageMB: 0, exportedImageMB: 0,
                                     textColumns: 1, taggingMode: effectiveTaggingMode,
                                     stampUnread: stampUnread, tagWriter: tagWriter)
@@ -3870,7 +3822,7 @@ final class LiveCaptureProcessor: ObservableObject {
         lockedDayFirst = DateRoute.dayFirstSetting(values)
     }
     func _entityTestRetainedEntities(_ groupId: String) -> EntityResult? { retained[groupId]?.entities }
-    func _entityTestRetainedJSONTags(_ groupId: String) -> GeneratedTags? { retained[groupId]?.jsonTags }
+    func _entityTestRetainedCatalogueTags(_ groupId: String) -> GeneratedTags? { retained[groupId]?.catalogueTags }
     /// Test-only ($0, W46.date-route-other-paths): the dating decision a finalized segment retained for regeneration.
     func _datingTestRetained(_ groupId: String) -> DateRoute.Decision? { retained[groupId]?.dating }
 #endif
@@ -3950,7 +3902,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// (W40.fix-mut-processor-trash-tests); production always uses `.default`.
     nonisolated static func _recoveryTestFinalizeMove(
         _ plans: [(folder: URL, name: String, appending: Bool,
-                   segments: [(groupId: String, pdfURLs: [URL], imageURLs: [URL], jsonURL: URL?, complete: Bool)])],
+                   segments: [(groupId: String, pdfURLs: [URL], imageURLs: [URL], complete: Bool)])],
         fm: FileManager = .default
     ) -> (movedFiles: Int, failedMoves: Int, filedGroupIds: Set<String>, allFiled: Bool) {
         let mapped: [MovePlan] = plans.map { p in
@@ -3958,7 +3910,7 @@ final class LiveCaptureProcessor: ObservableObject {
                      segments: p.segments.map { s in
                          StagedSegment(groupId: s.groupId, type: CaptureGroupType.document.rawValue,
                                        collectionKey: s.groupId, order: 0, pdfURLs: s.pdfURLs,
-                                       imageURLs: s.imageURLs, jsonURL: s.jsonURL, boxLabelText: nil,
+                                       imageURLs: s.imageURLs, boxLabelText: nil,
                                        pagesComplete: s.complete) })
         }
         let o = executePlans(mapped, fm: fm, requireCatalogue: false)
@@ -3991,7 +3943,6 @@ final class LiveCaptureProcessor: ObservableObject {
             guard sourcesPresent(s.groupId) else { keep.append(s); continue }   // no sources → can't regen → keep
             for u in s.pdfURLs where fm.fileExists(atPath: u.path) { try? fm.removeItem(at: u); deleted.append(u) }
             for u in s.imageURLs where fm.fileExists(atPath: u.path) { try? fm.removeItem(at: u); deleted.append(u) }
-            if let j = s.jsonURL, fm.fileExists(atPath: j.path) { try? fm.removeItem(at: j); deleted.append(j) }
         }
         return (keep, deleted)
     }
@@ -4015,7 +3966,6 @@ final class LiveCaptureProcessor: ObservableObject {
         return items.filter {
             (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
             && !$0.lastPathComponent.hasPrefix(".")
-            && $0.lastPathComponent != "JSON Output"
         }.sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
     }
 

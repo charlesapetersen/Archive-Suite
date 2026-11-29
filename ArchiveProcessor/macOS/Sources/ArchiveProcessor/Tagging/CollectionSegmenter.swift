@@ -399,14 +399,6 @@ class CollectionSegmenter {
                             }
                             return image
                         }
-                        let mergedJSONName = pdfURL.deletingPathExtension().lastPathComponent + ".json"
-                        let mergedJSONURL = (planMoves == nil ? outputDirectory : pdfURL.deletingLastPathComponent())
-                            .appendingPathComponent(mergedJSONName)
-                        let jsonFolder = fm.fileExists(atPath: mergedJSONURL.path)
-                            ? try filingDirectory(named: "JSON Output", in: folderURL, fm: fm) : nil
-
-                        // Reserve one contiguous range for every page image; the merged PDF/JSON share the
-                        // first page's number. Preflight the full set so no old sidecar can be falsely paired.
                         var firstNumber = movedCount + 1
                         while true {
                             var taken = false
@@ -421,9 +413,6 @@ class CollectionSegmenter {
                             }
                             let firstBase = "\(CollectionNumbering.format(firstNumber)) \(collection.collectionName)"
                             taken = taken || occupied(folderURL.appendingPathComponent(firstBase + ".pdf"))
-                            if let jsonFolder {
-                                taken = taken || occupied(jsonFolder.appendingPathComponent(firstBase + ".json"))
-                            }
                             if !taken { break }
                             firstNumber += 1
                         }
@@ -438,10 +427,6 @@ class CollectionSegmenter {
                         let firstBase = "\(CollectionNumbering.format(firstNumber)) \(collection.collectionName)"
                         artifactMoves.append(.init(source: pdfURL,
                                                    destination: folderURL.appendingPathComponent(firstBase + ".pdf")))
-                        if let jsonFolder {
-                            artifactMoves.append(.init(source: mergedJSONURL,
-                                destination: jsonFolder.appendingPathComponent(firstBase + ".json")))
-                        }
                         try execute(artifactMoves, pdf: pdfURL)
                         movedPDFs[pdfURL] = folderURL.appendingPathComponent(firstBase + ".pdf")
                         movedCount = firstNumber + pageImages.count - 1
@@ -449,13 +434,6 @@ class CollectionSegmenter {
                     }
                 }
 
-                // Locate the optional JSON and exported image BEFORE selecting a sequence number so every
-                // destination can be preflighted together. `exportedImageMap` is authoritative when present:
-                // collision-safe export may intentionally give the image a different base from the PDF.
-                let jsonName = pdfURL.deletingPathExtension().lastPathComponent + ".json"
-                let jsonURL = (planMoves == nil ? outputDirectory : pdfURL.deletingLastPathComponent()).appendingPathComponent(jsonName)
-                let jsonFolder = fm.fileExists(atPath: jsonURL.path)
-                    ? try filingDirectory(named: "JSON Output", in: folderURL, fm: fm) : nil
                 var imageURL: URL?
                 if moveSiblingImages {
                     if let tracked = exportedImageMap[sourceURL] {
@@ -471,33 +449,25 @@ class CollectionSegmenter {
                     }
                 }
 
-                // Continue from the existing highest number, but also check every extension. A stale JSON
-                // sidecar can occupy a number that is absent from the top-level folder; skip it rather than
-                // deleting it. The same preflight closes races/partial-recovery collisions without overwrite.
                 var sequence = movedCount + 1
                 var newBaseName = ""
                 var destPDF: URL
-                var destJSON: URL?
                 var destImage: URL?
                 while true {
                     let seqNum = CollectionNumbering.format(sequence)
                     newBaseName = "\(seqNum) \(collection.collectionName)"
                     destPDF = folderURL.appendingPathComponent(newBaseName + ".pdf")
-                    destJSON = jsonFolder?.appendingPathComponent(newBaseName + ".json")
                     destImage = imageURL.map {
                         let ext = $0.pathExtension.isEmpty ? "jpg" : $0.pathExtension
                         return folderURL.appendingPathComponent(newBaseName + "." + ext)
                     }
-                    let taken = occupied(destPDF) || destJSON.map(occupied) == true || destImage.map(occupied) == true
+                    let taken = occupied(destPDF) || destImage.map(occupied) == true
                     if !taken { break }
                     sequence += 1
                 }
                 movedCount = sequence
 
                 var artifactMoves = [OutputFileSafety.ArtifactMove(source: pdfURL, destination: destPDF)]
-                if let destJSON {
-                    artifactMoves.append(.init(source: jsonURL, destination: destJSON))
-                }
                 if let imageURL, let destImage {
                     artifactMoves.append(.init(source: imageURL, destination: destImage))
                 }
@@ -509,7 +479,7 @@ class CollectionSegmenter {
         return movedPDFs
     }
 
-    /// Existing destination directories must be real children, including the optional JSON directory.
+    /// Existing destination directories must be real children, without symbolic links.
     private func filingDirectory(named name: String, in parent: URL, fm: FileManager) throws -> URL {
         let directory = parent.appendingPathComponent(name, isDirectory: true)
         var isDirectory: ObjCBool = false

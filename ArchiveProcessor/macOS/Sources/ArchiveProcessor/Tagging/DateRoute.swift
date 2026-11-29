@@ -357,7 +357,7 @@ enum DateRoute {
         let dist: Int
         /// Its first `nearPages` pages, joined as `DocumentSegment.combinedText` joins them.
         let text: String
-        /// The output file name of its first page: what the sidecar names as the evidence's source.
+        /// The output file name of its first page: used to identify the evidence's source.
         let file: String?
         var pick: Candidate? { DateRoute.rulePick(DateRoute.candidates(text)) }
     }
@@ -705,7 +705,7 @@ enum DateRoute {
             return mine.first { DateRoute.strip($0.quote) == DateRoute.strip(docQuote) } ?? mine.first
         }
 
-        /// Second-role dates for the sidecar (owner call 9): received stamps, postmarks and other stamped dates, each
+        /// Second-role dates from the image pass (owner call 9): received stamps, postmarks and other stamped dates, each
         /// with its quote and place, never a second bare year. The bench counts them so (`date_route_pipeline`).
         var secondRole: [PageDate] {
             dates.filter { $0.written && $0.isStamp }

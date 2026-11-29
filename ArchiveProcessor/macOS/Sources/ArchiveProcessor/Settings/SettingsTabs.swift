@@ -160,8 +160,6 @@ enum SettingsAdvanced {
         Group("image-size", "Image send size", keys: [DefaultsKeys.imageResolutionPercent, DefaultsKeys.standardImageSizeMB],
               why: "the bench sends 2,048 px at 0.85; no figure is measured for other sizes"),
         Group("workers", "Parallel OCR workers", keys: [DefaultsKeys.ocrWorkerCount], why: "throughput only"),
-        Group("segment-json", "Export segment JSON", keys: [DefaultsKeys.enableSegmentJSON],
-              why: "the catalogue record already keeps what it holds"),
         Group("log-file", "Processing log file", keys: [DefaultsKeys.writeLogFile], why: "a diagnostic"),
     ]
 
@@ -181,7 +179,7 @@ enum SettingsAdvanced {
             return ""
         case DefaultsKeys.offerExperimentalRoutes, DefaultsKeys.ocrPostCorrection, DefaultsKeys.visionFastRecognition,
              DefaultsKeys.ocrCascadeOnDisagreement, DefaultsKeys.preOCRedInput, DefaultsKeys.sendPreviousImage,
-             DefaultsKeys.writeLogFile, DefaultsKeys.enableSegmentJSON:
+             DefaultsKeys.writeLogFile:
             return false
         case DefaultsKeys.visionMinimumConfidence: return 0.0
         case DefaultsKeys.imageResolutionPercent: return 100.0

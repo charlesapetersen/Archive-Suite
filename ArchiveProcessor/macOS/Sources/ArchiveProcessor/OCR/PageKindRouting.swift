@@ -355,7 +355,7 @@ struct PageReaderRecord: Codable, Equatable, Sendable {
     var estimatedCost: Double? = nil
     var replacedCost: Double? = nil
 
-    /// The classifier's hand for a tagged clipping; `kind` stays clippings for layout and sidecars.
+    /// The classifier's hand for a tagged clipping; `kind` stays clippings for layout.
     var readingKind: PageKindName? = nil
 
     var headerKind: OCRPageKind? { (readingKind ?? kind.flatMap(PageKindName.init(rawValue:)))?.headerKind }

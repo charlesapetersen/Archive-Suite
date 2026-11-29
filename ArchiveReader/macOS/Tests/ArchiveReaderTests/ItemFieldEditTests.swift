@@ -171,9 +171,7 @@ final class ItemFieldEditTests: XCTestCase {
         XCTAssertEqual(ContainerFileStore.loadItemFields(directory: dir).document?.files, [:])
     }
 
-    /// W49.reader-sender-row-check: the sidecar's sender, recipient and sending place are listed after the item fields,
-    /// names only with the evidence in the tooltip, and a correction beside the file replaces them, checked.
-    func testTheSidecarsNamesAreListedAndCorrectable() throws {
+    func testManuallyEnteredNamesRemainVisibleAndLegacySidecarIsIgnored() throws {
         let dir = try makeFolder()
         let sidecar = """
         {"entities": {"status": "extracted",
@@ -188,27 +186,18 @@ final class ItemFieldEditTests: XCTestCase {
         var header = try XCTUnwrap(FieldStatusSection.HeaderFields.read(dir.appendingPathComponent("a.pdf"),
                                                                         isDataless: false))
         XCTAssertEqual(try snapshot(), before, "reading writes nothing")
-        var rows = FieldStatusList.rows(tags: tags, header: header)
-        XCTAssertEqual(rows.map(\.field), [.sender, .recipient])
-        XCTAssertEqual(rows.map(\.value), ["Max Shachtman", "Albert Glotzer; J. Cannon"])
-        XCTAssertEqual(rows.map(\.status.level), [.lowerConfidence, .checked])
-        XCTAssertTrue(rows[0].status.detail.contains("“Max”"), rows[0].status.detail)
-        XCTAssertFalse(rows[0].value.contains("Max”"), "names only in the row")
-        // A placeholder's sidecar is not read.
-        XCTAssertNil(try XCTUnwrap(FieldStatusSection.HeaderFields.read(dir.appendingPathComponent("a.pdf"),
-                                                                        isDataless: true)).sidecar)
+        XCTAssertTrue(FieldStatusList.rows(tags: tags, header: header).isEmpty)
 
         try set(.sender, "Albert Glotzer", "a.pdf", in: dir)
         try set(.sendingPlace, "New York", "a.pdf", in: dir)
         try set(.recipient, "", "a.pdf", in: dir)
         header = try XCTUnwrap(FieldStatusSection.HeaderFields.read(dir.appendingPathComponent("a.pdf"),
                                                                     isDataless: false))
-        rows = FieldStatusList.rows(tags: tags, header: header)
+        let rows = FieldStatusList.rows(tags: tags, header: header)
         XCTAssertEqual(rows.map(\.field), [.sender, .recipient, .sendingPlace])
         XCTAssertEqual(rows.map(\.value), ["Albert Glotzer", FieldStatusList.noneText, "New York"])
         XCTAssertEqual(rows.map(\.userSet), [true, true, true])
-        XCTAssertTrue(rows[0].status.source.contains("sidecar reads “Max Shachtman”"))
-        XCTAssertTrue(rows[2].status.source.contains("sidecar has none"))
+        XCTAssertEqual(rows.map(\.status.level), [.checked, .checked, .checked])
         XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("a.json")), Data(sidecar.utf8),
                        "the sidecar is never rewritten")
     }

@@ -35,7 +35,6 @@ final class AutomaticReview {
     /// Keeps failed attempts too, so moving among unchanged proposals never retries a paid request.
     var tagAttempts: [String: AutomaticTaggingAttempt] = [:]
     var currentTaggingKeys: Set<String> = []
-    var sidecars: [URL: Data] = [:]
     var taggedClassifications: [String: DocumentClassification] = [:]
 
     init(choices: SavedAutomaticReview, history: ReviewUndoHistory, buffersEffects: Bool) {
@@ -202,7 +201,7 @@ extension OCRProcessor {
                                                     && savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen)
     }
 
-    /// An automatic candidate replaces derived tags and sidecars. Its source readings remain unchanged until filing.
+    /// An automatic candidate replaces derived tags and catalogue fields. Its source readings remain unchanged until filing.
     func prepareAutomaticTaggingCandidate(_ review: AutomaticReview, files: [URL],
                                          classifications: [String: DocumentClassification]) {
         let rows = jobs.enumerated().compactMap { index, job -> DocumentReviewItem? in
@@ -215,7 +214,6 @@ extension OCRProcessor {
         enclosureDateReviews = [:]
         catalogueDocumentFields = [:]
         for index in jobs.indices { jobs[index].appliedTags = [] }
-        review.sidecars = [:]
         review.taggedClassifications = classifications
     }
 
@@ -249,10 +247,6 @@ extension OCRProcessor {
                   FileManager.default.fileExists(atPath: output.path) else { continue }
             if let tags = appliedGeneratedTags[source] {
                 tagOutput(tags, at: output, source: source, stampUnread: lateRunOutputSettings(for: runConfig).stampUnread)
-            }
-            if let sidecar = review.sidecars[source] {
-                let destination = output.deletingPathExtension().appendingPathExtension("json")
-                try? sidecar.write(to: destination, options: .atomic)
             }
         }
     }

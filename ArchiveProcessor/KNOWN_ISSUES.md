@@ -435,26 +435,17 @@ Verified at baseline `37dbe229` in `OCRView.admit`, `OCRView.answer`, and `Proce
 
 ## FIXED (S-044, 2026-11-21) — the Cost Estimate includes correspondence names
 
-With Automatic tagging, ranked Names and JSON sidecars, the estimate prices the expected names calls on the
+With fresh OCR, Automatic tagging and ranked Names, the estimate prices the expected names calls on the
 run's text route. The Names row contributes to both the standard and batch totals. The same term is included
 in run history and Live Capture's spend estimate (W49.proc-fix-s044).
 
-## ⚠️ LIMITATION (W49.proc-catalogue-cutover, 2026-11-25): segment JSON sidecars are off by default
+## ✅ CLOSED (W49.proc-remove-segment-json) — legacy segment JSON export removed
 
-`DefaultsKeys.enableSegmentJSON` now defaults to false, so a new output has no `.json` sidecar unless the user turns on
-"Export segment JSON metadata". The catalogue record keeps the dates, names, item fields and rating that tagging runs
-find either way (Process Files always files through a catalogue run; Live Capture's entity and item-field calls never
-read the setting, except the on-Mac mentions of an untagged document, below). What only the sidecar held:
-- **The low-confidence name mentions of an OCR-only or copy-source run** (`recordLocalNameMentions`) are written to the
-  sidecar alone, so with the default they are not kept. The catalogue record has no field for role-less names (SPEC/catalogue-fields.md, "mentions alone"). With export off, neither Process Files nor Live Capture runs the on-Mac name finder for these runs, since nothing would keep its result (W49.proc-local-names-catalogue). (accepted: owner, 2026-11-27 walkthrough, W49.proc-local-names-catalogue-owner-ok option b — OCR-only runs keep no separate name list; names stay findable through Reader's full-text search)
-- **Notes' Copy / Add to Zotero read a source's names from its sidecar** (`ZoteroSource.gather`). Fixed 2026-11-27:
-  they, the year suggestion and the Reader's export in catalogue mode now read the PDF's catalogue record
-  (`CatalogueSourceFacts`, SPEC/containers.md §Zotero "Catalogue sources"). (accepted: fixed history,
-  W49.storage-notes-zotero)
-- **A pre-OCRed run reads names and item fields only for the sidecar** (`wantsNameAndFieldReads`), because its text
-  layer may be ABBYY's. (accepted: owner, 2026-10-30, no ABBYY text as input)
-- The default itself is the owner's call. (accepted: owner, 2026-11-24, W49.proc-catalogue-cutover; Settings redesign
-  places the switch under Advanced)
+Process Files and Live Capture file the PDF with its catalogue companion. For tagged documents it holds dates,
+correspondence names, item fields and rating. Notes and Reader use the catalogue for Zotero (W49.storage-notes-zotero).
+OCR-only runs keep role-less names in the transcription, where Reader's full-text search can find them (owner,
+2026-11-27, W49.proc-local-names-catalogue-owner-ok). Pre-OCRed runs skip name and item-field calls that would use
+an existing text layer (owner, 2026-10-30).
 
 ## ⚠️ LIMITATION (W49.proc-resume-standard-runs, 2026-11-20): what an interrupted standard run can still lose
 
@@ -1511,7 +1502,7 @@ Runtime evidence and the final unattended rerun are under `verification/evidence
   pre-OCRed classification-only runs propose none; the owner can still type a sent-with date in the manual
   tag sheet. Nothing checks that the covering unit is actually a letter. W49.proc-metadata-consolidate (2026-11-24) measured a text-only enclosure proposal inside one unified metadata call on Gemini 3.8 Flash: 29 of 299 documents announce an enclosure and 4 are proposed as sent with the document before them, every quote in the text (`segbench-results/metadata-unified.md`). (queued: W49.proc-metadata-unified-apply, behind W49.proc-metadata-consolidate-lead)
 - **The manual sheet can now re-point an enclosure at another earlier letter** (or point a non-enclosure at one, or
-  clear it) via the Covering letter picker, updating `Sent With`, segment JSON `enclosure_of`, and catalogue companion
+  clear it) via the Covering letter picker, updating the sent-with date and catalogue companion
   `enclosedWith` while preventing self-links, forward links, label links, and chains. (accepted: fixed,
   W49.proc-manual-repoint-relation)
 - The OCR prompt gained one optional instruction (the marker), so it is in every paid OCR call. (accepted: one optional instruction in the OCR prompt is the price of the marker)

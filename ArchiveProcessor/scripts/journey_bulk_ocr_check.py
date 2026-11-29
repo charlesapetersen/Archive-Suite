@@ -5,7 +5,7 @@ Usage: journey_bulk_ocr_check.py <bulk-ocr dir> --truth <Ground Truth.csv> [--mo
                                  [--json <out.json>]
 
 <bulk-ocr dir> is what `PROCESSOR_JOURNEY=bulkocr ops/gui/vm-gui-runner.sh processor xcuitest` brings back: one
-`run-<epoch>/` from ProcessFilesTestDriver (the PDFs, their sidecars, `manifest.tsv`, `estimate.txt`, and
+`run-<epoch>/` from ProcessFilesTestDriver (the PDFs, their catalogue records, `manifest.tsv`, `estimate.txt`, and
 `spend.tsv` on a metered route) and `tags-guest.tsv`, the guest's own hex reading of every PDF's tag xattr.
 
 What it checks, per PDF: `qpdf --check` and `pdfcpu validate` pass; two pages (merging is off, one image to one
@@ -399,9 +399,8 @@ def main():
         lbl = label_number(path)
         if lbl:
             fails.append(f'{label}: colour label {lbl} on output (SPEC invariant 7: none until the user picks one)')
-        if a.mode == 'automatic' and r['cls'] == 'document_start' \
-                and not os.path.exists(os.path.splitext(path)[0] + '.json'):
-            fails.append(f'{label}: document start without its JSON sidecar')
+        if not a.legacy_finder_tags and os.path.lexists(os.path.splitext(path)[0] + '.json'):
+            fails.append(f'{label}: legacy segment JSON was written')
         per_pdf.append({'pdf': r['pdf'], 'classification': r['cls'], 'truth': truth_by_no.get(no),
                         'tags': names, 'subjects': subjects})
 

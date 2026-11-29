@@ -193,6 +193,7 @@ final class SettingsTabsUITests: XCTestCase {
         let form = settings.scrollViews.firstMatch
         XCTAssertTrue(waitUntil { log.isHittable && form.frame.contains(log.frame) },
                       "the result reveals the log switch near the end of Advanced")
+        XCTAssertFalse(settings.descendants(matching: .any)["ap.settings.segmentJSON"].firstMatch.exists)
 
         search.click()
         search.typeText("Custom OCR prompt")
@@ -208,8 +209,9 @@ final class SettingsTabsUITests: XCTestCase {
                       "a model-name search opens its downloads in Models")
 
         search.click()
-        search.typeText("zzznomatch")
+        search.typeText("Export segment JSON")
         XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.search.empty"].firstMatch.waitForExistence(timeout: 5))
+        shoot(settings, "settings-segment-export-retired")
         settings.buttons["ap.settings.search.clear"].firstMatch.click()
         XCTAssertTrue(waitUntil { settings.descendants(matching: .any)["ap.settings.localModels"].firstMatch.isHittable })
         search.click()

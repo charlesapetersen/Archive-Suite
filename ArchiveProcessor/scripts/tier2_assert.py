@@ -4,14 +4,16 @@
 Usage: tier2_assert.py <runDir> <mode> [--gt <ground_truth.csv>] [--check-exports]
 
 The app driver writes only a tiny `manifest.tsv` (per-file classification + status from the pipeline's
-in-memory state) plus the output PDFs/JSON sidecars/tags. This asserter reads the run dir externally
+in-memory state) plus the output PDFs and their catalogue records. This asserter reads the run dir externally
 (after the app has exited — no metadata-subsystem contention): PDF page count + page-2 header via
-pypdf, applied Finder tags via the raw xattr, sidecar presence, and cross-references the manifest.
+pypdf, catalogue identity and fields, and Finder metadata via the raw xattr.
 
 Hard checks (exit 1 on any failure) verify the PIPELINE produced correct output for the tagging mode.
 Segmentation accuracy vs the LLM is reported as a metric, not a hard gate.
 """
-import sys, re, os, csv, glob, logging
+import sys, os, csv, glob, logging
+from xml.parsers.expat import ExpatError
+from journey_bulk_ocr_check import field_value, read_catalogue
 
 # The Finder-tag xattr read is shared with assert_mac.py — one Spotlight-free reader, one place. Unlike the
 # legacy compatibility shape, this preserves the distinction between verified-empty and unreadable so the
@@ -21,12 +23,10 @@ from finder_tags import read_tags, UNREADABLE
 logging.getLogger("pypdf").setLevel(logging.ERROR)   # silence "Ignoring wrong pointing object" noise
 try:
     from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
 except Exception:
     PdfReader = None
 
-YEAR = re.compile(r'^\d{4}$')
-MONTH = re.compile(r'^(?:[1-9]|1[0-2]) [A-Z][a-z]+$')  # "3 March" (no leading zero since 2026-11-13)
-DAY = re.compile(r'^Day \d+$')
 GT_MAP = {'box': 'box_label', 'folder': 'folder_label',
           'new': 'document_start', 'cont': 'document_continuation'}
 
@@ -75,6 +75,21 @@ def main():
     check(len(entries) > 0, "manifest has no file rows")
     check(PdfReader is not None, "pypdf not available — cannot verify PDF structure")
 
+    catalogues = {}
+    owners = {}
+    if PdfReader is not None:
+        for entry in entries:
+            name = entry['pdf']
+            if not name:
+                continue
+            try:
+                record, document = read_catalogue(os.path.join(run_dir, name))
+                file_id = record['fileID']
+                check(file_id not in owners, f"{name}: repeated file identity")
+                owners[file_id] = document
+                catalogues[name] = (record, document)
+            except (OSError, KeyError, TypeError, ValueError, AttributeError, ExpatError, PdfReadError) as error:
+                fails.append(f"{name}: invalid catalogue: {error}")
     for e in entries:
         name = e['pdf'] or '(no pdf)'
         if e['status'] != 'succeeded':
@@ -89,45 +104,33 @@ def main():
         check(npages == 2, f"{name}: pageCount={npages} (want 2)")
         check(p2.startswith('Extracted text.'), f"{name}: page-2 header not 'Extracted text.' (got {p2[:20]!r})")
 
-        tags, lbl, tag_status = read_tags(pdf_path)
-        sidecar = os.path.exists(os.path.splitext(pdf_path)[0] + '.json')
+        tags, label, status = read_tags(pdf_path)
+        check(status != UNREADABLE, f"{name}: Finder metadata could not be read")
+        if status != UNREADABLE:
+            check(tags == [] and label == 0, f"{name}: output projects Finder metadata")
+        check(not os.path.lexists(os.path.splitext(pdf_path)[0] + '.json'),
+              f"{name}: wrote the retired segment JSON file")
 
-        if tag_status == UNREADABLE:
-            check(False, f"{name}: could not READ Finder tags (tag xattr unreadable; refusing a blind pass)")
-        elif mode == 'none':
-            check(tags == [], f"{name}: mode=none but tags={tags}")
-            check(lbl == 0, f"{name}: mode=none but labelNumber={lbl}")
-        elif mode == 'copySource':
-            check('Unread' not in tags, f"{name}: copySource must not stamp Unread (tags={tags})")
-        elif mode == 'automatic':
-            unread_last = (len(tags) > 0 and tags[-1] == 'Unread')
-            check(unread_last, f"{name}: Unread not last (tags={tags})")
-            cls = e['classification']
-            # SPEC §Item type and invariant 7 (W40.suite-item-types): the type is the `Box`/`Folder` token, and the
-            # colour is the user's choice, none for a new user, so a driver run (no colour chosen) writes label 0.
-            # Red/Purple were the type's only mark before that change (W40.d1 found this asserter still wanted them).
-            if cls == 'box_label':
-                check(lbl == 0 and 'Box' in tags and 'Red' not in tags,
-                      f"{name}: box should carry the Box token and no colour, got label={lbl} tags={tags}")
-            elif cls == 'folder_label':
-                check(lbl == 0 and 'Folder' in tags and 'Purple' not in tags,
-                      f"{name}: folder should carry the Folder token and no colour, got label={lbl} tags={tags}")
-            else:  # document (start or continuation)
-                uncertain = 'Date Uncertain' in tags
-                check(any(YEAR.match(t) for t in tags) or uncertain,
-                      f"{name}: doc has neither a year nor 'Date Uncertain' (tags={tags})")
-                # Month is present only when the source gives one; a legitimately year-only document
-                # (no month in the text, e.g. a doc dated just "1918") is valid — warn, don't fail.
-                if not uncertain and not any(MONTH.match(t) for t in tags):
-                    warns.append(f"{name}: no 'MM Month' tag (year-only date?) tags={tags}")
-                subjects = [t for t in tags if not (YEAR.match(t) or MONTH.match(t) or DAY.match(t)
-                            or t in ('Date Uncertain', 'Unread', 'Red', 'Purple', 'Box', 'Folder'))]
-                if not (2 <= len(subjects) <= 6):
-                    warns.append(f"{name}: {len(subjects)} subject tags (spec says 2-6): {subjects}")
-        # A JSON sidecar is written per SEGMENT, on the document_start page only — continuation pages share it
-        # and correctly have none of their own. This is independent of whether the tag xattr could be read.
-        if mode == 'automatic' and e['classification'] == 'document_start':
-            check(sidecar, f"{name}: document_start missing JSON sidecar")
+        if name not in catalogues:
+            continue
+        record, document = catalogues[name]
+        owner = owners.get(document['ownerFileID'])
+        if (owner is None or owner['id'] != document['id'] or owner['ownerFileID'] != document['ownerFileID']
+                or 'fields' not in owner or (document is not owner and ('fields' in document or 'enclosedWith' in document))):
+            fails.append(f"{name}: catalogue document owner did not resolve")
+            continue
+        fields = owner['fields']
+        state = field_value(record['fileFields'], 'readState')
+        if mode == 'automatic':
+            check(state == 'unread', f"{name}: automatic output missing unread state")
+            expected_type = {'box_label': 'box', 'folder_label': 'folder'}.get(e['classification'])
+            check(field_value(fields, 'itemType') == expected_type, f"{name}: incorrect catalogue item type")
+            if expected_type is None:
+                subjects = field_value(fields, 'subjects', [])
+                if not 2 <= len(subjects) <= 6:
+                    warns.append(f"{name}: {len(subjects)} subject fields (expected 2–6)")
+        else:
+            check(state != 'unread', f"{name}: {mode} must not stamp Unread")
 
     if check_exports:
         imgs = [x for x in glob.glob(os.path.join(run_dir, '*'))

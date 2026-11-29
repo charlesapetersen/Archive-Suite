@@ -524,7 +524,6 @@ class OCRProcessor: ObservableObject {
         let enableCollectionSegmentation: Bool
         let sendPreviousImage: Bool
         let submittedAt: Date
-        let enableSegmentJSON: Bool
         let confirmCollectionIDs: Bool
         let reviewDocumentSegmentation: Bool
         let customPrompt: String?
@@ -615,7 +614,7 @@ class OCRProcessor: ObservableObject {
         init(batchId: String, provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
              fileURLs: [URL], outputDirectory: URL, enableTagging: Bool,
              enableCollectionSegmentation: Bool = false, sendPreviousImage: Bool, submittedAt: Date,
-             enableSegmentJSON: Bool, confirmCollectionIDs: Bool = false,
+             confirmCollectionIDs: Bool = false,
              reviewDocumentSegmentation: Bool = false, customPrompt: String? = nil,
              taggingMode: TaggingMode = .automatic, fingerprintVersion: Int? = 2,
              runFingerprint: String? = nil,
@@ -633,7 +632,6 @@ class OCRProcessor: ObservableObject {
             self.outputDirectory = outputDirectory; self.enableTagging = enableTagging
             self.enableCollectionSegmentation = enableCollectionSegmentation
             self.sendPreviousImage = sendPreviousImage; self.submittedAt = submittedAt
-            self.enableSegmentJSON = enableSegmentJSON
             self.confirmCollectionIDs = confirmCollectionIDs
             self.reviewDocumentSegmentation = reviewDocumentSegmentation
             self.customPrompt = customPrompt
@@ -663,7 +661,6 @@ class OCRProcessor: ObservableObject {
             enableCollectionSegmentation = try c.decodeIfPresent(Bool.self, forKey: .enableCollectionSegmentation) ?? false
             sendPreviousImage = try c.decode(Bool.self, forKey: .sendPreviousImage)
             submittedAt = try c.decode(Date.self, forKey: .submittedAt)
-            enableSegmentJSON = try c.decodeIfPresent(Bool.self, forKey: .enableSegmentJSON) ?? false
             confirmCollectionIDs = try c.decodeIfPresent(Bool.self, forKey: .confirmCollectionIDs) ?? false
             reviewDocumentSegmentation = try c.decodeIfPresent(Bool.self, forKey: .reviewDocumentSegmentation) ?? false
             customPrompt = try c.decodeIfPresent(String.self, forKey: .customPrompt)
@@ -781,7 +778,6 @@ class OCRProcessor: ObservableObject {
         let fileURLs: [URL]
         let outputDirectory: URL
         let enableTagging: Bool
-        let enableSegmentJSON: Bool
         let enableCollectionSegmentation: Bool
         let confirmCollectionIDs: Bool
         let reviewDocumentSegmentation: Bool

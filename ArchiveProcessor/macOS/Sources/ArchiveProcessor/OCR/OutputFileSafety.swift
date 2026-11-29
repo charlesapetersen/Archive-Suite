@@ -156,7 +156,6 @@ enum OutputFileSafety {
         preferred: URL,
         allowedExisting: URL? = nil,
         reservedPaths: inout Set<String>,
-        companionExtension: String? = nil,
         reserveCatalogueCompanion: Bool = false,
         fileManager: FileManager = .default
     ) -> URL {
@@ -169,17 +168,12 @@ enum OutputFileSafety {
         while true {
             let key = pathKey(candidate)
             let allowed = allowedExisting.map { isSameFile(candidate, $0) } ?? false
-            let companionTaken = companionExtension.map {
-                let companion = candidate.deletingPathExtension().appendingPathExtension($0)
-                return fileManager.fileExists(atPath: companion.path)
-                    || (try? fileManager.destinationOfSymbolicLink(atPath: companion.path)) != nil
-            } ?? false
             let catalogue = candidate.appendingPathExtension("archivesuite.json")
             let catalogueTaken = reserveCatalogueCompanion && (fileManager.fileExists(atPath: catalogue.path)
                 || (try? fileManager.destinationOfSymbolicLink(atPath: catalogue.path)) != nil)
             let candidateTaken = fileManager.fileExists(atPath: candidate.path)
                 || (reserveCatalogueCompanion && (try? fileManager.destinationOfSymbolicLink(atPath: candidate.path)) != nil)
-            if !companionTaken && !catalogueTaken && !reservedPaths.contains(key)
+            if !catalogueTaken && !reservedPaths.contains(key)
                 && (!candidateTaken || allowed) {
                 reservedPaths.insert(key)
                 return candidate

@@ -43,7 +43,6 @@ extension OCRProcessor {
         let orderedFilePaths: [String]
         let outputDirectoryPath: String
         let enableTagging: Bool
-        let enableSegmentJSON: Bool
         let enableCollectionSegmentation: Bool
         let confirmCollectionIDs: Bool
         let reviewDocumentSegmentation: Bool
@@ -67,7 +66,6 @@ extension OCRProcessor {
             orderedFilePaths = run.fileURLs.map { $0.standardizedFileURL.path }
             outputDirectoryPath = run.outputDirectory.standardizedFileURL.path
             enableTagging = run.enableTagging
-            enableSegmentJSON = run.enableSegmentJSON
             enableCollectionSegmentation = run.enableCollectionSegmentation
             confirmCollectionIDs = run.confirmCollectionIDs
             reviewDocumentSegmentation = run.reviewDocumentSegmentation
@@ -130,7 +128,6 @@ extension OCRProcessor {
         let enableCollectionSegmentation: Bool
         let sendPreviousImage: Bool
         let submittedAt: Date
-        let enableSegmentJSON: Bool
         let confirmCollectionIDs: Bool
         let reviewDocumentSegmentation: Bool
         let customPrompt: String?
@@ -172,7 +169,6 @@ extension OCRProcessor {
             enableCollectionSegmentation = batch.enableCollectionSegmentation
             sendPreviousImage = batch.sendPreviousImage
             submittedAt = batch.submittedAt
-            enableSegmentJSON = batch.enableSegmentJSON
             confirmCollectionIDs = batch.confirmCollectionIDs
             reviewDocumentSegmentation = batch.reviewDocumentSegmentation
             customPrompt = batch.customPrompt
@@ -358,7 +354,6 @@ extension OCRProcessor {
         runConfig.apiKey = apiKey
         runConfig.outputDirectory = pending.outputDirectory
         runConfig.customOCRPrompt = pending.customPrompt ?? ""
-        runConfig.enableSegmentJSON = pending.enableSegmentJSON
         runConfig.gateway = pending.gatewayConfig
         runConfig.localAgent = pending.localAgent
 
@@ -395,7 +390,6 @@ extension OCRProcessor {
         runConfig.outputDirectory = pending.outputDirectory
         runConfig.customOCRPrompt = pending.customPrompt ?? ""
         runConfig.imageScale = Self.liveImageScaleFraction(defaults)
-        runConfig.enableSegmentJSON = pending.enableSegmentJSON
         runConfig.gateway = nil
         runConfig.localAgent = nil
         runConfig.segmentationApproach = pending.segmentationApproach ?? .manual
@@ -847,7 +841,8 @@ extension OCRProcessor {
         for (flag, key) in [("TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"),
                             ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE"),
                             ("PROCESSFILES_TESTMODE", "PROCESSFILES_TEST_STATE"),
-                            ("SEGMENTATION_REVIEW_TEST", "SEGMENTATION_REVIEW_TEST_STATE")] {
+                            ("SEGMENTATION_REVIEW_TEST", "SEGMENTATION_REVIEW_TEST_STATE"),
+                            ("LIVECAPTURE_TAGGING_FAILURE_TEST", "LIVECAPTURE_TAGGING_FAILURE_STATE")] {
             if let scoped = validatedPendingStateOverride(testFlag: env[flag], overrideRoot: env[key], fileManager: .default) {
                 return scoped
             }
@@ -2075,7 +2070,7 @@ extension OCRProcessor {
         // History snapshot for the resumed batch (see RunHistorySnapshot.init(resuming batch:…)).
         activeRunHistory = RunHistorySnapshot(
             resuming: pending, rotationMode: runConfig.rotationMode, imageScale: runConfig.imageScale)
-        activeRunHistory?.sidecars = true
+        activeRunHistory?.readsCatalogueFacts = true
 
         beginMonthlySpend(outputDirectory: pending.outputDirectory)
 
@@ -2145,7 +2140,7 @@ extension OCRProcessor {
             runConfig: runConfig, settings: pending.resolvedSettings,
             text: .init(provider: pending.provider, model: pending.model, thinkingLevel: pending.thinkingLevel,
                         apiKey: apiKey),
-            enableTagging: pending.enableTagging, enableSegmentJSON: pending.enableSegmentJSON,
+            enableTagging: pending.enableTagging,
             enableCollectionSegmentation: pending.enableCollectionSegmentation,
             confirmCollectionIDs: pending.confirmCollectionIDs,
             reviewWholeRun: pending.reviewWholeRun ?? true, reviewRotation: false,
@@ -2318,7 +2313,7 @@ extension OCRProcessor {
             resuming: pending, taggingMode: taggingMode, rotationMode: rotationMode,
             imageScale: resumeImageScale,
             imageTokenProvider: resumeGatewayUpstream)
-        activeRunHistory?.sidecars = pending.enableSegmentJSON || !pending.preOCRedInput
+        activeRunHistory?.readsCatalogueFacts = !pending.preOCRedInput
 
         beginMonthlySpend(outputDirectory: pending.outputDirectory, pricedImages: pending.completedResults.count)
         let pricedModel = activeRunHistory?.visionTextModel ?? pending.model
@@ -2475,7 +2470,6 @@ extension OCRProcessor {
                     apiKey: textAPIKey,
                     outputDirectory: pending.outputDirectory,
                     enableTagging: pending.enableTagging,
-                    enableSegmentJSON: pending.enableSegmentJSON,
                     enableCollectionSegmentation: pending.enableCollectionSegmentation,
                     confirmCollectionIDs: pending.confirmCollectionIDs,
                     reviewWholeRun: pending.reviewWholeRun ?? true,
@@ -2538,7 +2532,7 @@ extension OCRProcessor {
             origin: .resumedRun, files: pending.fileURLs, outputDirectory: pending.outputDirectory,
             runConfig: runConfig, settings: pending.resolvedSettings,
             text: .init(provider: textProvider, model: textModel, thinkingLevel: textThinkingLevel, apiKey: textAPIKey),
-            enableTagging: pending.enableTagging, enableSegmentJSON: pending.enableSegmentJSON,
+            enableTagging: pending.enableTagging,
             enableCollectionSegmentation: pending.enableCollectionSegmentation,
             confirmCollectionIDs: pending.confirmCollectionIDs,
             reviewWholeRun: pending.reviewWholeRun ?? true, reviewRotation: false, phoneGroupsApply: true)
@@ -3344,7 +3338,6 @@ extension OCRProcessor {
         outputDirectory: URL,
         batchMode: Bool,
         enableTagging: Bool,
-        enableSegmentJSON: Bool,
         enableCollectionSegmentation: Bool = false,
         confirmCollectionIDs: Bool = false,
         reviewDocumentSegmentation: Bool = false,
@@ -3541,7 +3534,6 @@ extension OCRProcessor {
         runConfig.outputDirectory = outputDirectory
         runConfig.customOCRPrompt = segmentationContext.customPrompt ?? ""
         runConfig.imageScale = segmentationContext.imageScale
-        runConfig.enableSegmentJSON = enableSegmentJSON
         runConfig.tagVocabulary = tagVocabulary
         runConfig.gateway = gatewayConfig
         runConfig.outputImageFile = exportOriginals
@@ -3618,7 +3610,6 @@ extension OCRProcessor {
                 originalFiles: files, pdfIndices: pdfIndices, outputDirectory: outputDirectory,
                 provider: provider, model: model, thinkingLevel: thinkingLevel,
                 batchMode: useBatch, enableTagging: enableTagging,
-                enableSegmentJSON: enableSegmentJSON,
                 enableCollectionSegmentation: enableCollectionSegmentation,
                 confirmCollectionIDs: confirmCollectionIDs,
                 reviewDocumentSegmentation: reviewDocumentSegmentation,
@@ -3692,7 +3683,7 @@ extension OCRProcessor {
         activeRunHistory?.ledgerRunID = frozen.runID
         activeRunHistory?.dateImageEveryDocument = frozen.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
-        activeRunHistory?.sidecars = enableSegmentJSON || !preOCRedInput
+        activeRunHistory?.readsCatalogueFacts = !preOCRedInput
         activeRunHistory?.classifyPreOCRedInput = (enableTagging && !passSourceTags) || enableCollectionSegmentation
         activeRunHistory?.setNamesEstimate(taggingMode: taggingMode) { frozen.values[$0.rawValue]?.value }
         activeRunHistory?.outputDirectory = outputDirectory
@@ -3755,10 +3746,6 @@ extension OCRProcessor {
                     mixedPDFOutcomes = outcomes
                     activeRunHistory?.pdfHalfRead = true
                 }
-                // Rebuilt PDFs have OCR text but bypass tagging. Use their own output instead of the later image subset.
-                await recordLocalNameMentions(runConfig: runConfig, mode: runOutputSettings.taggingMode,
-                                              rebuiltPDFs: Set(pdfIndices.map { files[$0] }))
-                guard !Task.isCancelled else { cleanupTempFiles(); return }
                 if mixedReOCR {
                     fullJobsAfterPDF = jobs
                     jobs = imageIndices.map { jobs[$0] }
@@ -3793,7 +3780,6 @@ extension OCRProcessor {
                     apiKey: runConfig.textAPIKey,
                     outputDirectory: outputDirectory,
                     enableTagging: enableTagging,
-                    enableSegmentJSON: enableSegmentJSON,
                     enableCollectionSegmentation: enableCollectionSegmentation,
                     confirmCollectionIDs: confirmCollectionIDs,
                     reviewWholeRun: reviewWholeRun,
@@ -3823,7 +3809,6 @@ extension OCRProcessor {
                         sendPreviousImage: segmentationContext.sendPreviousImage,
                         enableTagging: enableTagging,
                         enableCollectionSegmentation: enableCollectionSegmentation,
-                        enableSegmentJSON: enableSegmentJSON,
                         confirmCollectionIDs: confirmCollectionIDs,
                         reviewDocumentSegmentation: reviewDocumentSegmentation,
                         reviewWholeRun: reviewWholeRun,
@@ -3856,7 +3841,7 @@ extension OCRProcessor {
                     var pendingRun = PendingRun(
                         provider: provider, model: model, thinkingLevel: thinkingLevel,
                         fileURLs: files, outputDirectory: outputDirectory,
-                        enableTagging: enableTagging, enableSegmentJSON: enableSegmentJSON,
+                        enableTagging: enableTagging,
                         enableCollectionSegmentation: enableCollectionSegmentation,
                         confirmCollectionIDs: confirmCollectionIDs,
                         reviewDocumentSegmentation: reviewDocumentSegmentation,
@@ -3951,7 +3936,7 @@ extension OCRProcessor {
                     settings: activeResolvedSettings,
                     text: .init(provider: runConfig.textProvider, model: runConfig.textModel,
                                 thinkingLevel: runConfig.textThinkingLevel, apiKey: runConfig.textAPIKey),
-                    enableTagging: enableTagging, enableSegmentJSON: enableSegmentJSON,
+                    enableTagging: enableTagging,
                     enableCollectionSegmentation: enableCollectionSegmentation,
                     confirmCollectionIDs: confirmCollectionIDs,
                     reviewWholeRun: reviewWholeRun, reviewRotation: reviewRotation && rotationMode != .off,

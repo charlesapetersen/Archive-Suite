@@ -39,7 +39,7 @@ extension LiveCaptureRecoveryTestDriver {
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: afOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1),
                 stagingDir: afStaging)
             let afProc = afSession.liveProcessor
@@ -132,11 +132,11 @@ extension LiveCaptureRecoveryTestDriver {
             unProc._recoveryTestArm(stagingDir: unStaging, config: SessionProcessingConfig(
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: unOut,
-                customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                 gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1),
                 staged: [LiveCaptureProcessor.StagedSegment(
                     groupId: "UN", type: CaptureGroupType.document.rawValue, collectionKey: "UN", order: 0,
-                    pdfURLs: [], imageURLs: [], jsonURL: nil, boxLabelText: nil, pagesComplete: true)])
+                    pdfURLs: [], imageURLs: [], boxLabelText: nil, pagesComplete: true)])
             unProc.finalize([LiveCaptureProcessor.CollectionDraft(
                 id: "UN", finalName: unOut.lastPathComponent, existingFolders: [], suggestedFolders: [],
                 chosenExisting: unOut, segmentCount: 1, photoCount: 1)])
@@ -149,7 +149,7 @@ extension LiveCaptureRecoveryTestDriver {
             func seg(_ pdfs: [URL], complete: Bool?) -> LiveCaptureProcessor.StagedSegment {
                 LiveCaptureProcessor.StagedSegment(
                     groupId: UUID().uuidString, type: CaptureGroupType.document.rawValue, collectionKey: "K",
-                    order: 0, pdfURLs: pdfs, imageURLs: [], jsonURL: nil, boxLabelText: nil, pagesComplete: complete)
+                    order: 0, pdfURLs: pdfs, imageURLs: [], boxLabelText: nil, pagesComplete: complete)
             }
             let somePDF = URL(fileURLWithPath: "/nonexistent/x.pdf")
             check("...and only no-output or incomplete segments count as never processed",
@@ -213,7 +213,7 @@ extension LiveCaptureRecoveryTestDriver {
                 let config = SessionProcessingConfig(
                     provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                     taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: out,
-                    customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                    customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                     gateway: nil, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
                 session._recoveryTestBeginLive(config: config, stagingDir: staging)
                 var proc = session.liveProcessor
@@ -417,7 +417,7 @@ extension LiveCaptureRecoveryTestDriver {
                 SessionProcessingConfig(
                     provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                     taggingMode: .human, rotationMode: .off, mergeDocuments: false, outputDirectory: psOut,
-                    customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: false, tagVocabulary: [],
+                    customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [],
                     gateway: gateway, outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
             }
             let direct = psConfig(nil)

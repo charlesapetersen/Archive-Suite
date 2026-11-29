@@ -84,7 +84,7 @@ enum ManifestPersistenceTestDriver {
                                     Bounds.imageMB.lowerBound, Bounds.imageMB.upperBound),
             ocrWorkerCount: unlike(b8SizingBefore.ocrWorkerCount,
                                    Bounds.ocrWorkers.lowerBound, Bounds.ocrWorkers.upperBound),
-            enableSegmentJSON: true, tagVocabulary: [], gateway: nil,
+            tagVocabulary: [], gateway: nil,
             outputImageFile: true,
             pdfImageMB: unlike(b8SizingBefore.pdfImageMB,
                                Bounds.imageMB.lowerBound, Bounds.imageMB.upperBound),

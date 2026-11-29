@@ -63,7 +63,7 @@ enum DeferredOutputContract {
                         completed: [String: OCRResult] = [:], paths: [String: String]? = nil) -> OCRProcessor.PendingRun? {
             var run = OCRProcessor.PendingRun(
                 provider: .appleVision, model: model, thinkingLevel: nil, fileURLs: files, outputDirectory: output,
-                enableTagging: false, enableSegmentJSON: false, enableCollectionSegmentation: false,
+                enableTagging: false, enableCollectionSegmentation: false,
                 confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
                 previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
                 gatewayConfig: nil, completedResults: completed, runFingerprint: nil, exportOriginals: false,

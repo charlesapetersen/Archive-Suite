@@ -439,18 +439,14 @@ where the item's Zotero type has a field for it and imports no tags (measured on
 `itemFromCSLJSON`, `packages/ArchiveCore/Tools/zotero-import`), so a gathered value the type cannot hold is written
 into `note` as a line, never dropped.
 
-- **Sources.** The container as the apps show it; the date from the Finder tags; the item fields of the first text
-  page whose header has any (tag-format §2-page PDF "Item fields"), each one the header lacks from the sidecar's
-  `item_fields` when its status is `read`; the sender, recipient and their places from the Processor's sidecar
-  (`<name>.json` beside the PDF, else in its folder's `JSON Output`): the entity call's lists when present (an
-  `Unknown` placeholder is no name; a sending place only with `quoted` evidence), else `author_name`, `recipient_name`,
-  `author_location`; `recipient_location`, `publication_name` and `format` as written. Material that predates the apps
-  carries only its tags and folders.
+- **Sources for older PDFs.** Use the container as the apps show it, the date from Finder tags, and the item fields
+  from the first text page whose header has any (tag-format §2-page PDF "Item fields"). Reader also applies saved
+  item field corrections from its folder file. Material that predates the apps carries its tags and folders.
 - **Catalogue sources (W49.storage-notes-zotero).** A PDF with a catalogue companion (SPEC/catalogue.md) is described
   by its record alone, read through `CatalogueSourceFacts` by Notes' Copy for Zotero, Add to Zotero and year
   suggestion, and by the Reader's export when the folder uses catalogue companions: the date, sent-with date and
   subjects; kind, title, byline, publication, printed date; senders, recipients and their places; the container from
-  the folders as above. Tags, the page-2 header, the sidecar and `.archivesuite/item-fields.json` are not read for it,
+  the folders as above. Tags, the page-2 header and `.archivesuite/item-fields.json` are not read for it,
   and a cleared field is absent. Notes reads the exact path its link names under the granted root, and the linked
   page's document (a file link: one item per document, in page order); nothing is searched for by name. A split
   document's owner elsewhere in the root is found by one walk of the root for an explicit export, never for the year
@@ -458,9 +454,9 @@ into `note` as a line, never dropped.
   unreadable, newer, offline, ambiguous), the item carries only the file, its container and link, and the `note`
   line `Catalogue record unavailable: <reason>`; no earlier value stands in. Only a PDF with no companion beside it
   that opens and provably carries no catalogue identity (no catalog metadata, or XMP with no identity element) is
-  gathered from its tags, header and sidecar, including one the catalogue's strict read refuses (a symbolic or hard
+  gathered from its tags and header, including one the catalogue's strict read refuses (a symbolic or hard
   link); a PDF that cannot be shown to lack one (unreadable, locked with a password, a malformed identity, not downloaded) is
-  unavailable. The record has no tagging-call `format`, so a document with no kind is a `document` with no genre.
+  unavailable. A document with no kind is a `document` with no genre.
   The Reader with catalogue companions off keeps the legacy gathering for every file, as its list does. Notes' own
   note metadata is never part of a source item. The export's status line counts the items, one per document.
 - **Type** by the item-field kind, the closest type in Zotero 10.0.9's schema (`W47.ct-zotero-types`): `letter` →
@@ -471,10 +467,9 @@ into `note` as a line, never dropped.
   `medium` Photograph. Document is the generic type for a kind with no match. Zotero's Presentation has no archive
   fields, so a speech's `archive`, `archive_location` and `call-number` are also the first `note` lines, as the CSL
   variables Zotero reads from Extra. Nothing gathered fills Report's Institution or Presentation's Meeting.
-  With no kind, a `format` that names one exactly stands in; with none, or `other`, `document`, its genre the `format`
-  when there is one. Zotero's Document has no genre field, so a Document's genre is also the `note` line
-  `genre: <genre>`, the CSL variable Zotero reads from Extra. A clipping's or newsletter's kind goes into `note` as `Document kind: <kind>`, and a `format` the
-  type did not take as its genre and that does not repeat the kind as `Format: <format>`.
+  The `other` kind maps to `document`. Zotero's Document has no genre field, so a Document's genre is also the
+  `note` line `genre: <genre>`, the CSL variable Zotero reads from Extra. A clipping's or newsletter's kind goes
+  into `note` as `Document kind: <kind>`.
 - **Title** = the item field's title; none is made up. **Author** = the byline's names (a list split at `; `), else the
   sender; each a CSL `literal` name, never split into given and family. A sender the byline does not name is
   `Sender: <names>` in `note`. **Recipient** = `recipient` on a Letter, else

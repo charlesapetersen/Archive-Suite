@@ -1,7 +1,7 @@
 // SourceArchiveInfoTests.swift — W47.ct-zotero: a source block's archival location and its "Copy for Zotero".
 //
 // Every root is a temporary Reader-shaped folder with a marker, an "Archival Photos" tree, a level map, a container
-// file and a sidecar. Nothing outside it is read, and only the exact path a link names is.
+// file and an obsolete segment sidecar. Nothing outside it is read, and only the exact path a link names is.
 
 import Testing
 import Foundation
@@ -66,10 +66,10 @@ struct SourceArchiveInfoTests {
         let json = try #require(await info.zoteroJSON(for: source))
         let items = try #require(try JSONSerialization.jsonObject(with: json) as? [[String: Any]])
         let item = try #require(items.first)
-        #expect(item["type"] as? String == "personal_communication")
+        #expect(item["type"] as? String == "document")
         #expect(item["archive"] as? String == "Hoover Institution Archives")
         #expect(item["archive_location"] as? String == "Box 17, Folder 8")
-        #expect((item["recipient"] as? [[String: String]])?.first?["literal"] == "Albert Glotzer")
+        #expect(item["author"] == nil && item["recipient"] == nil)
         #expect((item["issued"] as? [String: Any])?["date-parts"] as? [[Int]] == [[1959]])
         #expect(item["URL"] as? String == source.link)
         #expect((item["note"] as? String)?.contains("Subjects: Trotskyism") == true)
@@ -77,7 +77,7 @@ struct SourceArchiveInfoTests {
         // W47.ct-zotero-tags: Add to Zotero sends the same source, with the subjects as tags.
         let gathered = try #require(await info.zoteroSources(for: source))
         let sent = try #require(ZoteroExport.connectorItems(gathered).first)
-        #expect(sent["itemType"] as? String == "letter")
+        #expect(sent["itemType"] as? String == "document")
         #expect((sent["tags"] as? [[String: String]])?.compactMap { $0["tag"] } == ["Trotskyism"])
         #expect(sent["url"] as? String == source.link)
     }
@@ -133,11 +133,11 @@ struct SourceArchiveInfoTests {
         let movedCompanion = moved.appendingPathComponent(ContainerLookup.mainDirectoryName)
             .appendingPathComponent("Hoover Institution Archives/Glotzer Papers/Box 17")
             .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: "0002.pdf"))
-        #expect(try #require(await info.zoteroSources(for: source)).first?.sidecar?.recipients == ["Record Recipient"])
+        #expect(try #require(await info.zoteroSources(for: source)).first?.people.recipients == ["Record Recipient"])
         try FileManager.default.removeItem(at: movedCompanion)
         let detached = try #require(await info.zoteroSources(for: source)?.first)
         #expect(detached.catalogueUnavailable == "the catalogue companion is missing")
-        #expect(detached.tags == nil && detached.sidecar == nil)
+        #expect(detached.tags == nil && detached.people == ZoteroPeople())
         #expect(detached.container[.repository] == "Hoover Institution Archives")
     }
 

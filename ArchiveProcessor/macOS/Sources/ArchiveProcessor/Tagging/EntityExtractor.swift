@@ -4,7 +4,7 @@ import ArchiveCore
 /// W46.ent-feature: who sent a correspondence document, to whom, and from where, each name with the words it was
 /// read from or marked inferred (`execution-plans/processing-review/13-stage-rules/09-entities.md`). One dedicated
 /// call per document, after the tagging call; the result goes into the sidecar's `entities` object
-/// (`SegmentJSONBuilder`), never into Finder tags.
+/// in the catalogue, alongside the source of each name.
 ///
 /// The prompt is the bench's dedicated entity prompt with the sending-place rule (`segbench/ent_feature.py`,
 /// `test_ent_feature.py` compares the two), measured on the 138 correspondence documents before it shipped
@@ -127,7 +127,6 @@ enum EntityExtractor {
         var senders: [Name] = []
         var recipients: [Name] = []
         var sendingPlaces: [Name] = []
-        var mentions: [Name]?
     }
 
     private static let unknownWords: Set<String> = ["", "null", "none", "unknown", "n/a"]
@@ -180,8 +179,8 @@ enum EntityExtractor {
     /// names: there is no fallback to another route (09-entities.md §3, Fallback).
     static func extract(text: String, decision: EntityRunPolicy.Run, provider: LLMProvider, model: LLMModel,
                         apiKey: String, gatewayConfig: GatewayConfig?) async -> EntityResult {
-        if let mode = decision.localMode {
-            let fields = LocalNameFinder.extract(text, mode: mode)
+        if decision.usesLocalFinder {
+            let fields = LocalNameFinder.extract(text)
             return EntityResult(decision: decision, outcome: .extracted(fields))
         }
         let window = cap(gatewayConfig: gatewayConfig)
@@ -211,51 +210,6 @@ struct EntityResult: Equatable, Sendable, Codable {
 
     let decision: EntityRunPolicy.Run
     let outcome: Outcome
-
-    /// The sidecar's `entities` object. Every field is a list of names, each with its evidence and confidence; a
-    /// field the document does not fill holds the one name "Unknown" (CMIF's convention, G-entities §5), so an empty
-    /// field reads apart from one not looked for. Several recipients are kept as separate entries.
-    var sidecarObject: [String: Any] {
-        var o: [String: Any] = ["route": decision.route, "text": decision.textSource.rawValue]
-        switch outcome {
-        case .failed(let why):
-            o["status"] = "failed"
-            o["reason"] = why
-        case .extracted(let f):
-            o["status"] = "extracted"
-            let lowConfidence = decision.localMode != nil
-            if let mentions = f.mentions {
-                o["mentions"] = Self.list(mentions, lowConfidence: true)
-                if let withheld = decision.senderWithheld { o["sender_withheld"] = withheld }
-                return o
-            }
-            if let withheld = decision.senderWithheld {
-                o["sender_withheld"] = withheld
-            } else {
-                o["sender"] = Self.list(f.senders, lowConfidence: lowConfidence)
-            }
-            o["recipient"] = Self.list(f.recipients, lowConfidence: lowConfidence)
-            o["sending_place"] = Self.list(f.sendingPlaces, lowConfidence: lowConfidence)
-        }
-        return o
-    }
-
-    static func list(_ names: [EntityExtractor.Name], lowConfidence: Bool) -> [[String: Any]] {
-        guard !names.isEmpty || lowConfidence else { return [["name": "Unknown", "evidence": "unknown"]] }
-        return names.map { n in
-            var e: [String: Any] = ["name": n.name, "confidence": lowConfidence ? "low" : n.confidence]
-            switch n.evidence {
-            case .quoted(let d):
-                e["evidence"] = "quoted"
-                e["quote"] = n.quote ?? ""
-                if d > 0 { e["distance"] = d }
-            case .inferred(let why):
-                e["evidence"] = "inferred"
-                e["inferred_because"] = why
-            }
-            return e
-        }
-    }
 }
 
 /// Whether the entity feature runs on a document, and how (09-entities.md §3; owner call 11, 2026-11-06; owner,
@@ -312,16 +266,12 @@ enum EntityRunPolicy {
         var route: String
     }
 
-    enum LocalMode: String, Equatable, Sendable, Codable {
-        case correspondence, mentions
-    }
-
     struct Run: Equatable, Sendable, Codable {
         let route: String
         let textSource: TextSource
         /// Why the sender is not written, when it is not: never from Apple Vision text (rule ent-vision-hands).
         let senderWithheld: String?
-        var localMode: LocalMode?
+        var usesLocalFinder = false
     }
 
     enum Decision: Equatable, Sendable {
@@ -340,9 +290,13 @@ enum EntityRunPolicy {
         let correspondence = i.format.map {
             correspondenceFormats.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
         } ?? false
-        if i.lowConfidenceNames { return .run(localRun(i, correspondence: correspondence)) }
         guard correspondence else {
             return .skip("not correspondence")
+        }
+        if i.lowConfidenceNames {
+            guard i.textSource == .reader else { return .skip("local name roles need a model’s reading") }
+            return .run(Run(route: "This Mac · Apple NLTagger", textSource: i.textSource,
+                            senderWithheld: nil, usesLocalFinder: true))
         }
         if i.family == .mac, !(i.textSource == .vision || i.textSource == .reader) {
             return .skip("the reader of a page is unknown")
@@ -364,33 +318,16 @@ enum EntityRunPolicy {
         return .run(Run(route: i.route, textSource: i.textSource, senderWithheld: withheld))
     }
 
-    private static func localRun(_ i: Inputs, correspondence: Bool) -> Run {
-        let mode: LocalMode = correspondence && i.textSource == .reader ? .correspondence : .mentions
-        return Run(route: "This Mac · Apple NLTagger", textSource: i.textSource,
-                   senderWithheld: i.textSource == .reader ? nil : "the reader cannot supply a sender",
-                   localMode: mode)
-    }
-
-    /// The local route can use successful OCR when automatic tagging is off. With no known correspondence
-    /// format for the output, only quoted mentions are recorded.
-    static func localMentions(text: String, inputs: Inputs) async -> EntityResult? {
-        guard inputs.lowConfidenceNames, inputs.namesRanked, !inputs.routeNone,
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        let run = localRun(inputs, correspondence: false)
-        let fields = LocalNameFinder.extract(text, mode: .mentions)
-        return EntityResult(decision: run, outcome: .extracted(fields))
-    }
-
-    /// Whether the sidecar leaves out the tagging call's `author_name` on a document the feature did not run on. The
+    /// Whether the catalogue leaves out the tagging call's `author_name` on a document the feature did not run on. The
     /// tagging call reads the same text, so where that is Apple Vision's (or its reader is unknown, as in `decide`)
-    /// its sender is withheld for the same reason the feature's is: rule ent-vision-hands holds on every sidecar
+    /// its sender is withheld for the same reason the feature's is: rule ent-vision-hands holds on every catalogue record
     /// (owner, walkthrough 2026-11-13; through Vision text 8 of 17 senders matched, `ent-robust.md` §Reading). The
-    /// recipient and place stay. Where the feature ran, its `entities` object replaces all three keys anyway.
+    /// recipient and place remain eligible for catalogue evidence.
     static func withholdsTaggingSender(_ i: Inputs) -> Bool { i.textSource != .reader }
 
-    /// The tags the sidecar writes for a document: the tagging reply, without its sender where
+    /// The tagging reply used for catalogue fields, with the sender omitted where
     /// `withholdsTaggingSender` says so. The output PDFs' tags are not touched (they carry no sender).
-    static func sidecarTags(_ tags: GeneratedTags, withholdingSender: Bool) -> GeneratedTags {
+    static func catalogueTags(_ tags: GeneratedTags, withholdingSender: Bool) -> GeneratedTags {
         guard withholdingSender else { return tags }
         var t = tags
         t.authorName = nil
@@ -401,11 +338,6 @@ enum EntityRunPolicy {
 extension EntityRunPolicy {
     private static func namesRanked(_ setting: (SettingsKey) -> SettingsValue?) -> Bool {
         setting(.priorities)?.strings?.contains(SettingsPriority.names.rawValue) == true
-    }
-
-    static func usesLocalNames(_ setting: (SettingsKey) -> SettingsValue?) -> Bool {
-        namesRanked(setting) && setting(.lowConfidenceNames)?.bool == true
-            && setting(SettingsSheetModel.overrideKey("entities"))?.string != "none"
     }
 
     private static func routeDisabled(handwritten: Bool, setting: (SettingsKey) -> SettingsValue?) -> Bool {

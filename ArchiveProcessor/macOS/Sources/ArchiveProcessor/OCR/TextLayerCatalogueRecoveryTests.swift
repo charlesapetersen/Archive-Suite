@@ -172,7 +172,7 @@ extension TextLayerTestDriver {
         processor.rotationMode = .off
         await processor.startProcessing(files: [source], provider: .appleVision, model: LLMModel.appleVisionModels[0],
                                         thinkingLevel: nil, apiKey: "", outputDirectory: output,
-                                        batchMode: false, enableTagging: true, enableSegmentJSON: false,
+                                        batchMode: false, enableTagging: true,
                                         segmentationContext: .init())
         let record = catalogueRecord(at: processor.outputURLMap[source])
         if case .value(let date)? = record?.documents.first?.fields?.documentDate?.current,
@@ -204,7 +204,7 @@ extension TextLayerTestDriver {
         config.visionTextLLM = nil
         var run = OCRProcessor.PendingRun(
             provider: .appleVision, model: LLMModel.appleVisionModels[0], thinkingLevel: nil,
-            fileURLs: [image], outputDirectory: output, enableTagging: false, enableSegmentJSON: false,
+            fileURLs: [image], outputDirectory: output, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false, reviewDocumentSegmentation: false,
             preOCRedInput: false, previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil,
             startedAt: Date(), gatewayConfig: nil, completedResults: ["0": cached], runFingerprint: nil,
@@ -242,7 +242,7 @@ extension TextLayerTestDriver {
         guard await builder.beginCatalogueRun(outputRoot: output, sources: files), let catalogue = builder.catalogueRun,
               builder.beginMixedPDFJournal(originalFiles: files, pdfIndices: [1], outputDirectory: output,
                                            provider: .appleVision, model: model, thinkingLevel: nil, batchMode: false,
-                                           enableTagging: false, enableSegmentJSON: false, enableCollectionSegmentation: false,
+                                           enableTagging: false, enableCollectionSegmentation: false,
                                            confirmCollectionIDs: false, reviewDocumentSegmentation: false, segmentationContext: context,
                                            gatewayConfig: nil, localAgent: nil, runConfig: config) else {
             throw CocoaError(.fileWriteUnknown)
@@ -330,7 +330,7 @@ extension TextLayerTestDriver {
         let batch = OCRProcessor.PendingBatch(
             batchId: batchID, provider: .gemini, model: model, thinkingLevel: nil, fileURLs: images,
             outputDirectory: output, enableTagging: false, sendPreviousImage: false, submittedAt: Date(),
-            enableSegmentJSON: false, taggingMode: TaggingMode.none,
+            taggingMode: TaggingMode.none,
             runFingerprint: OCRProcessor.runFingerprint(files: images, outputDirectory: output, taggingMode: TaggingMode.none,
                                                         enableTagging: false, batchMode: true, preserveInputOrder: true),
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
@@ -451,7 +451,7 @@ extension TextLayerTestDriver {
         defer { followReview.cancel() }
         await processor.startProcessing(files: [image], provider: .gemini, model: LLMModel.geminiModels[0],
                                         thinkingLevel: nil, apiKey: "offline-catalogue-fixture", outputDirectory: output,
-                                        batchMode: true, enableTagging: false, enableSegmentJSON: false,
+                                        batchMode: true, enableTagging: false,
                                         segmentationContext: .init())
         let calls = await requests.methods
         let filed = processor.outputURLMap[image]

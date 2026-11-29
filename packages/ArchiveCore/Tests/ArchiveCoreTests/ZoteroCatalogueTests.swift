@@ -5,7 +5,7 @@ import Testing
 
 /// W49.storage-notes-zotero: Notes' source links and the Reader's export read one PDF's catalogue record through
 /// `CatalogueSourceFacts`, on scratch roots only. The record alone describes an adopted PDF; a detached one exports no
-/// earlier sidecar or correction as current; a legacy file is gathered as before.
+/// earlier facts as current. An unadopted PDF with obsolete JSON ignores it.
 @Suite("Zotero sources from the catalogue record", .timeLimit(.minutes(1)))
 struct ZoteroCatalogueTests {
     private struct Identity {
@@ -18,14 +18,14 @@ struct ZoteroCatalogueTests {
 
     // MARK: The mapping
 
-    @Test func recordAloneDescribesAnAdoptedPDFAndCSLMatchesTheLegacyMapping() throws {
+    @Test func recordAloneDescribesAnAdoptedPDFAndCSLMatchesEquivalentSourceFacts() throws {
         try withRoot { root in
             let item = Identity()
             let path = "Box 1/Letter.pdf"
             try FileManager.default.createDirectory(at: root.appendingPathComponent("Box 1"), withIntermediateDirectories: false)
             try writePDF(item, named: path, in: root)
             try record(item, documents: [(letter, letterFields)]).write(to: companion(path, in: root))
-            // Earlier stores beside it: a segment sidecar and a folder correction naming someone else.
+            // An obsolete segment sidecar naming someone else.
             try Data(#"{"author_name": "Stale Sender", "format": "Memo"}"#.utf8)
                 .write(to: root.appendingPathComponent("Box 1/Letter.json"))
 
@@ -44,18 +44,17 @@ struct ZoteroCatalogueTests {
             #expect(!(csl["note"] as? String ?? "").contains("Stale Sender"))
             #expect(!(csl["note"] as? String ?? "").contains("Memo"))
 
-            // The same facts gathered the legacy way make the same CSL item and the same connector item.
+            // The same facts passed directly make the same CSL item and the same connector item.
             var legacy = ZoteroSource(fileName: "Letter.pdf", tags: DocumentTags.parse(
                 raw: ["1958", "3 March", "Day 12", "Sent With 1958-03-01", "Trotskyism"], labelNumber: nil),
                                       container: [.container: "Box 1"], link: "archivereader://x")
             legacy.itemFields = PDFItemFields(documentKind: "letter", title: "Re: the convention",
                                               recipientPlace: "Chicago, IL")
-            var people = ZoteroSidecar()
+            var people = ZoteroPeople()
             people.authors = ["Max Shachtman"]
             people.recipients = ["Albert Glotzer"]
             people.authorPlaces = ["New York"]
-            people.recipientPlaces = ["Chicago, IL"]
-            legacy.sidecar = people
+            legacy.people = people
             #expect(json(csl) == json(ZoteroExport.item(legacy)))
             #expect(json(ZoteroExport.connectorItems([source])) == json(ZoteroExport.connectorItems([legacy])))
         }
@@ -88,7 +87,7 @@ struct ZoteroCatalogueTests {
             }
             let old = try #require(ZoteroSource.gather(legacy, pdf: root.appendingPathComponent(legacyPath),
                                                        container: [:]).only)
-            #expect(names(ZoteroExport.item(old)["author"]) == ["Old Sender"])
+            #expect(names(ZoteroExport.item(old)["author"]).isEmpty)
 
             try Data("not JSON".utf8).write(to: companion(path, in: root))
             guard case .unavailable(.invalid(.companion)) = resolve(path, page: nil, in: root) else {

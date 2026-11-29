@@ -10,7 +10,7 @@ enum LocalNameFinder {
         var range: Range<String.Index>
     }
 
-    static func extract(_ document: String, mode: EntityRunPolicy.LocalMode) -> EntityExtractor.Fields {
+    static func extract(_ document: String) -> EntityExtractor.Fields {
         let text = EntityExtractor.sent(document, cap: EntityExtractor.macTextCap)
         guard !text.isEmpty else { return .init() }
         let tagger = NLTagger(tagSchemes: [.nameType])
@@ -26,10 +26,10 @@ enum LocalNameFinder {
             }
             return true
         }
-        return fields(in: text, spans: spans, mode: mode)
+        return fields(in: text, spans: spans)
     }
 
-    static func fields(in text: String, spans: [Span], mode: EntityRunPolicy.LocalMode) -> EntityExtractor.Fields {
+    static func fields(in text: String, spans: [Span]) -> EntityExtractor.Fields {
         var joined: [Span] = []
         for span in spans {
             if let previous = joined.last, previous.tag == span.tag,
@@ -51,12 +51,6 @@ enum LocalNameFinder {
             let quote = String(text[s.range])
             let value = quote.split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return .init(name: value, quote: quote, evidence: .quoted(distance: 0))
-        }
-
-        if mode == .mentions {
-            var seen = Set<String>()
-            let mentions = joined.map(name).filter { seen.insert($0.name.lowercased()).inserted }
-            return .init(mentions: mentions)
         }
 
         // These roles are meaningful only for known correspondence. Count LF, including in CRLF,

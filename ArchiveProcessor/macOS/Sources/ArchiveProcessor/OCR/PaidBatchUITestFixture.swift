@@ -65,7 +65,7 @@ enum PaidBatchUITestFixture {
             batchId: id, provider: .gemini, model: model, thinkingLevel: nil,
             fileURLs: files, outputDirectory: output, enableTagging: true,
             enableCollectionSegmentation: true, sendPreviousImage: false, submittedAt: Date(),
-            enableSegmentJSON: false, confirmCollectionIDs: true, reviewDocumentSegmentation: true,
+            confirmCollectionIDs: true, reviewDocumentSegmentation: true,
             runFingerprint: fingerprint, exportOriginals: false,
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
             consumedChunkIds: [id], completedResults: results, completedOutputPaths: outputPaths

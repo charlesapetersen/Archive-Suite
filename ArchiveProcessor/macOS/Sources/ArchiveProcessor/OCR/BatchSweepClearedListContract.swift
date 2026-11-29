@@ -278,7 +278,7 @@ enum BatchSweepClearedListContract {
             OCRProcessor.PendingBatch(
                 batchId: "batches/sweep-cleared", provider: .gemini, model: model(), thinkingLevel: .low,
                 fileURLs: sources, outputDirectory: outDir, enableTagging: false, sendPreviousImage: false,
-                submittedAt: Date(), enableSegmentJSON: true,
+                submittedAt: Date(),
                 lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
                 submittedChunkIds: ["batches/sweep-cleared"]))
         let journalExisted = saved != nil && fm.fileExists(atPath: OCRProcessor.pendingBatchURL.path)
@@ -306,7 +306,7 @@ enum BatchSweepClearedListContract {
         if mutation == .clearTheListAfterASuccessfulWrite {
             processor.activePendingRun = OCRProcessor.PendingRun(
                 provider: .gemini, model: model(), thinkingLevel: nil,
-                fileURLs: sources, outputDirectory: outDir, enableTagging: false, enableSegmentJSON: false,
+                fileURLs: sources, outputDirectory: outDir, enableTagging: false,
                 enableCollectionSegmentation: false, confirmCollectionIDs: false,
                 reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
                 sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,

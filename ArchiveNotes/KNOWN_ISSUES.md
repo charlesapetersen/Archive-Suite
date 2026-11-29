@@ -42,7 +42,7 @@ chose the question as the remedy; an unmarked archive carries no sign to detect)
 ## ⚠️ LIMIT (W49.storage-notes-zotero, 2026-11-27) — a source whose PDF cannot be read exports no tags
 
 Copy for Zotero, Add to Zotero and the year suggestion read a source's catalogue record (SPEC/containers.md §Zotero
-"Catalogue sources"), and gather an old file's tags, header and sidecar only when its PDF provably carries no
+"Catalogue sources"), and gather an old file's tags and header only when its PDF provably carries no
 catalogue identity, so that a PDF separated from its record never exports an earlier correction as current. A PDF
 whose content cannot be read cannot be shown to be old: a cloud file not downloaded, a PDF locked with a password,
 or one Core Graphics cannot open or whose metadata is not XML. Such a source exports its file name, container and

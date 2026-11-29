@@ -197,7 +197,7 @@ enum StaleRunResultIdentityContract {
     private static func pendingRun(over sources: [URL], out: URL) -> OCRProcessor.PendingRun {
         OCRProcessor.PendingRun(
             provider: .gemini, model: model(), thinkingLevel: nil,
-            fileURLs: sources, outputDirectory: out, enableTagging: false, enableSegmentJSON: false,
+            fileURLs: sources, outputDirectory: out, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
@@ -259,7 +259,7 @@ enum StaleRunResultIdentityContract {
                 OCRProcessor.PendingBatch(
                     batchId: "batches/stale-identity", provider: .gemini, model: model(),
                     thinkingLevel: .low, fileURLs: newRunSources, outputDirectory: outDir,
-                    enableTagging: false, sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true,
+                    enableTagging: false, sendPreviousImage: false, submittedAt: Date(),
                     lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
                     submittedChunkIds: ["batches/stale-identity"]))
             processor.activePendingBatch = saved

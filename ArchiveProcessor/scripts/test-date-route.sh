@@ -2,7 +2,7 @@
 # Key-free ($0) self-test of the dating route (W46.date-route): runs DateRouteTestDriver headless, which checks the Swift
 # port against the bench's own cases (segbench/fixtures/date-route-cases.json, from date_route_cases.py; and every
 # W46.date-route-pipeline document when the private bench cache holds swift-cases.json, `date_route_cases.py --real`),
-# the decision on the tags and the sidecar, and the route end to end through performTaggingPhase with every request
+# the decision on the tags and in the catalogue, and the route end to end through performTaggingPhase with every request
 # answered by the injected test transport. No real network, no Keychain read, no window, never the corpus: scratch only.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"   # no app launch inside the Codex sandbox
 set -euo pipefail

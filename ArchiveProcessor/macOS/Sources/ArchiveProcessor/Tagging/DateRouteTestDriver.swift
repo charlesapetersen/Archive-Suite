@@ -8,13 +8,13 @@ import PDFKit
 /// Headless, key-free ($0) self-test of the dating route (W46.date-route), gated by `DATE_ROUTE_TEST=1`
 /// (`scripts/test-date-route.sh`). No real network: every request goes to `NetworkSession.testTransport`, and the driver
 /// stops before any call if that seam is not active. No Keychain read, no window, never the corpus: the end to end part
-/// writes scratch images, PDFs and sidecars under a temporary folder and removes it.
+/// writes scratch images and PDFs under a temporary folder and removes it.
 ///
 ///   1. The bench's cases (`segbench/fixtures/date-route-cases.json`, path in `DATE_ROUTE_CASES`; written by
 ///      `segbench/date_route_cases.py`): rule candidates and pick, the trace prompt byte for byte, the parsed reply, the
 ///      evidence check, the image reading and the route. `DATE_ROUTE_REAL_CASES` adds the same check on every
 ///      W46.date-route-pipeline document (the private bench cache; skipped when absent).
-///   2. The decision on the tags and the sidecar object.
+///   2. The decision and the dates and evidence it supplies.
 ///   3. End to end through `performTaggingPhase` on scratch outputs: a remote gateway (the measured route, image pass on
 ///      the no-year documents only, then on every document with the switch on) and a direct key (no image pass).
 ///   4. W46.date-route-header: the `Date evidence:` header line, the rewrite of a generated PDF and its safe replace.
@@ -150,7 +150,7 @@ enum DateRouteTestDriver {
         }
     }
 
-    // MARK: 2. The decision on the tags and the sidecar
+    // MARK: 2. The decision and its evidence
 
     private static func decision() {
         let near = [DateRoute.Neighbour(label: "P1", dist: 1, text: "Memo\nJune 2, 1957\nfile", file: "P1.pdf")]
@@ -217,10 +217,9 @@ enum DateRouteTestDriver {
               !DateRoute.dayFirstSetting(nil) && DateRoute.dayFirstSetting(orderValues)
                 && SettingsKey.numericDatesDayFirst.allowed(in: .collection))
         liveRecordOrder(orderValues)
-        let o = explicit.with(measured: true).sidecarObject()
-        check("2 sidecar, explicit: class, step, the quote and its line", o["class"] as? String == "text"
-              && o["step"] as? Int == 1 && o["quote"] as? String == "March 3, 1947" && o["line"] as? Int == 2
-              && o["interval_90"] == nil && o["image_pass"] as? String == DateRoute.imageNotNeeded)
+        check("2 explicit evidence: class, step, the quote and its line",
+              explicit.evidenceClass == .text && explicit.step == 1 && explicit.quote == "March 3, 1947"
+              && explicit.line == 2 && explicit.imageNote == DateRoute.imageNotNeeded)
 
         let memo = "MEMO\nTo: Files"
         let est = DateRoute.decide(text: memo, near: near, traceRaw: #"{"year": 1957, "lo": 1956, "hi": 1958, "date_uncertain": true, "evidence": {"neighbour": "P1", "quote": "June 2, 1957"}}"#,
@@ -229,23 +228,20 @@ enum DateRouteTestDriver {
         est.apply(to: &t3)
         check("2 estimate: the year with Date Uncertain, never a month or day", t3.year == "1957" && t3.dateUncertain
               && t3.month == nil && t3.day == nil)
-        let eo = est.with(measured: true).sidecarObject()
-        let iv = eo["interval_90"] as? [String: Any] ?? [:]
-        check("2 sidecar, estimate: the neighbour's file, the check and the measured interval",
-              eo["class"] as? String == "estimate" && eo["source"] as? String == "P1.pdf"
-              && eo["quote"] as? String == "June 2, 1957" && iv["lo"] as? Int == 1956 && iv["hi"] as? Int == 1958
-              && iv["measured"] != nil && (eo["check"] as? String)?.hasPrefix("quote found") == true)
-        check("2 sidecar, estimate on an unmeasured route: no interval",
-              est.with(measured: false).sidecarObject()["interval_90"] == nil)
+        check("2 estimate evidence cites the neighbour, carries its quote and shows the measured interval",
+              est.evidenceClass == .estimate && est.sourceFile == "P1.pdf" && est.quote == "June 2, 1957"
+              && est.check.reason.hasPrefix("quote found")
+              && est.with(measured: true).headerEvidence?.contains("90% interval 1956-1958") == true)
+        check("2 an unmeasured estimate displays no interval",
+              est.with(measured: false).headerEvidence?.contains("90% interval") == false)
 
         let failed = DateRoute.decide(text: memo, near: near, traceRaw: #"{"year": 1957, "lo": 1957, "hi": 1957, "evidence": {"neighbour": "P1", "quote": "July 9, 1957"}}"#,
                                       image: nil, imageNote: DateRoute.imageNoRoute)
         var t4 = GeneratedTags(year: "1957", dateUncertain: false)
         failed.apply(to: &t4)
-        let fo = failed.with(measured: true).sidecarObject()
-        check("2 an estimate whose evidence fails: no year written, Date Uncertain, nothing of it shown",
-              t4.year == nil && t4.dateUncertain && fo["class"] as? String == "none" && fo["quote"] == nil
-              && fo["interval_90"] == nil && fo["reason"] as? String == "no year with checked evidence")
+        check("2 an estimate whose evidence fails: no year or quote, Date Uncertain",
+              t4.year == nil && t4.dateUncertain && failed.evidenceClass == .none && failed.quote == nil
+              && failed.trace.parsed && failed.check.verdict != "valid" && failed.headerEvidence == nil)
 
         var inherited = failed
         inherited.inherit(fromCover: GeneratedTags(year: "1958", month: "3 March"), coverFile: "L.pdf")
@@ -253,7 +249,7 @@ enum DateRouteTestDriver {
         inherited.apply(to: &t5)
         check("2 step 3a: an enclosure with no own date takes the cover's year, Date Uncertain, no month",
               t5.year == "1958" && t5.dateUncertain && t5.month == nil
-              && inherited.with(measured: true).sidecarObject()["source"] as? String == "L.pdf")
+              && inherited.sourceFile == "L.pdf")
         var keeps = explicit
         keeps.inherit(fromCover: GeneratedTags(year: "1958"), coverFile: "L.pdf")
         check("2 step 3a: an enclosure's own explicit date wins", keeps.year == 1947 && keeps.evidenceClass == .text)
@@ -262,19 +258,17 @@ enum DateRouteTestDriver {
                                        image: nil, imageNote: "")
         check("2 owner call (a): the model's flag adds Date Uncertain to an explicit text year, the year kept",
               flagged.year == 1947 && flagged.dateUncertain && flagged.evidenceClass == .text
-              && flagged.with(measured: true).sidecarObject()["uncertain_because"] != nil)
+              && flagged.modelFlagAdded)
 
         let img = DateRoute.readImage(#"{"dates": [{"quote": "RECEIVED APR 4 1961", "page": 1, "where": "stamp", "kind": "stamped", "year": 1961}, {"quote": "March 30, 1961", "page": 1, "where": "dateline", "kind": "typed", "year": 1961, "month": 3}], "document_date": {"year": 1961, "month": 3, "quote": "March 30, 1961"}}"#)
         let byImage = DateRoute.decide(text: memo, near: [], traceRaw: nil, image: img, imageNote: DateRoute.imageSent)
         var t6 = GeneratedTags()
         byImage.apply(to: &t6)
-        let io = byImage.with(measured: true).sidecarObject()
-        let roles = io["second_role_dates"] as? [[String: Any]] ?? []
-        check("2 image: the document's own quoted date, its month, no flag; the stamp kept as a second-role date",
+        check("2 image: the document's own quoted date, its month, no flag; the decision retains the stamp",
               t6.year == "1961" && t6.month == "3 March" && t6.day == "Day 30" && !t6.dateUncertain
-              && io["class"] as? String == "image"
-              && io["quote"] as? String == "March 30, 1961" && io["where"] as? String == "dateline"
-              && roles.count == 1 && roles[0]["quote"] as? String == "RECEIVED APR 4 1961" && roles[0]["role"] as? String == "stamp")
+              && byImage.evidenceClass == .image && byImage.quote == "March 30, 1961" && byImage.place == "dateline"
+              && byImage.image?.secondRole.count == 1 && byImage.image?.secondRole.first?.quote == "RECEIVED APR 4 1961"
+              && byImage.image?.secondRole.first?.isStamp == true)
 
         // W46.date-stamp-fallback: no own date on the page, a stamp: its year with Date Uncertain, before the estimate.
         let stampOnly = DateRoute.readImage(#"{"dates": [{"quote": "RECEIVED MAY 2 1960", "page": 1, "where": "stamp", "kind": "stamped", "year": 1960, "month": 5}], "document_date": null}"#)
@@ -282,13 +276,11 @@ enum DateRouteTestDriver {
                                        image: stampOnly, imageNote: DateRoute.imageSent)
         var t7 = GeneratedTags(year: "1958", month: "1 January", day: "Day 9")
         byStamp.apply(to: &t7)
-        let so = byStamp.with(measured: true).sidecarObject()
-        check("2 stamp: the stamp's year over the estimate, Date Uncertain, its month and day; its quote in the sidecar and header",
+        check("2 stamp: the stamp's year over the estimate, Date Uncertain, its month, day and quoted evidence",
               t7.year == "1960" && t7.dateUncertain && t7.month == "5 May" && t7.day == "Day 2" && byStamp.evidenceClass == .stamp
-              && so["class"] as? String == "stamp" && so["quote"] as? String == "RECEIVED MAY 2 1960"
-              && so["where"] as? String == "stamp" && so["page"] as? Int == 1 && so["interval_90"] == nil
+              && byStamp.quote == "RECEIVED MAY 2 1960" && byStamp.place == "stamp" && byStamp.page == 1
               && byStamp.with(measured: true).headerEvidence == "stamp; page 1; stamp; \"RECEIVED MAY 2 1960\"; gave 1960-05-02, Date Uncertain",
-              "\(t7.allTags) \(so) \(String(describing: byStamp.headerEvidence))")
+              "\(t7.allTags) \(String(describing: byStamp.headerEvidence))")
         var stampCovered = byStamp
         stampCovered.inherit(fromCover: GeneratedTags(year: "1958"), coverFile: "L.pdf")
         check("2 stamp: a covering document's year wins over a stamp (step 3a)",
@@ -300,13 +292,11 @@ enum DateRouteTestDriver {
         single.inherit(fromFolder: folder("Feb. 1970"))
         var t8 = GeneratedTags(year: "1958", month: "1 January", day: "Day 9")
         single.apply(to: &t8)
-        let fo8 = single.with(measured: true).sidecarObject()
         check("2 folder: a single year with its month, no Date Uncertain, no day; the folder photo and its date as evidence",
               t8.year == "1970" && t8.month == "2 February" && t8.day == nil && !t8.dateUncertain
-              && single.evidenceClass == .folder && fo8["class"] as? String == "folder"
-              && fo8["source"] as? String == "00012.pdf" && fo8["folder_date"] as? String == "Feb. 1970"
+              && single.evidenceClass == .folder && single.sourceFile == "00012.pdf" && single.quote == "Feb. 1970"
               && single.headerEvidence == "folder; from 00012.pdf; \"Feb. 1970\"; gave 1970-02",
-              "\(t8.allTags) \(fo8) \(String(describing: single.headerEvidence))")
+              "\(t8.allTags) \(String(describing: single.headerEvidence))")
         var mid = est
         mid.inherit(fromFolder: folder("1965-1967"))
         var t9 = GeneratedTags()
@@ -330,7 +320,7 @@ enum DateRouteTestDriver {
         check("2 folder: 8 to 19 years is the decade with Date Uncertain",
               t10.year == "1960s" && t10.dateUncertain && t10.month == nil && dec.year == nil
               && dec.headerEvidence == "folder; from 00012.pdf; \"1958-1969\"; gave 1960s, Date Uncertain"
-              && dec.sidecarObject()["decade"] as? String == "1960s")
+              && dec.decade == 1960)
         var wide = failed
         wide.inherit(fromFolder: folder("1939-1978"))
         check("2 folder: 20 years or more dates nothing", wide == failed)
@@ -355,15 +345,6 @@ enum DateRouteTestDriver {
               t11.year == "1970" && t11.month == "2 February" && !t11.dateUncertain && sameFolder.evidenceClass == .folder
               && rangeCover.evidenceClass == .inherited && rangeCover.year == 1966 && rangeCover.dateUncertain)
 
-        let url = URL(fileURLWithPath: "/scratch/page1.jpg")
-        let tags = GeneratedTags(year: "1958", subjectTags: ["Harbours"], format: "letter")
-        check("2 no dating object: the sidecar is unchanged",
-              SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags)
-              == SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags, dating: nil))
-        let withData = SegmentJSONBuilder.buildData(fileURLs: [url], texts: ["t"], tags: tags, dating: o) ?? Data()
-        let w = (try? JSONSerialization.jsonObject(with: withData) as? [String: Any]) ?? [:]
-        check("2 with a dating object: written beside the date", (w["dating"] as? [String: Any])?["class"] as? String == "text"
-              && w["date"] as? String == "1958")
     }
 
     // MARK: 4. The PDF header line (W46.date-route-header)
@@ -642,7 +623,7 @@ enum DateRouteTestDriver {
                     // W47.item-fields-build's call sends the page images too; it is not the dating image pass.
                     if (parts.last?["text"] as? String)?.hasPrefix("You are labelling catalogue fields") == true {
                         wire.itemFields += 1
-                        return "{}"
+                        return #"{"kind":"memo"}"#
                     }
                     let widths = parts.compactMap { p -> Int? in
                         guard let u = (p["image_url"] as? [String: Any])?["url"] as? String,
@@ -791,7 +772,7 @@ enum DateRouteTestDriver {
         let ambiguous = await DateRoute.runLocal(.init(text: "", near: [future], pages: pages))
         check("local image leaves ambiguous quotes and later documents undated",
               ambiguous.year == nil && ambiguous.imageNote == DateRoute.imageSent && ambiguous.dateUncertain
-                && ambiguous.sidecarObject()["reason"] as? String == "no year with checked evidence")
+                && ambiguous.evidenceClass == .none && ambiguous.quote == nil)
         var priorJob = OCRJob(sourceURL: image)
         priorJob.result = OCRResult(text: "March 3, 1947", classification: .documentStart,
                                     errorMessage: nil, errorCode: nil)
@@ -866,7 +847,7 @@ enum DateRouteTestDriver {
                     _ = try? PDFGenerator().generate(imageURL: files[i], result: result, model: model, outputURL: pdf,
                                                      originalFileName: files[i].lastPathComponent)
                 }
-                outputs[m] = pdf.deletingPathExtension().appendingPathExtension("json")
+                outputs[m] = pdf
                 map[files[i]] = pdf
             }
             p.outputURLMap = map
@@ -876,10 +857,8 @@ enum DateRouteTestDriver {
                 values: [SettingsKey.dateImageEveryDocument.rawValue: ResolvedSetting(value: .bool(imageEvery))])
             return (p, files, outputs)
         }
-        func json(_ u: URL?) -> [String: Any] {
-            guard let u, let d = try? Data(contentsOf: u),
-                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
-            return o
+        func decision(_ p: OCRProcessor, _ source: URL) -> DateRoute.Decision? {
+            p.enclosureDateReviews[source]?.decision
         }
         func applied(_ p: OCRProcessor, _ f: URL) -> [String] { p.jobs.first { $0.sourceURL == f }?.appliedTags ?? [] }
         guard let route = OpenRouterRoute.catalog.first else { check("3 an OpenRouter route", false); return }
@@ -889,37 +868,35 @@ enum DateRouteTestDriver {
         let (g, gFiles, gOut) = processor(gateway: gw, out: "gateway")
         check("3 five segments, E an enclosure of A", g.segments.count == 5 && g.segments[1].enclosureOf == 0,
               "\(g.segments.map(\.enclosureOf))")
-        await g.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp,
-                                    enableSegmentJSON: true)
+        await g.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         check("3 gateway: every document tagged and dated once", wire.tagging == 5 && wire.trace.sorted() == markers.sorted(),
               "\(wire.tagging) \(wire.trace)")
         check("3 gateway: the image pass only on the documents whose text has no year (B C D E, not A)",
               wire.images.map { $0.first ?? 0 }.sorted() == [120, 130, 140, 150], "\(wire.images)")
         check("3 gateway: the dating calls ask for the measured model", wire.models.contains(DateRoute.gatewayModel))
-        let a = applied(g, gFiles[0]), aj = json(gOut["DOCA"])
+        let a = applied(g, gFiles[0]), ad = decision(g, gFiles[0])
         check("3 A: 1947 from its text with the tagging call's month and day, no Date Uncertain",
               a.contains("1947") && a.contains("3 March") && a.contains("Day 3") && !a.contains("Date Uncertain"), "\(a)")
-        check("3 A: the sidecar's dating object names the class, the quote and its line",
-              (aj["dating"] as? [String: Any])?["class"] as? String == "text"
-              && (aj["dating"] as? [String: Any])?["line"] as? Int == 2 && aj["date_uncertain"] as? Bool == false)
-        let b = applied(g, gFiles[2]), bd = json(gOut["DOCB"])["dating"] as? [String: Any] ?? [:]
-        check("3 B: 1961 from the page image, its month, no flag (not the tagging call's 1950, not the estimate)",
+        check("3 A: the decision names the evidence class, quote and line",
+              ad?.evidenceClass == .text && ad?.quote == "March 3, 1947" && ad?.line == 2 && ad?.dateUncertain == false)
+        let b = applied(g, gFiles[2]), bd = decision(g, gFiles[2])
+        check("3 B: the page image dates the document to March 1961 with no flag",
               b.contains("1961") && b.contains("3 March") && !b.contains("1950") && !b.contains("Date Uncertain"), "\(b)")
-        check("3 B: the stamp is a second-role date in the sidecar, not a second year tag",
-              (bd["second_role_dates"] as? [[String: Any]])?.first?["quote"] as? String == "RECEIVED APR 4 1961"
-              && !b.contains("Sent With 1961") && bd["image_pass"] as? String == DateRoute.imageSent)
-        let c = applied(g, gFiles[3]), cd = json(gOut["DOCC"])["dating"] as? [String: Any] ?? [:]
+        check("3 B: the decision keeps the stamp separately from the date tags",
+              bd?.image?.secondRole.first?.quote == "RECEIVED APR 4 1961"
+              && !b.contains("Sent With 1961") && bd?.imageNote == DateRoute.imageSent)
+        let c = applied(g, gFiles[3]), cd = decision(g, gFiles[3])
         check("3 C: the neighbour's 1947, always Date Uncertain, never a month",
               c.contains("1947") && c.contains("Date Uncertain") && !c.contains("5 May") && !c.contains("1950"), "\(c)")
-        check("3 C: the estimate cites A's output file, the check and the measured interval",
-              cd["class"] as? String == "estimate" && cd["source"] as? String == "gateway-DOCA.jpg"
-              && (cd["interval_90"] as? [String: Any])?["hi"] as? Int == 1949)
-        let dTags = applied(g, gFiles[4]), dd = json(gOut["DOCD"])
-        check("3 D: an estimate that fails its check writes no year and shows nothing of it",
+        check("3 C: the estimate cites A's file and the measured interval",
+              cd?.evidenceClass == .estimate && cd?.sourceFile == "gateway-DOCA.jpg"
+              && cd?.measured == true && cd?.trace.hi == 1949)
+        let dTags = applied(g, gFiles[4]), dd = decision(g, gFiles[4])
+        check("3 D: an estimate that fails its check writes no year",
               !dTags.contains("1951") && !dTags.contains("1950") && dTags.contains("Date Uncertain")
-              && (dd["dating"] as? [String: Any])?["class"] as? String == "none" && dd["date"] == nil, "\(dTags)")
+              && dd?.evidenceClass == DateRoute.EvidenceClass.none && dd?.year == nil && dd?.quote == nil, "\(dTags)")
         func header(_ out: [String: URL], _ m: String) -> ParsedPDFTextPage? {
-            guard let pdf = out[m]?.deletingPathExtension().appendingPathExtension("pdf"),
+            guard let pdf = out[m],
                   let doc = PDFDocument(url: pdf), doc.pageCount == 2, let page = doc.page(at: 1) else { return nil }
             return PDFHeaderParser.parse(page)
         }
@@ -974,7 +951,7 @@ enum DateRouteTestDriver {
               && ch?.body == texts[3] && ch?.header?.classification == "Document Start"
               && ch?.header?.originalFilename == "gateway-DOCC.jpg" && ch?.header?.provenance != nil,
               "\(String(describing: filed(g, gFiles[3]).evidence)) \(String(describing: ch))")
-        let cPDF = gOut["DOCC"]!.deletingPathExtension().appendingPathExtension("pdf")
+        let cPDF = gOut["DOCC"]!
         let cTags = (try? MacOSTagger.readTags(from: cPDF)) ?? []
         check("4 e2e C: the file carries its Finder tags and its image page",
               cTags.contains("1947") && cTags.contains("Date Uncertain")
@@ -984,37 +961,32 @@ enum DateRouteTestDriver {
               "\(String(describing: filed(g, gFiles[1]).evidence))")
         check("4 e2e: no scratch sibling left behind",
               ((try? fm.contentsOfDirectory(atPath: cPDF.deletingLastPathComponent().path)) ?? []).allSatisfy { !$0.hasSuffix(".tmp") })
-        let e = applied(g, gFiles[1]), ed = json(gOut["DOCE"])
+        let e = applied(g, gFiles[1]), ed = decision(g, gFiles[1])
         check("3 E: the enclosure takes its cover's year with Date Uncertain, and Sent With the cover's date",
               e.contains("1947") && e.contains("Date Uncertain") && e.contains("Sent With 1947-03-03"), "\(e)")
-        check("3 E: the sidecar names the cover as the source", (ed["dating"] as? [String: Any])?["class"] as? String
-              == "inherited" && (ed["dating"] as? [String: Any])?["source"] as? String == "gateway-DOCA.jpg"
-              && ed["enclosure_of"] != nil)
+        check("3 E: the decision names the cover as the source",
+              ed?.evidenceClass == .inherited && ed?.sourceFile == "gateway-DOCA.jpg")
 
         let reclassificationCalls = wire.lock.withLock { wire.tagging + wire.trace.count + wire.images.count }
-        let enclosurePDF = gOut["DOCE"]!.deletingPathExtension().appendingPathExtension("pdf")
+        let enclosurePDF = gOut["DOCE"]!
         g.updateClassification(at: 0, to: .boxLabel)
         let standalone = (try? MacOSTagger.readTags(from: enclosurePDF)) ?? []
-        let standaloneJSON = json(gOut["DOCE"])
+        let standaloneDecision = decision(g, gFiles[1])
         check("3 reclassification: a cover made into a label removes inherited year and Sent With from disk",
               !standalone.contains("1947") && standalone.contains("Date Uncertain")
-              && !standalone.contains("Sent With 1947-03-03") && standaloneJSON["date"] == nil
-              && standaloneJSON["enclosure_of"] == nil && standaloneJSON["sent_with"] == nil
-              && (standaloneJSON["dating"] as? [String: Any])?["class"] as? String == "none"
+              && !standalone.contains("Sent With 1947-03-03")
+              && standaloneDecision?.evidenceClass == DateRoute.EvidenceClass.none
               && noDateLines(gOut, "DOCE") && filed(g, gFiles[1]).sentWith == nil && filed(g, gFiles[1]).date == nil,
-              "\(standalone) \(standaloneJSON)")
+              "\(standalone) \(String(describing: standaloneDecision))")
         g.updateClassification(at: 0, to: .documentStart)
         let restored = (try? MacOSTagger.readTags(from: enclosurePDF)) ?? []
-        let restoredJSON = json(gOut["DOCE"])
         check("3 reclassification: restoring the cover restores inheritance, with no model calls",
               restored.contains("1947") && restored.contains("Sent With 1947-03-03")
-              && restoredJSON["date"] as? String == "1947" && restoredJSON["date_uncertain"] as? Bool == true
-              && restoredJSON["sent_with"] as? String == "1947-03-03"
-              && NSDictionary(dictionary: restoredJSON).isEqual(to: ed)
+              && decision(g, gFiles[1]) == ed
               && filed(g, gFiles[1]).evidence == "inherited; from gateway-DOCA.jpg; gave 1947, Date Uncertain"
               && filed(g, gFiles[1]).date == "1947" && filed(g, gFiles[1]).sentWith == "Mar 3, 1947" && noDateLines(gOut, "DOCE")
               && wire.lock.withLock { wire.tagging + wire.trace.count + wire.images.count } == reclassificationCalls,
-              "\(restored) \(restoredJSON)")
+              "\(restored)")
 
         // W47.ct-folder-date: a folder's container file holds a folder run from just after A, dated 1965-1967 by the user,
         // then one from just after C whose date is a label read nobody confirmed. Read, never written. The PDFs are
@@ -1030,7 +1002,7 @@ enum DateRouteTestDriver {
             return (url, try? Data(contentsOf: url))
         }
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
-        let (fd, _, fdOut) = processor(gateway: gw, out: "folderdate")
+        let (fd, _, _) = processor(gateway: gw, out: "folderdate")
         let fdDir = tmp.appendingPathComponent("folderdate", isDirectory: true)
         let fdPDFs = markers.map { fdDir.appendingPathComponent("\($0).pdf") }
         fd.jobs = fd.jobs.enumerated().map { i, job in
@@ -1047,8 +1019,7 @@ enum DateRouteTestDriver {
         fd.rebuildSegments(files: fdPDFs)
         let (containerURL, before) = withFolderRuns(fdDir)
         wire.lock.withLock { wire.imageReply[792] = receivedStamp }
-        await fd.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: fdDir,
-                                     enableSegmentJSON: true)
+        await fd.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: fdDir)
         wire.lock.withLock { wire.imageReply[792] = nil }
         let fdA = applied(fd, fdPDFs[0]), fdB = applied(fd, fdPDFs[2]), fdC = applied(fd, fdPDFs[3])
         let fdD = applied(fd, fdPDFs[4]), fdE = applied(fd, fdPDFs[1])
@@ -1058,12 +1029,12 @@ enum DateRouteTestDriver {
               && !fdB.contains("1947") && fdBTags.contains("1966") && fdBTags.contains("Date Uncertain"),
               "\(fdB) \(fdBTags)")
         let fdCTags = (try? MacOSTagger.readTags(from: fdPDFs[3])) ?? []
-        let fdCDating = json(fdOut["DOCC"])["dating"] as? [String: Any]
+        let fdCDating = decision(fd, fdPDFs[3])
         check("3 folder, in place: C keeps its stamp ahead of its cover's folder date",
               fd.segments.count == 5 && fd.segments[3].enclosureOf == 2
               && ["1960", "5 May", "Day 2", "Date Uncertain"].allSatisfy { fdC.contains($0) && fdCTags.contains($0) }
               && !fdCTags.contains("1966") && fdCTags.contains("Sent With 1966")
-              && fdCDating?["class"] as? String == "stamp",
+              && fdCDating?.evidenceClass == .stamp,
               "\(fdC) \(fdCTags) \(wire.images)")
         check("3 folder, in place: A (before the run, its own text) and E (its cover, in the unconfirmed run) keep theirs",
               fdA.contains("1947") && !fdA.contains("Date Uncertain") && fdE.contains("1947") && fdE.contains("Date Uncertain")
@@ -1077,69 +1048,61 @@ enum DateRouteTestDriver {
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
         let (fresh, freshFiles, _) = processor(gateway: gw, out: "freshfolder")
         _ = withFolderRuns(tmp.appendingPathComponent("freshfolder", isDirectory: true))
-        await fresh.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp,
-                                        enableSegmentJSON: true)
+        await fresh.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         let freshC = applied(fresh, freshFiles[3])
         check("3 folder: a new output in a folder with confirmed runs keeps its own route (C's estimate)",
               freshC.contains("1947") && !freshC.contains("1966"), "\(freshC)")
 
         // The switch on: the image pass on A too, for its stamp; A's text year stands.
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
-        let (every, eFiles, eOut) = processor(gateway: gw, out: "every", imageEvery: true)
-        await every.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp,
-                                        enableSegmentJSON: true)
-        let ea = applied(every, eFiles[0]), ead = json(eOut["DOCA"])["dating"] as? [String: Any] ?? [:]
+        let (every, eFiles, _) = processor(gateway: gw, out: "every", imageEvery: true)
+        await every.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
+        let ea = applied(every, eFiles[0]), ead = decision(every, eFiles[0])
         check("3 switch on: the image pass on every document", wire.images.count == 5, "\(wire.images)")
         check("3 switch on: A keeps its text year and gains its stamp as a second-role date",
-              ea.contains("1947") && !ea.contains("Date Uncertain") && ead["class"] as? String == "text"
-              && (ead["second_role_dates"] as? [[String: Any]])?.first?["quote"] as? String == "Rec'd MAR 9 1947")
+              ea.contains("1947") && !ea.contains("Date Uncertain") && ead?.evidenceClass == .text
+              && ead?.image?.secondRole.first?.quote == "Rec'd MAR 9 1947")
 
         // A gateway that does not serve the measured model: the trace asked again on the gateway's own model, no image
         // pass, no interval, the route named as the gateway's own.
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.refuseMeasured = true }
-        let (other, oFiles2, oOut2) = processor(gateway: gw, out: "othergw")
-        await other.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp,
-                                        enableSegmentJSON: true)
+        let (other, oFiles2, _) = processor(gateway: gw, out: "othergw")
+        await other.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         wire.lock.withLock { wire.refuseMeasured = false }
-        let oc = applied(other, oFiles2[3]), ocd = json(oOut2["DOCC"])["dating"] as? [String: Any] ?? [:]
+        let oc = applied(other, oFiles2[3]), ocd = decision(other, oFiles2[3])
         check("3 gateway without the measured model: dated on its own model, no image call, no interval",
               wire.trace.count == 5 && wire.images.isEmpty && oc.contains("1947") && oc.contains("Date Uncertain")
-              && ocd["interval_90"] == nil && ocd["route"] as? String == "Gateway · Gateway"
-              && ocd["image_pass"] as? String == DateRoute.imageNoRoute, "\(wire.trace) \(wire.images) \(oc) \(ocd)")
-        let gcd = json(gOut["DOCC"])["dating"] as? [String: Any] ?? [:]
-        check("3 the measured route is named in the sidecar", gcd["route"] as? String == "Gateway · gemini-3.7-flash")
+              && ocd?.measured == false && ocd?.route == "Gateway · Gateway"
+              && ocd?.imageNote == DateRoute.imageNoRoute, "\(wire.trace) \(wire.images) \(oc)")
+        check("3 the decision names the measured route", cd?.route == "Gateway · gemini-3.7-flash")
 
         // A direct key: no measured image route, so step 2 is skipped and says so; the trace call takes the run's route.
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
         let (direct, dFiles, dOut) = processor(gateway: nil, out: "direct")
         await direct.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
-                                         outputDirectory: tmp, enableSegmentJSON: true)
+                                         outputDirectory: tmp)
         check("3 direct key: dated once each, no image call", wire.trace.count == 5 && wire.images.isEmpty,
               "\(wire.trace) \(wire.images)")
-        let db = applied(direct, dFiles[2]), dbd = json(dOut["DOCB"])["dating"] as? [String: Any] ?? [:]
+        let db = applied(direct, dFiles[2]), dbd = decision(direct, dFiles[2])
         check("3 direct key: B falls to the neighbour estimate, Date Uncertain, no interval shown",
-              db.contains("1947") && db.contains("Date Uncertain") && dbd["image_pass"] as? String == DateRoute.imageNoRoute
-              && dbd["interval_90"] == nil && dbd["class"] as? String == "estimate", "\(db) \(dbd)")
+              db.contains("1947") && db.contains("Date Uncertain") && dbd?.imageNote == DateRoute.imageNoRoute
+              && dbd?.measured == false && dbd?.evidenceClass == .estimate, "\(db)")
         check("4 e2e direct key: the estimate's evidence has no interval (the route did not measure one)",
               filed(direct, dFiles[2]).evidence == "estimate; from direct-DOCA.jpg; \"March 3, 1947\"; gave 1947, Date Uncertain"
               && noDateLines(dOut, "DOCB"),
               "\(String(describing: filed(direct, dFiles[2]).evidence))")
 
-        // Sidecars off: the route still dates the tags; no sidecar is written.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
-        let (off, oFiles, oOut) = processor(gateway: nil, out: "off")
-        await off.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
-                                      outputDirectory: tmp, enableSegmentJSON: false)
-        check("3 sidecars off: the tags still dated by the route, no sidecar", applied(off, oFiles[0]).contains("1947")
-              && !fm.fileExists(atPath: oOut["DOCA"]!.path))
+        check("3 the gateway and direct routes write no standalone segment JSON",
+              (Array(gOut.values) + Array(dOut.values)).allSatisfy { pdf in
+                  !fm.fileExists(atPath: pdf.deletingPathExtension().appendingPathExtension("json").path)
+              })
 
         // 5. The manual tagging sheet's auto-date: the route on each card (no tagging call, no date-only prompt).
         wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
         let (sheet, sFiles, sOut) = processor(gateway: gw, out: "sheet")
         let sheetRun = Task {
             await sheet.performManualTaggingPhase(mode: .autoDate, provider: .gemini, model: route.model,
-                                                  thinkingLevel: nil, apiKey: "", outputDirectory: tmp,
-                                                  enableSegmentJSON: true)
+                                                  thinkingLevel: nil, apiKey: "", outputDirectory: tmp)
         }
         var filled = false
         for _ in 0..<400 {
@@ -1182,28 +1145,25 @@ enum DateRouteTestDriver {
         if sheet.manualTagSegments.count == 5 { sheet.manualTagSegments[3].year = "1948" }
         sheet.finishManualTagging()
         _ = await sheetRun.value
-        let sa = json(sOut["DOCA"])["dating"] as? [String: Any] ?? [:]
-        let sb = json(sOut["DOCB"])["dating"] as? [String: Any] ?? [:]
-        check("5 sheet: the kept dates' sidecars carry the route's dating object (A text, B image, D none)",
-              sa["class"] as? String == "text" && sb["class"] as? String == "image"
-              && (json(sOut["DOCD"])["dating"] as? [String: Any])?["class"] as? String == "none", "\(sa) \(sb)")
-        let se = json(sOut["DOCE"])
+        check("5 sheet: the kept dates carry the route's evidence (A text, B image, D none)",
+              record(sheet, sFiles[0])?.documentDate?.evidence?.first?.source == "text"
+              && record(sheet, sFiles[2])?.documentDate?.evidence?.first?.source == "image"
+              && record(sheet, sFiles[4])?.documentDate == nil)
         let sheetEnclosure = applied(sheet, sFiles[1])
-        check("5 sheet E: Finder tags and sidecar use the final cover and record the inherited year",
+        check("5 sheet E: the final cover supplies the inherited year and sent-with date",
               sheetEnclosure.contains("1947") && sheetEnclosure.contains("Sent With 1947-03-03")
               && sheetEnclosure.contains("Date Uncertain")
-              && (se["dating"] as? [String: Any])?["class"] as? String == "inherited"
               && filed(sheet, sFiles[1]).evidence?.hasPrefix("inherited;") == true
               && filed(sheet, sFiles[1]).date == "1947" && filed(sheet, sFiles[1]).sentWith == "Mar 3, 1947"
               && noDateLines(sOut, "DOCE"),
-              "\(sheetEnclosure) \(se)")
+              "\(sheetEnclosure)")
         check("5 sheet B: the evidence names the image, and page 2 has no line for it",
               filed(sheet, sFiles[2]).evidence == "image; page 1; dateline; \"March 30, 1961\"; gave 1961-03-30"
               && noDateLines(sOut, "DOCB"),
               "\(String(describing: filed(sheet, sFiles[2]).evidence))")
         let sc = applied(sheet, sFiles[3])
-        check("5 sheet C, retyped: the user's 1948, no dating object, no evidence line",
-              sc.contains("1948") && !sc.contains("1947") && json(sOut["DOCC"])["dating"] == nil
+        check("5 sheet C, retyped: the user's 1948, no date evidence",
+              sc.contains("1948") && !sc.contains("1947") && record(sheet, sFiles[3])?.documentDate?.evidence == nil
               && filed(sheet, sFiles[3]).date == "1948" && noDateLines(sOut, "DOCC"), "\(sc)")
 
         // 5. The manual segment card's auto-date: the route on the card's pages and on confirmed earlier documents.
@@ -1254,8 +1214,7 @@ enum DateRouteTestDriver {
         let (msContainer, msBefore) = withFolderRuns(msDir)
         let msRun = Task {
             await ms.performManualTaggingPhase(mode: .autoDate, provider: .gemini, model: route.model,
-                                               thinkingLevel: nil, apiKey: "", outputDirectory: msDir,
-                                               enableSegmentJSON: true)
+                                               thinkingLevel: nil, apiKey: "", outputDirectory: msDir)
         }
         var msFilled = false
         for _ in 0..<400 {
@@ -1393,17 +1352,12 @@ enum DateRouteTestDriver {
             for _ in 0..<400 { if cond() { return true }; try? await Task.sleep(nanoseconds: 25_000_000) }
             return cond()
         }
-        func json(_ u: URL?) -> [String: Any] {
-            guard let u, let d = try? Data(contentsOf: u),
-                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
-            return o
-        }
         let gw = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "some-tagging-model", displayName: "Gateway")
         let cfg = SessionProcessingConfig(
             provider: .gemini, model: route.model, thinkingLevel: .low, apiKey: "",
             taggingMode: .automatic, rotationMode: .off, mergeDocuments: false,
             outputDirectory: tmp.appendingPathComponent("out", isDirectory: true),
-            customOCRPrompt: "", imageScale: 1.0, enableSegmentJSON: true, tagVocabulary: [], gateway: gw,
+            customOCRPrompt: "", imageScale: 1.0, tagVocabulary: [], gateway: gw,
             outputImageFile: false, pdfImageMB: 2.0, exportedImageMB: 3.0, textColumns: 1)
         let staging = tmp.appendingPathComponent("APStaging-date", isDirectory: true)
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
@@ -1427,12 +1381,15 @@ enum DateRouteTestDriver {
         let all = s.liveProcessor.staged.count == docs.count
         check("6 Live: every document stages", all, "\(s.liveProcessor.staged.count)")
         func staged(_ gid: String) -> LiveCaptureProcessor.StagedSegment? { s.liveProcessor.staged.first { $0.groupId == gid } }
-        func dating(_ gid: String) -> [String: Any]? { json(staged(gid)?.jsonURL)["dating"] as? [String: Any] }
+        func dating(_ gid: String) -> DateRoute.Decision? { s.liveProcessor._datingTestRetained(gid) }
+        func documentFields(_ segment: LiveCaptureProcessor.StagedSegment?) -> CatalogueRecord.DocumentFields? {
+            guard let data = segment?.catalogueRecords?.first, let record = try? CatalogueRecord(json: data) else { return nil }
+            return record.documents.first?.fields
+        }
         func tags(_ gid: String) -> [String] { staged(gid)?.pdfURLs.first.flatMap { try? MacOSTagger.readTags(from: $0) } ?? [] }
         func catalogueDate(_ segment: LiveCaptureProcessor.StagedSegment?)
             -> (CatalogueRecord.DateValue, CatalogueRecord.Evidence<CatalogueRecord.DateValue>?)? {
-            guard let data = segment?.catalogueRecords?.first, let record = try? CatalogueRecord(json: data),
-                  let field = record.documents.first?.fields?.documentDate,
+            guard let field = documentFields(segment)?.documentDate,
                   case .value(let date) = field.current else { return nil }
             return (date, field.evidence.first)
         }
@@ -1454,13 +1411,13 @@ enum DateRouteTestDriver {
               wire.images.map { $0.first ?? 0 }.sorted() == [120, 130] && wire.models.contains(DateRoute.gatewayModel),
               "\(wire.images)")
         let a = tags("A")
-        check("6 Live A: its text year, no Date Uncertain; the sidecar's dating object says text",
-              a.contains("1947") && !a.contains("1950") && !a.contains("Date Uncertain") && dating("A")?["class"] as? String == "text",
+        check("6 Live A: its text year and quote, no Date Uncertain",
+              a.contains("1947") && !a.contains("1950") && !a.contains("Date Uncertain") && readsCatalogueDate(staged("A"), "1947-03-03", source: "text", quote: "March 3, 1947"),
               "\(a)")
         let b = tags("B")
         check("6 Live B: the page image's 1961 and month, not the tagging call's 1950; its stamp a second-role date",
               b.contains("1961") && b.contains("3 March") && !b.contains("1950") && !b.contains("Date Uncertain")
-              && (dating("B")?["second_role_dates"] as? [[String: Any]])?.first?["quote"] as? String == "RECEIVED APR 4 1961",
+              && dating("B")?.image?.secondRole.first?.quote == "RECEIVED APR 4 1961",
               "\(b)")
         check("6 Live B: the staged record holds the exact image date and its quoted evidence",
               readsCatalogueDate(staged("B"), "1961-03-30", source: "image", quote: "March 30, 1961")
@@ -1468,29 +1425,33 @@ enum DateRouteTestDriver {
         let c = tags("C")
         check("6 Live C: an estimate with no neighbour sent writes no year (not the tagging call's 1950), Date Uncertain",
               !c.contains("1947") && !c.contains("1950") && c.contains("Date Uncertain")
-              && dating("C")?["class"] as? String == "none" && evidence("C") == nil, "\(c)")
+              && catalogueDate(staged("C")) == nil && evidence("C") == nil, "\(c)")
         let d = tags("D")
-        check("6 Live D: the phone's 1933, no dating object", d.contains("1933") && !d.contains("1950")
-              && dating("D") == nil && json(staged("D")?.jsonURL)["subjects"] != nil, "\(d)")
-        // W49.proc-fix-s040 (S-040, run /tmp/ap-e2e-ui-r5: Q2 + 1962 on a page read 1974-12-03 was filed `1962, Day 3`):
-        // a typed year other than the read one takes the read day and month with it, on the tags and in the sidecar.
-        let dJSON = json(staged("D")?.jsonURL)
         check("6 Live D: the phone's year drops the day and month read from the tagging call's 1950-05-09",
-              !d.contains("Day 9") && !d.contains("5 May") && dJSON["date"] as? String == "1933",
-              "\(d) \(String(describing: dJSON["date"]))")
+              d.contains("1933") && !d.contains("1950") && !d.contains("Day 9") && !d.contains("5 May")
+              && catalogueDate(staged("D"))?.0.date.wireValue == "1933"
+              && catalogueDate(staged("D"))?.1 == nil && dating("D") == nil, "\(d)")
         let e = tags("E")
         check("6 Live E: a phone year equal to the read one keeps the read day and month",
-              e.contains("1950") && e.contains("5 May") && e.contains("Day 9") && dating("E") == nil
-              && json(staged("E")?.jsonURL)["date"] as? String == "1950-05-09",
-              "\(e) \(String(describing: json(staged("E")?.jsonURL)["date"]))")
+              e.contains("1950") && e.contains("5 May") && e.contains("Day 9")
+              && catalogueDate(staged("E"))?.0.date.wireValue == "1950-05-09"
+              && catalogueDate(staged("E"))?.1 == nil && dating("E") == nil, "\(e)")
 
-        // W47.item-fields-build: the item-field call on Live documents too (the gateway is the measured route).
-        func fields(_ gid: String) -> [String: Any]? { json(staged(gid)?.jsonURL)["item_fields"] as? [String: Any] }
-        check("6 Live: an item-field call per document, its object in each sidecar",
+        // W47.item-fields-build: Live's measured item-field call supplies the catalogue kind and evidence.
+        func kind(_ gid: String) -> CatalogueRecord.Field<String>? { documentFields(staged(gid))?.documentKind }
+        func kindValue(_ field: CatalogueRecord.Field<String>?) -> String? {
+            guard let field, case .value(let value) = field.current else { return nil }
+            return value
+        }
+        check("6 Live: an item-field call per document, with its provenance in the staged catalogue",
               wire.lock.withLock { wire.itemFields } == 5
-              && ["A", "B", "C", "D", "E"].allSatisfy { fields($0)?["status"] as? String == "read" }
-              && fields("A")?["route"] as? String == "Gateway · " + ItemFieldExtractor.gatewayModel,
-              "\(wire.itemFields) \(String(describing: fields("A")))")
+              && ["A", "B", "C", "D", "E"].allSatisfy {
+                  kind($0)?.evidence.first?.route == "Gateway · " + ItemFieldExtractor.gatewayModel
+              }, "\(wire.itemFields)")
+        check("6 Live: staging writes no standalone segment JSON",
+              !((try? fm.contentsOfDirectory(atPath: staging.path)) ?? []).contains {
+                  $0.hasSuffix(".json") && $0 != "staging-manifest.json" && !$0.hasSuffix(".archivesuite.json")
+              })
 
         // The manifest retains the decision so rotation can keep its trace and refresh just the image pass.
         let kept = s.liveProcessor._datingTestRetained("B")
@@ -1499,8 +1460,8 @@ enum DateRouteTestDriver {
         check("6 Live: the staging manifest round-trips the decision", kept?.evidenceClass == .image
               && reloaded.liveProcessor._datingTestRetained("B") == kept
               && reloaded.liveProcessor._datingTestRetained("D") == nil)
-        let before = (dating("B") ?? [:]) as NSDictionary
-        let fieldsBefore = (fields("C") ?? [:]) as NSDictionary
+        let before = dating("B")
+        let kindBefore = kind("C")
         wire.lock.withLock {
             wire.imageReply[120] = "{}"
             wire.imageReply[60] = #"{"dates":[{"quote":"April 10, 1962","page":1,"where":"dateline","kind":"typed","year":1962,"month":4}],"document_date":{"year":1962,"month":4,"quote":"April 10, 1962"}}"#
@@ -1520,16 +1481,14 @@ enum DateRouteTestDriver {
                       && wire.trace.count == 3 && wire.itemFields == 5 && wire.tagging == 5
               }, "\(wire.images)")
         check("6 Live: B keeps its date when the refreshed image reply cannot be read",
-              ((dating("B") ?? [:]) as NSDictionary) == before
+              dating("B") == before
               && readsCatalogueDate(staged("B"), "1961-03-30", source: "image", quote: "March 30, 1961"))
         let corrected = tags("C")
-        check("6 Live: the corrected image dates C in the Finder tags, optional export and catalogue record",
+        check("6 Live: the corrected image dates C and keeps the item-field result",
               corrected.contains("1962") && corrected.contains("Day 10") && !corrected.contains("Date Uncertain")
-              && dating("C")?["class"] as? String == "image"
-              && json(staged("C")?.jsonURL)["date"] as? String == "1962-04-10"
               && readsCatalogueDate(staged("C"), "1962-04-10", source: "image", quote: "April 10, 1962")
-              && !fieldsBefore.allKeys.isEmpty && ((fields("C") ?? [:]) as NSDictionary) == fieldsBefore,
-              "\(corrected) \(String(describing: dating("C")))")
+              && kindValue(kindBefore) == "memo" && kindValue(kind("C")) == "memo"
+              && kind("C")?.evidence.map(\.route) == kindBefore?.evidence.map(\.route), "\(corrected)")
         let refreshed = CaptureSession()
         refreshed.liveProcessor._recoveryTestLoadManifest(stagingDir: staging, config: cfg)
         check("6 Live: the refreshed decision survives manifest reload",
@@ -1546,7 +1505,7 @@ enum DateRouteTestDriver {
         f.liveProcessor._testFinalizeTasks = []
         func fStaged(_ gid: String) -> LiveCaptureProcessor.StagedSegment? { f.liveProcessor.staged.first { $0.groupId == gid } }
         func fTags(_ gid: String) -> [String] { fStaged(gid)?.pdfURLs.first.flatMap { try? MacOSTagger.readTags(from: $0) } ?? [] }
-        func fDating(_ gid: String) -> [String: Any]? { json(fStaged(gid)?.jsonURL)["dating"] as? [String: Any] }
+        func fDating(_ gid: String) -> DateRoute.Decision? { f.liveProcessor._datingTestRetained(gid) }
         var seq = 0
         func capture(_ gid: String, _ type: CaptureGroupType, _ text: String,
                      month: Int? = nil, stamped: Bool = false) async -> Bool {
@@ -1583,15 +1542,15 @@ enum DateRouteTestDriver {
             let tags = fTags(gid)
             return tags.contains("1960") && tags.contains("5 May") && tags.contains("Day 2")
                 && tags.contains("Date Uncertain") && !tags.contains("1966")
-                && fDating(gid)?["class"] as? String == "stamp"
+                && fDating(gid)?.evidenceClass == .stamp
                 && readsCatalogueDate(fStaged(gid), "1960-05-02", source: "stamp", quote: "RECEIVED MAY 2 1960",
                                       uncertain: true)
         }
         check("6 Live folder S: the stamped date wins when the folder's card is already saved", hasStampDate("S"))
         let g = fTags("G")
         check("6 Live folder G: the undated document takes the saved folder's uncertain midpoint",
-              g.contains("1966") && g.contains("Date Uncertain") && fDating("G")?["class"] as? String == "folder"
-              && fDating("G")?["folder_date"] as? String == "1965-1967"
+              g.contains("1966") && g.contains("Date Uncertain") && fDating("G")?.evidenceClass == .folder
+              && fDating("G")?.quote == "1965-1967"
               && readsCatalogueDate(fStaged("G"), "1966", source: "folder", quote: "1965-1967", uncertain: true), "\(g)")
         let m = fTags("M")
         check("6 Live folder M: the catalogue date keeps the phone month and the folder evidence gives its year",
@@ -1602,7 +1561,7 @@ enum DateRouteTestDriver {
         check("6 Live folder H: its own text year wins", h.contains("1947") && !h.contains("1966")
               && !h.contains("Date Uncertain"), "\(h)")
         check("6 Live folder K: tagged before its folder's card was saved, no folder date yet",
-              !fTags("K").contains("1970") && fDating("K")?["class"] as? String == "none", "\(fTags("K"))")
+              !fTags("K").contains("1970") && fDating("K")?.evidenceClass == DateRoute.EvidenceClass.none, "\(fTags("K"))")
         let finishCalls = wire.lock.withLock { wire.trace.count + wire.images.count + wire.itemFields + wire.tagging }
         let saved = save("F2", "Feb. 1970") && save("X", "1980")
         guard let source = f.photos.first(where: { $0.groupId == "G" })?.url else {
@@ -1618,13 +1577,13 @@ enum DateRouteTestDriver {
         let k = fTags("K")
         check("6 Live folder K: Finish re-dates it from the card saved later: 1970, its month, no Date Uncertain",
               saved && finished && k.contains("1970") && k.contains("2 February") && !k.contains("Date Uncertain")
-              && fDating("K")?["class"] as? String == "folder"
+              && fDating("K")?.evidenceClass == .folder
               && readsCatalogueDate(fStaged("K"), "1970-02", source: "folder", quote: "Feb. 1970")
               && f.liveProcessor._datingTestRetained("K")?.evidenceClass == .folder, "\(k)")
         let l = fTags("L")
         check("6 Live folder L: after a box, no folder date, and a box's date dates nothing",
               !l.contains("1970") && !l.contains("1980") && l.contains("Date Uncertain")
-              && fDating("L")?["class"] as? String == "none", "\(l)")
+              && fDating("L")?.evidenceClass == DateRoute.EvidenceClass.none, "\(l)")
         check("6 Live folder G: the stamp read after rotation replaces the folder date in the staged output",
               hasStampDate("G"), "\(fTags("G")) \(String(describing: fDating("G")))")
         check("6 Live folder: H and S keep their dates at Finish, with one call for the corrected image",

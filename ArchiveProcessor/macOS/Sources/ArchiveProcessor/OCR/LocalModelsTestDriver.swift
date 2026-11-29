@@ -994,7 +994,7 @@ enum LocalModelsTestDriver {
                 provider: provider, model: provider.models[0], thinkingLevel: .low, apiKey: "",
                 taggingMode: .none, rotationMode: .off, mergeDocuments: false, outputDirectory: tmp,
                 customOCRPrompt: "", imageScale: 1.0, standardImageMB: 2.0, ocrWorkerCount: 1,
-                enableSegmentJSON: false, tagVocabulary: [], gateway: gateway, outputImageFile: false,
+                tagVocabulary: [], gateway: gateway, outputImageFile: false,
                 pdfImageMB: 2.0, exportedImageMB: 2.0, textColumns: 1,
                 localAgent: nil, visionTextLLM: nil, keepPreservationCopies: false)
         }

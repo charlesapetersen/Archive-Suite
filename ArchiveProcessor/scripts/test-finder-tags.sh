@@ -56,18 +56,18 @@ try:
     with open(pdf, 'wb') as f:
         f.write(b'%PDF-1.4 scratch\n')
     write_tags(pdf, [YEAR, '03 March', 'Unread'])
-    # The OCR token lands in a sidecar so lane 2 needs no real PDF text layer; the year must NOT.
-    with open(os.path.join(testout, 'notes.txt'), 'w') as f:
-        f.write(TOKEN + ' scratch fixture\n')
-    # Ground truth lives OUTSIDE TESTOUT — inside it, the oracle would find the year in its own
-    # ground-truth file and lane 2 would pass without ever reading a tag.
+    # Stand in for PDFKit. The year must come from the Finder tag.
+    pdftext = os.path.join(root, 'pdftext')
+    with open(pdftext, 'w') as f:
+        f.write(f"#!/bin/sh\nprintf '%s\\n' '{TOKEN}'\n")
+    os.chmod(pdftext, 0o700)
+    # Keep expected values outside the output directory.
     gt = os.path.join(root, 'ground_truth.json')
     with open(gt, 'w') as f:
         json.dump([{'file': 'doc.pdf', 'token': TOKEN, 'year': YEAR}], f)
-    nopdftext = os.path.join(root, 'no-pdftext-binary')   # sh() swallows the missing binary -> ''
 
     def oracle():
-        return subprocess.run([sys.executable, ORACLE, testout, gt, nopdftext],
+        return subprocess.run([sys.executable, ORACLE, testout, gt, pdftext],
                               capture_output=True, text=True, cwd='/')   # foreign cwd on purpose
 
     # (a) the predecessor's read, on this exact fixture.
@@ -140,12 +140,11 @@ def check(cond, msg):
 
 root = tempfile.mkdtemp(prefix='ap-tier2-assert-oracletest-', dir='/tmp')
 old_argv, old_facts, old_pdf_reader = (sys.argv, tier2_assert.pdf_facts, tier2_assert.PdfReader)
+old_catalogue = tier2_assert.read_catalogue
 try:
     pdf = os.path.join(root, 'doc.pdf')
     with open(pdf, 'wb') as f:
         f.write(b'%PDF-1.4 scratch fixture\n')
-    with open(os.path.join(root, 'doc.json'), 'w') as f:
-        f.write('{}\n')
     with open(os.path.join(root, 'manifest.tsv'), 'w') as f:
         f.write('# provider scratch\n')
         f.write('doc.pdf\tdocument_start\tsucceeded\n')
@@ -154,6 +153,10 @@ try:
     # oracle: a valid two-page/text answer makes a failure prove that `read_tags` is fail-closed, not PDF noise.
     tier2_assert.PdfReader = object()
     tier2_assert.pdf_facts = lambda _path: (2, 'Extracted text. scratch')
+    tier2_assert.read_catalogue = lambda _path: (
+        {'fileID': 'fixture', 'fileFields': {}},
+        {'id': 'doc', 'ownerFileID': 'fixture', 'fields': {}},
+    )
 
     # This is a real unreadable output fixture, not merely a mocked status:
     # finder_tags.read_tags must return UNREADABLE for the output xattr when
@@ -167,11 +170,11 @@ try:
             rc = tier2_assert.main()
         text = out.getvalue()
         check(rc == 1, f'{mode}: unreadable tag read -> FAIL (rc={rc})')
-        check('could not READ Finder tags' in text, f'{mode}: failure names the unreadable tag read')
+        check('Finder metadata could not be read' in text, f'{mode}: failure names the unreadable tag read')
         check('RESULT: PASS' not in text, f'{mode}: never reports a blind PASS')
         if mode == 'automatic':
-            check('Unread not last' not in text,
-                  'automatic: does not misreport a blind read as a missing Unread tag')
+            check('output projects Finder metadata' not in text,
+                  'automatic: does not misreport a blind read as projected tags')
 
     # The converse is load-bearing: an xattr that is demonstrably absent is the valid no-tags result for
     # PROCESSFILES_TAGGING=none, not an unreadable failure with a more convenient name.
@@ -184,7 +187,7 @@ try:
     check('RESULT: PASS' in out.getvalue(), 'none: distinguishes verified absence from unreadable')
 finally:
     sys.argv = old_argv
-    tier2_assert.pdf_facts, tier2_assert.PdfReader = old_facts, old_pdf_reader
+    tier2_assert.pdf_facts, tier2_assert.PdfReader, tier2_assert.read_catalogue = old_facts, old_pdf_reader, old_catalogue
     if os.path.exists(pdf):
         os.chmod(pdf, 0o644)
     shutil.rmtree(root, ignore_errors=True)

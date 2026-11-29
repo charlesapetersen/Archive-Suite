@@ -19975,3 +19975,16 @@ the same three lines and landing them separately would silently revert part of t
   (lane: segbench,processor) (uses: light,build) — Measurement review 2026-11-28 pass 19, P19-6, baseline f4e010ed. At settings_routes.py and the reading-stage and specialists reports, carry the completed hash comparison through the generated tables. Separate test-image matches, source sharing, unknown training membership, and truth authorship. Give N6 scores on all 40 and the remaining 32, measured and listed runners-up, and L2 Bentham support. Preserve the research-only and single-collection qualifications. Add measurement cards to the specialists and November model-sweep summaries and verify the generated consumers. Existing results only, $0.
   Rechecked 24 test-image matches, the N6 full and filtered rankings, and L2 Bentham support from the stored results. Updated the generated Settings tables and prototype and added the two measurement cards. Debug build, resource comparison, solver and offscreen sheet checks passed. The Settings source checker has the same pre-existing dating-cost citation failure on the starting commit. No bench cache was created. $0.
   <!-- /W46.p19-churro-scope -->
+
+- [x] **W49.proc-remove-segment-json — Remove `enableSegmentJSON` and the legacy segment JSON sidecar writer [M · Tier-2]** · §The settings layer · SHIPPED 2026-11-29 (this commit).
+  (lane: processor) (uses: build,vm) — Owner decisions of 2026-11-25 and 2026-11-27, after W49.storage-notes-zotero,
+  W49.proc-local-names-catalogue and W49.proc-settings-docs-tests-cleanup. Removed the Advanced control, run
+  configuration, segment JSON writer, and old reads in Reader, Notes and ArchiveCore. New PDFs carry their
+  facts in their catalogue companions. Reader rebuilds its disposable search cache to remove previously
+  indexed sidecar names. OCR-only names remain searchable in the PDF transcription. No migration was needed
+  under the owner's no-production-output rule.
+  Verified Debug builds of Processor, Reader and Notes, the Reader, Notes and ArchiveCore suites, Processor's
+  scratch metadata, recovery and resume drivers, 12 synthetic Process Files outputs and both off-screen
+  Settings tests. The scratch checks verified original PDFs and unrelated JSON bytes. No rehearsal-cache
+  files were created. No API spending.
+  <!-- /W49.proc-remove-segment-json -->

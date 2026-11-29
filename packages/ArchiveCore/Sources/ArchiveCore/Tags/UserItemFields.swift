@@ -9,8 +9,7 @@ import Foundation
 // such field, hiding the header's. Strict, as the level map: a key or field this build does not know makes the document
 // unreadable, so a writer leaves it alone rather than erase what a newer build put there.
 //
-// W49.reader-sender-row-check: the sidecar's sender, recipient and sending place are corrected the same way; a value
-// with several names separates them with ";". No schema change: the keys are new, and nothing is written to migrate.
+// Users can also enter a sender, recipient and sending place here. Separate multiple names with semicolons.
 //
 // W47.ct-folder-date-reader: `dates` keeps, per file, the folder date the Reader gave it and the `Date evidence:` value
 // page 2 would carry (`FolderDateRecord`), trusted only while the file's tags still carry that date. No migration: the
@@ -97,10 +96,9 @@ public struct UserItemFields: Equatable, Sendable {
         return f
     }
 
-    /// `sidecar` with the user's name `values` in place: a value replaces the sidecar's names (several separated by
-    /// ";"), "" removes them. The item fields are left to `applied(_:to:)` on the header.
-    public static func applied(_ values: [CheckableField: String], to sidecar: ZoteroSidecar) -> ZoteroSidecar {
-        var s = sidecar
+    /// Applies user-supplied names, separated by semicolons. An empty value clears the names for that role.
+    public static func applied(_ values: [CheckableField: String], to people: ZoteroPeople) -> ZoteroPeople {
+        var s = people
         for (field, value) in values {
             let names = value.split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }

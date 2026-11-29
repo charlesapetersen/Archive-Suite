@@ -550,7 +550,7 @@ enum ProcessFilesTagWarningTestDriver {
             taggingMode: .automatic, rotationMode: .off, mergeDocuments: false,
             outputDirectory: colourDir,
             customOCRPrompt: "", imageScale: 1, standardImageMB: 3,
-            enableSegmentJSON: false, tagVocabulary: [], gateway: nil,
+            tagVocabulary: [], gateway: nil,
             outputImageFile: true,        // → exportOriginals
             pdfImageMB: 2,
             exportedImageMB: 5,           // a tiny synthetic JPEG takes the pristine byte-copy path

@@ -44,16 +44,10 @@ enum CollectionOrganizeTestDriver {
             let pdf = out.appendingPathComponent("working.pdf")
             let pdfBytes = Data("PDF".utf8)
             try pdfBytes.write(to: pdf)
-            let json = out.appendingPathComponent("working.json")
-            let jsonBytes = Data("{}".utf8)
-            try jsonBytes.write(to: json)
             let redirected = out.appendingPathComponent("Redirected")
-            let safe = out.appendingPathComponent("Safe")
             try fm.createSymbolicLink(at: redirected, withDestinationURL: root)
-            try fm.createDirectory(at: safe, withIntermediateDirectories: true)
-            try fm.createSymbolicLink(at: safe.appendingPathComponent("JSON Output"), withDestinationURL: root)
 
-            for name in ["", " ", ".", "..", "a/b", "Redirected", "Safe"] {
+            for name in ["", " ", ".", "..", "a/b", "Redirected"] {
                 let collection = CollectionSegment(collectionName: name, fileURLs: [pdf])
                 for planning in [false, true] {
                     var planned = false
@@ -67,7 +61,6 @@ enum CollectionOrganizeTestDriver {
                     } catch {
                         check("filing guard: retains working artifacts for '\(name)' (planning=\(planning))",
                               !planned && (try? Data(contentsOf: pdf)) == pdfBytes
-                                  && (try? Data(contentsOf: json)) == jsonBytes
                                   && (try? fm.contentsOfDirectory(atPath: root.path)) == ["output"])
                     }
                 }
@@ -91,7 +84,8 @@ enum CollectionOrganizeTestDriver {
             let img2 = out.appendingPathComponent("page2.jpg")
             let merged = out.appendingPathComponent("page1_merged.pdf")
             writeFile(img1, "img1"); writeFile(img2, "img2"); writeFile(merged, "MERGEDPDF")
-            writeFile(out.appendingPathComponent("page1_merged.json"), "{}")
+            let unrelated = out.appendingPathComponent("page1_merged.json")
+            writeFile(unrelated, "existing metadata")
 
             let coll = CollectionSegment(collectionName: "Test Coll", fileURLs: [src1, src2])
             do {
@@ -107,11 +101,12 @@ enum CollectionOrganizeTestDriver {
             let jpg1 = folder.appendingPathComponent("000001 Test Coll.jpg")
             let jpg2 = folder.appendingPathComponent("000002 Test Coll.jpg")
             let pdf = folder.appendingPathComponent("000001 Test Coll.pdf")
-            let json = folder.appendingPathComponent("JSON Output/000001 Test Coll.json")
             check("merged: page-1 image filed as 000001 (numbered, in collection folder)", fm.fileExists(atPath: jpg1.path))
             check("merged: page-2 image filed as 000002 (numbered, in collection folder)", fm.fileExists(atPath: jpg2.path))
             check("merged: merged PDF filed at the first image's number (000001)", fm.fileExists(atPath: pdf.path))
-            check("merged: JSON sidecar filed", fm.fileExists(atPath: json.path))
+            check("merged: same-basename metadata stays in place and no extra export folder is created",
+                  (try? String(contentsOf: unrelated, encoding: .utf8)) == "existing metadata"
+                  && !fm.fileExists(atPath: folder.appendingPathComponent("JSON Output").path))
             // The bug's signature: page images left loose in the output ROOT. Must be gone (moved).
             check("merged: NO loose page image left in the output root", !fm.fileExists(atPath: img1.path) && !fm.fileExists(atPath: img2.path))
             check("merged: merged PDF no longer loose in the output root", !fm.fileExists(atPath: merged.path))
@@ -119,35 +114,31 @@ enum CollectionOrganizeTestDriver {
         }
 
         // ============================================================================================
-        // Case 5 — safety: a JSON-only collision is invisible to highestLeadingNumber (which scans the
-        // collection root). It must advance the whole artifact set instead of deleting the existing JSON.
+        // Case 5 — an already numbered image advances both members of the next pair.
         // The exported image uses a collision-renamed source path to prove exportedImageMap is authoritative.
         // ============================================================================================
         do {
-            let out = fm.temporaryDirectory.appendingPathComponent("APOrgTest-jsoncollision-\(UUID().uuidString)", isDirectory: true)
+            let out = fm.temporaryDirectory.appendingPathComponent("APOrgTest-imagecollision-\(UUID().uuidString)", isDirectory: true)
             let folder = out.appendingPathComponent("JC")
-            let jsonFolder = folder.appendingPathComponent("JSON Output")
-            try? fm.createDirectory(at: jsonFolder, withIntermediateDirectories: true)
-            let existingJSON = jsonFolder.appendingPathComponent("000001 JC.json")
-            writeFile(existingJSON, "KEEP")
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let existingImage = folder.appendingPathComponent("000001 JC.jpg")
+            writeFile(existingImage, "KEEP")
             let source = out.appendingPathComponent("source.jpg")
             let pdf = out.appendingPathComponent("source.pdf")
-            let json = out.appendingPathComponent("source.json")
             let collisionRenamedImage = out.appendingPathComponent("source (2).jpg")
-            writeFile(pdf, "PDF"); writeFile(json, "NEWJSON"); writeFile(collisionRenamedImage, "IMAGE")
+            writeFile(pdf, "PDF"); writeFile(collisionRenamedImage, "IMAGE")
             let coll = CollectionSegment(collectionName: "JC", fileURLs: [source])
             do {
                 try seg.organizeOutput(
                     collections: [coll], outputDirectory: out,
                     outputURLMap: [source: pdf], moveSiblingImages: true,
                     exportedImageMap: [source: collisionRenamedImage])
-            } catch { check("JSON collision: organizeOutput threw \(error)", false) }
-            let preserved = (try? String(contentsOf: existingJSON, encoding: .utf8)) == "KEEP"
-            check("JSON collision: existing 000001 sidecar preserved", preserved)
-            check("JSON collision: new PDF/JSON/image advanced together to 000002",
+            } catch { check("image collision: organizeOutput threw \(error)", false) }
+            check("image collision: existing 000001 image preserved",
+                  (try? String(contentsOf: existingImage, encoding: .utf8)) == "KEEP")
+            check("image collision: new PDF and tracked image advance together to 000002",
                   fm.fileExists(atPath: folder.appendingPathComponent("000002 JC.pdf").path)
-                  && fm.fileExists(atPath: jsonFolder.appendingPathComponent("000002 JC.json").path)
-                  && fm.fileExists(atPath: folder.appendingPathComponent("000002 JC.jpg").path))
+                  && (try? String(contentsOf: folder.appendingPathComponent("000002 JC.jpg"), encoding: .utf8)) == "IMAGE")
             try? fm.removeItem(at: out)
         }
 
@@ -243,33 +234,30 @@ enum CollectionOrganizeTestDriver {
             try? fm.removeItem(at: out)
         }
 
-        // Merged JSON-only collision: reserve the entire image/PDF/JSON set at the next free range.
+        // Append a merged document and both images after the highest numbered image.
         do {
-            let out = fm.temporaryDirectory.appendingPathComponent("APOrgTest-merged-jsoncollision-\(UUID().uuidString)", isDirectory: true)
+            let out = fm.temporaryDirectory.appendingPathComponent("APOrgTest-merged-append-\(UUID().uuidString)", isDirectory: true)
             let folder = out.appendingPathComponent("MJ")
-            let jsonFolder = folder.appendingPathComponent("JSON Output")
-            try? fm.createDirectory(at: jsonFolder, withIntermediateDirectories: true)
-            let existingJSON = jsonFolder.appendingPathComponent("000001 MJ.json")
-            writeFile(existingJSON, "KEEP")
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let existingImage = folder.appendingPathComponent("000002 MJ.jpg")
+            writeFile(existingImage, "KEEP")
             let s1 = out.appendingPathComponent("p1.src"); let s2 = out.appendingPathComponent("p2.src")
             let i1 = out.appendingPathComponent("p1.jpg"); let i2 = out.appendingPathComponent("p2.jpg")
             let merged = out.appendingPathComponent("p1_merged.pdf")
-            let mergedJSON = out.appendingPathComponent("p1_merged.json")
-            writeFile(i1, "I1"); writeFile(i2, "I2"); writeFile(merged, "PDF"); writeFile(mergedJSON, "JSON")
+            writeFile(i1, "I1"); writeFile(i2, "I2"); writeFile(merged, "PDF")
             let coll = CollectionSegment(collectionName: "MJ", fileURLs: [s1, s2])
             do {
                 try seg.organizeOutput(
                     collections: [coll], outputDirectory: out,
                     outputURLMap: [s1: merged, s2: merged], moveSiblingImages: true,
                     exportedImageMap: [s1: i1, s2: i2])
-            } catch { check("merged JSON collision: organizeOutput threw \(error)", false) }
-            check("merged JSON collision: existing 000001 JSON preserved",
-                  (try? String(contentsOf: existingJSON, encoding: .utf8)) == "KEEP")
-            check("merged JSON collision: new set advanced together to 000002/000003",
-                  fm.fileExists(atPath: folder.appendingPathComponent("000002 MJ.jpg").path)
-                  && fm.fileExists(atPath: folder.appendingPathComponent("000003 MJ.jpg").path)
-                  && fm.fileExists(atPath: folder.appendingPathComponent("000002 MJ.pdf").path)
-                  && fm.fileExists(atPath: jsonFolder.appendingPathComponent("000002 MJ.json").path))
+            } catch { check("merged append: organizeOutput threw \(error)", false) }
+            check("merged append: existing 000002 image preserved",
+                  (try? String(contentsOf: existingImage, encoding: .utf8)) == "KEEP")
+            check("merged append: images take 000003 and 000004 and the PDF takes 000003",
+                  (try? String(contentsOf: folder.appendingPathComponent("000003 MJ.jpg"), encoding: .utf8)) == "I1"
+                  && (try? String(contentsOf: folder.appendingPathComponent("000004 MJ.jpg"), encoding: .utf8)) == "I2"
+                  && (try? String(contentsOf: folder.appendingPathComponent("000003 MJ.pdf"), encoding: .utf8)) == "PDF")
             try? fm.removeItem(at: out)
         }
 
@@ -526,8 +514,7 @@ enum CollectionOrganizeTestDriver {
             // Seed distinct tag replies without calling a provider, then let the normal tagging path write them.
             processor.preGroupedSubjects = [["Apricot"], [], ["Cedar"]]
             let model = LLMModel.geminiModels[0]
-            await processor.performTaggingPhase(provider: .gemini, model: model, apiKey: "", outputDirectory: out,
-                                              enableSegmentJSON: true)
+            await processor.performTaggingPhase(provider: .gemini, model: model, apiKey: "", outputDirectory: out)
             func tags(at pdf: URL) -> [String] { (try? MacOSTagger.readTags(from: pdf)) ?? [] }
             check("tree: separate PDFs carry only their folder's subject",
                   tags(at: outputs[1]).contains("Apricot") && !tags(at: outputs[1]).contains("Cedar")
@@ -543,23 +530,6 @@ enum CollectionOrganizeTestDriver {
                   && processor.outputURLMap[c] == second && fm.fileExists(atPath: second.path)
                   && tags(at: merged).contains("Apricot") && !tags(at: merged).contains("Cedar")
                   && tags(at: second).contains("Cedar") && !tags(at: second).contains("Apricot"))
-
-            func sidecar(for pdf: URL) -> [String: Any]? {
-                let url = pdf.deletingPathExtension().appendingPathExtension("json")
-                guard let data = try? Data(contentsOf: url) else { return nil }
-                return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            }
-            let firstSidecar = sidecar(for: merged)
-            let secondSidecar = sidecar(for: second)
-            check("tree: each sidecar carries only its own pages, text and subject",
-                  firstSidecar?["files"] as? [String] == [a.lastPathComponent, b.lastPathComponent]
-                  && firstSidecar?["subjects"] as? [String] == ["Apricot"]
-                  && (firstSidecar?["body"] as? String)?.contains("Blossom") == true
-                  && (firstSidecar?["body"] as? String)?.contains("Cedar") == false
-                  && secondSidecar?["files"] as? [String] == [c.lastPathComponent]
-                  && secondSidecar?["subjects"] as? [String] == ["Cedar"]
-                  && (secondSidecar?["body"] as? String)?.contains("Cedar") == true
-                  && (secondSidecar?["body"] as? String)?.contains("Apricot") == false)
 
             // Incremental skip looks in each source's own folder: Folder 9's 0001.pdf is there, Folder 8's is not
             // (merged), and the output folder's own 0001.pdf never stands in for either.

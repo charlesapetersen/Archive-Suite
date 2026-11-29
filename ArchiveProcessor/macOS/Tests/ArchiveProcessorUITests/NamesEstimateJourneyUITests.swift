@@ -32,7 +32,7 @@ final class NamesEstimateJourneyUITests: XCTestCase {
             "-useGateway", "YES", "-gatewayLocalModel", "NO", "-useAppleVision", "NO", "-useLocalAgent", "NO",
             "-gatewayBaseURL", "http://127.0.0.1:18472/v1", "-gatewayModelID", "s044-priced",
             "-gatewayUpstreamProvider", "Anthropic",
-            "-taggingModeRaw", "automatic", "-enableSegmentJSON", "YES", "-enableCollectionSegmentation", "NO",
+            "-taggingModeRaw", "automatic", "-enableCollectionSegmentation", "NO",
             "-segmentationApproach", "manual", "-rotationModeRaw", "off", "-reviewRotation", "NO",
             "-mergeDocuments", "NO", "-batchMode", "NO", "-tagVocabulary", "",
             "-sendPreviousImage", "NO", "-imageResolutionPercent", "100", "-contextCharCount", "0",

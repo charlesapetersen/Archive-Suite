@@ -39,7 +39,6 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
     // MARK: Output
     var outputDirectory: URL
     var rotationMode: RotationMode
-    var enableSegmentJSON: Bool
     var outputImageFile: Bool         // two files (PDF + separate image) vs one file (PDF only)
     // 0 still means "full resolution" to the writers (`PDFGenerator`, `ImageEncoding`), but no defaults read can
     // produce it: a read of 0 (or of anything out of range) resolves to the 1.5 MB / 3 MB fallback. Only a direct
@@ -88,7 +87,6 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
         c.localAgent = identity.localAgent
         c.outputDirectory = identity.outputDirectory
         c.customOCRPrompt = identity.customOCRPrompt
-        c.enableSegmentJSON = identity.enableSegmentJSON
         if c.dateLocalImage { c.visionText = nil }
         return c
     }
@@ -157,7 +155,6 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
                 || d.bool(forKey: DefaultsKeys.macItemFields),
             outputDirectory: outURL,
             rotationMode: SessionProcessingConfig.defaultRotationMode(d),
-            enableSegmentJSON: d.bool(forKey: DefaultsKeys.enableSegmentJSON),
             outputImageFile: (d.object(forKey: DefaultsKeys.outputImageFile) as? Bool) ?? true,
             pdfImageMB: sizing.pdfImageMB,
             exportedImageMB: sizing.exportedImageMB,

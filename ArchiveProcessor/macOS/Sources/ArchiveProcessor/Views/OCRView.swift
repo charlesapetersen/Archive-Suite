@@ -91,7 +91,6 @@ struct OCRView: View {
     }
     private var isPDFOnlyReOCR: Bool { droppedHasMultiPagePDF && !preOCRedInput && !hasMixedReOCR }
     @AppStorage(DefaultsKeys.reviewDocumentSegmentation) private var reviewDocumentSegmentation: Bool = true
-    @AppStorage(DefaultsKeys.enableSegmentJSON) private var enableSegmentJSON: Bool = false
     @AppStorage(DefaultsKeys.sendPreviousImage) private var sendPreviousImage: Bool = false
     @AppStorage(DefaultsKeys.tagVocabulary) private var tagVocabulary: String = ""
     @AppStorage(DefaultsKeys.customOCRPrompt) private var customOCRPrompt: String = ""
@@ -441,7 +440,7 @@ struct OCRView: View {
             measuredRoute: DateRoute.measuredRoute(gateway: useGateway ? currentGatewayConfig : nil,
                                                    usesLocalAgent: useLocalAgent),
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
-            sidecars: enableSegmentJSON || !preOCRedInput,
+            readsCatalogueFacts: !preOCRedInput,
             namesCallShare: namesCallShare
         ).addingOCR(readersDelta)
     }
@@ -2221,7 +2220,6 @@ struct OCRView: View {
                 outputDirectory: outDir,
                 batchMode: useBatch,
                 enableTagging: enableTagging,
-                enableSegmentJSON: enableSegmentJSON,
                 enableCollectionSegmentation: useAppleVision && !visionUseLLMJudgment ? false : enableCollectionSegmentation,
                 confirmCollectionIDs: (!useAppleVision || visionUseLLMJudgment) && confirmCollectionIDs && enableCollectionSegmentation,
                 reviewDocumentSegmentation: (!useAppleVision || visionUseLLMJudgment) && reviewDocumentSegmentation && enableCollectionSegmentation,

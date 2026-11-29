@@ -134,7 +134,7 @@ enum SegmentationReviewTestDriver {
         var batch = OCRProcessor.PendingBatch(
             batchId: id, provider: .gemini, model: model,
             thinkingLevel: nil, fileURLs: urls, outputDirectory: directory, enableTagging: true,
-            sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true,
+            sendPreviousImage: false, submittedAt: Date(),
             runFingerprint: OCRProcessor.runFingerprint(
                 files: urls, outputDirectory: directory, taggingMode: .automatic,
                 enableTagging: true, batchMode: true, preserveInputOrder: true),
@@ -283,7 +283,7 @@ enum SegmentationReviewTestDriver {
             OCRProcessor.PendingBatch(batchId: "b", provider: .gemini, model: LLMProvider.gemini.models[0],
                                       thinkingLevel: nil, fileURLs: [], outputDirectory: URL(fileURLWithPath: "/tmp"),
                                       enableTagging: true, enableCollectionSegmentation: false,
-                                      sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: false,
+                                      sendPreviousImage: false, submittedAt: Date(),
                                       confirmCollectionIDs: false, reviewDocumentSegmentation: false,
                                       customPrompt: nil, taggingMode: .automatic, fingerprintVersion: nil,
                                       runFingerprint: nil),
@@ -391,7 +391,7 @@ enum SegmentationReviewTestDriver {
         runtime.segmentationApproach = .claude
         var pending = OCRProcessor.PendingRun(
             provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
-            fileURLs: urls, outputDirectory: dir, enableTagging: true, enableSegmentJSON: false,
+            fileURLs: urls, outputDirectory: dir, enableTagging: true,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(timeIntervalSince1970: 1_800_000_000),

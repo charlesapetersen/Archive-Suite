@@ -32,15 +32,14 @@ final class ZoteroExportReaderTests: XCTestCase {
         XCTAssertEqual(container[.container], "Box 17")
         XCTAssertEqual(NavigationModel.zoteroContainer(nil), [:])
 
-        var source = ZoteroSource(fileName: pdf.lastPathComponent, tags: DocumentTags.parse(raw: ["1959"], labelNumber: nil),
-                                  container: container)
-        source.sidecar = ZoteroSidecar.read(pdf: pdf)
-        let item = ZoteroExport.item(source)
+        let source = ZoteroSource(fileName: pdf.lastPathComponent,
+                                  tags: DocumentTags.parse(raw: ["1959"], labelNumber: nil), container: container)
+        let gathered = try XCTUnwrap(NavigationModel.gatherZotero([source], urls: [pdf], tree: nil).first)
+        let item = ZoteroExport.item(gathered)
         XCTAssertEqual(item["archive"] as? String, "Hoover Institution Archives")
         XCTAssertEqual(item["archive_location"] as? String, "Box 17")
-        XCTAssertEqual((item["author"] as? [[String: String]])?.first?["literal"], "A. Writer")
-        XCTAssertEqual(item["note"] as? String, "Recipient: B. Reader\nFile: 0003.pdf",
-                       "a Document has no recipient field, so the recipient goes into Extra")
+        XCTAssertNil(item["author"])
+        XCTAssertEqual(item["note"] as? String, "File: 0003.pdf")
     }
 
     /// W40.reader-item-field-edit: the user's corrected title and "none" byline reach the export.
@@ -52,12 +51,15 @@ final class ZoteroExportReaderTests: XCTestCase {
         var fields = UserItemFields()
         fields.set(.title, to: "The Right Title", for: "0001.pdf")
         fields.set(.documentKind, to: "report", for: "0001.pdf")
+        fields.set(.sender, to: "User Author", for: "0001.pdf")
         try ContainerFileStore.writeItemFields(fields, directory: box.resolvingSymlinksInPath(), expecting: nil)
         let sources = NavigationModel.gatherZotero(pdfs.map { ZoteroSource(fileName: $0.lastPathComponent) },
                                                    urls: pdfs, tree: nil)
-        XCTAssertEqual(sources[0].userItemFields, [.title: "The Right Title", .documentKind: "report"])
+        XCTAssertEqual(sources[0].userItemFields, [.title: "The Right Title", .documentKind: "report", .sender: "User Author"])
         XCTAssertEqual(sources[1].userItemFields, [:])
-        XCTAssertEqual(ZoteroExport.item(sources[0])["title"] as? String, "The Right Title")
+        let item = ZoteroExport.item(sources[0])
+        XCTAssertEqual(item["title"] as? String, "The Right Title")
+        XCTAssertEqual((item["author"] as? [[String: String]])?.first?["literal"], "User Author")
     }
 
     /// W49.storage-notes-zotero: a folder in catalogue mode exports each PDF's record, as Notes reads a source link;

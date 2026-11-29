@@ -9,8 +9,8 @@ for the Inspector, Processor output, Notes and Zotero.
 ## Location and identity
 
 The companion for `Letter.PDF` is `Letter.PDF.archivesuite.json` in the same directory. The entire
-filename, including its original extension, is significant. The optional Processor segment JSON is
-a different artifact. One adopted root selects one authoritative format. A missing, unavailable,
+filename, including its original extension, is significant. One adopted root selects one authoritative
+format. A missing, unavailable,
 invalid, conflicting or newer companion must surface its status. Unadopted scans can expose separate,
 labelled observations for deliberate adoption. Legacy tags, headers and exports never supply a fallback
 current value for an adopted record.
@@ -283,7 +283,7 @@ withholds a receipt if the resulting files differ from the journal and leaves th
 in place. Cloud synchronization and multi-device transactions need their own verification.
 Live Capture uses the receipt in its existing filed-group ledger and source-retirement checks. It keeps
 the destination and operation IDs in the staging manifest so a repeated Finish can resume the same
-numbered filing. Optional image and segment JSON exports stay separate.
+numbered filing. An optional image export stays separate.
 
 ## Pair and subset export
 

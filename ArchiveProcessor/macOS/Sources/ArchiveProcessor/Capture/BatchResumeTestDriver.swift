@@ -191,7 +191,7 @@ enum BatchResumeTestDriver {
                              rotationDegrees: 0, errorMessage: nil, errorCode: nil)
         let run = OCRProcessor.PendingRun(
             provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
-            fileURLs: files, outputDirectory: outDir, enableTagging: true, enableSegmentJSON: true,
+            fileURLs: files, outputDirectory: outDir, enableTagging: true,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
@@ -299,7 +299,7 @@ enum BatchResumeTestDriver {
         let dupPaths: [String: String] = ["0": outSecond.path, "1": outPlain.path]
         let dupRun = OCRProcessor.PendingRun(
             provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
-            fileURLs: dupSources, outputDirectory: outDir, enableTagging: true, enableSegmentJSON: true,
+            fileURLs: dupSources, outputDirectory: outDir, enableTagging: true,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
@@ -350,7 +350,7 @@ enum BatchResumeTestDriver {
             batchId: "batch-test", provider: .gemini, model: LLMProvider.gemini.models[0],
             thinkingLevel: nil, fileURLs: files, outputDirectory: outDir, enableTagging: true,
             enableCollectionSegmentation: false, sendPreviousImage: false, submittedAt: Date(),
-            enableSegmentJSON: true, confirmCollectionIDs: false, reviewDocumentSegmentation: false,
+            confirmCollectionIDs: false, reviewDocumentSegmentation: false,
             customPrompt: nil, taggingMode: .automatic,
             runFingerprint: OCRProcessor.runFingerprint(
                 files: files, outputDirectory: outDir, taggingMode: .automatic,
@@ -408,7 +408,7 @@ enum BatchResumeTestDriver {
                     customOCRPrompt: "v2 prompt", imageScale: imageScale, standardImageMB: 4.5, ocrWorkerCount: 2,
                     taggingMode: .copySource, mergeDocuments: mergeDocuments,
                     tagVocabulary: ["Correspondence", "Receipts"], reviewRotation: true, outputDirectory: outDir,
-                    rotationMode: .off, enableSegmentJSON: false, outputImageFile: false, pdfImageMB: 1.5,
+                    rotationMode: .off, outputImageFile: false, pdfImageMB: 1.5,
                     exportedImageMB: 2.5, textColumns: 3),
                 preGroupedBoundaries: boundaries,
                 preGroupedTypes: [.box, .document],
@@ -422,7 +422,7 @@ enum BatchResumeTestDriver {
             var value = OCRProcessor.PendingRun(
                 provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: nil,
                 fileURLs: orderedFiles, outputDirectory: outDir,
-                enableTagging: true, enableSegmentJSON: false,
+                enableTagging: true,
                 enableCollectionSegmentation: true, confirmCollectionIDs: true,
                 reviewDocumentSegmentation: true, preOCRedInput: false,
                 previousTextCharCount: 321, sendPreviousImage: true,
@@ -660,7 +660,7 @@ enum BatchResumeTestDriver {
             batchId: "", provider: .gemini, model: LLMProvider.gemini.models[0],
             thinkingLevel: nil, fileURLs: files, outputDirectory: outDir, enableTagging: true,
             enableCollectionSegmentation: false, sendPreviousImage: false, submittedAt: Date(),
-            enableSegmentJSON: true, confirmCollectionIDs: false, reviewDocumentSegmentation: false,
+            confirmCollectionIDs: false, reviewDocumentSegmentation: false,
             customPrompt: nil, taggingMode: .automatic,
             runFingerprint: OCRProcessor.runFingerprint(
                 files: files, outputDirectory: outDir, taggingMode: .automatic,

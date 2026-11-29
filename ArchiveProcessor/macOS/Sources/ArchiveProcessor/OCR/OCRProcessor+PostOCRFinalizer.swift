@@ -178,9 +178,7 @@ extension OCRProcessor {
             && plan.enableCollectionSegmentation && plan.confirmCollectionIDs && activePendingRun != nil
             && catalogueRun != nil && jobs.map(\.sourceURL) == files
             && jobs.allSatisfy { $0.status == .succeeded || $0.status == .removed }
-            && (resumingAutomaticCollectionReview || (savedTaggingProgress.isEmpty && outputURLMap.values.allSatisfy {
-                !FileManager.default.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("json").path)
-            }))
+            && (resumingAutomaticCollectionReview || savedTaggingProgress.isEmpty)
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
         @MainActor
         func reviewAutomaticNames(_ review: AutomaticReview) async -> CollectionReviewAction {
@@ -206,7 +204,7 @@ extension OCRProcessor {
                 guard case .confirm = await performAutomaticTaggingWithReview(
                     provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
                     apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
-                    enableSegmentJSON: plan.enableSegmentJSON, files: files, runConfig: runConfig,
+                    files: files, runConfig: runConfig,
                     reviewCollections: collectionsFollowAutomaticReview ? reviewAutomaticNames : nil
                 ) else { return stop() }
             case .autoDate, .human:
@@ -217,7 +215,7 @@ extension OCRProcessor {
                         autoDate: autoDate,
                         provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
                         apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
-                        enableSegmentJSON: plan.enableSegmentJSON, preOCRed: preOCRed, files: files,
+                        preOCRed: preOCRed, files: files,
                         runConfig: runConfig, reviewCollections: reviewNames
                     )
                     guard accepted else { return stop() }
@@ -226,7 +224,7 @@ extension OCRProcessor {
                     guard await performManualTaggingPhase(
                         mode: mode, provider: text.provider, model: text.model,
                         thinkingLevel: text.thinkingLevel, apiKey: text.apiKey,
-                        outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
+                        outputDirectory: plan.outputDirectory,
                         runConfig: runConfig,
                         reviewCollections: collectionsFollowManualReview ? reviewManualNames : nil
                     ) else { return stop() }
@@ -281,7 +279,6 @@ extension OCRProcessor {
         await exportOriginalImages(runConfig: runConfig)
 
         let mergeDocuments = lateRunOutputSettings(for: runConfig).mergeDocuments
-        await recordLocalNameMentions(runConfig: runConfig, mode: mode, merging: mergeDocuments ? files : nil)
         guard !Task.isCancelled else { return stop() }
 
         // Merge multi-page documents (before collection organization moves files).
@@ -330,7 +327,7 @@ extension OCRProcessor {
         }
         let accepted = await performManualTaggingPhase(
             mode: mode, provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
-            apiKey: text.apiKey, outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
+            apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
             runConfig: plan.runConfig,
             reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
         )
@@ -348,7 +345,7 @@ extension OCRProcessor {
         }
         let action = await performAutomaticTaggingWithReview(
             provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
-            apiKey: text.apiKey, outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
+            apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
             files: plan.files, runConfig: plan.runConfig,
             resumingFrozenReview: savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen,
             reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
@@ -384,10 +381,7 @@ extension OCRProcessor {
                   properties.isRegularFile == true, properties.isSymbolicLink != true,
                   (properties.fileSize ?? 0) > 0 else { return false }
             let resolved = pdf.resolvingSymlinksInPath().pathComponents
-            guard resolved.count > workingPath.count, resolved.starts(with: workingPath) else { return false }
-            return continuingDraft || !FileManager.default.fileExists(
-                atPath: pdf.deletingPathExtension().appendingPathExtension("json").path
-            )
+            return resolved.count > workingPath.count && resolved.starts(with: workingPath)
         }
     }
 
@@ -427,7 +421,7 @@ extension OCRProcessor {
             switch await performAutomaticTaggingWithReview(
                 provider: plan.text.provider, model: plan.text.model, thinkingLevel: plan.text.thinkingLevel,
                 apiKey: plan.text.apiKey, outputDirectory: plan.outputDirectory,
-                enableSegmentJSON: plan.enableSegmentJSON, files: files, runConfig: plan.runConfig,
+                files: files, runConfig: plan.runConfig,
                 resumingFrozenReview: phase == .frozenAutomatic,
                 reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
             ) {

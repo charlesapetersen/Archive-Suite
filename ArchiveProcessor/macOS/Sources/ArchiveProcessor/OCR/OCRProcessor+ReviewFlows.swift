@@ -1891,7 +1891,7 @@ extension OCRProcessor {
 
         // Re-run document segmentation with updated classifications
         rebuildSegments(files: jobs.map(\.sourceURL))
-        // W37: refresh/strip written Sent With tokens + sidecar relation against the new segmentation.
+        // W37: refresh/strip written Sent With tokens and catalogue relation against the new segmentation.
         reconcileEnclosureDatesAfterReclassification(runConfig: runConfig)
 
         return collectionChanged

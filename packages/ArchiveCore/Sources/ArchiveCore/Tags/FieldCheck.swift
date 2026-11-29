@@ -7,8 +7,7 @@ import Foundation
 // the user has looked at the field's current value and accepts it; it never holds the value. Container fields are
 // not checked by tag: their check is a `user` value in the container file (`SPEC/containers.md`).
 
-/// The item's own fields that can carry a check: its dates (tags), the page-2 item fields and the names the
-/// Processor's names feature writes to the JSON sidecar (W49.reader-sender-row-check).
+/// The item's own fields that can carry a check: dates, page-2 item fields and name fields.
 public enum CheckableField: String, Sendable, CaseIterable, Hashable {
     case date = "Date"
     case sentWith = "Sent With"
@@ -58,7 +57,7 @@ public enum CheckableField: String, Sendable, CaseIterable, Hashable {
     public static let itemFields: [CheckableField] = [.documentKind, .title, .byline, .publication, .publicationDate,
                                                      .recipientPlace]
 
-    /// The names the JSON sidecar carries and page 2 does not (`ZoteroSidecar`), in the order the Inspector lists them.
+    /// The name fields the Inspector lists after the page-2 fields.
     public static let nameFields: [CheckableField] = [.sender, .recipient, .sendingPlace]
 
     /// Every field whose value the user can correct beside the file (`UserItemFields`): the item fields, then the names.
@@ -78,17 +77,5 @@ public enum CheckableField: String, Sendable, CaseIterable, Hashable {
         }
         guard let t = v?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
         return t
-    }
-
-    /// This name field's value in a sidecar, several names joined with "; "; nil for any other field or no name.
-    public func value(in sidecar: ZoteroSidecar) -> String? {
-        let names: [String]
-        switch self {
-        case .sender: names = sidecar.authors
-        case .recipient: names = sidecar.recipients
-        case .sendingPlace: names = sidecar.authorPlaces
-        default: return nil
-        }
-        return names.isEmpty ? nil : names.joined(separator: "; ")
     }
 }

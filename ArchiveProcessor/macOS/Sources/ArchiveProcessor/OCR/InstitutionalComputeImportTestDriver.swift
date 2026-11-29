@@ -360,7 +360,7 @@ enum InstitutionalComputeImportTestDriver {
         await fresh.startProcessing(
             files: [files[0]], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "test-key",
             outputDirectory: root.appendingPathComponent("import-only", isDirectory: true),
-            batchMode: false, enableTagging: false, enableSegmentJSON: false,
+            batchMode: false, enableTagging: false,
             segmentationContext: .init(previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil))
         let freshCalls = await script.calls()
         let job = fresh.jobs.first
@@ -372,7 +372,7 @@ enum InstitutionalComputeImportTestDriver {
         var run = OCRProcessor.PendingRun(
             provider: .gemini, model: model, thinkingLevel: nil, fileURLs: files,
             outputDirectory: root.appendingPathComponent("resume-out", isDirectory: true),
-            enableTagging: runtime.taggingMode.enablesTagging, enableSegmentJSON: false,
+            enableTagging: runtime.taggingMode.enablesTagging,
             enableCollectionSegmentation: false,
             confirmCollectionIDs: false, reviewDocumentSegmentation: false, preOCRedInput: false,
             previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, startedAt: Date(),
@@ -432,7 +432,7 @@ enum InstitutionalComputeImportTestDriver {
         let mixedRun = OCRProcessor.PendingMixedPDF(
             originalFiles: files + [pdf], pdfIndices: [files.count], outputDirectory: run.outputDirectory,
             provider: .gemini, model: model, thinkingLevel: nil, batchMode: false,
-            enableTagging: runtime.taggingMode.enablesTagging, enableSegmentJSON: false,
+            enableTagging: runtime.taggingMode.enablesTagging,
             enableCollectionSegmentation: false, confirmCollectionIDs: false, reviewDocumentSegmentation: false,
             previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, imageScale: 1,
             gatewayConfig: nil, localAgent: nil, runtimeConfig: runtime, startedAt: Date(),

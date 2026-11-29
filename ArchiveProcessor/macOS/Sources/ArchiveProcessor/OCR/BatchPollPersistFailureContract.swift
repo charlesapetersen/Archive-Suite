@@ -191,7 +191,7 @@ enum BatchPollPersistFailureContract {
                 OCRProcessor.PendingBatch(
                     batchId: chunkId, provider: provider, model: model(provider), thinkingLevel: .low,
                     fileURLs: sources, outputDirectory: outDir, enableTagging: false,
-                    sendPreviousImage: false, submittedAt: Date(), enableSegmentJSON: true, taggingMode: TaggingMode.none,
+                    sendPreviousImage: false, submittedAt: Date(), taggingMode: TaggingMode.none,
                     // Spelled `TaggingMode.none` on purpose: the parameter is `TaggingMode?`, so a bare
                     // `.none` is Optional's nil — a DIFFERENT fingerprint from the journal's own mode above.
                     runFingerprint: OCRProcessor.runFingerprint(
@@ -386,7 +386,7 @@ enum BatchPollPersistFailureContract {
             apiKey: "poll-persist-not-a-key", taggingMode: .none, rotationMode: .off,
             mergeDocuments: false, outputDirectory: outputDirectory,
             customOCRPrompt: "", imageScale: 1.0,
-            enableSegmentJSON: false, tagVocabulary: [], gateway: nil,
+            tagVocabulary: [], gateway: nil,
             outputImageFile: false, pdfImageMB: 1.0, exportedImageMB: 1.0, textColumns: 1)
     }
 
@@ -415,7 +415,7 @@ enum BatchPollPersistFailureContract {
             OCRProcessor.PendingBatch(
                 batchId: "batches/poll-persist", provider: .gemini, model: model(), thinkingLevel: .low,
                 fileURLs: [source], outputDirectory: outDir, enableTagging: false, sendPreviousImage: false,
-                submittedAt: Date(), enableSegmentJSON: true,
+                submittedAt: Date(),
                 lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
                 submittedChunkIds: ["batches/poll-persist"]))
         let journalExisted = saved != nil && fm.fileExists(atPath: OCRProcessor.pendingBatchURL.path)
@@ -448,7 +448,7 @@ enum BatchPollPersistFailureContract {
         // contract's independent persist-failure exit.
         processor.activePendingRun = OCRProcessor.PendingRun(
             provider: .gemini, model: model(), thinkingLevel: nil,
-            fileURLs: [source], outputDirectory: outDir, enableTagging: false, enableSegmentJSON: false,
+            fileURLs: [source], outputDirectory: outDir, enableTagging: false,
             enableCollectionSegmentation: false, confirmCollectionIDs: false,
             reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
             sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,

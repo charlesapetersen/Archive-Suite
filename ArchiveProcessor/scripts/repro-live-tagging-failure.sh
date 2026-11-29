@@ -17,7 +17,7 @@ processor_test_init "$work"
 mkdir -p "$work/backup" "$work/out"
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" \
     LIVECAPTURE_TESTOUT="$work/out" LIVECAPTURE_TAGGING_FAILURE_SCRATCH="$work" \
-    LIVECAPTURE_TAGGING_FAILURE_TEST=1 \
+    LIVECAPTURE_TAGGING_FAILURE_TEST=1 LIVECAPTURE_TAGGING_FAILURE_STATE="$work/state" \
     processor_test_start pid "$bin" -reviewRotation NO \
     -rotationDefaultMigratedV1 YES -contextRemovedMigratedV1 YES >"$work/app.log" 2>&1
 
