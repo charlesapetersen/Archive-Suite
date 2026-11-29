@@ -616,6 +616,11 @@ enum SettingsSheetTestDriver {
         check("7 the after-training points render (\(kitInk) dark px)", kitInk > 20_000)
         let dark = renderedInk(SettingsAdvisorPage(model: free, tab: .advisor), saveAs: "free-advisor-dark", dark: true)
         check("7 dark appearance renders (\(dark) light px)", dark > 20_000)
+        let compact = SettingsAdvisorPage(model: free, tab: .advisor, compact: true)
+        let compactLight = renderedInk(compact, saveAs: "post-intake-advisor")
+        let compactDark = renderedInk(compact, saveAs: "post-intake-advisor-dark", dark: true)
+        check("7 post-intake preview renders in light and dark (\(compactLight), \(compactDark) px)",
+              min(compactLight, compactDark) > 2_000)
     }
 
     private static func writes(table: SettingsRouteTable, pairs: OCRPairMatrix?) {

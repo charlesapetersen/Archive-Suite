@@ -1184,14 +1184,14 @@ final class ProcessorUITests: XCTestCase {
         let save = element("ap.advisor.save")
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “OUT”"].exists)
+        element("ap.advisor.answers").click()
         let limit = element("ap.advisor.batchLimit")
         scrollUntilHittable(limit, in: app.sheets.firstMatch)
         limit.click()
         let unlimited = app.menuItems["No limit"]
         XCTAssertTrue(unlimited.waitForExistence(timeout: 5))
         unlimited.click()
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 15), .completed)
+        XCTAssertTrue(save.isEnabled)
         save.click()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
         let settings = outputDirectory.appendingPathComponent(".archivesuite/collection-settings.json")
@@ -1207,6 +1207,53 @@ final class ProcessorUITests: XCTestCase {
         answer.click()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertEqual(limit.value as? String, "No limit")
+    }
+
+    func testCollectionAdvisorCanSaveAndApplyDefaultsAfterFolderTreeIntake() throws {
+        let tree = inputDirectory.appendingPathComponent("Letters", isDirectory: true)
+        let nested = tree.appendingPathComponent("Box 1/Folder 1", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let png = try XCTUnwrap(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGP4jwYYRrYAAID5/wEokJxdAAAAAElFTkSuQmCC"))
+        for page in 1...40 {
+            try png.write(to: nested.appendingPathComponent("page-\(page).png"))
+        }
+        func openAdvisor(in folder: URL) {
+            // Use the normal drop callback with a scratch folder. The VM cannot reliably drag Finder files.
+            relaunch(extra: ["-APUITestCollectionInterview", "-APUITestDroppedPath", tree.path,
+                             "-outputDirectory", folder.path], outputFolder: folder)
+            let readFolders = app.buttons["Read Folders Inside"]
+            XCTAssertTrue(readFolders.waitForExistence(timeout: 5))
+            readFolders.click()
+            let title = "Compare routes & trade-offs: the collection “\(folder.lastPathComponent)”"
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+        }
+
+        openAdvisor(in: outputDirectory)
+        let save = element("ap.advisor.save")
+        let apply = element("ap.advisor.apply")
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        XCTAssertTrue(save.isEnabled && apply.isEnabled, "A new collection can use defaults as soon as the Advisor opens.")
+        XCTAssertTrue(app.buttons["Measure added files"].exists)
+        XCTAssertTrue(element("ap.advisor.summary").exists)
+        XCTAssertFalse(element("ap.advisor.batchLimit").exists, "The first view holds only the essentials.")
+        XCTAssertFalse(element("ap.advisor.override.reading").exists)
+        attachScreenshot("processor-folder-tree-advisor")
+        element("ap.advisor.comparison").click()
+        XCTAssertTrue(element("ap.advisor.override.reading").exists, "The full route comparison is available on request.")
+        save.click()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        let settingsPath = ".archivesuite/collection-settings.json"
+        XCTAssertFalse(try Data(contentsOf: outputDirectory.appendingPathComponent(settingsPath)).isEmpty)
+
+        let second = scratchRoot.appendingPathComponent("Second collection", isDirectory: true)
+        try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
+        openAdvisor(in: second)
+        XCTAssertTrue(apply.waitForExistence(timeout: 10))
+        XCTAssertTrue(save.isEnabled && apply.isEnabled)
+        apply.click()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(try Data(contentsOf: second.appendingPathComponent(settingsPath)).isEmpty)
     }
 
     private func chooseCollection(_ folder: URL) {
@@ -1466,11 +1513,11 @@ final class ProcessorUITests: XCTestCase {
         }, "the real relay receiver must quarantine both files for an empty group ID")
     }
 
-    private func relaunch(extra: [String] = [], environment: [String: String] = [:]) {
+    private func relaunch(extra: [String] = [], environment: [String: String] = [:], outputFolder: URL? = nil) {
         app.terminate()
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode",
-            "-APUITestOutputDirectory", outputDirectory.path
+            "-APUITestOutputDirectory", (outputFolder ?? outputDirectory).path
         ] + extra)
         app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
         environment.forEach { app.launchEnvironment[$0.key] = $0.value }

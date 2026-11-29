@@ -553,9 +553,9 @@ struct OCRView: View {
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
 #if DEBUG
             // XCUITest cannot reliably hand a Finder file promise to the AppKit drop receiver in a
-            // headless guest. Feed its scratch PDF through the exact same URL admission method instead.
-            if droppedFiles.isEmpty, let testPDF = ProcessorUITestConfiguration.droppedPDF {
-                handleDroppedURLs([testPDF])
+            // headless guest. Feed the scratch URL through the exact same URL admission method instead.
+            if droppedFiles.isEmpty, let testURL = ProcessorUITestConfiguration.droppedURL {
+                handleDroppedURLs([testURL])
             }
             if droppedFiles.isEmpty, let volume = ProcessorUITestConfiguration.droppedVolume {
                 handleDroppedURLs(volume)

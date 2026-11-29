@@ -2348,7 +2348,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         app.terminate()
         let inputs = if let searchablePDF {
-            ["-APUITestDroppedPDFPath", searchablePDF.path, "-preOCRedInput", "YES"]
+            ["-APUITestDroppedPath", searchablePDF.path, "-preOCRedInput", "YES"]
         } else {
             ["-APUITestInputImages", (input ?? dir.appendingPathComponent("in")).path, "-preOCRedInput", "NO"]
         }

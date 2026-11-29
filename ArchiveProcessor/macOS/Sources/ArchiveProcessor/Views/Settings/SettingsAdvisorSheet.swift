@@ -50,6 +50,7 @@ struct SettingsAdvisorSheet: View {
     @State private var pickedFiles: [URL]?
     @State private var measureTask: Task<Void, Never>?
 
+    private var isPostIntake: Bool { !files.isEmpty }
     private var base: SettingsResolver { SettingsAdvisor.baseResolver(target, store: store, doc: doc) }
 
     private var claudeBinary: String? {
@@ -92,8 +93,17 @@ struct SettingsAdvisorSheet: View {
             if let m {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        if tab == .advisor { inputs }
-                        SettingsAdvisorPage(model: m, tab: tab, choose: choose)
+                        if tab == .advisor {
+                            if isPostIntake {
+                                kindsRow
+                                SheetDisclosure("Batch settings and collection answers", identifier: "ap.advisor.answers") {
+                                    inputs
+                                }
+                            } else {
+                                inputs
+                            }
+                        }
+                        SettingsAdvisorPage(model: m, tab: tab, compact: isPostIntake, choose: choose)
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,7 +118,8 @@ struct SettingsAdvisorSheet: View {
             Divider()
             footer(m)
         }
-        .frame(minWidth: 760, idealWidth: 820, minHeight: 560, idealHeight: 680)
+        .frame(minWidth: 760, idealWidth: 820,
+               minHeight: isPostIntake ? 440 : 560, idealHeight: isPostIntake ? 480 : 680)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.advisor")
         .onAppear(perform: load)
@@ -139,7 +150,6 @@ struct SettingsAdvisorSheet: View {
         }
         draft = SettingsAdvisor.draft(target, base: base, pages: pages)
         loaded = true
-        if draft.answers.measuredShares.isEmpty, !files.isEmpty { measure(files) }
     }
 
     // MARK: Header and footer
@@ -149,8 +159,10 @@ struct SettingsAdvisorSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(SettingsAdvisor.title(target, projectName: projectName)).font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Answer what you know about this material: the app's picks follow at once. Nothing is saved until "
-                     + "Save answers or Apply. Every figure was measured on test pages and says how many.")
+                Text(isPostIntake
+                     ? "Save answers keeps your current routes. Apply also saves route choices."
+                     : "Answer what you know about this material: the app's picks follow at once. Nothing is saved until "
+                       + "Save answers or Apply. Every figure was measured on test pages and says how many.")
                     .font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -168,11 +180,17 @@ struct SettingsAdvisorSheet: View {
 
     private func footer(_ m: SettingsSheetModel?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
+            if isPostIntake, let m, let words = SettingsAdvisor.runChangeWords(m) {
+                Label("Apply also changes what Process Files runs on this Mac for all collections: \(words).",
+                      systemImage: "arrow.triangle.2.circlepath")
+                    .font(.caption).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.advisor.runChanges")
+            }
             if let message = problem {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Link("The full research benchmark and how it was measured",
+                Link(isPostIntake ? "Research benchmark" : "The full research benchmark and how it was measured",
                      destination: URL(string: "https://claude.ai/artifact/LGb43P7kewBvqXJ6Kiwd41")!)
                     .font(.caption)
                     .help("ArchiveOCRBench: every route measured, including the ones the app does not run.")
@@ -185,12 +203,12 @@ struct SettingsAdvisorSheet: View {
                 // After a new collection's first files, Return saves the answers alone, as the interview it replaced did:
                 // Apply also switches this Mac's reader, which is a choice to make on purpose.
                 Button("Save answers") { saveAnswers() }
-                    .keyboardShortcut(files.isEmpty ? nil : .defaultAction)
-                    .disabled(measuring || pickedFiles != nil || applying)
+                    .keyboardShortcut(isPostIntake ? .defaultAction : nil)
+                    .disabled(!loaded || measuring || pickedFiles != nil || applying)
                     .help("Saves your answers about this material and leaves every reader and choice as it is.")
                     .accessibilityIdentifier("ap.advisor.save")
                 Button(SettingsAdvisor.applyTitle(target)) { if let m { apply(m) } }
-                    .keyboardShortcut(files.isEmpty ? .defaultAction : nil)
+                    .keyboardShortcut(isPostIntake ? nil : .defaultAction)
                     .disabled(m == nil || measuring || pickedFiles != nil || applying)
                     .help("Saves your answers and the choices shown, and switches on what Process Files runs for them.")
                     .accessibilityIdentifier("ap.advisor.apply")
@@ -294,9 +312,11 @@ struct SettingsAdvisorSheet: View {
                         }
                         .accessibilityIdentifier("ap.advisor.hours")
                     }
-                    GridRow {
-                        Text("Kinds of document")
-                        kindsRow
+                    if !isPostIntake {
+                        GridRow {
+                            Text("Kinds of document")
+                            kindsRow
+                        }
                     }
                     GridRow {
                         Text("When two choices are close")
@@ -355,15 +375,24 @@ struct SettingsAdvisorSheet: View {
                     }
                     Button("Stop") { measureTask?.cancel() }.controlSize(.small)
                 } else {
-                    Button(draft.answers.measurement == nil ? "Measure from files…" : "Measure again…") { chooseFiles() }
+                    Button(measureButtonTitle) {
+                        if isPostIntake { measure(files) } else { chooseFiles() }
+                    }
                         .controlSize(.small)
                         .disabled(pickedFiles != nil)
                         .help("Looks at up to \(KindMeasurement.sampleLimit) photos and PDF pages on this Mac to tell typed, printed, handwritten and form pages apart. Nothing is sent anywhere.")
                         .accessibilityIdentifier("ap.advisor.measure")
                 }
             }
-            Text(measurementText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            if !isPostIntake || draft.answers.measurement != nil {
+                Text(measurementText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    private var measureButtonTitle: String {
+        if isPostIntake { return "Measure added files" }
+        return draft.answers.measurement == nil ? "Measure from files…" : "Measure again…"
     }
 
     private var measurementText: String {
@@ -619,16 +648,39 @@ struct SettingsAdvisorSheet: View {
 struct SettingsAdvisorPage: View {
     let model: SettingsSheetModel
     let tab: SettingsAdvisorSheet.Tab
+    var compact = false
     var choose: (String, String?) -> Void = { _, _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch tab {
-            case .advisor: advisor
+            case .advisor:
+                if compact {
+                    compactSummary
+                    SheetDisclosure("Compare routes and estimates", identifier: "ap.advisor.comparison") { advisor }
+                } else {
+                    advisor
+                }
             case .range: SettingsRangeTab(model: model, choose: choose)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var compactSummary: some View {
+        SheetBox {
+            Text("Route preview").font(.headline)
+        } content: {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 6) {
+                ForEach(model.cards) { card in
+                    GridRow {
+                        Text(card.title)
+                        Text(card.routeName).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("ap.advisor.summary")
     }
 
     @ViewBuilder private var advisor: some View {
@@ -654,7 +706,7 @@ struct SettingsAdvisorPage: View {
                 ForEach(model.toRelax, id: \.self) { Text("• \($0)").font(.caption).fixedSize(horizontal: false, vertical: true) }
             }
         }
-        if let words = SettingsAdvisor.runChangeWords(model) {
+        if !compact, let words = SettingsAdvisor.runChangeWords(model) {
             Label("Apply also switches what Process Files runs, on this Mac for every collection: \(words).",
                   systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption).fixedSize(horizontal: false, vertical: true)

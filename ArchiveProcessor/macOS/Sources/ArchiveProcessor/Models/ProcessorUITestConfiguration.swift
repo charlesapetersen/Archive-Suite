@@ -231,8 +231,8 @@ enum ProcessorUITestConfiguration {
     static var backfillFolder: URL? { isActive ? urlValue(after: "-APUITestBackfillFolder") : nil }
     static var backfillFakeReads: Bool { isActive && arguments.contains("-APUITestBackfillFakeReads") }
 
-    static var droppedPDF: URL? {
-        if let path = urlValue(after: "-APUITestDroppedPDFPath") { return path }
+    static var droppedURL: URL? {
+        if let path = urlValue(after: "-APUITestDroppedPath") { return path }
         if isActive, arguments.contains("-APUITestSyntheticSuitePair") {
             return syntheticSuitePair(mixed: arguments.contains("-APUITestMixedKinds"))
         }

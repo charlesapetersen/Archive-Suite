@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-28) — Post-intake Advisor disabled Save answers and Apply
+
+The first intake into a new collection used to start sampling up to 40 pages and block both actions
+while it ran. The Advisor opens with a route preview and usable defaults. Measure added files samples
+the queued pages on request. Batch settings and the full comparison open on request, and any change to
+this Mac's run settings is shown next to Apply. (W40.fix-processor-post-intake-advisor-disabled)
+
 ## VisionOCRKit still carries the legacy download fallback (W49.visionocrkit-release-paths, 2026-11-27)
 
 - Accurate mode fetches its runtime, layout, hands, scan-layout and page-kind archives from Archive Suite's

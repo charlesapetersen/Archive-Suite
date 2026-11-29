@@ -19863,3 +19863,11 @@ the same three lines and landing them separately would silently revert part of t
   offers a readiness recheck. Cancel closes OCR Failures and leaves Resume Run available. Five off-screen UI tests
   and 15 unit tests passed, including a successful scratch OCR run with stand-in replies. $0 spent.
   <!-- /W40.fix-processor-undownloaded-local-model-start -->
+
+- [x] **W40.fix-processor-post-intake-advisor-disabled — Post-intake route/collection sheet disables Save Answers and Apply to this collection [S · S2]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #11). After adding a folder tree on a fresh output folder, the post-intake *"Compare routes and trade-offs"* / collection sheet opened with only **Cancel** enabled (**Save Answers** and **Apply to this collection** both grayed out) and an overwhelming amount of text. Fix the enablement logic so valid answers/defaults can be saved and applied, and trim the sheet to concise essentials. Verify in VM UI tests.
+  SHIPPED 2026-11-28 (this commit). New collections can save or apply defaults as soon as the Advisor opens.
+  Measuring the added files is optional. A route preview is visible first, with batch answers and detailed
+  estimates available on request. Apply shows any settings it changes for all collections on this Mac.
+  Five focused off-screen UI tests passed across two runs, including both actions writing to scratch
+  collections after nested-folder intake. Light and dark render checks and the two-page Processor smoke passed.
+  <!-- /W40.fix-processor-post-intake-advisor-disabled -->
