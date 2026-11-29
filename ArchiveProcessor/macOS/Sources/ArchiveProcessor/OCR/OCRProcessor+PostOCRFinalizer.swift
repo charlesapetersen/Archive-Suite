@@ -29,18 +29,18 @@ extension OCRProcessor {
             && (plan.reviewWholeRun || segPlan == .noTagging)
         // When rotation and page review are adjacent, keep the rotation draft editable across the stage
         // boundary. A paid batch may already have PDFs on disk, so it keeps the standalone pass.
-        let savedPageReview = savedPostOCRProgress.fullSegmentationReview
-        let resumingPageDraft = plan.origin == .resumedRun && savedPageReview?.awaitingBoxConfirmation == true
+        let inputPaths = files.map { $0.standardizedFileURL.path }
+        let savedPageReview = savedPostOCRProgress.fullSegmentationReview.flatMap { $0.filePaths == inputPaths ? $0 : nil }
         let freshHeldPages = plan.origin == .fresh && savedPageReview == nil && defersOutputWrites
             && outputURLMap.allSatisfy { source, url in deferredOutputs[url]?.request.source == source }
-        let canKeepPageDraft = reviewPerPage && !preGrouped && activePendingRun != nil
-            && (freshHeldPages || resumingPageDraft)
+        let canKeepPageDraft = reviewPerPage && !preGrouped
+            && (savedPageReview == nil || savedPageReview?.awaitingBoxConfirmation == true)
         let pageReview = canKeepPageDraft ? EarlyPageReview() : nil
         earlyPageReview = pageReview
         defer {
             if earlyPageReview === pageReview { earlyPageReview = nil }
         }
-        let reviewRotationAndSegments = plan.reviewRotation && canKeepPageDraft
+        let reviewRotationAndSegments = plan.reviewRotation && canKeepPageDraft && freshHeldPages
         if plan.reviewRotation {
             await showRotationReview(files: files, runConfig: runConfig,
                                      followedBySegmentation: reviewRotationAndSegments)

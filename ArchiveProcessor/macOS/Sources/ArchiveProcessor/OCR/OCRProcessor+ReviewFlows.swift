@@ -505,17 +505,10 @@ extension OCRProcessor {
         return true
     }
 
-    /// Save the accepted draft without deleting a PDF or dropping its held reading. SavePendingRun
-    /// atomically publishes the revised version, so an interrupted run resumes the current branch.
+    /// Save the accepted draft without deleting a PDF or dropping its held reading. A paid batch
+    /// can have working PDFs already. Both journals retain the current branch before review advances.
     private func persistDraftPageReview(confirmedLabels: [DocumentReviewItem]? = nil) -> Bool {
         let filePaths = documentReviewFiles.map { $0.standardizedFileURL.path }
-        guard !filePaths.isEmpty, var run = activePendingRun,
-              Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: filePaths) else {
-            stopAfterReviewSaveFailure()
-            return false
-        }
-
-        var progress = run.postOCRProgress ?? PostOCRResumeProgress()
         var classifications: [String: DocumentClassification] = [:]
         var removedPaths: [String] = []
         for item in documentReviewItems {
@@ -523,25 +516,27 @@ extension OCRProcessor {
             if item.markedForRemoval { removedPaths.append(path) }
             classifications[path] = item.classification
         }
-        progress.fullSegmentationReview = SavedFullSegmentationReview(
+        let pageReview = SavedFullSegmentationReview(
             filePaths: filePaths,
             classifications: classifications,
             removedPaths: removedPaths,
             enclosureCovers: confirmedReviewCovers(),
             awaitingBoxConfirmation: confirmedLabels == nil ? true : nil
         )
-        progress.boxFolderConfirmation = confirmedLabels.map { labels in
+        let labelReview = confirmedLabels.map { labels in
             let paths = labels.map { $0.fileURL.standardizedFileURL.path }
             let classes = Dictionary(zip(paths, labels.map { $0.classification ?? .documentStart }),
                                      uniquingKeysWith: { _, latest in latest })
             return SavedBoxFolderConfirmation(itemPaths: paths, classifications: classes)
         }
-        run.postOCRProgress = progress
-        guard Self.savePendingRun(run) else {
+        let saved = mutatePostOCRProgress(sources: documentReviewFiles, requireSave: true) { progress in
+            progress.fullSegmentationReview = pageReview
+            progress.boxFolderConfirmation = labelReview
+        }
+        guard saved else {
             stopAfterReviewSaveFailure()
             return false
         }
-        activePendingRun = run
         return true
     }
 

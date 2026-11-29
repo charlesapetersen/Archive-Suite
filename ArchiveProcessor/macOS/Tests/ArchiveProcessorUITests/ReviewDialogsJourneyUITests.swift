@@ -664,7 +664,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
 
     /// Relaunch with a completed paid batch on disk and press the actual Resume Batch button.
     /// W40.fix-processor-resume-reviews (owner call 30): the journal kept the whole-run review on, so Resume Batch
-    /// shows the reviews a fresh run shows, in the same order.
+    /// shows the reviews a fresh run shows, in the same order. The saved draft can be
+    /// revised from the labels sheet even when all six PDFs already exist.
     func testPaidBatchResumeReviewGates() throws {
         let args = [
             "-APUITestPaidBatch", "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
@@ -685,17 +686,33 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
 
         let page = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
         let boxes = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        _ = reviewWindow("Document Segmentation Review", timeout: 90)
+        let summary = page.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        press([.downArrow, .downArrow, "x"], summary, reads: "1 removed", "remove one document photo in the paid draft")
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(page, "page review confirms the removal")
+        XCTAssertTrue(boxes.waitForExistence(timeout: 60))
+        boxes.buttons["ap.review.undo"].click()
+        _ = reviewWindow("Document Segmentation Review", timeout: 60)
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        shot("s035-paid-removal-undone")
+
+        // The earlier acceptance and its undo are both durable before the labels are confirmed.
+        _ = try launch("s035-paid", args, collectionID: true, preservePendingRun: true)
+        XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
+        resume.click()
+
         let tags = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         let names = app.sheets.buttons["Confirm and Organize"]
         let done = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
         let deadline = Date().addingTimeInterval(140)
-        var reviews: [String] = []
+        var reviews = ["whole-run pages"]
         while !done.exists && Date() < deadline {
             if page.exists {
-                let stage = reviews.contains("collection names") ? "per-collection pages" : "whole-run pages"
-                reviews.append(stage)
-                shot("s035-paid-\(slug(stage))")
+                reviews.append("unexpected pages on second resume")
                 app.typeKey(.return, modifierFlags: [])
                 waitGone(page, "page review confirms")
             } else if names.exists {
@@ -729,7 +746,17 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(pdfs.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Scratch Papers" })
         XCTAssertTrue(pdfs.allSatisfy { finderTags(of: $0).isEmpty }, "filed PDFs must not carry Finder tags")
         XCTAssertTrue(pdfs.allSatisfy { catalogueTags(of: $0).contains("Unread") })
-        XCTAssertEqual(pdfs.filter { catalogueTags(of: $0).contains("Resume Scratch Subject") }.count, 4)
+        let documents = try pdfs.map { pdf in
+            let record = try XCTUnwrap(catalogueRecord(for: pdf))
+            return try XCTUnwrap((record["documents"] as? [[String: Any]])?.first)
+        }
+        let documentIDs = try documents.map { try XCTUnwrap($0["id"] as? String) }
+        let taggedDocuments = Set(pdfs.indices.compactMap { index in
+            catalogueTags(of: pdfs[index]).contains("Resume Scratch Subject") ? documentIDs[index] : nil
+        })
+        // The continuation points to the owner's fields, which are stored once in the document's first PDF.
+        XCTAssertEqual(documentIDs[2], documentIDs[3])
+        XCTAssertEqual(documentIDs.map(taggedDocuments.contains), [false, false, true, true, true, true])
     }
 
     private func filedPDFs(in root: URL) -> [URL] {
@@ -1159,12 +1186,15 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         return list.map { $0.components(separatedBy: "\n").first ?? $0 }
     }
 
+    private func catalogueRecord(for pdf: URL) -> [String: Any]? {
+        let companion = pdf.appendingPathExtension("archivesuite.json")
+        guard let data = try? Data(contentsOf: companion) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
     /// The filed PDF's fields read from its adjacent `.archivesuite.json` catalogue companion as tag-style tokens.
     private func catalogueTags(of pdf: URL) -> [String] {
-        let companion = pdf.appendingPathExtension("archivesuite.json")
-        guard let data = try? Data(contentsOf: companion),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return [] }
+        guard let root = catalogueRecord(for: pdf) else { return [] }
         var out: [String] = []
         if let fileFields = root["fileFields"] as? [String: Any] {
             if let rs = (fileFields["readState"] as? [String: Any])?["value"] as? String {
