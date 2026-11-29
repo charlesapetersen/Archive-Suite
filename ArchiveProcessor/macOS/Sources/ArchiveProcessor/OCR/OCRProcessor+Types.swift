@@ -131,13 +131,33 @@ final class EarlyPageReview {
     var hasShownLabels = false
     var labelsConfirmed = false
     var labelProposals: [UUID: DocumentClassification] = [:]
-    var includesCollectionNames = false
-    var collectionProposal: CollectionReviewProposal?
-    var replayedCollectionName: (proposal: CollectionReviewProposal, source: URL?, name: String)?
+    var collectionNames: CollectionNameReview?
+    var nextReview: CollectionPageReviewPhase?
+    var originalPages: (jobs: [OCRJob], removed: Set<URL>)?
+}
+
+@MainActor
+final class CollectionNameReview {
+    struct Candidate: Hashable {
+        struct Box: Hashable {
+            let source: URL
+            let labelText: String
+        }
+
+        let sources: [URL]
+        let boxes: [Box]
+    }
+
+    let history: ReviewUndoHistory
+    var proposal: CollectionReviewProposal?
+    var proposals: [Candidate: [CollectionSegment]] = [:]
+    var replayedName: (proposal: CollectionReviewProposal, source: URL?, name: String)?
+
+    init(history: ReviewUndoHistory) { self.history = history }
 }
 
 enum CollectionReviewAction {
-    case confirm, reopen(CollectionPageReviewPhase), stop
+    case confirm, reopen(CollectionPageReviewPhase), reopenAutomatic, stop
 }
 
 // MARK: - Document Segment Review Item

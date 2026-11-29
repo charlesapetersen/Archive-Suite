@@ -35,19 +35,34 @@ extension OCRProcessor {
             && outputURLMap.allSatisfy { source, url in deferredOutputs[url]?.request.source == source }
         let canKeepPageDraft = reviewPerPage && !preGrouped
             && (savedPageReview == nil || savedPageReview?.awaitingBoxConfirmation == true)
+        let resumesHeldAutomaticReview = plan.origin == .resumedRun && savedPageReview?.collectionPhase != nil
+            && savedPageReview?.filePaths == inputPaths
+        let allReadingsHaveHeldOutputs = defersOutputWrites && jobs.map(\.sourceURL) == files && jobs.allSatisfy { job in
+            guard job.status == .succeeded, let output = outputURLMap[job.sourceURL] else { return false }
+            return deferredOutputs[output]?.request.source == job.sourceURL
+        }
+        let canRetainRotation = !plan.reviewRotation || (freshHeldPages && allReadingsHaveHeldOutputs)
+        let reviewsHeldPagesThroughAutomatic = mode == .automatic && tagging && segPlan == .perPageReview
+            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil && activePendingRun != nil
+            && (freshHeldPages || resumesHeldAutomaticReview)
+            && (allReadingsHaveHeldOutputs || (resumesHeldAutomaticReview
+                 && savedPageReview?.collectionPhase == .frozenAutomatic))
         let reviewsThroughCollection = mode == .none && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
-            && reviewPerPage && !preGrouped && !plan.reviewRotation && catalogueRun != nil && activePendingRun != nil
+            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil && activePendingRun != nil
             && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
-        let pageReview = canKeepPageDraft || reviewsThroughCollection ? EarlyPageReview() : nil
+        let pageReview = canKeepPageDraft || reviewsThroughCollection || reviewsHeldPagesThroughAutomatic
+            ? EarlyPageReview() : nil
         earlyPageReview = pageReview
         defer {
             if earlyPageReview === pageReview { earlyPageReview = nil }
         }
         let reviewRotationAndSegments = plan.reviewRotation && canKeepPageDraft && freshHeldPages
-        if reviewsThroughCollection, let pageReview {
+        if reviewsHeldPagesThroughAutomatic, let pageReview {
+            guard await reviewHeldPagesAndAutomaticTags(plan, review: pageReview) else { return stop() }
+        } else if reviewsThroughCollection, let pageReview {
             guard await reviewPagesAndCollectionNames(plan, review: pageReview) else { return stop() }
         }
-        if plan.reviewRotation {
+        if plan.reviewRotation && !reviewsHeldPagesThroughAutomatic && !reviewsThroughCollection {
             await showRotationReview(files: files, runConfig: runConfig,
                                      followedBySegmentation: reviewRotationAndSegments)
             guard !Task.isCancelled else { return stop() }
@@ -69,7 +84,8 @@ extension OCRProcessor {
         } else if case .manualWindow = segPlan {
             // Manual modes: the combined segment+tag window owns rotation, box/folder, and segmentation, so
             // skip the separate review here (it rebuilds segments itself).
-        } else if !reviewsThroughCollection && (tagging || plan.enableCollectionSegmentation) {
+        } else if !reviewsThroughCollection && !reviewsHeldPagesThroughAutomatic
+                    && (tagging || plan.enableCollectionSegmentation) {
             if plan.reviewWholeRun || segPlan == .noTagging {
                 if !reviewRotationAndSegments {
                     await showFullSegmentationReview(files: files, runConfig: runConfig)
@@ -93,22 +109,38 @@ extension OCRProcessor {
         // window and writes them there.
         let combinedWindow = tagging && (mode == .autoDate || mode == .human)
             && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
-        if !combinedWindow {
+        if !combinedWindow && !reviewsHeldPagesThroughAutomatic {
             await materializeDeferredOutputs()
             guard !Task.isCancelled else { return stop() }
         }
 
         // Tagging (mode-dependent). The text backend is the run's separately selected LLM in a Vision hybrid and is
         // never passed to an image-OCR function.
-        if tagging {
+        let resumingAutomaticCollectionReview = savedPostOCRProgress.automaticReview?.acceptedForCollection != nil
+        let collectionsFollowAutomaticReview = !reviewsHeldPagesThroughAutomatic && tagging && mode == .automatic && !preOCRed
+            && segPlan == .perPageReview && !preGrouped
+            && plan.enableCollectionSegmentation && plan.confirmCollectionIDs && activePendingRun != nil
+            && catalogueRun != nil && jobs.map(\.sourceURL) == files
+            && jobs.allSatisfy { $0.status == .succeeded || $0.status == .removed }
+            && (resumingAutomaticCollectionReview || (savedTaggingProgress.isEmpty && outputURLMap.values.allSatisfy {
+                !FileManager.default.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("json").path)
+            }))
+            && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
+        @MainActor
+        func reviewAutomaticNames(_ review: AutomaticReview) async -> CollectionReviewAction {
+            await reviewAutomaticCollectionNames(plan, review: review)
+        }
+        if tagging && !reviewsHeldPagesThroughAutomatic {
             let text = plan.text
             statusMessage = "Found \(segments.count) segments. Tagging…"
             switch mode {
             case .automatic:
-                await performAutomaticTaggingWithReview(
+                guard case .confirm = await performAutomaticTaggingWithReview(
                     provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
                     apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
-                    enableSegmentJSON: plan.enableSegmentJSON, files: files, runConfig: runConfig)
+                    enableSegmentJSON: plan.enableSegmentJSON, files: files, runConfig: runConfig,
+                    reviewCollections: collectionsFollowAutomaticReview ? reviewAutomaticNames : nil
+                ) else { return stop() }
             case .autoDate, .human:
                 if let autoDate = segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) {
                     await performManualSegmentAndTag(
@@ -141,7 +173,8 @@ extension OCRProcessor {
         // Collection segmentation + name review (after the tagging review, the last step before completion).
         // Collection identification is another text-only LLM path; keep Vision on the OCR side.
         if plan.enableCollectionSegmentation {
-            if !reviewsThroughCollection {
+            if !reviewsThroughCollection && !collectionsFollowAutomaticReview
+                && !(reviewsHeldPagesThroughAutomatic && plan.confirmCollectionIDs) {
                 await performCollectionSegmentation(
                     files: files,
                     provider: plan.text.provider, model: plan.text.model, thinkingLevel: plan.text.thinkingLevel,
@@ -186,6 +219,84 @@ extension OCRProcessor {
         }
         cleanupTempFiles()
         return true
+    }
+
+    /// All readings and output reservations survive a rewind. Only the final accepted draft may reach disk.
+    private func reviewHeldPagesAndAutomaticTags(_ plan: PostOCRPlan, review: EarlyPageReview) async -> Bool {
+        let files = plan.files
+        let originalJobs = jobs
+        let originalRemoved = removedSourceURLs
+        review.originalPages = (originalJobs, originalRemoved)
+        let saved = prepareSavedPageDraft(files: files, review: review, next: .automatic)
+        defer {
+            finishRetainedPageReview()
+            if automaticReview?.history === review.history { automaticReview = nil }
+        }
+        var phase = saved?.collectionPhase ?? .pages
+        var startsWithRotation = plan.reviewRotation
+        @MainActor
+        func reviewNames(_ automatic: AutomaticReview) async -> CollectionReviewAction {
+            await reviewAutomaticCollectionNames(plan, review: automatic)
+        }
+
+        while !Task.isCancelled {
+            jobs = review.originalPages?.jobs ?? originalJobs
+            removedSourceURLs = originalRemoved
+            collectionSegments = []
+            if phase == .pages || phase == .labels {
+                let showRotation = startsWithRotation
+                startsWithRotation = false
+                guard await waitForRetainedPageReview(phase, runConfig: plan.runConfig,
+                                                      startsWithRotation: showRotation) else { return false }
+            }
+            installRetainedPageDecisions()
+            rebuildSegments(files: files)
+
+            switch await performAutomaticTaggingWithReview(
+                provider: plan.text.provider, model: plan.text.model, thinkingLevel: plan.text.thinkingLevel,
+                apiKey: plan.text.apiKey, outputDirectory: plan.outputDirectory,
+                enableSegmentJSON: plan.enableSegmentJSON, files: files, runConfig: plan.runConfig,
+                resumingFrozenReview: phase == .frozenAutomatic,
+                reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
+            ) {
+            case .reopen(let target):
+                phase = target
+                continue
+            case .stop, .reopenAutomatic: return false
+            case .confirm: break
+            }
+
+            guard let automatic = automaticReview, !Task.isCancelled else { return false }
+            guard var pageSelection = savedPostOCRProgress.fullSegmentationReview else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            pageSelection.collectionPhase = .frozenAutomatic
+            let attempts = automatic.tagAttempts.filter { automatic.currentTaggingKeys.contains($0.key) }
+            guard Set(attempts.keys) == automatic.currentTaggingKeys else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            var automaticSelection = automatic.choices
+            automaticSelection.frozenTagAttempts = attempts
+            guard mutatePostOCRProgress(sources: files, requireSave: true, {
+                $0.fullSegmentationReview = pageSelection
+                $0.automaticReview = automaticSelection
+            }) else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            installAutomaticClassifications(automatic)
+            for source in removedSourceURLs {
+                outputURLMap[source] = nil
+                forgetOutputWarnings(forSources: [source])
+            }
+            await materializeDeferredOutputs()
+            guard !Task.isCancelled else { return false }
+            publishAutomaticTaggingCandidate(automatic, runConfig: plan.runConfig)
+            return true
+        }
+        return false
     }
 
     /// File the run (`finishCatalogueRun`), read its container labels, and say how it went. The one end of every

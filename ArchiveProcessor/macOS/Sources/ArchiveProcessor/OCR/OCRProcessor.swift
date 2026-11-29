@@ -316,7 +316,8 @@ class OCRProcessor: ObservableObject {
 
     /// Interactive workflow pause states
     @Published var awaitingFinalReview = false           // After tagging, before completion
-    enum FinalReviewAction { case complete, redoTagging }
+    @Published var automaticReview: AutomaticReview?
+    enum FinalReviewAction { case complete, redoTagging, reopen(CollectionPageReviewPhase) }
     var finalReviewContinuation: CheckedContinuation<FinalReviewAction, Never>?
 
     /// Retry dialog state

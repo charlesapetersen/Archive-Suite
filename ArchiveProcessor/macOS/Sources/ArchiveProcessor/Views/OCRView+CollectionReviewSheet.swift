@@ -11,8 +11,7 @@ struct CollectionReviewSheet: View {
     @FocusState private var focusedName: Int?
 
     private var history: ReviewUndoHistory {
-        guard let review = processor.earlyPageReview, review.includesCollectionNames else { return localHistory }
-        return review.history
+        processor.collectionNameReview?.history ?? localHistory
     }
 
     private var hasBoxes: Bool {
@@ -64,7 +63,7 @@ struct CollectionReviewSheet: View {
                                             name: nameBinding(for: nil, fallback: processor.noBoxCollectionName),
                                             history: history, focus: $focusedName, fieldID: -1)
                         .frame(maxWidth: 400)
-                    let count = processor.earlyPageReview?.collectionProposal?.sourcePaths.count ?? processor.jobs.count
+                    let count = processor.collectionNameReview?.proposal?.sourcePaths.count ?? processor.jobs.count
                     Text("All \(count) files will be organized into this collection.")
                         .font(.caption)
                         .foregroundStyle(.primary)
@@ -105,10 +104,13 @@ struct CollectionReviewSheet: View {
 
     private func nameBinding(for source: URL?, fallback: String) -> Binding<String> {
         let processor = processor
-        let proposal = processor.earlyPageReview?.collectionProposal
+        let proposal = processor.collectionNameReview?.proposal
+        let automaticInput = processor.automaticReview?.choices
         return Binding(
             get: { [weak processor] in processor?.collectionReviewName(for: source) ?? fallback },
-            set: { [weak processor] in processor?.setCollectionReviewName($0, for: source, proposal: proposal) }
+            set: { [weak processor] in
+                processor?.setCollectionReviewName($0, for: source, proposal: proposal, automaticInput: automaticInput)
+            }
         )
     }
 }

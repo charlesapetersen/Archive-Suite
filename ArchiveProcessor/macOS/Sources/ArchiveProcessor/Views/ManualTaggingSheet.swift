@@ -260,7 +260,7 @@ struct ManualTagSegmentView: View {
                                         Image(systemName: "paperclip")
                                         Picker("Covering letter:", selection: Binding<Int?>(
                                             get: { segment.enclosureOfSegmentIndex },
-                                            set: onSelectCover
+                                            set: { onSelectCover($0) }
                                         )) {
                                             Text("Not an enclosure").tag(Int?.none)
                                             ForEach(coverOptions) { option in

@@ -54,7 +54,7 @@ struct SegmentationEditSheet: View {
                 Spacer()
                 Button("Apply") {
                     if processor.jobs.indices.contains(fileIndex) {
-                        processor.updateClassification(at: fileIndex, to: selectedClassification)
+                        processor.editReviewClassification(at: fileIndex, to: selectedClassification)
                     }
                     onDismiss()
                 }
@@ -66,7 +66,8 @@ struct SegmentationEditSheet: View {
         .frame(width: 360)
         .onAppear {
             guard processor.jobs.indices.contains(fileIndex) else { onDismiss(); return }
-            if let cls = processor.jobs[fileIndex].result?.classification ?? processor.jobs[fileIndex].classification {
+            let job = processor.automaticReviewPreview(for: processor.jobs[fileIndex])
+            if let cls = job.result?.classification ?? job.classification {
                 selectedClassification = cls
             }
         }

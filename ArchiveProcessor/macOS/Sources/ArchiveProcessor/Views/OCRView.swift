@@ -1342,6 +1342,9 @@ struct OCRView: View {
                                 .font(.caption)
                                 .foregroundStyle(.primary)
                             HStack(spacing: 12) {
+                                if let review = processor.automaticReview {
+                                    ReviewUndoButtons(history: review.history)
+                                }
                                 Button(action: { processor.redoTagging() }) {
                                     Label("Redo Segmentation & Tagging", systemImage: "arrow.counterclockwise")
                                         .frame(maxWidth: .infinity)
@@ -1472,7 +1475,7 @@ struct OCRView: View {
             ScrollViewReader { scrollProxy in
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(zip(droppedFiles.indices, droppedFiles)), id: \.0) { index, url in
-                        let job = jobsBySource[url]
+                        let job = jobsBySource[url].map { processor.automaticReviewPreview(for: $0) }
                         let itemID = job?.id.uuidString ?? url.path
                         FileRowView(
                             url: url,
@@ -1542,22 +1545,22 @@ struct OCRView: View {
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "1")) { _ in
             guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
-            processor.updateClassification(at: jobIndex, to: .documentStart)
+            processor.editReviewClassification(at: jobIndex, to: .documentStart)
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "2")) { _ in
             guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
-            processor.updateClassification(at: jobIndex, to: .documentContinuation)
+            processor.editReviewClassification(at: jobIndex, to: .documentContinuation)
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "3")) { _ in
             guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
-            processor.updateClassification(at: jobIndex, to: .boxLabel)
+            processor.editReviewClassification(at: jobIndex, to: .boxLabel)
             return .handled
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "4")) { _ in
             guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
-            processor.updateClassification(at: jobIndex, to: .folderLabel)
+            processor.editReviewClassification(at: jobIndex, to: .folderLabel)
             return .handled
         }
     }

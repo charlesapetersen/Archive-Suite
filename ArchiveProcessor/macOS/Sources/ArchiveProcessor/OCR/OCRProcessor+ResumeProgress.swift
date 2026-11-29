@@ -21,12 +21,12 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
     let enclosureCovers: [String: String]
     /// The per-page choices are durable, but label confirmation can still reopen the draft.
     var awaitingBoxConfirmation: Bool? = nil
-    /// The no-tagging review can reopen the earlier decisions until collection names are confirmed.
+    /// The stage waiting for an answer while an earlier page decision is still editable.
     var collectionPhase: CollectionPageReviewPhase? = nil
 }
 
 enum CollectionPageReviewPhase: String, Codable, Sendable {
-    case pages, labels, collections
+    case pages, labels, automatic, collections, frozenAutomatic
 }
 
 struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {
@@ -110,7 +110,7 @@ struct CollectionReviewProposal: Codable, Hashable, Sendable {
     let groups: [Group]
 }
 
-struct PostOCRResumeProgress: Codable, Equatable, Sendable {
+struct PostOCRResumeProgress: Codable, Sendable {
     /// Extracted raw collection name per box label, keyed by `OCRProcessor.collectionExtractionKey`.
     var collectionExtractions: [String: String]? = nil
     /// Canonical clustering map for a sorted set of raw collection names, keyed by `OCRProcessor.collectionClusterKey`.
@@ -123,6 +123,8 @@ struct PostOCRResumeProgress: Codable, Equatable, Sendable {
     var boxFolderConfirmation: SavedBoxFolderConfirmation? = nil
     /// Manual tagging cards and completion state (`performManualTaggingPhase`).
     var manualTagging: SavedManualTaggingReview? = nil
+    /// Operator revisions in the automatic tagging review, bound to the proposed segmentation.
+    var automaticReview: SavedAutomaticReview? = nil
     /// Manual segment & tag state (`performManualSegmentAndTag`).
     var manualSegmentAndTag: SavedManualSegmentAndTagReview? = nil
     /// Confirmed collection name review (`performCollectionSegmentation`).
@@ -135,6 +137,7 @@ struct PostOCRResumeProgress: Codable, Equatable, Sendable {
             && fullSegmentationReview == nil
             && boxFolderConfirmation == nil
             && manualTagging == nil
+            && automaticReview == nil
             && manualSegmentAndTag == nil
             && collectionReview == nil
     }
@@ -190,16 +193,31 @@ extension OCRProcessor {
 
     /// Save a review decision before moving its cursor. Callers that cache model answers can
     /// keep an unsaved answer in memory and let a later resume ask for it again.
+    /// A retained rotation changes the sealed readings and review cursor in the same replacement.
     @discardableResult
     func mutatePostOCRProgress(sources: [URL], requireSave: Bool = false,
+                               rotatedReadings: [Int: OCRResult] = [:],
                                _ mutate: (inout PostOCRResumeProgress) -> Void) -> Bool {
         guard !Task.isCancelled, !sources.isEmpty else { return false }
+        guard rotatedReadings.isEmpty || (requireSave && activePendingRun != nil) else { return false }
         let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
         if var run = activePendingRun,
            Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
             var progress = run.postOCRProgress ?? PostOCRResumeProgress()
             mutate(&progress)
             run.postOCRProgress = progress.isEmpty ? nil : progress
+            if !rotatedReadings.isEmpty {
+                for (index, result) in rotatedReadings {
+                    guard jobs.indices.contains(index), run.fileURLs.indices.contains(index),
+                          jobs[index].sourceURL.standardizedFileURL == run.fileURLs[index].standardizedFileURL,
+                          run.completedResults["\(index)"] != nil else { return false }
+                    run.completedResults["\(index)"] = result
+                }
+                if run.runtimeConfig != nil {
+                    guard let fingerprint = Self.pendingRunFingerprintV2(run) else { return false }
+                    run.runFingerprint = fingerprint
+                }
+            }
             if !requireSave { activePendingRun = run }
             if let save = pendingRunSaveOverride {
                 save(run)
@@ -208,7 +226,7 @@ extension OCRProcessor {
             }
             if requireSave { activePendingRun = run }
             return true
-        } else if var batch = activePendingBatch,
+        } else if rotatedReadings.isEmpty, var batch = activePendingBatch,
                   Set(batch.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
             var progress = batch.postOCRProgress ?? PostOCRResumeProgress()
             mutate(&progress)

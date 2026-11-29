@@ -67,6 +67,249 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertNotEqual(shapeA, shapeB, "the 90° chosen in Review rotation is baked into photo 3's PDF")
     }
 
+    func testAutomaticReviewUndoThroughFiling() throws {
+        try automaticClassificationUndo()
+        try automaticCollectionNamesUndoAndRedoClassification()
+        try automaticReviewRetainsPageRemovalAndReusesMatchingAnswers()
+        try rotationUndoFromAutomaticReviewSurvivesResume()
+        try resumeFrozenAutomaticReview()
+    }
+
+    private func automaticClassificationUndo() throws {
+        let name = "automatic-classification-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ])
+        clickStart()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        let photo = try XCTUnwrap(ProcessInfo.processInfo.environment["W40D2_PHOTOS"]?.split(separator: "|").first)
+        let row = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", String(photo), String(photo))).firstMatch
+        XCTAssertTrue(row.exists)
+        row.doubleClick()
+        let editor = app.sheets.containing(.staticText, identifier: "Edit Classification").firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.radioButtons.matching(NSPredicate(format: "label CONTAINS 'Folder Label' OR title CONTAINS 'Folder Label'"))
+            .firstMatch.click()
+        editor.buttons["Apply"].click()
+
+        let undo = app.buttons["ap.review.undo"]
+        let redo = app.buttons["ap.review.redo"]
+        XCTAssertTrue(undo.isEnabled)
+        undo.click()
+        XCTAssertTrue(redo.isEnabled)
+        redo.click()
+        XCTAssertTrue(undo.isEnabled)
+        shot(name)
+        complete.click()
+
+        waitForDone(name)
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        expectClassifications(files, [1: "Folder"], run: name)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func automaticCollectionNamesUndoAndRedoClassification() throws {
+        let name = "automatic-collection-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ], collectionID: true)
+        clickStart()
+        let pages = reviewWindow("Document Segmentation Review", timeout: 120)
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(pages, "the page review has been confirmed")
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        let initialTags = try callCount(name, kind: "tags")
+        XCTAssertGreaterThan(initialTags, 0)
+        let photo = try XCTUnwrap(ProcessInfo.processInfo.environment["W40D2_PHOTOS"]?.split(separator: "|").first)
+        let row = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", String(photo), String(photo)))
+            .firstMatch
+        row.click()
+        app.typeKey("3", modifierFlags: [])
+        XCTAssertTrue(app.buttons["ap.review.undo"].firstMatch.isEnabled)
+        complete.click()
+
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertTrue(names.staticTexts["1 box"].exists, "the pending classification supplies the collection's box")
+        let field = names.textFields.firstMatch
+        let suggestion = field.value as? String
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        field.typeText("Review Undo Collection")
+        field.typeKey(.return, modifierFlags: [])
+        let undo = names.buttons["ap.review.undo"]
+        undo.click()
+        XCTAssertEqual(field.value as? String, suggestion)
+        undo.click()
+
+        XCTAssertTrue(complete.waitForExistence(timeout: 60))
+        let redo = app.buttons["ap.review.redo"].firstMatch
+        redo.click()
+        redo.click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertEqual(field.value as? String, "Review Undo Collection")
+        XCTAssertEqual(try callCount(name, kind: "tags"), initialTags,
+                       "moving between the two reviews does not ask the tagger again")
+        organize.click()
+        waitForDone(name)
+        let files = outputs(in: out, organized: true)
+        XCTAssertEqual(files.count, 6)
+        expectClassifications(files, [1: "Box"], run: name)
+        let box = try XCTUnwrap(files[1])
+        XCTAssertTrue(box.tags.contains("Box"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: box.pdf.deletingPathExtension().appendingPathExtension("json").path),
+                       "the old document candidate's JSON cannot be filed with a box label")
+        XCTAssertTrue(files.values.allSatisfy {
+            $0.pdf.deletingLastPathComponent().lastPathComponent == "Review Undo Collection"
+        })
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func automaticReviewRetainsPageRemovalAndReusesMatchingAnswers() throws {
+        let name = "automatic-page-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ])
+        clickStart()
+
+        let heading = "Document Segmentation Review"
+        let pages = reviewWindow(heading, timeout: 120)
+        let summary = pages.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        press(["x"], summary, reads: "1 removed", "mark the first page for removal")
+        app.typeKey(.return, modifierFlags: [])
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        func waitForAutomaticReview(_ segments: Int) {
+            XCTAssertTrue(complete.waitForExistence(timeout: 90))
+            XCTAssertTrue(app.staticTexts["Document Segments (\(segments))"].exists)
+        }
+        waitForAutomaticReview(5)
+        let firstTagCount = try callCount(name, kind: "tags")
+        XCTAssertGreaterThan(firstTagCount, 0)
+        app.buttons["ap.review.undo"].firstMatch.click()
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        app.typeKey(.return, modifierFlags: [])
+        waitForAutomaticReview(6)
+        let restoredTagCount = try callCount(name, kind: "tags")
+        XCTAssertGreaterThan(restoredTagCount, firstTagCount, "a restored document needs its own answer")
+
+        app.buttons["ap.review.redo"].firstMatch.click()
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertTrue(text(of: summary).contains("1 removed"))
+        app.typeKey(.return, modifierFlags: [])
+        waitForAutomaticReview(5)
+        XCTAssertEqual(try callCount(name, kind: "tags"), restoredTagCount, "the earlier grouping reuses its answers")
+        app.buttons["ap.review.undo"].firstMatch.click()
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertFalse(text(of: summary).contains("removed"))
+        app.typeKey(.return, modifierFlags: [])
+        waitForAutomaticReview(6)
+        XCTAssertEqual(try callCount(name, kind: "tags"), restoredTagCount)
+        complete.click()
+
+        waitForDone(name)
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        let restored = try XCTUnwrap(filed[1])
+        XCTAssertTrue(restored.tags.contains("War Department"))
+        XCTAssertEqual(try ocrCallCount(name), 6, "restoring a page keeps its original reading")
+    }
+
+    private func rotationUndoFromAutomaticReviewSurvivesResume() throws {
+        let name = "automatic-rotation-undo"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "YES"
+        ]
+        _ = try launch(name, settings)
+        clickStart()
+
+        let rotation = reviewWindow("Review Rotation", timeout: 120)
+        let turned = rotation.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 page' OR value BEGINSWITH '6 page'"
+        )).firstMatch
+        press(["]"], turned, reads: "1 rotated", "turn the first page")
+        app.typeKey(.return, modifierFlags: [])
+        let pageHeading = "Document Segmentation Review"
+        _ = reviewWindow(pageHeading, timeout: 60)
+        app.typeKey(.return, modifierFlags: [])
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        app.buttons["ap.review.undo"].firstMatch.click()
+        let pages = reviewWindow(pageHeading, timeout: 60)
+        pages.buttons["ap.review.redo"].click()
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        app.buttons["ap.review.undo"].firstMatch.click()
+        _ = reviewWindow(pageHeading, timeout: 60)
+
+        let out = try launch(name, settings, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        _ = reviewWindow(pageHeading, timeout: 90)
+        XCTAssertFalse(app.windows.containing(.staticText, identifier: "Review Rotation").firstMatch.exists)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+
+        waitForDone(name)
+        let filed = outputs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertTrue(try XCTUnwrap(filed[1]).imageShape.hasPrefix(originalPhotoShape()))
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func resumeFrozenAutomaticReview() throws {
+        let name = "automatic-frozen-resume"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ]
+        let out = try launch(name, settings + ["-APUITestInterruptReviewedWrite"], collectionID: true)
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 120).buttons["Confirm"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        let field = names.textFields.firstMatch
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Frozen Review Papers")
+        organize.click()
+
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 60), "the test interrupts the first working PDF pass")
+        XCTAssertTrue(filedPDFs(in: out).isEmpty, "the interrupted writing pass has yet to file")
+        let tagCalls = try callCount(name, kind: "tags")
+
+        _ = try launch(name, settings, collectionID: true, preservePendingRun: true)
+        XCTAssertTrue(resume.waitForExistence(timeout: 60))
+        resume.click()
+        waitForDone(name)
+        let filed = filedPDFs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertTrue(filed.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Frozen Review Papers" })
+        XCTAssertEqual(try callCount(name, kind: "tags"), tagCalls, "Resume uses the frozen tag answers")
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
     func testUndoAndRedoReviewDraft() throws {
         let out = try launch("review-undo", [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
@@ -883,9 +1126,13 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     }
 
     private func ocrCallCount(_ name: String) throws -> Int {
+        try callCount(name, kind: "ocr")
+    }
+
+    private func callCount(_ name: String, kind: String) throws -> Int {
         let log = scratchRoot.appendingPathComponent("\(name)-agent.log")
         return try String(contentsOf: log, encoding: .utf8).split(separator: "\n")
-            .filter { $0.hasPrefix("ocr\t") }.count
+            .filter { $0.hasPrefix("\(kind)\t") }.count
     }
 
     // MARK: Run A — rotation review, per-page segmentation review, box/folder confirmation, Complete

@@ -508,51 +508,111 @@ extension OCRProcessor {
         outputDirectory: URL,
         enableSegmentJSON: Bool,
         files: [URL],
-        runConfig: SessionProcessingConfig? = nil
-    ) async {
-        var shouldRedoTagging = true
-        while shouldRedoTagging {
+        runConfig: SessionProcessingConfig? = nil,
+        resumingFrozenReview: Bool = false,
+        reviewCollections: (@MainActor (AutomaticReview) async -> CollectionReviewAction)? = nil
+    ) async -> CollectionReviewAction {
+        let retainsEarlierPages = earlyPageReview?.nextReview == .automatic
+        var openedReview: AutomaticReview?
+        defer { if !retainsEarlierPages, automaticReview === openedReview { automaticReview = nil } }
+        if retainsEarlierPages || reviewCollections != nil {
+            guard beginAutomaticReview(files: files, throughCollectionNames: reviewCollections != nil,
+                                       resumingFrozenReview: resumingFrozenReview) else { return .stop }
+        }
+        let staged = automaticReview?.buffersEffects == true ? automaticReview : nil
+        openedReview = staged
+        if let staged, !registerAutomaticCollectionReview(staged, files: files) { return .stop }
+
+        @MainActor
+        func tagCandidate() async {
             statusMessage = "Found \(segments.count) segments. Generating tags…"
+            await performTaggingPhase(provider: provider, model: model, apiKey: apiKey,
+                                      outputDirectory: outputDirectory, enableSegmentJSON: enableSegmentJSON,
+                                      runConfig: runConfig, frozenAnswersOnly: resumingFrozenReview)
+        }
 
-            await performTaggingPhase(
-                provider: provider,
-                model: model,
-                apiKey: apiKey,
-                outputDirectory: outputDirectory,
-                enableSegmentJSON: enableSegmentJSON,
-                runConfig: runConfig
-            )
+        if let staged, retainsEarlierPages || staged.choices.explicitTaggingClassifications != nil {
+            let classes = resumingFrozenReview ? staged.choices.classifications
+                : staged.choices.explicitTaggingClassifications ?? [:]
+            prepareAutomaticTaggingCandidate(staged, files: files,
+                                             classifications: classes)
+        }
+        await tagCandidate()
+        guard !Task.isCancelled else { return .stop }
+        if staged == nil {
+            beginAutomaticReview(files: files)
+            openedReview = automaticReview
+        }
 
-            guard !Task.isCancelled else { return }
-
-            // Interactive Review Point 2: Pause for final review after tagging
-            statusMessage = "Review tags and segmentation. Click Complete to finalize, or Redo to re-tag."
-            // W49.proc-fix-s042: Redo is the route that re-asks a failed call, so say which ones failed before Complete.
-            if !taggingCallFailures.isEmpty {
-                let n = taggingCallFailures.count
-                statusMessage += " ⚠️ \(n) document\(n == 1 ? "'s tagging call" : "s' tagging calls") failed"
-                    + " (\(Self.namesForWarning(taggingFailureNames.map(\.name)))): Redo asks again."
+        while !Task.isCancelled {
+            let action: FinalReviewAction
+            if staged?.choices.acceptedForCollection == true {
+                action = .complete
+            } else {
+                statusMessage = "Review tags and segmentation. Click Complete to finalize, or Redo to re-tag."
+                if !taggingCallFailures.isEmpty {
+                    let n = taggingCallFailures.count
+                    statusMessage += " ⚠️ \(n) document\(n == 1 ? "'s tagging call" : "s' tagging calls") failed"
+                        + " (\(Self.namesForWarning(taggingFailureNames.map(\.name)))): Redo asks again."
+                }
+                isProcessing = false
+                awaitingFinalReview = true
+                action = await withCheckedContinuation { finalReviewContinuation = $0 }
             }
-            isProcessing = false
-            awaitingFinalReview = true
 
-            let action: FinalReviewAction = await withCheckedContinuation { continuation in
-                finalReviewContinuation = continuation
-            }
-
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return .stop }
             isProcessing = true
-
             switch action {
             case .complete:
-                shouldRedoTagging = false
+                guard let staged else {
+                    applyAutomaticReview(runConfig: runConfig)
+                    return .confirm
+                }
+                guard persistAutomaticCollectionPhase(staged, files: files) else { return .stop }
+                if let reviewCollections {
+                    switch await reviewCollections(staged) {
+                    case .reopenAutomatic:
+                        collectionSegments = []
+                        continue
+                    case .reopen(let phase): return .reopen(phase)
+                    case .stop: return .stop
+                    case .confirm: break
+                    }
+                }
+                guard !Task.isCancelled else { return .stop }
+                if staged.taggedClassifications != staged.choices.classifications {
+                    prepareAutomaticTaggingCandidate(staged, files: files, classifications: staged.choices.classifications)
+                    await tagCandidate()
+                }
+                guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stop }
+                if !retainsEarlierPages {
+                    installAutomaticClassifications(staged)
+                    publishAutomaticTaggingCandidate(staged, runConfig: runConfig)
+                }
+                return .confirm
+            case .reopen(let phase):
+                return .reopen(phase)
             case .redoTagging:
-                forgetTaggingProgress()   // Redo asks every call again
-                rebuildSegments(files: files)
-                enclosureDateReviews = [:]
-                for i in jobs.indices { jobs[i].appliedTags = [] }
+                if let staged {
+                    guard persistExplicitAutomaticRetag(staged, files: files) else { return .stop }
+                    staged.tagAttempts = [:]
+                    prepareAutomaticTaggingCandidate(staged, files: files, classifications: staged.choices.classifications)
+                } else {
+                    applyAutomaticReview(runConfig: runConfig)
+                    rebuildSegments(files: files)
+                    enclosureDateReviews = [:]
+                    for i in jobs.indices { jobs[i].appliedTags = [] }
+                }
+                forgetTaggingProgress()   // Explicit re-tag is the only way to re-ask unchanged inputs.
+                await tagCandidate()
+                guard !Task.isCancelled else { return .stop }
+                if staged == nil {
+                    beginAutomaticReview(files: files)
+                    openedReview = automaticReview
+                }
             }
         }
+        return .stop
     }
     /// Manual (human-in-the-loop) tagging. Presents each non-box/folder segment sequentially
     /// for the user to enter subject tags (and, in `.human` mode, the date). In `.autoDate`
@@ -1567,11 +1627,14 @@ extension OCRProcessor {
         apiKey: String,
         outputDirectory: URL,
         enableSegmentJSON: Bool,
-        runConfig: SessionProcessingConfig? = nil
+        runConfig: SessionProcessingConfig? = nil,
+        frozenAnswersOnly: Bool = false
     ) async {
         let generator = TagGenerator()
         let snapshot = segments
         let total = snapshot.count
+        let staged = automaticReview?.buffersEffects == true ? automaticReview : nil
+        staged?.currentTaggingKeys = []
         taggingCallFailures = []   // W49.proc-fix-s042: this pass re-tags every segment
         guard total > 0 else { return }
         // Capture immutable inputs for the concurrent tasks.
@@ -1595,7 +1658,9 @@ extension OCRProcessor {
             guard activeRunHistory?.preOCRedInput != true, wantsNameAndFieldReads,
                   entityBase[i].lowConfidenceNames, !segment.isBox, !segment.isFolder,
                   let source = segment.pdfURLs.first, let output = outputURLMap[source] else { return false }
-            return !OutputFileSafety.isSameFile(output, source) && FileManager.default.fileExists(atPath: output.path)
+            let hasGeneratedOutput = FileManager.default.fileExists(atPath: output.path)
+                || deferredOutputs[output]?.request.source == source
+            return !OutputFileSafety.isSameFile(output, source) && hasGeneratedOutput
         }
 
         // W46.date-route: each document's own text, neighbours and first page images, gathered here; nil for a label,
@@ -1642,11 +1707,33 @@ extension OCRProcessor {
         // W49.proc-unified-pipeline-1: a resumed run reuses the answers its manifest kept for an unchanged segment
         // (`taggingProgressKey`), and keeps each new one as it lands.
         let progressKeys: [String] = (0..<total).map { i in
-            let context = nearbyBySeg[i].map(\.combinedText) + (datingInputs[i]?.near.map(\.text) ?? [])
+            var context = nearbyBySeg[i].map(\.combinedText) + (datingInputs[i]?.near.map(\.text) ?? [])
+            if automaticReview?.buffersEffects == true {
+                // These answers can be reused after changing the grouping. The dating route also reads neighbor
+                // labels and the item-field route reads the individual page texts, not just their joined string.
+                context += ["review-inputs"] + snapshot[i].texts
+                context += datingInputs[i]?.near.map { "\($0.label):\($0.dist):\($0.file ?? ""):\($0.text)" } ?? []
+                context += snapshot[i].pdfURLs.map {
+                    let rotation = jobBySource[$0].flatMap { jobs[$0].result?.rotationDegrees } ?? 0
+                    return "\($0.standardizedFileURL.path):\(rotation)"
+                }
+            }
             return Self.taggingProgressKey(segment: snapshot[i], context: context, provider: provider, model: model)
         }
+        let keys = Set(progressKeys)
+        if let frozen = staged?.choices.frozenTagAttempts, Set(frozen.keys) != keys {
+            stopAfterFrozenReviewMismatch()
+            return
+        }
+        staged?.currentTaggingKeys = keys
+        let attempts = progressKeys.map { staged?.tagAttempts[$0] }
         let saved = savedTaggingProgress
         let reused: [SavedSegmentTags?] = progressKeys.map { saved[$0] }
+        // Older frozen journals can replay their successful answers without a second request.
+        guard !frozenAnswersOnly || progressKeys.indices.allSatisfy({ attempts[$0] != nil || reused[$0] != nil }) else {
+            stopAfterFrozenReviewMismatch()
+            return
+        }
 
         // W37.dual-date — an enclosure's `Sent With` date is its covering letter's FINAL own date, which
         // only exists once that cover's result has been applied. Results arrive out of order, so an
@@ -1662,6 +1749,13 @@ extension OCRProcessor {
                                             ItemFieldResult?) = { i in
             if !macSubjectsBySeg[i].isEmpty {
                 return (i, GeneratedTags(subjectTags: macSubjectsBySeg[i]), nil, nil, nil)   // Mac-tagged → no LLM
+            }
+            if let attempt = attempts[i] {
+                if let failure = attempt.failure {
+                    await MainActor.run { self.recordTaggingCallFailure(failure, segment: snapshot[i]) }
+                }
+                let kept = attempt.response
+                return (i, kept.tags, kept.entities, kept.dating, kept.fields)
             }
             if let kept = reused[i] { return (i, kept.tags, kept.entities, kept.dating, kept.fields) }   // already bought
             let (tags, failure) = await generator.generateTagsReporting(
@@ -1706,13 +1800,15 @@ extension OCRProcessor {
             }
             for await (i, rawTags, names, dating, fields) in group {
                 if Task.isCancelled { break }
+                let response = SavedSegmentTags(tags: rawTags, entities: names, dating: dating, fields: fields)
+                let failure = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }?.reason
+                staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(response: response, failure: failure)
                 // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
                 // and dating calls report a failure as a value); a Mac-tagged segment made no call.
-                if reused[i] == nil, macSubjectsBySeg[i].isEmpty, !rawTags.ocrFailed,
-                   !taggingCallFailures.contains(where: { $0.source == snapshot[i].pdfURLs.first }),
+                if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty, !rawTags.ocrFailed,
+                   failure == nil,
                    Self.answeredForResume(names: names, dating: dating, fields: fields) {
-                    persistTaggingProgress(SavedSegmentTags(tags: rawTags, entities: names, dating: dating, fields: fields),
-                                           key: progressKeys[i], sources: snapshot[i].pdfURLs)
+                    persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
                 }
                 if Self.validCoverIndex(of: i, in: snapshot) != nil {
                     deferredEnclosures.append((i, rawTags, names, dating, fields))
@@ -1887,7 +1983,7 @@ extension OCRProcessor {
         for sourceURL in segment.pdfURLs {
             appliedGeneratedTags[sourceURL] = tags
             enclosureDateReviews[sourceURL] = review
-            if let outputPDF = outputURLMap[sourceURL] {
+            if automaticReview?.buffersEffects != true, let outputPDF = outputURLMap[sourceURL] {
                 tagOutput(tags, at: outputPDF, source: sourceURL,
                           stampUnread: lateRunOutputSettings(for: runConfig).stampUnread)
             }
@@ -2261,6 +2357,10 @@ extension OCRProcessor {
                                                       tags: tags, formatOverride: formatOverride,
                                                       enclosureOf: enclosureOf, entities: entities,
                                                       dating: dating, itemFields: itemFields) else { return }
+        if let automaticReview, automaticReview.buffersEffects {
+            automaticReview.sidecars[firstFile] = data
+            return
+        }
         do {
             try data.write(to: jsonURL, options: newOutputOnly ? .withoutOverwriting : .atomic)
         } catch {

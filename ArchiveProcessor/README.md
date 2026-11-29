@@ -261,12 +261,13 @@ In the rotation, segmentation, flagged boundary, and box and folder reviews, use
 
 #### 2. Tagging Review (after tag generation)
 Review generated tags in the file pane. Double-click any file to edit its classification. Options to:
-- **Redo tagging** — regenerate tags with updated segmentation
-- **Complete** — proceed to collection organization
+- **Undo** and **Redo** revisit individual review decisions.
+- **Redo Segmentation & Tagging** requests a fresh tagging pass.
+- **Complete** continues to collection organization.
 
 #### 3. Collection Name Review (final step)
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
-In a standard No tagging run with the separate rotation review off, Undo can also reopen an earlier page or label decision from Collection Names.
+In a standard No tagging run, Undo can also reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision.
 
 ### Tools tab
 
