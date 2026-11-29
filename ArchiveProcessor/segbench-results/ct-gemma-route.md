@@ -1,6 +1,6 @@
 # Gemma 3 12B for a label's titles, through the app's route (W47.ct-capture-gemma)
 
-The Processor asks Gemma 3 12B on a server on this Mac for a box or folder label's repository, collection title, collection number and date when the gateway is off or local (`ContainerLabelGemma`). `ct-read.md` scored Gemma in-process (`mlx_vlm` `stream_generate` on the photo file). This pilot used the app's request through mlx_vlm.server (mlx-vlm 0.7.4): `ct_read.py`'s prompt, temperature 0, 640 tokens and reasoning off. Pillow approximated the app's 1,600 px JPEG at quality 0.9. The [held-out follow-up](ct-gemma-route-fields.md) uses the app's Swift encoder and reports per-field intervals. Built by `scripts/segbench/ct_gemma_route.py --report`.
+This historical pilot measured raw label readings from Gemma 3 12B on a server on this Mac. It scored repository, collection title, collection number and date on the bench truth cells. `ct-read.md` scored Gemma in-process (`mlx_vlm` `stream_generate` on the photo file). This pilot used the app's request through mlx_vlm.server (mlx-vlm 0.7.4): `ct_read.py`'s prompt, temperature 0, 640 tokens and reasoning off. Pillow approximated the app's 1,600 px JPEG at quality 0.9. The [held-out follow-up](ct-gemma-route-fields.md) uses the app's Swift encoder and reports per-field intervals. Built by `scripts/segbench/ct_gemma_route.py --report`.
 
 ## Time a label on this Mac
 
@@ -10,7 +10,7 @@ The Processor asks Gemma 3 12B on a server on this Mac for a box or folder label
 
 ## Right against the truth, on the same cells
 
-The cells `ct_read.py` scores on these photos (236: the owner's, rule-settled and unanimous cells, less carried ones). Each reading against the truth.
+The cells `ct_read.py` scores on these photos (236: the owner's, rule-settled and unanimous cells, less carried ones). These raw-reader comparisons include folders for all four fields. The app offers only date on folders among these fields. The pilot saved server correctness and did not save server fill flags.
 
 | field | cells | through the server | in-process (ct-read) | Vision + parser |
 |---|---|---|---|---|
@@ -18,6 +18,18 @@ The cells `ct_read.py` scores on these photos (236: the owner's, rule-settled an
 | collection title | 58 | 39 of 58 (67.2%) | 43 of 58 (74.1%) | 34 of 58 (58.6%) |
 | collection number | 60 | 44 of 60 (73.3%) | 49 of 60 (81.7%) | 44 of 60 (73.3%) |
 | date | 60 | 46 of 60 (76.7%) | 45 of 60 (75.0%) | 46 of 60 (76.7%) |
+
+### Raw server readings on fields the app offers
+
+Each photo contributes one read. These counts use the app's field mask. The server's actual fills on blank cells and app proposals with Vision fallback are unavailable for the pilot.
+
+| Marker | Field | Distinct labels | Correct where written | False fills |
+| --- | --- | --- | --- | --- |
+| Box | Repository | 24 | 10/17 | Unavailable (7 blanks) |
+| Box | Collection title | 24 | 10/24 | 0/0 |
+| Box | Collection number | 26 | 6/16 | Unavailable (10 blanks) |
+| Box | Date | 26 | 8/8 | Unavailable (18 blanks) |
+| Folder | Date | 34 | 7/16 | Unavailable (18 blanks) |
 
 ## Measurement card
 

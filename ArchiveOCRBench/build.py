@@ -1964,6 +1964,7 @@ def main():
             container_labels["validation_accuracy"] = table_after(label_md, validation_heading)
             container_labels["validation_presence"] = table_after(label_md, validation_heading, nth=1)
             container_labels["validation_resources"] = table_after(label_md, validation_heading, nth=2)
+            container_labels["validation_proposals"] = table_after(label_md, "### Modeled proposals by marker")
         app_report = RESULTS / "ct-gemma-request-verify.md"   # W49.proc-gemma-request-verify: through the app
         if app_report.exists():
             app_md = app_report.read_text()

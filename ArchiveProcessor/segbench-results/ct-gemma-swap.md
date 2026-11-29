@@ -4,7 +4,7 @@ W49.proc-gemma-swap-time · Gemma 3 12B IT 4-bit (labels) and Qwen3.5 4B 4-bit (
 18 GB M3 Pro, macOS 27.2.1 · loopback only, local cached weights, $0 · run 2026-11-26.
 
 Live Capture can need Gemma for a box or folder label between pages that a local OCR model reads. This measures
-what that switch costs when only one model is in memory at a time. Rows: [`ct-gemma-swap-rows.jsonl`](ct-gemma-swap-rows.jsonl)
+external stop and reload time when only one model is in memory at a time. The harness used the earlier image-first Gemma request. Rows: [`ct-gemma-swap-rows.jsonl`](ct-gemma-swap-rows.jsonl)
 (timings and sizes only). Script: `scripts/segbench/ct_gemma_swap.py`.
 
 ## The server's automatic switch does not fit an 18 GB Mac
@@ -52,20 +52,24 @@ Times are seconds; memory is the server's physical footprint in GiB (the guard's
 
 1. **The server's automatic switch (mlx-vlm 0.7.4):** does not fit; 13.0 and 12.0 GB stops above.
 2. **One model at a time, switching for each label:** about 9.5 s of switching per label on top of a 12–14 s
-   Gemma read, so about 23 s per label between pages. Peak 9.83 GiB. Live Capture's segment work waits that long.
+   Gemma read, so about 23 s per label between pages in this external scenario. Peak 9.83 GiB.
 3. **One model at a time, labels batched** (read together at a segment's end or at Finish, one switch each way per
    batch): about 9.5 s per batch plus 12–13.5 s per label, the reads after the first being warm. For 10 labels in a
    session, about 9.5 + 10 × 12.8 ≈ 137 s against about 10 × 23 ≈ 230 s switching per label. The label
    suggestions arrive at the batch, not as each label is photographed.
 4. **Apple Vision + parser, no Gemma:** 0.17 s a photo (`ct-read.md`), no model and no extra memory, no switch.
-   It gives up Gemma's measured leads on repository (+7 points, +1 to +13), collection title (+16, +9 to +22) and
+   In the separate raw-reader accuracy comparison, Gemma leads on repository (+7 points, +1 to +13), collection title (+16, +9 to +22) and
    collection number (+11, +4 to +18). Vision + parser is ahead on what the photo is (+20), collection subtitle
    (+8), accession (+6) and box title (+16); container, series, series title and folder number are ties
    (`ct-read.md`, 194 photos).
 
-Configurations 2 and 3 need the app to control the process, as it does for its own managed models. On a server the
-user runs (mlx-vlm, LM Studio, Ollama), the app cannot stop and restart it; what happens there is the open question
-in W49.proc-gemma-external-switch.
+Configurations 2 and 3 apply the external harness times to hypothetical workloads. Their ten-label totals are
+illustrations. In the shipped Live Capture workflow (W49.proc-gemma-external-switch), a local page OCR model
+means Vision supplies the first box and folder proposals during capture. Gemma reads queued labels together at
+Finish, keeping edits and falling back to the first proposals if it fails. The mlx-vlm preset uses the revised
+Gemma request (W49.proc-gemma-request-adopt). The harness did not time first proposals or the wait at Finish,
+including any model loading the configured route needs. The separate [app-path check](ct-gemma-request-verify.md)
+reports which fields these label requests proposed on boxes and folders.
 
 ## Measurement card
 

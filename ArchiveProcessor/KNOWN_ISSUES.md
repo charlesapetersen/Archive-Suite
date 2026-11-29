@@ -508,8 +508,10 @@ When label reading needs Gemma, the Processor checks the existing local servers 
 
 - **Live Capture batches Gemma label reads at Finish when page OCR uses a local model.** During capture, the
   box and folder cards show Apple Vision and parser proposals. Finish reads the queued labels in one batch, keeps
-  edits, and retains the initial proposals if Gemma fails. This avoids swapping models between pages, a measured
-  cost of about 9.5 s per label before the read ([`segbench-results/ct-gemma-swap.md`](segbench-results/ct-gemma-swap.md)).
+  edits, and retains the initial proposals if Gemma fails. The older external mlx-vlm 0.7.4 harness measured
+  about 9.5 s of stop and reload overhead for a Gemma–Qwen3.5 4B round trip. That used the earlier image-first
+  request. The revised request now defaults at the mlx-vlm preset address. Time until Vision first shows a
+  proposal and the wait at Finish remain unmeasured. [Switch timing](segbench-results/ct-gemma-swap.md).
   (accepted: owner's 2026-11-26 call, shipped as W49.proc-gemma-external-switch)
 - **A local address is trusted.** Only a loopback address is asked, but a proxy there that forwards to a cloud model,
   or redirects, cannot be told apart from a local server; Ollama's `-cloud` tags are refused by name. (accepted: a loopback server is the user's own; a forwarding proxy there is their choice).

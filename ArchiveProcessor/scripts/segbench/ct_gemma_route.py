@@ -34,6 +34,11 @@ OUT = os.path.join(R.OUT, "gemma-route.json")
 KNOWN = ["mlx-community/gemma-3-12b-it-4bit", "gemma3:12b", "google/gemma-3-12b"]   # ContainerLabelGemma.ids
 
 
+def proposal_fields(folder):
+    """Benchmark fields kept by ContainerLabelReader.proposals for this marker."""
+    return ("date",) if folder else FOUR
+
+
 def pick(listed):
     """ContainerLabelGemma.pick: the measured build, another server's name for it, else a plain Gemma 3 12B name."""
     for k in KNOWN:
@@ -78,16 +83,20 @@ def report():
     rows = {r["id"]: r for r in R.truth()}
     ids = sample(rec["photos"])
     by_field = {f: [0, 0, 0, 0] for f in FOUR}
-    for mid, c in zip(ids, rec["calls"]):
+    by_marker = {(folder, field): [] for folder in (False, True) for field in proposal_fields(folder)}
+    for mid, c in zip(ids, rec["calls"], strict=True):
         r, v = rows[mid], R.reading(rows[mid], "vision") or {}
         for f, (a, b) in c["right"].items():
             got = [a, b, R.same(f, v.get(f), r["fields"].get(f)), 1]
             by_field[f] = [x + y for x, y in zip(by_field[f], got)]
+            folder = r["colour"] == "Purple"
+            if f in proposal_fields(folder):
+                by_marker[folder, f].append((bool(r["fields"].get(f)), a))
     n = sum(v[3] for v in by_field.values())
     pc = lambda k, m: f"{k} of {m} ({100 * k / m:.1f}%)"   # noqa: E731
     L = ["# Gemma 3 12B for a label's titles, through the app's route (W47.ct-capture-gemma)", "",
-         "The Processor asks Gemma 3 12B on a server on this Mac for a box or folder label's repository, collection "
-         "title, collection number and date when the gateway is off or local (`ContainerLabelGemma`). `ct-read.md` "
+         "This historical pilot measured raw label readings from Gemma 3 12B on a server on this Mac. It scored repository, collection "
+         "title, collection number and date on the bench truth cells. `ct-read.md` "
          "scored Gemma in-process (`mlx_vlm` `stream_generate` on the photo file). This pilot used the app's "
          f"request through {rec['server']}: `ct_read.py`'s prompt, temperature 0, 640 tokens and reasoning off. "
          "Pillow approximated the app's 1,600 px JPEG at quality 0.9. The "
@@ -105,11 +114,23 @@ def report():
          "has two, so a server that has not loaded it does not list it, and the app does not use it.", "",
          "## Right against the truth, on the same cells", "",
          f"The cells `ct_read.py` scores on these photos ({n}: the owner's, rule-settled and unanimous cells, less "
-         "carried ones). Each reading against the truth.", "",
+         "carried ones). These raw-reader comparisons include folders for all four fields. The app offers only date on folders among these fields. The pilot saved server correctness and did not save server fill flags.", "",
          "| field | cells | through the server | in-process (ct-read) | Vision + parser |", "|---|---|---|---|---|"]
     for f in FOUR:
         s, i, v, m = by_field[f]
         L.append(f"| {f.replace('_', ' ')} | {m} | {pc(s, m)} | {pc(i, m)} | {pc(v, m)} |")
+    L += ["", "### Raw server readings on fields the app offers", "",
+          "Each photo contributes one read. These counts use the app's field mask. The server's actual fills "
+          "on blank cells and app proposals with Vision fallback are unavailable for the pilot.", "",
+          "| Marker | Field | Distinct labels | Correct where written | False fills |",
+          "| --- | --- | --- | --- | --- |"]
+    for (folder, field), cells in by_marker.items():
+        marker = "Folder" if folder else "Box"
+        written = [right for present, right in cells if present]
+        blank = len(cells) - len(written)
+        fills = f"Unavailable ({blank} blanks)" if blank else "0/0"
+        L.append(f"| {marker} | {field.replace('_', ' ').capitalize()} | {len(cells)} | "
+                 f"{sum(written)}/{len(written)} | {fills} |")
     L += ["",
           "## Measurement card", "",
           "- **Truth:** W47.ct-truth-final's (as `ct-read.md`): the owner's answers and notes, his rules, and for the "

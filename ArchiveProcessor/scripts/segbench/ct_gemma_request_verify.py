@@ -392,38 +392,26 @@ def report(_args):
     n_labels = len(labels)
     folders = sum(l["folder"] for l in labels.values())
 
-    def tally(keys, gemma_only):
-        out = {}
-        for field in SCORED:
-            for style in STYLES:
-                right = filled_false = eligible = present = present_right = blank = 0
-                for k in keys:
-                    mid = k[0]
-                    if field not in labels[mid]["truth_filled"]:
-                        continue
-                    s = score(rows, labels, complete[k][style], mid, field, gemma_only)
-                    eligible += 1
-                    right += s["right"]
-                    if s["truth_filled"]:
-                        present += 1
-                        present_right += s["right"]
-                    else:
-                        blank += 1
-                        filled_false += s["filled"]
-                out[(field, style)] = dict(right=right, eligible=eligible, present=present,
-                                           present_right=present_right, blank=blank, false=filled_false)
-        return out
-
     def field_table(keys, gemma_only):
-        t = tally(keys, gemma_only)
-        lines = ["| Field | Eligible | Current correct | Revised correct | Current where written | "
-                 "Revised where written | Current false fills | Revised false fills |",
-                 "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-        for field in SCORED:
-            c, r = t[(field, "current")], t[(field, "revised")]
-            lines.append(f"| {field.replace('_', ' ').capitalize()} | {c['eligible']} | {c['right']}/{c['eligible']} | "
-                         f"{r['right']}/{r['eligible']} | {c['present_right']}/{c['present']} | "
-                         f"{r['present_right']}/{r['present']} | {c['false']}/{c['blank']} | {r['false']}/{r['blank']} |")
+        lines = ["| Marker | Field | Distinct labels | Paired turns | Current correct | Revised correct | "
+                 "Current where written | Revised where written | Current false fills | Revised false fills |",
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for folder, marker in ((False, "Box"), (True, "Folder")):
+            for field in G.proposal_fields(folder):
+                eligible = [k for k in keys if labels[k[0]]["folder"] == folder
+                            and field in labels[k[0]]["truth_filled"]]
+                distinct = len({k[0] for k in eligible})
+                tallies = []
+                for style in STYLES:
+                    scored = [score(rows, labels, complete[k][style], k[0], field, gemma_only) for k in eligible]
+                    written = [cell for cell in scored if cell["truth_filled"]]
+                    blank = [cell for cell in scored if not cell["truth_filled"]]
+                    tallies.append((f"{sum(c['right'] for c in scored)}/{len(scored)}",
+                                    f"{sum(c['right'] for c in written)}/{len(written)}",
+                                    f"{sum(c['filled'] for c in blank)}/{len(blank)}"))
+                cells = [cell for pair in zip(*tallies) for cell in pair]
+                lines.append(f"| {marker} | {field.replace('_', ' ').capitalize()} | {distinct} | {len(eligible)} | "
+                             + " | ".join(cells) + " |")
         return lines
 
     def consistency(style, size):
@@ -434,7 +422,7 @@ def report(_args):
             if any(p is None for p in per):
                 continue
             total += 1
-            flags = [tuple(score(rows, labels, p[style], mid, f, False)["right"] for f in SCORED
+            flags = [tuple(score(rows, labels, p[style], mid, f, False)["right"] for f in G.proposal_fields(labels[mid]["folder"])
                            if f in labels[mid]["truth_filled"]) for p in per]
             same += len(set(flags)) == 1
         return same, total
@@ -483,16 +471,16 @@ def report(_args):
     else:
         identical = json.loads(cached.read_text())
     others = sum(1 for k in complete if not (k[1] == "bench" and k[2] == "c0"))
-    slow = sorted((r["key"], round(r["seconds"])) for v in complete.values() for r in v.values() if r["seconds"] > 40)
+    slow = sorted(round(r["seconds"]) for v in complete.values() for r in v.values() if r["seconds"] > 40)
     silent = {style: [0, 0] for style in STYLES}
     for k, v in complete.items():
         for style in STYLES:
             if not v[style]["modelAnswered"]:
-                silent[style][any(labels[k[0]]["truth_filled"].values())] += 1
+                silent[style][any(labels[k[0]]["truth_filled"].get(f) for f in G.proposal_fields(labels[k[0]]["folder"]))] += 1
     fallback_numbers = {}
     for style in STYLES:
-        n = sum(1 for k, v in complete.items() if (v[style]["fields"].get("collection_number") or {}).get("reader")
-                not in (None, "", GEMMA))
+        n = sum(1 for k, v in complete.items() if not labels[k[0]]["folder"]
+                and (v[style]["fields"].get("collection_number") or {}).get("reader") not in (None, "", GEMMA))
         fallback_numbers[style] = n
 
     L = ["# Gemma label request through the Processor: current against revised (W49.proc-gemma-request-verify)", "",
@@ -509,6 +497,10 @@ def report(_args):
          f"(4-bit MLX, pinned snapshot) ran alone on mlx-vlm 0.7.4's server on the app's preset port, found by the "
          f"app's own server lookup.", "",
          "## Accuracy by field, the proposals the user gets", "",
+         "The app offers repository, collection title and collection number on boxes, and date on both "
+         "marker types. Only truth cells eligible for that field are counted. Each label contributes up to four "
+         "paired turns per size. Written and false-fill fractions use written and blank turns respectively. "
+         "A 0/0 means the sample had no such turns.", "",
          "Bench-size photos, all four corrections:", ""]
     L += field_table(keys_by_size["bench"], False) + ["", "Full-size originals, all four corrections:", ""]
     L += field_table(keys_by_size["original"], False)
@@ -542,9 +534,9 @@ def report(_args):
           "Server memory is mlx-vlm's physical footprint, sampled every 100 ms across the run, highest during each read. "
           "Gemma answered counts reads where Gemma gave at least one field; otherwise the app records the Vision "
           "fallback. " + " ".join(
-              f"With the {style} request, {silent[style][0]} reads with no Gemma field were of labels blank in all four "
+              f"With the {style} request, {silent[style][0]} reads with no Gemma field were of labels blank in all eligible "
               f"scored fields and {silent[style][1]} of labels with a written value." for style in STYLES) + " "
-          + (f"Reads over 40 s: " + ", ".join(f"{k.replace('/', ' ')} {t} s" for k, t in slow)
+          + (f"Reads over 40 s: " + ", ".join(f"{t} s" for t in slow)
              + ". The run does not record reply length, so whether these replies ran long is not known. macOS quit "
              "the headless app once, after 156 reads; the run resumed from its saved reads." if slow else ""), "",
           "| Size | Request | Reads | Gemma answered | File sent as is | Image MB (median / p95) | Read s (median / p95) | "
@@ -593,8 +585,11 @@ def report(_args):
           "estimate; this run checks that the app reproduces its direction and that turned and full-size photos keep "
           "the revised request's behaviour. A difference of a few cells is inside rerun variation.",
           "- **Scope.** mlx-vlm 0.7.4 only; Ollama and LM Studio were not tested. Serial label reads with no OCR model "
-          "loaded alongside. Model switching is W49.proc-gemma-swap-time. The app-managed reader was not exercised "
-          "(it keeps the re-encoded photo). The production default stays the current request."]
+          "loaded alongside. The separate external [switch timing](ct-gemma-swap.md) used Qwen3.5 4B and the earlier "
+          "image-first request. The revised request now defaults at the mlx-vlm preset address. Ollama, LM Studio, "
+          "and a custom local gateway address keep the earlier request. Live Capture shows Vision proposals during "
+          "local OCR and batches Gemma at Finish; this serial-read timing does not measure that wait. The "
+          "app-managed reader was outside the test."]
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(REPORT)
 

@@ -8,41 +8,47 @@ The Processor's own label path (`ContainerLabelCapture.readLabel`, the call Proc
 
 ## Accuracy by field, the proposals the user gets
 
+The app offers repository, collection title and collection number on boxes, and date on both marker types. Only truth cells eligible for that field are counted. Each label contributes up to four paired turns per size. Written and false-fill fractions use written and blank turns respectively. A 0/0 means the sample had no such turns.
+
 Bench-size photos, all four corrections:
 
-| Field | Eligible | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Repository | 60 | 48/60 | 48/60 | 16/28 | 16/28 | 0/32 | 0/32 |
-| Collection title | 64 | 40/64 | 49/64 | 12/36 | 21/36 | 0/28 | 0/28 |
-| Collection number | 64 | 37/64 | 48/64 | 5/32 | 16/32 | 0/32 | 0/32 |
-| Date | 64 | 56/64 | 60/64 | 20/24 | 20/24 | 4/40 | 0/40 |
+| Marker | Field | Distinct labels | Paired turns | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Box | Repository | 7 | 28 | 16/28 | 16/28 | 16/28 | 16/28 | 0/0 | 0/0 |
+| Box | Collection title | 8 | 32 | 12/32 | 21/32 | 12/32 | 21/32 | 0/0 | 0/0 |
+| Box | Collection number | 8 | 32 | 21/32 | 32/32 | 5/16 | 16/16 | 0/16 | 0/16 |
+| Box | Date | 8 | 32 | 32/32 | 28/32 | 8/8 | 4/8 | 0/24 | 0/24 |
+| Folder | Date | 8 | 32 | 24/32 | 32/32 | 12/16 | 16/16 | 4/16 | 0/16 |
 
 Full-size originals, all four corrections:
 
-| Field | Eligible | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Repository | 60 | 48/60 | 48/60 | 16/28 | 16/28 | 0/32 | 0/32 |
-| Collection title | 64 | 41/64 | 51/64 | 13/36 | 23/36 | 0/28 | 0/28 |
-| Collection number | 64 | 40/64 | 46/64 | 8/32 | 16/32 | 0/32 | 2/32 |
-| Date | 64 | 58/64 | 62/64 | 20/24 | 22/24 | 2/40 | 0/40 |
+| Marker | Field | Distinct labels | Paired turns | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Box | Repository | 7 | 28 | 16/28 | 16/28 | 16/28 | 16/28 | 0/0 | 0/0 |
+| Box | Collection title | 8 | 32 | 13/32 | 23/32 | 13/32 | 23/32 | 0/0 | 0/0 |
+| Box | Collection number | 8 | 32 | 24/32 | 30/32 | 8/16 | 16/16 | 0/16 | 2/16 |
+| Box | Date | 8 | 32 | 32/32 | 30/32 | 8/8 | 6/8 | 0/24 | 0/24 |
+| Folder | Date | 8 | 32 | 26/32 | 32/32 | 12/16 | 16/16 | 2/16 | 0/16 |
 
 Bench-size photos needing no correction (the paired validation's condition):
 
-| Field | Eligible | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Repository | 15 | 12/15 | 12/15 | 4/7 | 4/7 | 0/8 | 0/8 |
-| Collection title | 16 | 10/16 | 13/16 | 3/9 | 6/9 | 0/7 | 0/7 |
-| Collection number | 16 | 9/16 | 12/16 | 1/8 | 4/8 | 0/8 | 0/8 |
-| Date | 16 | 15/16 | 15/16 | 6/6 | 5/6 | 1/10 | 0/10 |
+| Marker | Field | Distinct labels | Paired turns | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Box | Repository | 7 | 7 | 4/7 | 4/7 | 4/7 | 4/7 | 0/0 | 0/0 |
+| Box | Collection title | 8 | 8 | 3/8 | 6/8 | 3/8 | 6/8 | 0/0 | 0/0 |
+| Box | Collection number | 8 | 8 | 5/8 | 8/8 | 1/4 | 4/4 | 0/4 | 0/4 |
+| Box | Date | 8 | 8 | 8/8 | 7/8 | 2/2 | 1/2 | 0/6 | 0/6 |
+| Folder | Date | 8 | 8 | 7/8 | 8/8 | 4/4 | 4/4 | 1/4 | 0/4 |
 
 Gemma's own values only (a field Vision supplied counts as blank), all photos:
 
-| Field | Eligible | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Repository | 120 | 96/120 | 96/120 | 32/56 | 32/56 | 0/64 | 0/64 |
-| Collection title | 128 | 81/128 | 100/128 | 25/72 | 44/72 | 0/56 | 0/56 |
-| Collection number | 128 | 70/128 | 92/128 | 6/64 | 30/64 | 0/64 | 2/64 |
-| Date | 128 | 113/128 | 121/128 | 39/48 | 41/48 | 6/80 | 0/80 |
+| Marker | Field | Distinct labels | Paired turns | Current correct | Revised correct | Current where written | Revised where written | Current false fills | Revised false fills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Box | Repository | 7 | 56 | 32/56 | 32/56 | 32/56 | 32/56 | 0/0 | 0/0 |
+| Box | Collection title | 8 | 64 | 25/64 | 44/64 | 25/64 | 44/64 | 0/0 | 0/0 |
+| Box | Collection number | 8 | 64 | 38/64 | 60/64 | 6/32 | 30/32 | 0/32 | 2/32 |
+| Box | Date | 8 | 64 | 64/64 | 58/64 | 16/16 | 10/16 | 0/48 | 0/48 |
+| Folder | Date | 8 | 64 | 49/64 | 63/64 | 23/32 | 31/32 | 6/32 | 0/32 |
 
 ## Consistency across corrections
 
@@ -63,7 +69,7 @@ Labels whose four corrections gave the same correctness on every scored field:
 
 ## Time and memory
 
-Seconds are the whole label read in the app (Vision OCR, preparing the photo, the request and parsing). Server memory is mlx-vlm's physical footprint, sampled every 100 ms across the run, highest during each read. Gemma answered counts reads where Gemma gave at least one field; otherwise the app records the Vision fallback. With the current request, 15 reads with no Gemma field were of labels blank in all four scored fields and 4 of labels with a written value. With the revised request, 16 reads with no Gemma field were of labels blank in all four scored fields and 16 of labels with a written value. Reads over 40 s: 4a9f2210cb6d original c0 current 48 s, 4a9f2210cb6d original c180 current 55 s, 4a9f2210cb6d original c270 current 55 s, 4a9f2210cb6d original c90 current 61 s. The run does not record reply length, so whether these replies ran long is not known. macOS quit the headless app once, after 156 reads; the run resumed from its saved reads.
+Seconds are the whole label read in the app (Vision OCR, preparing the photo, the request and parsing). Server memory is mlx-vlm's physical footprint, sampled every 100 ms across the run, highest during each read. Gemma answered counts reads where Gemma gave at least one field; otherwise the app records the Vision fallback. With the current request, 17 reads with no Gemma field were of labels blank in all eligible scored fields and 2 of labels with a written value. With the revised request, 32 reads with no Gemma field were of labels blank in all eligible scored fields and 0 of labels with a written value. Reads over 40 s: 48 s, 55 s, 55 s, 61 s. The run does not record reply length, so whether these replies ran long is not known. macOS quit the headless app once, after 156 reads; the run resumed from its saved reads.
 
 | Size | Request | Reads | Gemma answered | File sent as is | Image MB (median / p95) | Read s (median / p95) | Server GiB (median / highest) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -95,4 +101,4 @@ Source photos unchanged after both journeys: 6/6.
 - **Selection.** 4 labels for each type and written or blank collection number, seeded (4949) from the 135 held-out photos, by truth alone. These photos also supplied the paired validation.
 - **Comparison.** Same app build, server, model snapshot, prompt, temperature 0 and 640-token cap; each pair read the same scratch file. Only the request differs. Full-size originals and turned copies are lossless crops and turns of the same JPEGs (jpegtran, cropped to whole 16 px blocks).
 - **Noise.** Small n: one read per pair, no intervals. The paired validation (135 photos) is the accuracy estimate; this run checks that the app reproduces its direction and that turned and full-size photos keep the revised request's behaviour. A difference of a few cells is inside rerun variation.
-- **Scope.** mlx-vlm 0.7.4 only; Ollama and LM Studio were not tested. Serial label reads with no OCR model loaded alongside. Model switching is W49.proc-gemma-swap-time. The app-managed reader was not exercised (it keeps the re-encoded photo). The production default stays the current request. Adopted afterwards (W49.proc-gemma-request-adopt, owner 2026-11-24): the revised request is the default on mlx-vlm's server only; Ollama, LM Studio and other addresses keep the current one until tested.
+- **Scope.** mlx-vlm 0.7.4 only; Ollama and LM Studio were not tested. Serial label reads with no OCR model loaded alongside. The separate external [switch timing](ct-gemma-swap.md) used Qwen3.5 4B and the earlier image-first request. The revised request now defaults at the mlx-vlm preset address. Ollama, LM Studio, and a custom local gateway address keep the earlier request. Live Capture shows Vision proposals during local OCR and batches Gemma at Finish; this serial-read timing does not measure that wait. The app-managed reader was outside the test.

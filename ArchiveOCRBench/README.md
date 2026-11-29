@@ -113,7 +113,7 @@ See [the measurement card](../ArchiveProcessor/segbench-results/vision-language-
 
 The archive-label table gives per-field results for the external mlx-vlm Gemma route beside in-process Gemma and Apple
 Vision with the benchmark parser. It keeps the 135 photos encoded by the Processor separate from the 60-photo Pillow
-pilot. See [the label measurement card](../ArchiveProcessor/segbench-results/ct-gemma-route-fields.md).
+pilot. The raw-reader results, modeled proposals and measured app proposals have separate tables. The app-path table counts distinct box and folder labels as well as repeated turns. See [the label measurement card](../ArchiveProcessor/segbench-results/ct-gemma-route-fields.md).
 
 W46.r1-foundation's Apple on-device model (macOS 27, `segbench-results/r1-foundation.json`) is on the 96's four charts
 and the speed table as a free Mac route, with no app memory figure (the model runs in the OS). The speed table shows
