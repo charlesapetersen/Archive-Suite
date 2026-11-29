@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import Foundation
+import SwiftUI
 
 /// Headless, $0 self-test of the review of flagged boundaries and the window stage in the pipeline
 /// (W36.seg-opt-review), gated by `SEGMENTATION_REVIEW_TEST=1` (does nothing in normal use). No model call, no
@@ -438,7 +439,13 @@ enum SegmentationReviewTestDriver {
         eq("5 the window answers were saved", saved.last?.segmentationWindows?.count, 3)
         p.confirmFlaggedReview()
         check("5 Done refused while a gap is unanswered", p.awaitingFlaggedReview)
-        p.flaggedGapItems[0].answer = .split
+        if let item = p.flaggedGapItems.first, let review = p.windowBoundaryReview {
+            let answer = Binding(
+                get: { p.flaggedGapItems.first?.answer },
+                set: { p.setFlaggedGapAnswer($0, for: item, at: 0) }
+            )
+            review.history.tracking(answer).wrappedValue = .split
+        }
         p.confirmFlaggedReview()
         check("5 the skim opens", await waitFor { p.awaitingDocumentReview })
         check("5 the skim carries the note", p.reviewSkimNote?.contains("a skim catches them") == true)
@@ -447,6 +454,19 @@ enum SegmentationReviewTestDriver {
         eq("5 the skim shows the applied boundaries", p.documentReviewItems.map(\.classification),
            [.folderLabel, .documentStart, .documentStart, .documentStart, .documentStart, .documentContinuation])
         eq("5 the gap answer was saved", saved.last?.segmentationAnswers, [urls[3].path: .split])
+        p.windowBoundaryReview?.history.undo()
+        check("5 Undo in the skim returns to the affected flag",
+              p.awaitingFlaggedReview && !p.awaitingDocumentReview && p.flaggedGapFocus == 0)
+        eq("5 the flag is unanswered again", p.flaggedGapItems.first?.answer, nil)
+        eq("5 Resume does not resurrect the removed answer", saved.last?.segmentationAnswers?[urls[3].path], nil)
+        check("5 no abandoned branch was recorded",
+              !ReviewCorrections.gapRecords(in: dir).contains { $0.runID == reviewRun })
+        p.windowBoundaryReview?.history.redo()
+        eq("5 Redo persists the original answer", saved.last?.segmentationAnswers?[urls[3].path], .split)
+        p.confirmFlaggedReview()
+        check("5 the same skim opens again", p.awaitingDocumentReview && !p.awaitingFlaggedReview)
+        eq("5 the proposal is recomputed from the restored split", p.documentReviewItems[3].classification, .documentStart)
+        eq("5 the window transport was not called again", fake.calls.count, 3)
         p.confirmDocumentReview()
         check("5 the stage finishes", await waitFor { outcome.value != nil })
         check("5 done", outcome.value == .done)

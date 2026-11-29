@@ -6,12 +6,13 @@ import SwiftUI
 /// (execution-plans/segmentation/04-options-build.md Part 3 §5). It asks one question: Split makes the right page
 /// start a document, Join makes it continue the left one. The model's proposal, its confidence and its cue are not
 /// shown, since a cue usually gives away which way the model leaned (W46.seg-check-blind). An answer is never final
-/// until Done, which is enabled only once every flagged gap has one; Escape cancels the run, and nothing is written.
+/// until Done, which is enabled only once every flagged gap has one; Escape stops the run.
 struct FlaggedBoundaryReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
-    @State private var history = ReviewUndoHistory()
+    @State private var localHistory = ReviewUndoHistory()
     @FocusState private var keyboardFocused: Bool
 
+    private var history: ReviewUndoHistory { processor.windowBoundaryReview?.history ?? localHistory }
     private var items: [FlaggedGapItem] { processor.flaggedGapItems }
     private var focus: Int { min(max(0, processor.flaggedGapFocus), max(0, items.count - 1)) }
     private var answered: Int { items.filter { $0.answer != nil }.count }
@@ -186,15 +187,14 @@ struct FlaggedBoundaryReviewSheet: View {
     private func answer(_ a: FlaggedGapAnswer) {
         guard items.indices.contains(focus) else { return }
         let index = focus
+        let item = items[index]
         let processor = processor
         let decision = Binding(
             get: { processor.flaggedGapItems[index].answer },
-            set: {
-                processor.flaggedGapItems[index].answer = $0
-                processor.flaggedGapFocus = index
-            }
+            set: { processor.setFlaggedGapAnswer($0, for: item, at: index) }
         )
         history.tracking(decision).wrappedValue = a
+        guard processor.awaitingFlaggedReview else { return }
         let next = processor.flaggedGapItems.indices.first { $0 > index && processor.flaggedGapItems[$0].answer == nil }
             ?? processor.flaggedGapItems.indices.first { processor.flaggedGapItems[$0].answer == nil }
         if let next { processor.flaggedGapFocus = next }

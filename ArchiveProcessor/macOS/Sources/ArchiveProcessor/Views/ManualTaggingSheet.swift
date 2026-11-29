@@ -12,9 +12,10 @@ struct ManualTaggingSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var focusedImage = 0
     @State private var showPreview = false
-    @State private var history = ReviewUndoHistory()
+    @State private var localHistory = ReviewUndoHistory()
     @FocusState private var canvasFocused: Bool
 
+    private var history: ReviewUndoHistory { processor.manualTaggingReview?.history ?? localHistory }
     private var count: Int { processor.manualTagSegments.count }
     private var isLast: Bool { processor.currentManualIndex >= count - 1 }
     /// W37: the current card's dates can be saved — no unreadable typed date, no invalid Sent-with value
@@ -90,6 +91,13 @@ struct ManualTaggingSheet: View {
                     .prominentButtonStyle()
                     .controlSize(.large)
                     .keyboardShortcut(.return, modifiers: [])
+                if processor.manualTaggingReview?.reopened == true, !isLast {
+                    Button("Review Collection Names") {
+                        history.finishFieldEdit()
+                        processor.finishManualTagging()
+                    }
+                    .disabled(!currentDatesValid)
+                }
             }
             .padding()
         }

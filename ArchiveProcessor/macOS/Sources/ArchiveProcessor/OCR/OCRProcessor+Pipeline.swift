@@ -1065,20 +1065,33 @@ extension OCRProcessor {
     @discardableResult
     func persistWindowSegmentationProgress(windows: [WindowKey: WindowAnswer]? = nil,
                                            answers: [String: SavedGapAnswer]? = nil,
+                                           clearingAnswer: String? = nil,
+                                           invalidateSkim: Bool = false,
                                            covers: [String: String]? = nil) -> Bool {
         guard !Task.isCancelled else { return false }
+        func revisedAnswers(_ prior: [String: SavedGapAnswer]?) -> [String: SavedGapAnswer]? {
+            var revised = prior ?? [:]
+            if let answers { revised.merge(answers) { $1 } }
+            if let clearingAnswer { revised.removeValue(forKey: clearingAnswer) }
+            return revised.isEmpty ? nil : revised
+        }
         if var run = activePendingRun {
             if let windows { run.segmentationWindows = windows }
-            if let answers { run.segmentationAnswers = (run.segmentationAnswers ?? [:]).merging(answers) { $1 } }
+            if answers != nil || clearingAnswer != nil { run.segmentationAnswers = revisedAnswers(run.segmentationAnswers) }
+            if invalidateSkim { run.postOCRProgress?.fullSegmentationReview = nil }
             if let covers { run.enclosureCovers = (run.enclosureCovers ?? [:]).merging(covers) { $1 } }
+            if let save = pendingRunSaveOverride { save(run) }
+            else if !Self.savePendingRun(run) { stopAfterReviewSaveFailure(); return false }
             activePendingRun = run
-            if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
         } else if let batch = activePendingBatch, batch.keepsPostOCRProgress {
             let saved = persistPendingBatchMutation(
                 failureMessage: "Could not save segmentation progress. The paid batch was kept for Resume."
             ) { batch in
                 if let windows { batch.segmentationWindows = windows }
-                if let answers { batch.segmentationAnswers = (batch.segmentationAnswers ?? [:]).merging(answers) { $1 } }
+                if answers != nil || clearingAnswer != nil {
+                    batch.segmentationAnswers = revisedAnswers(batch.segmentationAnswers)
+                }
+                if invalidateSkim { batch.postOCRProgress?.fullSegmentationReview = nil }
                 if let covers { batch.enclosureCovers = (batch.enclosureCovers ?? [:]).merging(covers) { $1 } }
             }
             guard saved else {

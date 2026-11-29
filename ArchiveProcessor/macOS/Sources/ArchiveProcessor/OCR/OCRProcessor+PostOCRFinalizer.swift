@@ -109,6 +109,9 @@ extension OCRProcessor {
         // window and writes them there.
         let combinedWindow = tagging && (mode == .autoDate || mode == .human)
             && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) != nil
+        let collectionsFollowSegmentTag = combinedWindow && catalogueRun != nil
+            && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
+            && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
         if !combinedWindow && !reviewsHeldPagesThroughAutomatic {
             await materializeDeferredOutputs()
             guard !Task.isCancelled else { return stop() }
@@ -130,6 +133,23 @@ extension OCRProcessor {
         func reviewAutomaticNames(_ review: AutomaticReview) async -> CollectionReviewAction {
             await reviewAutomaticCollectionNames(plan, review: review)
         }
+        let collectionsFollowManualReview = tagging && (mode == .autoDate || mode == .human) && !combinedWindow
+            && plan.enableCollectionSegmentation && plan.confirmCollectionIDs && jobs.map(\.sourceURL) == files
+            && segments.contains { !$0.isBox && !$0.isFolder }
+            && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
+        @MainActor
+        func reviewManualNames(_ names: CollectionNameReview) async -> CollectionReviewAction {
+            guard jobs.map(\.sourceURL) == files else { return .stop }
+            let classes = jobs.map { job in
+                removedSourceURLs.contains(job.sourceURL) ? nil : job.result?.classification
+            }
+            let activeIndices = files.indices.filter { !removedSourceURLs.contains(files[$0]) }
+            return await reviewStagedCollectionNames(plan, classes: classes, activeIndices: activeIndices, names: names)
+        }
+        @MainActor
+        func reviewSegmentTagNames(_ names: CollectionNameReview) async -> CollectionReviewAction {
+            await reviewSegmentTagCollectionNames(plan, names: names)
+        }
         if tagging && !reviewsHeldPagesThroughAutomatic {
             let text = plan.text
             statusMessage = "Found \(segments.count) segments. Tagging…"
@@ -143,19 +163,25 @@ extension OCRProcessor {
                 ) else { return stop() }
             case .autoDate, .human:
                 if let autoDate = segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped) {
-                    await performManualSegmentAndTag(
+                    let reviewNames: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)?
+                        = collectionsFollowSegmentTag ? reviewSegmentTagNames : nil
+                    let accepted = await performManualSegmentAndTag(
                         autoDate: autoDate,
                         provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
                         apiKey: text.apiKey, outputDirectory: plan.outputDirectory,
                         enableSegmentJSON: plan.enableSegmentJSON, preOCRed: preOCRed, files: files,
-                        runConfig: runConfig)
+                        runConfig: runConfig, reviewCollections: reviewNames
+                    )
+                    guard accepted else { return stop() }
                 } else {
                     // The window segmenter (or Live Capture) segmented: the user tags each document.
-                    await performManualTaggingPhase(
+                    guard await performManualTaggingPhase(
                         mode: mode, provider: text.provider, model: text.model,
                         thinkingLevel: text.thinkingLevel, apiKey: text.apiKey,
                         outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
-                        runConfig: runConfig)
+                        runConfig: runConfig,
+                        reviewCollections: collectionsFollowManualReview ? reviewManualNames : nil
+                    ) else { return stop() }
                 }
             case .none, .copySource:
                 break
@@ -173,7 +199,8 @@ extension OCRProcessor {
         // Collection segmentation + name review (after the tagging review, the last step before completion).
         // Collection identification is another text-only LLM path; keep Vision on the OCR side.
         if plan.enableCollectionSegmentation {
-            if !reviewsThroughCollection && !collectionsFollowAutomaticReview
+            if !reviewsThroughCollection && !collectionsFollowAutomaticReview && !collectionsFollowManualReview
+                && !collectionsFollowSegmentTag
                 && !(reviewsHeldPagesThroughAutomatic && plan.confirmCollectionIDs) {
                 await performCollectionSegmentation(
                     files: files,
@@ -262,7 +289,7 @@ extension OCRProcessor {
             case .reopen(let target):
                 phase = target
                 continue
-            case .stop, .reopenAutomatic: return false
+            case .stop, .reopenAutomatic, .reopenManual: return false
             case .confirm: break
             }
 

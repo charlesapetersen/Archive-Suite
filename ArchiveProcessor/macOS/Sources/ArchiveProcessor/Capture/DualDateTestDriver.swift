@@ -664,7 +664,7 @@ enum DualDateTestDriver {
             p.setManualEnclosureCover(2, forCardAt: 3)
 
             p.finishManualTagging()
-            await task.value
+            _ = await task.value
 
             let enclPDF = outs[urls[3]]!
             let enclJSON = jsonOf(enclPDF.deletingPathExtension().appendingPathExtension("json"))

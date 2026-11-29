@@ -38,8 +38,12 @@ struct ManualSegmentTagView: View {
     @State private var viewCustomized = false
     @State private var resetToken = 0
     @State private var showPreview = false
-    @State private var reviewHistory = ReviewUndoHistory()
+    @State private var localReviewHistory = ReviewUndoHistory()
     @FocusState private var canvasFocused: Bool
+
+    private var reviewHistory: ReviewUndoHistory {
+        processor.segmentTagCollectionReview?.history ?? localReviewHistory
+    }
 
     private var images: [ManualSegImage] { processor.manualSegImages }
     private var count: Int { images.count }
@@ -71,8 +75,8 @@ struct ManualSegmentTagView: View {
             }
         }
         .overlay(alignment: .trailing) {
-            if tagging {
-                ManualSegTagCard(processor: processor, onSave: saveCard)
+            if let draftID = processor.manualSegDraftID {
+                ManualSegTagCard(processor: processor, history: reviewHistory, draftID: draftID, onSave: saveCard)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                     .padding(.trailing, 24)
             }
@@ -327,13 +331,13 @@ struct ManualSegmentTagView: View {
                                           apply: @escaping (Value) -> Bool) {
         guard apply(value) else { return }
         if reviewHistory.canRedo { processor.manualSegRestoredTags = [:] }
-        reviewHistory.record(undo: { _ = apply(previous) }, redo: { _ = apply(value) })
+        reviewHistory.recordDecision(undo: { apply(previous) }, redo: { apply(value) })
     }
 
     private func saveCard() {
         guard let segment = processor.manualSegCommitPendingSegment() else { return }
         if reviewHistory.canRedo { processor.manualSegRestoredTags = [:] }
-        reviewHistory.record(undo: { [processor] in
+        reviewHistory.recordDecision(undo: { [processor] in
             processor.manualSegSetSegmentSaved(segment, saved: false)
         }, redo: { [processor] in
             processor.manualSegSetSegmentSaved(segment, saved: true)
@@ -365,23 +369,49 @@ struct ManualSegmentTagView: View {
 /// processor's `manualSegDraftTags`; Save commits the pending segment, Back returns to browsing.
 private struct ManualSegTagCard: View {
     @ObservedObject var processor: OCRProcessor
+    let history: ReviewUndoHistory
+    let draftID: UUID
     let onSave: () -> Void
 
-    @State private var history = ReviewUndoHistory()
     @State private var input = ""
     @State private var suggestions: [String] = []
     @State private var highlighted = -1
 
+    private var draftScope: ReviewUndoHistory.Draft {
+        let pages = pageIndices
+        return ReviewUndoHistory.Draft(id: draftID) { [processor] in
+            processor.manualSegReopenDraft(for: pages)
+        }
+    }
+
+    private var dateEditKey: String { "segment-\(draftID)-date" }
+    private var sentWithEditKey: String { "segment-\(draftID)-sent-with" }
+
+    private func track<Value: Equatable>(_ field: Binding<Value>) -> Binding<Value> {
+        let tracked = history.tracking(field, draftScope: draftScope) { [processor] in
+            processor.rememberReplayedManualSegDraft()
+        }
+        return Binding(
+            get: { tracked.wrappedValue },
+            set: { value in
+                guard processor.manualSegDraftID == draftID else { return }
+                tracked.wrappedValue = value
+            }
+        )
+    }
+
     private var subjects: Binding<[String]> {
-        history.tracking($processor.manualSegDraftTags.subjectTags)
+        track($processor.manualSegDraftTags.subjectTags)
     }
 
     private var ownDate: Binding<ArchiveDate?> {
         Binding(
             get: { processor.manualSegDraftTags.ownDate },
             set: { date in
-                history.beginFieldEdit("date", $processor.manualSegDraftTags.reviewDate) { [processor] in
+                guard processor.manualSegDraftID == draftID else { return }
+                history.beginFieldEdit(dateEditKey, $processor.manualSegDraftTags.reviewDate, draftScope: draftScope) { [processor] in
                     processor.applyManualSegDateSuggestion()
+                    processor.rememberReplayedManualSegDraft()
                 }
                 var draft = processor.manualSegDraftTags
                 draft.ownDate = date
@@ -395,7 +425,10 @@ private struct ManualSegTagCard: View {
         Binding(
             get: { processor.manualSegDraftTags.sentWith },
             set: { value in
-                history.beginFieldEdit("sentWith", $processor.manualSegDraftTags.sentWith, onReplay: {})
+                guard processor.manualSegDraftID == draftID else { return }
+                history.beginFieldEdit(sentWithEditKey, $processor.manualSegDraftTags.sentWith, draftScope: draftScope) { [processor] in
+                    processor.rememberReplayedManualSegDraft()
+                }
                 processor.manualSegDraftTags.sentWith = value
             }
         )
@@ -404,6 +437,12 @@ private struct ManualSegTagCard: View {
     private func save() {
         history.finishFieldEdit()
         onSave()
+    }
+
+    private func discardDraft() {
+        history.finishFieldEdit()
+        history.discardDraftEdits(for: draftID)
+        processor.manualSegCancelTagging()
     }
 
     private var pageIndices: [Int] {
@@ -437,16 +476,16 @@ private struct ManualSegTagCard: View {
                                unreadable: $processor.manualSegDraftTags.dateTextUnreadable,
                                fallbackText: TypedDateTags.rawText(processor.manualSegDraftTags.dateComponents),
                                focusOnAppear: true, accessibilityID: "ap.date.own",
-                               onEditFinished: { history.finishFieldEdit("date") })
-                Toggle("Date uncertain", isOn: history.tracking($processor.manualSegDraftTags.dateUncertain))
+                               onEditFinished: { history.finishFieldEdit(dateEditKey) })
+                Toggle("Date uncertain", isOn: track($processor.manualSegDraftTags.dateUncertain))
                     .padding(.top, 14)
             }
             .id(processor.manualSegTaggingRange)   // a new segment seeds its own field
             // W37.dual-date — the covering letter's date, for an enclosure with its own date.
             SentWithDateSection(sentWith: sentWith,
-                                uncertain: history.tracking($processor.manualSegDraftTags.sentWithUncertain),
+                                uncertain: track($processor.manualSegDraftTags.sentWithUncertain),
                                 unreadable: $processor.manualSegDraftTags.sentWithTextUnreadable,
-                                onEditFinished: { history.finishFieldEdit("sentWith") })
+                                onEditFinished: { history.finishFieldEdit(sentWithEditKey) })
                 .id(processor.manualSegTaggingRange)
             if processor.manualSegAutoDate {
                 HStack(spacing: 6) {
@@ -459,7 +498,7 @@ private struct ManualSegTagCard: View {
                 }
             }
 
-            QualityPicker(quality: history.tracking($processor.manualSegDraftTags.quality))
+            QualityPicker(quality: track($processor.manualSegDraftTags.quality))
 
             subjectsSection
 
@@ -467,7 +506,7 @@ private struct ManualSegTagCard: View {
                 .font(.caption2).foregroundStyle(.primary)
 
             HStack {
-                Button("◂ Back") { processor.manualSegCancelTagging() }
+                Button("◂ Back", action: discardDraft)
                 Spacer()
                 ReviewUndoButtons(history: history, usesKeyboardShortcuts: false)
                 Button("Save ▸", action: save)
@@ -588,7 +627,7 @@ private struct ManualSegTagCard: View {
     }
 
     private func onEscape() {
-        if input.isEmpty { processor.manualSegCancelTagging() }
+        if input.isEmpty { discardDraft() }
         else { input = ""; suggestions = []; highlighted = -1 }
     }
 }

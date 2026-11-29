@@ -240,6 +240,7 @@ class OCRProcessor: ObservableObject {
     /// The online model the 2B was checked against (W46.seg-review-rule): the flagged gaps are where the two disagree.
     @Published var flaggedReviewPartnerName: String?
     var flaggedReviewContinuation: CheckedContinuation<Bool, Never>?
+    var windowBoundaryReview: WindowBoundaryReview?
     /// The skim after the flagged pass: the note at its top, and the files whose boundary before them the
     /// user answered (marked as checked). Empty outside that skim.
     @Published var reviewSkimNote: String? = nil
@@ -277,6 +278,7 @@ class OCRProcessor: ObservableObject {
     @Published var currentManualIndex = 0
     @Published var awaitingManualTagging = false
     var manualTaggingContinuation: CheckedContinuation<Void, Never>?
+    var manualTaggingReview: ManualTaggingReview?
 
     /// Fully-manual segmentation + tagging review state (the approach Manual, with tagging human or autoDate).
     /// Progressive "consume-as-you-go": the user reviews rotation + box/folder, identifies each
@@ -308,6 +310,7 @@ class OCRProcessor: ObservableObject {
     /// Pre-OCRed run: output PDFs ARE the source files, so rotation must not regenerate them.
     var manualSegPreOCRed = false
     var manualSegContinuation: CheckedContinuation<Void, Never>?
+    var segmentTagCollectionReview: CollectionNameReview?
     // LLM params captured for on-demand date fetching during manual segmentation.
     var manualSegProvider: LLMProvider = .gemini
     var manualSegModel: LLMModel?

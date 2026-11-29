@@ -92,7 +92,7 @@ Mistral (which uses a dedicated OCR endpoint without prompt support) classifies 
 In **Settings › Processing**, **Review document breaks before filing** starts on. For a fresh Process Files run with
 model-proposed document boundaries, turn it off to skip the whole-run review before tagging. The run still
 confirms detected box and folder labels, checks flagged boundaries when a window model is used, and shows any
-rotation, final tagging and collection-name reviews that apply. In Manual Tagging, Undo and Redo reopen the card where a date, subject, quality, or covering letter changed. In Segment & Tag, Undo can return a saved group to the filmstrip. Reopen the same group to see its metadata, or use Redo to save it again. The last Save keeps the review open until you click Finish.
+rotation, final tagging and collection-name reviews that apply. In Manual Tagging, Undo and Redo reopen the card where a date, subject, quality, or covering letter changed. In Segment & Tag, Undo can return a saved group to the filmstrip. A further Undo can reopen the same group to revisit an earlier date or subject. Use Redo to restore decisions in order. The last Save keeps the review open until you click Finish.
 With Collection ID enabled, the run also saves this preference for the separate per-collection review on Resume.
 
 ### Previous-page image context
@@ -257,7 +257,7 @@ A full-screen dialog showing all files with:
   - `↑`/`↓` — navigate between files
   - `Return` — confirm and proceed
 
-In the rotation, segmentation, flagged boundary, and box and folder reviews, use **Undo** or **Redo** to change a choice before confirming the dialog. The shortcuts are ⌘Z and ⇧⌘Z. When the standard run goes straight from rotation to page review, you can also undo and redo the rotation from the segmentation screen. If box and folder confirmation follows, Undo can bring you back to a segmentation choice. **Back to Segmentation** also reopens those choices while the review is pending.
+In the rotation, segmentation, flagged boundary, and box and folder reviews, use **Undo** or **Redo** to change a choice before confirming the dialog. The shortcuts are ⌘Z and ⇧⌘Z. When the standard run goes straight from rotation to page review, you can also undo and redo the rotation from the segmentation screen. If box and folder confirmation follows, Undo can bring you back to a segmentation choice. **Back to Segmentation** also reopens those choices while the review is pending. Undo from the whole-run skim can reopen an earlier flagged boundary.
 
 #### 2. Tagging Review (after tag generation)
 Review generated tags in the file pane. Double-click any file to edit its classification. Options to:
@@ -267,7 +267,7 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 
 #### 3. Collection Name Review (final step)
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
-In a standard No tagging run, Undo can also reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision.
+In a standard No tagging run, Undo can also reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group.
 
 ### Tools tab
 

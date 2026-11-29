@@ -81,6 +81,10 @@ struct ContentView: View {
             if ProcessorUITestConfiguration.usesStandInSegmentation {
                 processor.windowTransportOverride = SegmentationReviewTestDriver.FakeTransport(verdicts: [:])
             }
+            if ProcessorUITestConfiguration.usesStandInFlaggedWindow {
+                processor.windowTransportOverride = SegmentationReviewTestDriver.FakeTransport(
+                    verdicts: [3: ("continue", 0.51)])
+            }
             if ProcessorUITestConfiguration.interruptsReviewedWrite {
                 OCRProcessor.deferredWritePassHook = { processor in
                     guard processor.savedPostOCRProgress.fullSegmentationReview?.collectionPhase == .frozenAutomatic else { return }

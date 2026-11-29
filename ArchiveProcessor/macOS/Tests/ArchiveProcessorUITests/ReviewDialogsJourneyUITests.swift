@@ -777,6 +777,82 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
+    func testManualReviewUndoThroughFiling() throws {
+        try collectionNamesUndoRestoresSavedSegment()
+        try collectionNamesUndoReopensManualTaggingCard()
+    }
+
+    func testFlaggedAndSavedSegmentUndoThroughFiling() throws {
+        try windowSkimUndoReturnsToFlaggedBoundary()
+        try segmentAndTagUndoAcrossSavedCards()
+    }
+
+    private func collectionNamesUndoReopensManualTaggingCard() throws {
+        let name = "manual-collection-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-outputImageFile", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ], collectionID: true)
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 90).buttons["Confirm"].click()
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let date = manual.textFields["ap.date.own"]
+        let shownDate = manual.staticTexts["ap.date.own.reads"]
+        let next = manual.buttons["Next"]
+        func waitForCard(_ number: Int) {
+            let title = "Segment \(number) of"
+            let heading = manual.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title)
+            ).firstMatch
+            XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        }
+        XCTAssertTrue(next.waitForExistence(timeout: 60))
+        next.click()
+        waitForCard(2)
+        date.click()
+        date.typeText("1968")
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        for card in 3...6 {
+            next.click()
+            waitForCard(card)
+        }
+        manual.buttons["Finish"].click()
+
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        let field = names.textFields.firstMatch
+        let undo = names.buttons["ap.review.undo"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Manual Papers")
+        field.typeKey(.return, modifierFlags: [])
+        XCTAssertEqual(field.value as? String, "Manual Papers")
+        undo.click()
+        XCTAssertEqual(field.value as? String, "Uncategorized")
+        undo.click()
+
+        XCTAssertTrue(manual.waitForExistence(timeout: 30))
+        waitForCard(2)
+        XCTAssertFalse(shownDate.exists, "The earlier card shows its undone date")
+        let redo = manual.buttons["ap.review.redo"]
+        redo.click()
+        XCTAssertTrue(shownDate.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: shownDate).contains("1968"))
+        redo.click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 30))
+        XCTAssertEqual(field.value as? String, "Manual Papers")
+        organize.click()
+        waitForDone(name)
+
+        let filed = filedPDFs(in: out)
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertTrue(filed.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Manual Papers" })
+        XCTAssertEqual(filed.filter { catalogueTags(of: $0).contains("1968") }.count, 1)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
     /// Drive both tagging choices through Start, then read each PDF's Finder tags.
     func testCollectionMarkersWithSourceTags() throws {
         let input = dir.appendingPathComponent("tagged-in")
@@ -1238,7 +1314,42 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
 
     // MARK: Run B — Segment & Tag, typed by hand
 
-    func testSegmentAndTagUndoAcrossSavedCards() throws {
+    private func windowSkimUndoReturnsToFlaggedBoundary() throws {
+        let name = "window-skim-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
+        ])
+        clickStart()
+        let flagged = reviewWindow("Check Flagged Boundaries", timeout: 90)
+        let answered = flagged.staticTexts["flaggedReview.answered"]
+        XCTAssertEqual(text(of: answered), "0 of 1 answered")
+        flagged.buttons["flaggedReview.split"].click()
+        flagged.buttons["flaggedReview.done"].click()
+
+        let skim = reviewWindow("Document Segmentation Review", timeout: 30)
+        skim.buttons["ap.review.undo"].click()
+        let reopened = reviewWindow("Check Flagged Boundaries", timeout: 20)
+        XCTAssertEqual(text(of: reopened.staticTexts["flaggedReview.answered"]), "0 of 1 answered")
+        XCTAssertFalse(reopened.buttons["flaggedReview.done"].isEnabled)
+        reopened.buttons["ap.review.redo"].click()
+        XCTAssertEqual(text(of: reopened.staticTexts["flaggedReview.answered"]), "1 of 1 answered")
+        reopened.buttons["flaggedReview.done"].click()
+
+        let revisited = reviewWindow("Document Segmentation Review", timeout: 20)
+        revisited.buttons["Confirm"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        waitForDone(name)
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        expectClassifications(files, [4: "Document Start"], run: name)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func segmentAndTagUndoAcrossSavedCards() throws {
         let name = "segment-tag-undo"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "manual",
@@ -1333,6 +1444,71 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(files[3]?.tags.contains("Q2") == true)
         XCTAssertEqual(try documentID(5), secondID)
         XCTAssertEqual(try documentID(6), secondID)
+    }
+
+    private func collectionNamesUndoRestoresSavedSegment() throws {
+        let name = "collection-segment-tag-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO"
+        ], collectionID: true)
+        clickStart()
+        let window = reviewWindow("Segment & Tag", timeout: 90)
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).click()
+        for _ in 0..<5 { app.typeKey(.rightArrow, modifierFlags: []) }
+        app.typeKey(.return, modifierFlags: [])
+        fillCard(in: window, date: "1968", subject: "Scratch Archive", quality: nil, name: name)
+        window.buttons["Finish ▸"].click()
+
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertTrue(filedPDFs(in: out).isEmpty, "the confirmed card is still a draft while naming the collection")
+        let field = names.textFields.firstMatch
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        field.typeText("Reversible Segment Papers")
+        field.typeKey(.return, modifierFlags: [])
+
+        let nameUndo = names.buttons["ap.review.undo"]
+        XCTAssertTrue(nameUndo.isEnabled)
+        nameUndo.click()
+        XCTAssertEqual(field.value as? String, "Uncategorized", "Undo first restores the original collection name")
+        XCTAssertTrue(nameUndo.isEnabled, "the earlier Segment & Tag save remains in the same history")
+        nameUndo.click()
+        _ = reviewWindow("Segment & Tag", timeout: 18)
+        let progress = window.staticTexts["ap.segmentTag.progress"]
+        XCTAssertTrue(text(of: progress).contains("6 remaining"))
+        let undo = window.buttons["ap.review.undo"]
+        let redo = window.buttons["ap.review.redo"]
+        let save = window.buttons["Save ▸"]
+        undo.click()
+        XCTAssertTrue(save.waitForExistence(timeout: 15), "the previous metadata edit opens the exact saved card")
+        XCTAssertFalse(window.buttons["Remove Scratch Archive"].exists)
+        let shownDate = window.staticTexts["ap.date.own.reads"]
+        XCTAssertTrue(shownDate.exists)
+        undo.click()
+        XCTAssertFalse(shownDate.exists, "the older date edit can also be undone")
+        redo.click()
+        XCTAssertTrue(text(of: shownDate).contains("1968"))
+        redo.click()
+        redo.click()
+        XCTAssertTrue(text(of: progress).contains("1 document tagged"))
+        redo.click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertEqual(field.value as? String, "Reversible Segment Papers")
+        organize.click()
+
+        waitForDone(name)
+        let files = outputs(in: out, organized: true)
+        XCTAssertEqual(files.count, 6)
+        XCTAssertTrue(files[1]?.tags.contains("1968") == true)
+        XCTAssertTrue(files[1]?.tags.contains("Scratch Archive") == true)
+        XCTAssertTrue(files.values.allSatisfy {
+            $0.pdf.deletingLastPathComponent().lastPathComponent == "Reversible Segment Papers"
+        })
+        XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
     private func runB() throws -> [Int: Output] {

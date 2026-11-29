@@ -60,6 +60,14 @@ struct SavedManualTaggingReview: Codable, Equatable, Sendable {
     var cards: [String: SavedManualTagCard]
     /// True once the user finished the manual tagging sheet.
     var completed: Bool
+    /// Exact ordered membership of the cards, including pages after each first page.
+    var segmentPagePaths: [[String]]? = nil
+    /// When Collection Names rewound the review, open the affected card on Resume.
+    var reopenedCard: [String]? = nil
+
+    func matches(_ pagePaths: [[String]]) -> Bool {
+        segmentPagePaths.map { $0 == pagePaths } ?? (segmentFirstPaths == pagePaths.compactMap(\.first))
+    }
 }
 
 struct SavedManualSegmentEntry: Codable, Equatable, Sendable {
@@ -281,33 +289,42 @@ extension OCRProcessor {
         }
     }
 
-    /// Persist the current manual-tagging cards (called as the user steps through cards and on Finish).
+    func manualTaggingPagePaths(for cards: [ManualTagSegment]) -> [[String]] {
+        cards.compactMap { card in
+            guard segments.indices.contains(card.segmentIndex), !segments[card.segmentIndex].pdfURLs.isEmpty else {
+                return nil
+            }
+            return segments[card.segmentIndex].pdfURLs.map { $0.standardizedFileURL.path }
+        }
+    }
+
+    /// Save the selected cards and any reopened position before switching dialogs or advancing the cursor.
     @discardableResult
     func persistManualTaggingProgress(completed: Bool, cardIndices: [Int]? = nil,
-                                      revisingSavedCardsOnly: Bool = false) -> Bool {
+                                      revisingSavedCardsOnly: Bool = false, reopenedCard: [String]? = nil) -> Bool {
         guard !manualTagSegments.isEmpty else { return true }
-        let segmentFirstPaths = manualTagSegments.compactMap { card -> String? in
-            guard card.segmentIndex < segments.count else { return nil }
-            return segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path
-        }
-        guard segmentFirstPaths.count == manualTagSegments.count else { return false }
+        let pagePaths = manualTaggingPagePaths(for: manualTagSegments)
+        guard pagePaths.count == manualTagSegments.count else { return false }
+        if let reopenedCard, !pagePaths.contains(reopenedCard) { return false }
+        if let manualTaggingReview, manualTaggingReview.pagePaths != pagePaths { return false }
+        let segmentFirstPaths = pagePaths.compactMap(\.first)
         let sources = manualTagSegments.flatMap { card -> [URL] in
             card.segmentIndex < segments.count ? segments[card.segmentIndex].pdfURLs : []
         }
         var targetIndices = cardIndices ?? Array(manualTagSegments.indices)
         if revisingSavedCardsOnly {
-            guard let saved = savedPostOCRProgress.manualTagging, saved.segmentFirstPaths == segmentFirstPaths
-            else { return true }
+            guard let saved = savedPostOCRProgress.manualTagging, saved.matches(pagePaths)
+            else { return reopenedCard == nil }
             targetIndices = targetIndices.filter {
                 manualTagSegments.indices.contains($0) && saved.cards[segmentFirstPaths[$0]] != nil
                     && manualTagSegments[$0].datesAreValid
             }
-            guard !targetIndices.isEmpty else { return true }
+            guard !targetIndices.isEmpty || reopenedCard != nil else { return true }
         }
-        return mutatePostOCRProgress(sources: sources, requireSave: revisingSavedCardsOnly) { progress in
-            var review = progress.manualTagging?.segmentFirstPaths == segmentFirstPaths
-                ? progress.manualTagging!
-                : SavedManualTaggingReview(segmentFirstPaths: segmentFirstPaths, cards: [:], completed: false)
+        return mutatePostOCRProgress(sources: sources, requireSave: revisingSavedCardsOnly || manualTaggingReview != nil) { progress in
+            var review = progress.manualTagging.flatMap { $0.matches(pagePaths) ? $0 : nil }
+                ?? SavedManualTaggingReview(segmentFirstPaths: segmentFirstPaths, cards: [:], completed: false)
+            review.segmentPagePaths = pagePaths
             for idx in targetIndices where manualTagSegments.indices.contains(idx) {
                 let m = manualTagSegments[idx]
                 guard m.segmentIndex < segments.count,
@@ -330,7 +347,13 @@ extension OCRProcessor {
                     standingDating: m.standingDating
                 )
             }
-            if completed { review.completed = true }
+            if completed {
+                review.completed = true
+                review.reopenedCard = nil
+            } else if let reopenedCard {
+                review.completed = false
+                review.reopenedCard = reopenedCard
+            }
             progress.manualTagging = review
         }
     }
@@ -377,6 +400,7 @@ extension OCRProcessor {
                 completedSegments: entries,
                 completed: completed
             )
+            if !completed, segmentTagCollectionReview != nil { progress.collectionReview = nil }
         }
     }
 }

@@ -575,7 +575,7 @@ extension OCRProcessor {
                         collectionSegments = []
                         continue
                     case .reopen(let phase): return .reopen(phase)
-                    case .stop: return .stop
+                    case .stop, .reopenManual: return .stop
                     case .confirm: break
                     }
                 }
@@ -618,6 +618,7 @@ extension OCRProcessor {
     /// for the user to enter subject tags (and, in `.human` mode, the date). In `.autoDate`
     /// mode the date is prefetched from the LLM while the user tags, so they never wait on
     /// the network. Box/folder segments still receive their Red/Purple color tags.
+    @discardableResult
     func performManualTaggingPhase(
         mode: TaggingMode,
         provider: LLMProvider,
@@ -626,10 +627,9 @@ extension OCRProcessor {
         apiKey: String,
         outputDirectory: URL,
         enableSegmentJSON: Bool,
-        runConfig: SessionProcessingConfig? = nil
-    ) async {
-        // Apply Red/Purple color tags to box/folder segments (they aren't manually tagged).
-        applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
+        runConfig: SessionProcessingConfig? = nil,
+        reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
+    ) async -> Bool {
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
 
         // Build one manual-tag entry per taggable (non-box/folder) segment.
@@ -667,13 +667,15 @@ extension OCRProcessor {
                 enclosureCoverName: coverIndex.flatMap { segments[$0].pdfURLs.first?.lastPathComponent }
             ))
         }
-        guard !manual.isEmpty else { return }
-
-        let segmentFirstPaths = manual.map { card -> String in
-            segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path ?? ""
+        guard !manual.isEmpty else {
+            applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
+            return true
         }
-        let savedManual = savedPostOCRProgress.manualTagging?.segmentFirstPaths == segmentFirstPaths
-            ? savedPostOCRProgress.manualTagging : nil
+
+        let pagePaths = manualTaggingPagePaths(for: manual)
+        guard pagePaths.count == manual.count else { return false }
+        let segmentFirstPaths = pagePaths.compactMap(\.first)
+        let savedManual = savedPostOCRProgress.manualTagging.flatMap { $0.matches(pagePaths) ? $0 : nil }
         if let savedManual {
             var segByFirstPath: [String: Int] = [:]
             for card in manual {
@@ -698,7 +700,8 @@ extension OCRProcessor {
                         decision: standing, fields: manual[idx].dateComponents, dateUncertain: manual[idx].dateUncertain
                     )
                 }
-                if savedManual.completed || card.dateEdited || !card.year.isEmpty || card.standingDating != nil {
+                if savedManual.completed || savedManual.reopenedCard != nil
+                    || card.dateEdited || !card.year.isEmpty || card.standingDating != nil {
                     manual[idx].dateLoading = false
                 }
                 if card.enclosureCoverFirstPagePath.isEmpty {
@@ -713,45 +716,61 @@ extension OCRProcessor {
         }
 
         manualTagSegments = manual
-        if savedManual?.completed != true {
-            currentManualIndex = savedManual.flatMap { saved in
-                manual.indices.first(where: { saved.cards[segmentFirstPaths[$0]] == nil })
-            } ?? 0
-
-            // Prefetch dates for .autoDate while the user works (in-order, so early segments fill first).
-            var dateTask: Task<Void, Never>? = nil
-            if mode == .autoDate {
-                dateTask = Task { [weak self] in
-                    await self?.prefetchManualDates(
-                        provider: provider, model: model,
-                        apiKey: apiKey
-                    )
-                }
-            }
-
-            statusMessage = "Manual tagging: \(manual.count) segment\(manual.count == 1 ? "" : "s")."
-            isProcessing = false
-            awaitingManualTagging = true
-
-            await withCheckedContinuation { continuation in
-                manualTaggingContinuation = continuation
-            }
-
-            dateTask?.cancel()
-            guard !Task.isCancelled else { return }
-            isProcessing = true
-            persistManualTaggingProgress(completed: true)
+        let review = reviewCollections.map { _ in ManualTaggingReview(pagePaths: pagePaths) }
+        review?.reopened = savedManual?.reopenedCard != nil
+        manualTaggingReview = review
+        defer {
+            if manualTaggingReview === review { manualTaggingReview = nil }
         }
-
+        var showCards = savedManual?.completed != true
+        currentManualIndex = savedManual?.reopenedCard.flatMap { pagePaths.firstIndex(of: $0) }
+            ?? savedManual.flatMap { saved in manual.indices.first { saved.cards[segmentFirstPaths[$0]] == nil } }
+            ?? 0
         let cardBySegment = Dictionary(uniqueKeysWithValues: manualTagSegments.indices.map {
             (manualTagSegments[$0].segmentIndex, $0)
         })
-        // Covers precede their enclosures, so refresh against the reviewed date before writing either.
-        for idx in manualTagSegments.indices {
-            refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: mode == .autoDate)
+        func settleDates() {
+            // Covers precede their enclosures. Save the resolved dates with the accepted cards.
+            for idx in manualTagSegments.indices {
+                refreshManualCardDate(at: idx, cardBySegment: cardBySegment, allowRuleFallback: mode == .autoDate)
+            }
         }
+        if !showCards { settleDates() }
 
-        // Apply the user's tags to each segment's output PDF(s) and write JSON.
+        reviewLoop: while !Task.isCancelled {
+            if showCards {
+                var dateTask: Task<Void, Never>?
+                if mode == .autoDate, review?.reopened != true {
+                    dateTask = Task { [weak self] in
+                        await self?.prefetchManualDates(provider: provider, model: model, apiKey: apiKey)
+                    }
+                }
+
+                statusMessage = "Manual tagging: \(manual.count) segment\(manual.count == 1 ? "" : "s")."
+                isProcessing = false
+                awaitingManualTagging = true
+                await withCheckedContinuation { manualTaggingContinuation = $0 }
+                dateTask?.cancel()
+                guard !Task.isCancelled else { return false }
+                isProcessing = true
+                settleDates()
+                guard persistManualTaggingProgress(completed: true) else {
+                    stopAfterReviewSaveFailure()
+                    return false
+                }
+            }
+
+            guard let review, let reviewCollections else { break }
+            switch await reviewCollections(review.collectionNames) {
+            case .confirm: break reviewLoop
+            case .reopenManual: showCards = true
+            case .stop, .reopen, .reopenAutomatic: return false
+            }
+        }
+        guard !Task.isCancelled else { return false }
+
+        // Collection Names has settled. Apply the labels and the accepted cards' tags and sidecars.
+        applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
         for m in manualTagSegments where m.segmentIndex < segments.count {
             let seg = segments[m.segmentIndex]
             var tags = m.ownDateTags
@@ -800,6 +819,7 @@ extension OCRProcessor {
                                  enclosureOf: enclosureOfName, dating: dating?.sidecarObject())
             }
         }
+        return true
     }
     /// Sequentially prefetch LLM date estimates for the manual-tag segments, filling any
     /// date fields the user hasn't already edited.
@@ -808,6 +828,7 @@ extension OCRProcessor {
         model: LLMModel,
         apiKey: String
     ) async {
+        guard !Task.isCancelled else { return }
         // Gather segments still needing a date (main actor); skip already-dated ones (incl. Live
         // Capture pre-fills). W46.date-route-other-paths: each one's dating-route input, as Process Files reads it
         // (its own text, the neighbouring documents, its first page images).
@@ -974,6 +995,14 @@ extension OCRProcessor {
     }
 
     func revisitManualTaggingCard(_ index: Int, revising changed: [Int]) {
+        guard manualTagSegments.indices.contains(index) else { return }
+        let review = manualTaggingReview
+        if let review, !review.pagePaths.indices.contains(index) {
+            stopAfterReviewSaveFailure()
+            return
+        }
+        let returningFromNames = awaitingCollectionConfirmation && review != nil
+        let reopenedCard = returningFromNames || review?.reopened == true ? review?.pagePaths[index] : nil
         if !manualTagSegments[index].dateEdited, !manualTagSegments[index].dateTextUnreadable,
            manualTagSegments[index].dateComponents == TypedDateTags.Components(),
            manualTagSegments[index].datingFill == nil,
@@ -985,11 +1014,18 @@ extension OCRProcessor {
         let enclosures = manualTagSegments.indices.filter { manualTagSegments[$0].enclosureOfSegmentIndex == segmentIndex }
         for enclosure in enclosures { refreshManualCardDate(at: enclosure) }
         guard persistManualTaggingProgress(completed: false, cardIndices: Array(Set(changed + enclosures)),
-                                           revisingSavedCardsOnly: true) else {
+                                           revisingSavedCardsOnly: reopenedCard == nil, reopenedCard: reopenedCard) else {
             stopAfterReviewSaveFailure()
             return
         }
         currentManualIndex = index
+        if returningFromNames {
+            review?.reopened = true
+            awaitingCollectionConfirmation = false
+            let continuation = collectionConfirmationContinuation
+            collectionConfirmationContinuation = nil
+            continuation?.resume(returning: .reopenManual)
+        }
     }
 
     private func resolvedManualCoverIndex(_ candidate: Int, for segmentIndex: Int,
@@ -1039,10 +1075,8 @@ extension OCRProcessor {
     func advanceManualSegment() {
         if currentManualIndex < manualTagSegments.count,
            !manualTagSegments[currentManualIndex].datesAreValid { return }
-        if currentManualIndex < manualTagSegments.count {
-            persistManualTaggingProgress(completed: false, cardIndices: [currentManualIndex])
-        }
         if currentManualIndex < manualTagSegments.count - 1 {
+            guard persistManualTaggingCursor(movingTo: currentManualIndex + 1) else { return }
             currentManualIndex += 1
             refreshManualCardDate(at: currentManualIndex)
         } else {
@@ -1051,13 +1085,21 @@ extension OCRProcessor {
     }
     /// UI: go back to the previous manual-tag segment.
     func previousManualSegment() {
-        if currentManualIndex < manualTagSegments.count {
-            persistManualTaggingProgress(completed: false, cardIndices: [currentManualIndex])
-        }
         if currentManualIndex > 0 {
+            guard persistManualTaggingCursor(movingTo: currentManualIndex - 1) else { return }
             currentManualIndex -= 1
             refreshManualCardDate(at: currentManualIndex)
         }
+    }
+    private func persistManualTaggingCursor(movingTo index: Int) -> Bool {
+        let review = manualTaggingReview
+        let reopenedCard = review?.reopened == true ? review?.pagePaths[index] : nil
+        let cardIndices = manualTagSegments[currentManualIndex].datesAreValid ? [currentManualIndex] : []
+        guard persistManualTaggingProgress(completed: false, cardIndices: cardIndices, reopenedCard: reopenedCard) else {
+            stopAfterReviewSaveFailure()
+            return false
+        }
+        return true
     }
     /// UI: finish manual tagging and resume the pipeline.
     func finishManualTagging() {
@@ -1070,6 +1112,7 @@ extension OCRProcessor {
     /// segment ends and tags it (the tagged pages then drop out of the viewer). On Finish, the
     /// identified segments are translated back into job classifications, corrected rotations are
     /// baked into the output PDFs, and each segment's tags are applied.
+    @discardableResult
     func performManualSegmentAndTag(
         autoDate: Bool,
         provider: LLMProvider,
@@ -1080,8 +1123,9 @@ extension OCRProcessor {
         enableSegmentJSON: Bool,
         preOCRed: Bool,
         files: [URL],
-        runConfig: SessionProcessingConfig? = nil
-    ) async {
+        runConfig: SessionProcessingConfig? = nil,
+        reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
+    ) async -> Bool {
         // Capture params for on-demand LLM date fetching from the UI.
         manualSegAutoDate = autoDate
         manualSegProvider = provider
@@ -1106,7 +1150,7 @@ extension OCRProcessor {
                 startsTreeFolder: folderStarts.contains(i)
             ))
         }
-        guard !images.isEmpty else { return }
+        guard !images.isEmpty else { return true }
 
         let filePaths = images.map { $0.url.standardizedFileURL.path }
         let savedSeg = savedPostOCRProgress.manualSegmentAndTag?.filePaths == filePaths
@@ -1159,18 +1203,34 @@ extension OCRProcessor {
         manualSegCancelTagging()
         manualSegFocus = manualSegPendingStart ?? 0
 
-        if savedSeg?.completed != true {
-            statusMessage = "Manual segmentation & tagging: \(images.count) image\(images.count == 1 ? "" : "s")."
-            isProcessing = false
-            awaitingManualSegTag = true
-
-            await withCheckedContinuation { continuation in
-                manualSegContinuation = continuation
-            }
-
-            guard !Task.isCancelled else { return }
-            isProcessing = true
+        let names = reviewCollections.map { _ in CollectionNameReview(history: ReviewUndoHistory()) }
+        segmentTagCollectionReview = names
+        defer {
+            if segmentTagCollectionReview === names { segmentTagCollectionReview = nil }
         }
+        var needsReview = savedSeg?.completed != true
+        while !Task.isCancelled {
+            if needsReview {
+                statusMessage = "Manual segmentation & tagging: \(images.count) image\(images.count == 1 ? "" : "s")."
+                isProcessing = false
+                awaitingManualSegTag = true
+                await withCheckedContinuation { manualSegContinuation = $0 }
+                guard !Task.isCancelled else { return false }
+                isProcessing = true
+            }
+            guard let names, let reviewCollections else { break }
+            switch await reviewCollections(names) {
+            case .reopenManual:
+                needsReview = true
+                continue
+            case .confirm:
+                break
+            default:
+                return false
+            }
+            break
+        }
+        guard !Task.isCancelled else { return false }
 
         // (a) Removals: drop flagged photos from output, tagging, and segmentation.
         for idx in manualSegRemoved where idx < manualSegImages.count {
@@ -1237,12 +1297,12 @@ extension OCRProcessor {
                                 catalogueIdentity: identity
                             )
                         }
-                        guard !Task.isCancelled else { return }
+                        guard !Task.isCancelled else { return false }
                         recordImagePage(output.imagePage, forSource: source)
                         recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
                     } catch is CancellationError {
-                        return
+                        return false
                     } catch {
                         os_log(.error, "Manual-seg rotation PDF regen failed for %{public}@: %{public}@",
                                source.lastPathComponent, error.localizedDescription)
@@ -1278,7 +1338,7 @@ extension OCRProcessor {
         // The window settled each page's rotation and class: write the outputs held back for it, once, before
         // the tags below go onto them (W49.proc-unified-pipeline-2).
         await materializeDeferredOutputs()
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return false }
 
         // (d) Rebuild segments from the corrected classifications; apply box/folder color tags.
         rebuildSegments(files: files)
@@ -1331,6 +1391,7 @@ extension OCRProcessor {
                                  dating: dating?.sidecarObject())
             }
         }
+        return true
     }
     /// First array index that is an un-consumed, un-removed document — the start of the pending segment.
     var manualSegPendingStart: Int? {
@@ -1377,10 +1438,14 @@ extension OCRProcessor {
             i += delta
         }
     }
+    private var canReviseSegmentAndTag: Bool {
+        awaitingManualSegTag || (awaitingCollectionConfirmation && segmentTagCollectionReview?.history.isReplaying == true)
+    }
+
     /// Set the focused photo's kind (Box / Folder / Document). No-op on consumed photos.
     @discardableResult
     func manualSegSetKind(_ kind: ManualPhotoKind, at idx: Int) -> Bool {
-        guard awaitingManualSegTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
+        guard canReviseSegmentAndTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
               !manualSegConsumed.contains(idx), kind != manualSegImages[idx].kind else { return false }
         let previous = manualSegImages[idx].kind
         manualSegImages[idx].kind = kind
@@ -1390,12 +1455,13 @@ extension OCRProcessor {
             return false
         }
         manualSegFocus = idx
+        reopenSegmentAndTagFromCollection()
         return true
     }
     /// Set whether the focused photo is flagged for removal (file ops applied at Finish).
     @discardableResult
     func manualSegSetRemoved(_ removed: Bool, at idx: Int) -> Bool {
-        guard awaitingManualSegTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
+        guard canReviseSegmentAndTag, manualSegTaggingRange == nil, manualSegImages.indices.contains(idx),
               !manualSegConsumed.contains(idx), manualSegRemoved.contains(idx) != removed else { return false }
         let previous = manualSegRemoved
         if removed { manualSegRemoved.insert(idx) } else { manualSegRemoved.remove(idx) }
@@ -1405,6 +1471,7 @@ extension OCRProcessor {
             return false
         }
         manualSegFocus = idx
+        reopenSegmentAndTagFromCollection()
         return true
     }
     /// The exact document pages (a removed photo can be between two included pages).
@@ -1428,6 +1495,24 @@ extension OCRProcessor {
         }
         manualSegTaggingRange = range
     }
+    /// A recorded card edit can re-enter an unconsumed segment only with its original ordered pages.
+    func manualSegReopenDraft(for pages: [Int]) -> Bool {
+        guard awaitingManualSegTag, let first = pages.first, let last = pages.last,
+              manualSegPendingStart == first, last <= manualSegRunEnd(from: first),
+              manualSegDocumentPages(in: first...last) == pages else { return false }
+        if let current = manualSegTaggingRange, manualSegDocumentPages(in: current) == pages { return true }
+        manualSegCancelTagging()
+        manualSegFocus = last
+        manualSegEndAndTag()
+        return manualSegTaggingRange != nil
+    }
+
+    func rememberReplayedManualSegDraft() {
+        guard let range = manualSegTaggingRange else { return }
+        let pages = manualSegDocumentPages(in: range)
+        if manualSegRestoredTags[pages] != nil { manualSegRestoredTags[pages] = manualSegDraftTags }
+    }
+
     /// Dismiss the tag card without committing (back to browsing to adjust the segment end).
     func manualSegCancelTagging() {
         manualSegTaggingRange = nil
@@ -1450,7 +1535,7 @@ extension OCRProcessor {
     /// Undo makes the saved pages available again. Redo consumes precisely those pages with the same tags.
     @discardableResult
     func manualSegSetSegmentSaved(_ segment: CompletedManualSegment, saved: Bool) -> Bool {
-        guard awaitingManualSegTag, let lastPage = segment.indices.last else { return false }
+        guard canReviseSegmentAndTag, let lastPage = segment.indices.last else { return false }
         let updated: [CompletedManualSegment]
         if saved {
             guard manualSegConsumed.isDisjoint(with: segment.indices) else { return false }
@@ -1476,6 +1561,7 @@ extension OCRProcessor {
             manualSegRestoredTags[segment.indices] = segment.tags
             manualSegFocus = lastPage
         }
+        reopenSegmentAndTagFromCollection()
         return true
     }
     func confirmManualSegTag() {

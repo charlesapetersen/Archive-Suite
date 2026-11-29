@@ -157,7 +157,22 @@ final class CollectionNameReview {
 }
 
 enum CollectionReviewAction {
-    case confirm, reopen(CollectionPageReviewPhase), reopenAutomatic, stop
+    case confirm, reopen(CollectionPageReviewPhase), reopenAutomatic, reopenManual, stop
+}
+
+@MainActor
+final class ManualTaggingReview {
+    let pagePaths: [[String]]
+    let history: ReviewUndoHistory
+    let collectionNames: CollectionNameReview
+    var reopened = false
+
+    init(pagePaths: [[String]]) {
+        self.pagePaths = pagePaths
+        let history = ReviewUndoHistory()
+        self.history = history
+        collectionNames = CollectionNameReview(history: history)
+    }
 }
 
 // MARK: - Document Segment Review Item

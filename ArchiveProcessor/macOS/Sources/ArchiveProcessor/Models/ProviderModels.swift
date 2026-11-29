@@ -913,10 +913,12 @@ struct OCRResult: Codable {
     ///
     /// W37: the enclosure proposal survives ONLY an unchanged classification (a rotation-only fix). A
     /// reclassified page is a changed boundary, and a relation is never carried across one.
-    func with(classification: DocumentClassification?, rotationDegrees: Int) -> OCRResult {
+    func with(classification: DocumentClassification?, rotationDegrees: Int,
+              preservingEnclosureFrom baseline: OCRResult? = nil) -> OCRResult {
+        let enclosureBasis = baseline ?? self
         var copy = OCRResult(text: text, classification: classification, rotationDegrees: rotationDegrees,
                   errorMessage: errorMessage, errorCode: errorCode,
-                  enclosure: classification == self.classification ? enclosure : nil,
+                  enclosure: classification == enclosureBasis.classification ? enclosureBasis.enclosure : nil,
                   ocrClassification: .some(ocrClassification), ocrEnclosure: .some(ocrEnclosure),
                   secondReader: secondReader, pageReader: pageReader, imported: imported, readingCodes: readingCodes,
                   readPoorly: readPoorly, imageCorrectionApplied: imageCorrectionApplied)

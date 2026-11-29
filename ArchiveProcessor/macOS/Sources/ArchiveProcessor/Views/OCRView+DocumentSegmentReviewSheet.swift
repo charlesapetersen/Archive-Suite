@@ -8,7 +8,9 @@ import ImageIO
 struct DocumentSegmentReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
-    private var history: ReviewUndoHistory { processor.earlyPageReview?.history ?? localHistory }
+    private var history: ReviewUndoHistory {
+        processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
+    }
     @State private var thumbnailSize: CGFloat = 400
     @State private var focusedIndex: Int = 0
     /// Owner call 33: enclosures whose OCR-proposed cover a split or an edit changed, refreshed when a row's class or

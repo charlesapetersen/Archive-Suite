@@ -1181,7 +1181,7 @@ enum DateRouteTestDriver {
         // The user retypes C's year: the date is theirs, so it carries none of the route's evidence.
         if sheet.manualTagSegments.count == 5 { sheet.manualTagSegments[3].year = "1948" }
         sheet.finishManualTagging()
-        await sheetRun.value
+        _ = await sheetRun.value
         let sa = json(sOut["DOCA"])["dating"] as? [String: Any] ?? [:]
         let sb = json(sOut["DOCB"])["dating"] as? [String: Any] ?? [:]
         check("5 sheet: the kept dates' sidecars carry the route's dating object (A text, B image, D none)",
@@ -1281,7 +1281,7 @@ enum DateRouteTestDriver {
             ms.manualTagSegments[1].sentWith = "1954"
         }
         ms.finishManualTagging()
-        await msRun.value
+        _ = await msRun.value
         ms.updateClassification(at: 0, to: .boxLabel)
         ms.updateClassification(at: 0, to: .documentStart)
         let msE = (try? MacOSTagger.readTags(from: msPDFs[1])) ?? []

@@ -120,23 +120,18 @@ private struct CollectionNameField: View {
     @Binding var name: String
     let history: ReviewUndoHistory
     let focus: FocusState<Int?>.Binding
-    @State private var startingName: String?
     let fieldID: Int
+
+    private var editKey: String { "collection-name-\(fieldID)" }
 
     private var text: Binding<String> {
         Binding(
             get: { name },
             set: { value in
-                if startingName == nil { startingName = name }
+                history.beginFieldEdit(editKey, $name, onReplay: {})
                 name = value
             }
         )
-    }
-
-    private func finishEdit() {
-        guard let startingName else { return }
-        history.record($name, from: startingName, to: name)
-        self.startingName = nil
     }
 
     var body: some View {
@@ -145,13 +140,14 @@ private struct CollectionNameField: View {
                 .textFieldStyle(.roundedBorder)
                 .focused(focus, equals: fieldID)
                 .onChange(of: focus.wrappedValue) { previous, current in
-                    if previous == fieldID, current != fieldID { finishEdit() }
+                    if previous == fieldID, current != fieldID { history.finishFieldEdit(editKey) }
                 }
                 .onSubmit {
                     if CollectionSegmenter.isFilingName(name) {
                         name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     }
-                    finishEdit()
+                    history.finishFieldEdit(editKey)
+                    focus.wrappedValue = nil
                 }
             if !CollectionSegmenter.isFilingName(name) {
                 Text("Enter one folder name. Slashes, colons, . and .. are reserved.")

@@ -135,7 +135,7 @@ extension OCRProcessor {
             return true
         }
         guard apply(next) else { return }
-        review.history.record(undo: { _ = apply(previous) }, redo: { _ = apply(next) })
+        review.history.recordDecision(undo: { apply(previous) }, redo: { apply(next) })
     }
 
     func automaticReviewPreview(for job: OCRJob) -> OCRJob {

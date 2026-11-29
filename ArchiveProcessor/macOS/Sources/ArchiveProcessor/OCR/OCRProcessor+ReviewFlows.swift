@@ -249,7 +249,7 @@ extension OCRProcessor {
             case .reopen(let prior):
                 phase = prior
                 continue
-            case .stop, .reopenAutomatic: return false
+            case .stop, .reopenAutomatic, .reopenManual: return false
             case .confirm: break
             }
 
@@ -472,7 +472,29 @@ extension OCRProcessor {
     }
 
     var collectionNameReview: CollectionNameReview? {
-        earlyPageReview?.collectionNames ?? automaticReview?.collectionNames
+        earlyPageReview?.collectionNames ?? automaticReview?.collectionNames ?? manualTaggingReview?.collectionNames ?? segmentTagCollectionReview
+    }
+
+    func reviewSegmentTagCollectionNames(_ plan: PostOCRPlan, names: CollectionNameReview) async -> CollectionReviewAction {
+        var classes: [DocumentClassification?] = Array(repeating: nil, count: jobs.count)
+        let active = manualSegImages.indices.compactMap { index -> Int? in
+            let photo = manualSegImages[index]
+            guard !manualSegRemoved.contains(index), jobs.indices.contains(photo.fileIndex),
+                  jobs[photo.fileIndex].sourceURL == photo.url else { return nil }
+            switch photo.kind {
+            case .box: classes[photo.fileIndex] = .boxLabel
+            case .folder: classes[photo.fileIndex] = .folderLabel
+            case .document: classes[photo.fileIndex] = .documentStart
+            }
+            return photo.fileIndex
+        }
+        return await reviewStagedCollectionNames(plan, classes: classes, activeIndices: active, names: names)
+    }
+
+    func reopenSegmentAndTagFromCollection() {
+        if awaitingCollectionConfirmation, segmentTagCollectionReview?.history.isReplaying == true {
+            closeCollectionReview(.reopenManual)
+        }
     }
 
     func collectionReviewName(for source: URL?) -> String? {
@@ -491,12 +513,18 @@ extension OCRProcessor {
             guard persistAutomaticCollectionPhase(automaticReview, files: jobs.map(\.sourceURL)) else { return }
             names.replayedName = (proposal, source, name)
             confirmFinalReview()
+        } else if awaitingManualSegTag, segmentTagCollectionReview === names, manualSegCanFinish {
+            names.replayedName = (proposal, source, name)
+            confirmManualSegTag()
         } else if documentReviewContinuation != nil, let automaticReview, automaticReview.collectionNames === names,
                   var candidate = automaticInput {
             candidate.acceptedForCollection = true
             guard reopenAutomaticReviewFromHeldPages(candidate) else { return }
             automaticReview.choices = candidate
             names.replayedName = (proposal, source, name)
+        } else if awaitingManualTagging, manualTaggingReview?.collectionNames === names {
+            names.replayedName = (proposal, source, name)
+            finishManualTagging()
         } else if documentReviewContinuation != nil, earlyPageReview?.collectionNames === names {
             if awaitingDocumentReview { refreshDraftLabelItems() }
             guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems, collectionPhase: .collections) else { return }
@@ -730,6 +758,9 @@ extension OCRProcessor {
     }
 
     func setDocumentReviewItem(_ item: DocumentReviewItem, at index: Int) {
+        if awaitingFlaggedReview, windowBoundaryReview?.history.isReplaying == true {
+            guard returnToWindowSkim() else { return }
+        }
         let replayFromLater = (awaitingCollectionConfirmation || awaitingFinalReview)
             && earlyPageReview?.nextReview != nil && earlyPageReview?.history.isReplaying == true
         guard awaitingDocumentReview || replayFromLater
@@ -752,6 +783,9 @@ extension OCRProcessor {
     }
 
     func setDraftEnclosureCover(_ choice: String?, for path: String) {
+        if awaitingFlaggedReview, windowBoundaryReview?.history.isReplaying == true {
+            guard returnToWindowSkim() else { return }
+        }
         let previous = enclosureCoverChoices[path]
         enclosureCoverChoices[path] = choice
         if !replaySegmentationDecision() { enclosureCoverChoices[path] = previous }
