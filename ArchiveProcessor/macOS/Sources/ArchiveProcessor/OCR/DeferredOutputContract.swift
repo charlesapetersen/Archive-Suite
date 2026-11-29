@@ -148,7 +148,13 @@ enum DeferredOutputContract {
               && p.outputURLMap[pages[2]] == nil)
 
         // 3. The one write.
+        var writeMessages: [String] = []
+        OCRProcessor.deferredWritePassHook = { writeMessages.append($0.statusMessage) }
         await p.materializeDeferredOutputs()
+        OCRProcessor.deferredWritePassHook = nil
+        check("writing shows the current file and its position in the queue",
+              writeMessages == ["Writing PDF 1 of 2 · p01.jpg", "Writing PDF 2 of 2 · p02.jpg"],
+              writeMessages.joined(separator: " | "))
         check("the outputs are written once the reviews are done", fm.fileExists(atPath: held[0].path)
               && fm.fileExists(atPath: held[1].path) && workingPDFs().count == 2, "\(workingPDFs())")
         check("nothing is left held and later writes go straight through",

@@ -2,6 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-11-29) — Process Files appeared to stall while writing PDFs
+
+Process Files shows the photo name and its position while writing each PDF. Preparing and filing
+have their own messages. Deferred writes run one at a time to limit contention in Apple Vision
+while it builds the searchable text layer. The eight-photo scratch run isolated the long wait to
+that layer. Warm parallel repeats were faster, so the timing trade-off is recorded in the completed
+tracker. (W40.fix-processor-pdf-write-slowness)
+
 ## FIXED (2026-11-29) — The completed run's poor-OCR warning gave no way to inspect the page
 
 - Process Files gives each flagged source an Inspect action and identifies flagged pages within rebuilt PDFs.

@@ -146,6 +146,7 @@ extension OCRProcessor {
         guard var run = catalogueRun else { return [:] }
         do {
             if run.files == nil {
+                statusMessage = "Preparing PDFs for filing…"
                 let written = await writtenCatalogueIdentities(run: run, preOCRed: preOCRed)
                 try Task.checkCancellation()
                 run.inputJournalDigests = try catalogueInputJournalDigests(for: run)
@@ -179,6 +180,10 @@ extension OCRProcessor {
     }
 
     func completeCatalogueRun(_ run: ProcessorCatalogueRun) async throws -> [URL: URL] {
+        if let files = run.files, !files.isEmpty {
+            statusMessage = files.count == 1 ? "Filing the PDF and its record…"
+                : "Filing \(files.count) PDFs and their records…"
+        }
         let unfiled = try await PDFGenerator.runWorker(priority: .utility) { try run.fileOutputs() }
         try Task.checkCancellation()
         if let captureHandoff = run.captureHandoffPhotos, !captureHandoff.isEmpty,

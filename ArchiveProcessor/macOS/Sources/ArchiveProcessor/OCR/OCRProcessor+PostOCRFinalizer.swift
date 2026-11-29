@@ -557,48 +557,31 @@ extension OCRProcessor {
         let wanted = Set(work.map(\.output))
         for url in deferredOutputs.keys where !wanted.contains(url) { deferredOutputs[url] = nil }
         guard !work.isEmpty else { return }
-        statusMessage = "Writing \(work.count) PDF\(work.count == 1 ? "" : "s")…"
-        // Taken as each write starts, not before the first. The reading is the one held (a review rebuilds some
-        // fields it does not keep), with the rotation and class the reviews settled.
-        func request(_ w: (output: URL, jobID: OCRJob.ID)) -> (OutputWriteRequest, UUID)? {
-            guard let held = deferredOutputs[w.output], let job = jobs.first(where: { $0.id == w.jobID }),
-                  job.status != .removed, outputURLMap[job.sourceURL] == w.output else { return nil }
-            var request = held.request
+        // The layer reads the page with Vision again. On full-size photos, parallel requests can
+        // spend much longer waiting for Vision's neural-engine work than a single request at a time.
+        for (index, entry) in work.enumerated() {
+            guard !Task.isCancelled else { break }
+            guard let held = deferredOutputs[entry.output], let job = jobs.first(where: { $0.id == entry.jobID }),
+                  job.status != .removed, outputURLMap[job.sourceURL] == entry.output else { continue }
+            // Use the held reading and the rotation and class the reviews settled, as each write starts.
+            var updated = held.request
             if let current = job.result {
-                request.result = request.result.with(classification: current.classification,
-                                                     rotationDegrees: current.rotationDegrees)
+                updated.result = updated.result.with(classification: current.classification,
+                                                    rotationDegrees: current.rotationDegrees)
             }
-            return (request, held.generation)
-        }
-        // A few at a time, as the OCR workers wrote them: each page's layer and compression are CPU-bound.
-        let lanes = max(1, min(3, ProcessInfo.processInfo.activeProcessorCount / 2))
-        await withTaskGroup(of: (OutputWriteRequest, UUID, OutputWriteOutcome).self) { group in
-            var next = 0
-            var running = 0
-            while true {
-                while running < lanes, next < work.count, !Task.isCancelled {
-                    let w = work[next]
-                    next += 1
-                    guard let (r, generation) = request(w) else { continue }
-                    group.addTask {
-                        (r, generation, await PDFGenerator.runWorker(priority: .utility) { Self.writeOutput(r) })
-                    }
-                    running += 1
-                }
-                guard running > 0, let (request, generation, written) = await group.next() else { break }
-                running -= 1
-                // Stopped mid-write: nothing is recorded, and the reading stays in the journal for the resume.
-                if Task.isCancelled && !written.success { continue }
+            let request = updated
+            statusMessage = "Writing PDF \(index + 1) of \(work.count) · \(request.source.lastPathComponent)"
+            let written = await PDFGenerator.runWorker(priority: .utility) { Self.writeOutput(request) }
+            // Stopped mid-write: a failed write leaves the reading in the journal for resume.
+            if Task.isCancelled && !written.success { break }
 #if DEBUG
-                Self.deferredWritePassHook?(self)
+            Self.deferredWritePassHook?(self)
 #endif
-                // A newer reading was held meanwhile: the next pass writes it over this one.
-                guard deferredOutputs[request.outputURL]?.generation == generation else { continue }
-                let jobIndex = jobs.firstIndex { $0.sourceURL == request.source && outputURLMap[$0.sourceURL] == request.outputURL }
-                // Clears the held entry and puts on the tags a review held for it.
-                recordOutputWrite(written, request: request, jobIndex: jobIndex)
-                deferredOutputs[request.outputURL] = nil   // a failed write is not tried again
-            }
+            // A newer reading was held meanwhile: the next pass writes it over this one.
+            guard deferredOutputs[request.outputURL]?.generation == held.generation else { continue }
+            let jobIndex = jobs.firstIndex { $0.sourceURL == request.source && outputURLMap[$0.sourceURL] == request.outputURL }
+            recordOutputWrite(written, request: request, jobIndex: jobIndex)
+            deferredOutputs[request.outputURL] = nil   // a failed write is not tried again
         }
     }
 
