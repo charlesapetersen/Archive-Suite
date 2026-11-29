@@ -1,6 +1,5 @@
 // ImproveOCRRequest.swift — the Reader → Processor "Improve OCR" hand-off values (ArchiveCore)
-// Design: SPEC/improve-ocr.md §1–2. Values and validation only: the request store (its private
-// directory, file ownership, symlink refusal, replay record) belongs to each app's audited adapter.
+// Design: SPEC/improve-ocr.md §1–2. The receiver owns replay tracking.
 // An incoming request only opens the review dialog; it never authorizes OCR spending, a flag change
 // or a replacement.
 
@@ -264,14 +263,11 @@ public struct ImproveOCRManifest: Codable, Equatable, Sendable {
     /// The sender's half (`SPEC/improve-ocr.md` §2): publishes the manifest whole at `Requests/<UUID>.json`, mode 0600
     /// in a private 0700 folder, never over an existing file. Validated first, so nothing the receiver would refuse is
     /// staged. The caller holds the support folder's security scope.
-    public func stage(in support: URL, now: Date = Date()) throws {
+    public func stage(in support: URL, now: Date = Date(), verify: (Int32) throws -> Void = { _ in }) throws {
         try validate(now: now)
         let data = try encoded()
         guard data.count <= Self.maxBytes else { throw ValidationError.tooLarge(data.count) }
-        let store = ImproveOCRFlagStore(support: support)
-        try store.checkSuitable()
-        try ImproveOCRFlagStore.makePrivateFolder(support.appendingPathComponent(Self.folder, isDirectory: true))
-        try ImproveOCRFlagStore.createExclusive(Self.url(for: requestID, in: support), data)
+        try publish(data, in: support, verify: verify)
     }
 
     public func encoded() throws -> Data {

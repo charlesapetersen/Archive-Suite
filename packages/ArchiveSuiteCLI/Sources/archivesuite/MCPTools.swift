@@ -91,3 +91,55 @@ struct MCPReadTool: Sendable {
         return try Command.read(command)
     }
 }
+
+enum MCPArchiveWriteTools {
+    private static let scope: Value = ["type": "string", "format": "uuid"]
+    private static let token: Value = ["type": "string", "minLength": 43, "maxLength": 43]
+    private static let index: Value = ["type": "integer", "minimum": 0]
+
+    static let all: [Tool] = [
+        tool("catalogue_propose", "Preview adopted catalogue edits. Apply only by supplying the preview token with the same base, page and edits.",
+             properties: [
+                "ref": token, "base": token, "pageIndex": index, "previewToken": token,
+                "edits": array([
+                    "oneOf": [
+                        edit(["title", "documentKind", "itemType", "publication"], value: ["type": "string"]),
+                        edit(["byline", "senders", "recipients", "sendingPlaces", "recipientPlaces", "subjects"],
+                             value: ["type": "array", "minItems": 1, "items": ["type": "string"]]),
+                        edit(["documentDate", "sentWith", "publicationDate"],
+                             value: object(["date": ["type": "string"], "uncertain": ["type": "boolean"]],
+                                           required: ["date", "uncertain"])),
+                    ],
+                ]),
+             ], required: ["ref", "base", "edits"], destructive: true, idempotent: true),
+        tool("stage_improve_ocr", "Stage a manifest for Processor review and return a link. Pair indices start at zero.",
+             properties: [
+                "entries": array(object([
+                    "ref": token, "pairIndices": ["type": "array", "minItems": 1, "uniqueItems": true, "items": index],
+                ], required: ["ref"])),
+             ], required: ["entries"], destructive: false, idempotent: false),
+    ]
+
+    private static func tool(_ name: String, _ description: String, properties: [String: Value],
+                             required: [String], destructive: Bool, idempotent: Bool) -> Tool {
+        Tool(name: name, description: description,
+             inputSchema: object(properties.merging(["scope": scope]) { _, new in new },
+                                 required: ["scope"] + required),
+             annotations: .init(readOnlyHint: false, destructiveHint: destructive,
+                                idempotentHint: idempotent, openWorldHint: false))
+    }
+
+    private static func object(_ properties: [String: Value], required: [String]) -> Value {
+        ["type": "object", "properties": .object(properties), "additionalProperties": false,
+         "required": .array(required.map(Value.string))]
+    }
+
+    private static func array(_ element: Value) -> Value {
+        ["type": "array", "minItems": 1, "maxItems": 8, "items": element]
+    }
+
+    private static func edit(_ fields: [String], value: Value) -> Value {
+        object(["field": ["type": "string", "enum": .array(fields.map(Value.string))], "value": value],
+               required: ["field", "value"])
+    }
+}

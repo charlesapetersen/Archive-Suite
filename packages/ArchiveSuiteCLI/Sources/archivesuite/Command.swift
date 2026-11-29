@@ -49,6 +49,33 @@ struct Command {
         guard options.isEmpty else { throw ReadFailure.invalidRequest }
     }
 
+    static func write(_ arguments: [String], action: String) throws -> (ArchiveWriteRequest, ReadFormat) {
+        var command = try Command(arguments.dropFirst(2))
+        let format = try command.enumValue("format", as: ReadFormat.self) ?? .json
+        guard format != .png else { throw ReadFailure.invalidRequest }
+        var fields: [String: Any] = ["scope": try command.scope().uuidString]
+        if action == "catalogue_propose" {
+            fields["ref"] = try command.need("ref")
+            fields["base"] = try command.need("base")
+            fields["pageIndex"] = try command.optionalInt("page")
+            fields["previewToken"] = command.take("preview-token")
+            fields["edits"] = try command.array("edits")
+        } else {
+            fields["entries"] = try command.array("entries")
+        }
+        try command.finish()
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        return (try ArchiveWriteRequest.decode(action, from: data), format)
+    }
+
+    private mutating func array(_ key: String) throws -> [[String: Any]] {
+        let data = Data(try need(key).utf8)
+        guard let array = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw ReadFailure.invalidRequest
+        }
+        return array
+    }
+
     static func read(_ arguments: [String]) throws -> (ReadRequest, ReadFormat) {
         guard arguments.count >= 2 else { throw ReadFailure.invalidRequest }
         var command = try Command(arguments.dropFirst(2))

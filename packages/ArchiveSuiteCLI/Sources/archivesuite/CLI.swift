@@ -11,14 +11,21 @@ struct CLI {
         _ = umask(0o077)
         do {
             var arguments = Array(CommandLine.arguments.dropFirst())
-            if arguments.first == "--read-only" {
-                arguments.removeFirst()
-                guard arguments.first != "--allow-writes" else { throw ReadFailure.invalidRequest }
+            let accessFlags = ["--read-only", "--allow-writes"]
+            let mode: String?
+            if let first = arguments.first, accessFlags.contains(first) {
+                mode = arguments.removeFirst()
+                guard arguments.first.map(accessFlags.contains) != true,
+                      !(arguments.first == "mcp" && arguments.dropFirst().first.map(accessFlags.contains) == true) else {
+                    throw ReadFailure.invalidRequest
+                }
+            } else if arguments.count == 2, arguments.first == "mcp",
+                      let flag = arguments.last, accessFlags.contains(flag) {
+                mode = arguments.removeLast()
+            } else {
+                mode = nil
             }
-            if arguments.first == "--allow-writes" {
-                guard arguments.dropFirst().first != "--read-only" else { throw ReadFailure.invalidRequest }
-                throw ReadFailure.readOnly
-            }
+            let allowWrites = mode == "--allow-writes"
             guard arguments.reduce(0, { $0 + $1.utf8.count + 1 }) <= 128 * 1024 else {
                 throw ReadFailure.tooLarge
             }
@@ -26,13 +33,15 @@ struct CLI {
             switch arguments {
             case [], ["--help"]:
                 print("""
-                    Usage: archivesuite [--read-only] <command>
+                    Usage: archivesuite [--read-only|--allow-writes] <command>
                       mcp
                       config [show|replace]
                       archive search --scope ID [--query TEXT] [--tag TAG] [--date DATE] [--container TEXT]
                       archive get --scope ID --ref REF [--page INDEX] [--cursor CURSOR]
                       archive render-page --scope ID --ref REF --page INDEX [--max-pixels N] [--format json|png]
                       archive stats --scope ID [--by tags|dates|containers]
+                      archive propose --scope ID --ref REF --base BASE --edits JSON [--page INDEX] [--preview-token TOKEN]
+                      archive stage-improve-ocr --scope ID --entries JSON
                       notes search --scope ID [--query TEXT] [--kind note|extract] [--folder REF]
                       notes get --scope ID --ref REF [--cursor CURSOR]
                       notes folders --scope ID
@@ -41,10 +50,8 @@ struct CLI {
                     Lists accept --limit 1…25 and --cursor CURSOR. Text results accept --format json|text.
                     Page indices start at zero. Config replace reads the complete grant list from standard input.
                     """)
-            case ["mcp"], ["mcp", "--read-only"]:
-                try await ArchiveMCP.run(service: service)
-            case ["mcp", "--allow-writes"]:
-                throw ReadFailure.readOnly
+            case ["mcp"]:
+                try await ArchiveMCP.run(service: service, allowWrites: allowWrites)
             case ["config"], ["config", "show"]:
                 try FileHandle.standardOutput.write(contentsOf: service.showConfiguration() + Data([10]))
             case ["config", "replace"]:
@@ -56,9 +63,23 @@ struct CLI {
                 }
                 try service.replaceConfiguration(data)
             default:
-                switch Array(arguments.prefix(2)) {
-                case ["archive", "propose"], ["archive", "stage-improve-ocr"],
-                     ["notes", "create"], ["notes", "append"], ["notes", "trash"]:
+                let command = Array(arguments.prefix(2))
+                if command == ["archive", "propose"] || command == ["archive", "stage-improve-ocr"] {
+                    guard allowWrites else { throw ReadFailure.readOnly }
+                    let action = command[1] == "propose" ? "catalogue_propose" : "stage_improve_ocr"
+                    let (request, format) = try Command.write(arguments, action: action)
+                    signal(SIGPIPE, SIG_IGN)
+                    let response = try service.prepareWrite(request, allowWrites: allowWrites, format: format)
+                    do {
+                        try withExtendedLifetime(response) { try output(response.bytes, format: format) }
+                    } catch {
+                        if let reference = response.recoveryReference { throw WriteRecovery(reference: reference) }
+                        throw error
+                    }
+                    return
+                }
+                switch command {
+                case ["notes", "create"], ["notes", "append"], ["notes", "trash"]:
                     throw ReadFailure.readOnly
                 default: break
                 }
@@ -68,18 +89,24 @@ struct CLI {
                 }
                 let (request, format) = try Command.read(arguments)
                 try service.publish(request, format: format) { bytes in
-                    try FileHandle.standardOutput.write(contentsOf: bytes)
-                    if format != .png && bytes.count < 8192 {
-                        try FileHandle.standardOutput.write(contentsOf: Data([10]))
-                    }
+                    try output(bytes, format: format)
                 }
             }
         } catch {
-            let failure = error as? ReadFailure ?? .unavailable
-            let errorData = try? JSONSerialization.data(withJSONObject: ["code": failure.rawValue, "message": failure.message],
-                                                        options: [.sortedKeys])
+            let recovery = error as? WriteRecovery
+            let failure = recovery == nil ? (error as? ReadFailure ?? .unavailable) : .recoveryRequired
+            var fields = ["code": failure.rawValue, "message": failure.message]
+            fields["recoveryRef"] = recovery?.reference
+            let errorData = try? Wire.encode(fields)
             if let errorData { try? FileHandle.standardError.write(contentsOf: errorData + Data([10])) }
             exit(1)
+        }
+    }
+
+    private static func output(_ bytes: Data, format: ReadFormat) throws {
+        try FileHandle.standardOutput.write(contentsOf: bytes)
+        if format != .png && bytes.count < Wire.textLimit {
+            try FileHandle.standardOutput.write(contentsOf: Data([10]))
         }
     }
     @MainActor

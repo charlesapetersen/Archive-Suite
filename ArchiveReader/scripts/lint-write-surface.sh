@@ -188,6 +188,12 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRFlagStore.swift${SEP}let fd = open(temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRFlagStore.swift${SEP}defer { unlink(temp) }"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRFlagStore.swift${SEP}guard link(temp, url.path) == 0 else { throw StoreError.io(\"\\(url.lastPathComponent): \\(String(cString: strerror(errno)))\") }"
+  # W51.agent-catalogue-write: Improve OCR requests only, in the verified shared support folder.
+  # The temporary and exclusive publication stay within the same private Requests descriptor.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRManifestPublication.swift${SEP}if mkdirat(root, Self.folder, 0o700) != 0 && errno != EEXIST { throw PublicationFailure.unavailable }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRManifestPublication.swift${SEP}let fd = openat(requests, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRManifestPublication.swift${SEP}defer { if !published { unlinkat(requests, temporary, 0) } }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRManifestPublication.swift${SEP}guard renameatx_np(requests, temporary, requests, name, UInt32(RENAME_EXCL)) == 0 else {"
   # W47.ct-spec (b62ac1e1, two Opus adversarial passes), audited for gate-fix 2026-11-18: the container file and level
   # map, the corpus write class `SPEC/containers.md` §File safety names — new files only, inside a directory's hidden
   # `.archivesuite` folder. `mkdirat` makes only that folder; every later step goes through its O_NOFOLLOW descriptor.

@@ -76,6 +76,49 @@ archivesuite://notes/{scope}/{ref}{?cursor}
 Use the resource's `nextCursor` to continue a chunked read. The server runs over stdin and
 stdout. Diagnostic messages use stderr.
 
+## Propose catalogue metadata or hand off Improve OCR
+
+For each archive that needs writes, add `writeActions` to the owner's `config replace` entry.
+Use `catalogue_propose` for adopted catalogue companions and `stage_improve_ocr` for OCR
+handoffs. For OCR, set `improveOCRSupport` to the absolute path of the existing local support
+folder already connected in Processor. The CLI pins the folder and its existing store ID.
+It rejects folders overlapping an archive or Notes grant.
+
+```json
+{
+  "kind": "archive",
+  "path": "/Volumes/Research/Papers",
+  "mode": "adopted",
+  "writeActions": ["catalogue_propose", "stage_improve_ocr"],
+  "improveOCRSupport": "/Users/example/Library/Application Support/ArchiveSuite/ImproveOCR"
+}
+```
+
+Use `--allow-writes` before the CLI command or launch MCP with
+`["mcp", "--allow-writes"]`. Use `archive get` or `archive_get` to obtain `catalogueBase` for
+the selected document. Include the same physical page index if the selection used one.
+Preview returns `previewToken` and `willChange`. To apply, repeat the exact proposal with
+that token. If the document or base changes, get it again and review a fresh preview.
+Values are nonblank text, nonempty lists of nonblank names, or date objects such as
+`{"date":"1914-08","uncertain":true}`. Field names match the catalogue schema.
+
+```sh
+archivesuite --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
+  --edits '[{"field":"publication","value":"Boston Gazette"}]'
+archivesuite --allow-writes archive propose --scope SCOPE --ref REF --base BASE \
+  --edits '[{"field":"publication","value":"Boston Gazette"}]' --preview-token TOKEN
+archivesuite --allow-writes archive stage-improve-ocr --scope SCOPE --entries '[{"ref":"REF"}]'
+```
+
+The MCP tools accept the same data as structured arguments. The apply result names the
+writer's hashed before-image sibling in `recoveryRef`. If a call returns `recovery_required`,
+check the companion and that sibling, or the matching OCR request UUID, before retrying.
+
+An OCR handoff can include up to eight PDF references under one archive marker. Omit
+`pairIndices` to review the whole file. Explicit indices count recognized suite OCR pairs
+from zero. One recognized searchable page also uses slot zero. Open the returned link in
+Processor to review the request and approve any run.
+
 ## Local storage
 
 The command defaults to read-only and all query operations leave source files and metadata

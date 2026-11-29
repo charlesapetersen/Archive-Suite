@@ -160,10 +160,7 @@ struct ArchiveView {
         complete = inventory.complete
         self.occurrences = occurrences
         if adopted && metadata {
-            let reader = try CatalogueReader(grantedRoot: URL(fileURLWithPath: visibility.root.path),
-                                             rootInstanceID: visibility.grant.id,
-                                             mode: .adopted, staysOnRootVolume: true,
-                                             identifyPDF: CataloguePDFIdentity.identify)
+            let reader = try Self.catalogueReader(visibility)
             let snapshot = reader.snapshot(.init(relativePDFPaths: inventory.pdfs.map(\.relative), isComplete: inventory.complete))
             for occurrence in occurrences {
                 if let file = try? snapshot.facts(at: occurrence.pdf.relative).file.get(),
@@ -175,6 +172,12 @@ struct ArchiveView {
         } else {
             snapshot = nil
         }
+    }
+
+    static func catalogueReader(_ visibility: Visibility) throws -> CatalogueReader {
+        try CatalogueReader(grantedRoot: URL(fileURLWithPath: visibility.root.path),
+                            rootInstanceID: visibility.grant.id, mode: .adopted, staysOnRootVolume: true,
+                            identifyPDF: CataloguePDFIdentity.identify)
     }
 
     static func reference(_ pdf: PDFOccurrence, scope: UUID, configuration: Configuration) throws -> String {
@@ -248,10 +251,11 @@ struct ArchiveView {
         return Data(hash.finalize()).base64EncodedString()
     }
 
-    func capturedRevision() -> String {
+    func capturedRevision(checkCompanions: Bool = true) -> String {
         var hash = SHA256()
         for (pdf, companion) in fingerprints {
-            hash.update(data: Data((pdf.relative + "\0" + pdf.version.stamp + "\0" + companion + "\0").utf8))
+            hash.update(data: Data((pdf.relative + "\0" + pdf.version.stamp + "\0"
+                + (checkCompanions ? companion : "") + "\0").utf8))
         }
         hash.update(data: Data([complete ? 1 : 0]))
         return Data(hash.finalize()).base64EncodedString()
@@ -531,6 +535,9 @@ extension ArchiveView {
                                        "facts": resolved.facts, "tags": resolved.tags, "container": resolved.containers]
         metadata["date"] = resolved.date
         metadata["pageCount"] = text.pageCount
+        if visibility.grant.input.writeActions?.contains(.cataloguePropose) == true {
+            metadata["catalogueBase"] = try? proposalSelection(occurrence, page: page).base
+        }
         let links = ReaderLinks(configuration)
         metadata["link"] = links.link(visibility, relative: occurrence.pdf.relative, pageIndex: page)?.absoluteString
         let encoder = try pageEncoder(format, "archive_get", [ref, page.map(String.init) ?? ""],

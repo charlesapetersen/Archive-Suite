@@ -25,19 +25,29 @@ enum ArchiveMCP {
               description: "Read a visible note or extract with its provenance.", mimeType: "application/json"),
     ]
 
-    static func run(service: ReadService) async throws {
+    static func run(service: ReadService, allowWrites: Bool) async throws {
         let transport = try MCPStdio()
         let server = Server(name: "Archive Suite", version: "1.1",
                             capabilities: .init(prompts: .init(), resources: .init(), tools: .init()))
 
         await server.withMethodHandler(ListTools.self) { params in
-            try tools(after: params.cursor, id: await transport.requestID())
+            try tools(after: params.cursor, id: await transport.requestID(), allowWrites: allowWrites)
         }
         await server.withMethodHandler(CallTool.self) { params in
             do {
-                guard let tool = MCPReadTool.all.first(where: { $0.name == params.name }) else {
-                    return failure(MCPReadTool.writeNames.contains(params.name) ? .readOnly : .notFound)
+                if MCPReadTool.writeNames.contains(params.name) {
+                    guard allowWrites, MCPArchiveWriteTools.all.contains(where: { $0.name == params.name }) else {
+                        return failure(.readOnly)
+                    }
+                    let request = try ArchiveWriteRequest.decode(params.name, from: Wire.encode(params.arguments ?? [:]))
+                    let id = try await transport.requestID()
+                    let response = try service.prepareWrite(request, allowWrites: allowWrites) { bytes in
+                        try fits(CallTool.self, id: id, result: textToolResult(bytes))
+                    }
+                    await transport.retainUntilSent(response)
+                    return textToolResult(response.bytes)
                 }
+                guard let tool = MCPReadTool.all.first(where: { $0.name == params.name }) else { return failure(.notFound) }
                 let (request, format) = try tool.request(params.arguments ?? [:])
                 let id = try await transport.requestID()
                 let read = try service.prepare(request, format: format) { bytes in
@@ -53,6 +63,8 @@ enum ArchiveMCP {
                 }
                 await transport.retainUntilSent(read, image: format == .png)
                 return result
+            } catch let recovery as WriteRecovery {
+                return failure(.recoveryRequired, reference: recovery.reference)
             } catch {
                 return failure(error as? ReadFailure ?? .unavailable)
             }
@@ -99,11 +111,12 @@ enum ArchiveMCP {
         await server.stop()
     }
 
-    private static func tools(after cursor: String?, id: ID) throws -> ListTools.Result {
-        let tools = MCPReadTool.all
+    private static func tools(after cursor: String?, id: ID, allowWrites: Bool) throws -> ListTools.Result {
+        let tools = MCPReadTool.all.map(\.definition) + (allowWrites ? MCPArchiveWriteTools.all : [])
+        let prefix = allowWrites ? "archive-suite-write-tools-v1-" : "archive-suite-read-tools-v1-"
         let start: Int
         if let cursor {
-            guard let index = tools.indices.dropFirst().first(where: { discoveryCursor($0) == cursor }) else {
+            guard let index = tools.indices.dropFirst().first(where: { prefix + String($0) == cursor }) else {
                 throw resourceFailure(.staleCursor)
             }
             start = index
@@ -111,16 +124,11 @@ enum ArchiveMCP {
             start = 0
         }
         for end in stride(from: min(start + 4, tools.count), through: start + 1, by: -1) {
-            let result = ListTools.Result(tools: tools[start..<end].map(\.definition),
-                                          nextCursor: end == tools.count ? nil : discoveryCursor(end))
+            let result = ListTools.Result(tools: Array(tools[start..<end]),
+                                          nextCursor: end == tools.count ? nil : prefix + String(end))
             if try fits(ListTools.self, id: id, result: result) { return result }
         }
         throw resourceFailure(.tooLarge)
-    }
-
-    private static func discoveryCursor(_ index: Int) -> String {
-        // Discovery is a static catalogue. The cursor binds its version and position.
-        "archive-suite-read-tools-v1-\(index)"
     }
 
     private static func fits<M: MCP.Method>(_: M.Type, id: ID, result: M.Result) throws -> Bool {
@@ -131,8 +139,9 @@ enum ArchiveMCP {
         .init(content: [.text(text: String(decoding: bytes, as: UTF8.self), annotations: nil, _meta: nil)])
     }
 
-    private static func failure(_ failure: ReadFailure) -> CallTool.Result {
-        let value = ["code": failure.rawValue, "message": failure.message]
+    private static func failure(_ failure: ReadFailure, reference: String? = nil) -> CallTool.Result {
+        var value = ["code": failure.rawValue, "message": failure.message]
+        value["recoveryRef"] = reference
         let text = String(decoding: (try? Wire.encode(value)) ?? Data(), as: UTF8.self)
         return .init(content: [.text(text: text, annotations: nil, _meta: nil)], isError: true)
     }

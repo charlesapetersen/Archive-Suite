@@ -1,6 +1,7 @@
 import ArchiveCore
 import ArchiveNotesCore
 import CoreGraphics
+import CryptoKit
 import Darwin
 import Foundation
 import ImageIO
@@ -75,13 +76,253 @@ struct MCPStdioTests {
         #expect(!error.contains("private-seed"))
         try client.finish()
 
-        for arguments in [["mcp", "--allow-writes"], ["--read-only", "--allow-writes", "mcp"],
+        for arguments in [["--allow-writes", "mcp", "--read-only"], ["--read-only", "--allow-writes", "mcp"],
                           ["mcp", "--read-only", "--allow-writes"]] {
             let refused = try MCPClient(home: home, arguments: arguments)
             try refused.finish(code: 1, diagnostic: true)
         }
         let explicit = try MCPClient.connect(home, explicitReadOnly: true)
         try explicit.finish()
+    }
+
+    @Test func guardedArchiveWritesWorkAcrossCLIAndMCP() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let support = fixture.dir.appendingPathComponent("ImproveOCR")
+        try fixture.makeDirectory(support)
+        _ = try #require(try ImproveOCRSupportIdentity.identity(of: support, create: true))
+        let archiveID = try fixture.marker(fixture.archive)
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let pdf = try fixture.writePDF("Letter.pdf", text: "proposal scratch", identity: identity,
+                                      searchableHeader: "Extracted text.\nletter.jpg\nApple Vision · Apple Vision · 13 November 2026")
+        try fixture.writeCompanion(for: pdf, identity: identity, title: "Owner title")
+        let companion = URL(fileURLWithPath: pdf.path + CatalogueRecord.companionSuffix)
+        var grant = fixture.archiveGrant(mode: "adopted")
+        grant["writeActions"] = ["catalogue_propose", "stage_improve_ocr"]
+        grant["improveOCRSupport"] = support.path
+        let scope = try #require(try home.configure([grant]).first)
+        let original = try sourceState(fixture.archive)
+        let client = try MCPClient.connect(home, allowWrites: true)
+
+        var tools: [String: [String: Bool]] = [:]
+        var cursor: String?
+        repeat {
+            let page = try client.request("tools/list", cursor.map { ["cursor": $0] } ?? [:]).result()
+            for definition in try #require(page["tools"] as? [[String: Any]]) {
+                let name = try #require(definition["name"] as? String)
+                tools[name] = try #require(definition["annotations"] as? [String: Bool])
+            }
+            cursor = page["nextCursor"] as? String
+        } while cursor != nil
+        #expect(tools.count == 9)
+        #expect(tools["catalogue_propose"] == [
+            "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false,
+        ])
+        #expect(tools["stage_improve_ocr"] == [
+            "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false,
+        ])
+        #expect(try client.call("notes_create", [:]).toolError() == "read_only")
+
+        let rows = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let ref = try #require(rows.only?["ref"] as? String)
+        let selection = ["scope": scope, "ref": ref]
+        let base = try #require(try client.call("archive_get", selection).toolJSON()["catalogueBase"] as? String)
+        let edits = [["field": "publication", "value": "Boston Gazette"]]
+        let proposal: [String: Any] = ["scope": scope, "ref": ref, "base": base, "edits": edits]
+        let preview = try client.call("catalogue_propose", proposal).toolJSON()
+        let token = try #require(preview["previewToken"] as? String)
+        #expect(preview["status"] as? String == "preview")
+        #expect(preview["willChange"] as? Bool == true)
+        #expect(try sourceState(fixture.archive) == original)
+        var changed = proposal
+        changed["previewToken"] = token
+        changed["edits"] = [["field": "publication", "value": "Other value"]]
+        #expect(try client.call("catalogue_propose", changed).toolError() == "conflict")
+        changed = proposal
+        changed["edits"] = [["field": "title", "value": "Override owner"]]
+        #expect(try client.call("catalogue_propose", changed).toolError() == "conflict")
+        #expect(try sourceState(fixture.archive) == original)
+
+        let editsJSON = String(decoding: try Wire.encode(edits), as: UTF8.self)
+        let arguments = ["archive", "propose", "--scope", scope, "--ref", ref, "--base", base,
+                         "--edits", editsJSON, "--preview-token", token]
+        let denied = try MCPClient(home: home, arguments: arguments).commandOutput(code: 1)
+        #expect(denied["code"] as? String == "read_only")
+        let before = try Data(contentsOf: companion)
+        let saved = try MCPClient(home: home, arguments: ["--allow-writes"] + arguments).commandOutput()
+        let artifact = try #require(saved["recoveryRef"] as? String)
+        #expect(saved["status"] as? String == "saved")
+        #expect(try Data(contentsOf: fixture.archive.appendingPathComponent(artifact)) == before)
+        let catalogue = try CatalogueRecord(json: Data(contentsOf: companion))
+        #expect(catalogue.documents.first?.fields?.publication?.origin == "model")
+        var apply = proposal
+        apply["previewToken"] = token
+        #expect(try client.call("catalogue_propose", apply).toolError() == "conflict")
+
+        let afterCatalogue = try sourceState(fixture.archive)
+        #expect(afterCatalogue["Letter.pdf"] == original["Letter.pdf"])
+        let impossiblePair: [String: Any] = ["scope": scope, "entries": [["ref": ref, "pairIndices": [999]]]]
+        #expect(try client.call("stage_improve_ocr", impossiblePair).toolError() == "invalid_request")
+        let stage: [String: Any] = ["scope": scope, "entries": [["ref": ref, "pairIndices": [0]]]]
+        let staged = try client.call("stage_improve_ocr", stage).toolJSON()
+        let link = try #require((staged["link"] as? String).flatMap(URL.init(string:)))
+        let request = try ImproveOCRRequest(url: link)
+        #expect(request == .manifest(requestID: request.requestID))
+        let requestURL = ImproveOCRManifest.url(for: request.requestID, in: support)
+        let manifest = try ImproveOCRManifest.decode(Data(contentsOf: requestURL), expecting: request.requestID, now: Date())
+        #expect(manifest.rootGUID == archiveID)
+        let entry = try #require(manifest.entries.only)
+        let attrs = try FileManager.default.attributesOfItem(atPath: pdf.path)
+        #expect(entry.relativePath == "Letter.pdf" && entry.pairIndices == [0])
+        #expect(entry.byteCount == (attrs[.size] as? NSNumber)?.int64Value)
+        #expect(entry.fileNumber == (attrs[.systemFileNumber] as? NSNumber)?.uint64Value)
+        #expect(try entry.sha256 == SHA256.hash(data: Data(contentsOf: pdf)).map { String(format: "%02x", $0) }.joined())
+        #expect(try sourceState(fixture.archive) == afterCatalogue)
+
+        let entriesJSON = String(decoding: try Wire.encode([["ref": ref]]), as: UTF8.self)
+        let cliStage = try MCPClient(home: home, arguments: ["--allow-writes", "archive", "stage-improve-ocr",
+                                                            "--scope", scope, "--entries", entriesJSON]).commandOutput()
+        let cliLink = try #require((cliStage["link"] as? String).flatMap(URL.init(string:)))
+        let cliRequest = try ImproveOCRRequest(url: cliLink)
+        #expect(cliRequest.requestID != request.requestID)
+        let cliURL = ImproveOCRManifest.url(for: cliRequest.requestID, in: support)
+        let cliManifest = try ImproveOCRManifest.decode(Data(contentsOf: cliURL), expecting: cliRequest.requestID, now: Date())
+        #expect(cliManifest.entries.only?.pairIndices == nil)
+        #expect(try sourceState(fixture.archive) == afterCatalogue)
+
+        let requests = support.appendingPathComponent(ImproveOCRManifest.folder)
+        let untouched = Set(try FileManager.default.contentsOfDirectory(atPath: requests.path))
+        #expect(untouched == [requestURL.lastPathComponent, cliURL.lastPathComponent])
+        _ = try home.configure([fixture.archiveGrant(mode: "adopted")])
+        #expect(try client.call("stage_improve_ocr", stage).toolError() == "read_only")
+        #expect(try Set(FileManager.default.contentsOfDirectory(atPath: requests.path)) == untouched)
+        try client.finish()
+    }
+
+    @Test func oldPreviewCannotFollowACopiedOccurrenceOrSymlink() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let pdf = try fixture.writePDF("Letter.pdf", text: "scratch letter", identity: identity)
+        try fixture.writeCompanion(for: pdf, identity: identity, title: "Owner title")
+        let companion = URL(fileURLWithPath: pdf.path + CatalogueRecord.companionSuffix)
+        var grant = fixture.archiveGrant(mode: "adopted")
+        grant["writeActions"] = ["catalogue_propose"]
+        let scope = try #require(try home.configure([grant]).first)
+        let client = try MCPClient.connect(home, allowWrites: true)
+        let rows = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let ref = try #require(rows.only?["ref"] as? String)
+        let base = try #require(try client.call("archive_get", ["scope": scope, "ref": ref])
+            .toolJSON()["catalogueBase"] as? String)
+        var apply: [String: Any] = ["scope": scope, "ref": ref, "base": base,
+                                    "edits": [["field": "publication", "value": "Gazette"]]]
+        let previewToken = try #require(try client.call("catalogue_propose", apply).toolJSON()["previewToken"] as? String)
+        apply["previewToken"] = previewToken
+
+        let fm = FileManager.default
+        let copy = fixture.archive.appendingPathComponent("Copy.pdf")
+        let copyCompanion = URL(fileURLWithPath: copy.path + CatalogueRecord.companionSuffix)
+        try fm.copyItem(at: pdf, to: copy)
+        try fm.copyItem(at: companion, to: copyCompanion)
+        let both = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let copyRef = try #require(both.compactMap { $0["ref"] as? String }.filter { $0 != ref }.only)
+        apply["ref"] = copyRef
+        #expect(try client.call("catalogue_propose", apply).toolError() == "conflict")
+        #expect(try Data(contentsOf: copyCompanion) == Data(contentsOf: companion))
+
+        let outside = fixture.dir.appendingPathComponent("Outside.pdf")
+        let outsideCompanion = URL(fileURLWithPath: outside.path + CatalogueRecord.companionSuffix)
+        try fm.moveItem(at: pdf, to: outside)
+        try fm.moveItem(at: companion, to: outsideCompanion)
+        let outsideBytes = try Data(contentsOf: outsideCompanion)
+        try fm.createSymbolicLink(at: pdf, withDestinationURL: outside)
+        try fm.createSymbolicLink(at: companion, withDestinationURL: outsideCompanion)
+        apply["ref"] = ref
+        #expect(try client.call("catalogue_propose", apply).toolError() == "not_found")
+        #expect(try Data(contentsOf: outsideCompanion) == outsideBytes)
+        #expect(try Data(contentsOf: copyCompanion) == outsideBytes)
+        #expect(try fm.contentsOfDirectory(atPath: fixture.archive.path).count == 4)
+        try client.finish()
+    }
+
+    @Test func selectedSplitDocumentWritesOnlyItsVerifiedOwner() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let ownerID = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let memberID = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let doc = UUID()
+        let owner = try fixture.writePDF("Owner.pdf", text: "owner", identity: ownerID)
+        let member = try fixture.writePDF("Member.pdf", text: "member", identity: memberID)
+        try fixture.writeCompanion(for: owner, identity: ownerID, title: "Title", document: doc)
+        try fixture.writeCompanion(for: member, identity: memberID, title: "", owner: ownerID.fileID, document: doc)
+        var grant = fixture.archiveGrant(mode: "adopted")
+        grant["writeActions"] = ["catalogue_propose"]
+        let scope = try #require(try home.configure([grant]).first)
+        let client = try MCPClient.connect(home, allowWrites: true)
+        let rows = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let records = try rows.compactMap { row -> [String: Any]? in
+            guard let ref = row["ref"] as? String else { return nil }
+            return try client.call("archive_get", ["scope": scope, "ref": ref, "pageIndex": 0]).toolJSON()
+        }
+        let ref = try #require(records.first { $0["name"] as? String == "Member.pdf" }?["ref"] as? String)
+        var request: [String: Any] = ["scope": scope, "ref": ref, "pageIndex": 0]
+        request["base"] = try #require(try client.call("archive_get", request).toolJSON()["catalogueBase"] as? String)
+        request["edits"] = [["field": "publication", "value": "Owner’s Gazette"]]
+        request["previewToken"] = try #require(try client.call("catalogue_propose", request).toolJSON()["previewToken"] as? String)
+        let before = try sourceState(fixture.archive)
+
+        let ownerCompanion = URL(fileURLWithPath: owner.path + CatalogueRecord.companionSuffix)
+        let copy = fixture.archive.appendingPathComponent("Copied owner.pdf")
+        let copyCompanion = URL(fileURLWithPath: copy.path + CatalogueRecord.companionSuffix)
+        try FileManager.default.copyItem(at: owner, to: copy)
+        try FileManager.default.copyItem(at: ownerCompanion, to: copyCompanion)
+        #expect(try client.call("catalogue_propose", request).toolError() == "conflict")
+        try FileManager.default.removeItem(at: copy)
+        try FileManager.default.removeItem(at: copyCompanion)
+        #expect(try sourceState(fixture.archive) == before)
+
+        let saved = try client.call("catalogue_propose", request).toolJSON()
+        #expect(saved["status"] as? String == "saved")
+        let record = try CatalogueRecord(json: Data(contentsOf: ownerCompanion))
+        #expect(record.documents.first?.fields?.publication?.origin == "model")
+        let after = try sourceState(fixture.archive)
+        for path in ["Owner.pdf", "Member.pdf", "Member.pdf" + CatalogueRecord.companionSuffix] {
+            #expect(after[path] == before[path])
+        }
+        try client.finish()
+    }
+
+    @Test func improveOCRRefusesCopiedSupportAndARequestsSymlink() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let support = fixture.dir.appendingPathComponent("ImproveOCR")
+        try fixture.makeDirectory(support)
+        _ = try #require(try ImproveOCRSupportIdentity.identity(of: support, create: true))
+        _ = try fixture.marker(fixture.archive)
+        _ = try fixture.writePDF("Letter.pdf", text: "OCR scratch")
+        var grant = fixture.archiveGrant()
+        grant["writeActions"] = ["stage_improve_ocr"]
+        grant["improveOCRSupport"] = support.path
+        let scope = try #require(try home.configure([grant]).first)
+        let client = try MCPClient.connect(home, allowWrites: true)
+        let rows = try #require(try client.call("archive_search", ["scope": scope]).toolJSON()["rows"] as? [[String: Any]])
+        let ref = try #require(rows.only?["ref"] as? String)
+        let arguments: [String: Any] = ["scope": scope, "entries": [["ref": ref]]]
+
+        let fm = FileManager.default
+        let parked = fixture.dir.appendingPathComponent("OriginalSupport")
+        try fm.moveItem(at: support, to: parked)
+        try fm.copyItem(at: parked, to: support)
+        #expect(try client.call("stage_improve_ocr", arguments).toolError() == "unavailable")
+        let requests = support.appendingPathComponent(ImproveOCRManifest.folder)
+        #expect(!fm.fileExists(atPath: requests.path))
+        _ = try home.configure([grant])
+        let outside = fixture.dir.appendingPathComponent("Outside")
+        try fixture.makeDirectory(outside)
+        try fm.createSymbolicLink(at: requests, withDestinationURL: outside)
+        #expect(try client.call("stage_improve_ocr", arguments).toolError() == "unavailable")
+        #expect(try fm.contentsOfDirectory(atPath: outside.path).isEmpty)
+        try client.finish()
     }
 
     @Test func archiveAndNotesReadsKeepPolicyAndWireBudgets() throws {
@@ -357,8 +598,9 @@ private final class MCPClient {
 
     deinit { if process.isRunning { process.terminate() } }
 
-    static func connect(_ home: ScratchMCPHome, explicitReadOnly: Bool = false) throws -> MCPClient {
-        let client = try MCPClient(home: home, arguments: explicitReadOnly ? ["mcp", "--read-only"] : ["mcp"])
+    static func connect(_ home: ScratchMCPHome, explicitReadOnly: Bool = false, allowWrites: Bool = false) throws -> MCPClient {
+        let flags = explicitReadOnly ? ["--read-only"] : allowWrites ? ["--allow-writes"] : []
+        let client = try MCPClient(home: home, arguments: ["mcp"] + flags)
         let reply = try client.request("initialize", [
             "protocolVersion": "2025-11-25", "clientInfo": ["name": "stdio-fixture", "version": "1"], "capabilities": [:],
         ]).result()
@@ -445,12 +687,22 @@ private final class MCPClient {
         inputClosed = true
     }
 
-    func finish(code: Int32 = 0, diagnostic: Bool = false) throws {
+    private func waitToExit(code: Int32) throws {
         try closeInput()
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while process.isRunning && ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.01) }
         try #require(!process.isRunning)
         #expect(process.terminationStatus == code)
+    }
+
+    func commandOutput(code: Int32 = 0) throws -> [String: Any] {
+        try waitToExit(code: code)
+        let data = try code == 0 ? readLine() : (errors.fileHandleForReading.readToEnd() ?? Data())
+        return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    func finish(code: Int32 = 0, diagnostic: Bool = false) throws {
+        try waitToExit(code: code)
         #expect(try readLine(allowEOF: true).isEmpty)
         let logs = try errors.fileHandleForReading.readToEnd() ?? Data()
         if diagnostic {

@@ -17,12 +17,13 @@ security-scoped one). It must be on a local volume, not cloud-synced, and not in
 | path | written by | what |
 |---|---|---|
 | `store.json` | the first app to connect | `{storeID, created}`: the folder's identity (`ImproveOCRSupportIdentity`). Each app saves the ID on connecting and refuses a folder whose ID differs ("reconnect"). |
-| `Requests/<uuid>.json` | Reader | a hand-off manifest (§2), 0600 in a 0700 folder, regular owned non-link file, ≤ 1 MiB; the lowercase UUID, named by `ImproveOCRManifest.url(for:in:)` and published by `ImproveOCRManifest.stage(in:)`. |
+| `Requests/<uuid>.json` | Reader and opted-in CLI/MCP | a hand-off manifest (§2), 0600 in a 0700 folder, regular owned non-link file, ≤ 1 MiB; the lowercase UUID, named by `ImproveOCRManifest.url(for:in:)` and published by `ImproveOCRManifest.stage(in:)`. |
 | `Receipts/<operation UUID>.json` | Processor | a content-revision receipt (§4). |
 | `Flags/<sha256>/` | both | one file's flag generations (§3). |
 
-Every file is published whole: written to a synced temporary in the same folder and linked into place
-(`link(2)`), so no reader ever sees part of one. No JSON is read, changed and written back.
+Every file is written to a synced temporary in the same folder and published whole. Request manifests
+use an exclusive rename through the opened, private Requests directory. Other records use `link(2)`.
+These operations publish new files without replacing existing records.
 
 ## 2. The hand-off
 

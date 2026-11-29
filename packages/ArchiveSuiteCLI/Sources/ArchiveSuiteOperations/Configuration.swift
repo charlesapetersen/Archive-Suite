@@ -9,6 +9,8 @@ struct GrantInput: Codable {
     let excluded: Bool
     let excludePaths: [String]
     let excludeFolders: [UUID]
+    let writeActions: [ArchiveWriteAction]?
+    let improveOCRSupport: String?
 
     enum Kind: String, Codable { case archive, notes }
     enum ArchiveMode: String, Codable { case adopted, legacy }
@@ -17,7 +19,8 @@ struct GrantInput: Codable {
         guard let objects = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               objects.count <= 64 else { throw ReadFailure.invalidRequest }
         return try objects.map { object in
-            guard Set(object.keys).isSubset(of: ["kind", "path", "mode", "excluded", "excludePaths", "excludeFolders"]),
+            guard Set(object.keys).isSubset(of: ["kind", "path", "mode", "excluded", "excludePaths", "excludeFolders",
+                                                 "writeActions", "improveOCRSupport"]),
                   let rawKind = object["kind"] as? String, let kind = Kind(rawValue: rawKind),
                   let path = object["path"] as? String else { throw ReadFailure.invalidRequest }
             var fields = object
@@ -25,7 +28,11 @@ struct GrantInput: Codable {
             fields["excludePaths"] = fields["excludePaths"] ?? [String]()
             fields["excludeFolders"] = fields["excludeFolders"] ?? [String]()
             let input = try JSONDecoder().decode(Self.self, from: Wire.json(fields))
+            let actions = input.writeActions ?? []
             guard input.excludePaths.count <= 256, input.excludeFolders.count <= 256,
+                  Set(actions).count == actions.count, kind == .archive || actions.isEmpty,
+                  !actions.contains(.cataloguePropose) || input.mode == .adopted,
+                  actions.contains(.stageImproveOCR) == (input.improveOCRSupport != nil),
                   kind == .notes || input.excludeFolders.isEmpty,
                   (kind == .archive && input.mode != nil)
                     || (kind == .notes && input.mode == nil && URL(fileURLWithPath: path).pathExtension == "archivenotes") else {
@@ -40,6 +47,7 @@ struct Grant: Codable {
     let id: UUID
     let input: GrantInput
     let rootIdentity: String
+    let ocrSupport: OCRSupportConnection?
 
     func root() throws -> LocalRoot {
         let root = try LocalRoot(path: input.path)
@@ -76,13 +84,18 @@ struct Configuration: Codable {
             for relative in input.excludePaths {
                 _ = try root.withEntry(relative, directory: true) { fd, _ in try LocalFiles.path(fd) }
             }
+            let support = try input.improveOCRSupport.map { try OCRSupportConnection(path: $0, storage: storage) }
             let normalized = GrantInput(kind: input.kind, path: root.path, mode: input.mode, excluded: input.excluded,
-                                        excludePaths: input.excludePaths, excludeFolders: input.excludeFolders)
+                                        excludePaths: input.excludePaths, excludeFolders: input.excludeFolders,
+                                        writeActions: input.writeActions, improveOCRSupport: support?.path)
             let id = self.grants.first {
                 $0.rootIdentity == root.identity && $0.input.kind == input.kind
                     && $0.input.path.utf8.elementsEqual(root.path.utf8)
             }?.id ?? UUID()
-            grants.append(Grant(id: id, input: normalized, rootIdentity: root.identity))
+            grants.append(Grant(id: id, input: normalized, rootIdentity: root.identity, ocrSupport: support))
+        }
+        for support in grants.compactMap(\.ocrSupport) {
+            try support.requireOutside(grants)
         }
         for library in grants where library.input.kind == .notes {
             guard !grants.contains(where: {
@@ -103,6 +116,11 @@ struct Configuration: Codable {
         }
         return grant
     }
+}
+
+enum ArchiveWriteAction: String, Codable, Sendable {
+    case cataloguePropose = "catalogue_propose"
+    case stageImproveOCR = "stage_improve_ocr"
 }
 
 struct Storage: Sendable {

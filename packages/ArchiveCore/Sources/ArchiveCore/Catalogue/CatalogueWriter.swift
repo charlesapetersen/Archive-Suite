@@ -68,6 +68,7 @@ public struct CatalogueWriter: Sendable {
 
     func commit(targets: [CatalogueEdit.Target], basedOn base: ItemFacts.FileFacts,
                 validate: () throws -> Void = {},
+                validatePublished: () throws -> Void = {},
                 prepare: (ItemFacts.FileFacts, Scope) throws -> CatalogueRecord) throws -> Receipt {
         let occurrence = base.pair.occurrence
         var recoveryArtifact: String?
@@ -126,6 +127,13 @@ public struct CatalogueWriter: Sendable {
                         verified = try readLive(in: scope)
                         guard verified.version == published,
                               verified.facts.pair.record.originalJSON == candidate.originalJSON else {
+                            throw Failure.changedDuringSave
+                        }
+                        try validatePublished()
+                        try reader.validateScope(root: root, parent: parent)
+                        guard try version(of: scope.filename, in: parent) == base.pdfVersion,
+                              try version(of: scope.companion, in: parent) == published,
+                              try version(of: artifact.name, in: parent) == displaced else {
                             throw Failure.changedDuringSave
                         }
                     } catch {

@@ -6,14 +6,7 @@ import PDFKit
 
 /// Recognizes suite pairs and searchable pages. Every other page can receive searchable text on the page itself.
 enum ReOCRPairs {
-    struct Pair: Equatable, Sendable {
-        /// 0-based page indices. For a direct layer edit the two refer to the same page.
-        let imageIndex: Int
-        let textIndex: Int
-        let header: PDFPageHeader?
-
-        var isSearchable: Bool { imageIndex == textIndex }
-    }
+    typealias Pair = ImproveOCRPageLayout.Pair
 
     enum Refusal: Error, Equatable, CustomStringConvertible {
         case unreadable
@@ -46,38 +39,7 @@ enum ReOCRPairs {
         case .failure(.signed): return .failure(.signed)
         case .failure: return .failure(.unreadable)
         }
-        let count = doc.pageCount
-        guard count > 0 else { return .failure(.unreadable) }
-        let carrier = doc.documentRef.flatMap(PDFHeaderCarrier.pages(of:))
-        let carried = carrier.flatMap { $0.count == count ? $0 : nil }
-        let roles = PDFPageRole.roles(carried: carried ?? [], pageCount: count)
-        var headers: [PDFPageHeader?] = []
-        for index in 0..<count {
-            guard let page = doc.page(at: index) else { return .failure(.unreadable) }
-            headers.append(PDFHeaderParser.parse(page).header)
-        }
-
-        // Only replace separate text pages if the entire arrangement agrees with the suite's roles.
-        // A header-like page in an ambiguous file is kept, like any other original page.
-        let suiteLayout = roles.indices.allSatisfy { index in
-            switch roles[index] {
-            case .image: headers[index] == nil && index + 1 < count && roles[index + 1] == .text
-            case .text:
-                headers[index]?.rawProvenance != nil
-                    && (headers[index]?.classification.map { classification($0) != nil } ?? true)
-            case .searchable: true
-            }
-        }
-        let targets: [Pair] = roles.indices.compactMap { index in
-            if suiteLayout {
-                if roles[index] == .image { return nil }
-                if roles[index] == .text {
-                    return Pair(imageIndex: index - 1, textIndex: index, header: headers[index])
-                }
-            }
-            let header = carried?[index].flatMap { PDFHeaderParser.parse($0).header }
-            return Pair(imageIndex: index, textIndex: index, header: header)
-        }
+        guard let targets = ImproveOCRPageLayout.targets(in: doc) else { return .failure(.unreadable) }
         return .success(targets)
     }
 

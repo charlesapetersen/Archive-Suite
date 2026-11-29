@@ -20021,3 +20021,14 @@ the same three lines and landing them separately would silently revert part of t
   during a full output pipe. The SDK and its dependencies are locked. No rehearsal-cache files
   were created.
   <!-- /W51.agent-mcp-server -->
+
+- [x] **W51.agent-catalogue-write — guarded archive metadata proposals and Improve OCR hand-off [M · Tier-2]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  (lane: suite) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-mcp-server) — Add opt-in (`--allow-writes`) archive actions in both CLI and MCP: (1) propose/fill unassessed or unconfirmed catalogue fields on **adopted roots only** via `ArchiveCore.CatalogueWriter`, with dry-run preview support, recording `origin: "model"` with full before-image recovery, refusing any overwrite of user-checked fields (`checkedRevision == fieldRevision`) or intentional clears (`state: "cleared"`), and never touching PDF bytes or legacy Finder tags; and (2) `stage-improve-ocr`, writing a verified `ImproveOCRManifest` per `SPEC/improve-ocr.md` and returning/opening `archiveprocessor://improve-ocr` so the user approves any OCR spend in Processor's review dialog. Must pass `ArchiveReader/scripts/lint-write-surface.sh`, `test-lint-write-surface.sh`, and Tier-2 scratch adversarial tests (stale revision, checked-field refusal, copied-file occurrence mismatch, symlink escape).
+  CLI and MCP share scoped write grants. Catalogue proposals bind the preview to the selected
+  document, exact physical occurrence, split owner, base and edits. The writer stamps model
+  origin and retains the exact before-image. Improve OCR publishes an exclusive manifest in
+  the connected support folder and returns a Processor review link.
+  Scratch tests cover protected and stale fields, copied pairs, split ownership, symlinks,
+  before-image recovery, unchanged PDFs and Finder tags, and verified OCR page selections.
+  Processor pair and request-store checks ran headlessly. No OCR spend or rehearsal-cache files.
+  <!-- /W51.agent-catalogue-write -->

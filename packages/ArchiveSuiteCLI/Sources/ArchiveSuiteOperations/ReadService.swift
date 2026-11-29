@@ -39,7 +39,14 @@ extension ReadService {
     /// Keep the grant/cache lock until the transport finishes publishing the prepared response.
     package struct PreparedRead: Sendable {
         package let bytes: Data
-        fileprivate let lock: FileHandle
+        package let recoveryReference: String?
+        let lock: FileHandle
+
+        init(bytes: Data, lock: FileHandle, recoveryReference: String? = nil) {
+            self.bytes = bytes
+            self.lock = lock
+            self.recoveryReference = recoveryReference
+        }
     }
 
     package func prepare(_ request: ReadRequest, format: ReadFormat,

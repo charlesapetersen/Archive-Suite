@@ -37,6 +37,13 @@ public enum ImproveOCRSupportIdentity {
         }
     }
 
+    /// Decode an existing identity read through the caller's verified local directory capability.
+    public static func decodeIdentity(_ data: Data) throws -> UUID {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(Record.self, from: data).storeID
+    }
+
     private static func read(_ url: URL) throws -> UUID? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         return try ImproveOCRFlagStore.decode(Record.self, from: url).storeID

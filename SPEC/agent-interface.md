@@ -162,6 +162,8 @@ status, page state, relationships, checks and clear operations stays outside thi
 
 Preview is the default and returns the proposed change and eligibility without writing. Apply
 requires an explicit action bound to the preview's scope, occurrence, base and exact edits.
+The implemented request uses `base` from the selected document's `catalogueBase` in `archive_get`
+and adds `previewToken` on apply. Both calls use the same optional physical `pageIndex`.
 Recheck the base and eligibility under the writer's coordination, including just before a
 publication that could race another edit. Save with `origin: "model"` and a fresh field revision.
 A live `checkedRevision == fieldRevision`, `state: "cleared"` or user-origin envelope always
@@ -173,7 +175,8 @@ writer. Retrying the same apply base cannot add a second write. No fallback to l
 Improve OCR support folder, outside the archives and app containers. Use
 `ImproveOCRManifest.stage(in:)` and the [Improve OCR hand-off contract](improve-ocr.md#2-the-hand-off).
 Bind one archive's marker, verified occurrences and page selection to the manifest. Verify
-the inode, size and digest used by Processor. Return `archiveprocessor://improve-ocr?request=<UUID>`
+the inode, size and digest used by Processor. Optional `pairIndices` select slots from the same
+PDF layout and numbering that Processor uses for hand-offs. Return `archiveprocessor://improve-ocr?request=<UUID>`
 for the user to open in Processor. The CLI may open it when the person explicitly requests
 the hand-off. Staging never processes a page, changes an OCR flag or approves spending.
 Processor's review and spending controls remain the only path to starting that OCR run.

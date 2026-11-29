@@ -27,10 +27,13 @@ extension CatalogueWriter {
     /// Models cannot rebase onto a newer companion, even when the intervening save changed other fields.
     /// The caller revalidates its grant and any separate document selection at the publication boundary.
     public func saveModelProposal(_ edits: [ModelEdit], documentID: UUID, basedOn base: ItemFacts.FileFacts,
-                                  validate: () throws -> Void) throws -> Receipt {
+                                  validate: () throws -> Void, validatePublished: () throws -> Void = {}) throws -> Receipt {
         let patch = try Self.modelPatch(edits, documentID: documentID)
-        return try commit(targets: patch.edits.map(\.target), basedOn: base, validate: validate) { live, _ in
-            guard live.revision == base.revision else { throw ProposalRefusal.changedBase }
+        return try commit(targets: patch.edits.map(\.target), basedOn: base, validate: validate,
+                          validatePublished: validatePublished) { live, _ in
+            guard live.revision == base.revision, live.companionVersion == base.companionVersion else {
+                throw ProposalRefusal.changedBase
+            }
             return try patch.applying(to: live.pair.record)
         }
     }

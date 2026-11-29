@@ -98,8 +98,7 @@ final class ReOCRDialogModel {
         let targets: [ReOCRPairs.Pair]
         if let selectedPairs {
             let wanted = Set(selectedPairs)
-            // Explicit handoffs number separate suite pairs. A single suite searchable page also uses slot zero.
-            let numbered = found.count == 1 && found[0].header != nil ? found : found.filter { !$0.isSearchable }
+            let numbered = ImproveOCRPageLayout.numbered(found)
             targets = numbered.enumerated().compactMap { wanted.contains($0.offset) ? $0.element : nil }
         } else {
             targets = found

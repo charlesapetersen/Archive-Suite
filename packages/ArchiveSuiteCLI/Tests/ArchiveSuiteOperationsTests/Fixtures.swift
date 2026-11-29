@@ -72,17 +72,21 @@ final class Fixture {
     }
 
     func writePDF(_ path: String, text: String?, identity: CataloguePDFIdentity? = nil,
-                  size: CGSize = .init(width: 200, height: 400), image: CGImage? = nil) throws -> URL {
+                  size: CGSize = .init(width: 200, height: 400), image: CGImage? = nil,
+                  searchableHeader: String? = nil) throws -> URL {
         let url = archive.appendingPathComponent(path)
         var box = CGRect(origin: .zero, size: size)
         let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
-        if let identity {
-            let packet = Data("""
+        if identity != nil || searchableHeader != nil {
+            var packet = Data("""
                 <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
                 </rdf:RDF></x:xmpmeta>
                 """.utf8)
-            let metadata = try #require(identity.adding(to: packet))
-            context.addDocumentMetadata(metadata as CFData)
+            if let searchableHeader {
+                packet = try #require(PDFHeaderCarrier.adding(pages: [searchableHeader], to: packet))
+            }
+            if let identity { packet = try #require(identity.adding(to: packet)) }
+            context.addDocumentMetadata(packet as CFData)
         }
         context.beginPDFPage(nil)
         context.setFillColor(CGColor(red: 0.1, green: 0.4, blue: 0.8, alpha: 1))

@@ -8,6 +8,8 @@ public enum ReadFailure: String, Error {
     case unavailable
     case staleCursor = "stale_cursor"
     case tooLarge = "too_large"
+    case conflict
+    case recoveryRequired = "recovery_required"
 
     public var message: String {
         switch self {
@@ -17,8 +19,16 @@ public enum ReadFailure: String, Error {
         case .unavailable: "The requested scope or data is unavailable."
         case .staleCursor: "The cursor is no longer valid. Restart the request without a cursor."
         case .tooLarge: "The request or result exceeds the size limit."
+        case .conflict: "The selected occurrence, revision or field eligibility changed or prevents this edit."
+        case .recoveryRequired: "The write needs recovery review. Check its outcome before retrying."
         }
     }
+}
+
+package struct WriteRecovery: Error {
+    package let reference: String
+
+    package init(reference: String) { self.reference = reference }
 }
 
 package enum Wire {
