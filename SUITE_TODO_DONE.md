@@ -19879,3 +19879,14 @@ the same three lines and landing them separately would silently revert part of t
   Two scratch VM routes and the unavailable-OpenRouter estimate regression passed. Reviewed the three
   Apple Vision screenshots. The two-page Processor smoke produced two PDFs with zero failures.
   <!-- /W40.fix-processor-vision-collection-id-block -->
+
+- [x] **W40.fix-processor-settings-reorg-and-search — Reorganize Settings tabs, prominence, Light mode contrast, Reset clarity, and add search bar [M · S3]** · §W40 verification phase (lane: processor) (uses: build,vm) — Owner session `processor-1` (2026-11-28, `verification/sessions/processor-1-returned.md` #2, #3, #4, #6, #7, #8, #9, #22). (1) Move **Keep pages on this Mac** and **This Mac and How you work** to prominent top-level placement near the presets. (2) Move **Appearance (Light/Dark mode)** into its own **General** or **Appearance** tab and raise **Light mode contrast** (currently reads as mostly white). (3) Move **Local models on this Mac** out of **Accounts** into a models/processing tab. (4) Add a **search bar** to the Settings window. (5) Remove *"You set this on YYYY-MM-DD"* clutter notes, clarify or replace the confusing **Reset** button (unclear what it resets from vs. toggling on/off), and replace the repeated per-model grayed-out explanation under *Keep pages on this Mac* with a single prominent banner/header. Verify in VM UI & contrast tests (light + dark).
+  SHIPPED 2026-11-28 (this commit). Processing puts privacy and setup beside the presets and
+  gives the grayed-out readers one shared explanation. Appearance and Models have their own tabs.
+  Settings search accepts labels and common terms and opens the matching control or group. Light
+  mode gives the grouped controls a tinted surround. Saved choices name the setting they will
+  inherit, and date stamps are gone from settings rows.
+  Verified 15 distinct off-screen UI tests across two runs and inspected the screenshots. The privacy
+  text measured 12.1:1 in Light mode and 10.8:1 in Dark mode. All 15 Processor unit tests passed,
+  along with the Settings harness and key-free scratch launch smoke.
+  <!-- /W40.fix-processor-settings-reorg-and-search -->

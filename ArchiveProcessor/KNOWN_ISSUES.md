@@ -91,6 +91,15 @@ emulator's launcher at two densities. (accepted: fixed history, W40.fix-android-
   [Owner walkthrough evidence](../verification/evidence/processor/W40.g3-owner-walkthrough-20261123.md).
   (accepted: fixed by W40.fix-processor-local-notice)
 
+## FIXED (2026-11-28) — Processor Settings made common controls hard to find
+
+- Processing puts the privacy switch and setup questions beside the workflow presets. A single
+  explanation covers the grayed-out readers. Search opens the matching control or group across
+  tabs. Appearance has its own tab, Models holds downloads, and the light Settings background
+  distinguishes the grouped controls. A saved choice offers the specific setting it will inherit.
+  [Owner session evidence](../verification/sessions/processor-1-returned.md).
+  (accepted: fixed by W40.fix-processor-settings-reorg-and-search)
+
 ## FIXED (2026-11-28) — Keychain prompts when opening Settings › Accounts
 
 - Accounts checks only whether credential items are present. It shows API key status and opens one
