@@ -26,10 +26,12 @@ import subprocess
 import sys
 import tempfile
 import uuid
-import xml.etree.ElementTree as ET
+from xml.dom import Node, minidom
+from xml.parsers.expat import ExpatError
 
 try:
     from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
 except Exception:  # the checker says so instead of passing blind
     PdfReader = None
 
@@ -95,17 +97,42 @@ def read_catalogue(path):
         raise ValueError('unsupported catalogue schema')
     identities = tuple(uuid.UUID(record[key]) for key in ('fileID', 'contentRevision'))
     namespace = 'https://github.com/charlesapetersen/Archive-Suite/ns/catalogue/1.0/'
+    rdf = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
     packet = PdfReader(path).trailer['/Root']['/Metadata'].get_data()
-    matches = ET.fromstring(packet).findall(f'.//{{{namespace}}}identity')
-    if len(matches) != 1 or tuple(map(uuid.UUID, matches[0].text.split())) != identities:
-        raise ValueError('catalogue identity does not match the PDF')
+    if len(packet) > 16 * 1024 * 1024:
+        raise ValueError('PDF identity metadata exceeds the catalogue size limit')
+    with minidom.parseString(packet) as xml:
+        matches = xml.getElementsByTagNameNS(namespace, 'identity')
+        if len(matches) != 1 or any(node.hasAttributeNS(namespace, 'identity')
+                                    for node in xml.getElementsByTagName('*')):
+            raise ValueError('PDF must have exactly one catalogue identity property')
+        match = matches[0]
+        description = match.parentNode
+        if (match.hasAttributes() or description.namespaceURI != rdf or description.localName != 'Description'
+                or description.getAttributeNodeNS(rdf, 'about') is None or description.getAttributeNS(rdf, 'about')
+                or description.parentNode.namespaceURI != rdf or description.parentNode.localName != 'RDF'
+                or any(child.nodeType in (Node.ELEMENT_NODE, Node.CDATA_SECTION_NODE) for child in match.childNodes)):
+            raise ValueError('catalogue identity is outside the PDF subject or has invalid markup')
+        text = ''.join(child.data for child in match.childNodes if child.nodeType == Node.TEXT_NODE)
+        expected = ' '.join(str(identifier) for identifier in identities)
+        if text.lower() != expected:
+            raise ValueError('catalogue identity does not match the PDF')
     pages, docs = record['pages'], record['documents']
     if len(docs) != 1 or len(pages) != 2:
         raise ValueError('expected one document and two physical pages in the catalogue')
     document = docs[0]
+    uuid.UUID(document['id'])
+    uuid.UUID(document['ownerFileID'])
     if any(page['physicalIndex'] != index or page['documentID'] != document['id']
            for index, page in enumerate(pages)):
         raise ValueError('catalogue pages do not point to the recorded document')
+    if len({uuid.UUID(page['id']) for page in pages}) != len(pages):
+        raise ValueError('catalogue physical pages repeat a page ID')
+    for fields in (record['fileFields'], document.get('fields', {})):
+        if not isinstance(fields, dict) or not all(isinstance(field, dict) for field in fields.values()):
+            raise ValueError('catalogue fields must be objects')
+        if any(field.get('state') == 'value' and 'value' not in field for field in fields.values()):
+            raise ValueError('catalogue field declares a missing value')
     return record, document
 
 
@@ -259,10 +286,15 @@ def main():
             rows.append({'pdf': pdf, 'cls': cls, 'status': status})
     guest = {}
     gt_path = os.path.join(a.dir, 'tags-guest.tsv')
-    if os.path.exists(gt_path):
+    have_guest = os.path.exists(gt_path)
+    if have_guest:
         for line in open(gt_path, encoding='utf-8'):
-            name, _, hx = line.rstrip('\n').partition('\t')
-            guest[os.path.basename(name)] = hx
+            name, separator, hx = line.rstrip('\n').partition('\t')
+            basename = os.path.basename(name)
+            if not separator or not basename or basename in guest:
+                fails.append('malformed or duplicate guest Finder-tag row')
+                continue
+            guest[basename] = hx
     else:
         fails.append('no tags-guest.tsv: the guest reading of the tags did not come back')
 
@@ -280,11 +312,12 @@ def main():
                 continue
             try:
                 record, doc = read_catalogue(os.path.join(rd, pdf))
-                if record['fileID'] in by_file_id:
+                file_id = uuid.UUID(record['fileID'])
+                if file_id in by_file_id:
                     raise ValueError('the run repeats a catalogue file identity')
-                by_file_id[record['fileID']] = doc
+                by_file_id[file_id] = doc
                 catalogues[pdf] = (record, doc)
-            except (OSError, KeyError, TypeError, ValueError, AttributeError, ET.ParseError) as error:
+            except (OSError, KeyError, TypeError, ValueError, AttributeError, PdfReadError, ExpatError) as error:
                 fails.append(f'{pdf}: invalid or missing catalogue: {error}')
 
     per_pdf, provs, qpdf_warn = [], set(), 0
@@ -326,7 +359,7 @@ def main():
         if hx is None:
             fails.append(f'{label}: tag xattr unreadable (never read as empty, SPEC invariant 3)')
         else:
-            if guest and r['pdf'] not in guest:
+            if have_guest and r['pdf'] not in guest:
                 fails.append(f'{label}: missing from the guest reading of the tags')
             elif r['pdf'] in guest and guest[r['pdf']] != hx:
                 fails.append(f'{label}: host tag xattr differs from the guest reading (the copy changed it)')
@@ -340,9 +373,10 @@ def main():
                 fails.append(f'{label}: current output has Finder tags')
         if r['pdf'] in catalogues:
             record, doc = catalogues[r['pdf']]
-            owner = by_file_id.get(doc['ownerFileID'])
-            if (not owner or owner['id'] != doc['id'] or owner['ownerFileID'] != doc['ownerFileID']
-                    or 'fields' not in owner or (doc is not owner and 'fields' in doc)):
+            owner_id = uuid.UUID(doc['ownerFileID'])
+            owner = by_file_id.get(owner_id)
+            if (not owner or uuid.UUID(owner['id']) != uuid.UUID(doc['id']) or uuid.UUID(owner['ownerFileID']) != owner_id
+                    or 'fields' not in owner or (doc is not owner and ('fields' in doc or 'enclosedWith' in doc))):
                 fails.append(f'{label}: document membership does not resolve to its owner')
             else:
                 fields = owner['fields']
@@ -355,6 +389,8 @@ def main():
                         fails.append(f'{label}: automatic output is missing its unread state')
                     if field_value(record['fileFields'], 'quality') is not None:
                         fails.append(f'{label}: automatic output has a quality rating')
+                    if field_value(record['fileFields'], 'colour') is not None:
+                        fails.append(f'{label}: automatic output has a colour label')
                     expected_type = {'box_label': 'box', 'folder_label': 'folder'}.get(r['cls'])
                     if field_value(fields, 'itemType') != expected_type:
                         fails.append(f'{label}: catalogue item type disagrees with the classification')

@@ -114,10 +114,11 @@ plus a dual-output (`exportOriginals`) case. Add lines / raise `MAXIMAGES` for a
 
 **The W40.d1 journey (`scripts/journey-bulk-ocr.sh`)** runs the same driver on a whole rehearsal box in the Tart VM
 (`PROCESSOR_JOURNEY=bulkocr ops/gui/vm-gui-runner.sh processor xcuitest`, `BulkOCRJourneyUITests`), never on this
-Mac's screen, and checks the output with `scripts/journey_bulk_ocr_check.py`: `qpdf --check` and `pdfcpu validate`
-on every PDF, the page-2 header, every tag xattr decoded with `xattr -px` and `plutil` against SPEC/tag-format.md
-(and against the guest's own reading, so a copy that lost a tag is told from one never written), and the split
-into documents scored against the box's truth CSV. `--route gateway --paid` is the paid journey (Gemini 3.7 Flash
+Mac's screen. `scripts/journey_bulk_ocr_check.py` checks every PDF with `qpdf --check` and `pdfcpu validate`,
+reads the page-2 header, and matches each catalogue companion to the embedded PDF identity. It checks document
+ownership, generated fields and the absence of Finder tags on both the guest and host copies. It scores
+the split into documents against the box's truth CSV. Pass `--legacy-finder-tags` to the checker for archived
+outputs that still use Finder tags. `--route gateway --paid` is the paid journey (Gemini 3.7 Flash
 on the Stanford gateway; cap $5 by default, never above $7). `--route fake` is the same route for $0 against
 `scripts/fake_gateway.py` in the guest, which refuses a wrong key and can inflate usage to test the cap. Apple
 Vision cannot be the free route: it fails inside the macOS 27.2 guest (`KNOWN_ISSUES.md`).
