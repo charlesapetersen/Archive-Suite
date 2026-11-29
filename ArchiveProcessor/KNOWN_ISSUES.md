@@ -221,6 +221,14 @@ that were turned but still need checking. See W49.proc-fix-s029 and the
 
 - Start checks the selected document segmentation route and explains which credential is missing. The Start button and shortcut are blocked before reading pages. Manual segmentation, pre-grouped photo runs and runs without tagging can start without the unused credential. [Original VM reproduction](../verification/evidence/processor/W49.proc-suspects-money-check.md). (accepted: fixed by W49.proc-fix-s032)
 
+## FIXED (2026-11-28) — Missing local models and OCR Failures cancel
+
+- Process Files blocks Start and ⌘R when the selected on-device reader, managed reader or required local segmenter is unavailable.
+  The Start explanation offers an app-managed reader download or directs the user to the relevant settings.
+  Cancel in OCR Failures stops the run, closes the sheet and leaves resumable work available.
+  [Owner report, rows 20–21](../verification/sessions/processor-1-returned.md).
+  (accepted: fixed by W40.fix-processor-undownloaded-local-model-start)
+
 ## FIXED (S-026, 2026-11-24) — Batch OCR bypassed the file-size target
 
 - Anthropic, Gemini and Mistral batch requests now scale each image toward the run's standard size, as direct OCR

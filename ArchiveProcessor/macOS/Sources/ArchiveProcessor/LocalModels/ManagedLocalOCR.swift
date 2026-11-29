@@ -77,6 +77,10 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
             + "reading, about \(Int(pick.secondsPerPage.rounded())) s a page."
     }
 
+    var downloadNote: String {
+        sizeNote + " It comes from Hugging Face under the Apache 2.0 licence. Apple Vision stays available."
+    }
+
     private static func gb(_ value: Double) -> String {
         value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
     }

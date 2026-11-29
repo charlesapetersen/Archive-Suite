@@ -831,6 +831,7 @@ extension OCRProcessor {
 #if DEBUG
         if PaidBatchUITestFixture.isActive { return PaidBatchUITestFixture.stateDirectory }
         if MoneyJourneyFixture.isActive { return MoneyJourneyFixture.directory.appendingPathComponent("state") }
+        if let stateDirectory = MessageJourneyFixture.stateDirectory { return stateDirectory }
         for (flag, key) in [("TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"),
                             ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE"),
                             ("PROCESSFILES_TESTMODE", "PROCESSFILES_TEST_STATE"),

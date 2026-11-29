@@ -10,6 +10,28 @@ enum MessageJourneyFixture {
         && ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1"
         && mode != nil
 
+    /// Keep interrupted runs with this journey's scratch inputs, including after a relaunch.
+    static var stateDirectory: URL? {
+        guard isActive else { return nil }
+        guard let output = ProcessorUITestConfiguration.outputDirectory, output.lastPathComponent == "out" else {
+            preconditionFailure("Message journey needs a scratch output directory")
+        }
+        let root = output.deletingLastPathComponent().resolvingSymlinksInPath()
+        let prefix = "archive-messages-"
+        let scratch = root.deletingLastPathComponent().path
+        guard root.lastPathComponent.hasPrefix(prefix),
+              UUID(uuidString: String(root.lastPathComponent.dropFirst(prefix.count))) != nil,
+              scratch.hasSuffix("/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp") else {
+            preconditionFailure("Message journey journals must be in the test runner's scratch directory")
+        }
+        let state = root.appendingPathComponent("state", isDirectory: true)
+        guard output.resolvingSymlinksInPath().path == root.appendingPathComponent("out").path,
+              state.resolvingSymlinksInPath().path == state.path else {
+            preconditionFailure("Message journey output and state must stay in its scratch directory")
+        }
+        return state
+    }
+
     static var inputTree: URL? {
         guard isActive, let out = ProcessorUITestConfiguration.outputDirectory else { return nil }
         switch mode {

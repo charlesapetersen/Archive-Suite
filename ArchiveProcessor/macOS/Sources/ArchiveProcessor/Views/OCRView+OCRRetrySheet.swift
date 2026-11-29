@@ -69,6 +69,13 @@ struct OCRRetrySheet: View {
             Divider()
 
             HStack {
+                Button("Cancel", role: .cancel) {
+                    processor.cancel()
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
                 Button("Continue Without Retrying") {
                     processor.continueWithoutRetry()
                 }
@@ -84,5 +91,6 @@ struct OCRRetrySheet: View {
             .padding()
         }
         .frame(minWidth: 550, idealWidth: 650, minHeight: 400, idealHeight: 500)
+        .interactiveDismissDisabled()
     }
 }

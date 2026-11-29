@@ -145,6 +145,96 @@ final class MessageJourneyUITests: XCTestCase {
         print("[s018] \(times.count) CLI call and \(Int(secondsRemaining))s remained at completion.\n\(log)")
     }
 
+    func testMissingLocalSegmenterBlocksQwenAndGLMBeforeOCR() throws {
+        try prepare()
+        try makePhoto("in/one.jpg")
+        launch("local-segmenter-setup", extra: [
+            "-APUITestStandInKey", "OpenRouter",
+            "-useGateway", "YES", "-useLocalAgent", "NO", "-gatewayLocalModel", "NO",
+            "-gatewayManagedModel", "", "-gatewayBaseURL", "https://api.openai.com/v1",
+            "-gatewayModelID", "scratch-transcription", "-taggingModeRaw", "automatic",
+            "-segmentationApproach", "local", "-localSegmenterPartner", "glm", "-localSegmenterModelID", ""
+        ])
+        let reason = element("ap.ocr.startBlockedReason")
+        let missing = text("The built-in Qwen3.5 2B model is unavailable")
+        XCTAssertTrue(reason.waitForExistence(timeout: 10))
+        XCTAssertTrue(missing.waitForExistence(timeout: 10), reason.debugDescription)
+        XCTAssertFalse(element("ap.ocr.start").isEnabled)
+        app.typeKey("r", modifierFlags: .command)
+        XCTAssertTrue(missing.exists)
+        XCTAssertFalse(app.staticTexts["OCR Failures"].exists)
+        XCTAssertEqual(try calls().count, 0)
+        reveal(reason, in: app.scrollViews.firstMatch)
+        shot("processor-missing-local-segmenter")
+    }
+
+    func testMissingManagedReaderBlocksStartAndOffersDownload() throws {
+        try prepare()
+        launch("local-reader-setup", loadPhotos: false, extra: [
+            "-APUITestSyntheticMultiPagePDF", "-APUITestManagedOCR",
+            "-useGateway", "YES", "-useLocalAgent", "NO",
+            "-gatewayManagedModel", "mlx-community/Qwen3.5-9B-4bit"
+        ])
+        let reason = element("ap.ocr.startBlockedReason")
+        let download = app.buttons["ap.ocr.downloadReader"]
+        XCTAssertTrue(download.waitForExistence(timeout: 10), reason.debugDescription)
+        XCTAssertTrue(text("Download Qwen3.5 9B before starting").exists)
+        XCTAssertFalse(element("ap.ocr.start").isEnabled)
+        app.typeKey("r", modifierFlags: .command)
+        XCTAssertTrue(download.exists, "the Start shortcut must stay blocked too")
+
+        reveal(download, in: app.scrollViews.firstMatch)
+        download.click()
+        let confirm = app.buttons["Download"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the inline download must ask before starting")
+        shot("processor-missing-reader-download")
+        confirm.click()
+
+        XCTAssertTrue(text("finish downloading").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("ap.ocr.start").isEnabled)
+        XCTAssertFalse(download.exists, "there is only one download per model")
+        shot("processor-missing-reader-downloading")
+    }
+
+    func testUnavailableSystemReaderBlocksStartInVM() throws {
+        try prepare()
+        launch("local-reader-setup", loadPhotos: false, extra: [
+            "-APUITestSyntheticMultiPagePDF", "-useAppleVision", "YES",
+            "-visionUseLLMJudgment", "NO", "-selectedModelId_Apple Vision", "apple-fm-27"
+        ])
+        let reason = element("ap.ocr.startBlockedReason")
+        XCTAssertTrue(text("Check Apple Intelligence in System Settings").waitForExistence(timeout: 10),
+                      reason.debugDescription)
+        XCTAssertFalse(element("ap.ocr.start").isEnabled)
+        let recheck = app.buttons["Check Again"].firstMatch
+        reveal(recheck, in: app.scrollViews.firstMatch)
+        recheck.click()
+        XCTAssertFalse(element("ap.ocr.start").isEnabled, "the system reader still needs Apple Intelligence in the guest")
+        shot("processor-system-reader-unavailable")
+    }
+
+    func testCancelOCRFailuresStopsRunAndOffersResume() throws {
+        try prepare()
+        try makePhoto("in/one.jpg")
+        let cli = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "fake_messages_codex", withExtension: "sh"))
+        launch("codex", extra: ["-APUITestLocalAgent", "-localAgentTool", "codex", "-localAgentBinaryPath", cli.path])
+        start()
+
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["OCR Failures"].waitForExistence(timeout: 15))
+        let cancel = sheet.buttons["Cancel"]
+        XCTAssertTrue(cancel.exists)
+        shot("processor-ocr-failures-cancel")
+        cancel.click()
+
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(text("Cancelled.").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Resume Run"].exists, "cancelling keeps the interrupted run")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("state/pending_run.json").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("out/one.pdf").path))
+        shot("processor-ocr-failures-cancelled")
+    }
+
     func testComparativeRotationReportsFailedVotesAndPagesLeftUnturned() throws {
         for (rotationMode, voteCount) in [("llmSingle", 1), ("llmMajority", 3)] {
             var markerBounds: [CGRect] = []
@@ -332,7 +422,7 @@ final class MessageJourneyUITests: XCTestCase {
 
     private func prepare() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("archive-messages-\(UUID().uuidString)")
-        for child in ["in", "out", "calls", "backup"] {
+        for child in ["in", "out", "calls", "backup", "state"] {
             try FileManager.default.createDirectory(at: root.appendingPathComponent(child), withIntermediateDirectories: true)
         }
     }

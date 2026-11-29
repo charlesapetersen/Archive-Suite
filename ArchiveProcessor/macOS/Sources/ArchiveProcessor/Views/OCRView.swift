@@ -25,6 +25,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
     @AppStorage(DefaultsKeys.localSegmenterPartner) private var localSegmenterPartner = ""
+    @AppStorage(DefaultsKeys.localSegmenterModelID) private var localSegmenterModelID = ""
     @AppStorage(DefaultsKeys.segmentationClaudeRoute) private var segmentationClaudeRoute: ClaudeRoute = .apiKey
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var segmentationChatGPTRoute: ChatGPTRoute = .apiKey
     /// Who segments with the current settings (W36.seg-opt-review).
@@ -72,6 +73,16 @@ struct OCRView: View {
         routes.hasClaudeCLI = claudeBinary != nil
         return WindowStageTransport.credentialIssue(spec, routes: routes)?.description
     }
+
+    private var localSegmentationIssue: String? {
+        guard windowSegmentationSpec?.voters.contains(where: { $0.provider == .local }) == true else { return nil }
+        guard let reason = segmentationRoutes.localModelUnavailableReason else { return nil }
+        if LocalSegmenter.modelID() == LocalSegmenter.defaultModelID {
+            return "The built-in Qwen3.5 2B model is unavailable. Choose another segmentation route "
+                + "or configure a downloaded model in Settings › Advanced › Local segmenter server."
+        }
+        return reason
+    }
     /// Only a PDF-only drop disables tagging. A mixed drop also runs the standard image path,
     /// so the picker remains active for images while rebuilt PDFs stay untagged.
     private var hasMixedReOCR: Bool {
@@ -92,6 +103,8 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.useGateway) private var useGateway: Bool = false
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalServer = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
+    @ObservedObject private var managedOCR = ManagedLocalOCR.shared
+    @State private var confirmOCRDownload = false
     /// The gateway is a model on this Mac: the user's own server marked local, or one the app runs itself.
     private var gatewayLocalModel: Bool { gatewayLocalServer || !gatewayManagedModel.isEmpty }
     @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL: String = ""
@@ -112,6 +125,7 @@ struct OCRView: View {
     }
     // Apple Vision is the no-key, on-device backend selected in Settings.
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision: Bool = false
+    @State private var systemReaderAvailable: Bool?
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment: Bool = false
     @AppStorage(DefaultsKeys.ocrCascadeRoute) private var ocrCascadeRoute: String = ""
     @AppStorage(DefaultsKeys.ocrCascadeOnDisagreement) private var ocrCascadeOnDisagreement: Bool = false
@@ -231,11 +245,28 @@ struct OCRView: View {
     private var currentGatewayConfig: GatewayConfig? {
         useAppleVision ? nil : GatewayConfig.fromDefaults()
     }
-    private var gatewaySetupIssue: String? {
-        guard !useAppleVision, !useLocalAgent, useGateway, currentGatewayConfig == nil else { return nil }
-        if let m = ManagedOCRModel(rawValue: gatewayManagedModel) {
-            return "\(m.model.name) is not downloaded: download it in Settings › Accounts, or choose Apple Vision, before starting."
+    private var selectedManagedReader: ManagedOCRModel? {
+        guard !useAppleVision, !useLocalAgent, useGateway else { return nil }
+        return ManagedOCRModel(rawValue: gatewayManagedModel)
+    }
+    private var managedReaderSetupIssue: String? {
+        guard let m = selectedManagedReader else { return nil }
+        switch managedOCR.state(m) {
+        case .installing:
+            return "Wait for \(m.model.name) to finish downloading before starting."
+        case .removing:
+            return "Wait for \(m.model.name) to finish being removed before starting."
+        default:
+            guard currentGatewayConfig == nil else { return nil }
+            if ManagedOCRModel.offered().contains(m) {
+                return "Download \(m.model.name) before starting, or choose another reader in Settings › Processing."
+            }
+            return "\(m.model.name) is not downloaded. Choose another reader in Settings › Processing."
         }
+    }
+    private var gatewaySetupIssue: String? {
+        if let managedReaderSetupIssue { return managedReaderSetupIssue }
+        guard !useAppleVision, !useLocalAgent, useGateway, currentGatewayConfig == nil else { return nil }
         return "Set the gateway URL and model in Settings › Advanced before starting."
     }
     private var currentLocalAgentConfig: LocalAgentConfig? {
@@ -245,6 +276,17 @@ struct OCRView: View {
     private var effectiveModel: LLMModel {
         // The Mac's reader: Vision, or the on-device model when the reading card chose it (W47.wh-readers-lost-clients).
         useAppleVision ? modelStore.model(for: .appleVision) : (currentGatewayConfig?.asLLMModel() ?? selectedModel)
+    }
+    private var usesSystemReader: Bool {
+        !preOCRedInput && useAppleVision && effectiveModel.id == OnDeviceModelClient.modelID
+    }
+    private var systemReaderSetupIssue: String? {
+        guard usesSystemReader, !(systemReaderAvailable ?? OnDeviceModelClient.isAvailable) else { return nil }
+        return "The macOS on-device reader isn’t ready. Check Apple Intelligence in System Settings "
+            + "or choose Apple Vision in Settings › Processing."
+    }
+    private func refreshSystemReaderAvailability() {
+        systemReaderAvailable = usesSystemReader ? OnDeviceModelClient.isAvailable : nil
     }
     private var isDirectOCR: Bool {
         !useGateway && !useLocalAgent && !useAppleVision && !preOCRedInput
@@ -546,8 +588,15 @@ struct OCRView: View {
             if active { pageKinds.update(droppedFiles) }
         }
         // A download that finishes (or a model removed) while files are listed changes where handwriting goes.
-        .onReceive(ManagedLocalOCR.shared.$states) { _ in
+        .onReceive(managedOCR.$states) { _ in
             if pageKindsActive && useAppleVision { pageKinds.update(droppedFiles) }
+        }
+        .onChange(of: localSegmenterModelID) { _, _ in
+            segmentationRoutes.localModelUnavailableReason = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID())
+        }
+        .onChange(of: usesSystemReader) { _, _ in refreshSystemReaderAvailability() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshSystemReaderAvailability()
         }
         .onChange(of: "\(gatewayLocalModel)|\(gatewayBaseURL)|\(gatewayModelID)") { _, _ in
             if pageKindsActive && useAppleVision { pageKinds.update(droppedFiles) }
@@ -1145,6 +1194,32 @@ struct OCRView: View {
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.ocr.startBlockedReason")
+                    if let model = selectedManagedReader,
+                       reason == managedReaderSetupIssue,
+                       currentGatewayConfig == nil,
+                       ManagedOCRModel.offered().contains(model) {
+                        switch managedOCR.state(model) {
+                        case .installing, .removing: EmptyView()
+                        default:
+                            Button("Download…") { confirmOCRDownload = true }
+                                .accessibilityIdentifier("ap.ocr.downloadReader")
+                                .confirmationDialog("Download \(model.model.name)?", isPresented: $confirmOCRDownload,
+                                                    titleVisibility: .visible) {
+                                    Button("Download") { managedOCR.download(model) }
+                                } message: {
+                                    Text(model.downloadNote)
+                                }
+                        }
+                    }
+                    if reason == systemReaderSetupIssue {
+                        Button("Check Again", action: refreshSystemReaderAvailability)
+                    } else if let issue = localSegmentationIssue, reason == "Segmentation: " + issue,
+                       LocalSegmenter.modelID() != LocalSegmenter.defaultModelID {
+                        Button("Check Again") {
+                            segmentationRoutes.localModelUnavailableReason =
+                                LocalSegmenter.refusal(modelID: LocalSegmenter.modelID())
+                        }
+                    }
                 }
 
                 if processor.isProcessing || isInReviewMode {
@@ -1264,11 +1339,13 @@ struct OCRView: View {
         if unavailableOpenRouterSelection != nil {
             return "Choose an available OpenRouter model in Settings › Processing before starting."
         }
+        if let systemReaderSetupIssue { return systemReaderSetupIssue }
         if let gatewaySetupIssue { return gatewaySetupIssue }
         if runNeedsAPIKey && !hasConfiguredAPIKey {
             if useGateway && !useAppleVision { return "No gateway key is saved. Add it in Settings (⌘,)." }
             return "No \(selectedProvider.rawValue) API key is saved. Add one in Settings (⌘,)."
         }
+        if let localSegmentationIssue { return "Segmentation: " + localSegmentationIssue }
         if let segmentationCredentialIssue {
             return "Segmentation: " + segmentationCredentialIssue + " Change the route or add a key in Settings."
         }
@@ -1993,12 +2070,13 @@ struct OCRView: View {
     }
 
     private func runProcessing(confirmedMonthlyLimit: Bool = false) {
+        refreshSystemReaderAvailability()
         guard canStartProcessing, let outDir = outputDirectory else { return }
         // A confirmation sheet may have been open while a key or sign-in changed. Check again
         // before creating the processing task, including when Start is reached by shortcut.
-        if let spec = windowSegmentationSpec {
+        if windowSegmentationSpec != nil {
             segmentationRoutes = SegmentationRoutes.currentPreselecting()
-            if WindowStageTransport.credentialIssue(spec, routes: segmentationRoutes) != nil { return }
+            if localSegmentationIssue != nil || segmentationCredentialIssue != nil { return }
         }
         if let gatewaySetupIssue {
             processor.statusMessage = gatewaySetupIssue

@@ -65,7 +65,7 @@ struct SettingsAccountsTab: View {
                             titleVisibility: .visible, presenting: confirmOCRDownload) { m in
             Button("Download") { managedOCR.download(m) }
         } message: { m in
-            Text(m.sizeNote + " It comes from Hugging Face under the Apache 2.0 licence. Apple Vision stays available.")
+            Text(m.downloadNote)
         }
         .confirmationDialog("Remove \(confirmOCRRemove?.model.name ?? "the model")?",
                             isPresented: Binding(get: { confirmOCRRemove != nil }, set: { if !$0 { confirmOCRRemove = nil } }),
