@@ -31,6 +31,22 @@ enum ProcessorUITestConfiguration {
         return "ap-uitest-stand-in-key"
     }
 
+    /// Count secret requests even when the headless Keychain returns no key. Log account names only.
+    static func recordKeychainSecretRead(_ account: String) {
+        guard isActive, let path = ProcessInfo.processInfo.environment["APUITEST_KEYCHAIN_READ_LOG"] else { return }
+        lockKeychainReadLog.withLock {
+            let url = URL(fileURLWithPath: path)
+            let prior = (try? Data(contentsOf: url)) ?? Data()
+            do {
+                try (prior + Data("\(account)\n".utf8)).write(to: url, options: .atomic)
+            } catch {
+                preconditionFailure("Could not write the scratch Keychain read log: \(error)")
+            }
+        }
+    }
+
+    private static let lockKeychainReadLog = NSLock()
+
     /// W49.proc-fix-audit-badge-fixture: a UI-test launch starts with no key chip left in the app's defaults by an
     /// earlier suite (`testWizardReportsRefusedKeySave` leaves `keySaveFailed_OpenAI` set). Launch arguments such as
     /// `-keyValidated_Gemini YES` still apply: they sit in the argument domain, which this does not touch.

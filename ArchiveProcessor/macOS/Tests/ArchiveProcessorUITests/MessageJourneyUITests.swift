@@ -47,14 +47,14 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertFalse(text("Validated").exists)
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
-        let account = settings.secureTextFields["OpenAI API key"].firstMatch
+        let account = settings.buttons["ap.settings.editKey.OpenAI"].firstMatch
         XCTAssertTrue(account.exists, settings.debugDescription)
         reveal(account, in: settings.scrollViews.firstMatch)
         let chip = text("Save failed")
         XCTAssertTrue(chip.waitForExistence(timeout: 5), settings.debugDescription)
         XCTAssertEqual(chip.frame.midY, account.frame.midY, accuracy: 12, "the chip belongs to the OpenAI row")
-        let value = account.value as? String ?? ""
-        XCTAssertTrue(value.isEmpty || value == "Not set — paste a key", account.debugDescription)
+        XCTAssertEqual(account.label, "Enter OpenAI API key", account.debugDescription)
+        XCTAssertFalse(settings.secureTextFields["OpenAI API key"].exists)
         XCTAssertFalse(text("Validated").exists)
         shot("s024-accounts-save-failed")
     }

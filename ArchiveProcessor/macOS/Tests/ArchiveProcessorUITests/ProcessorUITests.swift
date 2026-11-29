@@ -641,10 +641,20 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must come up")
         defer { chooseBackend("Direct API", in: settings) }
 
-        let anthropicKey = settings.secureTextFields["Anthropic API key"]
-        XCTAssertTrue(anthropicKey.waitForExistence(timeout: 5), "the Anthropic key row needs its field")
+        let editAnthropic = settings.buttons["ap.settings.editKey.Anthropic"].firstMatch
+        for _ in 0..<12 where !editAnthropic.isHittable {
+            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -160)
+        }
+        XCTAssertTrue(editAnthropic.isHittable)
+        editAnthropic.click()
+        let editor = settings.sheets.firstMatch
+        let anthropicKey = editor.secureTextFields["ap.settings.keyEditor.field"].firstMatch
+        XCTAssertTrue(anthropicKey.waitForExistence(timeout: 5), editor.debugDescription)
+        XCTAssertEqual(anthropicKey.label, "Anthropic API key")
         XCTAssertEqual(anthropicKey.placeholderValue, "Not set — paste a key",
                        "an empty key field must say it is empty, not read like a stored key")
+        editor.buttons["Cancel"].click()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
 
         chooseBackend("API Gateway", in: settings)
         XCTAssertTrue(app.showSettingsPanel("Advanced"))

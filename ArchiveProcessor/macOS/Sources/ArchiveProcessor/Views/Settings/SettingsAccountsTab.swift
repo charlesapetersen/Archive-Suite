@@ -17,18 +17,23 @@ struct SettingsAccountsTab: View {
     @State private var confirmItemFieldsDownload = false
     @State private var confirmItemFieldsRemove = false
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
-    @State private var anthropicKey = ""
-    @State private var geminiKey = ""
-    @State private var mistralKey = ""
-    @State private var openaiKey = ""
-    @State private var openrouterKey = ""
-    @State private var gatewayKey = ""
+    @State private var savedKeyAccounts: Set<String> = []
+    @State private var keyToEdit: APIKeyAccount?
     @State private var localAgentStatus = ""
     @State private var localAgentChecking = false
     @State private var showKeyWizard = false
     @State private var showLocalAgentWizard = false
     @State private var confirmGemmaDownload = false
     @State private var segmentationRoutes = SegmentationRoutes.none
+    @State private var hasSavedChatGPTSignIn = false
+
+    private struct APIKeyAccount: Identifiable {
+        let id: String
+    }
+
+    private static let keyAccounts = [
+        LLMProvider.gemini, .anthropic, .openai, .mistral, .openrouter
+    ].map(\.rawValue).map(APIKeyAccount.init(id:)) + [APIKeyAccount(id: "Gateway")]
 
     private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
 
@@ -39,10 +44,16 @@ struct SettingsAccountsTab: View {
             apiKeySection
         }
         .formStyle(.grouped)
-        .onAppear(perform: reloadKeys)
-        .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in reloadKeys() }
+        .onAppear {
+            segmentationRoutes = .none
+            refreshCredentialStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in refreshCredentialStatus() }
         .sheet(isPresented: $showLocalAgentWizard) { LocalAgentWizard { showLocalAgentWizard = false } }
         .sheet(isPresented: $showKeyWizard) { ProviderKeyWizard { showKeyWizard = false } }
+        .sheet(item: $keyToEdit) { account in
+            APIKeyEditor(account: account.id, hasSavedKey: savedKeyAccounts.contains(account.id))
+        }
         .confirmationDialog(gemma.installed ? "Retry Gemma setup?" : "Download Gemma 3 12B?",
                             isPresented: $confirmGemmaDownload, titleVisibility: .visible) {
             Button(gemma.installed ? "Retry Setup" : "Download") { gemma.download() }
@@ -134,15 +145,17 @@ struct SettingsAccountsTab: View {
         .accessibilityIdentifier("ap.managedOCR.\(m.shortID)")
     }
 
-    /// Reload the key fields from the Keychain: on appear, and whenever a key changes (the guided wizard saves one).
-    private func reloadKeys() {
-        anthropicKey = KeychainHelper.load(account: LLMProvider.anthropic.rawValue) ?? ""
-        geminiKey = KeychainHelper.load(account: LLMProvider.gemini.rawValue) ?? ""
-        mistralKey = KeychainHelper.load(account: LLMProvider.mistral.rawValue) ?? ""
-        openaiKey = KeychainHelper.load(account: LLMProvider.openai.rawValue) ?? ""
-        openrouterKey = KeychainHelper.load(account: LLMProvider.openrouter.rawValue) ?? ""
-        gatewayKey = KeychainHelper.load(account: "Gateway") ?? ""
-        segmentationRoutes = SegmentationRoutes.currentPreselecting()
+    /// Browsing Accounts and refreshing badges only need item attributes. ChatGPT's account details
+    /// are stored with its tokens and are loaded by the plan controls on request.
+    private func refreshCredentialStatus() {
+        savedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { KeychainHelper.exists(account: $0) })
+        segmentationRoutes.hasOpenAIKey = savedKeyAccounts.contains(LLMProvider.openai.rawValue)
+        segmentationRoutes.chatGPTRoute = ChatGPTRoute.stored()
+        hasSavedChatGPTSignIn = KeychainHelper.exists(account: KeychainChatGPTCredentialStore.account)
+        if !hasSavedChatGPTSignIn {
+            segmentationRoutes.chatGPTAccount = nil
+            segmentationRoutes.chatGPTStale = false
+        }
     }
 
     // MARK: Local models
@@ -286,7 +299,7 @@ struct SettingsAccountsTab: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("ChatGPT plan (for document breaks)")
-                ChatGPTPlanControls(routes: $segmentationRoutes)
+                ChatGPTPlanControls(routes: $segmentationRoutes, canInspectSavedSignIn: hasSavedChatGPTSignIn)
             }
             .accessibilityIdentifier("ap.settings.chatGPTPlan")
         }
@@ -315,41 +328,19 @@ struct SettingsAccountsTab: View {
                 Label("Guided key setup — Gemini, Mistral & OpenAI", systemImage: "wand.and.stars")
             }
             .accessibilityIdentifier("ap.settings.guidedKeySetup")
-            keyField("Gemini", account: LLMProvider.gemini.rawValue, text: $geminiKey)
-            keyField("Anthropic", account: LLMProvider.anthropic.rawValue, text: $anthropicKey)
-            keyField("OpenAI", account: LLMProvider.openai.rawValue, text: $openaiKey)
-            keyField("Mistral", account: LLMProvider.mistral.rawValue, text: $mistralKey)
-            keyField("OpenRouter", account: LLMProvider.openrouter.rawValue, text: $openrouterKey)
-            keyField("Gateway", account: "Gateway", text: $gatewayKey)
-        } header: {
-            HelpLabel("API keys (stored in the macOS Keychain)", help: "New here? “Guided key setup” creates a Gemini, Mistral or OpenAI key step by step, with a live check that it works. Gemini and Mistral have free tiers; OpenAI is pay-as-you-go. Or paste a key below. Each key is stored in the macOS Keychain; you only need one provider.")
-        }
-    }
-
-    @ViewBuilder private func keyField(_ label: String, account: String, text: Binding<String>) -> some View {
-        HStack {
-            Text(label).frame(width: 84, alignment: .leading)
-            // The title is only the accessibility label; the field draws bordered with an empty-state prompt, so an
-            // unset key does not read like a stored one (W40.fix-processor-settings-fields).
-            SecureField("\(label) API key", text: text, prompt: Text("Not set — paste a key"))
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.leading)
-                .onChange(of: text.wrappedValue) { _, k in
-                    let t = k.trimmingCharacters(in: .whitespaces)
-                    // Ignore programmatic reloads: a value that already matches the Keychain is not saved again.
-                    if t == (KeychainHelper.load(account: account) ?? "") { return }
-                    if t.isEmpty {
-                        KeychainHelper.delete(account: account)
-                        UserDefaults.standard.set(false, forKey: "keySaveFailed_\(account)")
-                    } else {
-                        let ok = KeychainHelper.save(account: account, password: t)
-                        UserDefaults.standard.set(!ok, forKey: "keySaveFailed_\(account)")   // surface a failed write
+            ForEach(Self.keyAccounts) { account in
+                let hasKey = savedKeyAccounts.contains(account.id)
+                LabeledContent(account.id) {
+                    HStack {
+                        KeyStatusChip(account: account.id, hasKey: hasKey)
+                        Button(hasKey ? "Edit…" : "Enter Key…") { keyToEdit = account }
+                            .accessibilityLabel(hasKey ? "Edit \(account.id) API key" : "Enter \(account.id) API key")
+                            .accessibilityIdentifier("ap.settings.editKey.\(account.id)")
                     }
-                    UserDefaults.standard.set(false, forKey: "keyValidated_\(account)")   // manual edit → needs re-validation
-                    NotificationCenter.default.post(name: .apiKeyChanged, object: nil)
                 }
-            KeyStatusChip(account: account, hasKey: !text.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        } header: {
+            HelpLabel("API keys (stored in the macOS Keychain)", help: "New here? “Guided key setup” creates a Gemini, Mistral or OpenAI key step by step, with a live check that it works. Gemini and Mistral have free tiers; OpenAI is pay-as-you-go. To paste a key you already have, choose its provider below. You only need one provider.")
         }
     }
 
@@ -359,6 +350,58 @@ struct SettingsAccountsTab: View {
         if saveFailed { return .saveFailed }
         guard hasKey else { return .none }
         return validated ? .validated : .saved
+    }
+}
+
+private struct APIKeyEditor: View {
+    let account: String
+    let hasSavedKey: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var original = ""
+    @State private var draft = ""
+
+    private var editedKey: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(account) API key").font(.headline)
+            SecureField("\(account) API key", text: $draft,
+                        prompt: Text(hasSavedKey ? "Paste a replacement key" : "Not set — paste a key"))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("\(account) API key")
+                .accessibilityIdentifier("ap.settings.keyEditor.field")
+            if !original.isEmpty {
+                Text("To remove this key, empty the field and choose Remove Key.").font(.caption)
+            } else if hasSavedKey {
+                Text("The saved key could not be opened. You can enter a replacement.").font(.caption)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(editedKey.isEmpty && !original.isEmpty ? "Remove Key" : "Save Key", action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(editedKey == original)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+        .onAppear {
+            original = KeychainHelper.load(account: account) ?? ""
+            draft = original
+        }
+    }
+
+    private func save() {
+        let key = editedKey
+        guard key != original else { return }
+        let ok = key.isEmpty ? KeychainHelper.delete(account: account)
+                             : KeychainHelper.save(account: account, password: key)
+        UserDefaults.standard.set(!ok, forKey: "keySaveFailed_\(account)")
+        if ok { UserDefaults.standard.set(false, forKey: "keyValidated_\(account)") }
+        NotificationCenter.default.post(name: .apiKeyChanged, object: nil)
+        dismiss()
     }
 }
 
@@ -390,7 +433,7 @@ private struct KeyStatusChip: View {
         case .saved:
             Text("Saved").font(.caption).foregroundStyle(.primary)
         case .none:
-            EmptyView()
+            Text("Not set").font(.caption).foregroundStyle(.primary)
         }
     }
 }

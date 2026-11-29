@@ -76,6 +76,14 @@ emulator's launcher at two densities. (accepted: fixed history, W40.fix-android-
   [Owner walkthrough evidence](../verification/evidence/processor/W40.g3-owner-walkthrough-20261123.md).
   (accepted: fixed by W40.fix-processor-local-notice)
 
+## FIXED (2026-11-28) — Keychain prompts when opening Settings › Accounts
+
+- Accounts checks only whether credential items are present. It shows API key status and opens one
+  protected editor when the operator chooses a provider. A saved ChatGPT sign-in has its own check
+  before Accounts reads its details. Refreshing the list after a key change also checks item presence.
+  [Owner session evidence](../verification/sessions/processor-1-returned.md).
+  (accepted: fixed by W40.fix-processor-accounts-keychain-prompts)
+
 ## FIXED (2026-11-23) — Keychain prompts when opening Processor or starting wired capture
 
 - Process Files checks for saved provider keys without opening them and reads the chosen credential when

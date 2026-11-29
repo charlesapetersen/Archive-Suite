@@ -9,6 +9,7 @@ import XCTest
 final class SettingsTabsUITests: XCTestCase {
     private var app: XCUIApplication!
     private var scratchRoot: URL!
+    private var keychainReadLog: URL { scratchRoot.appendingPathComponent("OUT/keychain-reads.txt") }
 
     override func setUp() async throws {
         continueAfterFailure = true
@@ -65,6 +66,70 @@ final class SettingsTabsUITests: XCTestCase {
 
     func testFiveTabsInDarkMode() throws {
         try tour(appearance: "dark")
+    }
+
+    func testAccountsDefersSecretReadsUntilEditingOneKey() throws {
+        app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
+        guard let settings = launch(["-APUITestStandInKey", "Gemini", "-keyValidated_Gemini", "YES"]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+
+        let before = try keychainSecretReads()
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        let scroll = settings.scrollViews.firstMatch
+        let setup = settings.buttons["ap.settings.guidedKeySetup"].firstMatch
+        for _ in 0..<12 where !setup.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -200) }
+        XCTAssertTrue(setup.isHittable)
+        let after = try keychainSecretReads()
+        guard after == before else {
+            return XCTFail("Opening Accounts read secrets: \(Array(after.dropFirst(before.count)))")
+        }
+
+        scroll.scroll(byDeltaX: 0, deltaY: -700)
+        let edit = settings.buttons["ap.settings.editKey.Gemini"].firstMatch
+        for _ in 0..<12 where !edit.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -120) }
+        XCTAssertTrue(edit.isHittable)
+        XCTAssertTrue(settings.staticTexts["Validated"].firstMatch.exists, "presence still shows the key's status")
+        shoot(settings, "accounts-key-status")
+        edit.click()
+        let sheet = settings.sheets.firstMatch
+        let field = sheet.secureTextFields["ap.settings.keyEditor.field"].firstMatch
+        guard field.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
+        XCTAssertEqual(try keychainSecretReads(), before + ["Gemini"])
+        shoot(settings, "accounts-key-editor")
+        XCTAssertFalse(sheet.buttons["Save Key"].isEnabled, "opening the editor leaves the saved key unchanged")
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(sheet.buttons["Remove Key"].isEnabled, "emptying an opened key offers removal")
+        sheet.buttons["Cancel"].click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try keychainSecretReads(), before + ["Gemini"])
+    }
+
+    func testAccountsChecksUnreadableChatGPTSignInOnlyOnRequest() throws {
+        app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
+        guard let settings = launch(["-APUITestStandInKey", "ChatGPTPlanCredentials"]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let before = try keychainSecretReads()
+
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        let check = settings.buttons["Check saved sign-in"].firstMatch
+        for _ in 0..<12 where !check.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -160) }
+        guard check.isHittable else { return XCTFail(settings.debugDescription) }
+        XCTAssertEqual(try keychainSecretReads(), before)
+        check.click()
+
+        let message = "Could not open the saved ChatGPT sign-in in the Keychain."
+        let error = settings.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", message, message))
+        XCTAssertTrue(error.firstMatch.waitForExistence(timeout: 5), "the placeholder credential cannot be decoded")
+        XCTAssertTrue(settings.buttons["Continue with ChatGPT"].firstMatch.exists, "sign-in is offered as a recovery")
+        XCTAssertEqual(try keychainSecretReads(), before + ["ChatGPTPlanCredentials"])
+        shoot(settings, "accounts-chatgpt-sign-in-check")
+    }
+
+    private func keychainSecretReads() throws -> [String] {
+        guard FileManager.default.fileExists(atPath: keychainReadLog.path) else { return [] }
+        return try String(contentsOf: keychainReadLog, encoding: .utf8).split(separator: "\n").map(String.init)
     }
 
     private func tour(appearance: String) throws {

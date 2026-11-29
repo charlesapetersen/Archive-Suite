@@ -7,6 +7,7 @@ import AppKit
 /// usage" link to ChatGPT's settings; a welcome is shown on the first sign-in only.
 struct ChatGPTPlanControls: View {
     @Binding var routes: SegmentationRoutes
+    var canInspectSavedSignIn = false
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var routeRaw = ChatGPTRoute.apiKey.rawValue
     @AppStorage(DefaultsKeys.chatGPTPlanWelcomeShown) private var welcomeShown = false
 
@@ -52,10 +53,17 @@ struct ChatGPTPlanControls: View {
                     Button("Cancel") { signInTask?.cancel() }.controlSize(.small)
                 }
             } else {
+                let needsSignInCheck = canInspectSavedSignIn && !routes.chatGPTStale
                 HStack(spacing: 6) {
-                    Button("Continue with ChatGPT", action: signIn)
-                        .controlSize(.small)
-                        .accessibilityIdentifier("ap.segmentation.chatGPTSignIn")
+                    if needsSignInCheck {
+                        Button("Check saved sign-in", action: inspectSavedSignIn)
+                            .controlSize(.small)
+                    }
+                    if !needsSignInCheck || error != nil {
+                        Button("Continue with ChatGPT", action: signIn)
+                            .controlSize(.small)
+                            .accessibilityIdentifier("ap.segmentation.chatGPTSignIn")
+                    }
                     if routes.chatGPTStale {
                         // The saved registration would be reused; forgetting it lets another account sign in.
                         Button("Use a different account") {
@@ -70,7 +78,7 @@ struct ChatGPTPlanControls: View {
                 }
             }
             if let error {
-                Text(error).font(.caption2).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                Text(error).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
         }
         // A sign-in left waiting when the view goes away would hold the loopback port for its whole timeout.
@@ -89,6 +97,16 @@ struct ChatGPTPlanControls: View {
     private func refreshAccountState() {
         routes = SegmentationRoutes.current()
         NotificationCenter.default.post(name: .apiKeyChanged, object: nil)
+    }
+
+    private func inspectSavedSignIn() {
+        guard let credentials = ChatGPTAuth.shared.store.load() else {
+            error = "Could not open the saved ChatGPT sign-in in the Keychain."
+            return
+        }
+        error = nil
+        routes.chatGPTAccount = credentials.isUsable ? (credentials.email ?? "ChatGPT account") : nil
+        routes.chatGPTStale = !credentials.isUsable
     }
 
     private func signIn() {

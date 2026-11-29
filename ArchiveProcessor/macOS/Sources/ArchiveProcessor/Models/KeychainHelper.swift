@@ -61,6 +61,7 @@ struct KeychainHelper {
     static func load(account: String, allowInteraction: Bool = true) -> String? {
         if isHeadlessTestMode {
             #if DEBUG
+            ProcessorUITestConfiguration.recordKeychainSecretRead(account)
             return ProcessorUITestConfiguration.standInKey(for: account)   // nil unless a UI test names the account
             #else
             return nil
@@ -121,13 +122,15 @@ struct KeychainHelper {
         return context
     }
 
-    static func delete(account: String) {
-        if isHeadlessTestMode { return }
+    @discardableResult
+    static func delete(account: String) -> Bool {
+        if isHeadlessTestMode { return false }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
-        _ = lock.withLock { SecItemDelete(query as CFDictionary) }
+        let status = lock.withLock { SecItemDelete(query as CFDictionary) }
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 }
