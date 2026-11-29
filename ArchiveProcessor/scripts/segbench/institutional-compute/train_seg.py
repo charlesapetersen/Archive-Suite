@@ -255,11 +255,14 @@ def cmd_train(a):
     log.close()
     model.save_pretrained(out / "adapter")
     processor.save_pretrained(out / "adapter")
+    adapters = ("adapter_config.json", "adapter_model.safetensors")
+    adapter_digests = {name: sha256_of(out / "adapter" / name) for name in adapters} if a.resume else None
     temp = out / "train.tmp"
     temp.write_text(json.dumps({"model": a.model, "revision": a.revision, "windows": len(rows),
                                 "windows_seen": seen, "epochs": a.epochs, "rank": a.rank, "lr": a.lr,
                                 "accum": a.accum, "steps": step, "wall_s": round(time.time() - t0),
                                 "device": dev, "input_id": a.input_id,
+                                "adapter_sha256": adapter_digests,
                                 "cuda_peak_bytes": max(prior_peak, torch.cuda.max_memory_allocated())
                                 if dev == "cuda" else None},
                                indent=1))

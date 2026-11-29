@@ -170,6 +170,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=out.parent) as tmp:
             staging = Path(tmp) / name
+            staging.mkdir(mode=0o700)
             for rel in (*meta["files"], "freeze.json"):
                 target = staging / rel
                 target.parent.mkdir(parents=True, exist_ok=True)

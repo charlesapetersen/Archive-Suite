@@ -82,6 +82,33 @@ class GeneralTraining(unittest.TestCase):
             if cell["cell_type"] == "code":
                 ast.parse("".join(cell["source"]))
 
+    def test_incomplete_download_cannot_release_the_screen(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "freeze.json").write_text("{}")
+            pack_id = transport.digest(root / "freeze.json")
+            for arm, windows in (("pilot", transport.PILOT_WINDOWS), *transport.WINDOWS.items()):
+                runs = (root / arm / "masked-all", root / arm / "permissive-all") if arm == "pilot" else (root / arm,)
+                for run in runs:
+                    adapter = run / "adapter"
+                    adapter.mkdir(parents=True)
+                    names = ("adapter_config.json", "adapter_model.safetensors")
+                    for name in names:
+                        (adapter / name).write_text(name)
+                    figures = dict(input_id=pack_id, model=transport.MODEL, revision=transport.REVISION,
+                                   windows_seen=windows, windows=windows, steps=(windows + 7) // 8,
+                                   adapter_sha256={name: transport.digest(adapter / name) for name in names})
+                    (run / "train.json").write_text(json.dumps(figures))
+                    (run / "run-environment.json").write_text("{}")
+                ledger = root / f"units-{arm}"
+                ledger.mkdir()
+                (ledger / "session.json").write_text(json.dumps(dict(
+                    run=arm, pack_sha256=pack_id, units_after=10, units_before=11)))
+            self.assertEqual(len(transport.check_results(root, root)), 5)
+            (root / "masked-all/adapter/adapter_model.safetensors").write_text("truncated")
+            with self.assertRaisesRegex(ValueError, "incomplete or changed"):
+                transport.check_results(root, root)
+
     @unittest.skipUnless(importlib.util.find_spec("peft"), "requires torch and peft")
     def test_resume_restores_adapter_optimizer_schedule_and_rng(self):
         import torch

@@ -78,8 +78,10 @@ def check_results(pack, results):
             match = (fig["input_id"], fig["model"], fig["revision"], fig["windows_seen"], fig["windows"])
             if match != (pack_id, MODEL, REVISION, windows, windows) or fig["steps"] != (windows + 7) // 8:
                 raise ValueError(f"{run.name}: training did not complete the frozen input")
-            if (run / "adapter" / "adapter_model.safetensors").stat().st_size <= 0:
-                raise ValueError(f"{run.name}: empty adapter")
+            for name in ("adapter_config.json", "adapter_model.safetensors"):
+                path = run / "adapter" / name
+                if not path.stat().st_size or digest(path) != fig["adapter_sha256"][name]:
+                    raise ValueError(f"{run.name}: incomplete or changed {name}")
             env = json.loads((run / "run-environment.json").read_text())
             if software is not None and env != software:
                 raise ValueError(f"{run.name}: software differs from the pilot")
