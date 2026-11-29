@@ -20009,3 +20009,15 @@ the same three lines and landing them separately would silently revert part of t
   measurement and concurrent app run remain release verification. Automatic review declined the full synthetic run
   at approximately 13 GiB free. All fixtures were temporary and cost $0.
   <!-- /W51.agent-cli-read -->
+
+- [x] **W51.agent-mcp-server — thin MCP stdio server mode (`archivesuite mcp`) over the shared CLI engine [M]** · §Model interface · SHIPPED 2026-11-29 (this commit).
+  (lane: suite) (uses: build) (blocked-on: W46.nice-to-have, W51.agent-cli-read) — Add `archivesuite mcp` using the official Apple-collaborated `modelcontextprotocol/swift-sdk` (`StdioTransport`, Swift 6). Expose the lean read-only archive and Notes tools from `SPEC/agent-interface.md`, MCP resource URIs (`archivesuite://...`), image content blocks for `render_page`, and the Archive Suite workflow guide via Skills over MCP / MCP prompts & resources. Attach accurate MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint: false`) to every tool, default strictly to `--read-only`, enforce stderr-only logging (never pollute `stdout`), and enforce output pagination/size caps. Verify with an automated stdio JSON-RPC integration test suite on scratch fixtures.
+  The seven read tools share the CLI's grant, cache, and cursor checks. Resource templates address
+  one occurrence, and the workflow guide is available as a prompt and a resource. Text replies
+  count JSON-RPC framing and escaping against the 8 KiB limit. The stdio adapter bounds requests
+  before SDK buffering and retains the grant lock until the response is sent.
+  Scratch tests cover legacy and adopted archives, Notes, excluded sources, corrupt-cache rebuild,
+  source preservation, chunked Unicode, PNG size, oversized input and output, and revocation
+  during a full output pipe. The SDK and its dependencies are locked. No rehearsal-cache files
+  were created.
+  <!-- /W51.agent-mcp-server -->

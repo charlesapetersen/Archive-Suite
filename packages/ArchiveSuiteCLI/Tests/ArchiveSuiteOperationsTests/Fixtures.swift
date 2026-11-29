@@ -72,7 +72,7 @@ final class Fixture {
     }
 
     func writePDF(_ path: String, text: String?, identity: CataloguePDFIdentity? = nil,
-                  size: CGSize = .init(width: 200, height: 400)) throws -> URL {
+                  size: CGSize = .init(width: 200, height: 400), image: CGImage? = nil) throws -> URL {
         let url = archive.appendingPathComponent(path)
         var box = CGRect(origin: .zero, size: size)
         let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
@@ -87,6 +87,7 @@ final class Fixture {
         context.beginPDFPage(nil)
         context.setFillColor(CGColor(red: 0.1, green: 0.4, blue: 0.8, alpha: 1))
         context.fill(box.insetBy(dx: 5, dy: 5))
+        if let image { context.draw(image, in: box) }
         if let text {
             context.setFillColor(CGColor(gray: 0, alpha: 1))
             let font = CTFontCreateWithName("Helvetica" as CFString, 8, nil)

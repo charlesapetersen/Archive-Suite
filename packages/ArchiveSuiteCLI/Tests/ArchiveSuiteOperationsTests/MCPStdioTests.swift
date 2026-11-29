@@ -1,5 +1,6 @@
 import ArchiveCore
 import ArchiveNotesCore
+import CoreGraphics
 import Darwin
 import Foundation
 import ImageIO
@@ -16,6 +17,7 @@ struct MCPStdioTests {
         ]
         var names: [String] = []
         var options: [String: Any] = [:]
+        var discoveryCursors = Set<String>()
         repeat {
             let result = try client.request("tools/list", options).result()
             let tools = try #require(result["tools"] as? [[String: Any]])
@@ -27,7 +29,12 @@ struct MCPStdioTests {
                 #expect((schema["required"] as? [String])?.contains("scope") == true)
                 #expect(schema["additionalProperties"] as? Bool == false)
             }
-            options = (result["nextCursor"] as? String).map { ["cursor": $0] } ?? [:]
+            if let next = result["nextCursor"] as? String {
+                try #require(discoveryCursors.insert(next).inserted)
+                options = ["cursor": next]
+            } else {
+                options = [:]
+            }
         } while !options.isEmpty
         #expect(names == ["archive_search", "archive_get", "render_page", "archive_stats",
                           "notes_search", "notes_get", "notes_folders"])
@@ -171,11 +178,13 @@ struct MCPStdioTests {
         let noteURI = "archivesuite://notes/\(notes)/\(noteRef)"
         var chunks = ""
         var next: String?
+        var noteCursors = Set<String>()
         repeat {
             let uri = noteURI + (next.map { "?cursor=" + $0 } ?? "")
             let result = try client.request("resources/read", ["uri": uri]).resourceJSON()
             chunks += try #require(result["body"] as? String)
             next = result["nextCursor"] as? String
+            if let next { try #require(noteCursors.insert(next).inserted) }
         } while next != nil
         #expect(chunks.trimmingCharacters(in: .newlines) == body.trimmingCharacters(in: .newlines))
         let noteTool = try client.call("notes_get", ["scope": notes, "ref": noteRef]).toolJSON()
@@ -216,6 +225,61 @@ struct MCPStdioTests {
         try client.finish()
     }
 
+    @Test func blockedImageDeliveryHoldsTheGrantLockUntilTheReplyIsSent() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let size = 256
+        var seed: UInt32 = 12345
+        let pixels = Data((0..<(size * size * 4)).map { _ in
+            seed = 1_664_525 &* seed &+ 1_013_904_223
+            return UInt8(truncatingIfNeeded: seed >> 24)
+        })
+        let provider = try #require(CGDataProvider(data: pixels as CFData))
+        let noise = try #require(CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32,
+                                         bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: .init(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                         provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        _ = try fixture.writePDF("Noise.pdf", text: nil, size: .init(width: size, height: size), image: noise)
+        let scope = try #require(try home.configure([fixture.archiveGrant()]).first)
+        let client = try MCPClient.connect(home)
+        let ref = try firstRef(client.call("archive_search", ["scope": scope]).toolJSON())
+        let render: [String: Any] = ["scope": scope, "ref": ref, "pageIndex": 0, "maxPixels": size]
+
+        let id = try client.beginRequest("tools/call", ["name": "render_page", "arguments": render])
+        try client.waitForOutput()
+        // The image exceeds the unread pipe's capacity. Its publication is still in progress.
+        try home.expectGrantLocked()
+        let revoke = try MCPClient(home: home, arguments: ["config", "replace"])
+        try revoke.send(Data("[]".utf8))
+        try revoke.closeInput()
+        let reply = try client.receive()
+        #expect(reply.object["id"] as? String == id)
+        let image = try #require(try reply.blocks().only)
+        let bytes = try #require(image["data"] as? String)
+        #expect(bytes.utf8.count > 128 * 1024)
+        try revoke.finish()
+        #expect(try client.call("render_page", render).toolError() == "not_found")
+        try client.finish()
+    }
+
+    @Test func textBudgetAccountsForEscapingAndRejectsAnIndivisibleRow() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let label = String(repeating: "\\\"", count: 1_400)
+        try fixture.graph(folders: [
+            .init(id: UUID(), name: "First folder", sortOrder: 0, kind: .normal),
+            .init(id: UUID(), name: label, sortOrder: 1, kind: .normal),
+        ], membership: [])
+        let scope = try #require(try home.configure([fixture.notesGrant()]).first)
+        let client = try MCPClient.connect(home)
+        let page = try client.call("notes_folders", ["scope": scope]).toolJSON()
+        let rows = try #require(page["rows"] as? [[String: Any]])
+        #expect(rows.only?["label"] as? String == "First folder")
+        let cursor = try #require(page["nextCursor"] as? String)
+        #expect(try client.call("notes_folders", ["scope": scope, "cursor": cursor]).toolError() == "too_large")
+        try client.finish()
+    }
+
     private func firstRef(_ result: [String: Any]) throws -> String {
         try #require((result["rows"] as? [[String: Any]])?.first?["ref"] as? String,
                      "Expected a search match in \(result)")
@@ -247,6 +311,14 @@ private struct ScratchMCPHome {
         let config = try #require(JSONSerialization.jsonObject(with: service.showConfiguration()) as? [[String: Any]])
         return config.compactMap { $0["id"] as? String }
     }
+
+    func expectGrantLocked() throws {
+        let path = url.appendingPathComponent("Library/Application Support/ArchiveSuiteCLI/lock").path
+        let fd = open(path, O_RDONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        try #require(fd >= 0)
+        defer { close(fd) }
+        try #require(flock(fd, LOCK_EX | LOCK_NB) == -1 && errno == EWOULDBLOCK)
+    }
 }
 
 private final class MCPClient {
@@ -256,6 +328,7 @@ private final class MCPClient {
     private let errors = Pipe()
     private var buffered = Data()
     private var sequence = 0
+    private var inputClosed = false
 
     init(home: ScratchMCPHome, arguments: [String]) throws {
         let testLocation = Bundle(for: TestBundleAnchor.self).bundleURL
@@ -297,14 +370,19 @@ private final class MCPClient {
     }
 
     func request(_ method: String, _ params: [String: Any]) throws -> Reply {
+        let id = try beginRequest(method, params)
+        let reply = try receive()
+        #expect(reply.object["id"] as? String == id)
+        return reply
+    }
+
+    func beginRequest(_ method: String, _ params: [String: Any]) throws -> String {
         sequence += 1
         let id = "request-\(sequence)"
         try send(JSONSerialization.data(withJSONObject: [
             "jsonrpc": "2.0", "id": id, "method": method, "params": params,
         ]) + Data([10]))
-        let reply = try receive()
-        #expect(reply.object["id"] as? String == id)
-        return reply
+        return id
     }
 
     func call(_ name: String, _ arguments: [String: Any]) throws -> Reply {
@@ -313,6 +391,12 @@ private final class MCPClient {
 
     func send(_ bytes: Data) throws {
         try input.fileHandleForWriting.write(contentsOf: bytes)
+    }
+
+    func waitForOutput() throws {
+        var descriptor = pollfd(fd: output.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
+        let ready = poll(&descriptor, 1, 5_000)
+        try #require(ready == 1 && (descriptor.revents & Int16(POLLIN)) != 0)
     }
 
     func receive() throws -> Reply {
@@ -355,8 +439,14 @@ private final class MCPClient {
         }
     }
 
-    func finish(code: Int32 = 0, diagnostic: Bool = false) throws {
+    func closeInput() throws {
+        guard !inputClosed else { return }
         try input.fileHandleForWriting.close()
+        inputClosed = true
+    }
+
+    func finish(code: Int32 = 0, diagnostic: Bool = false) throws {
+        try closeInput()
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while process.isRunning && ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.01) }
         try #require(!process.isRunning)
