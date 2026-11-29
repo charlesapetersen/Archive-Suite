@@ -9,6 +9,12 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   2026-11-27. `ModelDownloads.Source.published` still falls back to Vision OCR's `models-1` if the primary fetch
   fails. (queued: W49.visionocrkit-drop-legacy-source)
 
+## FIXED (2026-11-28) — Smoke tests shared the Processor's recovery journals
+
+The Process Files smoke and segmentation review checks now use separate scratch recovery directories
+(W49.proc-review-undo). The old smoke cleanup targeted the operator's saved run. The two-input smoke
+and both recovery checks passed with an existing saved run, whose journal matched its original checksum.
+
 ## FIXED (2026-11-27) — The live-capture journey exceeded the heavy lock's memory limit
 
 - `PROCESSOR_JOURNEY=livecapture` (W40.d5: the macOS 27.2 guest plus the host's headless Android emulator) was stopped

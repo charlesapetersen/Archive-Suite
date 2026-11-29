@@ -44,21 +44,24 @@ extension OCRProcessor {
             guard job.status == .succeeded, let output = outputURLMap[job.sourceURL] else { return false }
             return deferredOutputs[output]?.request.source == job.sourceURL
         }
-        let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
-            && hasPreparedPaidReviewOutputs(files: files, continuingDraft: savedPageReview?.collectionPhase != nil)
+        let continuingPreparedDraft = savedPageReview?.collectionPhase != nil || savedPageReview?.windowTaggingPhase != nil
+        let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || continuingPreparedDraft)
+            && hasPreparedPaidReviewOutputs(files: files, continuingDraft: continuingPreparedDraft)
         let preOCRedPreparedDraft = preOCRed && !plan.reviewRotation
             && activePendingRun == nil && activePendingBatch == nil
             && hasPreparedPrivateReviewOutputs(files: files)
         let privatePreparedDraft = paidPreparedDraft || preOCRedPreparedDraft
         let canRetainRotation = !plan.reviewRotation || (freshHeldPages && allReadingsHaveHeldOutputs)
         let savedWindowPhase = savedPageReview?.windowTaggingPhase
+        let pendingRunOwnsWindows = (plan.origin == .fresh || plan.origin == .resumedRun)
+            && activePendingRun?.fileURLs.map({ $0.standardizedFileURL.path }) == inputPaths
+            && (allReadingsHaveHeldOutputs || savedWindowPhase == .frozen)
         let retainWindowTagging: Bool
         if case .windows = segPlan, tagging, mode == .human || mode == .autoDate || mode == .automatic, !preGrouped,
-           plan.origin == .fresh || plan.origin == .resumedRun,
            catalogueRun != nil, jobs.map(\.sourceURL) == files, Set(inputPaths).count == inputPaths.count,
-           activePendingRun?.fileURLs.map({ $0.standardizedFileURL.path }) == inputPaths {
-            retainWindowTagging = (allReadingsHaveHeldOutputs || savedWindowPhase == .frozen)
-                && (savedWindowPhase != nil || (savedPageReview == nil && savedPostOCRProgress.manualTagging == nil))
+           pendingRunOwnsWindows || privatePreparedDraft {
+            retainWindowTagging = savedWindowPhase != nil
+                || (savedPageReview == nil && savedPostOCRProgress.manualTagging == nil)
         } else {
             retainWindowTagging = false
         }
@@ -128,6 +131,7 @@ extension OCRProcessor {
                                                    runConfig: runConfig, outputDirectory: plan.outputDirectory,
                                                    settings: plan.settings,
                                                    reviewWholeRun: plan.reviewWholeRun,
+                                                   keepsLivePostOCRProgress: retainWindowTagging && preOCRedPreparedDraft,
                                                    reviewRotation: rotationReview != nil ? reviewWindowRotation : nil,
                                                    reviewTags: retainWindowTagging ? reviewTags : nil) == .done else {
                 return stop()

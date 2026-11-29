@@ -26,11 +26,8 @@ import PDFKit
 ///
 /// Test-only scaffolding. It never mutates UserDefaults/Keychain (the API key is threaded straight
 /// through as a parameter), never touches Live Capture, and refuses to write into `Test Files/`.
-/// Outputs go only under a fresh `run-<epoch>/` subdir of the caller's output folder. NOTE: the
-/// non-batch pipeline it drives writes a `pending_run.json` resume-snapshot into Application Support
-/// (crash-recovery state, outside the run dir); this driver clears it on exit (and the harness also
-/// deletes it post-teardown) so a test never leaves a stale, paid "Resume Run" prompt for a later
-/// normal launch.
+/// Outputs go under a fresh `run-<epoch>/` subdir of the caller's output folder. The smoke harness
+/// also keeps its recovery journals in a separate child of that scratch output folder.
 @MainActor
 enum ProcessFilesTestDriver {
     private static var didRun = false
@@ -103,6 +100,16 @@ enum ProcessFilesTestDriver {
         let donePath = env["PROCESSFILES_TESTDONE"] ?? outRoot.appendingPathComponent("TEST_DONE.txt").path
         if inTestFiles(URL(fileURLWithPath: donePath)) {
             return fail("done-marker path is inside Test Files", marker: safeFallbackMarker)
+        }
+
+        if let statePath = env["PROCESSFILES_TEST_STATE"] {
+            let requested = URL(fileURLWithPath: statePath).standardizedFileURL.resolvingSymlinksInPath()
+            let detected = OCRProcessor.pendingStateDirectoryFromEnvironment.standardizedFileURL.resolvingSymlinksInPath()
+            let real = OCRProcessor.realPendingStateDirectory().standardizedFileURL.resolvingSymlinksInPath()
+            guard statePath.hasPrefix("/"), requested.path.hasPrefix(outRoot.path + "/"),
+                  requested.path != real.path, detected.path == requested.path else {
+                return fail("could not isolate the recovery journals under the test output", marker: donePath)
+            }
         }
 
         // --- fresh, non-overwriting run dir ---

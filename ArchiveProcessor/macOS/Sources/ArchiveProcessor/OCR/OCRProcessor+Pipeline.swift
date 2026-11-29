@@ -832,7 +832,9 @@ extension OCRProcessor {
         if PaidBatchUITestFixture.isActive { return PaidBatchUITestFixture.stateDirectory }
         if MoneyJourneyFixture.isActive { return MoneyJourneyFixture.directory.appendingPathComponent("state") }
         for (flag, key) in [("TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"),
-                            ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE")] {
+                            ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE"),
+                            ("PROCESSFILES_TESTMODE", "PROCESSFILES_TEST_STATE"),
+                            ("SEGMENTATION_REVIEW_TEST", "SEGMENTATION_REVIEW_TEST_STATE")] {
             if let scoped = validatedPendingStateOverride(testFlag: env[flag], overrideRoot: env[key], fileManager: .default) {
                 return scoped
             }
@@ -1078,6 +1080,19 @@ extension OCRProcessor {
             if let clearingAnswer { revised.removeValue(forKey: clearingAnswer) }
             return revised.isEmpty ? nil : revised
         }
+        func revisedProgress(_ prior: PostOCRResumeProgress?, selection: SavedFullSegmentationReview) -> PostOCRResumeProgress {
+            var progress = prior ?? PostOCRResumeProgress()
+            progress.fullSegmentationReview = selection
+            if let retainedLabels { progress.boxFolderConfirmation = retainedLabels }
+            if let automaticCandidate {
+                progress.automaticReview = automaticCandidate
+            } else if selection.windowTaggingPhase == .labels || selection.windowTaggingPhase == .flags
+                        || selection.windowTaggingPhase == .skim {
+                progress.automaticReview?.acceptedForCollection = false
+                progress.collectionReview = nil
+            }
+            return progress
+        }
         if var run = activePendingRun {
             if let windows { run.segmentationWindows = windows }
             if answers != nil || clearingAnswer != nil { run.segmentationAnswers = revisedAnswers(run.segmentationAnswers) }
@@ -1088,27 +1103,18 @@ extension OCRProcessor {
                     stopAfterReviewSaveFailure()
                     return false
                 }
-                var progress = run.postOCRProgress ?? PostOCRResumeProgress()
-                progress.fullSegmentationReview = retainedSelection
-                if let retainedLabels { progress.boxFolderConfirmation = retainedLabels }
-                if let automaticCandidate {
-                    progress.automaticReview = automaticCandidate
-                } else if retainedSelection.windowTaggingPhase == .labels
-                            || retainedSelection.windowTaggingPhase == .flags
-                            || retainedSelection.windowTaggingPhase == .skim {
-                    progress.automaticReview?.acceptedForCollection = false
-                    progress.collectionReview = nil
-                }
-                run.postOCRProgress = progress
+                run.postOCRProgress = revisedProgress(run.postOCRProgress, selection: retainedSelection)
                 run.enclosureCovers = retainedSelection.enclosureCovers
             }
             if let save = pendingRunSaveOverride { save(run) }
             else if !Self.savePendingRun(run) { stopAfterReviewSaveFailure(); return false }
             activePendingRun = run
-        } else if retainedSelection != nil {
-            stopAfterReviewSaveFailure()
-            return false
         } else if let batch = activePendingBatch, batch.keepsPostOCRProgress {
+            if let retainedSelection,
+               retainedSelection.filePaths != batch.fileURLs.map({ $0.standardizedFileURL.path }) {
+                stopAfterReviewSaveFailure()
+                return false
+            }
             let saved = persistPendingBatchMutation(
                 failureMessage: "Could not save segmentation progress. The paid batch was kept for Resume."
             ) { batch in
@@ -1118,13 +1124,44 @@ extension OCRProcessor {
                 }
                 if invalidateSkim { batch.postOCRProgress?.fullSegmentationReview = nil }
                 if let covers { batch.enclosureCovers = (batch.enclosureCovers ?? [:]).merging(covers) { $1 } }
+                if let retainedSelection {
+                    batch.postOCRProgress = revisedProgress(batch.postOCRProgress, selection: retainedSelection)
+                    batch.enclosureCovers = retainedSelection.enclosureCovers
+                }
             }
             guard saved else {
-                finishInterruptedBatchPoll()
+                if windowBoundaryReview?.retainsTaggingReview == true {
+                    stopAfterReviewSaveFailure()
+                } else {
+                    finishInterruptedBatchPoll()
+                }
                 return false
+            }
+        } else if retainedSelection != nil || windowBoundaryReview?.livePostOCRProgress != nil {
+            guard let window = windowBoundaryReview, let progress = window.livePostOCRProgress,
+                  let jobs = window.retainedPages?.jobs,
+                  retainedSelection == nil || retainedSelection?.filePaths == jobs.map({ $0.sourceURL.standardizedFileURL.path })
+            else {
+                stopAfterReviewSaveFailure()
+                return false
+            }
+            if let windows { window.liveWindows = windows }
+            if answers != nil || clearingAnswer != nil { window.liveAnswers = revisedAnswers(window.liveAnswers) }
+            if let retainedSelection {
+                window.livePostOCRProgress = revisedProgress(progress, selection: retainedSelection)
             }
         }
         return true
+    }
+
+    var savedWindowReplies: [WindowKey: WindowAnswer] {
+        activePendingRun?.segmentationWindows ?? activePendingBatch?.segmentationWindows
+            ?? windowBoundaryReview?.liveWindows ?? [:]
+    }
+
+    var savedWindowAnswers: [String: SavedGapAnswer] {
+        activePendingRun?.segmentationAnswers ?? activePendingBatch?.segmentationAnswers
+            ?? windowBoundaryReview?.liveAnswers ?? [:]
     }
 
     // W49.proc-unified-pipeline-1 + W49.proc-resume-later-steps: `taggingProgressKey` is in

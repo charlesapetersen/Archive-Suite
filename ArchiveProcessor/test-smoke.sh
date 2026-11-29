@@ -198,9 +198,12 @@ grep -q "BUILD SUCCEEDED" "$BUILDLOG" || fail "Debug build failed" "$BUILDLOG"
 EXPECTED=$([ "${PROCESSFILES_TEST_MIXED:-0}" = "1" ] && echo 3 || echo 2)
 echo "  running headless OCR driver ($EXPECTED inputs · gemini-2.5-flash-lite)…"
 DONE="$OUT/TEST_DONE.txt"
+STATE="$OUT/.processor-state"
+mkdir -p "$STATE" || fail "could not create scratch recovery directory"
 # The calling engine may block TERM, and a blocked mask survives exec. Unblock it only in this captured
 # child; exec keeps its PID, so SMOKE_PID is the app itself.
 PROCESSFILES_TESTMODE=1 \
+PROCESSFILES_TEST_STATE="$STATE" \
 PROCESSFILES_TESTKEY="$KEY" \
 PROCESSFILES_MODEL="gemini-2.5-flash-lite" \
 PROCESSFILES_MAXIMAGES="$EXPECTED" \
@@ -209,16 +212,14 @@ PROCESSFILES_TESTIN="$IN" \
 PROCESSFILES_TESTOUT="$OUT" \
 PROCESSFILES_TESTDONE="$DONE" \
 ARCHIVEPROC_HEADLESS=1 \
+ARCHIVEPROC_TEST_BACKUP_ROOT="$WORK/backup" \
 python3 -c 'import os, signal, sys; signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM}); os.execv(sys.argv[1], sys.argv[1:])' \
   "$BIN" >"$APPLOG" 2>&1 &
 SMOKE_PID=$!
 for _ in $(seq 1 90); do [ -f "$DONE" ] && break; sleep 2; done    # ~180s timeout
 # The driver writes TEST_DONE then idles (it does not exit itself), so stop the owned child.
 stop_smoke_child || fail "smoke child could not be stopped" "$APPLOG"
-# Clear the pipeline's durable resume-state so a killed test never leaves a stale, paid
-# "Resume Run" prompt for a later normal launch (the driver also clears it on a clean exit).
-rm -f "$HOME/Library/Application Support/ArchiveProcessor/pending_run.json" \
-      "$HOME/Library/Application Support/ArchiveProcessor/pending_batch.json" 2>/dev/null
+# The same scratch cleanup covers this test's recovery journals.
 
 # ---------- 5. Assert ----------
 # Every input must succeed. A failed job can still leave a placeholder PDF (an API 502 did), so neither the

@@ -276,7 +276,7 @@ Review generated tags in the file pane. Double-click any file to edit its classi
 
 #### 3. Collection Name Review (final step)
 Review and correct the suggested names before filing. Enter one folder name for each box, or one name for the run if no box labels were found. Your spelling is kept and surrounding spaces are trimmed. The sheet shows a correction hint and disables **Confirm and Organize** until each name is valid. Press Return or leave a field to make its edit available to the review’s **Undo** and **Redo** controls.
-With No tagging or Copy source file tags, Undo can reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group. Completed paid batches and searchable PDFs can use the history when the run has a private working copy for every page.
+With No tagging or Copy source file tags, Undo can reopen an earlier page or label decision from Collection Names. With Automatic tagging and Full manual segmentation, the same history can also reopen Automatic Review, and you can go back from Automatic Review to an earlier page decision. When collection naming follows manual tagging, Undo can return to the earlier tagging card or saved photo group. Completed paid batches and searchable PDFs can use the history with per-page or window segmentation when the run has a private working copy for every page.
 
 ### Tools tab
 

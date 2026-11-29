@@ -34,6 +34,17 @@ enum SegmentationReviewTestDriver {
         guard !didRun, ProcessInfo.processInfo.environment["SEGMENTATION_REVIEW_TEST"] == "1" else { return }
         didRun = true
         Task { @MainActor in
+            let env = ProcessInfo.processInfo.environment
+            let state = OCRProcessor.pendingStateDirectoryFromEnvironment.standardizedFileURL.resolvingSymlinksInPath()
+            let real = OCRProcessor.realPendingStateDirectory().standardizedFileURL.resolvingSymlinksInPath()
+            guard let report = env["SEGMENTATION_REVIEW_TEST_OUT"],
+                  state.path != real.path,
+                  state.deletingLastPathComponent().path == URL(fileURLWithPath: report)
+                    .deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath().path else {
+                check("segmentation test recovery journals are isolated next to the report", false)
+                finish()
+                return
+            }
             await run()
             finish()
         }
@@ -195,7 +206,8 @@ enum SegmentationReviewTestDriver {
               flagged && rest.calls.count == 2 && !rest.calls.contains(firstWindow))
         if flagged {
             for index in resumed.processor.flaggedGapItems.indices {
-                resumed.processor.flaggedGapItems[index].answer = .split
+                let item = resumed.processor.flaggedGapItems[index]
+                resumed.processor.setFlaggedGapAnswer(.split, for: item, at: index)
             }
             resumed.processor.confirmFlaggedReview()
             check("26 the batch reaches the skim", await waitFor { resumed.processor.awaitingDocumentReview })
@@ -215,11 +227,8 @@ enum SegmentationReviewTestDriver {
 
         let silent = FakeTransport(verdicts: [:], failWith: .fatal("saved windows should suffice"))
         let reloaded = startBatchResume(transport: silent)
-        if await waitFor({ reloaded.processor.awaitingBoxFolderConfirmation }) {
-            reloaded.processor.confirmBoxFolderReview()
-        }
-        let reopened = await waitFor { reloaded.processor.awaitingFlaggedReview }
-        check("26 after relaunch the batch reuses all windows and pre-fills the flagged answer",
+        let reopened = await waitFor { reloaded.processor.awaitingDocumentReview }
+        check("26 after relaunch the batch reopens the skim with the saved windows and flagged answer",
               reopened && silent.calls.isEmpty
               && reloaded.processor.flaggedGapItems.contains { $0.rightURL == urls[4] && $0.answer == .split })
         reloaded.processor.cancel()

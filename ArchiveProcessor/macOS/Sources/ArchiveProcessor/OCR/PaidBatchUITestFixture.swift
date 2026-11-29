@@ -61,7 +61,7 @@ enum PaidBatchUITestFixture {
             files: files, outputDirectory: output, taggingMode: .automatic,
             enableTagging: true, batchMode: true, preserveInputOrder: true
         )
-        let journal = OCRProcessor.PendingBatch(
+        var journal = OCRProcessor.PendingBatch(
             batchId: id, provider: .gemini, model: model, thinkingLevel: nil,
             fileURLs: files, outputDirectory: output, enableTagging: true,
             enableCollectionSegmentation: true, sendPreviousImage: false, submittedAt: Date(),
@@ -70,6 +70,9 @@ enum PaidBatchUITestFixture {
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
             consumedChunkIds: [id], completedResults: results, completedOutputPaths: outputPaths
         )
+        if ProcessInfo.processInfo.arguments.contains("-APUITestPaidWindow") {
+            journal.segmentationApproach = .gemini
+        }
         guard let saved = OCRProcessor.savePendingBatch(journal),
               OCRProcessor.pendingBatchIsSelfConsistent(saved) else {
             throw CocoaError(.fileWriteUnknown)

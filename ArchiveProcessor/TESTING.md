@@ -18,12 +18,13 @@ set that proves the behavior. A full run below is ≤ ~40 images unless you opt 
 
 ---
 
-## Tier 1 — Unattended smoke (`scripts/test-smoke.sh`)
+## Tier 1 — Unattended smoke (`test-smoke.sh`)
 
-**Run it and walk away.** From the repo root:
+From the Suite root, run the build and smoke outside the Codex sandbox.
+The script acquires the shared heavy-work lock.
 
 ```bash
-./scripts/test-smoke.sh
+bash ArchiveProcessor/test-smoke.sh
 ```
 
 If `security` prompts for the Keychain, stop the smoke run and first run
@@ -33,20 +34,14 @@ prompt does not repair its partition list. After the repair, launch the Processo
 provider item it asks about: Settings reads credentials eagerly, so an unseeded machine can show roughly six
 prompts. Then the smoke run is genuinely unattended; re-run the repair after rotating or adding a provider key.
 
-**What it proves**
-1. **Build** — `xcodegen generate` + `xcodebuild` Debug succeeds, and reports the warning count (should be 0).
-2. **Launch** — the app opens, has a window, and stays alive (no launch crash); then it quits itself.
-3. **OCR** — for 2 real `Test Files` images (downscaled to keep cost/size low), it calls **every provider
-   whose key is in the Keychain** (`Gemini` → `gemini-2.5-flash-lite`, `Mistral` → `mistral-ocr-latest`)
-   with the **same request shapes the app uses**, and asserts a non-empty transcription comes back.
-   Missing keys are skipped with a note, not failed.
-4. **Report** — a timestamped `PASS`/`FAIL` line per check to the console **and** to
-   `.maintenance/test-results/smoke-<timestamp>.log` (gitignored). Exit 0 = all pass.
+The smoke builds Debug and drives the real Process Files pipeline headlessly through OCR,
+segmentation, automatic tagging, and PDF filing. It uses Gemini 2.5 Flash Lite on two disposable
+images. A worktree without Test Files generates two tiny text images. The smoke requires its
+completion marker, two successful manifest rows, and one filed PDF per input.
 
-**What it deliberately does NOT do:** drive the Process Files pipeline (segmentation/tagging review
-dialogs need interaction) or write any tags/PDFs. It tests the load-bearing dependencies — *does it
-build, does it launch, do the OCR providers + your keys actually work* — so a green smoke means the
-Tier-2 GUI run below is worth your time. The app's own OCR→tag→PDF code is exercised in Tier 2.
+The driver puts its recovery journals beside its scratch output, and cleanup stops the captured
+test process and removes its scratch directory. The output names the app and build logs under
+`.maintenance/test-results/`.
 
 **Keys:** stored in Keychain under service `com.archiveprocessor.app`, account = provider name
 (`Gemini`, `Mistral`, `Anthropic`, `Gateway`). The script reads them at runtime and **never prints

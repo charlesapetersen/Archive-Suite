@@ -21,6 +21,7 @@ report="$work/result.txt"
 log="$work/app.log"
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" \
     SEGMENTATION_REVIEW_TEST=1 SEGMENTATION_REVIEW_TEST_OUT="$report" \
+    SEGMENTATION_REVIEW_TEST_STATE="$work/state" \
     processor_test_start pid "$bin" >"$log" 2>&1
 
 for _ in $(seq 1 90); do

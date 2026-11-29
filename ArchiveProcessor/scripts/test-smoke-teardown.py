@@ -230,6 +230,8 @@ def real(binary, inputs, mixed):
         work = Path(directory)
         out, applog = work / "out", work / "app.log"
         out.mkdir()
+        state = out / ".processor-state"
+        state.mkdir()
         script = f'''set -uo pipefail
 WORK={shlex.quote(str(work / "unused"))}
 SMOKE_PID=""
@@ -238,6 +240,7 @@ EXPECTED={expected}
 PROCESSFILES_TEST_MIXED={1 if mixed else 0}
 IN={shlex.quote(str(inputs))}
 OUT={shlex.quote(str(out))}
+STATE={shlex.quote(str(state))}
 DONE="$OUT/TEST_DONE.txt"
 BIN={shlex.quote(str(binary))}
 APPLOG={shlex.quote(str(applog))}
@@ -247,8 +250,6 @@ APPLOG={shlex.quote(str(applog))}
 echo "CHILD $SMOKE_PID"
 for _ in $(seq 1 90); do [ -f "$DONE" ] && break; sleep 2; done
 stop_smoke_child || {{ echo "STOP FAILED"; exit 3; }}
-rm -f "$HOME/Library/Application Support/ArchiveProcessor/pending_run.json" \\
-      "$HOME/Library/Application Support/ArchiveProcessor/pending_batch.json" 2>/dev/null
 result=$(check_smoke_result "$DONE" "$OUT" "$EXPECTED") || {{ echo "ORACLE RED: $result"; exit 4; }}
 echo "ORACLE GREEN: $result"
 '''
@@ -273,6 +274,10 @@ if __name__ == "__main__":
     else:
         syntax = subprocess.run(["bash", "-n"], input=SOURCE, capture_output=True, text=True)
         check(syntax.returncode == 0, f"smoke script parses ({syntax.stderr.strip()})")
+        check('PROCESSFILES_TEST_STATE="$STATE"' in LAUNCH_BLOCK
+              and 'STATE="$OUT/.processor-state"' in SOURCE
+              and '/Application Support/ArchiveProcessor/pending_' not in SOURCE,
+              "smoke launch and cleanup keep both recovery journals in scratch")
         with tempfile.TemporaryDirectory(prefix="smoke teardown [scratch] ") as directory:
             teardown_cases(Path(directory))
             oracle_cases(Path(directory))

@@ -148,6 +148,7 @@ for c in "${cases[@]}"; do
         mkdir -p "$WORK/$c"
         ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$WORK/backup" \
             SEGMENTATION_REVIEW_TEST=1 SEGMENTATION_REVIEW_TEST_OUT="$WORK/$c/result.txt" \
+            SEGMENTATION_REVIEW_TEST_STATE="$WORK/$c/state" \
             processor_test_start pid "$BIN" >"$WORK/$c/app.log" 2>&1
         for _ in $(seq 1 120); do [ -f "$WORK/$c/result.txt" ] && break; sleep 1; done
         processor_test_stop "$pid"

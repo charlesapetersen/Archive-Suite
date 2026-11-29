@@ -52,6 +52,9 @@ final class WindowBoundaryReview {
     var manualDatingRotationKey: String?
     var showsSkim = true
     var answeredProposals: [String: GapProposal]?
+    var livePostOCRProgress: PostOCRResumeProgress?
+    var liveWindows: [WindowKey: WindowAnswer]?
+    var liveAnswers: [String: SavedGapAnswer]?
     lazy var collectionNames = CollectionNameReview(history: history)
     var retainsTaggingReview: Bool { retainedPages != nil }
 
@@ -114,6 +117,7 @@ extension OCRProcessor {
                                     runConfig: SessionProcessingConfig?, outputDirectory: URL,
                                     settings: ResolvedSettingsSnapshot?,
                                     reviewWholeRun: Bool = true,
+                                    keepsLivePostOCRProgress: Bool = false,
                                     reviewRotation: (@MainActor () async -> Void)? = nil,
                                     reviewTags: (@MainActor (WindowBoundaryReview) async -> RetainedWindowAction)? = nil) async -> WindowStageOutcome {
         segmentationCheckSummary = nil
@@ -132,6 +136,7 @@ extension OCRProcessor {
                                               baselineResults: pages.fileIndices.map { jobs[$0].result },
                                               history: heldRotationReview?.history)
             review.showsSkim = reviewWholeRun
+            if keepsLivePostOCRProgress { review.livePostOCRProgress = PostOCRResumeProgress() }
             windowBoundaryReview = review
             defer {
                 if windowBoundaryReview === review {
@@ -169,7 +174,7 @@ extension OCRProcessor {
         }
         flaggedGapItems = FlaggedReview.items(
             proposals: proposals, pages: pages, rotations: rotations,
-            prior: activePendingRun?.segmentationAnswers ?? activePendingBatch?.segmentationAnswers ?? [:])
+            prior: savedWindowAnswers)
         if !flaggedGapItems.isEmpty {
             flaggedGapFocus = flaggedGapItems.firstIndex { $0.answer == nil } ?? 0
             flaggedReviewApproachName = SegmentationOptionsStore.shared?.approach(approach)?.label
@@ -298,7 +303,7 @@ extension OCRProcessor {
                       !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stopped }
                 let spec = try? SegmentationOptionsStore.shared?.spec(for: approach, partner: partner)
                 replies = RetainedWindowReplies(pages: pages, texts: texts, spec: spec,
-                                                answered: activePendingRun?.segmentationWindows ?? [:],
+                                                answered: savedWindowReplies,
                                                 initialProposals: proposals)
                 review.proposals = proposals
             }
@@ -363,7 +368,7 @@ extension OCRProcessor {
         let proposals = Dictionary(uniqueKeysWithValues: review.proposals.filter { $0.flagged && !$0.fixed }.map {
             (pages.urls[$0.gap + 1].path, $0)
         })
-        let saved = activePendingRun?.segmentationAnswers ?? [:]
+        let saved = savedWindowAnswers
         if review.answeredProposals == nil {
             // Compatibility for a run saved before its checked proposals were recorded separately.
             review.answeredProposals = proposals.filter { saved[$0.key] != nil }
@@ -449,7 +454,21 @@ extension OCRProcessor {
             return await stopOrCheckAll(pages: pages, spec: nil, answered: [:],
                                         message: error.localizedDescription)
         }
-        let prior = activePendingRun?.segmentationWindows ?? activePendingBatch?.segmentationWindows ?? [:]
+        let prior = savedWindowReplies
+        if windowBoundaryReview?.retainsTaggingReview == true {
+            let windows = WindowLayout.windows(pageCount: pages.urls.count, pages: spec.windowPages,
+                                               stride: spec.windowStride)
+            let allWindowsSaved = spec.voters.allSatisfy { voter in
+                windows.allSatisfy { window in
+                    prior[WindowKey(voter: voter.name, pages: pages.urls.count,
+                                    start: window.lowerBound, end: window.upperBound)] != nil
+                }
+            }
+            if allWindowsSaved {
+                let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
+                return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts)
+            }
+        }
         // The Claude plan's meter and pauses (W36.seg-opt-subscription). Used only if Claude goes by the plan.
         let calibration = PlanCalibrationStore.load()
         let notional = SegmentationRow.planNotionalUSD(partner ?? approach, options: SegmentationOptionsStore.shared,

@@ -588,18 +588,21 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
     }
 
-    private func searchablePDFUndoReopensPageReviewFromCollectionNames() throws {
-        let name = "searchable-collection-page-undo"
+    private func searchablePDFUndoReopensPageReviewFromCollectionNames(windowSegmentation: Bool = false) throws {
+        let name = windowSegmentation ? "searchable-window-undo" : "searchable-collection-page-undo"
         let pdf = scratchRoot.appendingPathComponent("Searchable page.pdf")
         let page = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
         page.string = "Scratch searchable text for collection review."
         let original = page.dataWithPDF(inside: page.bounds)
         try original.write(to: pdf)
         XCTAssertTrue(PDFDocument(url: pdf)?.string?.contains(page.string) == true)
+        let segmentation = windowSegmentation
+            ? ["-segmentationApproach", "gemini", "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"]
+            : ["-segmentationApproach", "manual"]
         let out = try launch(name, [
-            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-taggingModeRaw", "automatic",
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
-        ], collectionID: true, searchablePDF: pdf)
+        ] + segmentation, collectionID: true, searchablePDF: pdf)
         clickStart()
 
         let heading = "Document Segmentation Review"
@@ -610,9 +613,11 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["3"], summary, reads: "1 box", "mark the searchable PDF as a box")
         app.typeKey(.return, modifierFlags: [])
 
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
-        XCTAssertTrue(labels.waitForExistence(timeout: 60))
-        labels.buttons["Confirm"].click()
+        if !windowSegmentation {
+            let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+            XCTAssertTrue(labels.waitForExistence(timeout: 60))
+            labels.buttons["Confirm"].click()
+        }
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
@@ -1826,17 +1831,25 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(documentIDs.map(taggedDocuments.contains), [false, false, true, true, true, true])
     }
 
+    func testPreparedWindowReviewUndoThroughFiling() throws {
+        try paidBatchUndoRestoresPreparedPageAcrossResume(windowSegmentation: true)
+        try searchablePDFUndoReopensPageReviewFromCollectionNames(windowSegmentation: true)
+    }
+
     func testPreparedInputsReviewUndoThroughFiling() throws {
         try paidBatchUndoRestoresPreparedPageAcrossResume()
         try searchablePDFUndoReopensPageReviewFromCollectionNames()
     }
 
-    private func paidBatchUndoRestoresPreparedPageAcrossResume() throws {
+    private func paidBatchUndoRestoresPreparedPageAcrossResume(windowSegmentation: Bool = false) throws {
         let name = "s035-paid"
+        let segmentation = windowSegmentation
+            ? ["-segmentationApproach", "gemini", "-APUITestStandInSegmentation", "-APUITestPaidWindow"]
+            : ["-segmentationApproach", "manual"]
         let args = [
-            "-APUITestPaidBatch", "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-APUITestPaidBatch", "-taggingModeRaw", "automatic",
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-outputImageFile", "NO"
-        ]
+        ] + segmentation
         let out = try launch(name, args + ["-APUITestSeedPaidBatch"], collectionID: true)
         let prior = try Dictionary(uniqueKeysWithValues: filedPDFs(in: out).map { ($0, try Data(contentsOf: $0)) })
         XCTAssertEqual(prior.count, 6)
@@ -1844,6 +1857,11 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
         resume.click()
 
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        if windowSegmentation {
+            XCTAssertTrue(labels.waitForExistence(timeout: 90))
+            labels.buttons["Confirm"].click()
+        }
         let heading = "Document Segmentation Review"
         let pages = reviewWindow(heading, timeout: 120)
         let summary = pages.staticTexts.matching(NSPredicate(
@@ -1851,9 +1869,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         )).firstMatch
         press(["x"], summary, reads: "1 removed", "temporarily remove the box from the consumed batch")
         app.typeKey(.return, modifierFlags: [])
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
-        XCTAssertTrue(labels.waitForExistence(timeout: 60))
-        labels.buttons["Confirm"].click()
+        if !windowSegmentation {
+            XCTAssertTrue(labels.waitForExistence(timeout: 60))
+            labels.buttons["Confirm"].click()
+        }
 
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
@@ -1865,7 +1884,11 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         _ = try launch(name, args, collectionID: true, preservePendingRun: true)
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
         resume.click()
-        confirmLabelReviews()
+        if windowSegmentation {
+            reviewWindow(heading, timeout: 90).buttons["Confirm"].click()
+        } else {
+            confirmLabelReviews()
+        }
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
         let organize = app.sheets.buttons["Confirm and Organize"]

@@ -209,7 +209,8 @@ extension OCRProcessor {
 
     var savedPostOCRProgress: PostOCRResumeProgress {
         if activePendingRun == nil, activePendingBatch == nil {
-            return earlyPageReview?.livePostOCRProgress ?? PostOCRResumeProgress()
+            return windowBoundaryReview?.livePostOCRProgress
+                ?? earlyPageReview?.livePostOCRProgress ?? PostOCRResumeProgress()
         }
         return activePendingRun?.postOCRProgress ?? activePendingBatch?.postOCRProgress ?? PostOCRResumeProgress()
     }
@@ -224,6 +225,16 @@ extension OCRProcessor {
         guard !Task.isCancelled, !sources.isEmpty else { return false }
         guard rotatedReadings.isEmpty || (requireSave && activePendingRun != nil) else { return false }
         let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
+        if activePendingRun == nil, activePendingBatch == nil,
+           let window = windowBoundaryReview, var progress = window.livePostOCRProgress,
+           let jobs = window.retainedPages?.jobs {
+            guard Set(jobs.map { $0.sourceURL.standardizedFileURL.path }).isSuperset(of: sourcePaths) else {
+                return false
+            }
+            mutate(&progress)
+            window.livePostOCRProgress = progress
+            return true
+        }
         if activePendingRun == nil, activePendingBatch == nil,
            let review = earlyPageReview, var progress = review.livePostOCRProgress {
             guard Set(documentReviewFiles.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) else {
