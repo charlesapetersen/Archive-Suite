@@ -93,9 +93,11 @@ def has_column_bands(rows):
     return overlap >= min(hi - lo for lo, hi in bounds) / 2
 
 
-def cohort(page, handwritten):
+def cohort(page, handwritten, handwriting_candidates):
     if page.get("kind") == "handwritten" or page["id"] in handwritten:
         return "handwritten"
+    if page["id"] in handwriting_candidates:
+        return "handwriting-candidate"
     if page["pane"] != "text" and has_column_bands(page["rows"]):
         return "columns-candidate"
     if page["pane"] == "text":
@@ -116,6 +118,7 @@ def main():
     parser.add_argument("survey", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--confirmed-handwriting", type=Path)
+    parser.add_argument("--handwriting-candidates", type=Path, help="page IDs from legacy metadata or a preliminary screen")
     parser.add_argument("--exclude-paths", type=Path, help="previously scored PDF paths")
     parser.add_argument("--per-cohort", type=int, default=10)
     args = parser.parse_args()
@@ -123,11 +126,13 @@ def main():
         parser.error("--per-cohort needs at least 2 for a held-out page")
     confirmed = set(args.confirmed_handwriting.read_text(encoding="utf-8").splitlines()
                     if args.confirmed_handwriting else [])
+    candidates = set(args.handwriting_candidates.read_text(encoding="utf-8").splitlines()
+                     if args.handwriting_candidates else [])
     pages = read_jsonl(args.survey)
     if len({p["id"] for p in pages}) != len(pages):
         parser.error("duplicate survey page IDs")
-    if missing := confirmed - {p["id"] for p in pages}:
-        parser.error(f"{len(missing)} confirmed handwriting IDs absent from the survey")
+    if missing := (confirmed | candidates) - {p["id"] for p in pages}:
+        parser.error(f"{len(missing)} handwriting IDs absent from the survey")
 
     counts = Counter((p["pane"], p["sourceNumber"] > 1, p["geometry"], p["guardOK"]) for p in pages)
     for (pane, later, geometry, guard), n in sorted(counts.items()):
@@ -138,15 +143,15 @@ def main():
     rng.shuffle(pool)
     used_paths = set()
     picked = []
-    for group in ("handwritten", "columns-candidate", "later-source", "ocr-pane", "first-source"):
-        candidates = [p for p in pool if cohort(p, confirmed) == group]
+    for group in ("handwritten", "handwriting-candidate", "columns-candidate", "later-source", "ocr-pane", "first-source"):
+        group_pages = [p for p in pool if cohort(p, confirmed, candidates) == group]
         if group == "later-source":
             # Legacy two-page PDFs may have a synthetic OCR leaf that
             # ArchiveCore cannot pair. Prefer later physical pages, then
             # verify the source images before counting this cohort.
-            candidates.sort(key=lambda p: p["pageIndex"] == 1)
+            group_pages.sort(key=lambda p: p["pageIndex"] == 1)
         selected = []
-        for page in candidates:
+        for page in group_pages:
             path = page["path"]
             if path in used_paths:
                 continue
@@ -158,7 +163,7 @@ def main():
         test_count = max(1, len(selected) // 3) if len(selected) >= 2 else 0
         for i, page in enumerate(selected):
             picked.append({**page, "cohort": group, "split": "held-out" if i < test_count else "tune"})
-        print(f"{group}: {len(candidates)} eligible, {len(selected)} picked, {test_count} held out")
+        print(f"{group}: {len(group_pages)} eligible, {len(selected)} picked, {test_count} held out")
     for (group, pane, split), n in sorted(Counter((p["cohort"], p["pane"], p["split"]) for p in picked).items()):
         print(f"{group}, {pane}, {split}: {n}")
     if not picked:

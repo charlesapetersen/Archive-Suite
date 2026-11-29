@@ -18,6 +18,7 @@
   .box { position: absolute; box-sizing: border-box; border: 3px solid #b32308; background: #ffa83744; pointer-events: none; }
   article { background: white; padding: .7rem 1rem; margin-bottom: .8rem; border: 1px solid #d9d4c9; }
   article:focus-within { border-color: #b32308; }
+  .note { display: block; margin: .55rem 0; }
   textarea { display: block; box-sizing: border-box; width: 100%; min-height: 3rem; }
   .context { color: #595650; margin: .25rem 0; white-space: pre-wrap; }
   .line { white-space: pre-wrap; }
@@ -130,6 +131,7 @@ function loadImage() {
 }
 function note(parent, key, title) {
   const label = el("label", title, parent);
+  label.className = "note";
   const input = el("textarea", "", label);
   input.value = answers._notes[key] || "";
   input.oninput = () => { answers._notes[key] = input.value; };
