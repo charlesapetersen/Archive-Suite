@@ -39,7 +39,11 @@ targets:
     type: application
     platform: macOS
     sources:
-      - Sources/ArchiveReader
+      - path: Sources/ArchiveReader
+        excludes: [ThirdParty]
+      - path: Sources/ArchiveReader/ThirdParty
+        type: folder
+        buildPhase: resources
       - path: ../../packages/UITestSupport/App   # W40.e9 appearance seam, W40.e13 transient recorder (DEBUG)
       - path: ../../packages/UITestSupport/Shared   # W40.e13 transient analysis, also in the UI suite
     dependencies:
@@ -64,6 +68,7 @@ targets:
         # (W40.fix-reader-tag-quarantine). Xcode injects get-task-allow into a locally signed build unless
         # told not to; measured on the Release product (W40.reader-scale-measure), as the Processor found.
         Release:
+          ARCHS: arm64
           CODE_SIGN_ENTITLEMENTS: Sources/ArchiveReader/ArchiveReader.entitlements
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 

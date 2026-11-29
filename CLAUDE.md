@@ -416,7 +416,8 @@ this repo:
   (starting `suite-v1.0.0`). Each app keeps its own independent internal version. *Note:* the bare
   `vX.Y.Z` tags in this repo are **Archive Processor's historical app tags** (v1.0.0–v3.8.2), carried
   in with its history — that's why Suite releases are `suite-`‑prefixed (a bare `v1.0.0` already exists).
-- **Build + DMG:** `release/build-suite-dmg.sh <ver>` — Release‑builds all three macOS apps, stages
+- **Build + DMG:** prepare the [Release prerequisites](README.md#verify-the-macos-release-build),
+  then run `release/build-suite-dmg.sh <ver>`. It builds all three macOS apps in Release, stages
   all `.app`s + one `Applications` symlink + the "drag here" background, and produces
   `/tmp/ArchiveSuite-<ver>.dmg`. The `.dmg` is a build artifact — **never commit it**.
 - **Publish:** `/opt/homebrew/bin/gh release create suite-v<ver> /tmp/ArchiveSuite-<ver>.dmg --repo charlesapetersen/Archive-Suite --title "Archive Suite <ver>" --notes "…"`.

@@ -21,10 +21,9 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
 
 - **`W50.rc-known-issues-audit`** — Complete. The Advisor Range audit fix shipped in `cb909b93`. The three-app issue audit removed its stale queue pointer and confirmed the Gemma switch and no-break-space pairing entries already record their shipped fixes. The suspect ledger now records the S-025 fix (`5a0375d8`). See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
-- **`W50.rc-arch-and-notices` [S]** (`lane: processor,suite`, `uses: build`):
-  1. Build all three apps in Release via `release/build-suite-dmg.sh` and audit `lipo -archs` and `otool -L` across every `.app` binary and bundled helper (`jbig2`, `qpdf`, `libpdfium.a`, dylibs): zero references to `/opt/homebrew` or `/usr/local`, and verify consistent architecture slices.
-  2. Enforce clear **Apple Silicon (M1+) & macOS 14+** requirements (`W49.proc-intel-compression` is deferred to 2.0, and local MLX/VisionOCRKit require Apple Silicon): ensure `project.yml` / Info.plist (`LSArchitecturePriority` / `arm64` build settings or explicit Intel startup guard) prevent Intel Macs from silently writing uncompressed PDFs or crashing on missing libraries.
-  3. Audit all bundled third-party licenses/notices across Processor (`PDFium`, `jbig2enc`, `leptonica`, `qpdf`), Reader, and Notes, ensuring complete attribution files ship inside the app bundles and are reachable from the app Help / About or `ThirdParty/` bundle folder.
+- **`W50.rc-arch-and-notices`** — Complete. All three signed Release apps passed the Apple silicon,
+  macOS 14, dylib and third-party notice audit. Processor's signed PDF helpers are built from pinned
+  sources for the same target. See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
 - **`W50.rc-android-release` [S-M]** (`lane: processor`, `uses: build`):
   1. Add a repeatable signed Release APK script (`release/build-android-apk.sh`) that reads release keystore credentials from environment variables / Keychain (never committed), stamps `versionName` / `versionCode` matching the suite release (starting `1.0.0`), and produces `/tmp/ArchiveCapture-<ver>.apk` plus a documented keystore backup procedure so future releases upgrade in place without uninstalling.

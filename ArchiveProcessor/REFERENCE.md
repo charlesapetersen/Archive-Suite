@@ -954,16 +954,14 @@ Owner, 2026-11-24 (Phase 3 pre-release hygiene): new non-UI tests stop adding to
 
 ## Releasing (macOS DMG + GitHub release)
 
-Release builds run `scripts/bundle-compression-tools.py` before Xcode signs the app (W42.int-s5-compress-ship).
-The build Mac needs `jbig2enc` and `qpdf` installed; missing tools, licences, relocation or signing failures stop
-the build. VisionOCRKit's `Tools/bundle-libs.py` copies their library closure into `Contents/Resources/lib`,
-rewrites dependencies to `@loader_path`, and places notices in `third-party-licences` (including jbig2enc's
-PATENTS). Each changed library and helper is signed with the app's identity, then Xcode signs the outer app.
-Helpers run without hardened runtime so the local certificate's lack of a Team ID does not block their dylibs;
-the Processor keeps hardened runtime and strict library validation. Local Debug builds use installed tools. The
-off-screen Processor runner stages a portable qpdf for Debug so the guest can file catalogue pairs. Helpers have the
-installed Homebrew tools' architectures: this Mac supplies arm64; Intel uses its own installed native tools.
-No DMG or release is produced by this build phase.
+Processor Release builds require Apple silicon and macOS 14 or later. On the build Mac, install
+CMake and run `scripts/bootstrap-release-compression.sh` through the suite's heavy lock before building
+Release. It fetches pinned sources and builds arm64 `jbig2` and `qpdf` targeting macOS 14. Their
+third-party libraries are linked statically: Leptonica and libpng for the PNG inputs sent to jbig2,
+and libjpeg-turbo for qpdf, with qpdf's native crypto. The Xcode build phase checks that the staged
+helpers match the bootstrap recipe, bundles the tools and upstream notices, and signs the tools with
+the app's identity before Xcode signs the outer app. Developer ID helpers use the hardened runtime
+and a secure timestamp. The off-screen runner still stages a portable Homebrew qpdf for Debug.
 
 Versioning is by **git tag** (`vMAJOR.MINOR.PATCH`, e.g. `v3.8.1`) — the tag is the source of truth; `Info.plist` `CFBundleShortVersionString` is left at "1.0". Patch bump for internal-only changes (refactors), minor for user-facing features. Distribution is **owner-only** — signed with the suite's local **self-signed** cert
 (`CODE_SIGN_IDENTITY: "Archive Suite Dev"`, not ad-hoc since 2026-08-07), still not notarized, so a fresh

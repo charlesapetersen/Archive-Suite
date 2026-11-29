@@ -2,9 +2,10 @@
 # build-suite-dmg.sh — build all three Archive Suite apps (Release), stamp consistent versions + git SHA,
 # verify signatures and entitlements, and package them and the signed Agent Tools into one DMG.
 #
-# Usage:  release/build-suite-dmg.sh <version> [--no-build]
+# Usage:  release/build-suite-dmg.sh <version> [--no-build | --audit-only]
 #   <version>    e.g. 1.0.0  → produces /tmp/ArchiveSuite-1.0.0.dmg, volume "Archive Suite 1.0.0"
-#   --no-build   reuse existing Release .app bundles. Agent Tools are always built and signed.
+#   --no-build   reuse existing Release .app bundles and audit them before packaging.
+#   --audit-only build and audit signed Release apps, then stop before packaging.
 #
 # Optional environment variables:
 #   BUILD_NUMBER     CFBundleVersion integer/string (default: git rev-list --count HEAD)
@@ -20,8 +21,16 @@
 set -uo pipefail
 
 VER="${1:-}"
-[ -z "$VER" ] && { echo "Usage: release/build-suite-dmg.sh <version> [--no-build]"; exit 2; }
-NO_BUILD=0; [ "${2:-}" = "--no-build" ] && NO_BUILD=1
+[ -z "$VER" ] && { echo "Usage: release/build-suite-dmg.sh <version> [--no-build | --audit-only]"; exit 2; }
+NO_BUILD=0
+AUDIT_ONLY=0
+case "${2:-}" in
+  --no-build) NO_BUILD=1 ;;
+  --audit-only) AUDIT_ONLY=1 ;;
+  "") ;;
+  *) echo "Unknown option: $2" >&2; exit 2 ;;
+esac
+[ "$#" -le 2 ] || exit 2
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"        # repo root
 REL="Release"
@@ -59,6 +68,7 @@ build_one() {  # $1 = "projDir:scheme:appName"
   local xcargs=(
     -scheme "$scheme"
     -configuration "$REL"
+    -destination "platform=macOS,arch=arm64"
     -derivedDataPath ./build/rel
     "MARKETING_VERSION=$VER"
     "CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
@@ -73,29 +83,19 @@ build_one() {  # $1 = "projDir:scheme:appName"
   if [ -n "$TEAM_ID" ]; then
     xcargs+=("DEVELOPMENT_TEAM=$TEAM_ID")
   fi
-  ( cd "$abs" \
-      && xcodegen generate >/dev/null 2>&1 \
-      && xcodebuild "${xcargs[@]}" build >"/tmp/suite-dmg-build-$scheme.log" 2>&1 )
-  if ! grep -q "BUILD SUCCEEDED" "/tmp/suite-dmg-build-$scheme.log"; then
-    echo "  ✗ BUILD FAILED ($scheme) — see /tmp/suite-dmg-build-$scheme.log"; tail -20 "/tmp/suite-dmg-build-$scheme.log"; return 1
+  local log="$abs/build/release-audit.log"
+  mkdir -p "$(dirname "$log")" || return 1
+  if ! ( cd "$abs" && xcodegen generate && xcodebuild "${xcargs[@]}" build ) >"$log" 2>&1; then
+    echo "  ✗ BUILD FAILED ($scheme) — see $log"; tail -20 "$log"; return 1
   fi
   echo "  ✓ $appname built"
 }
 
-echo "▸ Archive Suite $VER (build $BUILD_NUMBER, sha $GIT_SHA) — building all apps"
-for a in "${APPS[@]}"; do build_one "$a" || exit 1; done
+echo "▸ Archive Suite $VER (build $BUILD_NUMBER, sha $GIT_SHA) — Apple silicon, macOS 14+"
 
-# ---- stage ---------------------------------------------------------------
-STAGE_PARENT="$(mktemp -d)"
-STAGE="$STAGE_PARENT/Archive Suite"
-mkdir -p "$STAGE/.background"
-if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools"; then
-  echo "✗ Agent Tools build or signing failed" >&2
-  rm -rf "$STAGE_PARENT"
-  exit 1
-fi
 for a in "${APPS[@]}"; do
   IFS=: read -r projdir scheme appname <<<"$a"
+  build_one "$a" || exit 1
   src="$ROOT/$projdir/build/rel/Build/Products/$REL/$appname"
   [ -d "$src" ] || { echo "✗ missing built app: $src"; exit 1; }
   # Verify code signature integrity (deep + strict).
@@ -123,8 +123,30 @@ for a in "${APPS[@]}"; do
       exit 1
     fi
   fi
+  audit_inputs=("$src")
+  if [ "$scheme" = ArchiveProcessor ]; then
+    audit_inputs+=("$ROOT/$projdir/Vendor/pdfium/lib/libpdfium.a")
+  fi
+  python3 "$ROOT/release/audit-macos-app.py" "${audit_inputs[@]}" || exit 1
+done
+if [ "$AUDIT_ONLY" = 1 ]; then
+  echo "✓ Signed Release app audit passed"
+  exit 0
+fi
+
+# ---- stage ---------------------------------------------------------------
+STAGE_PARENT="$(mktemp -d)"
+STAGE="$STAGE_PARENT/Archive Suite"
+mkdir -p "$STAGE/.background"
+if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$STAGE/Agent Tools"; then
+  echo "✗ Agent Tools build or signing failed" >&2
+  rm -rf "$STAGE_PARENT"
+  exit 1
+fi
+for a in "${APPS[@]}"; do
+  IFS=: read -r projdir scheme appname <<<"$a"
   echo "  ⤷ staging $appname (signed & verified)"
-  cp -R "$src" "$STAGE/"
+  cp -R "$ROOT/$projdir/build/rel/Build/Products/$REL/$appname" "$STAGE/" || exit 1
 done
 ln -s /Applications "$STAGE/Applications"
 if [ -n "$NOTARY_PROFILE" ]; then

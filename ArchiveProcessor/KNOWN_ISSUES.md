@@ -809,12 +809,11 @@ Evidence: `verification/evidence/processor/W46.seg-tie-borrowed-range.md`.
 
 The searchable form (one page per source page, the header in the XMP: `SPEC/tag-format.md` §"The searchable form") is
 written where the `searchableFor` setting names the input's format and the page's kind; empty by default. Open:
-- **Release bundles `jbig2`, `qpdf` and their libraries** (W42.int-s5-compress-ship), with licences and jbig2enc's
-  PATENTS notice. No Homebrew is needed on the build tools' architecture (arm64 on this build Mac). The universal
-  app still runs on Intel, but arm64-only bundled tools are ignored there: install native `jbig2enc` and `qpdf` for
-  compression. Debug also uses installed tools. Lookup is Resources, then /opt/homebrew/bin, /usr/local/bin,
-  /opt/local/bin, then the login shell's PATH. Without runnable tools the embedded JPEG remains (about 1.5 MB a
-  photographed page), and the run log says "written uncompressed: jbig2 and qpdf not found" (queued: W49.proc-intel-compression).
+- **Release requires Apple silicon (M1 or later) and macOS 14+.** Release bundles signed
+  `jbig2` and `qpdf` helpers built for macOS 14 with their third-party libraries linked in. Users
+  can compress searchable PDFs without Homebrew. Intel support is queued for 2.0
+  (W49.proc-intel-compression). Debug can use installed tools. Without runnable helpers the
+  embedded JPEG remains (about 1.5 MB a photographed page), and the run log reports it.
 - **Compressing costs time**: 3 s the drawn memo, 10 s UIUC 00233, about 67 s each UIUC 00149 and 00156 (the engine's
   rebuild and MRC layering, every page in the app's process; measured 2026-11-14, Debug build). An unplaced page also
   runs Vision once more, to tell the layering where the words are (accepted: the measured cost of compressing).

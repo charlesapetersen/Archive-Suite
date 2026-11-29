@@ -20067,3 +20067,21 @@ the same three lines and landing them separately would silently revert part of t
   - Closed S-025 in `verification/SUSPECTS.md` using `5a0375d8` and the off-screen request evidence. Public and custom endpoint requests were captured with synthetic replies. Live OpenAI acceptance remains unverified.
   - Bench cache: none used. The VM used a scratch fixture. Logs, screenshots and the result bundle are under `/private/tmp/archive-suite-w50-audit.cPNTeR/processor/`.
   <!-- /W50.rc-known-issues-audit -->
+
+- [x] **W50.rc-arch-and-notices — Release architecture/dylib audit, Apple Silicon guard, and third-party license notices [S]** · §Archive Suite 1.0 release readiness (lane: processor,suite) (uses: build) — SHIPPED 2026-11-29 (this commit).
+  All three macOS Release apps are arm64-only and require macOS 14.0. The build host's Homebrew compression
+  binaries declared macOS 26 or 27. Processor now builds both helpers for macOS 14 from five pinned upstream
+  sources and links their non-system dependencies statically. `release/build-suite-dmg.sh 1.0.0 --audit-only`
+  verified five signed arm64 executables, their dylib dependencies and runpaths, debug entitlement absence,
+  and notice placement before the packaging step. The two-slice static PDFium archive contained 1,018 arm64
+  objects targeting macOS 11.0 with zero dylib loads. Neither Homebrew nor /usr/local load paths remained.
+  Processor bundles the PDFium and PaddlePaddle licenses, the VisionOCRKit notices, and eight original
+  compression notice files including the jbig2enc patent notice, qpdf's embedded-code notice and the
+  Independent JPEG Group terms. Notes ships the byte-identical Swift cmark 0.8.0 COPYING. Reader documents
+  its Apple system dependencies and test-only package. Each bundle has a `ThirdParty/README.txt`.
+  Scratch fixtures proved the signed helpers encoded a 1-bit PNG and passed PDF merging, overlays, AES
+  encryption and decryption with only system tools on PATH. The audit rejected synthetic Intel,
+  macOS 15, Homebrew-path, /usr/local-path and empty-notice cases. Runtime tests used the build Mac.
+  Both the fresh and incremental Release audits passed. The Reader smoke suite passed 1,142 tests,
+  Notes passed 284, and Processor passed 20. No ArchiveSuiteRehearsal bench cache was used.
+  <!-- /W50.rc-arch-and-notices -->

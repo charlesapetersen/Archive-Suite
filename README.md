@@ -28,6 +28,11 @@ The shared contracts are documented in [`SPEC/tag-format.md`](SPEC/tag-format.md
 
 ## Install
 
+The macOS release requires an Apple silicon Mac (M1 or later) with macOS 14
+Sonoma or later. Each app includes its third-party notices under
+`Contents/Resources/ThirdParty`. In Finder, Control-click the app and choose
+**Show Package Contents** to find them.
+
 **Build from source** — see [Build from source](#build-from-source) below. That is currently the only
 route: the earlier DMGs were built for private use and have been withdrawn, and no public release is
 posted yet. When one is, it will appear on the
@@ -143,6 +148,18 @@ root:
 
 or per app: `cd ArchiveReader && ./bootstrap.sh && ./launch.sh`. See [CLAUDE.md](CLAUDE.md) for
 conventions and the release process.
+
+### Verify the macOS release build
+
+On the Apple silicon build Mac, install CMake and prepare the Processor's pinned
+PDF compression tools once per worktree. The same signed-app audit runs before
+DMG packaging.
+
+```bash
+brew install cmake
+python3 ops/autonomous/heavy-run.py run -- ArchiveProcessor/scripts/bootstrap-release-compression.sh
+release/build-suite-dmg.sh 1.0.0 --audit-only
+```
 
 ## Test from source
 

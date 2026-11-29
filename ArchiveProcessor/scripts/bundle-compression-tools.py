@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Bundle the Processor PDF helpers before Xcode signs the app.
+"""Install the native Release helpers before Xcode signs the Processor.
 
-Release bundles jbig2 and qpdf. A Debug build can copy the portable qpdf prepared
-by the off-screen test runner, which uses the same dependency closure.
+Debug can copy the portable qpdf prepared by the off-screen test runner.
 """
 import os
 from pathlib import Path
@@ -53,45 +52,33 @@ def bundle():
         raise RuntimeError("Release compression tools require the app's signing identity")
     app = Path(os.environ["TARGET_BUILD_DIR"]) / os.environ["WRAPPER_NAME"]
     resources = app / "Contents/Resources"
-    # Unlike Vision OCR's optional build path, even 'not installed' is fatal here.
-    subprocess.run([sys.executable, str(BUNDLER), str(app), "jbig2", "qpdf"], check=True)
-    libraries = sorted((resources / "lib").glob("*.dylib"))
-    helpers = [resources / name for name in ("jbig2", "qpdf")]
-    for binary in libraries + helpers:
-        # The kit audits Homebrew/@rpath references. Also refuse any other external
-        # dependency or missing relocated neighbour before signing the product.
-        for line in run("otool", "-L", str(binary)).splitlines()[1:]:
-            dependency = line.strip().split(" (")[0]
-            if dependency.startswith(("/usr/lib/", "/System/")):
-                continue
-            if binary in libraries and dependency == binary.name:  # dylib's own install ID
-                continue
-            prefix = "@loader_path/"
-            if not dependency.startswith(prefix):
-                raise RuntimeError(f"external dependency: {binary.name} -> {dependency}")
-            target = (binary.parent / dependency[len(prefix):]).resolve()
-            if not target.is_relative_to(resources.resolve()) or not target.is_file():
-                raise RuntimeError(f"missing bundled dependency: {binary.name} -> {dependency}")
-        # When signing with a Developer ID certificate (notarized distribution), Apple notarization
-        # requires hardened runtime and a secure timestamp on every bundled executable and dylib.
-        # Local self-signed suite certificates have no Team ID, so helpers stay without hardened
-        # runtime to load their signed sibling dylibs while the outer Processor keeps strict validation.
-        identity_names = (
-            os.environ.get("EXPANDED_CODE_SIGN_IDENTITY_NAME", ""),
-            os.environ.get("CODE_SIGN_IDENTITY", ""),
-            identity,
-        )
-        is_developer_id = any(name.startswith("Developer ID Application") for name in identity_names)
-        if is_developer_id:
-            sign_cmd = ("codesign", "--force", "--sign", identity, "--options", "runtime", "--timestamp", str(binary))
-        else:
-            sign_cmd = ("codesign", "--force", "--sign", identity, "--options", "0", "--timestamp=none", str(binary))
-        print(run(*sign_cmd), end="")
+    vendor = Path(os.environ["PROJECT_DIR"]) / "Vendor/release-compression"
+    recipe = Path(__file__).with_name("bootstrap-release-compression.sh")
+    if not (vendor / "recipe.sh").is_file() or (vendor / "recipe.sh").read_bytes() != recipe.read_bytes():
+        raise RuntimeError(f"macOS 14 Release helpers missing or stale. Run {recipe} before building.")
+    # Retire the old Homebrew phase's outputs when rebuilding an existing app.
+    for legacy in ("lib", "third-party-licences"):
+        directory = resources / legacy
+        if directory.is_dir():
+            shutil.rmtree(directory)
+    notices = resources / "ThirdParty/compression"
+    shutil.copytree(vendor / "notices", notices, dirs_exist_ok=True)
+
+    # Developer ID notarization requires hardened runtime and a secure timestamp
+    # for each executable. The outer app is signed by Xcode after this phase.
+    identity_names = (
+        os.environ.get("EXPANDED_CODE_SIGN_IDENTITY_NAME", ""),
+        os.environ.get("CODE_SIGN_IDENTITY", ""),
+        identity,
+    )
+    developer_id = any(name.startswith("Developer ID Application") for name in identity_names)
+    signing = ("--options", "runtime", "--timestamp") if developer_id else ("--timestamp=none",)
+    for name in ("jbig2", "qpdf"):
+        binary = resources / name
+        shutil.copy2(vendor / "bin" / name, binary)
+        print(run("codesign", "--force", "--sign", identity, *signing, str(binary)), end="")
         run("codesign", "--verify", "--strict", str(binary))
-    patents = resources / "third-party-licences/jbig2enc-PATENTS"
-    if not patents.is_file() or not patents.stat().st_size:
-        raise RuntimeError("jbig2enc's PATENTS notice is missing")
-    print("Bundled and signed jbig2, qpdf and their libraries (native Homebrew architectures).")
+    print("Bundled and signed the macOS 14 arm64 jbig2 and qpdf helpers.")
 
 
 if __name__ == "__main__":

@@ -42,9 +42,12 @@ targets:
     platform: macOS
     sources:
       - path: Sources/ArchiveProcessor
-        excludes: [LocalModels/LocalModelWorker.py]
+        excludes: [LocalModels/LocalModelWorker.py, ThirdParty]
       # The app-managed models' worker; only LocalModelSupervisor starts it (scripts/check-local-model-seam.sh).
       - path: Sources/ArchiveProcessor/LocalModels/LocalModelWorker.py
+        buildPhase: resources
+      - path: Sources/ArchiveProcessor/ThirdParty
+        type: folder
         buildPhase: resources
       - path: ../../packages/UITestSupport/App   # W40.e9 appearance seam, W40.e13 transient recorder (DEBUG)
       - path: ../../packages/UITestSupport/Shared   # W40.e13 transient analysis, also in the UI suite
@@ -84,6 +87,10 @@ targets:
       - name: Bundle searchable PDF compression (Release)
         script: 'python3 "$PROJECT_DIR/../scripts/bundle-compression-tools.py"'
         basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/jbig2
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/qpdf
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdParty/compression
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.archiveprocessor.app
@@ -104,6 +111,7 @@ targets:
           # the ordinary executable layout in Debug instead of weakening library validation.
           ENABLE_DEBUG_DYLIB: NO
         Release:
+          ARCHS: arm64
           # Measured on the signed product: Xcode injected get-task-allow even though the shared entitlement
           # map never declared it. Keep the explicit network/file entitlements below, but refuse Xcode's
           # debugger base entitlement in the distributed build. Hardened runtime remains enabled above.

@@ -36,7 +36,11 @@ targets:
     type: application
     platform: macOS
     sources:
-      - Sources/ArchiveNotes
+      - path: Sources/ArchiveNotes
+        excludes: [ThirdParty]
+      - path: Sources/ArchiveNotes/ThirdParty
+        type: folder
+        buildPhase: resources
       - path: ../../packages/UITestSupport/App   # W40.e9 appearance seam, W40.e13 transient recorder (DEBUG)
       - path: ../../packages/UITestSupport/Shared   # W40.e13 transient analysis, also in the UI suite
     dependencies:
@@ -65,6 +69,7 @@ targets:
         # get-task-allow into a locally signed build unless told not to; measured on the Release
         # product (W40.release-no-debug-entitlements), as the Reader and Processor found.
         Release:
+          ARCHS: arm64
           CODE_SIGN_ENTITLEMENTS: Sources/ArchiveNotes/ArchiveNotes.entitlements
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 
