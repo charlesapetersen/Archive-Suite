@@ -216,7 +216,7 @@ final class ManagedItemFieldsText: ObservableObject {
 }
 
 /// The downloads, removals and failures the operator sees for the managed page readers. `LocalModelSupervisor` installs
-/// and runs them; this keeps each one's state for Settings › Accounts.
+/// and runs them; this keeps each one's state for Settings › Models.
 @MainActor
 final class ManagedLocalOCR: ObservableObject {
     static let shared = ManagedLocalOCR()

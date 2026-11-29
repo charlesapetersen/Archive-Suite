@@ -245,8 +245,8 @@ struct OpenAICompatibleClient: Sendable {
         let why = switch failure {
         case .stopped: "The model on this Mac was stopped before it finished the page (the app quit, or the model was removed)"
         case .tooLarge: "The model needs more memory than the app allows a model on this Mac"
-        case .runtime: "The model on this Mac is not installed; download it again in Settings › Accounts"
-        default: "The model on this Mac could not start or answer; check its download in Settings › Accounts"
+        case .runtime: "The model on this Mac is not installed; download it again in Settings › Models"
+        default: "The model on this Mac could not start or answer; check its download in Settings › Models"
         }
         return OCRResult(text: nil, classification: nil, errorMessage: why, errorCode: "503")
     }

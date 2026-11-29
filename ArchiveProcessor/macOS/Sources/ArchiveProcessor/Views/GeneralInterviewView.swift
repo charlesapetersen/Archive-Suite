@@ -102,7 +102,7 @@ struct GeneralInterviewView: View {
             Text("Reading pages")
         } footer: {
             Text(offered.isEmpty ? "Your own model server (LM Studio, Ollama or mlx-vlm) is in Settings › Advanced."
-                 : "A download starts when you save and goes on in Settings › Accounts, where you can cancel or remove it. Once it is there, choose it as the Reader for harder pages and handwriting. Your own model server (LM Studio, Ollama or mlx-vlm) is in Settings › Advanced.")
+                 : "A download starts when you save and goes on in Settings › Models, where you can cancel or remove it. Once it is there, choose it as the Reader for harder pages and handwriting. Your own model server (LM Studio, Ollama or mlx-vlm) is in Settings › Advanced.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -114,7 +114,7 @@ struct GeneralInterviewView: View {
             case .installed:
                 LabeledContent(name, value: "Downloaded")
             case .installing, .removing:
-                LabeledContent(name, value: "Downloading in Settings › Accounts")
+                LabeledContent(name, value: "Downloading in Settings › Models")
             case .notInstalled, .failed:
                 Toggle("Download \(name)", isOn: Binding(get: { downloads.contains(m) && answers.downloadsAllowed },
                                                          set: { on in if on { downloads.insert(m) } else { downloads.remove(m) } }))

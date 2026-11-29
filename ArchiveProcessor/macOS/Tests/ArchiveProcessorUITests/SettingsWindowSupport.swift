@@ -1,10 +1,10 @@
 import XCTest
 
-/// The Settings window's five tabs (W49.proc-settings-redesign-core) for the UI suite: the window is found by any tab's
+/// The Settings window's tabs (W49.proc-settings-redesign-core) for the UI suite: the window is found by any tab's
 /// identifier, and a tab is shown by its toolbar button.
 extension XCUIApplication {
     /// The design's tabs, in the toolbar's order.
-    static let settingsPanels = ["Processing", "Output", "Capture", "Accounts", "Advanced"]
+    static let settingsPanels = ["Processing", "Appearance", "Output", "Capture", "Models", "Accounts", "Advanced"]
 
     /// The Settings window, whichever tab it shows.
     var settingsWindow: XCUIElement {

@@ -39,7 +39,7 @@ enum SettingsTabsTestDriver {
 
     // 1-3. Five tabs in the design's order; every key one home; the shortcuts name it.
     private static func ownership() {
-        check("1 five tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Output", "Capture", "Accounts", "Advanced"])
+        check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Appearance", "Output", "Capture", "Models", "Accounts", "Advanced"])
         var seen: [String: SettingsTab] = [:]
         var twice: [String] = []
         for (key, tab) in SettingsTabOwnership.owners {

@@ -57,7 +57,7 @@ enum Handbook {
     }
 }
 
-/// The app's durable settings, in the native Settings window (⌘,) as five tabs in the standard toolbar
+/// The app's durable settings, in the native Settings window (⌘,) in tabs in the standard toolbar
 /// (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md` §5, Option B, approved by the owner
 /// 2026-11-25). Every tab is one form at one window size, so the window never jumps; the tabs share one scope (general
 /// defaults or the output folder's collection, `SettingsScopeModel`). Process Files' Tagging picker and segmentation
@@ -88,8 +88,10 @@ struct SettingsView: View {
     @ViewBuilder private func content(_ t: SettingsTab) -> some View {
         switch t {
         case .processing: SettingsProcessingTab(showAdvanced: { tab = .advanced })
+        case .appearance: SettingsAppearanceTab()
         case .output: SettingsOutputTab()
         case .capture: SettingsCaptureTab()
+        case .models: SettingsModelsTab()
         case .accounts: SettingsAccountsTab()
         case .advanced: SettingsAdvancedTab()
         }

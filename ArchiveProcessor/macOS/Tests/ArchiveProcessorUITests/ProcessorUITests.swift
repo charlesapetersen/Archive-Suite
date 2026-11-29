@@ -41,17 +41,17 @@ final class ProcessorUITests: XCTestCase {
     }
 
     /// The old sheet's Rules tab is gone (W49.proc-settings-advisor-advanced): the scanned-newspaper detector is a switch
-    /// in Settings › Advanced, and the newspaper layout helper's download is in Settings › Accounts' local models.
+    /// in Settings › Advanced, and the newspaper layout helper's download is in Settings › Models.
     func testNewspaperLayoutRuleOffersItsHelper() throws {
         openSettings("Advanced")
         let scan = element("ap.settings.scanNewspapersDocLayoutYOLO")
         XCTAssertTrue(scan.waitForExistence(timeout: 10), "Advanced offers the scanned-newspaper detector")
         attachScreenshot("processor-newspaper-scan-evidence")
-        openSettings("Accounts")
+        openSettings("Models")
         let download = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Download the newspaper layout helper")).firstMatch
         let row = element("ap.sheet.newspaperLayoutDownload")
         XCTAssertTrue(download.waitForExistence(timeout: 10) || row.waitForExistence(timeout: 2),
-                      "Accounts offers the checked layout helper download")
+                      "Models offers the checked layout helper download")
         attachScreenshot("processor-newspaper-layout-rule")
     }
 
@@ -929,13 +929,13 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(app.buttons["ap.gemma.download"].exists)
     }
 
-    /// W49.proc-managed-local-ocr: Settings › Accounts offers the measured page readers with their disk and memory
+    /// W49.proc-managed-local-ocr: Settings › Models offers the measured page readers with their disk and memory
     /// needs before any download, and asks before one starts. The guest has 6 GB, so the run says it has 18.
     func testManagedPageReadersShowNeedsAndAskBeforeDownload() {
         relaunch(extra: ["-APUITestManagedOCR"])
-        openSettings("Accounts")
+        openSettings("Models")
         let download = app.buttons["ap.managedOCR.download.qwen35-9b"]
-        XCTAssertTrue(download.waitForExistence(timeout: 10), "Accounts offers Qwen3.5 9B to download")
+        XCTAssertTrue(download.waitForExistence(timeout: 10), "Models offers Qwen3.5 9B to download")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "and Qwen3-VL 8B")
         func shown(_ fragment: String) -> Bool {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", fragment, fragment))
@@ -1068,11 +1068,11 @@ final class ProcessorUITests: XCTestCase {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Save closes the interview")
 
-        openSettings("Accounts")
+        openSettings("Models")
         let cancel = app.buttons["ap.managedOCR.cancel.qwen35-9b"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the ticked model's download is under way in Accounts")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the ticked model's download is under way in Models")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "the other model is not downloading")
-        attachScreenshot("processor-first-run-download-in-accounts")
+        attachScreenshot("processor-first-run-download-in-models")
         cancel.click()
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 5),
                       "a cancelled download can be started again")
@@ -1096,7 +1096,7 @@ final class ProcessorUITests: XCTestCase {
                                              object: element("ap.generalInterview.save"))
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip closes the interview")
 
-        openSettings("Accounts")
+        openSettings("Models")
         XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 10),
                       "Skip starts no download")
         XCTAssertFalse(app.buttons["ap.managedOCR.cancel.qwen35-9b"].exists)

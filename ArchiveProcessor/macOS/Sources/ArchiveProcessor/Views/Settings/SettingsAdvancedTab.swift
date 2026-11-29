@@ -152,7 +152,7 @@ struct SettingsAdvancedTab: View {
     @ViewBuilder private var endpointsSection: some View {
         Section("Custom endpoints, local servers and the CLI") {
             Text(useGateway && !gatewayManagedModel.isEmpty
-                 ? "The Reader is a model the app runs itself (Settings › Accounts). These fields are for your own server or gateway, kept for when you choose it again."
+                 ? "The Reader is a model the app runs itself (Settings › Models). These fields are for your own server or gateway, kept for when you choose it again."
                  : useGateway ? "The Reader is this gateway now." : "Choose the gateway as the Reader in Settings › Processing to read with it.")
                 .font(.caption).foregroundStyle(.primary)
             Toggle(isOn: $gatewayLocalModel) {

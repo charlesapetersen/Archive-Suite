@@ -198,7 +198,7 @@ struct WorkflowPresetRow: View {
         } message: { m in
             Text(m.sizeNote + " It comes from Hugging Face under the Apache 2.0 licence and becomes the Reader: a run can"
                  + " start once it has downloaded, and if the download is cancelled or fails, Apple Vision is the Reader"
-                 + " again. Its progress is in Settings › Accounts.")
+                 + " again. Its progress is in Settings › Models.")
         }
     }
 

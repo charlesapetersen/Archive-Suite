@@ -218,7 +218,7 @@ struct PageKindBatchControl: View {
             }
             if runDefault.provider == .appleVision && store.local.isEmpty {
                 Text("No reader for handwriting is available on this Mac, so handwritten pages stay on Apple Vision. "
-                     + "Download one in Settings › Accounts, or set up a local server in Settings › Advanced.")
+                     + "Download one in Settings › Models, or set up a local server in Settings › Advanced.")
                     .font(.caption2).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }

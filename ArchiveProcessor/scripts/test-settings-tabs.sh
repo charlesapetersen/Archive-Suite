@@ -1,5 +1,5 @@
 #!/bin/bash
-# Key-free ($0) self-test of the Settings window's five tabs (W49.proc-settings-redesign-core): runs
+# Key-free ($0) self-test of the Settings window's tabs (W49.proc-settings-redesign-core): runs
 # SettingsTabsTestDriver headless, which checks that every setting has exactly one home tab (`SettingsTabOwnership`),
 # that the Advanced groups know their defaults and count and reset as the Processing tab says, that every route row has
 # a tier, and that the reader menu and presets read the backend flags as a run does. Then holds each tab's source to the
@@ -63,6 +63,8 @@ files = {
     'Views/SegmentationChooserView.swift': 'processing',
     'Views/Settings/SettingsOutputTab.swift': 'output',
     'Views/Settings/SettingsCaptureTab.swift': 'capture',
+    'Views/Settings/SettingsAppearanceTab.swift': 'appearance',
+    'Views/Settings/SettingsModelsTab.swift': 'models',
     'Views/Settings/SettingsAccountsTab.swift': 'accounts',
     'Views/Settings/SettingsAdvancedTab.swift': 'advanced',
 }

@@ -495,7 +495,7 @@ ArchiveProcessor/macOS/Sources/ArchiveProcessor/
 └── Views/
     ├── OCRView.swift                  # Process Files UI — main view (controlPanel + filePanel)
     ├── OCRView+*.swift                # extracted sheets/rows/diff: FileRowView, OCRRetrySheet, Segmentation/DocumentSegment/Collection review sheets, ModelSelection/ModelTestResults/ModelTestTypes, Resolution drop/test sheets, WordDiff
-    ├── SettingsView.swift             # Settings window (⌘,): five tabs in Views/Settings/ + the `?` help popover and Handbook links
+    ├── SettingsView.swift             # Settings window (⌘,): seven tabs in Views/Settings/ + the `?` help popover and Handbook links
     ├── ManageModelsView.swift         # Add/remove custom model IDs
     ├── ProviderKeyWizard.swift        # Guided first-run BYO-key setup
     ├── ToolsView.swift                # Compare Models + Test Resolution + Processing History

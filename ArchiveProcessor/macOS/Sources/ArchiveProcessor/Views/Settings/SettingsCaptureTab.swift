@@ -2,7 +2,7 @@ import SwiftUI
 import ArchiveCore
 
 /// Settings › Capture (W49.proc-settings-redesign-core, §5.3): Live Capture's mode, reading box and folder labels, and the
-/// optional Google Drive relay behind a disclosure. The label reader's download is in Settings › Accounts.
+/// optional Google Drive relay behind a disclosure. The label reader's download is in Settings › Models.
 struct SettingsCaptureTab: View {
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
     @AppStorage(DefaultsKeys.liveProcessingMode) private var liveProcessingMode = LiveProcessingMode.stage.rawValue
@@ -32,8 +32,8 @@ struct SettingsCaptureTab: View {
                 .accessibilityIdentifier("ap.settings.readContainerLabels")
                 if readContainerLabels {
                     Text(gemma.installed
-                         ? "Label reader: Gemma 3 12B is installed on this Mac (manage it in Settings › Accounts)."
-                         : "Label reader: Gemma 3 12B is not installed; download it in Settings › Accounts › Local models.")
+                         ? "Label reader: Gemma 3 12B is installed on this Mac (manage it in Settings › Models)."
+                         : "Label reader: Gemma 3 12B is not installed; download it in Settings › Models.")
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.settings.labelReader")

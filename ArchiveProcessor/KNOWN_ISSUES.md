@@ -667,7 +667,7 @@ loop does not. Ink outside every region that Vision does not see as a line is no
 every reader but Qwen3.6 27B, which reads newspapers whole: the entry at the top); the independent
 Vision disagreement baseline and a failed page's whole-page fallback bypass layout deliberately. Only confirmed
 newspaper kinds run PP-DocLayoutV3, in native order, with pictures retained. Download its checked 134 MB weights
-(and the shared runtime if missing) in Settings › Accounts › Local models on this Mac; without it newspapers read
+(and the shared runtime if missing) in Settings › Models; without it newspapers read
 whole and say why in the file row. Typed single-column pages, clippings, tables, handwriting, registers, mixed and
 uncertain kinds stay whole. Photographs get perspective correction before detection; failure reads whole.
 
@@ -1242,7 +1242,7 @@ local run's escalated pages are priced in the pre-run cascade line, but the esti
 
 ## FIXED (W49.proc-managed-local-ocr, 2026-11-26 → 2026-11-28) — App-managed local models cover page reading, handwriting split, labels, and Mac item-field dates
 
-Settings › Accounts › Local models on this Mac downloads **Qwen3.5 9B** (recommended), **Qwen3-VL 8B** (4-bit MLX),
+Settings › Models downloads **Qwen3.5 9B** (recommended), **Qwen3-VL 8B** (4-bit MLX),
 **LightOnOCR-3 4B** (8-bit MLX, handwriting pick), **Gemma 3 12B** (box/folder labels, batched to Finish during local
 runs since `W49.proc-gemma-external-switch`), and **Qwen3.5 4B** (item-field publication dates, `W49.proc-managed-item-fields-text`)
 at the pinned revisions the bench read. `LocalModelSupervisor` installs and runs them one model loaded at a time, under

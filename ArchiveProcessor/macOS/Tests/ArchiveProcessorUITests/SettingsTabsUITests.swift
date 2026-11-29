@@ -1,6 +1,6 @@
 import XCTest
 
-/// W49.proc-settings-redesign-core — the Settings window as five tabs in the standard toolbar, in the design's order
+/// W49.proc-settings-redesign-core — the Settings window as tabs in the standard toolbar, in the design's order
 /// (`execution-plans/processor-settings-redesign.md` §5, Option B). Each tab is shown by its toolbar button, holds the
 /// controls the design gives it at one window size, and is photographed in light and dark for a reader to check by eye
 /// (`[shot]` lines, collected by `vm-gui-runner.sh`). A collection's own setting is written to that collection only, an
@@ -55,16 +55,18 @@ final class SettingsTabsUITests: XCTestCase {
         "Output": ["ap.settings.pdfFormat", "ap.settings.pdfImageSize", "ap.settings.rotationMode",
                    "ap.settings.vocabulary.summary"],
         "Capture": ["ap.settings.liveProcessingMode", "ap.settings.readContainerLabels", "ap.settings.driveRelay"],
-        "Accounts": ["ap.settings.localModels", "ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup"],
+        "Appearance": ["ap.settings.appearance"],
+        "Models": ["ap.settings.localModels"],
+        "Accounts": ["ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup"],
         "Advanced": ["ap.settings.offerExperimental", "ap.settings.postCorrection", "ap.settings.cascadeRoute",
                      "ap.sheet.forms.format", "ap.settings.advanced.resetAll"],
     ]
 
-    func testFiveTabsInTheDesignsOrderEachWithItsControls() throws {
+    func testTabsInTheDesignsOrderEachWithItsControls() throws {
         try tour(appearance: "light")
     }
 
-    func testFiveTabsInDarkMode() throws {
+    func testTabsInDarkMode() throws {
         try tour(appearance: "dark")
     }
 
@@ -139,7 +141,7 @@ final class SettingsTabsUITests: XCTestCase {
             XCTAssertTrue(button.waitForExistence(timeout: 5), "the toolbar must hold the \(title) tab")
         }
         let xs = buttons.filter(\.exists).map(\.frame.minX)
-        XCTAssertEqual(xs.count, 5, "five tabs")
+        XCTAssertEqual(xs.count, XCUIApplication.settingsPanels.count)
         XCTAssertEqual(xs, xs.sorted(), "the tabs must sit in the design's order")
 
         var sizes: Set<String> = []

@@ -1,19 +1,21 @@
 import Foundation
 import ArchiveCore
 
-/// The Settings window's five tabs (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md`
+/// The Settings window's tabs (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md`
 /// §5, Option B, approved by the owner 2026-11-25), in the toolbar's order. Every setting has one home tab
 /// (`SettingsTabOwnership`); Process Files' Tagging picker and segmentation chooser write the same keys as shortcuts.
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
-    case processing, output, capture, accounts, advanced
+    case processing, appearance, output, capture, models, accounts, advanced
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .processing: return "Processing"
+        case .appearance: return "Appearance"
         case .output: return "Output"
         case .capture: return "Capture"
+        case .models: return "Models"
         case .accounts: return "Accounts"
         case .advanced: return "Advanced"
         }
@@ -22,8 +24,10 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .processing: return "text.viewfinder"
+        case .appearance: return "circle.lefthalf.filled"
         case .output: return "doc.richtext"
         case .capture: return "camera"
+        case .models: return "cpu"
         case .accounts: return "key"
         case .advanced: return "slider.horizontal.3"
         }
@@ -42,8 +46,9 @@ enum SettingsTabOwnership {
         var out: [(String, SettingsTab)] = []
         func add(_ tab: SettingsTab, _ keys: [String]) { out += keys.map { ($0, tab) } }
 
+        add(.appearance, [AppAppearance.defaultsKey])
         add(.processing, [
-            AppAppearance.defaultsKey, DefaultsKeys.outputDirectory,
+            DefaultsKeys.outputDirectory,
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting,
             DefaultsKeys.taggingModeRaw, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
