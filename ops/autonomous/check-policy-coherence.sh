@@ -157,6 +157,8 @@ rule "no-mandatory-full-vm-suite" \
   "focused VM tests are sufficient for a small fix; full app suites need a specific reason"
 must_exist "focused-vm-is-sufficient" 'Focused VM tests are sufficient for small fixes' 1
 
+must_exist "standing-archive-materials-access" 'standing approval for all access to their Archive Suite materials short of online publication' 1
+
 # The live queue is gitignored. Check its actual membership as well as the written policy.
 if [ -f "$PRIMARY/.maintenance/AUTONOMOUS_PLAN.md" ]; then
   if bash ops/autonomous/plan-edit.sh "$PRIMARY/.maintenance/AUTONOMOUS_PLAN.md" check-processor-priority; then

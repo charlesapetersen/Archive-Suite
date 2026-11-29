@@ -221,6 +221,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   up to the $5 in all across items; each item records what it spent in its DONE entry and the Daemon Report, and the
   $7-per-item rule still applies. Work that needs a non-Google model (Sonnet 5 for W46.owner-set-grow, GPT, Claude)
   still waits for the gateway. From 1 Dec the rule above applies again and nothing plans on the remainder.
+- **Archive materials access (owner, 2026-11-29).** All access short of online publication is approved, including sharing privately with students and uploading to private Colab without reconfirmation. [Standing grant](OWNER_AUTHORIZATIONS.md#archive-materials-access).
 - ✅ **Benchmark uploads are authorized (owner, 2026-10-25).** The frozen 96 owner benchmark pages and 12 public pages,
   with their region and tile crops, may go to `https://aiapi-prod.stanford.edu/v1/chat/completions` (Processor Gateway
   key, Gemini 3.7 Flash); adjudicated truth text is not sent. Comparable benchmark image uploads and experiment work

@@ -2,8 +2,7 @@
 
 Owner, 2026-11-27: future GPU benchmark packs may run on **Google Colab** under the owner's **Google AI Ultra** plan
 (A100 80 GB / H100 80 GB / L4 24 GB + High-RAM + background execution), as an alternative to Sherlock's Slurm queue.
-Both frozen benchmark image sets (`public895` 895 public pages and `truth99` 99 owner truth pages) are authorized for
-staging in the owner's Google Drive (`My Drive/ArchiveSuite-Colab/`).
+The [standing materials-access grant](../OWNER_AUTHORIZATIONS.md#archive-materials-access) covers private Colab and Drive staging for all Archive Suite materials, including new collections, labels and training packs. Stage them as needed without requesting access approval. The two original frozen benchmark sets are `public895` and `truth99`.
 
 ## Rules (same discipline as Sherlock)
 
