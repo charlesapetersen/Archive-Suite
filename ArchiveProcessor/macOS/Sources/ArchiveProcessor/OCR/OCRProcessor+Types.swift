@@ -128,6 +128,7 @@ struct CollectionReviewItem: Identifiable {
 @MainActor
 final class EarlyPageReview {
     let history = ReviewUndoHistory()
+    var livePostOCRProgress: PostOCRResumeProgress?
     var hasShownLabels = false
     var labelsConfirmed = false
     var labelProposals: [UUID: DocumentClassification] = [:]

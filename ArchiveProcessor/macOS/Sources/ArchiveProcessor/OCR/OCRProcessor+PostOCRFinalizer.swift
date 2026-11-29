@@ -42,6 +42,12 @@ extension OCRProcessor {
             guard job.status == .succeeded, let output = outputURLMap[job.sourceURL] else { return false }
             return deferredOutputs[output]?.request.source == job.sourceURL
         }
+        let paidPreparedDraft = !plan.reviewRotation && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
+            && hasPreparedPaidReviewOutputs(files: files, continuingDraft: savedPageReview?.collectionPhase != nil)
+        let preOCRedPreparedDraft = preOCRed && !plan.reviewRotation
+            && activePendingRun == nil && activePendingBatch == nil
+            && hasPreparedPrivateReviewOutputs(files: files)
+        let privatePreparedDraft = paidPreparedDraft || preOCRedPreparedDraft
         let canRetainRotation = !plan.reviewRotation || (freshHeldPages && allReadingsHaveHeldOutputs)
         let savedWindowPhase = savedPageReview?.windowTaggingPhase
         let retainWindowTagging: Bool
@@ -54,16 +60,21 @@ extension OCRProcessor {
         } else {
             retainWindowTagging = false
         }
+        let standardAutomaticDraft = activePendingRun != nil && (freshHeldPages || resumesHeldAutomaticReview)
+            && (allReadingsHaveHeldOutputs || (resumesHeldAutomaticReview && savedPageReview?.collectionPhase == .frozenAutomatic))
         let reviewsHeldPagesThroughAutomatic = mode == .automatic && tagging && segPlan == .perPageReview
-            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil && activePendingRun != nil
-            && (freshHeldPages || resumesHeldAutomaticReview)
-            && (allReadingsHaveHeldOutputs || (resumesHeldAutomaticReview
-                 && savedPageReview?.collectionPhase == .frozenAutomatic))
-        let reviewsThroughCollection = mode == .none && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
-            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil && activePendingRun != nil
+            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil
+            && (standardAutomaticDraft || privatePreparedDraft)
+        let retainsCollectionNames = mode == .none || mode == .copySource
+        let reviewsThroughCollection = retainsCollectionNames && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
+            && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil
+            && (activePendingRun != nil || privatePreparedDraft)
             && (savedPageReview == nil || savedPageReview?.collectionPhase != nil)
         let pageReview = canKeepPageDraft || reviewsThroughCollection || reviewsHeldPagesThroughAutomatic
             ? EarlyPageReview() : nil
+        if preOCRedPreparedDraft && (reviewsHeldPagesThroughAutomatic || reviewsThroughCollection) {
+            pageReview?.livePostOCRProgress = PostOCRResumeProgress()
+        }
         earlyPageReview = pageReview
         defer {
             if earlyPageReview === pageReview { earlyPageReview = nil }
@@ -325,6 +336,35 @@ extension OCRProcessor {
         guard await freezeRetainedWindow(automaticCandidate: selection) else { return .stop }
         publishAutomaticTaggingCandidate(automaticReview, runConfig: plan.runConfig)
         return .accept
+    }
+
+    /// A consumed batch can keep its read-only working derivatives available while decisions are still reversible.
+    private func hasPreparedPaidReviewOutputs(files: [URL], continuingDraft: Bool) -> Bool {
+        guard activePendingRun == nil, activeBatch == nil, !batchPollInterrupted,
+              let batch = activePendingBatch, batch.keepsPostOCRProgress, batch.resultsCollected == true,
+              batch.fileURLs == files else { return false }
+        return hasPreparedPrivateReviewOutputs(files: files, continuingDraft: continuingDraft)
+    }
+
+    private func hasPreparedPrivateReviewOutputs(files: [URL], continuingDraft: Bool = false) -> Bool {
+        guard jobs.map(\.sourceURL) == files, !files.isEmpty,
+              let run = catalogueRun, run.hasWorkingDirectory else { return false }
+        let workingPath = run.workingRoot.resolvingSymlinksInPath().pathComponents
+        guard continuingDraft || (savedTaggingProgress.isEmpty && savedPostOCRProgress.collectionReview == nil) else {
+            return false
+        }
+        return jobs.allSatisfy { job in
+            guard job.status == .succeeded, let pdf = outputURLMap[job.sourceURL], run.contains(pdf),
+                  !OutputFileSafety.isSameFile(pdf, job.sourceURL),
+                  let properties = try? pdf.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+                  properties.isRegularFile == true, properties.isSymbolicLink != true,
+                  (properties.fileSize ?? 0) > 0 else { return false }
+            let resolved = pdf.resolvingSymlinksInPath().pathComponents
+            guard resolved.count > workingPath.count, resolved.starts(with: workingPath) else { return false }
+            return continuingDraft || !FileManager.default.fileExists(
+                atPath: pdf.deletingPathExtension().appendingPathExtension("json").path
+            )
+        }
     }
 
     /// All readings and output reservations survive a rewind. Only the final accepted draft may reach disk.

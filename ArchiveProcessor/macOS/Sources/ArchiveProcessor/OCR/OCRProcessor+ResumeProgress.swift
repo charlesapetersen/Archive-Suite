@@ -202,7 +202,10 @@ extension OCRProcessor {
     // MARK: - Unified post-OCR progress storage (PendingRun + PendingBatch)
 
     var savedPostOCRProgress: PostOCRResumeProgress {
-        activePendingRun?.postOCRProgress ?? activePendingBatch?.postOCRProgress ?? PostOCRResumeProgress()
+        if activePendingRun == nil, activePendingBatch == nil {
+            return earlyPageReview?.livePostOCRProgress ?? PostOCRResumeProgress()
+        }
+        return activePendingRun?.postOCRProgress ?? activePendingBatch?.postOCRProgress ?? PostOCRResumeProgress()
     }
 
     /// Save a review decision before moving its cursor. Callers that cache model answers can
@@ -215,6 +218,15 @@ extension OCRProcessor {
         guard !Task.isCancelled, !sources.isEmpty else { return false }
         guard rotatedReadings.isEmpty || (requireSave && activePendingRun != nil) else { return false }
         let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
+        if activePendingRun == nil, activePendingBatch == nil,
+           let review = earlyPageReview, var progress = review.livePostOCRProgress {
+            guard Set(documentReviewFiles.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) else {
+                return false
+            }
+            mutate(&progress)
+            review.livePostOCRProgress = progress
+            return true
+        }
         if var run = activePendingRun,
            Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
             var progress = run.postOCRProgress ?? PostOCRResumeProgress()

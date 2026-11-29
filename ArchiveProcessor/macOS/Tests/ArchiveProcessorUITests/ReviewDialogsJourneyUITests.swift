@@ -588,6 +588,62 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
     }
 
+    private func searchablePDFUndoReopensPageReviewFromCollectionNames() throws {
+        let name = "searchable-collection-page-undo"
+        let pdf = scratchRoot.appendingPathComponent("Searchable page.pdf")
+        let page = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        page.string = "Scratch searchable text for collection review."
+        let original = page.dataWithPDF(inside: page.bounds)
+        try original.write(to: pdf)
+        XCTAssertTrue(PDFDocument(url: pdf)?.string?.contains(page.string) == true)
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ], collectionID: true, searchablePDF: pdf)
+        clickStart()
+
+        let heading = "Document Segmentation Review"
+        let pages = reviewWindow(heading, timeout: 90)
+        let summary = pages.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        press(["3"], summary, reads: "1 box", "mark the searchable PDF as a box")
+        app.typeKey(.return, modifierFlags: [])
+
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+
+        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let organize = names.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertTrue(names.staticTexts["1 box"].exists)
+        names.buttons["ap.review.undo"].click()
+
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertTrue(summary.exists)
+        XCTAssertFalse(text(of: summary).contains("1 box"), "the confirmed box classification was undone")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        XCTAssertTrue(names.staticTexts["No box labels were identified. Enter a name for this collection."].exists)
+        organize.click()
+        waitForDone(name)
+
+        let filed = filedPDFs(in: out).filter { catalogueRecord(for: $0) != nil }
+        XCTAssertEqual(filed.count, 1)
+        let readingCopy = try XCTUnwrap(filed.first)
+        let tags = catalogueTags(of: readingCopy)
+        XCTAssertFalse(tags.contains("Box"))
+        XCTAssertTrue(tags.contains("War Department"), "the restored document was tagged")
+        XCTAssertTrue(PDFDocument(url: readingCopy)?.string?.contains(page.string) == true)
+        XCTAssertEqual(try Data(contentsOf: pdf), original)
+    }
+
     func testFreshSearchablePDFDocumentReviewSetting() throws {
         let pdf = scratchRoot.appendingPathComponent("Searchable page.pdf")
         let page = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
@@ -1242,6 +1298,61 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         // The continuation points to the owner's fields, which are stored once in the document's first PDF.
         XCTAssertEqual(documentIDs[2], documentIDs[3])
         XCTAssertEqual(documentIDs.map(taggedDocuments.contains), [false, false, true, true, true, true])
+    }
+
+    func testPreparedInputsReviewUndoThroughFiling() throws {
+        try paidBatchUndoRestoresPreparedPageAcrossResume()
+        try searchablePDFUndoReopensPageReviewFromCollectionNames()
+    }
+
+    private func paidBatchUndoRestoresPreparedPageAcrossResume() throws {
+        let name = "s035-paid"
+        let args = [
+            "-APUITestPaidBatch", "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-outputImageFile", "NO"
+        ]
+        let out = try launch(name, args + ["-APUITestSeedPaidBatch"], collectionID: true)
+        let prior = try Dictionary(uniqueKeysWithValues: filedPDFs(in: out).map { ($0, try Data(contentsOf: $0)) })
+        XCTAssertEqual(prior.count, 6)
+        let resume = app.buttons["Resume Batch"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
+        resume.click()
+
+        let heading = "Document Segmentation Review"
+        let pages = reviewWindow(heading, timeout: 120)
+        let summary = pages.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        press(["x"], summary, reads: "1 removed", "temporarily remove the box from the consumed batch")
+        app.typeKey(.return, modifierFlags: [])
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
+
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        app.buttons["ap.review.undo"].firstMatch.click()
+        _ = reviewWindow(heading, timeout: 60)
+        XCTAssertTrue(text(of: summary).contains("1 box"))
+        XCTAssertFalse(text(of: summary).contains("removed"))
+
+        _ = try launch(name, args, collectionID: true, preservePendingRun: true)
+        XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
+        resume.click()
+        confirmLabelReviews()
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        complete.click()
+        let organize = app.sheets.buttons["Confirm and Organize"]
+        XCTAssertTrue(organize.waitForExistence(timeout: 60))
+        organize.click()
+        waitForDone(name)
+
+        for (pdf, original) in prior { XCTAssertEqual(try Data(contentsOf: pdf), original) }
+        let filed = filedPDFs(in: out).filter {
+            FileManager.default.fileExists(atPath: $0.appendingPathExtension("archivesuite.json").path)
+        }
+        XCTAssertEqual(filed.count, 6)
+        XCTAssertEqual(filed.filter { catalogueTags(of: $0).contains("Box") }.count, 1)
     }
 
     private func filedPDFs(in root: URL) -> [URL] {
