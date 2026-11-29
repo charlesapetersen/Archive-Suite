@@ -18,6 +18,7 @@ enum ProcessorUITestConfiguration {
 
     /// W49.proc-s044-check: a dummy credential for the guest loopback gateway, headless Keychain stays untouched.
     static var usesStandInGateway: Bool { isActive && arguments.contains("-APUITestStandInGateway") }
+    static var usesStandInSegmentation: Bool { isActive && arguments.contains("-APUITestStandInSegmentation") }
 
     /// W49.proc-fix-audit-badge-fixture: `-APUITestStandInKey <account>` makes a headless UI-test launch read a dummy
     /// key for that one account, so its Accounts row draws a key chip (the audit's Validated badge). The Keychain is

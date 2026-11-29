@@ -766,12 +766,15 @@ extension OCRProcessor {
         var folderDates: [Int: ContainerFolderDate] = [:]
         func applyPrefetchedDecision(_ decision: DateRoute.Decision?, at idx: Int) {
             guard idx < manualTagSegments.count else { return }
+            // Keep the proposal available if Undo later removes the user's override.
+            if let decision {
+                manualTagSegments[idx].dateInheritance = .init(base: decision, folder: folderDates[idx])
+            }
             // W40.processor-date-field: one typed field, so the estimate fills it only while nothing has
             // been typed there — never a month or day beside a year the user typed meanwhile.
             if manualTagSegments[idx].dateComponents == TypedDateTags.Components(),
                !manualTagSegments[idx].dateTextUnreadable, !manualTagSegments[idx].dateEdited {
                 if let decision {
-                    manualTagSegments[idx].dateInheritance = .init(base: decision, folder: folderDates[idx])
                     manualTagSegments[idx].setDate(fromRoute: decision)
                 } else {
                     manualTagSegments[idx].dateUncertain = true
@@ -899,6 +902,34 @@ extension OCRProcessor {
             }
         }
         refreshManualCardDate(at: cardIndex)
+    }
+
+    /// Undo a cover choice together with any links that it displaced.
+    func restoreManualEnclosureCovers(_ covers: [Int: Int?]) {
+        for (index, cover) in covers {
+            manualTagSegments[index].enclosureOfSegmentIndex = cover
+            manualTagSegments[index].enclosureCoverName = cover.flatMap { segments[$0].pdfURLs.first?.lastPathComponent }
+        }
+        for index in covers.keys.sorted() { refreshManualCardDate(at: index) }
+    }
+
+    func revisitManualTaggingCard(_ index: Int, revising changed: [Int]) {
+        if !manualTagSegments[index].dateEdited, !manualTagSegments[index].dateTextUnreadable,
+           manualTagSegments[index].dateComponents == TypedDateTags.Components(),
+           manualTagSegments[index].datingFill == nil,
+           let prefetched = manualTagSegments[index].dateInheritance {
+            manualTagSegments[index].setDate(fromRoute: prefetched.base)
+        }
+        refreshManualCardDate(at: index)
+        let segmentIndex = manualTagSegments[index].segmentIndex
+        let enclosures = manualTagSegments.indices.filter { manualTagSegments[$0].enclosureOfSegmentIndex == segmentIndex }
+        for enclosure in enclosures { refreshManualCardDate(at: enclosure) }
+        guard persistManualTaggingProgress(completed: false, cardIndices: Array(Set(changed + enclosures)),
+                                           revisingSavedCardsOnly: true) else {
+            stopAfterReviewSaveFailure()
+            return
+        }
+        currentManualIndex = index
     }
 
     private func resolvedManualCoverIndex(_ candidate: Int, for segmentIndex: Int,

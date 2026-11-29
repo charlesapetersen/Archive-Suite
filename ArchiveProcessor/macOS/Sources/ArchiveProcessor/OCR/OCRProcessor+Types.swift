@@ -311,6 +311,21 @@ struct ManualTagSegment: Identifiable {
     }
 
     var dateComponents: TypedDateTags.Components { .init(year: year, month: month, day: day) }
+    struct ReviewDate: Equatable {
+        let fields: TypedDateTags.Components
+        let uncertain: Bool
+        let edited: Bool
+        let fill: DateRoute.CardFill?
+    }
+    var reviewDate: ReviewDate {
+        get { ReviewDate(fields: dateComponents, uncertain: dateUncertain, edited: dateEdited, fill: datingFill) }
+        set {
+            (year, month, day) = newValue.fields.tuple
+            dateUncertain = newValue.uncertain
+            dateEdited = newValue.edited
+            datingFill = newValue.fill
+        }
+    }
     /// Take an auto-date reply: as the date it names when it names one, so what is written is what the field shows
     /// (no unseen Day beside a year), else verbatim, so the field shows the reply for fixing.
     mutating func setDate(fromReply reply: GeneratedTags) {

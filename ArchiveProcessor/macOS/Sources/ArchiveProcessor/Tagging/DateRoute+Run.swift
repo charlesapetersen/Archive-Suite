@@ -205,7 +205,7 @@ extension DateRoute {
     /// W46.date-route-other-paths — what the route put in a manual card's date field (the tagging sheet's auto-date
     /// and the manual segment card): the decision, and the fields and flag it filled. Its evidence is written only while
     /// the card still holds exactly that date; a date the user typed or changed is theirs, and carries none.
-    struct CardFill {
+    struct CardFill: Equatable {
         let decision: Decision
         let fields: TypedDateTags.Components
         let dateUncertain: Bool

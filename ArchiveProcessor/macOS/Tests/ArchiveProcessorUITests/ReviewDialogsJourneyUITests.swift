@@ -484,6 +484,56 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
     }
 
+    func testManualTaggingUndoAcrossCards() throws {
+        let name = "manual-tagging-undo"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ])
+        clickStart()
+        let skim = reviewWindow("Document Segmentation Review", timeout: 90)
+        skim.typeKey(.return, modifierFlags: [])
+
+        let sheet = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 60))
+        let date = sheet.textFields["ap.date.own"]
+        let next = sheet.buttons["Next"]
+        XCTAssertTrue(next.exists)
+        date.click()
+        date.typeText("1968")
+        XCTAssertTrue(sheet.staticTexts["ap.date.own.reads"].waitForExistence(timeout: 5))
+        next.click()
+        func waitForCard(_ number: Int) {
+            let title = "Segment \(number) of"
+            let heading = sheet.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title)
+            ).firstMatch
+            if !heading.waitForExistence(timeout: 5) { dump(sheet, "manual tagging did not reach card \(number)") }
+        }
+        waitForCard(2)
+
+        sheet.buttons["ap.review.undo"].click()
+        waitForCard(1)
+        XCTAssertFalse(sheet.staticTexts["ap.date.own.reads"].exists)
+        sheet.buttons["ap.review.redo"].click()
+        XCTAssertTrue(sheet.staticTexts["ap.date.own.reads"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: sheet.staticTexts["ap.date.own.reads"]).contains("1968"))
+        shot(name)
+
+        for card in 2...6 {
+            XCTAssertTrue(next.exists)
+            next.click()
+            waitForCard(card)
+        }
+        sheet.buttons["Finish"].click()
+        waitForDone(name)
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        XCTAssertEqual(files.values.filter { $0.tags.contains("1968") }.count, 1)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
     /// Drive both tagging choices through Start, then read each PDF's Finder tags.
     func testCollectionMarkersWithSourceTags() throws {
         let input = dir.appendingPathComponent("tagged-in")

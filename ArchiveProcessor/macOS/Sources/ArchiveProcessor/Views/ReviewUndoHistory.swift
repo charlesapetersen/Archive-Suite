@@ -12,19 +12,22 @@ final class ReviewUndoHistory {
 
     private var past: [Edit] = []
     private var future: [Edit] = []
+    @ObservationIgnored private var fieldEdit: (name: String, finish: () -> Void)?
     @ObservationIgnored private(set) var isReplaying = false
 
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
 
-    func tracking<Value: Equatable>(_ draft: Binding<Value>, labelRowID: UUID? = nil) -> Binding<Value> {
+    func tracking<Value: Equatable>(_ draft: Binding<Value>, labelRowID: UUID? = nil,
+                                    onReplay: @escaping () -> Void = {}) -> Binding<Value> {
         Binding(
             get: { draft.wrappedValue },
             set: { [weak self] value in
+                self?.finishFieldEdit()
                 let previous = draft.wrappedValue
                 guard previous != value else { return }
                 draft.wrappedValue = value
-                self?.record(draft, from: previous, to: value, labelRowID: labelRowID)
+                self?.record(draft, from: previous, to: value, labelRowID: labelRowID, onReplay: onReplay)
             }
         )
     }
@@ -32,11 +35,32 @@ final class ReviewUndoHistory {
     /// Record a committed field edit. A text field applies its text as it is typed, then
     /// calls this once on Return or focus loss. Native text undo still works while it has focus.
     func record<Value: Equatable>(_ draft: Binding<Value>, from previous: Value, to value: Value,
-                                  labelRowID: UUID? = nil) {
+                                  labelRowID: UUID? = nil, onReplay: @escaping () -> Void = {}) {
         guard previous != value else { return }
-        past.append(Edit(labelRowID: labelRowID, undo: { draft.wrappedValue = previous },
-                         redo: { draft.wrappedValue = value }))
+        past.append(Edit(labelRowID: labelRowID, undo: {
+            draft.wrappedValue = previous
+            onReplay()
+        }, redo: {
+            draft.wrappedValue = value
+            onReplay()
+        }))
         future.removeAll()
+    }
+
+    func beginFieldEdit<Value: Equatable>(_ name: String, _ draft: Binding<Value>,
+                                          onReplay: @escaping () -> Void) {
+        guard fieldEdit?.name != name else { return }
+        finishFieldEdit()
+        let previous = draft.wrappedValue
+        fieldEdit = (name, { [weak self] in
+            self?.record(draft, from: previous, to: draft.wrappedValue, onReplay: onReplay)
+        })
+    }
+
+    func finishFieldEdit(_ name: String? = nil) {
+        guard let fieldEdit, name == nil || fieldEdit.name == name else { return }
+        self.fieldEdit = nil
+        fieldEdit.finish()
     }
 
     func discardLabelEdits(for rowIDs: Set<UUID>) {
@@ -46,6 +70,7 @@ final class ReviewUndoHistory {
     }
 
     func undo() {
+        finishFieldEdit()
         guard let edit = past.popLast() else { return }
         isReplaying = true
         edit.undo()
@@ -54,6 +79,7 @@ final class ReviewUndoHistory {
     }
 
     func redo() {
+        finishFieldEdit()
         guard let edit = future.popLast() else { return }
         isReplaying = true
         edit.redo()

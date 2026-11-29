@@ -85,13 +85,13 @@ struct TypedDateField: View {
     private func apply(_ value: String) {
         switch read(value) {
         case .empty:
-            unreadable = false
+            if unreadable { unreadable = false }
             write(nil)
         case .date(let d, _):
-            unreadable = false
+            if unreadable { unreadable = false }
             write(d)
         case .unreadable:
-            unreadable = true
+            if !unreadable { unreadable = true }
         }
     }
 

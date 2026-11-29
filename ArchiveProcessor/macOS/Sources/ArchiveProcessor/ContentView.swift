@@ -78,6 +78,9 @@ struct ContentView: View {
             if ProcessorUITestConfiguration.showsFlaggedReview {
                 processor._uiTestShowFlaggedReview()
             }
+            if ProcessorUITestConfiguration.usesStandInSegmentation {
+                processor.windowTransportOverride = SegmentationReviewTestDriver.FakeTransport(verdicts: [:])
+            }
             if ProcessorUITestConfiguration.showsManualSegTag {
                 processor._uiTestShowManualSegTag()
             }

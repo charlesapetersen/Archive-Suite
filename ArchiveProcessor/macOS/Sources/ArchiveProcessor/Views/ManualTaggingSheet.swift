@@ -12,6 +12,7 @@ struct ManualTaggingSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var focusedImage = 0
     @State private var showPreview = false
+    @State private var history = ReviewUndoHistory()
     @FocusState private var canvasFocused: Bool
 
     private var count: Int { processor.manualTagSegments.count }
@@ -51,9 +52,12 @@ struct ManualTaggingSheet: View {
                 ManualTagSegmentView(
                     segment: $processor.manualTagSegments[cardIdx],
                     focusedImage: $focusedImage,
+                    history: history,
+                    onReplay: { [processor] in processor.revisitManualTaggingCard(cardIdx, revising: [cardIdx]) },
                     coverOptions: processor.manualCoverOptions(forCardAt: cardIdx),
-                    onSelectCover: { processor.setManualEnclosureCover($0, forCardAt: cardIdx) }
+                    onSelectCover: { chooseCover($0, at: cardIdx) }
                 )
+                .id(processor.manualTagSegments[cardIdx].id)
                 .focusable(true)
                 .focused($canvasFocused)
                 .onKeyPress(.leftArrow) { moveFocusedImage(-1); return .handled }
@@ -70,10 +74,18 @@ struct ManualTaggingSheet: View {
             Divider()
 
             HStack {
-                Button("Back") { processor.previousManualSegment() }
+                Button("Back") {
+                    history.finishFieldEdit()
+                    processor.previousManualSegment()
+                }
                     .disabled(processor.currentManualIndex == 0)
                 Spacer()
-                Button(isLast ? "Finish" : "Next") { processor.advanceManualSegment() }
+                ReviewUndoButtons(history: history, usesKeyboardShortcuts: false)
+                    .disabled(!currentDatesValid)
+                Button(isLast ? "Finish" : "Next") {
+                    history.finishFieldEdit()
+                    processor.advanceManualSegment()
+                }
                     .disabled(!currentDatesValid)
                     .prominentButtonStyle()
                     .controlSize(.large)
@@ -87,6 +99,10 @@ struct ManualTaggingSheet: View {
                 quickLookOverlay
             }
         }
+        .onKeyPress(characters: ["z", "Z"]) { press in
+            guard currentDatesValid, !(NSApp.keyWindow?.firstResponder is NSTextView) else { return .ignored }
+            return history.handleKey(press)
+        }
         .onAppear {
             SystemTagsProvider.shared.warmUp()
             canvasFocused = true
@@ -98,6 +114,29 @@ struct ManualTaggingSheet: View {
             focusedImage = 0
             showPreview = false   // close the preview so it can't index the previous (larger) segment
             canvasFocused = true
+        }
+    }
+
+    private func chooseCover(_ cover: Int?, at index: Int) {
+        history.finishFieldEdit()
+        let old = processor.manualTagSegments.map(\.enclosureOfSegmentIndex)
+        processor.setManualEnclosureCover(cover, forCardAt: index)
+        let new = processor.manualTagSegments.map(\.enclosureOfSegmentIndex)
+        let changed = old.indices.filter { old[$0] != new[$0] }
+        guard !changed.isEmpty else { return }
+        let previous = Dictionary(uniqueKeysWithValues: changed.map { ($0, old[$0]) })
+        let selected = Dictionary(uniqueKeysWithValues: changed.map { ($0, new[$0]) })
+        let choice: Binding<[Int: Int?]> = Binding(
+            get: { [processor] in
+                Dictionary(uniqueKeysWithValues: changed.map { ($0, processor.manualTagSegments[$0].enclosureOfSegmentIndex) })
+            },
+            set: { [processor] in processor.restoreManualEnclosureCovers($0) }
+        )
+        history.record(choice, from: previous, to: selected) { [processor] in
+            processor.revisitManualTaggingCard(index, revising: changed)
+        }
+        if !processor.persistManualTaggingProgress(completed: false, cardIndices: changed, revisingSavedCardsOnly: true) {
+            processor.stopAfterReviewSaveFailure()
         }
     }
 
@@ -129,8 +168,24 @@ struct ManualTaggingSheet: View {
 struct ManualTagSegmentView: View {
     @Binding var segment: ManualTagSegment
     @Binding var focusedImage: Int
-    var coverOptions: [OCRProcessor.ManualCoverOption] = []
-    var onSelectCover: ((Int?) -> Void)? = nil
+    let history: ReviewUndoHistory
+    let onReplay: () -> Void
+    let coverOptions: [OCRProcessor.ManualCoverOption]
+    let onSelectCover: (Int?) -> Void
+
+    private var ownDate: Binding<ArchiveDate?> {
+        Binding(get: { segment.ownDate }, set: { date in
+            history.beginFieldEdit("date", $segment.reviewDate, onReplay: onReplay)
+            segment.ownDate = date
+        })
+    }
+
+    private var sentWith: Binding<String> {
+        Binding(get: { segment.sentWith }, set: { date in
+            history.beginFieldEdit("sentWith", $segment.sentWith, onReplay: onReplay)
+            segment.sentWith = date
+        })
+    }
 
     var body: some View {
         ScrollView {
@@ -174,11 +229,12 @@ struct ManualTagSegmentView: View {
                 GroupBox("Date") {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .top, spacing: 12) {
-                            TypedDateField(label: "Date", date: $segment.ownDate,
+                            TypedDateField(label: "Date", date: ownDate,
                                            unreadable: $segment.dateTextUnreadable,
                                            fallbackText: TypedDateTags.rawText(segment.dateComponents),
-                                           accessibilityID: "ap.date.own")
-                            Toggle("Date uncertain", isOn: $segment.dateUncertain)
+                                           accessibilityID: "ap.date.own",
+                                           onEditFinished: { history.finishFieldEdit("date") })
+                            Toggle("Date uncertain", isOn: history.tracking($segment.dateUncertain, onReplay: onReplay))
                                 .padding(.top, 14)
                             if segment.dateLoading {
                                 ProgressView().scaleEffect(0.6)
@@ -189,12 +245,14 @@ struct ManualTagSegmentView: View {
                         }
                         // W37.dual-date + W49.proc-manual-repoint-relation — the covering letter and its date.
                         SentWithDateSection(
-                            sentWith: $segment.sentWith, uncertain: $segment.sentWithUncertain,
+                            sentWith: sentWith,
+                            uncertain: history.tracking($segment.sentWithUncertain, onReplay: onReplay),
                             unreadable: $segment.sentWithTextUnreadable,
                             emptyMeaning: segment.enclosureOfSegmentIndex != nil
                                 ? "Empty: the covering letter's own date is used (none if it is undated)."
                                 : "Leave it empty for an item that was not enclosed with a letter.",
-                            startsExpanded: segment.enclosureOfSegmentIndex != nil
+                            startsExpanded: segment.enclosureOfSegmentIndex != nil,
+                            onEditFinished: { history.finishFieldEdit("sentWith") }
                         ) {
                             if !coverOptions.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -202,17 +260,7 @@ struct ManualTagSegmentView: View {
                                         Image(systemName: "paperclip")
                                         Picker("Covering letter:", selection: Binding<Int?>(
                                             get: { segment.enclosureOfSegmentIndex },
-                                            set: { chosen in
-                                                if let onSelectCover {
-                                                    onSelectCover(chosen)
-                                                } else {
-                                                    segment.enclosureOfSegmentIndex = chosen
-                                                    segment.enclosureCoverName = chosen.flatMap { c in
-                                                        coverOptions.first(where: { $0.segmentIndex == c })?.fileName
-                                                    }
-                                                    segment.refreshInheritedDate(from: nil)
-                                                }
-                                            }
+                                            set: onSelectCover
                                         )) {
                                             Text("Not an enclosure").tag(Int?.none)
                                             ForEach(coverOptions) { option in
@@ -238,14 +286,7 @@ struct ManualTagSegmentView: View {
                                     Image(systemName: "paperclip")
                                     Text("Proposed: enclosure sent with the letter starting “\(cover)”.")
                                         .font(.caption)
-                                    Button("Not an enclosure") {
-                                        if let onSelectCover { onSelectCover(nil) }
-                                        else {
-                                            segment.enclosureOfSegmentIndex = nil
-                                            segment.enclosureCoverName = nil
-                                            segment.refreshInheritedDate(from: nil)
-                                        }
-                                    }
+                                    Button("Not an enclosure") { onSelectCover(nil) }
                                     .controlSize(.small)
                                 }
                             }
@@ -258,7 +299,8 @@ struct ManualTagSegmentView: View {
                 // Subjects
                 GroupBox("Subject tags") {
                     VStack(alignment: .leading, spacing: 4) {
-                        TagInputField(tags: $segment.subjectTags, placeholder: "Type a subject and press Return…")
+                        TagInputField(tags: history.tracking($segment.subjectTags, onReplay: onReplay),
+                                      placeholder: "Type a subject and press Return…")
                         Text("Suggestions come from Finder tags already in use on your Mac.")
                             .font(.caption2)
                             .foregroundStyle(.primary)
@@ -267,7 +309,7 @@ struct ManualTagSegmentView: View {
                 }
 
                 GroupBox("Quality") {
-                    QualityPicker(quality: $segment.quality)
+                    QualityPicker(quality: history.tracking($segment.quality, onReplay: onReplay))
                         .padding(6)
                 }
             }

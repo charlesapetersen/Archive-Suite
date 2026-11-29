@@ -169,18 +169,26 @@ extension OCRProcessor {
         activePendingRun?.postOCRProgress ?? activePendingBatch?.postOCRProgress ?? PostOCRResumeProgress()
     }
 
-    /// Persist a post-OCR progress update into the active run or paid-batch manifest. Best-effort:
-    /// a failed save leaves the run moving and only means a later resume asks that step again.
-    func mutatePostOCRProgress(sources: [URL], _ mutate: (inout PostOCRResumeProgress) -> Void) {
-        guard !Task.isCancelled, !sources.isEmpty else { return }
+    /// Save a review decision before moving its cursor. Callers that cache model answers can
+    /// keep an unsaved answer in memory and let a later resume ask for it again.
+    @discardableResult
+    func mutatePostOCRProgress(sources: [URL], requireSave: Bool = false,
+                               _ mutate: (inout PostOCRResumeProgress) -> Void) -> Bool {
+        guard !Task.isCancelled, !sources.isEmpty else { return false }
         let sourcePaths = Set(sources.map { $0.standardizedFileURL.path })
         if var run = activePendingRun,
            Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
             var progress = run.postOCRProgress ?? PostOCRResumeProgress()
             mutate(&progress)
             run.postOCRProgress = progress.isEmpty ? nil : progress
-            activePendingRun = run
-            if let save = pendingRunSaveOverride { save(run) } else { Self.savePendingRun(run) }
+            if !requireSave { activePendingRun = run }
+            if let save = pendingRunSaveOverride {
+                save(run)
+            } else if !Self.savePendingRun(run) {
+                return false
+            }
+            if requireSave { activePendingRun = run }
+            return true
         } else if var batch = activePendingBatch,
                   Set(batch.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: sourcePaths) {
             var progress = batch.postOCRProgress ?? PostOCRResumeProgress()
@@ -189,12 +197,15 @@ extension OCRProcessor {
             if let save = pendingBatchSaveOverride {
                 activePendingBatch = batch
                 save(batch)
+                return true
             } else if let saved = Self.savePendingBatch(batch) {
                 activePendingBatch = saved
-            } else {
-                activePendingBatch = batch
+                return true
             }
+            if !requireSave { activePendingBatch = batch }
+            return false
         }
+        return activePendingRun == nil && activePendingBatch == nil
     }
 
     func persistCollectionExtraction(_ name: String, key: String, sources: [URL]) {
@@ -234,18 +245,29 @@ extension OCRProcessor {
     }
 
     /// Persist the current manual-tagging cards (called as the user steps through cards and on Finish).
-    func persistManualTaggingProgress(completed: Bool, cardIndices: [Int]? = nil) {
-        guard !manualTagSegments.isEmpty else { return }
+    @discardableResult
+    func persistManualTaggingProgress(completed: Bool, cardIndices: [Int]? = nil,
+                                      revisingSavedCardsOnly: Bool = false) -> Bool {
+        guard !manualTagSegments.isEmpty else { return true }
         let segmentFirstPaths = manualTagSegments.compactMap { card -> String? in
             guard card.segmentIndex < segments.count else { return nil }
             return segments[card.segmentIndex].pdfURLs.first?.standardizedFileURL.path
         }
-        guard segmentFirstPaths.count == manualTagSegments.count else { return }
+        guard segmentFirstPaths.count == manualTagSegments.count else { return false }
         let sources = manualTagSegments.flatMap { card -> [URL] in
             card.segmentIndex < segments.count ? segments[card.segmentIndex].pdfURLs : []
         }
-        let targetIndices = cardIndices ?? Array(manualTagSegments.indices)
-        mutatePostOCRProgress(sources: sources) { progress in
+        var targetIndices = cardIndices ?? Array(manualTagSegments.indices)
+        if revisingSavedCardsOnly {
+            guard let saved = savedPostOCRProgress.manualTagging, saved.segmentFirstPaths == segmentFirstPaths
+            else { return true }
+            targetIndices = targetIndices.filter {
+                manualTagSegments.indices.contains($0) && saved.cards[segmentFirstPaths[$0]] != nil
+                    && manualTagSegments[$0].datesAreValid
+            }
+            guard !targetIndices.isEmpty else { return true }
+        }
+        return mutatePostOCRProgress(sources: sources, requireSave: revisingSavedCardsOnly) { progress in
             var review = progress.manualTagging?.segmentFirstPaths == segmentFirstPaths
                 ? progress.manualTagging!
                 : SavedManualTaggingReview(segmentFirstPaths: segmentFirstPaths, cards: [:], completed: false)

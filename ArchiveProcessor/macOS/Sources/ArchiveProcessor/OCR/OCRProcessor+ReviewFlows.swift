@@ -442,7 +442,7 @@ extension OCRProcessor {
         let previous = documentReviewItems[index]
         // A rotation undo from segmentation revises the same durable result that Confirm saved.
         if !reviewRotationOnly, item.rotationDegrees != previous.rotationDegrees, !applyPendingReviewRotation(item) {
-            failToSaveDraftPageReview()
+            stopAfterReviewSaveFailure()
             return
         }
 
@@ -511,7 +511,7 @@ extension OCRProcessor {
         let filePaths = documentReviewFiles.map { $0.standardizedFileURL.path }
         guard !filePaths.isEmpty, var run = activePendingRun,
               Set(run.fileURLs.map { $0.standardizedFileURL.path }).isSuperset(of: filePaths) else {
-            failToSaveDraftPageReview()
+            stopAfterReviewSaveFailure()
             return false
         }
 
@@ -538,14 +538,14 @@ extension OCRProcessor {
         }
         run.postOCRProgress = progress
         guard Self.savePendingRun(run) else {
-            failToSaveDraftPageReview()
+            stopAfterReviewSaveFailure()
             return false
         }
         activePendingRun = run
         return true
     }
 
-    private func failToSaveDraftPageReview() {
+    func stopAfterReviewSaveFailure() {
         cancel()
         statusMessage = "Could not save the review. Resume the run to continue from its last saved decisions."
     }

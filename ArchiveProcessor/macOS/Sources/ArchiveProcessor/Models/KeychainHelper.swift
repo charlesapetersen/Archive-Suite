@@ -97,7 +97,13 @@ struct KeychainHelper {
     /// not answer without asking (locked) says nothing about the item, so it counts as not found: a key not listed is
     /// one that is not used.
     static func exists(account: String) -> Bool {
-        if isHeadlessTestMode { return false }
+        if isHeadlessTestMode {
+            #if DEBUG
+            return ProcessorUITestConfiguration.standInKey(for: account) != nil
+            #else
+            return false
+            #endif
+        }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
