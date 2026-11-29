@@ -59,6 +59,7 @@ require_emulator(){
   EMU_SERIAL="$("$ADB" devices | awk '/^emulator-/{print $1}')"
   [ -n "$EMU_SERIAL" ] || die "no emulator found (adb devices shows nothing matching emulator-*) — run 'boot' first"
   [ "$(printf '%s\n' "$EMU_SERIAL" | grep -c .)" -eq 1 ] || die "multiple emulators: $EMU_SERIAL — set EMU_SERIAL=… explicitly"
+  [ -z "${E2E_ANDROID_RELEASE_APK:-}" ] || require_release_emulator
   VALIDATED_EMU_SERIAL="$EMU_SERIAL"
   export ANDROID_SERIAL="$EMU_SERIAL"
   # Clear both the old shipped driver's /sdcard artifact and this revision's interrupted temp, if any.
@@ -136,11 +137,27 @@ ensure_avd(){ [ -x "$EMULATOR" ] || die "emulator not installed — run: sdkmana
     grep -qi '^hw.keyboard=' "$cfg" && sed -i '' 's/^hw.keyboard=.*/hw.keyboard=yes/' "$cfg" || printf 'hw.keyboard=yes\n' >> "$cfg"
     log "set hw.keyboard=yes in $cfg"
   fi; }
-boot(){ ensure_avd
+boot(){
   # EMU_MEMORY (MB) overrides the AVD's hw.ramSize for this boot only; vm-gui-runner.sh's live-capture lane sets it so
   # the AVD fits beside the macOS guest under the heavy lock's limit (W40.fix-livecapture-journey-memory).
   local mem=(); [ -n "${EMU_MEMORY:-}" ] && mem=(-memory "$EMU_MEMORY")
-  log "booting headless emulator $AVD${EMU_MEMORY:+ (RAM ${EMU_MEMORY} MB)}"; "${DETACHED[@]}" "$EMULATOR" -avd "$AVD" ${mem[@]+"${mem[@]}"} -no-window -no-audio -no-boot-anim -no-snapshot -camera-back virtualscene -gpu swiftshader_indirect >/tmp/ap-emu.log 2>&1 &
+  local camera=virtualscene emulator_log=/tmp/ap-emu.log
+  if [ -n "${E2E_ANDROID_RELEASE_APK:-}" ]; then
+    [ -z "$EMU_SERIAL" ] || die "stop the running emulator before the isolated Release run"
+    [ -f "$E2E_CAMERA_FRAME" ] || die "Release camera fixture missing"
+    camera="imagefile:$E2E_CAMERA_FRAME"
+    emulator_log="$OUT/../emulator.log"
+    if /usr/sbin/lsof -nP -iTCP:5584 -iTCP:5585 -sTCP:LISTEN >/dev/null; then
+      die "the isolated Release emulator ports 5584–5585 are busy"
+    fi
+    mem+=(-read-only -port 5584)
+  else
+    ensure_avd
+  fi
+  log "booting headless emulator $AVD${EMU_MEMORY:+ (RAM ${EMU_MEMORY} MB)}"; "${DETACHED[@]}" "$EMULATOR" -avd "$AVD" ${mem[@]+"${mem[@]}"} -no-window -no-audio -no-boot-anim -no-snapshot -camera-back "$camera" -gpu swiftshader_indirect >"$emulator_log" 2>&1 &
+  if [ -n "${E2E_ANDROID_RELEASE_APK:-}" ]; then
+    printf '%s\n' "$!" > "$OUT/../release-emulator"
+  fi
   # Wait for an emulator-* serial specifically (adb wait-for-device returns immediately if a physical
   # device is already connected, causing require_emulator to fail before the emulator registers).
   log "waiting for emulator to register with adb…"
@@ -148,7 +165,12 @@ boot(){ ensure_avd
     "$ADB" devices 2>/dev/null | grep -q '^emulator-' && break; sleep 1
   done
   require_emulator   # emulator now exists → pin ANDROID_SERIAL for the calls below
-  log "waiting for boot…"; until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
+  log "waiting for boot…"
+  for _ in $(seq 1 120); do
+    [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+    sleep 2
+  done
+  [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || die "boot did not complete"
   "$ADB" shell input keyevent 82 >/dev/null 2>&1                    # dismiss the keyguard
   "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 >/dev/null 2>&1  # never pop the soft IME (would cover buttons)
   log "booted."; }
@@ -171,7 +193,106 @@ install(){ [ -f "$APPDIR/local.properties" ] || echo "sdk.dir=$SDK" > "$APPDIR/l
   "$ADB" -s "$EMU_SERIAL" shell pm clear "$PKG" >/dev/null 2>&1 || true
   "$ADB" -s "$EMU_SERIAL" shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true; }
 
+release_emulator_pid(){
+  local pid
+  read -r pid < "$OUT/../release-emulator" || return 1
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  printf '%s\n' "$pid"
+}
+
+owned_release_emulator(){
+  local cmd
+  cmd="$(ps -ww -p "$1" -o command=)" || return 1
+  [[ "$cmd" == *"$SDK/emulator/"* && "$cmd" == *"imagefile:$E2E_CAMERA_FRAME"* ]]
+}
+
+require_release_emulator(){
+  local pid
+  [ "$EMU_SERIAL" = emulator-5584 ] &&
+    pid="$(release_emulator_pid)" && owned_release_emulator "$pid" &&
+    /usr/sbin/lsof -nP -a -p "$pid" -iTCP:5584 -sTCP:LISTEN >/dev/null ||
+    die "could not verify ownership of the isolated Release emulator"
+}
+
+release_stop(){
+  local pid
+  [ -f "$OUT/../release-emulator" ] || return 0
+  pid="$(release_emulator_pid)" || die "invalid Release emulator PID"
+  if kill -0 "$pid" 2>/dev/null; then
+    owned_release_emulator "$pid" || die "cannot verify Release emulator ownership for teardown"
+    kill -TERM "$pid" || die "could not stop the Release emulator"
+    for _ in $(seq 1 50); do
+      owned_release_emulator "$pid" || break
+      sleep 0.2
+    done
+    owned_release_emulator "$pid" && die "Release emulator did not stop"
+  fi
+  rm -f "$OUT/../release-emulator"
+}
+
+release_install(){
+  # A Debug build in the base AVD has a different certificate. This uninstall affects only the
+  # new read-only emulator's disposable writable overlay.
+  if "$ADB" shell pm path "$PKG" | grep -q '^package:'; then
+    "$ADB" uninstall "$PKG" || die "could not remove the APK from the disposable emulator"
+  fi
+  "$ADB" install "$E2E_ANDROID_RELEASE_APK" || die "Release APK install failed"
+  "$ADB" shell pm grant "$PKG" android.permission.CAMERA || die "camera permission grant failed"
+}
+
 launch(){ "$ADB" shell am start -n "$ACT" >/dev/null 2>&1; sleep 2; }
+
+release_launch(){
+  local result
+  result="$("$ADB" shell am start -W -n "$ACT")" || die "could not launch Archive Capture"
+  [[ "$result" == *"Status: ok"* ]] || die "Archive Capture launch did not report success"
+}
+
+wait_for_label(){
+  local label="$1"
+  for _ in $(seq 1 12); do
+    center_of "$label" >/dev/null && return
+  done
+  shot release-timeout || true
+  "$ADB" logcat -b crash -d > "$OUT/../phone-crash.log"
+  die "element did not appear: $label"
+}
+
+release_flow(){
+  local port="$1" route="$2" mode="Wi-Fi (same network)"
+  if [ "$route" = usb ]; then
+    mode="Wired (USB cable)"
+    "$ADB" reverse "tcp:$port" "tcp:$port" || die "adb reverse failed"
+  fi
+  release_launch
+  wait_for_label "$mode"
+  tap_text "$mode"
+  wait_for_label "Box"
+  log "Release QR scan connected over $route"
+  shot 05-connected || die "connected screenshot failed"
+  if [ "$route" = usb ]; then
+    "$ADB" reverse --remove "tcp:$port" || die "could not interrupt the USB route"
+  fi
+  tap_shutter
+  shot doc1-captured || die "capture screenshot failed"
+  if [ "$route" = usb ]; then
+    wait_for_label "Retry"
+    "$ADB" shell am force-stop "$PKG" || die "force-stop failed"
+    release_launch
+    wait_for_label "Save to phone"
+    shot doc1-restored || die "restored queue screenshot failed"
+    log "Unsent capture survived a force-stop and relaunch"
+    "$ADB" reverse "tcp:$port" "tcp:$port" || die "could not restore the USB route"
+  fi
+  tap_text "End segment"
+  tap_text "Skip (tag on Mac)"
+}
+
+release_check(){
+  local crashes
+  crashes="$("$ADB" logcat -b crash -d)" || die "could not read emulator crash log"
+  [[ "$crashes" != *"$PKG"* ]] || die "Archive Capture crashed during the Release run"
+}
 
 pair(){ local port="$1" token="${PAIR_TOKEN:-}" connect_x connect_y
   [ -n "$token" ] || IFS= read -r token || die "LAN token missing on stdin"
@@ -258,7 +379,11 @@ for d in json.load(open(sys.argv[1])): print(d["file"])' "$gt")
 case "${1:-all}" in
   boot) boot;;
   assemble) assemble;;
-  install) require_emulator; install;;
+  install) require_emulator
+           if [ -n "${E2E_ANDROID_RELEASE_APK:-}" ]; then release_install; else install; fi;;
+  release-flow) require_emulator; release_flow "$2" "$3";;
+  release-check) require_emulator; release_check;;
+  release-stop) release_stop;;
   pair) IFS= read -r PAIR_TOKEN || die "LAN token missing on stdin"; validate_lan_token "$PAIR_TOKEN"
         require_emulator; pair "$2"; unset PAIR_TOKEN;;
   flow) require_emulator; flow;;

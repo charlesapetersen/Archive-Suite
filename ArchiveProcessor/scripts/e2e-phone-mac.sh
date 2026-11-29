@@ -32,12 +32,24 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"                 # …/ArchiveProcessor/scripts
-PHONE=android; CABLE=0
-for a in "$@"; do
-  case "$a" in --ios) PHONE=ios ;; --android) ;; --cable) CABLE=1 ;;
-    *) printf '[e2e] usage: %s [--android|--ios [--cable]]\n' "$0" >&2; exit 2 ;; esac
+PHONE=android; CABLE=0; RELEASE_APK=""; ANDROID_ROUTE=lan
+usage(){ printf '[e2e] usage: %s [--android|--ios [--cable]|--android-release APK [--usb]]\n' "$0" >&2; exit 2; }
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --ios) PHONE=ios ;;
+    --android) PHONE=android ;;
+    --cable) CABLE=1 ;;
+    --android-release) [ -f "${2:-}" ] || usage
+      RELEASE_APK="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift ;;
+    --usb) ANDROID_ROUTE=usb ;;
+    *) usage ;;
+  esac
+  shift
 done
 [ "$CABLE" = 1 ] && [ "$PHONE" != ios ] && { printf '[e2e] --cable is the iPhone route; Android uses adb reverse\n' >&2; exit 2; }
+[ -z "$RELEASE_APK" ] || [ "$PHONE" = android ] || usage
+[ "$ANDROID_ROUTE" = lan ] || [ -n "$RELEASE_APK" ] || usage
+export E2E_ANDROID_RELEASE_APK="$RELEASE_APK"
 if [ "$PHONE" = ios ]; then DRIVER="$HERE/ios-sim-drive.sh"   # headless simulator + the app's DEBUG E2E harness
 else DRIVER="$HERE/android-ui-drive.sh"; fi                    # proven emulator + UI driver (subcommands)
 FIXTURES="$HERE/e2e-fixtures"                          # doc*.jpg + ground_truth.json
@@ -65,7 +77,13 @@ export OUT="$SHOTS"                                    # the phone driver's scre
 
 log(){ printf '\033[35m[e2e]\033[0m %s\n' "$*" | tee -a "$REPORT"; }
 MAC_PID=""; FAKE_PID=""; MUXSOCK="$RUN/usbmuxd"; KEEP_EMU="${KEEP_EMU:-onfail}"
-phone_down(){ if [ "$PHONE" = ios ]; then bash "$DRIVER" shutdown; else "$ADB" emu kill 2>/dev/null; fi; }
+phone_down(){
+  if [ -n "$RELEASE_APK" ]; then
+    bash "$DRIVER" release-stop
+  elif [ "$PHONE" = ios ]; then bash "$DRIVER" shutdown
+  else "$ADB" emu kill 2>/dev/null
+  fi
+}
 redact_ready_token(){
   # The READY file briefly carries the LAN bearer needed for emulator pairing. The app has finished its one
   # READY write before this runs, so replacing it cannot detach a live writer from its artifact path.
@@ -143,6 +161,10 @@ finish_harness(){
   trap - EXIT
   cleanup || { [ "$status" != 0 ] || status=1; }
   sanitize_artifacts || { [ "$status" != 0 ] || status=1; }
+  if [ -n "${RELEASE_APK:-}" ]; then
+    if [ -f "$RUN/release-emulator" ]; then phone_down || status=1; fi
+    rm -f "$RUN/camera.png"
+  fi
   exit "$status"
 }
 trap finish_harness EXIT
@@ -150,12 +172,30 @@ trap finish_harness EXIT
 # --- 0. preflight ------------------------------------------------------------
 # The Keychain fallback can wait forever on a permission prompt when nobody is there (W40.i-usb-build, unattended);
 # 20 s bounds it, so the run fails with the no-key message below instead of hanging.
-KEY="${OCR_KEY:-$(/usr/bin/perl -e 'alarm 20; exec @ARGV' /usr/bin/security find-generic-password -s com.archiveprocessor.app -a Gemini -w 2>/dev/null)}"
-[ -n "$KEY" ] || die "no OCR key (set OCR_KEY=… or store Gemini in the Keychain)"
+KEY=""; USE_VISION=NO; TAGGING=automatic; MAC_OVERRIDES=()
+MAC_ADB_SERIAL="${ANDROID_SERIAL:-}"
+if [ -n "$RELEASE_APK" ]; then
+  TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+  "$TOOLS/apksigner" verify "$RELEASE_APK" || die "Release APK signature verification failed"
+  badging="$("$TOOLS/aapt2" dump badging "$RELEASE_APK")" || die "could not inspect Release APK manifest"
+  [[ "$badging" == "package: name='com.archiveprocessor.capture' "* ]] || die "expected an Archive Capture APK"
+  case "$badging" in *application-debuggable*) die "Release run requires a non-debuggable APK" ;; esac
+  USE_VISION=YES; TAGGING=none
+  # The fixture and screenshots can contain this run's QR. Override the bearer in the process-local
+  # argument domain so neither those artifacts nor the emulator ever receive the owner's saved bearer.
+  scratch_token="$(python3 -c 'import secrets; print("".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(32)))')" || die "could not mint scratch bearer"
+  MAC_OVERRIDES=(-LiveCaptureLANToken "$scratch_token" "-selectedModelId_Apple Vision" macos-vision)
+  # The driver alone manages USB on the verified ephemeral emulator. The Mac child normally
+  # reasserts adb reverse every five seconds, which could reconnect early or touch a physical device.
+  MAC_ADB_SERIAL=archive-release-test-no-device
+else
+  KEY="${OCR_KEY:-$(/usr/bin/perl -e 'alarm 20; exec @ARGV' /usr/bin/security find-generic-password -s com.archiveprocessor.app -a Gemini -w 2>/dev/null)}"
+  [ -n "$KEY" ] || die "no OCR key (set OCR_KEY=… or store Gemini in the Keychain)"
+fi
 [ -f "$GT" ] || die "fixtures missing: $GT"
 [ -f "$DRIVER" ] || die "driver missing: $DRIVER"
 command -v xcodegen >/dev/null || die "xcodegen not on PATH"
-log "run dir: $RUN (phone: $PHONE$([ "$CABLE" = 1 ] && printf ', cable'))"
+log "run dir: $RUN (phone: $PHONE$([ "$CABLE" = 1 ] && printf ', cable')${RELEASE_APK:+, signed Release over $ANDROID_ROUTE})"
 
 # --- 1. build the Mac app (Debug) --------------------------------------------
 log "building Mac app (Debug)…"
@@ -166,9 +206,10 @@ APP="$APPROOT/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/
 [ -x "$APP" ] || die "Mac binary not found: $APP"
 
 # --- 2. launch the REAL headless Mac session ---------------------------------
-log "launching headless Mac session (real OCR, auto-skip-tags, auto-finalize, isolated output)…"
+log "launching headless Mac session ($([ "$USE_VISION" = YES ] && printf 'Apple Vision' || printf 'Gemini') OCR, isolated output)…"
 rm -f "$READYFILE" "$TESTOUT/DONE.txt"
 MUXPATH=""   # empty = the bridge's default /var/run/usbmuxd (the override is DEBUG-only and ignores empty)
+[ -z "$RELEASE_APK" ] || MUXPATH="$RUN/no-usbmuxd"
 if [ "$CABLE" = 1 ]; then
   # The stand-in usbmuxd: one attached USB device, whose Connect(48628) reaches the simulator app's tunnel
   # listener, because the simulator shares this Mac's loopback. A DEBUG-only override points the bridge at it.
@@ -195,14 +236,16 @@ LIVECAPTURE_AUTOSKIPTAGS=1 \
 LIVECAPTURE_AUTOFINALIZE=1 \
 LIVECAPTURE_TESTOUT="$TESTOUT" \
 ARCHIVE_USBMUX_SOCKET="$MUXPATH" \
+ANDROID_SERIAL="$MAC_ADB_SERIAL" \
 python3 -c 'import os, signal, sys; signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM}); os.execv(sys.argv[1], sys.argv[1:])' \
   "$APP" -liveProcessingMode live \
   -selectedProvider Gemini -selectedModelId_Gemini gemini-2.5-flash-lite \
-  -selectedThinking Low -useAppleVision NO -visionUseLLMJudgment NO \
-  -useGateway NO -useLocalAgent NO -taggingModeRaw automatic \
+  -selectedThinking Low -useAppleVision "$USE_VISION" -visionUseLLMJudgment NO \
+  -useGateway NO -useLocalAgent NO -taggingModeRaw "$TAGGING" \
   -rotationModeRaw off -reviewRotation NO -mergeDocuments NO \
   -imageResolutionPercent 100 -standardImageSizeMB 3 \
   -customOCRPrompt '' -tagVocabulary '' -outputDirectory "$TESTOUT" \
+  ${MAC_OVERRIDES[@]+"${MAC_OVERRIDES[@]}"} \
   >"$MACLOG" 2>&1 &
 MAC_PID=$!
 
@@ -226,7 +269,37 @@ case "$TOKEN" in *[!ABCDEFGHJKMNPQRSTUVWXYZ23456789]*) die "READY LAN token has 
 redact_ready_token
 log "Mac listening on LAN port $PORT"
 
-if [ "$PHONE" = ios ]; then
+if [ -n "$RELEASE_APK" ]; then
+  [ "$TOKEN" = "$scratch_token" ] || die "Mac did not apply the scratch pairing bearer"
+  unset scratch_token MAC_OVERRIDES
+  export E2E_CAMERA_FRAME="$RUN/camera.png"
+  # The emulator takes a fixed camera image for this boot. Pair and capture one of the existing
+  # documents through the real camera, then run the same PDF oracle against that document.
+  python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))[:1]))' "$GT" > "$RUN/ground-truth.json" || die "could not prepare ground truth"
+  GT="$RUN/ground-truth.json"
+  swiftc "$HERE/release-camera-fixture.swift" -o "$RUN/release-camera-fixture" || die "camera fixture helper failed to compile"
+  printf '%s\n' "$TOKEN" | "$RUN/release-camera-fixture" "$FIXTURES/doc1_memo.jpg" "$PORT" 10.0.2.2 "$E2E_CAMERA_FRAME" || die "camera fixture failed"
+  bash "$DRIVER" boot || die "read-only emulator boot failed"
+  bash "$DRIVER" install || die "Release APK install failed"
+  bash "$DRIVER" release-flow "$PORT" "$ANDROID_ROUTE" 2>&1 | tee -a "$REPORT" || die "Release camera flow failed"
+  # Session completion would also close open groups. First require evidence that the Release
+  # phone itself uploaded and completed its segment, as durably recorded by the receiver.
+  python3 - "$RUN/backup" <<'PY' || die "Mac did not record the completed phone segment"
+import json, pathlib, sys, time
+backup = pathlib.Path(sys.argv[1])
+for _ in range(60):
+    for path in backup.glob("*/manifest.json"):
+        try:
+            manifest = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if manifest.get("completedDocGroups") and len(manifest.get("photos", [])) == 1:
+            sys.exit(0)
+    time.sleep(1)
+sys.exit(1)
+PY
+  log "Mac manifest recorded one photo and a completed phone segment"
+elif [ "$PHONE" = ios ]; then
 # --- 3+4 (iOS). simulator + app, then pair + inject in one launch ------------
 # The simulator shares the Mac's network, so the app pairs to 127.0.0.1:$PORT directly. It pairs from the
 # payload through the scanner's own path, then its DEBUG harness presses shutter / End segment / Skip per
@@ -291,9 +364,12 @@ done
 # drew nothing new while its driver ran. Every --ios run before W40.i3-fu-shots had all its shots on the
 # launch-time frame: attaching the camera preview to a camera-less session froze the main thread's layout
 # (CameraController.hasCamera). A phone-side failure. Android is left as it was.
-if [ "$PHONE" = ios ]; then
+if [ "$PHONE" = ios ] || [ -n "$RELEASE_APK" ]; then
   distinct=$(for f in 05-connected $(seq -f 'doc%g-captured' 1 "$ndocs"); do md5 -q "$SHOTS/$f.png" 2>/dev/null; done | sort -u | wc -l | tr -d ' ')
   [ "$distinct" = "$((ndocs + 1))" ] || { log "  STALE screencaps: $distinct distinct of $((ndocs + 1)) shots — the app drew no new frame"; PHONE_OK=1; }
+fi
+if [ -n "$RELEASE_APK" ]; then
+  bash "$DRIVER" release-check || PHONE_OK=1
 fi
 
 # --cable: the photos can only have come through the tunnels, but say so from the fake's own count, so a
@@ -326,8 +402,12 @@ fi
 echo | tee -a "$REPORT"
 if [ "$MAC_OK" = 0 ] && [ "$PHONE_OK" = 0 ] && [ "$CABLE_OK" = 0 ]; then
   cleanup || die "Mac test-child cleanup failed (output assertions passed; teardown did not)"
+  if [ -n "$RELEASE_APK" ]; then
+    phone_down || die "Release emulator cleanup failed"
+    rm -f "$RUN/camera.png"
+  fi
   log "RESULT: PASS ✅  (round-trip verified; artifacts in $RUN)"
-  [ "$KEEP_EMU" != always ] && phone_down; exit 0
+  [ -z "$RELEASE_APK" ] && [ "$KEEP_EMU" != always ] && phone_down; exit 0
 else
   log "RESULT: FAIL ❌  (mac=$MAC_OK phone=$PHONE_OK cable=$CABLE_OK; artifacts + logs in $RUN)"
   cleanup; [ "$KEEP_EMU" = never ] && phone_down; exit 1

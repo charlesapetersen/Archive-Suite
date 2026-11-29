@@ -9,12 +9,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import com.archiveprocessor.capture.capture.CaptureViewModel
 import com.archiveprocessor.capture.capture.CapturedItem
 import com.archiveprocessor.capture.capture.GroupType
 import com.archiveprocessor.capture.capture.UploadState
+import com.archiveprocessor.capture.data.Prefs
 import com.archiveprocessor.capture.data.SessionStore
+import com.archiveprocessor.capture.net.MacEndpoint
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,7 +34,7 @@ import java.io.File
 /**
  * W40.e8 — the capture screen, rendered by Robolectric with no emulator, camera or Mac. The session is
  * seeded the way a restart finds it — a manifest written by the real [SessionStore] plus its image files —
- * and the real [CaptureViewModel] restores it. No endpoint is saved, so nothing is ever sent.
+ * and the real [CaptureViewModel] restores it. The paired restart test uses a closed loopback port.
  *
  * The checks that matter most are the ones guarding photos that exist only on this phone: Clear and the
  * third-tap delete must both stop for a confirmation, and cancelling either must leave the file in place.
@@ -103,6 +107,23 @@ class CaptureScreenTest {
         compose.onNodeWithContentDescription("Document page, queued to send, quality Q3").assertIsDisplayed()
         compose.onNodeWithContentDescription("Document page, sent to Mac").assertIsDisplayed()
         compose.onNodeWithContentDescription("Folder marker, upload failed, will retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun `restart while paired restores unsent pages and starts their retry`() {
+        seedSession()
+        Prefs(app).saveEndpoint(MacEndpoint("127.0.0.1", 1, "scratch-bearer", "Scratch Mac"))
+
+        val vm = CaptureViewModel(app)
+
+        try {
+            assertEquals("gdoc", vm.currentGroupId)
+            assertEquals(3, vm.items.size)
+            assertEquals(UploadState.UPLOADING, vm.items.first().state)
+            assertTrue(page1.exists() && folder.exists())
+        } finally {
+            vm.viewModelScope.cancel()
+        }
     }
 
     @Test

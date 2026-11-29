@@ -20,7 +20,8 @@ case "${1:-}" in -h|--help) usage; exit 0 ;; esac
 [ "$#" -le 2 ] || die "expected at most a version and version code"
 version="${1:-1.0.0}"
 code="${2:-1}"
-[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || die "version must use MAJOR.MINOR.PATCH"
+[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]] ||
+  die "version must use MAJOR.MINOR.PATCH with an optional prerelease suffix"
 [[ "$code" =~ ^[1-9][0-9]{0,9}$ ]] && [ "$code" -le 2100000000 ] || die "version code must be between 1 and 2100000000"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -66,5 +67,5 @@ expected="package: name='com.archiveprocessor.capture' versionCode='$code' versi
 [[ "$manifest" == "$expected"* ]] || die "signed APK package or version did not match"
 case "$manifest" in *application-debuggable*) die "signed APK is debuggable" ;; esac
 chmod 644 "$tmp"
-mv -f "$tmp" "$output"
+python3 -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$tmp" "$output"
 printf 'Signed Android Release APK: %s (version %s, code %s)\n' "$output" "$version" "$code"

@@ -112,6 +112,12 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     private val inFlightSegments = OutstandingSends<String>()
     private val segmentJobs = mutableMapOf<String, Job>()
 
+    /** Prevents auto-retry and manual Retry from sending the same item concurrently. Each claim carries
+     * the pairing generation so an upload from a previous pairing cannot release the current claim.
+     * Restoring a paired queue calls enqueueUpload from init, so both registries must already exist. */
+    private val inFlightUploads = OutstandingSends<Long>()
+    private val uploadJobs = mutableMapOf<Long, Job>()
+
     private fun newGroupId() = "g" + UUID.randomUUID().toString().take(8)
 
     private val store = SessionStore(app)
@@ -760,13 +766,6 @@ class CaptureViewModel(app: Application) : AndroidViewModel(app) {
     fun recentYears(): List<Int> = prefs.recentYears()
 
     // ---- Upload ----
-
-    /** Ids currently being uploaded, so the auto-retry loop and a manual Retry can't both fire the same
-     *  item concurrently (double bandwidth + a racing ingest of the same filename on the Mac). Each claim
-     *  carries the pairing generation that started it, so a send the pairing outlived can be told apart
-     *  from the live one and can never free the live one's guard. */
-    private val inFlightUploads = OutstandingSends<Long>()
-    private val uploadJobs = mutableMapOf<Long, Job>()
 
     private fun enqueueUpload(item: CapturedItem) {
         val c = client ?: return

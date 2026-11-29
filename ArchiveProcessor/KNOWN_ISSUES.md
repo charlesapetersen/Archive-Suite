@@ -1873,6 +1873,17 @@ signal either) folds into m5 for the same reason.
 
 ---
 
+## ✅ FIXED (W50.rc-android-release): Android could crash on relaunch with an unsent page
+
+The signed emulator build returned to the Android home screen after a force-stop with a page queued
+offline. The paired-restart Robolectric regression reproduced a `NullPointerException` in
+`CaptureViewModel.enqueueUpload`. Startup restored the queue and tried to resend before the view model
+had initialized its in-flight upload tracker and job map. Both now initialize before restore. The
+regression uses a saved endpoint and scratch session with unsent pages, then checks that the app
+restores them and starts a retry. (accepted: fixed, W50.rc-android-release)
+
+---
+
 ## ✅ FIXED (W23.m8): the phone's crash-durable session save couldn't tell you it hadn't saved
 
 **iOS (W40.i-fix-ios-session-durability, 2026-10-21):** ported — `SessionStore.save` reports failure, a `capture-session.stale` flag, orphans held for review, the warning and Review row; an unreadable session file is set aside. iOS also moves the seq counter on after a stale launch; Android does the same since `W40.fix-android-stale-seq`.

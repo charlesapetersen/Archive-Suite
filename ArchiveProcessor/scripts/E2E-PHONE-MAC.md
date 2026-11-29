@@ -1,7 +1,7 @@
 # Phone↔Mac round-trip E2E (`scripts/e2e-phone-mac.sh`)
 
-The **only** test that exercises the *whole* Live Capture round-trip between both real apps —
-Android companion **and** Mac Processor — end to end, deterministically and unattended:
+Exercises the whole Live Capture round-trip between both real apps, the Android companion and Mac Processor,
+end to end. The default Debug run uses fixture injection and Gemini:
 
 ```
 emulator (identical Android app)  ──LAN──▶  headless Mac (real Gemini OCR)
@@ -28,9 +28,8 @@ blaming tagging. Guarded by `./scripts/test-finder-tags.sh`, which needs no emul
 
 ## Why emulator + inject (not a physical phone)
 A physical phone's camera is non-deterministic (framing/lighting/focus) and can't be driven unattended.
-The emulator runs the **identical** app build; a **debug-only** capture-inject seam (stripped from
-release) feeds bundled known documents through the exact real capture path — the only change is the
-pixel source. This is the sole fully-deterministic, unattended route.
+The Debug run feeds bundled documents through the real capture path via a debug-only shutter hook.
+The signed Release run uses the emulator's camera feed. [Signed Release run](#signed-android-release-apk)
 
 ## The three seams it depends on
 - **B1 (Android, debug-only):** at the shutter, if `filesDir/test_inject.jpg` exists, its bytes are used
@@ -65,6 +64,29 @@ Prereqs: `ap_test36` AVD + the android-36 system image installed; the Mac free/a
 xcodegen on PATH. Artifacts (raw backup, screencaps, `mac.log`, `REPORT.txt`, finalized `out/`) all land in a
 new, owner-private `/tmp/ap-e2e-*` dir (`E2E_RUNDIR` must name a nonexistent path with that prefix). Exit 0
 = PASS. `KEEP_EMU=always|onfail|never` controls emulator teardown (default `onfail`).
+
+## Signed Android Release APK
+
+Build the signed APK. [Android release instructions](../ArchiveCapture/README.md#release-builds-for-testers)
+Run both routes from the suite root, with no other emulator running:
+
+```bash
+caffeinate -di ArchiveProcessor/scripts/e2e-phone-mac.sh --android-release /tmp/ArchiveCapture-1.0.0.apk
+caffeinate -di ArchiveProcessor/scripts/e2e-phone-mac.sh --android-release /tmp/ArchiveCapture-1.0.0.apk --usb
+```
+
+Use an Android emulator that supports the `imagefile:` camera mode.
+[Android Emulator command-line options](https://developer.android.com/studio/run/emulator-commandline)
+The harness verifies the APK signature and manifest, starts a headless read-only AVD, and feeds a
+synthetic pairing QR and a known memo through the actual Android camera. It uses on-device Apple Vision
+on the Mac and checks the resulting PDF for the memo's token and year. The USB run drops `adb reverse` before
+the shutter, force-stops and relaunches the app, checks that the pending capture is still available, then
+restores the tunnel and verifies the PDF. The temporary emulator is stopped after the run.
+
+For the Drive relay smoke test, build with the OAuth client registered to the actual release key's
+fingerprint, and use the same test Google account on both apps. In Cloud mode, scan, capture one test
+page, finish the segment, and verify the Mac receives and files it with direct phone-to-Mac networking
+unavailable. [Google OAuth setup](../ArchiveCapture/README-oauth.md)
 
 ## The iPhone companion (`--ios`, W40.i3)
 `e2e-phone-mac.sh --ios` runs the same Mac side, fixtures and assertions against the iPhone companion in a

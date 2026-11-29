@@ -5,7 +5,8 @@ it arrives in the Processor on the Mac, which reads, tags and files it. The phon
 the Mac confirms it has saved it, so a dropped connection loses nothing.
 
 Release version starts at **1.0.0** with Android version code **1**. Pass the suite release version and the next
-Android version code to the release build script.
+Android version code to the release build script. The version may include a prerelease suffix such as
+`1.0.0-beta.1`.
 
 ## Build
 
@@ -44,7 +45,8 @@ Pairing is by QR only. **Show QR** on the Mac pairs a new phone.
 ## Release builds for testers
 
 Build the APK from the suite root. Android uses the signing certificate to decide whether an APK can update
-an installed app, and uses the integer version code to order updates.
+an installed app, and uses the integer version code to order updates. Set `ANDROID_HOME` if your SDK is
+outside the default Homebrew location. The script uses SDK Build-Tools 36.0.0.
 
 1. Create the release keystore once, outside the repository. If testers already have a release-signed build, use
    its existing keystore and alias.
@@ -71,13 +73,16 @@ an installed app, and uses the integer version code to order updates.
    package and signing key and increase the version code for every distributed update, even when the visible
    version name stays the same. Use the same signed build when testing Google Drive.
 
+Run the emulator checks before handing the build to testers.
+[Signed APK emulator checks](../scripts/E2E-PHONE-MAC.md#signed-android-release-apk)
+
 Direct Gradle builds still accept the gitignored `keystore.properties` next to `local.properties` with fields
 `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. Without signing configuration, direct
 `assembleRelease` writes an unsigned APK.
 
 **Drive relay and the release key.** Register the signed APK certificate's SHA-1 with the Android OAuth client
-for `com.archiveprocessor.capture` and put that client's ID in the build's gitignored `local.properties`. Follow
-[Google OAuth setup](README-oauth.md) for the Cloud sign-in and Mac configuration.
+for `com.archiveprocessor.capture` and put that client's ID in the build's gitignored `local.properties`.
+[Google OAuth setup for Cloud sign-in](README-oauth.md)
 
 For a larger group, Google Play's internal testing track takes the same signed build (an `assembleBundleRelease`
 AAB) and needs a Play Console account.
