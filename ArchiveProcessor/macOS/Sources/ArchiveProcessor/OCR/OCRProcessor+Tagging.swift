@@ -512,7 +512,7 @@ extension OCRProcessor {
         resumingFrozenReview: Bool = false,
         reviewCollections: (@MainActor (AutomaticReview) async -> CollectionReviewAction)? = nil
     ) async -> CollectionReviewAction {
-        let retainsEarlierPages = earlyPageReview?.nextReview == .automatic
+        let retainsEarlierPages = earlyPageReview?.nextReview == .automatic || windowBoundaryReview?.retainsTaggingReview == true
         var openedReview: AutomaticReview?
         defer { if !retainsEarlierPages, automaticReview === openedReview { automaticReview = nil } }
         if retainsEarlierPages || reviewCollections != nil {
@@ -631,6 +631,8 @@ extension OCRProcessor {
         reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
     ) async -> Bool {
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
+        let window = windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
+        let topology = window.map { _ in WindowManualTopology(segments) }
 
         // Build one manual-tag entry per taggable (non-box/folder) segment.
         func rotation(for url: URL) -> Int {
@@ -668,6 +670,15 @@ extension OCRProcessor {
             ))
         }
         guard !manual.isEmpty else {
+            if let window {
+                window.manualTopology = topology
+                window.taggingReview = nil
+                manualTaggingReview = nil
+                if let reviewCollections {
+                    guard case .confirm = await reviewCollections(window.collectionNames) else { return false }
+                }
+                guard await freezeRetainedWindow() else { return false }
+            }
             applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
             return true
         }
@@ -675,7 +686,14 @@ extension OCRProcessor {
         let pagePaths = manualTaggingPagePaths(for: manual)
         guard pagePaths.count == manual.count else { return false }
         let segmentFirstPaths = pagePaths.compactMap(\.first)
-        let savedManual = savedPostOCRProgress.manualTagging.flatMap { $0.matches(pagePaths) ? $0 : nil }
+        let savedManual = savedPostOCRProgress.manualTagging.flatMap {
+            $0.matches(pagePaths) && $0.windowTopology == topology ? $0 : nil
+        }
+        if window != nil, savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen,
+           savedManual?.completed != true {
+            stopAfterFrozenReviewMismatch()
+            return false
+        }
         if let savedManual {
             var segByFirstPath: [String: Int] = [:]
             for card in manual {
@@ -715,12 +733,26 @@ extension OCRProcessor {
             }
         }
 
-        manualTagSegments = manual
-        let review = reviewCollections.map { _ in ManualTaggingReview(pagePaths: pagePaths) }
+        let review: ManualTaggingReview?
+        if let window {
+            if window.manualTopology == topology, let retained = window.taggingReview, retained.pagePaths == pagePaths {
+                review = retained
+            } else {
+                manualTagSegments = manual
+                review = ManualTaggingReview(pagePaths: pagePaths, history: window.history,
+                                             collectionNames: window.collectionNames)
+            }
+            window.manualTopology = topology
+            window.taggingReview = review
+        } else {
+            manualTagSegments = manual
+            review = reviewCollections.map { _ in ManualTaggingReview(pagePaths: pagePaths) }
+        }
         review?.reopened = savedManual?.reopenedCard != nil
+            && savedManual?.cards.count == pagePaths.count
         manualTaggingReview = review
         defer {
-            if manualTaggingReview === review { manualTaggingReview = nil }
+            if window == nil, manualTaggingReview === review { manualTaggingReview = nil }
         }
         var showCards = savedManual?.completed != true
         currentManualIndex = savedManual?.reopenedCard.flatMap { pagePaths.firstIndex(of: $0) }
@@ -751,7 +783,7 @@ extension OCRProcessor {
                 awaitingManualTagging = true
                 await withCheckedContinuation { manualTaggingContinuation = $0 }
                 dateTask?.cancel()
-                guard !Task.isCancelled else { return false }
+                guard !Task.isCancelled, window?.rewind == nil else { return false }
                 isProcessing = true
                 settleDates()
                 guard persistManualTaggingProgress(completed: true) else {
@@ -768,6 +800,9 @@ extension OCRProcessor {
             }
         }
         guard !Task.isCancelled else { return false }
+        if window != nil {
+            guard await freezeRetainedWindow() else { return false }
+        }
 
         // Collection Names has settled. Apply the labels and the accepted cards' tags and sidecars.
         applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
@@ -1002,7 +1037,9 @@ extension OCRProcessor {
             return
         }
         let returningFromNames = awaitingCollectionConfirmation && review != nil
-        let reopenedCard = returningFromNames || review?.reopened == true ? review?.pagePaths[index] : nil
+        let returningFromSkim = canReplayManualWindowCandidate()
+        let reopenedCard = returningFromNames || returningFromSkim || review?.reopened == true
+            ? review?.pagePaths[index] : nil
         if !manualTagSegments[index].dateEdited, !manualTagSegments[index].dateTextUnreadable,
            manualTagSegments[index].dateComponents == TypedDateTags.Components(),
            manualTagSegments[index].datingFill == nil,
@@ -1019,6 +1056,10 @@ extension OCRProcessor {
             return
         }
         currentManualIndex = index
+        if returningFromSkim {
+            guard persistRetainedWindowSelection(.tagging) else { return }
+            closeDocumentReview()
+        }
         if returningFromNames {
             review?.reopened = true
             awaitingCollectionConfirmation = false
@@ -1026,6 +1067,17 @@ extension OCRProcessor {
             collectionConfirmationContinuation = nil
             continuation?.resume(returning: .reopenManual)
         }
+    }
+
+    func canSetManualTaggingCard(_ id: UUID, at index: Int) -> Bool {
+        guard manualTagSegments.indices.contains(index), manualTagSegments[index].id == id else { return false }
+        if awaitingFlaggedReview, windowBoundaryReview?.retainsTaggingReview == true,
+           windowBoundaryReview?.history.isReplaying == true {
+            guard returnToWindowSkim() else { return false }
+        }
+        return awaitingManualTagging
+            || (awaitingCollectionConfirmation && manualTaggingReview?.history.isReplaying == true)
+            || canReplayManualWindowCandidate()
     }
 
     private func resolvedManualCoverIndex(_ candidate: Int, for segmentIndex: Int,

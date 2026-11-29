@@ -23,6 +23,11 @@ struct SavedFullSegmentationReview: Codable, Equatable, Sendable {
     var awaitingBoxConfirmation: Bool? = nil
     /// The stage waiting for an answer while an earlier page decision is still editable.
     var collectionPhase: CollectionPageReviewPhase? = nil
+    var windowTaggingPhase: WindowTaggingReviewPhase? = nil
+}
+
+enum WindowTaggingReviewPhase: String, Codable, Sendable {
+    case flags, skim, tagging, frozen
 }
 
 enum CollectionPageReviewPhase: String, Codable, Sendable {
@@ -64,6 +69,7 @@ struct SavedManualTaggingReview: Codable, Equatable, Sendable {
     var segmentPagePaths: [[String]]? = nil
     /// When Collection Names rewound the review, open the affected card on Resume.
     var reopenedCard: [String]? = nil
+    var windowTopology: WindowManualTopology? = nil
 
     func matches(_ pagePaths: [[String]]) -> Bool {
         segmentPagePaths.map { $0 == pagePaths } ?? (segmentFirstPaths == pagePaths.compactMap(\.first))
@@ -307,13 +313,14 @@ extension OCRProcessor {
         guard pagePaths.count == manualTagSegments.count else { return false }
         if let reopenedCard, !pagePaths.contains(reopenedCard) { return false }
         if let manualTaggingReview, manualTaggingReview.pagePaths != pagePaths { return false }
+        let topology = windowBoundaryReview?.retainsTaggingReview == true ? WindowManualTopology(segments) : nil
         let segmentFirstPaths = pagePaths.compactMap(\.first)
         let sources = manualTagSegments.flatMap { card -> [URL] in
             card.segmentIndex < segments.count ? segments[card.segmentIndex].pdfURLs : []
         }
         var targetIndices = cardIndices ?? Array(manualTagSegments.indices)
         if revisingSavedCardsOnly {
-            guard let saved = savedPostOCRProgress.manualTagging, saved.matches(pagePaths)
+            guard let saved = savedPostOCRProgress.manualTagging, saved.matches(pagePaths), saved.windowTopology == topology
             else { return reopenedCard == nil }
             targetIndices = targetIndices.filter {
                 manualTagSegments.indices.contains($0) && saved.cards[segmentFirstPaths[$0]] != nil
@@ -322,9 +329,10 @@ extension OCRProcessor {
             guard !targetIndices.isEmpty || reopenedCard != nil else { return true }
         }
         return mutatePostOCRProgress(sources: sources, requireSave: revisingSavedCardsOnly || manualTaggingReview != nil) { progress in
-            var review = progress.manualTagging.flatMap { $0.matches(pagePaths) ? $0 : nil }
+            var review = progress.manualTagging.flatMap { $0.matches(pagePaths) && $0.windowTopology == topology ? $0 : nil }
                 ?? SavedManualTaggingReview(segmentFirstPaths: segmentFirstPaths, cards: [:], completed: false)
             review.segmentPagePaths = pagePaths
+            review.windowTopology = topology
             for idx in targetIndices where manualTagSegments.indices.contains(idx) {
                 let m = manualTagSegments[idx]
                 guard m.segmentIndex < segments.count,

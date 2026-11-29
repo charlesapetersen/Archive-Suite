@@ -51,7 +51,7 @@ struct ManualTaggingSheet: View {
             if processor.currentManualIndex < count {
                 let cardIdx = processor.currentManualIndex
                 ManualTagSegmentView(
-                    segment: $processor.manualTagSegments[cardIdx],
+                    segment: cardBinding(at: cardIdx),
                     focusedImage: $focusedImage,
                     history: history,
                     onReplay: { [processor] in processor.revisitManualTaggingCard(cardIdx, revising: [cardIdx]) },
@@ -125,8 +125,24 @@ struct ManualTaggingSheet: View {
         }
     }
 
+    private func cardBinding(at index: Int) -> Binding<ManualTagSegment> {
+        let initial = processor.manualTagSegments[index]
+        return Binding(
+            get: { [weak processor] in
+                guard let processor, processor.manualTagSegments.indices.contains(index),
+                      processor.manualTagSegments[index].id == initial.id else { return initial }
+                return processor.manualTagSegments[index]
+            },
+            set: { [weak processor] value in
+                guard let processor, processor.canSetManualTaggingCard(initial.id, at: index) else { return }
+                processor.manualTagSegments[index] = value
+            }
+        )
+    }
+
     private func chooseCover(_ cover: Int?, at index: Int) {
         history.finishFieldEdit()
+        let cardID = processor.manualTagSegments[index].id
         let old = processor.manualTagSegments.map(\.enclosureOfSegmentIndex)
         processor.setManualEnclosureCover(cover, forCardAt: index)
         let new = processor.manualTagSegments.map(\.enclosureOfSegmentIndex)
@@ -136,9 +152,14 @@ struct ManualTaggingSheet: View {
         let selected = Dictionary(uniqueKeysWithValues: changed.map { ($0, new[$0]) })
         let choice: Binding<[Int: Int?]> = Binding(
             get: { [processor] in
-                Dictionary(uniqueKeysWithValues: changed.map { ($0, processor.manualTagSegments[$0].enclosureOfSegmentIndex) })
+                Dictionary(uniqueKeysWithValues: changed.filter { processor.manualTagSegments.indices.contains($0) }
+                    .map { ($0, processor.manualTagSegments[$0].enclosureOfSegmentIndex) })
             },
-            set: { [processor] in processor.restoreManualEnclosureCovers($0) }
+            set: { [processor] in
+                guard processor.canSetManualTaggingCard(cardID, at: index),
+                      changed.allSatisfy(processor.manualTagSegments.indices.contains) else { return }
+                processor.restoreManualEnclosureCovers($0)
+            }
         )
         history.record(choice, from: previous, to: selected) { [processor] in
             processor.revisitManualTaggingCard(index, revising: changed)

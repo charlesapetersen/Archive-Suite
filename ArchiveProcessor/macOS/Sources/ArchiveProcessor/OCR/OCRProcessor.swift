@@ -241,6 +241,7 @@ class OCRProcessor: ObservableObject {
     @Published var flaggedReviewPartnerName: String?
     var flaggedReviewContinuation: CheckedContinuation<Bool, Never>?
     var windowBoundaryReview: WindowBoundaryReview?
+    var pendingWindowGapRecord: ReviewCorrections.GapRequest?
     /// The skim after the flagged pass: the note at its top, and the files whose boundary before them the
     /// user answered (marked as checked). Empty outside that skim.
     @Published var reviewSkimNote: String? = nil

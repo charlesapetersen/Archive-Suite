@@ -1067,7 +1067,9 @@ extension OCRProcessor {
                                            answers: [String: SavedGapAnswer]? = nil,
                                            clearingAnswer: String? = nil,
                                            invalidateSkim: Bool = false,
-                                           covers: [String: String]? = nil) -> Bool {
+                                           covers: [String: String]? = nil,
+                                           retainedSelection: SavedFullSegmentationReview? = nil,
+                                           automaticCandidate: SavedAutomaticReview? = nil) -> Bool {
         guard !Task.isCancelled else { return false }
         func revisedAnswers(_ prior: [String: SavedGapAnswer]?) -> [String: SavedGapAnswer]? {
             var revised = prior ?? [:]
@@ -1080,9 +1082,28 @@ extension OCRProcessor {
             if answers != nil || clearingAnswer != nil { run.segmentationAnswers = revisedAnswers(run.segmentationAnswers) }
             if invalidateSkim { run.postOCRProgress?.fullSegmentationReview = nil }
             if let covers { run.enclosureCovers = (run.enclosureCovers ?? [:]).merging(covers) { $1 } }
+            if let retainedSelection {
+                guard retainedSelection.filePaths == run.fileURLs.map({ $0.standardizedFileURL.path }) else {
+                    stopAfterReviewSaveFailure()
+                    return false
+                }
+                var progress = run.postOCRProgress ?? PostOCRResumeProgress()
+                progress.fullSegmentationReview = retainedSelection
+                if let automaticCandidate {
+                    progress.automaticReview = automaticCandidate
+                } else if retainedSelection.windowTaggingPhase == .flags || retainedSelection.windowTaggingPhase == .skim {
+                    progress.automaticReview?.acceptedForCollection = false
+                    progress.collectionReview = nil
+                }
+                run.postOCRProgress = progress
+                run.enclosureCovers = retainedSelection.enclosureCovers
+            }
             if let save = pendingRunSaveOverride { save(run) }
             else if !Self.savePendingRun(run) { stopAfterReviewSaveFailure(); return false }
             activePendingRun = run
+        } else if retainedSelection != nil {
+            stopAfterReviewSaveFailure()
+            return false
         } else if let batch = activePendingBatch, batch.keepsPostOCRProgress {
             let saved = persistPendingBatchMutation(
                 failureMessage: "Could not save segmentation progress. The paid batch was kept for Resume."
@@ -3137,6 +3158,7 @@ extension OCRProcessor {
             return
         }
         let unavailableModel = unavailableOpenRouterRunMessage
+        pendingWindowGapRecord = nil
         let spendingLimit = monthlyStopMessage
         monthlyStopMessage = nil
         let collectingPaidBatchLater = activeBatch == nil && activePendingBatch?.effectiveChunkIds.isEmpty == false

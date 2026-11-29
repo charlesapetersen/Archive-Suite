@@ -49,10 +49,12 @@ extension OCRProcessor {
     @discardableResult
     func beginAutomaticReview(files: [URL], throughCollectionNames: Bool = false,
                               resumingFrozenReview: Bool = false) -> Bool {
-        let prior = earlyPageReview?.nextReview == .automatic ? earlyPageReview : nil
+        let window = windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
+        let sharedHistory = earlyPageReview?.nextReview == .automatic ? earlyPageReview?.history : window?.history
         let input = Self.automaticReviewInputs(
             files: files, segments: segments, classes: jobs.map { $0.result?.classification ?? $0.classification },
-            includeCovers: prior != nil, rotations: prior == nil ? nil : jobs.map { $0.result?.rotationDegrees ?? 0 }
+            includeCovers: sharedHistory != nil,
+            rotations: sharedHistory == nil ? nil : jobs.map { $0.result?.rotationDegrees ?? 0 }
         )
         let saved = savedPostOCRProgress.automaticReview.flatMap { $0.hasSameInputs(as: input) ? $0 : nil }
         guard !resumingFrozenReview || saved?.acceptedForCollection == true else {
@@ -61,15 +63,15 @@ extension OCRProcessor {
         }
         let choices = saved ?? input
         let review: AutomaticReview
-        if let prior, let current = automaticReview, current.history === prior.history {
+        if let sharedHistory, let current = automaticReview, current.history === sharedHistory {
             review = current
             review.choices = choices
         } else {
-            review = AutomaticReview(choices: choices, history: prior?.history ?? ReviewUndoHistory(),
-                                     buffersEffects: prior != nil || throughCollectionNames)
+            review = AutomaticReview(choices: choices, history: sharedHistory ?? ReviewUndoHistory(),
+                                     buffersEffects: sharedHistory != nil || throughCollectionNames)
         }
         if throughCollectionNames, review.collectionNames == nil {
-            review.collectionNames = CollectionNameReview(history: review.history)
+            review.collectionNames = window?.collectionNames ?? CollectionNameReview(history: review.history)
         }
         if let frozen = choices.frozenTagAttempts { review.tagAttempts = frozen }
         automaticReview = review
@@ -117,7 +119,7 @@ extension OCRProcessor {
             candidate.classifications[source] = choice
             if review.buffersEffects { candidate.acceptedForCollection = false }
             if replayFromPages {
-                guard self.reopenAutomaticReviewFromHeldPages(candidate) else { return false }
+                guard self.reopenAutomaticReviewFromPages(candidate) else { return false }
                 review.choices = candidate
                 return true
             }
@@ -195,7 +197,9 @@ extension OCRProcessor {
                                                  activeIndices: jobs.indices.filter { jobs[$0].status != .removed },
                                                  names: names,
                                                  resumingFrozenReview: earlyPageReview?.nextReview == .automatic
-                                                    && savedPostOCRProgress.fullSegmentationReview?.collectionPhase == .frozenAutomatic)
+                                                    && savedPostOCRProgress.fullSegmentationReview?.collectionPhase == .frozenAutomatic
+                                                    || windowBoundaryReview?.retainsTaggingReview == true
+                                                    && savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen)
     }
 
     /// An automatic candidate replaces derived tags and sidecars. Its source readings remain unchanged until filing.
@@ -213,6 +217,17 @@ extension OCRProcessor {
         for index in jobs.indices { jobs[index].appliedTags = [] }
         review.sidecars = [:]
         review.taggedClassifications = classifications
+    }
+
+    func frozenAutomaticSelection(_ review: AutomaticReview) -> SavedAutomaticReview? {
+        let attempts = review.tagAttempts.filter { review.currentTaggingKeys.contains($0.key) }
+        guard Set(attempts.keys) == review.currentTaggingKeys else {
+            stopAfterReviewSaveFailure()
+            return nil
+        }
+        var selection = review.choices
+        selection.frozenTagAttempts = attempts
+        return selection
     }
 
     func installAutomaticClassifications(_ review: AutomaticReview) {

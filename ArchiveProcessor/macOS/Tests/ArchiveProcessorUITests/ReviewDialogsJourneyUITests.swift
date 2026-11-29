@@ -782,11 +782,6 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         try collectionNamesUndoReopensManualTaggingCard()
     }
 
-    func testFlaggedAndSavedSegmentUndoThroughFiling() throws {
-        try windowSkimUndoReturnsToFlaggedBoundary()
-        try segmentAndTagUndoAcrossSavedCards()
-    }
-
     private func collectionNamesUndoReopensManualTaggingCard() throws {
         let name = "manual-collection-undo"
         let out = try launch(name, [
@@ -850,6 +845,91 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(filed.count, 6)
         XCTAssertTrue(filed.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Manual Papers" })
         XCTAssertEqual(filed.filter { catalogueTags(of: $0).contains("1968") }.count, 1)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    func testWindowReviewsRemainReversibleDuringTagging() throws {
+        try windowSkimUndoReturnsToFlaggedBoundary()
+        try windowFlagUndoWithoutSkim()
+        try manualTaggingUndoRestoresWindowSkimRemovalOnResume()
+    }
+
+    private func windowFlagUndoWithoutSkim() throws {
+        let name = "window-flag-undo-no-skim"
+        let out = try launch(name, [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO",
+            "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
+        ])
+        clickStart()
+
+        let flagged = reviewWindow("Check Flagged Boundaries", timeout: 90)
+        flagged.buttons["flaggedReview.split"].click()
+        flagged.buttons["flaggedReview.done"].click()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 60))
+        app.buttons["ap.review.undo"].firstMatch.click()
+        let reopened = reviewWindow("Check Flagged Boundaries", timeout: 30)
+        XCTAssertEqual(text(of: reopened.staticTexts["flaggedReview.answered"]), "0 of 1 answered")
+        reopened.buttons["ap.review.redo"].click()
+        reopened.buttons["flaggedReview.done"].click()
+        XCTAssertTrue(complete.waitForExistence(timeout: 60), "the disabled skim stays closed")
+        complete.click()
+        waitForDone(name)
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        expectClassifications(files, [4: "Document Start"], run: name)
+        XCTAssertEqual(try ocrCallCount(name), 6)
+    }
+
+    private func manualTaggingUndoRestoresWindowSkimRemovalOnResume() throws {
+        let name = "window-manual-resume"
+        let settings = [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ]
+        _ = try launch(name, settings)
+        clickStart()
+        let heading = "Document Segmentation Review"
+        let skim = reviewWindow(heading, timeout: 90)
+        let summary = skim.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '5 new documents' OR value BEGINSWITH '5 new documents'"
+        )).firstMatch
+        skim.typeKey("x", modifierFlags: [])
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        skim.buttons["Confirm"].click()
+        let manual = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        let undo = manual.buttons["ap.review.undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 60))
+        XCTAssertTrue(undo.isEnabled)
+        undo.click()
+        let reopened = reviewWindow(heading, timeout: 30)
+        XCTAssertTrue(reopened.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 new documents' OR value BEGINSWITH '6 new documents'"
+        )).firstMatch.waitForExistence(timeout: 5))
+
+        let out = try launch(name, settings, preservePendingRun: true)
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30))
+        resume.click()
+        let resumed = reviewWindow(heading, timeout: 90)
+        XCTAssertTrue(resumed.staticTexts.matching(NSPredicate(
+            format: "label BEGINSWITH '6 new documents' OR value BEGINSWITH '6 new documents'"
+        )).firstMatch.waitForExistence(timeout: 5))
+        resumed.buttons["Confirm"].click()
+        let next = manual.buttons["Next"]
+        for card in 2...6 {
+            XCTAssertTrue(next.waitForExistence(timeout: 30))
+            next.click()
+            let title = "Segment \(card) of"
+            XCTAssertTrue(manual.staticTexts.matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", title, title
+            )).firstMatch.waitForExistence(timeout: 5))
+        }
+        manual.buttons["Finish"].click()
+        waitForDone(name)
+        XCTAssertEqual(outputs(in: out).count, 6)
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
@@ -1341,6 +1421,13 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         revisited.buttons["Confirm"].click()
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        app.buttons["ap.review.undo"].firstMatch.click()
+        let flagsFromTagging = reviewWindow("Check Flagged Boundaries", timeout: 30)
+        XCTAssertEqual(text(of: flagsFromTagging.staticTexts["flaggedReview.answered"]), "0 of 1 answered")
+        flagsFromTagging.buttons["ap.review.redo"].click()
+        flagsFromTagging.buttons["flaggedReview.done"].click()
+        reviewWindow("Document Segmentation Review", timeout: 30).buttons["Confirm"].click()
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
         waitForDone(name)
         let files = outputs(in: out)
@@ -1349,7 +1436,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
-    private func segmentAndTagUndoAcrossSavedCards() throws {
+    func testSegmentAndTagUndoAcrossSavedCards() throws {
         let name = "segment-tag-undo"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "manual",

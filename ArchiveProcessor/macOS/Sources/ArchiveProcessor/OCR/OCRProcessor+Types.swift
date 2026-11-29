@@ -167,11 +167,30 @@ final class ManualTaggingReview {
     let collectionNames: CollectionNameReview
     var reopened = false
 
-    init(pagePaths: [[String]]) {
+    init(pagePaths: [[String]], history: ReviewUndoHistory? = nil, collectionNames: CollectionNameReview? = nil) {
         self.pagePaths = pagePaths
-        let history = ReviewUndoHistory()
-        self.history = history
-        collectionNames = CollectionNameReview(history: history)
+        let timeline = history ?? ReviewUndoHistory()
+        self.history = timeline
+        self.collectionNames = collectionNames ?? CollectionNameReview(history: timeline)
+    }
+}
+
+/// Exact source membership and coverage used by the separate tagging cards.
+struct WindowManualTopology: Codable, Equatable, Sendable {
+    struct Group: Codable, Equatable, Sendable {
+        let paths: [String]
+        let isBox: Bool
+        let isFolder: Bool
+        let cover: Int?
+    }
+
+    let groups: [Group]
+
+    init(_ segments: [DocumentSegment]) {
+        groups = segments.map { segment in
+            Group(paths: segment.pdfURLs.map { $0.standardizedFileURL.path }, isBox: segment.isBox,
+                  isFolder: segment.isFolder, cover: segment.enclosureOf)
+        }
     }
 }
 

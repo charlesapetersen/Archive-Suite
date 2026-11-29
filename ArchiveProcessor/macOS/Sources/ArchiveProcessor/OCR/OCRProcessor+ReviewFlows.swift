@@ -65,7 +65,8 @@ extension OCRProcessor {
     /// first-page path → cover first-page path, with "" for a choice left blank. A resume seeds
     /// `enclosureCoverChoices` from its manifest; a manifest's own choices still count beneath them.
     var effectiveEnclosureCovers: [String: String] {
-        (activePendingRun?.enclosureCovers ?? activePendingBatch?.enclosureCovers ?? [:])
+        if windowBoundaryReview?.retainsTaggingReview == true { return enclosureCoverChoices }
+        return (activePendingRun?.enclosureCovers ?? activePendingBatch?.enclosureCovers ?? [:])
             .merging(enclosureCoverChoices) { $1 }
     }
     /// One enclosure the open document review can name a cover for: the enclosure's first page, and the
@@ -82,8 +83,8 @@ extension OCRProcessor {
         let files = documentReviewFiles
         var indexByPath: [String: Int] = [:]
         for (i, url) in files.enumerated() { indexByPath[url.path] = i }
-        let preview = currentSegments(files: files, reviewing: documentReviewItems,
-                                      originalPages: earlyPageReview?.originalPages)
+        let originalPages = earlyPageReview?.originalPages ?? windowBoundaryReview?.boundaryPages
+        let preview = currentSegments(files: files, reviewing: documentReviewItems, originalPages: originalPages)
         var out: [Int: EnclosureCoverOptions] = [:]
         for seg in preview where !seg.coverCandidates.isEmpty {
             guard let start = seg.pdfURLs.first, let row = indexByPath[start.path] else { continue }
@@ -311,6 +312,86 @@ extension OCRProcessor {
         reviewRotationOnly = false
     }
 
+    func prepareRetainedWindowSkim(files: [URL], saved: SavedFullSegmentationReview?, preserveRows: Bool) {
+        documentReviewFiles = files
+        enclosureCoverChoices = saved?.enclosureCovers ?? [:]
+        let removed = Set(saved?.removedPaths ?? [])
+        if preserveRows {
+            for index in documentReviewItems.indices {
+                documentReviewItems[index].classification = jobs[index].result?.classification
+                documentReviewItems[index].markedForRemoval = false
+            }
+            return
+        }
+        documentReviewItems = files.enumerated().map { index, source in
+            let path = source.standardizedFileURL.path
+            let result = jobs[index].result
+            return DocumentReviewItem(fileIndex: index, fileName: source.lastPathComponent, fileURL: source,
+                                      classification: saved?.classifications[path] ?? result?.classification,
+                                      rotationDegrees: result?.rotationDegrees ?? 0,
+                                      markedForRemoval: removed.contains(path))
+        }
+    }
+
+    func waitForWindowSkim(runConfig: SessionProcessingConfig?, opensFlags: Bool) async {
+        await withCheckedContinuation { continuation in
+            documentReviewContinuation = continuation
+            prepareFullSegmentationReview(files: documentReviewFiles, runConfig: runConfig, showsDocumentClasses: true)
+            if opensFlags {
+                awaitingDocumentReview = false
+                awaitingFlaggedReview = true
+                statusMessage = "Check the flagged boundaries."
+            }
+        }
+    }
+
+    func retainedWindowSelection(_ phase: WindowTaggingReviewPhase) -> SavedFullSegmentationReview? {
+        guard let original = windowBoundaryReview?.retainedPages else { return nil }
+        let rows = phase == .flags ? [] : documentReviewItems
+        let paths = original.jobs.map { $0.sourceURL.standardizedFileURL.path }
+        let classes = Dictionary(uniqueKeysWithValues: rows.compactMap { row in
+            row.classification.map { (row.fileURL.standardizedFileURL.path, $0) }
+        })
+        return SavedFullSegmentationReview(
+            filePaths: paths, classifications: classes,
+            removedPaths: rows.filter(\.markedForRemoval).map { $0.fileURL.standardizedFileURL.path },
+            enclosureCovers: phase == .flags ? [:] : enclosureCoverChoices, windowTaggingPhase: phase
+        )
+    }
+
+    func persistRetainedWindowSelection(_ phase: WindowTaggingReviewPhase,
+                                         automaticCandidate: SavedAutomaticReview? = nil) -> Bool {
+        guard let selection = retainedWindowSelection(phase) else { return false }
+        return persistWindowSegmentationProgress(retainedSelection: selection, automaticCandidate: automaticCandidate)
+    }
+
+    var isReplayingFromWindowTagging: Bool {
+        guard let window = windowBoundaryReview, window.retainsTaggingReview, window.history.isReplaying else {
+            return false
+        }
+        return awaitingManualTagging || awaitingCollectionConfirmation || awaitingFinalReview
+    }
+
+    func requestRetainedWindowRewind(_ phase: WindowTaggingReviewPhase) {
+        guard let review = windowBoundaryReview else { return }
+        review.rewind = phase
+        if awaitingManualTagging {
+            finishManualTagging()
+        } else if awaitingCollectionConfirmation {
+            closeCollectionReview(.reopen(.pages))
+        } else if awaitingFinalReview {
+            closeFinalReview(.reopen(.pages))
+        }
+    }
+
+    func canReplayManualWindowCandidate() -> Bool {
+        guard awaitingDocumentReview, let window = windowBoundaryReview, window.retainsTaggingReview,
+              window.history.isReplaying, let topology = window.manualTopology else { return false }
+        let preview = currentSegments(files: documentReviewFiles, reviewing: documentReviewItems,
+                                      originalPages: window.boundaryPages)
+        return WindowManualTopology(preview) == topology
+    }
+
     func retainedPageClassifications() -> [DocumentClassification?] {
         let labels = Dictionary(uniqueKeysWithValues: boxFolderConfirmItems.map { ($0.id, $0.classification) })
         return documentReviewItems.map { item in
@@ -319,7 +400,23 @@ extension OCRProcessor {
     }
 
     /// A later action can be redone from page review only against the same page draft it originally used.
-    func reopenAutomaticReviewFromHeldPages(_ candidate: SavedAutomaticReview) -> Bool {
+    func reopenAutomaticReviewFromPages(_ candidate: SavedAutomaticReview) -> Bool {
+        if let window = windowBoundaryReview, window.retainsTaggingReview {
+            guard documentReviewContinuation != nil, let baseline = window.boundaryPages else { return false }
+            if awaitingFlaggedReview, !returnToWindowSkim() { return false }
+            let proposed = currentSegments(files: documentReviewFiles, reviewing: documentReviewItems, originalPages: baseline)
+            let classes = documentReviewItems.indices.map { index -> DocumentClassification? in
+                let row = documentReviewItems[index]
+                return row.markedForRemoval ? baseline.jobs[index].result?.classification : row.classification
+            }
+            let input = Self.automaticReviewInputs(files: documentReviewFiles, segments: proposed,
+                                                   classes: classes, includeCovers: true,
+                                                   rotations: documentReviewItems.map(\.rotationDegrees))
+            guard candidate.hasSameInputs(as: input),
+                  persistRetainedWindowSelection(.tagging, automaticCandidate: candidate) else { return false }
+            closeDocumentReview()
+            return true
+        }
         guard documentReviewContinuation != nil, earlyPageReview?.nextReview == .automatic,
               let originalPages = earlyPageReview?.originalPages else { return false }
         if awaitingDocumentReview { refreshDraftLabelItems() }
@@ -472,7 +569,9 @@ extension OCRProcessor {
     }
 
     var collectionNameReview: CollectionNameReview? {
-        earlyPageReview?.collectionNames ?? automaticReview?.collectionNames ?? manualTaggingReview?.collectionNames ?? segmentTagCollectionReview
+        earlyPageReview?.collectionNames ?? automaticReview?.collectionNames ?? manualTaggingReview?.collectionNames
+            ?? segmentTagCollectionReview
+            ?? (windowBoundaryReview?.retainsTaggingReview == true ? windowBoundaryReview?.collectionNames : nil)
     }
 
     func reviewSegmentTagCollectionNames(_ plan: PostOCRPlan, names: CollectionNameReview) async -> CollectionReviewAction {
@@ -509,6 +608,10 @@ extension OCRProcessor {
             return
         }
         guard let names = collectionNameReview, names.history.isReplaying, let proposal else { return }
+        if awaitingFlaggedReview, windowBoundaryReview?.retainsTaggingReview == true,
+           windowBoundaryReview?.collectionNames === names {
+            guard returnToWindowSkim() else { return }
+        }
         if awaitingFinalReview, let automaticReview, automaticReview.collectionNames === names {
             guard persistAutomaticCollectionPhase(automaticReview, files: jobs.map(\.sourceURL)) else { return }
             names.replayedName = (proposal, source, name)
@@ -519,12 +622,16 @@ extension OCRProcessor {
         } else if documentReviewContinuation != nil, let automaticReview, automaticReview.collectionNames === names,
                   var candidate = automaticInput {
             candidate.acceptedForCollection = true
-            guard reopenAutomaticReviewFromHeldPages(candidate) else { return }
+            guard reopenAutomaticReviewFromPages(candidate) else { return }
             automaticReview.choices = candidate
             names.replayedName = (proposal, source, name)
         } else if awaitingManualTagging, manualTaggingReview?.collectionNames === names {
             names.replayedName = (proposal, source, name)
             finishManualTagging()
+        } else if windowBoundaryReview?.collectionNames === names, canReplayManualWindowCandidate(),
+                  persistRetainedWindowSelection(.tagging) {
+            names.replayedName = (proposal, source, name)
+            closeDocumentReview()
         } else if documentReviewContinuation != nil, earlyPageReview?.collectionNames === names {
             if awaitingDocumentReview { refreshDraftLabelItems() }
             guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems, collectionPhase: .collections) else { return }
@@ -751,7 +858,7 @@ extension OCRProcessor {
         closeDocumentReview()
     }
 
-    private func closeDocumentReview() {
+    func closeDocumentReview() {
         awaitingDocumentReview = false
         documentReviewContinuation?.resume()
         documentReviewContinuation = nil
@@ -763,7 +870,8 @@ extension OCRProcessor {
         }
         let replayFromLater = (awaitingCollectionConfirmation || awaitingFinalReview)
             && earlyPageReview?.nextReview != nil && earlyPageReview?.history.isReplaying == true
-        guard awaitingDocumentReview || replayFromLater
+        let fromTagging = isReplayingFromWindowTagging
+        guard awaitingDocumentReview || replayFromLater || fromTagging
             || (awaitingBoxFolderConfirmation && earlyPageReview?.hasShownLabels == true),
               documentReviewItems.indices.contains(index), documentReviewItems[index].id == item.id,
               jobs.indices.contains(item.fileIndex), jobs[item.fileIndex].sourceURL == item.fileURL else { return }
@@ -776,6 +884,15 @@ extension OCRProcessor {
         }
 
         documentReviewItems[index] = item
+        if fromTagging {
+            if persistRetainedWindowSelection(.skim) { requestRetainedWindowRewind(.skim) }
+            else { documentReviewItems[index] = previous }
+            return
+        }
+        if windowBoundaryReview?.retainsTaggingReview == true, windowBoundaryReview?.history.isReplaying == true {
+            if !persistRetainedWindowSelection(.skim) { documentReviewItems[index] = previous }
+            return
+        }
         if reviewRotationOnly { return }
         let changesSegmentation = previous.classification != item.classification
             || previous.markedForRemoval != item.markedForRemoval
@@ -788,6 +905,15 @@ extension OCRProcessor {
         }
         let previous = enclosureCoverChoices[path]
         enclosureCoverChoices[path] = choice
+        if isReplayingFromWindowTagging {
+            if persistRetainedWindowSelection(.skim) { requestRetainedWindowRewind(.skim) }
+            else { enclosureCoverChoices[path] = previous }
+            return
+        }
+        if windowBoundaryReview?.retainsTaggingReview == true, windowBoundaryReview?.history.isReplaying == true {
+            if !persistRetainedWindowSelection(.skim) { enclosureCoverChoices[path] = previous }
+            return
+        }
         if !replaySegmentationDecision() { enclosureCoverChoices[path] = previous }
     }
 

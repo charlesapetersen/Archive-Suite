@@ -15,6 +15,7 @@ extension OCRProcessor {
     /// The stages after OCR, through merge and the temporary-file cleanup. Returns false when the run stopped (Stop,
     /// a declined monthly read, a refused stage); the caller then returns without filing.
     func runPostOCRStages(_ plan: PostOCRPlan) async -> Bool {
+        pendingWindowGapRecord = nil
         let files = plan.files
         let runConfig = plan.runConfig
         let mode = lateRunOutputSettings(for: runConfig).taggingMode
@@ -42,6 +43,17 @@ extension OCRProcessor {
             return deferredOutputs[output]?.request.source == job.sourceURL
         }
         let canRetainRotation = !plan.reviewRotation || (freshHeldPages && allReadingsHaveHeldOutputs)
+        let savedWindowPhase = savedPageReview?.windowTaggingPhase
+        let retainWindowTagging: Bool
+        if case .windows = segPlan, tagging, mode == .human || mode == .autoDate || mode == .automatic, !preGrouped,
+           plan.origin == .fresh || plan.origin == .resumedRun,
+           catalogueRun != nil, jobs.map(\.sourceURL) == files, Set(inputPaths).count == inputPaths.count,
+           activePendingRun?.fileURLs.map({ $0.standardizedFileURL.path }) == inputPaths {
+            retainWindowTagging = (allReadingsHaveHeldOutputs || savedWindowPhase == .frozen)
+                && (savedWindowPhase != nil || (savedPageReview == nil && savedPostOCRProgress.manualTagging == nil))
+        } else {
+            retainWindowTagging = false
+        }
         let reviewsHeldPagesThroughAutomatic = mode == .automatic && tagging && segPlan == .perPageReview
             && reviewPerPage && !preGrouped && canRetainRotation && catalogueRun != nil && activePendingRun != nil
             && (freshHeldPages || resumesHeldAutomaticReview)
@@ -75,10 +87,16 @@ extension OCRProcessor {
             applyPreGroupedClassifications(files: files)
             rebuildSegments(files: files)
         } else if case .windows(let approach) = segPlan {
+            @MainActor
+            func reviewTags(_ review: WindowBoundaryReview) async -> RetainedWindowAction {
+                if mode == .automatic { return await reviewRetainedWindowAutomaticTags(plan, review: review) }
+                return await reviewRetainedWindowManualTags(plan, mode: mode, review: review)
+            }
             guard await runWindowSegmentationStage(files: files, approach: approach,
                                                    runConfig: runConfig, outputDirectory: plan.outputDirectory,
                                                    settings: plan.settings,
-                                                   reviewWholeRun: plan.reviewWholeRun) == .done else {
+                                                   reviewWholeRun: plan.reviewWholeRun,
+                                                   reviewTags: retainWindowTagging ? reviewTags : nil) == .done else {
                 return stop()
             }
         } else if case .manualWindow = segPlan {
@@ -112,7 +130,7 @@ extension OCRProcessor {
         let collectionsFollowSegmentTag = combinedWindow && catalogueRun != nil
             && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
-        if !combinedWindow && !reviewsHeldPagesThroughAutomatic {
+        if !combinedWindow && !reviewsHeldPagesThroughAutomatic && !retainWindowTagging {
             await materializeDeferredOutputs()
             guard !Task.isCancelled else { return stop() }
         }
@@ -139,18 +157,13 @@ extension OCRProcessor {
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
         @MainActor
         func reviewManualNames(_ names: CollectionNameReview) async -> CollectionReviewAction {
-            guard jobs.map(\.sourceURL) == files else { return .stop }
-            let classes = jobs.map { job in
-                removedSourceURLs.contains(job.sourceURL) ? nil : job.result?.classification
-            }
-            let activeIndices = files.indices.filter { !removedSourceURLs.contains(files[$0]) }
-            return await reviewStagedCollectionNames(plan, classes: classes, activeIndices: activeIndices, names: names)
+            await reviewManualCollectionNames(plan, names: names)
         }
         @MainActor
         func reviewSegmentTagNames(_ names: CollectionNameReview) async -> CollectionReviewAction {
             await reviewSegmentTagCollectionNames(plan, names: names)
         }
-        if tagging && !reviewsHeldPagesThroughAutomatic {
+        if tagging && !reviewsHeldPagesThroughAutomatic && !retainWindowTagging {
             let text = plan.text
             statusMessage = "Found \(segments.count) segments. Tagging…"
             switch mode {
@@ -201,6 +214,7 @@ extension OCRProcessor {
         if plan.enableCollectionSegmentation {
             if !reviewsThroughCollection && !collectionsFollowAutomaticReview && !collectionsFollowManualReview
                 && !collectionsFollowSegmentTag
+                && !(retainWindowTagging && plan.confirmCollectionIDs)
                 && !(reviewsHeldPagesThroughAutomatic && plan.confirmCollectionIDs) {
                 await performCollectionSegmentation(
                     files: files,
@@ -246,6 +260,71 @@ extension OCRProcessor {
         }
         cleanupTempFiles()
         return true
+    }
+
+    func freezeRetainedWindow(automaticCandidate: SavedAutomaticReview? = nil) async -> Bool {
+        guard persistRetainedWindowSelection(.frozen, automaticCandidate: automaticCandidate) else { return false }
+        for source in removedSourceURLs {
+            outputURLMap[source] = nil
+            forgetOutputWarnings(forSources: [source])
+        }
+        await materializeDeferredOutputs()
+        return !Task.isCancelled
+    }
+
+    private func reviewManualCollectionNames(_ plan: PostOCRPlan, names: CollectionNameReview) async -> CollectionReviewAction {
+        let files = plan.files
+        guard jobs.map(\.sourceURL) == files else { return .stop }
+        let classes: [DocumentClassification?] = jobs.map { job in
+            removedSourceURLs.contains(job.sourceURL) ? nil : job.result?.classification
+        }
+        let activeIndices = files.indices.filter { !removedSourceURLs.contains(files[$0]) }
+        return await reviewStagedCollectionNames(
+            plan, classes: classes, activeIndices: activeIndices, names: names,
+            resumingFrozenReview: windowBoundaryReview?.retainsTaggingReview == true
+                && savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen)
+    }
+
+    private func reviewRetainedWindowManualTags(
+        _ plan: PostOCRPlan, mode: TaggingMode, review: WindowBoundaryReview
+    ) async -> RetainedWindowAction {
+        let text = plan.text
+        @MainActor
+        func reviewNames(_ names: CollectionNameReview) async -> CollectionReviewAction {
+            await reviewManualCollectionNames(plan, names: names)
+        }
+        let accepted = await performManualTaggingPhase(
+            mode: mode, provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
+            apiKey: text.apiKey, outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
+            runConfig: plan.runConfig,
+            reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
+        )
+        if let rewind = review.rewind { return .reopen(rewind) }
+        return accepted ? .accept : .stop
+    }
+
+    private func reviewRetainedWindowAutomaticTags(
+        _ plan: PostOCRPlan, review: WindowBoundaryReview
+    ) async -> RetainedWindowAction {
+        let text = plan.text
+        @MainActor
+        func reviewNames(_ automatic: AutomaticReview) async -> CollectionReviewAction {
+            await reviewAutomaticCollectionNames(plan, review: automatic)
+        }
+        let action = await performAutomaticTaggingWithReview(
+            provider: text.provider, model: text.model, thinkingLevel: text.thinkingLevel,
+            apiKey: text.apiKey, outputDirectory: plan.outputDirectory, enableSegmentJSON: plan.enableSegmentJSON,
+            files: plan.files, runConfig: plan.runConfig,
+            resumingFrozenReview: savedPostOCRProgress.fullSegmentationReview?.windowTaggingPhase == .frozen,
+            reviewCollections: plan.enableCollectionSegmentation && plan.confirmCollectionIDs ? reviewNames : nil
+        )
+        if let rewind = review.rewind { return .reopen(rewind) }
+        guard case .confirm = action, let automaticReview, !Task.isCancelled,
+              let selection = frozenAutomaticSelection(automaticReview) else { return .stop }
+        installAutomaticClassifications(automaticReview)
+        guard await freezeRetainedWindow(automaticCandidate: selection) else { return .stop }
+        publishAutomaticTaggingCandidate(automaticReview, runConfig: plan.runConfig)
+        return .accept
     }
 
     /// All readings and output reservations survive a rewind. Only the final accepted draft may reach disk.
@@ -299,13 +378,7 @@ extension OCRProcessor {
                 return false
             }
             pageSelection.collectionPhase = .frozenAutomatic
-            let attempts = automatic.tagAttempts.filter { automatic.currentTaggingKeys.contains($0.key) }
-            guard Set(attempts.keys) == automatic.currentTaggingKeys else {
-                stopAfterReviewSaveFailure()
-                return false
-            }
-            var automaticSelection = automatic.choices
-            automaticSelection.frozenTagAttempts = attempts
+            guard let automaticSelection = frozenAutomaticSelection(automatic) else { return false }
             guard mutatePostOCRProgress(sources: files, requireSave: true, {
                 $0.fullSegmentationReview = pageSelection
                 $0.automaticReview = automaticSelection
@@ -333,6 +406,10 @@ extension OCRProcessor {
                                                             preOCRed: c.preOCRed,
                                                             exportingImages: c.exportingImages,
                                                             stampsUnread: c.stampsUnread) else { return }
+        if let request = pendingWindowGapRecord {
+            pendingWindowGapRecord = nil
+            Task.detached(priority: .utility) { ReviewCorrections.recordGaps(request) }
+        }
         let containerProblem = await recordContainerLabels(   // W47.ct-processor-capture
             moves: organizedMoves, outputDirectory: c.outputDirectory, preOCRedInput: c.preOCRed)
         guard !Task.isCancelled else { return }
