@@ -17,6 +17,9 @@ from truth_draft import LABELS, MODELS
 
 SEED = 401103
 UNKNOWN = "?"
+RETAINED_SOURCE_TYPES = {"typed", "mixed"}
+EXCLUDED_SOURCE_TYPES = {"handwritten", "table"}
+SCREEN_RESULTS = RETAINED_SOURCE_TYPES | EXCLUDED_SOURCE_TYPES
 LAYOUT_ANSWERS = {
     "handwriting-candidate": {"handwritten", "mixed", "typed", UNKNOWN},
     "columns-candidate": {"multiple", "single", "other", UNKNOWN},
@@ -47,10 +50,12 @@ def drafts(cache, pages, digest):
     return aligned
 
 
-def choose(pages, labels, dispute_limit):
+def choose(pages, labels, dispute_limit, screened):
     agreed = []
     disputes = defaultdict(list)
     for n, page in enumerate(pages):
+        if screened[n] not in RETAINED_SOURCE_TYPES:
+            continue
         for i, (a, b) in enumerate(zip(labels[0][n], labels[1][n], strict=True)):
             if a is not None and a == b:
                 agreed.append((n, i))
@@ -75,16 +80,33 @@ def choose(pages, labels, dispute_limit):
     return controls, set(selected)
 
 
-def build(cache, dispute_limit):
+def source_screen(path, digest, count):
+    screen = json.loads(path.read_text(encoding="utf-8"))
+    pages = screen.get("pages") if isinstance(screen, dict) else None
+    if (not isinstance(pages, list) or len(pages) != count or screen.get("manifest") != digest
+            or any(not isinstance(value, str) or value not in SCREEN_RESULTS for value in pages)):
+        raise ValueError("screening must classify every source page in the frozen manifest")
+    return pages
+
+
+def build(cache, dispute_limit, screen_path):
     manifest = cache / "review-pages.jsonl"
     pages = read_jsonl(manifest)
     digest, turns = frozen_input(cache, pages)
+    screened = source_screen(screen_path, digest, len(pages))
+    if not any(result in RETAINED_SOURCE_TYPES for result in screened):
+        raise ValueError("screening excluded every page")
     labels = drafts(cache, pages, digest)
-    controls, disputed = choose(pages, labels, dispute_limit)
+    controls, disputed = choose(pages, labels, dispute_limit, screened)
     asked = controls | disputed
     sheet = {"manifest": digest, "pages": []}
     key = []
     for n, page in enumerate(pages):
+        writing = screened[n]
+        if writing not in RETAINED_SOURCE_TYPES:
+            key.append({"id": page["id"], "screen": writing, "layout": None,
+                        "rows": [{"status": "unasked", "label": None} for _ in page["rows"]]})
+            continue
         if len(page["boxes"]) != len(page["rows"]):
             raise ValueError("selection boxes do not match the manifest rows")
         prompt_rows = []
@@ -97,7 +119,9 @@ def build(cache, dispute_limit):
                 status = "unasked"
             default.append({"status": status, "label": a if a == b else None})
         layout = page["cohort"] if page["cohort"] in LAYOUT_ANSWERS else None
-        key.append({"id": page["id"], "rows": default, "layout": layout})
+        if writing == "mixed" and layout is None:
+            layout = "handwriting-candidate"
+        key.append({"id": page["id"], "rows": default, "layout": layout, "screen": writing})
         if not prompt_rows and layout is None:
             continue
         image = f"{n}.png"
@@ -116,8 +140,10 @@ def build(cache, dispute_limit):
     embedded = json.dumps(sheet, ensure_ascii=False).replace("<", "\\u003c")
     (cache / "index.html").write_text(template.replace("__REVIEW_DATA__", embedded), encoding="utf-8")
     (cache / "review-key.json").write_text(json.dumps({"review": sheet["review"], "manifest": digest, "pages": key}), encoding="utf-8")
+    print(f"Source screen: {dict(Counter(screened))}")
     print(f"{len(asked)} lines on {len(sheet['pages'])} pages, {len(disputed)} disputes and {len(controls)} controls")
-    print(f"{sum(t != 0 for t in turns.values())} of {len(turns)} renders turned")
+    displayed = {p[name] for p in sheet["pages"] for name in ("image", "source") if p[name] is not None}
+    print(f"{sum(turns[name] != 0 for name in displayed)} of {len(displayed)} displayed renders turned")
 
 
 def fold(cache, answers_path):
@@ -134,9 +160,11 @@ def fold(cache, answers_path):
     for n, page in enumerate(key["pages"]):
         labels = []
         page_notes = {}
-        omitted = excluded.get(str(n), False)
-        if type(omitted) is not bool:
+        owner_excluded = excluded.get(str(n), False)
+        if type(owner_excluded) is not bool:
             raise ValueError(f"Invalid exclusion on page {n + 1}")
+        screen = page.get("screen")
+        omitted = owner_excluded or screen in EXCLUDED_SOURCE_TYPES
         for i, row in enumerate(page["rows"]):
             row_id = f"{n}/{i}"
             if omitted:
@@ -164,7 +192,7 @@ def fold(cache, answers_path):
                 raise ValueError(f"Invalid layout answer on page {n + 1}")
             counts[f"layout {layout}"] += 1
         records.append({"id": page["id"], "review": key["review"], "labels": labels,
-                        "_notes": page_notes, "excluded": omitted, "layout": layout})
+                        "_notes": page_notes, "excluded": owner_excluded, "screen": screen, "layout": layout})
     write_jsonl(cache / "owner-truth.jsonl", records)
     print(dict(counts))
     print("Read _notes before scoring. Apply corrections or exclude ambiguous rows explicitly.")
@@ -175,6 +203,7 @@ def main():
     parser.add_argument("cache", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("build")
+    create.add_argument("--screen", type=Path, required=True)
     create.add_argument("--disputes", type=int, default=60)
     collect = sub.add_parser("fold")
     collect.add_argument("answers", type=Path)
@@ -182,7 +211,7 @@ def main():
     if args.command == "build":
         if args.disputes < 1:
             parser.error("--disputes must be positive")
-        build(args.cache, args.disputes)
+        build(args.cache, args.disputes, args.screen)
     else:
         fold(args.cache, args.answers)
 

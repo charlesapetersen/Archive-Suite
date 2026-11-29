@@ -12,10 +12,17 @@
   nav, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
   #layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
   #view { position: sticky; top: .5rem; }
-  .frame { position: relative; margin: .4rem auto; aspect-ratio: var(--aspect); max-width: 100%; }
+  .viewport { max-height: 72vh; overflow: auto; background: #e7e3d9; border: 1px solid #d9d4c9; }
+  .stage { position: relative; }
   .canvas { position: absolute; left: 50%; top: 50%; transform-origin: center; }
   .canvas img { display: block; width: 100%; height: 100%; }
-  .box { position: absolute; box-sizing: border-box; border: 3px solid #b32308; background: #ffa83744; pointer-events: none; }
+  .marker { position: absolute; pointer-events: none; }
+  .marker::before, .marker::after {
+    content: ""; position: absolute; top: 50%; width: 6px; height: 6px;
+    background: #9f210b; border: 1px solid white; transform: translateY(-50%);
+  }
+  .marker::before { right: calc(100% + 2px); }
+  .marker::after { left: calc(100% + 2px); }
   article { background: white; padding: .7rem 1rem; margin-bottom: .8rem; border: 1px solid #d9d4c9; }
   article:focus-within { border-color: #b32308; }
   .note { display: block; margin: .55rem 0; }
@@ -23,11 +30,11 @@
   .context { color: #595650; margin: .25rem 0; white-space: pre-wrap; }
   .line { white-space: pre-wrap; }
   .quiet { color: #595650; }
-  @media (max-width: 55rem) { #layout { grid-template-columns: 1fr; } #view { position: static; } }
+  @media (max-width: 55rem) { #layout { grid-template-columns: minmax(0, 1fr); } #view { position: static; } }
 </style>
 <header>
   <h1>Reader prose structure review</h1>
-  <p>For each highlighted line, use the page to decide whether it continues the line before it, starts a paragraph, is a heading, or starts a list item. Use “Can’t tell” if a line is unreadable or out of order. Judge the first line as the start of a selection, even if the document continues from a previous page. Ignore OCR spelling errors.</p>
+  <p>Use the red marks on either side of the selected line. Zoom in for dense text and scroll the page image. For each selected line, use the page to decide whether it continues the line before it, starts a paragraph, is a heading, or starts a list item. Use “Can’t tell” if a line is unreadable or out of order. Judge the first line as the start of a selection, even if the document continues from a previous page. Ignore OCR spelling errors.</p>
   <p class="quiet">Some pages also ask whether the source is handwritten or has text columns. Use the original page for that check.</p>
   <p class="quiet">Unasked lines use the labels shown below unless a note corrects them. Lines without an agreed label are left out of scoring. Download your answers to save them. Use Load answers to continue from a saved file.</p>
   <p class="quiet" id="turnSummary"></p>
@@ -43,14 +50,20 @@
 <main id="layout">
   <section id="view" aria-label="Page image">
     <div class="controls">
+      <label>Zoom <select id="zoom">
+        <option value="1">Fit page</option><option value="1.5">150% of fit</option>
+        <option value="2">200% of fit</option><option value="3">300% of fit</option>
+      </select></label>
       <button type="button" id="turn">Turn clockwise</button>
       <button type="button" id="source" hidden>Show original scan</button>
       <span class="quiet" id="location"></span>
     </div>
-    <div id="frame" class="frame">
-      <div id="canvas" class="canvas">
-        <img id="image" alt="Page with the selected line boxed where coordinates are available">
-        <div id="box" class="box" hidden></div>
+    <div id="viewport" class="viewport" tabindex="0" role="region" aria-label="Scrollable page image">
+      <div id="stage" class="stage">
+        <div id="canvas" class="canvas">
+          <img id="image" alt="Page with red marks beside the selected line when its location is available">
+          <div id="marker" class="marker" hidden></div>
+        </div>
       </div>
     </div>
   </section>
@@ -81,10 +94,11 @@ const layouts = {
   },
 };
 const get = id => document.getElementById(id);
-const frame = get("frame");
+const viewport = get("viewport");
+const stage = get("stage");
 const canvas = get("canvas");
 const image = get("image");
-const box = get("box");
+const marker = get("marker");
 const fields = get("fields");
 let answers = freshAnswers();
 let pageIndex = 0;
@@ -107,27 +121,50 @@ function currentTurn() {
   return answers._turns[name] ?? (source ? p.sourceTurn : p.turn);
 }
 function layoutImage() {
-  if (!image.naturalWidth) return;
+  if (!image.complete || !image.naturalWidth) return;
   const turn = currentTurn();
   const swapped = turn % 2;
   const w = swapped ? image.naturalHeight : image.naturalWidth;
   const h = swapped ? image.naturalWidth : image.naturalHeight;
-  frame.style.setProperty("--aspect", w + "/" + h);
-  frame.style.width = Math.min(get("view").clientWidth, (window.innerHeight * .76) * w / h) + "px";
-  canvas.style.width = frame.clientWidth * image.naturalWidth / w + "px";
-  canvas.style.height = frame.clientWidth * image.naturalHeight / w + "px";
+  const padding = 12;
+  const visibleWidth = viewport.clientWidth;
+  const fitWidth = Math.min(visibleWidth - 2 * padding, (window.innerHeight * .72 - 2 * padding) * w / h);
+  const scale = Math.max(1, fitWidth) / w * Number(get("zoom").value);
+  stage.style.width = Math.max(visibleWidth, w * scale + 2 * padding) + "px";
+  stage.style.height = (h * scale + 2 * padding) + "px";
+  canvas.style.width = image.naturalWidth * scale + "px";
+  canvas.style.height = image.naturalHeight * scale + "px";
   canvas.style.transform = "translate(-50%, -50%) rotate(" + (90 * turn) + "deg)";
+  revealLine();
+}
+function revealLine() {
+  if (marker.hidden || !image.complete || !image.naturalWidth) return;
+  const region = viewport.getBoundingClientRect();
+  const row = marker.getBoundingClientRect();
+  const inset = 12;
+  const left = region.left + viewport.clientLeft + inset;
+  const top = region.top + viewport.clientTop + inset;
+  const right = left + viewport.clientWidth - 2 * inset;
+  const bottom = top + viewport.clientHeight - 2 * inset;
+  if (row.left < left || row.right > right) {
+    // A wide line at high zoom can be read from its start with horizontal scrolling.
+    viewport.scrollLeft += row.width >= right - left || row.left < left ? row.left - left : row.right - right;
+  }
+  if (row.top < top || row.bottom > bottom) {
+    viewport.scrollTop += (row.top + row.bottom - top - bottom) / 2;
+  }
 }
 function showLine(i) {
   activeLine = i;
   const p = currentPage();
   const rect = p.rows[i].box;
-  box.hidden = source || rect.length !== 4;
-  if (!box.hidden) {
-    ["left", "top", "width", "height"].forEach((s, n) => { box.style[s] = (rect[n] * 100) + "%"; });
+  marker.hidden = source || rect.length !== 4;
+  if (!marker.hidden) {
+    ["left", "top", "width", "height"].forEach((s, n) => { marker.style[s] = (rect[n] * 100) + "%"; });
+    revealLine();
   }
   const location = "Line " + (i + 1) + " of " + p.rows.length;
-  get("location").textContent = box.hidden
+  get("location").textContent = marker.hidden
     ? location + " • about " + Math.round(100 * (i + .5) / p.rows.length) + "% through the OCR’s text order"
     : location;
 }
@@ -136,9 +173,12 @@ function loadImage() {
   get("source").textContent = source ? "Show OCR pane" : "Show original scan";
   get("source").hidden = !p.source;
   const url = "img/" + (source ? p.source : p.image);
-  if (image.getAttribute("src") === url) layoutImage();
-  else image.src = url;
+  if (image.getAttribute("src") !== url) {
+    viewport.scrollTo(0, 0);
+    image.src = url;
+  }
   showLine(activeLine);
+  layoutImage();
 }
 function note(parent, key, title) {
   const label = el("label", title, parent);
@@ -167,7 +207,7 @@ function drawPage(firstLine) {
   get("prev").disabled = pageIndex === 0;
   get("next").disabled = pageIndex === data.pages.length - 1;
   el("h2", "Page " + (pageIndex + 1) + " of " + data.pages.length, fields);
-  el("p", p.source ? "Boxes mark lines on the OCR pane. Switch to the original scan to check its structure." : "", fields);
+  el("p", p.source ? "The red marks sit beside lines on the OCR pane. Switch to the original scan to check its structure." : "", fields);
   const excludeLabel = el("label", "", fields);
   const exclude = el("input", "", excludeLabel);
   exclude.type = "checkbox";
@@ -195,7 +235,13 @@ function drawPage(firstLine) {
     article.onfocusin = () => showLine(i);
     const locate = el("button", "Show line " + (i + 1), article);
     locate.type = "button";
-    locate.onclick = () => showLine(i);
+    locate.onclick = () => {
+      if (source) {
+        source = false;
+        loadImage();
+      }
+      showLine(i);
+    };
     if (i > 0) el("p", p.rows[i - 1].text, article).className = "context";
     el("strong", p.rows[i].text, article).className = "line";
     if (i + 1 < p.rows.length) el("p", p.rows[i + 1].text, article).className = "context";
@@ -218,6 +264,7 @@ function drawPage(firstLine) {
 
 image.onload = layoutImage;
 window.onresize = layoutImage;
+get("zoom").onchange = layoutImage;
 get("turn").onclick = () => {
   const p = currentPage();
   answers._turns[source ? p.source : p.image] = (currentTurn() + 1) % 4;
@@ -232,7 +279,7 @@ get("save").onclick = () => {
   const url = URL.createObjectURL(file);
   const link = el("a", "", document.body);
   link.href = url;
-  link.download = "reader-prose-answers.json";
+  link.download = "reader-prose-revised-answers.json";
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 500);

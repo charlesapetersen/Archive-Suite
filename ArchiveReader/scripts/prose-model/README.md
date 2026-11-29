@@ -170,12 +170,25 @@ Swift's per-worktree scratch path.
    with `gemma3-12b`, using the existing MLX-VLM environment. It loads local
    snapshots only and binds each draft to the manifest digest. Each model
    sees the numbered OCR rows and the source image, with no rule labels.
-5. Run `review_sheet.py CACHE build` to produce a local `index.html` and its
-   review key. It samples up to 60 disputes across cohorts and features and
-   up to 20 random agreements. A separate page question checks candidate
-   handwriting and column cohorts. Unasked, disputed rows stay unscored. Run
-   `review_sheet.py CACHE fold ANSWERS.json` to create `owner-truth.jsonl`.
-   Read its notes and account for each correction or exclusion before scoring.
+5. Visually check the original source for every frozen page. For an OCR
+   pane, check its accompanying source image. Save `source-screen.json`
+   with the frozen digest under `manifest` and one entry in `pages` per
+   manifest row in order. Use `typed` for typed or printed pages without
+   handwriting, `mixed` when both are present, `handwritten` for entirely
+   handwritten pages, and `table` whenever the page contains a table,
+   including a borderless one. Use the `frozen_input(cache, pages)` digest
+   from `select_review.py`. Run
+   `review_sheet.py CACHE build --screen CACHE/source-screen.json` in a
+   fresh private copy of the frozen research packet. The sheet samples up
+   to 60 disputes and 20 random agreements from the retained pages and
+   asks mixed-writing and candidate-layout questions. Select a line to
+   bring its side markers into view, then use Zoom and scroll within the
+   page image for dense text. Give the reviewer only `index.html` and
+   the images it displays. Keep the key in the research packet.
+   After review, run `review_sheet.py CACHE fold ANSWERS.json` to create
+   `owner-truth.jsonl`. Unasked disputes and screened-out pages stay
+   unscored. Read the notes and account for each correction or exclusion
+   before scoring.
 6. Run `score_review.py CACHE --split tune` to measure the rules and tune
    candidates. Run `--split held-out` after freezing candidate changes. Supply
    each candidate's page-label JSONL with `--candidate PATH`. Use

@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import random
 
+from review_sheet import EXCLUDED_SOURCE_TYPES
 from select_review import frozen_input, read_jsonl
 from truth_draft import LABELS
 
@@ -112,6 +113,12 @@ def score(cache, split, candidates, only_owner):
             continue
         cohort = page["cohort"]
         cohort = REVIEWED_COHORTS.get(cohort, {}).get(truth[i].get("layout"), cohort)
+        screening = key[i].get("screen")
+        if screening in EXCLUDED_SOURCE_TYPES:
+            coverage["screen-excluded " + screening] += 1
+            continue
+        if screening:
+            coverage["screen-retained " + screening] += 1
         rows = len(page["rows"])
         expected = labels_for(truth[i], rows, unknown=True)
         statuses = key[i]["rows"]
