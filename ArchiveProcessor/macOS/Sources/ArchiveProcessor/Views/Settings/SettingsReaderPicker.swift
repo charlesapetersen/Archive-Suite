@@ -183,18 +183,10 @@ struct SettingsReaderPicker: View {
                 }
             }
         } label: {
-            HelpLabel("Reader", help: "Which reader turns each page image into text. Apple Vision reads on this Mac at no cost and sends nothing off it. A subscription CLI reads with its own sign-in. A cloud model reads with your API key, at its price per page; the estimate below follows the choice. Exactly one reader is active at a time. While “Keep pages on this Mac” is on, the readers that send pages away are grayed out.")
+            HelpLabel("Reader", help: "Which reader turns each page image into text. Apple Vision reads on this Mac at no cost and sends nothing off it. A subscription CLI reads with its own sign-in. A cloud model reads with your API key, at its price per page; the estimate below follows the choice.")
         }
         .accessibilityIdentifier("ap.settings.readerPicker")
-        if grayOffMac {
-            Text(choice.readsOnThisMac(gatewayLocal: gatewayLocalModel)
-                 ? "Subscription and cloud readers are grayed out while “Keep pages on this Mac” is on (Privacy, below)."
-                 : "This reader sends pages off this Mac, and “Keep pages on this Mac” is on: choose a reader on this Mac, or turn that switch off below.")
-                .font(.caption).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(choice.readsOnThisMac(gatewayLocal: gatewayLocalModel)
-                                         ? "ap.settings.readerOffMacGrayed" : "ap.settings.staysOnMacConflict")
-        }
+        .id(SettingsSearchDestination.reading)
         if case .direct(let p, _) = choice {
             if !keyed.contains(p) {
                 Text("No \(p.rawValue) key is saved yet: add one in Settings › Accounts before you start a run.")
@@ -227,7 +219,7 @@ struct SettingsReaderPicker: View {
     private func directLabel(_ p: LLMProvider, _ m: LLMModel) -> String {
         var label = "\(p.rawValue) · \(m.displayName)"
         if customModelStore.isCustom(m) { label += " (custom)" }
-        if !keyed.contains(p) { label += " — add key in Accounts" }
+        if !grayOffMac && !keyed.contains(p) { label += " — add key in Accounts" }
         return label
     }
 

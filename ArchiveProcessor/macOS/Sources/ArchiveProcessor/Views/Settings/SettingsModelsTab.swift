@@ -116,6 +116,7 @@ struct SettingsModelsTab: View {
             LabeledContent("Apple Vision (built in)") {
                 Text("Ready · typed and printed pages").foregroundStyle(.primary)
             }
+            .id(SettingsSearchDestination.models)
             let offered = ManagedOCRModel.offered()
             ForEach(offered) { m in managedOCRRow(m, recommended: m == offered.first) }
             if offered.isEmpty {
@@ -148,6 +149,7 @@ struct SettingsModelsTab: View {
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             }
+            .id(SettingsSearchDestination.gemma)
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent("Qwen3.5 4B (item publication dates)") {
                     HStack(spacing: 8) {
@@ -201,10 +203,12 @@ struct SettingsModelsTab: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("ap.managedItemFieldsText")
+            .id(SettingsSearchDestination.itemModel)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Newspaper layout helper")
                 NewspaperLayoutDownloadRow()
             }
+            .id(SettingsSearchDestination.newspaperHelper)
             Text("App-managed models run one at a time, so a download never doubles the memory a run needs. The hand placer and the scanned-newspaper detector are with their switches in Settings › Advanced.")
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)

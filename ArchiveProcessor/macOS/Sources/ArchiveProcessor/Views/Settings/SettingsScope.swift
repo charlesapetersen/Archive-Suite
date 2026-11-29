@@ -45,7 +45,7 @@ final class SettingsScopeModel: ObservableObject {
 
     func resolve(_ key: SettingsKey) -> ResolvedSetting { resolver.resolve(key) }
 
-    /// Whether the edited layer holds its own value for `key` (so its row offers Reset).
+    /// Whether the edited layer holds its own value for `key` (so its row can restore the inherited value).
     func holdsOwn(_ key: SettingsKey) -> Bool {
         if key.allowed(in: .collection) == false || effectiveScope == .general { return store.general.entry(key) != nil }
         return doc?.collection.entry(key) != nil
@@ -122,29 +122,51 @@ final class SettingsScopeModel: ObservableObject {
     }
 }
 
-/// The line under a layered row: where its value comes from, with Reset when the edited layer holds its own.
+extension ResolvedSetting {
+    /// Keep provenance in the saved record, and show only where the Settings row gets its value.
+    var settingsSourceLabel: String {
+        switch layer {
+        case nil: return "App default"
+        case .general?: return "From general settings"
+        case .project?: return "From project “\(layerName ?? "")”"
+        case .collection?: return "Set for this collection"
+        }
+    }
+}
+
 struct LayeredSourceLine: View {
     @EnvironmentObject private var scope: SettingsScopeModel
     let key: SettingsKey
 
     var body: some View {
-        let resolved = scope.resolve(key)
-        // Nothing set in any layer: the built-in value, said plainly rather than as the interview's skip answer.
-        let source = resolved.layer == nil ? "Default" : resolved.sourceText.prefix(1).uppercased() + resolved.sourceText.dropFirst()
         HStack(alignment: .firstTextBaseline) {
-            Text(source + ".")
+            Text(scope.resolve(key).settingsSourceLabel)
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.source.\(key.rawValue)")
-            Spacer()
             if scope.holdsOwn(key) {
-                let above = scope.inherited(key)
-                Button("Reset") { scope.reset(key) }
-                    .controlSize(.small)
-                    .help("Go back to \(key.describe(above.value)), \(above.sourceText).")
+                Spacer()
+                UseInheritedSettingButton(key: key)
                     .accessibilityIdentifier("ap.settings.reset.\(key.rawValue)")
             }
         }
+    }
+}
+
+struct UseInheritedSettingButton: View {
+    @EnvironmentObject private var scope: SettingsScopeModel
+    let key: SettingsKey
+
+    var body: some View {
+        let inherited = scope.inherited(key)
+        let title = switch inherited.layer {
+        case .project?: "Use Project Setting"
+        case .general?: "Use General Setting"
+        default: "Use App Default"
+        }
+        Button(title) { scope.reset(key) }
+            .controlSize(.small)
+            .help("Remove this saved choice for \(key.label). The inherited value is \(key.describe(inherited.value)).")
     }
 }
 

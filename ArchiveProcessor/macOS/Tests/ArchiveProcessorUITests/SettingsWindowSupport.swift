@@ -46,6 +46,12 @@ extension XCUIApplication {
     func chooseReader(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let picker = settingsWindow.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "the Reader menu", file: file, line: line)
+        if !picker.isHittable {
+            settingsWindow.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000)
+            for _ in 0..<6 where !picker.isHittable {
+                settingsWindow.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -120)
+            }
+        }
         picker.click()
         let item = menuItems[title].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5), "the Reader menu offers \(title)", file: file, line: line)

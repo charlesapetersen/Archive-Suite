@@ -25,7 +25,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
     @AppStorage(DefaultsKeys.localSegmenterPartner) private var localSegmenterPartner = ""
-    @AppStorage(DefaultsKeys.localSegmenterModelID) private var localSegmenterModelID = ""
+    @AppStorage(DefaultsKeys.localSegmenterModelID) private var localSegmenterModelID = LocalSegmenter.defaultModelID
     @AppStorage(DefaultsKeys.segmentationClaudeRoute) private var segmentationClaudeRoute: ClaudeRoute = .apiKey
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var segmentationChatGPTRoute: ChatGPTRoute = .apiKey
     /// Who segments with the current settings (W36.seg-opt-review).

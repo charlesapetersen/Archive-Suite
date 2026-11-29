@@ -89,7 +89,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
             return "A reader on this Mac needs an Apple silicon Mac with at least 16 GB of memory."
         }
         if self == .cloud, grayOffMac {
-            return "“Keep pages on this Mac” is on: turn it off below to use a cloud reader."
+            return "“Keep pages on this Mac” is on: turn it off above to use a cloud reader."
         }
         return nil
     }
@@ -150,6 +150,7 @@ struct WorkflowPresetRow: View {
             HStack(spacing: 8) {
                 ForEach(WorkflowPreset.allCases) { preset in
                     let on = preset.matches(cluster: cluster)
+                    let unavailable = preset.unavailableReason(grayOffMac: grayOffMac)
                     Button {
                         if preset == .localHD, !on, case .download(let m) = WorkflowPreset.localHDPlan(),
                            !Self.underWay(managedOCR.state(m)) { downloading = m }
@@ -168,8 +169,8 @@ struct WorkflowPresetRow: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(preset.unavailableReason(grayOffMac: grayOffMac) != nil)
-                    .help(preset.unavailableReason(grayOffMac: grayOffMac) ?? preset.caption)
+                    .disabled(unavailable != nil)
+                    .help(preset == .cloud ? preset.caption : unavailable ?? preset.caption)
                     .accessibilityLabel("\(preset.title) preset, \(preset.subtitle)")
                     .accessibilityHint(preset.caption)
                     .accessibilityAddTraits(on ? .isSelected : [])

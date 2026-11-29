@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// Settings › Processing (W49.proc-settings-redesign-core, `processor-settings-redesign.md` §5.1): the scope bar, the
-/// four workflow presets, the reader, documents and tagging, dates, privacy and spending, and the one estimate.
+/// workflow presets and privacy, the reader, documents and tagging, dates and spending, and the estimate.
 struct SettingsProcessingTab: View {
     var showAdvanced: () -> Void
 
     @EnvironmentObject private var scope: SettingsScopeModel
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
+    @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
+    @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
@@ -46,16 +48,18 @@ struct SettingsProcessingTab: View {
         VStack(spacing: 0) {
             Form {
                 scopeSection
-                AdvancedInUseBanner(showAdvanced: showAdvanced).id(defaultsTick)
+                privacyAndSetupSection
                 Section {
                     WorkflowPresetRow(keyed: keyed)
+                        .id(SettingsSearchDestination.presets)
                 } header: {
                     HelpLabel("Workflow preset", help: "Each preset fills the reader and tagging below; change any row freely afterwards. The highlighted preset is the one your current choices match.")
                 }
+                AdvancedInUseBanner(showAdvanced: showAdvanced).id(defaultsTick)
                 readingSection
                 documentsSection
                 datesSection
-                privacySection
+                spendingSection
             }
             .formStyle(.grouped)
             // On a view of its own: two sheets on one view present only one (the scope section holds New project's).
@@ -64,6 +68,7 @@ struct SettingsProcessingTab: View {
             }
             Divider()
             SettingsEstimateFooter()
+                .id(SettingsSearchDestination.advisor)
         }
         .onAppear(perform: reloadKeys)
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in reloadKeys() }
@@ -88,11 +93,13 @@ struct SettingsProcessingTab: View {
                     Text("Collection: \(folder.lastPathComponent)").tag(SettingsScopeModel.Scope.collection)
                 }
                 .accessibilityIdentifier("ap.settings.scope")
+                .id(SettingsSearchDestination.scope)
                 if scope.effectiveScope == .collection { collectionRows(folder) }
             } else {
                 Text("Choose an output folder in Process Files. Each output folder is a collection with its own settings; until then you edit your general defaults.")
                     .font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .id(SettingsSearchDestination.scope)
             }
             Text("Rows with a source line under them follow this choice; the others apply to every run on this Mac.")
                 .font(.caption2).foregroundStyle(.primary)
@@ -101,7 +108,7 @@ struct SettingsProcessingTab: View {
                 Text(message).font(.caption).foregroundStyle(.red)
             }
         } header: {
-            HelpLabel("Scope", help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults, so a key you add later is used by older collections too. Changed rows show a Reset button. API keys are never written there.")
+            HelpLabel("Scope", help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults, so a key you add later is used by older collections too. Use the button below a saved choice to follow its inherited setting again. API keys are never written there.")
         }
         .sheet(isPresented: $showNewProject, onDismiss: {
             if let id = projectToAsk { projectToAsk = nil; interview = .project(id) }
@@ -154,7 +161,7 @@ struct SettingsProcessingTab: View {
                             Text(key.describe(scope.resolve(key).value)).font(.caption).foregroundStyle(.primary)
                         }
                         Spacer()
-                        Button("Reset") { scope.reset(key) }.controlSize(.small)
+                        UseInheritedSettingButton(key: key)
                     }
                 }
             }
@@ -166,12 +173,50 @@ struct SettingsProcessingTab: View {
         }
     }
 
+    // MARK: Privacy and setup
+
+    private var grayOffMac: Bool {
+        ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)
+    }
+
+    private var privacyAndSetupSection: some View {
+        Section {
+            LayeredToggle(key: .staysOnMac) {
+                HelpLabel("Keep pages on this Mac", help: "Keep page images on this Mac by choosing a local reader. Apple Vision’s separate text-only option can still send extracted text to a cloud model.")
+            }
+            .id(SettingsSearchDestination.keepPages)
+            if grayOffMac {
+                // A preset or model change can select a different reader without changing this switch.
+                let _ = gatewayManagedModel
+                let isLocal = ReaderChoice.current(store: modelStore).readsOnThisMac(gatewayLocal: gatewayLocalModel)
+                Label {
+                    Text(isLocal
+                         ? "Cloud and subscription readers are unavailable while this is on."
+                         : "The selected reader sends page images off this Mac. Choose a reader on this Mac or turn this off.")
+                        .accessibilityIdentifier("ap.settings.readerOffMacGrayed")
+                } icon: {
+                    Image(systemName: isLocal ? "lock.shield" : "exclamationmark.triangle")
+                        .accessibilityHidden(true)
+                }
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 4)
+            }
+            LabeledContent("This Mac and how you work") {
+                Button("Answer the setup questions…") { showGeneralInterview = true }
+                    .accessibilityIdentifier("ap.settings.setupQuestions")
+            }
+            .help("Review the questions about this Mac, its plans and keys, spending, and how long a batch may run.")
+            .id(SettingsSearchDestination.setup)
+        }
+    }
+
     // MARK: Reading
 
     @ViewBuilder private var readingSection: some View {
         Section("Reading") {
-            SettingsReaderPicker(keyed: keyed,
-                                 grayOffMac: ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true))
+            SettingsReaderPicker(keyed: keyed, grayOffMac: grayOffMac)
             // Shown only where it applies: a dimmed switch measured 1.25:1 in the accessibility audit.
             // W49.proc-kind-split-mac: Apple Vision has the split too, to a reader downloaded on this Mac.
             if isDirect || useAppleVision || ocrPageKindRouting {
@@ -249,6 +294,7 @@ struct SettingsProcessingTab: View {
                 HelpLabel("Tagging mode", help: "\(taggingMode.detail)\n\nProcess Files' Tagging menu is a shortcut to this setting: changing either changes both.")
             }
             .accessibilityIdentifier("ap.settings.taggingMode")
+            .id(SettingsSearchDestination.tagging)
             SegmentationChooserView(pageCount: 1000, scaleCaption: "per 1,000 pages", routes: $segmentationRoutes)
             Toggle(isOn: $reviewDocumentSegmentation) {
                 HelpLabel("Review document breaks before filing", help: "Pause before tagging to review how the pages were grouped into documents. Rotation, flagged boundary checks, and box and folder confirmation have their own rules.")
@@ -291,6 +337,7 @@ struct SettingsProcessingTab: View {
                 .accessibilityIdentifier("ap.settings.numericDates")
                 LayeredSourceLine(key: .numericDatesDayFirst)
             }
+            .id(SettingsSearchDestination.dates)
             VStack(alignment: .leading, spacing: 2) {
                 Picker(selection: Binding(get: { scope.resolve(.dateImageEveryDocument).value.bool ?? false },
                                           set: { scope.set(.dateImageEveryDocument, .bool($0)) })) {
@@ -328,14 +375,12 @@ struct SettingsProcessingTab: View {
         return nil
     }
 
-    @ViewBuilder private var privacySection: some View {
-        Section("Privacy, spending and the app") {
-            LayeredToggle(key: .staysOnMac) {
-                HelpLabel("Keep pages on this Mac", help: "Only readers that run on this Mac can be chosen: the subscription and cloud readers in the Reader menu above, and the Cloud preset, are grayed out, and the app's picks and the Advisor (“Compare routes & trade-offs…”) offer only readers on this Mac, so no page image leaves it. Turn this off to choose a cloud reader. With Apple Vision, the text-only model is a separate switch: it sends the text, never the image.")
-            }
+    @ViewBuilder private var spendingSection: some View {
+        Section("Privacy and spending") {
             LayeredToggle(key: .noTraining) {
                 HelpLabel("Exclude routes that may train on your pages", help: "Pages go only where the provider's terms say uploads do not train its models; a route that may train, or whose terms depend on your account, is not offered.")
             }
+            .id(SettingsSearchDestination.spending)
             let habit = MoneyHabit(rawValue: scope.resolve(.moneyHabit).value.string ?? "") ?? .none
             VStack(alignment: .leading, spacing: 2) {
                 Picker(selection: Binding(get: { habit }, set: { scope.set(.moneyHabit, .string($0.rawValue)) })) {
@@ -379,11 +424,6 @@ struct SettingsProcessingTab: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.settings.batchModeUnavailable")
             }
-            LabeledContent("This Mac and how you work") {
-                Button("Answer the setup questions…") { showGeneralInterview = true }
-                    .accessibilityIdentifier("ap.settings.setupQuestions")
-            }
-            .help("The questions asked at first start: what this Mac has, its plans and keys, spending, how long a batch may run.")
         }
     }
 }
@@ -409,16 +449,16 @@ struct AdvancedInUseBanner: View {
                     Spacer()
                     Button("View") { showAdvanced() }.controlSize(.small)
                         .accessibilityIdentifier("ap.settings.advancedInUse.view")
-                    Button("Reset…") { confirmReset = true }
+                    Button("Restore Defaults…") { confirmReset = true }
                         .controlSize(.small)
                         .help("Puts these Advanced settings back to their defaults.")
                         .accessibilityIdentifier("ap.settings.advancedInUse.reset")
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("ap.settings.advancedInUse")
-                .confirmationDialog("Reset \(active.count) Advanced setting\(active.count == 1 ? "" : "s")?",
+                .confirmationDialog("Restore defaults for \(active.count) Advanced setting\(active.count == 1 ? "" : "s")?",
                                     isPresented: $confirmReset) {
-                    Button("Reset", role: .destructive) {
+                    Button("Restore Defaults", role: .destructive) {
                         for g in active {
                             SettingsAdvanced.reset(g)
                             g.layered.forEach(scope.reset)
@@ -427,7 +467,7 @@ struct AdvancedInUseBanner: View {
                     }
                 } message: {
                     Text(active.map(\.title).joined(separator: ", ") + " go back to their defaults, including any text "
-                         + "typed in them. A collection's own switches are reset in the layer you are editing.")
+                         + "typed in them. Collection choices go back to the settings they inherit.")
                 }
             }
             .id(tick)

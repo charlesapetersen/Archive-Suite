@@ -26,10 +26,12 @@ struct SettingsCaptureTab: View {
                 }
                 .pickerStyle(.radioGroup)
                 .accessibilityIdentifier("ap.settings.liveProcessingMode")
+                .id(SettingsSearchDestination.capture)
                 Toggle(isOn: $readContainerLabels) {
                     HelpLabel("Read box and folder labels", help: "Each Box or Folder photo is read into repository, collection, accession, series, box and folder, shown on a card for you to correct, and saved with the collection when you finish. Box and folder numbers come from the photo's text; with the AI gateway on, titles, collection number, date and accession come from GPT 5.6 Luna on the gateway, one short call per label photo. Without it, Gemma 3 12B on this Mac can propose them.")
                 }
                 .accessibilityIdentifier("ap.settings.readContainerLabels")
+                .id(SettingsSearchDestination.captureLabels)
                 if readContainerLabels {
                     Text(gemma.installed
                          ? "Label reader: Gemma 3 12B is installed on this Mac (manage it in Settings › Models)."
@@ -47,6 +49,7 @@ struct SettingsCaptureTab: View {
                             .accessibilityIdentifier("ap.settings.driveRelay")
                     }
                 }
+                .id(SettingsSearchDestination.relay)
                 if relayOpen { relayFields }
                 Text("Wired and Wi-Fi capture work without Google Drive.")
                     .font(.caption2).foregroundStyle(.primary)

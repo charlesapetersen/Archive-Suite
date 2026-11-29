@@ -799,7 +799,10 @@ final class ProcessorUITests: XCTestCase {
         app.showSettingsPanel("Processing")
         let picker = element("ap.settings.readerPicker")
         guard picker.waitForExistence(timeout: 5) else { return XCTFail("Settings needs its Reader menu") }
-        if !picker.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 8000) }
+        if !picker.isHittable {
+            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 8000)
+            scrollUntilHittable(picker, in: settings)
+        }
         picker.click()
         let predicate: NSPredicate
         switch title {

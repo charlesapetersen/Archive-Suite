@@ -2,7 +2,7 @@
 import Foundation
 import ArchiveCore
 
-/// Headless, $0 self-test of the Settings window's five tabs (W49.proc-settings-redesign-core), gated by
+/// Headless, $0 self-test of the Settings window's tabs (W49.proc-settings-redesign-core), gated by
 /// `SETTINGS_TABS_TEST=1` (does nothing in normal use). Checks that every setting the window sets has exactly one home
 /// tab (`SettingsTabOwnership`), that the Advanced groups know their defaults and count and reset as the Processing tab
 /// says, that every measured route row has a tier, and that the reader and the presets read the stored flags as a run
@@ -30,6 +30,17 @@ enum SettingsTabsTestDriver {
     static func run() {
         defer { finish() }
         ownership()
+        check("search matches words case-insensitively across the index",
+              SettingsSearchDestination.matches("  DARK mode  ").first == .appearance)
+        check("search can match a model name or a non-Processing control",
+              SettingsSearchDestination.matches("Qwen3-VL").first == .models
+              && SettingsSearchDestination.matches("processing log").first == .log)
+        check("search finds specific Advanced controls by their label",
+              SettingsSearchDestination.matches("Custom OCR prompt").first == .customPrompt
+              && SettingsSearchDestination.matches("Minimum confidence").first == .visionTuning)
+        check("search reports no results for a blank or unmatched query",
+              SettingsSearchDestination.matches("  ").isEmpty
+              && SettingsSearchDestination.matches("zzznomatch").isEmpty)
         advanced()
         routeTiers()
         readerAndPresets()
@@ -37,7 +48,7 @@ enum SettingsTabsTestDriver {
         runConfigRoundTrip()
     }
 
-    // 1-3. Five tabs in the design's order; every key one home; the shortcuts name it.
+    // 1-3. Tabs in toolbar order; every key one home; the shortcuts name it.
     private static func ownership() {
         check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Appearance", "Output", "Capture", "Models", "Accounts", "Advanced"])
         var seen: [String: SettingsTab] = [:]

@@ -70,6 +70,55 @@ final class SettingsTabsUITests: XCTestCase {
         try tour(appearance: "dark")
     }
 
+    func testSearchFindsSettingsAcrossTabsAndRevealsTheirControls() throws {
+        guard let settings = launch(["-APUITestManagedOCR"]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        let search = settings.textFields["ap.settings.search"].firstMatch
+        guard search.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
+
+        search.click()
+        search.typeText("dark mode")
+        XCTAssertTrue(settings.buttons["ap.settings.search.result.appearance.Appearance"].firstMatch.exists)
+        shoot(settings, "settings-search-appearance")
+        search.typeKey(.return, modifierFlags: [])
+        let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
+        XCTAssertTrue(waitUntil { appearance.isHittable }, "Return opens the actual Appearance picker")
+
+        search.click()
+        search.typeText("processing log")
+        let logResult = settings.buttons["ap.settings.search.result.advanced.Processing log file"].firstMatch
+        XCTAssertTrue(logResult.waitForExistence(timeout: 5))
+        logResult.click()
+        let log = settings.descendants(matching: .any)["ap.settings.logFile"].firstMatch
+        let form = settings.scrollViews.firstMatch
+        XCTAssertTrue(waitUntil { log.isHittable && form.frame.contains(log.frame) },
+                      "the result reveals the log switch near the end of Advanced")
+
+        search.click()
+        search.typeText("Custom OCR prompt")
+        settings.buttons["ap.settings.search.result.advanced.Custom OCR prompt"].firstMatch.click()
+        let prompt = settings.descendants(matching: .any)["ap.settings.customPrompt"].firstMatch
+        XCTAssertTrue(waitUntil { prompt.isHittable && form.frame.contains(prompt.frame) },
+                      "another search in the same tab jumps to the prompt editor")
+
+        search.click()
+        search.typeText("Qwen3-VL")
+        settings.buttons["ap.settings.search.result.models.Local models on this Mac"].firstMatch.click()
+        XCTAssertTrue(waitUntil { settings.buttons["ap.managedOCR.download.qwen3vl-8b"].firstMatch.isHittable },
+                      "a model-name search opens its downloads in Models")
+
+        search.click()
+        search.typeText("zzznomatch")
+        XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.search.empty"].firstMatch.waitForExistence(timeout: 5))
+        settings.buttons["ap.settings.search.clear"].firstMatch.click()
+        XCTAssertTrue(waitUntil { settings.descendants(matching: .any)["ap.settings.localModels"].firstMatch.isHittable })
+        search.click()
+        search.typeText("dark mode")
+        XCTAssertTrue(app.showSettingsPanel("Output"))
+        XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.pdfFormat"].firstMatch.isHittable,
+                      "selecting a tab directly dismisses search")
+    }
+
     func testAccountsDefersSecretReadsUntilEditingOneKey() throws {
         app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
         guard let settings = launch(["-APUITestStandInKey", "Gemini", "-keyValidated_Gemini", "YES"]) else { return }
@@ -135,7 +184,7 @@ final class SettingsTabsUITests: XCTestCase {
     }
 
     private func tour(appearance: String) throws {
-        guard let settings = launch(["-archiveAppearance", appearance]) else { return }
+        guard let settings = launch(["-archiveAppearance", appearance, "-APUITestKeepPagesOnMac"]) else { return }
         let buttons = XCUIApplication.settingsPanels.map { app.settingsPanelButton($0) }
         for (title, button) in zip(XCUIApplication.settingsPanels, buttons) {
             XCTAssertTrue(button.waitForExistence(timeout: 5), "the toolbar must hold the \(title) tab")
@@ -158,8 +207,16 @@ final class SettingsTabsUITests: XCTestCase {
             }
             LayoutGuard.waitUntilSettled(settings)
             sizes.insert("\(Int(settings.frame.width))x\(Int(settings.frame.height))")
+            if title == "Processing" {
+                let banner = settings.staticTexts["ap.settings.readerOffMacGrayed"].firstMatch
+                XCTAssertTrue(banner.isHittable, "the privacy explanation starts in view")
+                let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
+                let contrast = try XCTUnwrap(pixels.contrast(under: banner.frame))
+                XCTAssertGreaterThanOrEqual(contrast, 4.5, "privacy explanation contrast in \(appearance) mode")
+                print("[settings] privacy explanation contrast in \(appearance) mode: \(contrast):1")
+            }
             shoot(settings, "settings-tab-\(XCUIApplication.settingsPanelID(title))-\(appearance)")
-            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -2000)
+            if settings.scrollViews.firstMatch.exists { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -2000) }
             shoot(settings, "settings-tab-\(XCUIApplication.settingsPanelID(title))-\(appearance)-end")
         }
         XCTAssertEqual(sizes.count, 1, "every tab keeps one window size: \(sizes.sorted())")
@@ -187,9 +244,10 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [written], timeout: 5), .completed, "the collection's file holds the choice")
         let source = settings.staticTexts["ap.settings.source.numericDatesDayFirst"].firstMatch
         let wording = (source.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? source.label
-        XCTAssertTrue(wording.contains("Set for this collection"), wording)
+        XCTAssertEqual(wording, "Set for this collection")
         let reset = settings.buttons["ap.settings.reset.numericDatesDayFirst"].firstMatch
-        XCTAssertTrue(reset.exists, "a collection's own value offers Reset")
+        XCTAssertTrue(reset.exists, "a collection's own value can be removed")
+        XCTAssertEqual(reset.label, "Use App Default")
         shoot(settings, "settings-collection-scope-dd-mm")
 
         // The general defaults are untouched.
@@ -237,7 +295,7 @@ final class SettingsTabsUITests: XCTestCase {
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.sheet.rawValue, XCUIElement.ElementType.dialog.rawValue)).firstMatch
         XCTAssertTrue(dialog.waitForExistence(timeout: 5), "Reset asks first")
-        let confirm = dialog.buttons.matching(NSPredicate(format: "label == %@", "Reset")).firstMatch
+        let confirm = dialog.buttons.matching(NSPredicate(format: "label == %@", "Restore Defaults")).firstMatch
         guard confirm.waitForExistence(timeout: 5) else { return XCTFail("the dialog's Reset: \(dialog.debugDescription)") }
         confirm.click()
         XCTAssertTrue(waitUntil { !dialog.exists }, "the dialog closes")
@@ -270,16 +328,14 @@ final class SettingsTabsUITests: XCTestCase {
     func testKeepPagesOnThisMacGraysOutCloudReaders() throws {
         guard let settings = launch(["-APUITestKeepPagesOnMac"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        let scroller = settings.scrollViews.firstMatch
-        // Below the fold in a lazy form: it exists only once scrolled to.
         let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
+        let setup = settings.buttons["ap.settings.setupQuestions"].firstMatch
+        XCTAssertTrue(keep.isHittable && setup.isHittable, "privacy and setup are accessible without scrolling")
         func isOn() -> Bool { "\(keep.value ?? "")" == "1" }
         func setKeep(_ on: Bool) {
-            for _ in 0..<30 where !(keep.exists && keep.isHittable) { scroller.scroll(byDeltaX: 0, deltaY: -200) }
-            XCTAssertTrue(keep.exists, "the Keep pages on this Mac switch")
+            if !keep.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000) }
             if isOn() != on { keep.click() }
-            XCTAssertTrue(waitUntil { isOn() == on }, "the switch is \(on ? "on" : "off"): \(String(describing: keep.value))")
-            for _ in 0..<30 { scroller.scroll(byDeltaX: 0, deltaY: 200) }
+            XCTAssertTrue(waitUntil { isOn() == on }, "the privacy switch matches the new choice")
         }
         let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
         let cloudPreset = settings.buttons["ap.settings.preset.cloud"].firstMatch
@@ -290,12 +346,16 @@ final class SettingsTabsUITests: XCTestCase {
         settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()
         XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
         XCTAssertTrue(waitUntil { !cloudPreset.isEnabled }, "the Cloud preset is grayed out")
-        XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.readerOffMacGrayed"].firstMatch
-            .waitForExistence(timeout: 5), "the Reader row says why the cloud readers are grayed out")
+        let banners = settings.descendants(matching: .any).matching(identifier: "ap.settings.readerOffMacGrayed")
+        let banner = banners.firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 5) && banner.isHittable, "the privacy banner is visible above the presets")
+        XCTAssertEqual(banners.count, 1)
+        revealReader(reader, in: settings)
         reader.click()
         XCTAssertTrue(app.menuItems["Apple Vision (on this Mac)"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.menuItems["Apple Vision (on this Mac)"].firstMatch.isEnabled, "a reader on this Mac stays offered")
         XCTAssertTrue(cloudItem.exists && !cloudItem.isEnabled, "a cloud reader is grayed out: \(cloudItem.debugDescription)")
+        XCTAssertFalse(cloudItem.label.contains("add key in Accounts"), "grayed-out models show their names without repeated setup instructions")
         XCTAssertTrue(cliItem.exists && !cliItem.isEnabled, "the subscription CLI is grayed out")
         shoot(settings, "settings-keep-pages-on-mac-grayed")
         app.typeKey(.escape, modifierFlags: [])
@@ -303,7 +363,8 @@ final class SettingsTabsUITests: XCTestCase {
 
         setKeep(false)
         XCTAssertTrue(waitUntil { cloudPreset.isEnabled }, "the Cloud preset is offered again")
-        XCTAssertFalse(settings.descendants(matching: .any)["ap.settings.readerOffMacGrayed"].firstMatch.exists)
+        XCTAssertFalse(banner.exists)
+        revealReader(reader, in: settings)
         reader.click()
         XCTAssertTrue(cloudItem.waitForExistence(timeout: 5) && cloudItem.isEnabled, "a cloud reader can be chosen again")
         app.typeKey(.escape, modifierFlags: [])
@@ -367,6 +428,13 @@ final class SettingsTabsUITests: XCTestCase {
         for _ in 0..<12 where !batch.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -200) }
         XCTAssertTrue(batch.exists)
         XCTAssertFalse(batch.isEnabled)
+    }
+
+    private func revealReader(_ reader: XCUIElement, in settings: XCUIElement) {
+        for _ in 0..<6 where !reader.isHittable {
+            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        XCTAssertTrue(reader.isHittable)
     }
 
     private func text(of element: XCUIElement) -> String {

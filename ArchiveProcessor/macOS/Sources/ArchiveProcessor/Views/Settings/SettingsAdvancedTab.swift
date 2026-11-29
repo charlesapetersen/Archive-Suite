@@ -61,9 +61,10 @@ struct SettingsAdvancedTab: View {
             Section {
                 HStack {
                     Spacer()
-                    Button("Reset all Advanced settings…") { confirmReset = true }
+                    Button("Restore Advanced Tuning Defaults…") { confirmReset = true }
                         .accessibilityIdentifier("ap.settings.advanced.resetAll")
                 }
+                .id(SettingsSearchDestination.restoreAdvanced)
             }
         }
         .formStyle(.grouped)
@@ -77,8 +78,8 @@ struct SettingsAdvancedTab: View {
         .onChange(of: standardImageSizeMB) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
         .onChange(of: ocrWorkerCount) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
         .sheet(isPresented: $showManageModels) { ManageModelsView() }
-        .confirmationDialog("Reset all Advanced settings?", isPresented: $confirmReset) {
-            Button("Reset", role: .destructive) {
+        .confirmationDialog("Restore Advanced tuning defaults?", isPresented: $confirmReset) {
+            Button("Restore Defaults", role: .destructive) {
                 for g in SettingsAdvanced.groups {
                     SettingsAdvanced.reset(g)
                     // The Output tab's PDF form shares the searchable key: only a per-format list is this tab's.
@@ -88,7 +89,7 @@ struct SettingsAdvancedTab: View {
                 }
             }
         } message: {
-            Text("Every setting on this tab goes back to its default, including any text typed in it; a collection's own switches are reset in the layer you are editing. The gateway's address and fields stay as they are.")
+            Text("This restores the Advanced tuning controls to their defaults, including custom OCR text and CLI settings. Choices saved in the selected scope go back to the settings they inherit. Your gateway settings stay saved.")
         }
     }
 
@@ -107,6 +108,7 @@ struct SettingsAdvancedTab: View {
                 HelpLabel("Offer lower-scoring and experimental choices", help: "Lists, in the Reader menu, the Advisor (“Compare routes & trade-offs…”) and Re-OCR, the readers and routes that scored below what ships — such as the macOS on-device model (42.4 against Apple Vision's 83.1 on the 96 bench pages) — and the trained models checked on a small held-out set. Each says why it is lower. The app's own picks never use them.")
             }
             .accessibilityIdentifier("ap.settings.offerExperimental")
+            .id(SettingsSearchDestination.experimental)
             why("experimental")
             Toggle("Correct OCR against the page image", isOn: $ocrPostCorrection)
                 .accessibilityIdentifier("ap.settings.postCorrection")
@@ -128,6 +130,7 @@ struct SettingsAdvancedTab: View {
             LayeredToggle("Find names on this Mac (every result marked low confidence)", key: .lowConfidenceNames)
             why("low-confidence-names")
             LayeredToggle("Find scanned newspapers' columns with DocLayout-YOLO", key: .scanNewspapersDocLayoutYOLO)
+            .id(SettingsSearchDestination.scannedNewspapers)
             Text("+4.6 points on 15 scanned newspapers; photographed newspapers keep PP-DocLayoutV3.")
                 .font(.caption2).foregroundStyle(.primary)
             ScanNewspaperLayoutDownloadRow()
@@ -143,6 +146,7 @@ struct SettingsAdvancedTab: View {
                 HelpLabel("Place handwritten text directly on the page image", help: "Places each handwritten line's reading on the page image with hand-blla-ctc, so it can be searched and selected there. Handwritten pages already get a full text page either way.")
             }
             HandPlacerDownloadRow()
+            .id(SettingsSearchDestination.downloads)
             why("place-hand")
         }
     }
@@ -158,6 +162,7 @@ struct SettingsAdvancedTab: View {
             Toggle(isOn: $gatewayLocalModel) {
                 HelpLabel("The gateway is a model on this Mac", help: "An open-weight model served on this Mac by LM Studio, Ollama or mlx-vlm. Pages are read one at a time with no key and no charge. A reply is capped at \(LocalModelRoute.maxTokens) tokens, and one that starts repeating itself is stopped as it arrives. A looped or capped page is read once more with a repetition penalty; if that fails too, the page fails, and goes to a cloud escalation model only if you allow it.")
             }
+            .id(SettingsSearchDestination.endpoints)
             .accessibilityIdentifier("ap.settings.localModel")
             if gatewayLocalModel { localServerRows }
             SettingsField("Gateway URL") {
@@ -204,12 +209,14 @@ struct SettingsAdvancedTab: View {
             }
             why("local-segmenter")
             Button("Manage custom models…") { showManageModels = true }
+            .id(SettingsSearchDestination.customModels)
             VStack(alignment: .leading, spacing: 4) {
                 HelpLabel("Custom OCR prompt", help: "Extra instructions appended to the OCR prompt — e.g. “This collection is 1950s legal correspondence.”")
                 TextEditor(text: $customOCRPrompt).font(.caption).frame(height: 50)
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                     .accessibilityIdentifier("ap.settings.customPrompt")
             }
+            .id(SettingsSearchDestination.customPrompt)
             why("custom-prompt")
         }
     }
@@ -261,6 +268,7 @@ struct SettingsAdvancedTab: View {
                 ForEach(ThinkingLevel.allCases) { Text($0.rawValue).tag($0) }
             }
             .accessibilityIdentifier("ap.settings.thinking")
+            .id(SettingsSearchDestination.tuning)
             if !selectedModel.supportsThinking {
                 Text("The Reader's model has no thinking level; this applies to the models that support it.")
                     .font(.caption2).foregroundStyle(.primary)
@@ -284,17 +292,19 @@ struct SettingsAdvancedTab: View {
                     .accessibilityIdentifier("ap.settings.visionCustomVocabulary")
                 Text("Custom vocabulary — one word per line or comma-separated.").font(.caption2)
             }
+            .id(SettingsSearchDestination.visionTuning)
             why("vision-tuning")
             Toggle(isOn: $preOCRedInput) {
                 HelpLabel("Pre-OCRed PDF input", help: "Process PDFs that already contain text, from a prior run or another tool: no reading calls; the embedded text is used for tagging and collection ID. Off, a dropped multi-page PDF is split into its pages, each is read again, and one PDF is rebuilt.")
             }
             .accessibilityIdentifier("ap.settings.preOCRed")
+            .id(SettingsSearchDestination.preOCRed)
             why("pre-ocred")
             SearchableFormatControls(
                 forms: SettingsSheetModel.FormsRow(entries: scope.resolve(.searchableFor).value.strings ?? [],
-                                                   source: scope.resolve(.searchableFor).layer == nil
-                                                       ? "Default" : scope.resolve(.searchableFor).sourceText),
+                                                   source: scope.resolve(.searchableFor).settingsSourceLabel),
                 setEntries: { scope.set(.searchableFor, .strings($0)) })   // side effect: the Output PDF form's per-format editor
+            .id(SettingsSearchDestination.searchable)
             why("searchable")
             Toggle(isOn: $sendPreviousImage) {
                 HelpLabel("Send previous page image", help: "Gives the model the previous page's image as context for document breaks (about twice the image cost). Used only when the reader's own per-page tags find the breaks (Automatic tagging with Full manual breaks). Gemini and Anthropic only.")
@@ -319,18 +329,22 @@ struct SettingsAdvancedTab: View {
                 }
             }
             .disabled(preOCRedInput)
+            .id(SettingsSearchDestination.imageSize)
             why("image-size")
             workersRow
+            .id(SettingsSearchDestination.workers)
             why("workers")
             Toggle(isOn: $enableSegmentJSON) {
                 HelpLabel("Export segment JSON", help: "Writes a .json file beside each PDF for other tools. The catalogue record keeps the dates, names and item fields either way; only this file holds the low-confidence name mentions an OCR-only run finds.")
             }
             .accessibilityIdentifier("ap.settings.segmentJSON")
+            .id(SettingsSearchDestination.segmentJSON)
             why("segment-json")
             Toggle(isOn: $writeLogEnabled) {
                 HelpLabel("Write a processing log file", help: "After a run, write a plain-text log to the output folder summarizing it and listing any files that failed, with the reason.")
             }
             .accessibilityIdentifier("ap.settings.logFile")
+            .id(SettingsSearchDestination.log)
             why("log-file")
         }
     }
@@ -347,6 +361,7 @@ struct SettingsAdvancedTab: View {
             HelpLabel("Escalate failed pages to", help: "A page the Reader fails on (a refusal, a reply cut off, an unparsable reply, a server error) is read again by this stronger model. On the bench's 96 pages this beat one model alone at every budget up to $5 per 1,000 pages. Uses that provider's API key.", handbook: .reading)
         }
         .accessibilityIdentifier("ap.settings.cascadeRoute")
+        .id(SettingsSearchDestination.cascade)
         if let target = OCRCascade(routeID: ocrCascadeRoute).escalationModel {
             if !useAppleVision, !useGateway, !useLocalAgent,
                OCRCascade.routeID(for: target) == OCRCascade.routeID(for: selectedModel) {

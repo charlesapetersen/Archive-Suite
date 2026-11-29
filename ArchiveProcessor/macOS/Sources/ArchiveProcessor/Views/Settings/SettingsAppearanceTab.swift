@@ -10,6 +10,7 @@ struct SettingsAppearanceTab: View {
                 ForEach(AppAppearance.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .accessibilityIdentifier("ap.settings.appearance")
+            .id(SettingsSearchDestination.appearance)
         }
         .formStyle(.grouped)
     }

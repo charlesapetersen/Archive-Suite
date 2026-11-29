@@ -67,6 +67,7 @@ struct SettingsAccountsTab: View {
                 HelpLabel("Command-line agent", help: "Which locally installed CLI reads pages when it is the Reader. Each uses its own sign-in. Claude Code bills its API key if it is signed in with one. Only Claude Code is verified on this machine so far.")
             }
             .accessibilityIdentifier("ap.settings.localAgentToolPicker")
+            .id(SettingsSearchDestination.subscriptions)
             Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -122,6 +123,7 @@ struct SettingsAccountsTab: View {
                 Label("Guided key setup — Gemini, Mistral & OpenAI", systemImage: "wand.and.stars")
             }
             .accessibilityIdentifier("ap.settings.guidedKeySetup")
+            .id(SettingsSearchDestination.keys)
             ForEach(Self.keyAccounts) { account in
                 let hasKey = savedKeyAccounts.contains(account.id)
                 LabeledContent(account.id) {

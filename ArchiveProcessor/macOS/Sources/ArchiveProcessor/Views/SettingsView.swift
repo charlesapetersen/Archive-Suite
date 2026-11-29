@@ -57,32 +57,118 @@ enum Handbook {
     }
 }
 
-/// The app's durable settings, in the native Settings window (⌘,) in tabs in the standard toolbar
+/// The app's durable settings, in the native Settings window (⌘,) with tabs in the standard toolbar
 /// (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md` §5, Option B, approved by the owner
 /// 2026-11-25). Every tab is one form at one window size, so the window never jumps; the tabs share one scope (general
 /// defaults or the output folder's collection, `SettingsScopeModel`). Process Files' Tagging picker and segmentation
 /// chooser write the same keys as shortcuts and say where the setting lives.
 struct SettingsView: View {
     @State private var tab: SettingsTab = .processing
+    @State private var query = ""
+    @State private var destination: SettingsSearchDestination?
+    @FocusState private var focusedSearchTab: SettingsTab?
+    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var scope = SettingsScopeModel()
     @ObservedObject private var store = SettingsLayerStore.shared
     @AppStorage(DefaultsKeys.outputDirectory) private var outputPath: String = ""
 
     static let size = CGSize(width: 660, height: 620)
 
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var searchResults: [SettingsSearchDestination] { SettingsSearchDestination.matches(query) }
+
     var body: some View {
         TabView(selection: $tab) {
             ForEach(SettingsTab.allCases) { t in
-                content(t)
+                panel(t)
                     .frame(width: Self.size.width, height: Self.size.height)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("ap.settings.panel.\(t.rawValue)")
                     .tabItem { Label(t.title, systemImage: t.symbol) }
                     .tag(t)
             }
         }
         .environmentObject(scope)
+        .onChange(of: tab) { _, _ in query = "" }
+        .onChange(of: query) { _, _ in
+            if isSearching { destination = nil }
+        }
         .onChange(of: outputPath) { _, _ in scope.reload() }
         .onChange(of: store.collectionRevision) { _, _ in scope.reload() }
+    }
+
+    private func panel(_ t: SettingsTab) -> some View {
+        VStack(spacing: 0) {
+            searchBar(for: t)
+            Divider()
+            ZStack {
+                ScrollViewReader { scroll in
+                    content(t)
+                        .scrollContentBackground(colorScheme == .light ? .hidden : .automatic)
+                        .task(id: destination) {
+                            guard let destination, destination.tab == t else { return }
+                            await Task.yield()
+                            guard !Task.isCancelled, self.destination == destination else { return }
+                            scroll.scrollTo(destination, anchor: .top)
+                            self.destination = nil
+                        }
+                }
+                .opacity(isSearching ? 0 : 1)
+                .disabled(isSearching)
+                .accessibilityHidden(isSearching)
+
+                if isSearching {
+                    SettingsSearchResults(results: searchResults, open: open)
+                }
+            }
+        }
+        .background {
+            if colorScheme == .light {
+                Color(red: 0.88, green: 0.91, blue: 0.95)
+            }
+        }
+    }
+
+    private func searchBar(for tab: SettingsTab) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .accessibilityHidden(true)
+            TextField("Search Settings", text: $query, prompt: Text("Search Settings"))
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .accessibilityIdentifier("ap.settings.search")
+                .focused($focusedSearchTab, equals: tab)
+                .onSubmit {
+                    if let first = searchResults.first { open(first) }
+                }
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    focusedSearchTab = tab
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier("ap.settings.search.clear")
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 9)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+        .overlay {
+            RoundedRectangle(cornerRadius: 7).strokeBorder(.secondary.opacity(0.5))
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func open(_ result: SettingsSearchDestination) {
+        query = ""
+        focusedSearchTab = nil
+        tab = result.tab
+        destination = result
     }
 
     @ViewBuilder private func content(_ t: SettingsTab) -> some View {

@@ -88,6 +88,7 @@ struct SettingsOutputTab: View {
             LayeredToggle(key: .keepPreservationCopies) {
                 HelpLabel("Keep full-resolution originals in a Preservation folder", help: "The exact originals are kept beside your reading PDFs, in a Preservation folder. This uses extra space. Archive Reader can show the originals; when you share only a PDF, they stay behind.")
             }
+            .id(SettingsSearchDestination.preservation)
             VStack(alignment: .leading, spacing: 2) {
                 Picker(selection: pdfForm) {
                     Text("Image + separate text page").tag(PDFForm.imageAndText)
@@ -99,6 +100,7 @@ struct SettingsOutputTab: View {
                 .accessibilityIdentifier("ap.settings.pdfFormat")
                 LayeredSourceLine(key: .searchableFor)
             }
+            .id(SettingsSearchDestination.pdf)
             sizeRow("PDF image target", value: $pdfImageSizeMB, identifier: "ap.settings.pdfImageSize",
                     help: "Target size for the image in each output PDF (default 1.5 MB). Larger images are downscaled toward it; smaller ones are kept as they are. Not used for pre-OCRed input.")
                 .disabled(preOCRedInput)
@@ -148,6 +150,7 @@ struct SettingsOutputTab: View {
             LayeredToggle(key: .straightenReadingCopy) {
                 HelpLabel("Straighten sloping pages", help: "The copy you read is turned so its lines run level. The preserved original is never changed.")
             }
+            .id(SettingsSearchDestination.orientation)
             Picker(selection: $rotationModeRaw) {
                 ForEach(RotationMode.allCases) { Text($0.displayName).tag($0.rawValue) }
             } label: {
@@ -203,6 +206,7 @@ struct SettingsOutputTab: View {
                 HelpLabel("Skip files already processed in the output folder", help: "On a re-run, skip any input whose output PDF already exists and is no older than the source. Whenever anything is ambiguous it processes the file rather than risk a silent miss. Ignored for collection-organized or merged runs.")
             }
             .accessibilityIdentifier("ap.settings.skipProcessed")
+            .id(SettingsSearchDestination.filing)
             colourPicker("Box Finder colour", selection: $itemTypeColourBox)
             colourPicker("Folder Finder colour", selection: $itemTypeColourFolder)
             let tags = tagVocabulary.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
