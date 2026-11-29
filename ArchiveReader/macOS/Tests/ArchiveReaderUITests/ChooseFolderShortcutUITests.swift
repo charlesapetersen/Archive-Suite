@@ -55,7 +55,7 @@ final class ChooseFolderShortcutUITests: FixtureUITestCase {
     }
 
     /// The panel's own button carries the prompt `NavigationModel.chooseRoot` gives it.
-    private var panelButton: XCUIElement { app.buttons["Choose Common Archive Folder"].firstMatch }
+    private var panelButton: XCUIElement { app.buttons["Choose Archive Folder"].firstMatch }
 
     private func waitForPanel() -> Bool {
         waitFor(timeout: 8) { self.panelButton.exists || self.app.dialogs.count > 0 }

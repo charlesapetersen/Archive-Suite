@@ -211,8 +211,9 @@ extension NavigationModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose Common Archive Folder"
-        panel.message = "Choose the folder that contains both “\(ReaderArchiveLayout.mainDirectoryName)” and “\(ReaderArchiveLayout.jpegDirectoryName)”."
+        panel.prompt = "Choose Archive Folder"
+        panel.message = "Choose the folder where your archive PDFs are saved."
+            + " If your archive has separate PDF and JPEG folders, choose the folder that contains both."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         choosingRoot = true
         Task {

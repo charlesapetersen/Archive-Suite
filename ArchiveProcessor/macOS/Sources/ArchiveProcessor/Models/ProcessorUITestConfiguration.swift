@@ -340,9 +340,9 @@ enum ProcessorUITestConfiguration {
         defaults.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
         defaults.set(claudeAuthFixture()?.path ?? "", forKey: DefaultsKeys.localAgentBinaryPath)
         defaults.set("", forKey: DefaultsKeys.localAgentModel)
-        if arguments.contains("-APUITestFreshReader") {   // W49.proc-local-ocr-onboarding: a Mac that never chose a reader
+        if arguments.contains("-APUITestFreshReader") {   // a Mac that never chose a reader or tagging mode
             for key in [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway,
-                        DefaultsKeys.selectedProvider, DefaultsKeys.gatewayManagedModel] {
+                        DefaultsKeys.selectedProvider, DefaultsKeys.gatewayManagedModel, DefaultsKeys.taggingModeRaw] {
                 defaults.removeObject(forKey: key)
             }
         }

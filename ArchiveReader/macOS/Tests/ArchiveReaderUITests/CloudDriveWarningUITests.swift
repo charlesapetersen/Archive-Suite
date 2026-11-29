@@ -29,7 +29,7 @@ final class CloudDriveWarningUITests: XCTestCase {
         XCTAssertFalse(launchWarning.exists)
 
         app.typeKey("o", modifierFlags: [.command, .shift])
-        let choose = app.buttons["Choose Common Archive Folder"].firstMatch
+        let choose = app.buttons["Choose Archive Folder"].firstMatch
         XCTAssertTrue(choose.waitForExistence(timeout: 10), app.debugDescription)
         app.typeKey("g", modifierFlags: [.command, .shift])
         app.typeText(nested.path)

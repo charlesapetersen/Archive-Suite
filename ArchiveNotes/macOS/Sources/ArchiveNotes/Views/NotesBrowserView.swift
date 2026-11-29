@@ -658,8 +658,8 @@ private struct ItemListPane: View {
             Label("No Library Open", systemImage: "books.vertical")
                 .accessibilityIdentifier("an.list.empty.noLibrary")
         } description: {
-            Text("Archive Notes keeps your notes in a library, a single item you can see in Finder, back up "
-                 + "and move. Make a new one, or open one you already have.")
+            Text("A library keeps your notes together as one item in Finder. You can make a library and "
+                 + "start writing before you have any archive PDFs.")
         } actions: {
             HStack {
                 Button("New Library\u{2026}") { LibraryActions.newLibrary(model: model, previewState: previewState) }

@@ -138,6 +138,10 @@ struct GeneralInterviewView: View {
                           DefaultsKeys.selectedProvider]
         guard readerKeys.allSatisfy({ d.object(forKey: $0) == nil }) else { return }
         ReaderChoice.appleVision.apply(d)
+        // A first local run needs a tagging mode Apple Vision can run by itself.
+        if d.object(forKey: DefaultsKeys.taggingModeRaw) == nil {
+            d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+        }
     }
 
     // MARK: Found on this Mac

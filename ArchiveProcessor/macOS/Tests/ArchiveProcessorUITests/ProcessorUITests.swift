@@ -1205,6 +1205,10 @@ final class ProcessorUITests: XCTestCase {
 
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         assertReaderIsAppleVision("Skip keeps Apple Vision as the Reader")
+        let tagging = element("ap.settings.taggingMode")
+        XCTAssertTrue(tagging.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: tagging).contains("No tagging"),
+                      "free setup leaves tagging ready for Apple Vision: \(renderedText(of: tagging))")
 
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         let local = element("ap.settings.localModel")

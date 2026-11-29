@@ -1184,6 +1184,7 @@ struct OCRView: View {
                             .truncationMode(.middle)
                         Spacer()
                         Button("Choose…") { chooseOutputDirectory() }
+                            .accessibilityIdentifier("ap.ocr.chooseOutputFolder")
                     }
                     .padding(4)
                 }
@@ -1202,6 +1203,10 @@ struct OCRView: View {
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.ocr.startBlockedReason")
+                    if !droppedFiles.isEmpty, visionTaggingUnavailable {
+                        Button("Use No tagging") { taggingModeRaw = TaggingMode.none.rawValue }
+                            .accessibilityIdentifier("ap.ocr.useNoTagging")
+                    }
                     if visionCollectionIDUnavailable {
                         Button("Turn Off Collection ID") { enableCollectionSegmentation = false }
                             .accessibilityIdentifier("ap.ocr.turnOffCollectionID")
@@ -1298,9 +1303,7 @@ struct OCRView: View {
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
         if !visionWorkflowIsSupported {
             if !visionTaggingUnavailable { return "Turn off Collection ID to process without LLM judgment." }
-            return "In Settings › Processing, set Tagging to No tagging. For Auto Date with Apple Vision, "
-                + "enable local image dating in Advanced Dates and names and process fresh images."
-                + (visionCollectionIDUnavailable ? " Turn off Collection ID as well." : "")
+            return "Apple Vision can read these pages on this Mac, but the current tagging choice needs more setup."
         }
         if unavailableOpenRouterSelection != nil {
             return "Choose an available OpenRouter model in Settings › Processing before starting."
@@ -1900,6 +1903,7 @@ struct OCRView: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "Select Output Folder"
+        panel.message = "Choose a local folder for the new PDFs. For a practice run, create a new folder beside your scans."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         outputDirectory = url
     }

@@ -53,6 +53,42 @@ final class NoLibraryOpenUITests: NotesFixtureUITestCase {
          "-ANUITestStoreBookmarkSuite", Self.bookmarkSuite]
     }
 
+    func testFirstLaunchLibraryPanelCanBeCancelled() {
+        continueAfterFailure = false
+        let coldApp = XCUIApplication.archiveUITestApp()
+        coldApp.launchArguments += ["-ANUITestStorePath", Self.canonicalFixturePath,
+                                    "-ANUITestNoLibrary", "YES",
+                                    "-ANUITestStoreBookmarkSuite", "com.archivenotes.app.uitest-cold-\(UUID())",
+                                    "-ANUITestShowFirstLibraryPanel", "YES"]
+        coldApp.launch()
+        defer { coldApp.terminate() }
+        let make = coldApp.buttons["Make Library"].firstMatch
+        XCTAssertTrue(make.waitForExistence(timeout: 15))
+        let message = coldApp.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+            "You can start taking notes before you have any PDFs.",
+            "You can start taking notes before you have any PDFs.")).firstMatch
+        XCTAssertTrue(message.exists)
+        libraryShot("first-launch-panel", coldApp)
+        coldApp.buttons["Cancel"].firstMatch.click()
+        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.new"].waitForExistence(timeout: 10))
+        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.open"].exists)
+    }
+
+    func testFirstLaunchNoticeExplainsLocalStorage() {
+        continueAfterFailure = false
+        let coldApp = XCUIApplication.archiveUITestApp()
+        coldApp.launchArguments += ["-ANUITestStorePath", Self.canonicalFixturePath] + extraLaunchArguments
+        coldApp.launchEnvironment["ARCHIVE_CLOUD_WARNING_TEST_SUITE"] = "archive-notes-warning-\(UUID())"
+        coldApp.launch()
+        defer { coldApp.terminate() }
+        let warning = coldApp.staticTexts["Keep notes and archive material on this Mac"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        libraryShot("first-launch-warning", coldApp)
+        coldApp.buttons["OK"].firstMatch.click()
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(coldApp.buttons["an.list.noLibrary.new"].exists)
+    }
+
     func testNoLibraryOpenOffersNewAndOpenAndTurnsNewOff() throws {
         terminateStrayNotesInstances()
         try withFixture {

@@ -26,13 +26,48 @@ final class ArchiveReaderUITests: XCTestCase {
         )
     }
 
-    /// W49.reader-ux-gaps-small: with no folder chosen (none ever is in the VM: every folder panel is cancelled), the
-    /// empty list offers Choose Folder… itself rather than pointing at the toolbar.
+    /// The first-launch route accepts a plain PDF folder. Cancel leaves the choice on screen.
     func testNoFolderChosenOffersChooseFolder() throws {
         XCTAssertTrue(app.windows["Archive Reader"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["No archive folder chosen"].waitForExistence(timeout: 10),
                       "a launch with no saved folder shows the no-folder state")
-        XCTAssertTrue(app.buttons["ar.empty.chooseFolder"].exists, "and its way out")
+        let choose = app.buttons["ar.empty.chooseFolder"]
+        XCTAssertTrue(choose.exists, "and its way out")
+        try captureOnboarding("no-folder")
+        choose.click()
+        let panelButton = app.buttons["Choose Archive Folder"].firstMatch
+        XCTAssertTrue(panelButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+            "Choose the folder where your archive PDFs are saved.",
+            "Choose the folder where your archive PDFs are saved.")).firstMatch.exists)
+        try captureOnboarding("choose-folder")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panelButton.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+    }
+
+    func testEmptyFolderOffersRescanAndAnotherFolder() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("AR-GUI-Empty-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        app.terminate()
+        app.launchArguments = UITestLaunch.arguments(["-ARUITestRootPath", root.path])
+        app.launch()
+        app.activate()
+
+        XCTAssertTrue(app.staticTexts["Nothing in this folder"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ar.empty.chooseFolder"].exists)
+        let rescan = app.buttons["ar.empty.rescan"]
+        XCTAssertTrue(rescan.isEnabled)
+        try captureOnboarding("empty-folder")
+        rescan.click()
+        XCTAssertTrue(app.staticTexts["Nothing in this folder"].waitForExistence(timeout: 10))
+    }
+
+    private func captureOnboarding(_ state: String) throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-onboarding-\(state).png")
+        try app.screenshot().pngRepresentation.write(to: url)
+        print("[shot] onboarding-\(state): wrote \(url.path)")
     }
 
     /// W26.walk2 — the incident's replacement sentence, through the real window in the headless VM.
@@ -64,8 +99,10 @@ final class ArchiveReaderUITests: XCTestCase {
                       "a complete scan of an untagged scratch folder should reach the honest empty state")
         XCTAssertTrue(accessibilityText.contains("Scanned 1 file in this folder"),
                       "the rendered denominator must match the one file actually examined")
-        XCTAssertTrue(accessibilityText.contains("none carry a Read or Unread tag"),
+        XCTAssertTrue(accessibilityText.contains("None carry a Read or Unread tag"),
                       "the claim about tags is coupled to its measured denominator")
+        XCTAssertTrue(accessibilityText.contains("make PDFs in Archive Processor"),
+                      "a first-time user who chose a scans folder learns what to do next")
         XCTAssertTrue(app.buttons["ar.empty.chooseFolder"].exists,
                       "the empty state should offer the way out: another folder (W40.fix-reader-visual-polish)")
     }

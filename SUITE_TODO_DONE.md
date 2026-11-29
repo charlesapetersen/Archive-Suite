@@ -20100,3 +20100,18 @@ the same three lines and landing them separately would silently revert part of t
   production entitlements outside App Sandbox. Existing Help commands were present, including
   Processor’s Handbook. Reviewed the guest screenshots. No rehearsal bench cache was used.
   <!-- /W50.rc-update-check -->
+
+- [x] **W50.rc-onboarding-sample — cold first-run empty-state audit, public-domain sample mini-archive, and 5-minute Quick Start [M]** · §Archive Suite 1.0 release readiness (lane: suite) (uses: build,vm) — SHIPPED 2026-11-29 (this commit). Audited the three Mac apps without an existing archive or notes library, including starting Reader and Notes independently.
+  Processor starts fresh Apple Vision setups with No tagging and offers that choice beside Start if tagging blocks a run.
+  Reader explains which PDF folder to choose and what to do if it is empty or contains scans. Notes explains where to
+  make a separate library and that users can start writing before they have PDFs.
+  The [five-minute Quick Start](docs/QUICK_START.md) covers Processor, Reader, Notes and optional phone capture.
+  The [921 KB sample ZIP](docs/sample-mini-archive.zip) contains five U.S. public-domain Gettysburg Address scans and
+  Library of Congress credits. Apple Vision with the default rotation checks produced five searchable PDFs and five
+  matching catalogue companions. All five inputs matched the ZIP bytes after processing. The upright broadside
+  stayed in its original orientation after the detector marked it as unsure.
+  Verified the first-run notices and prompts, Reader's Rescan and catalogue-mode offer, and the Reader-to-Notes
+  page-link round trip in the headless VM. The citation fixture now marks its PDF page pairs so the test proves
+  the exact linked page. Reviewed the guest screenshots and ran the Reader render guards, Notes and Reader unit
+  smokes, and the Processor settings and local processing smokes. No rehearsal bench cache was used.
+  <!-- /W50.rc-onboarding-sample -->

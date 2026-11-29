@@ -387,9 +387,10 @@ final class StoreFolderChooser {
         panel.directoryURL = documentsFolder
         panel.prompt = "Make Library"
         panel.message = firstLaunch
-            ? "Archive Notes keeps your notes in a library you can see, back up and move as one item. "
-                + "Choose where to make it. To use a library you already have, cancel and choose File ▸ Open Library…."
-            : "Name the new library and choose where to keep it."
+            ? "Give your notes library a name and save it in a local folder outside any archive folder. "
+                + "You can start taking notes before you have any PDFs. "
+                + "To use an existing notes library, cancel and choose File ▸ Open Library…"
+            : "Name the new library and save it in a local folder outside any archive folder."
         guard panel.runModal() == .OK else { return nil }
         return panel.url
     }

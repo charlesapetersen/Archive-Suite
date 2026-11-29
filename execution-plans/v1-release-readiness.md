@@ -43,9 +43,10 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
   1. Verify whether `charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit` is live on Hugging Face (`W41.app-local-seg-publish`).
   2. Until those weights are published, ensure fresh 1.0 users cannot select a guaranteed-to-fail local 2B segmentation download: gate/hide the unpublished download route cleanly (or show a clear "not yet published" status and steer to working routes) with a unit test, and remove the gate automatically or via a one-line flip once `W41.app-local-seg-publish` completes.
 
-- **`W50.rc-onboarding-sample` [M]** (`lane: suite`, `uses: build,vm`):
-  1. Audit cold first-run states in all three apps when a user starts with **zero** existing archive data (including opening Reader or Notes *before* Processor): confirm every empty state, first-launch notice, and folder/library prompt gives a clear next step with no jargon or dead ends.
-  2. Assemble a tiny, verified **public-domain sample mini-archive** (4–6 historical document scans with explicit public-domain provenance/credits, small enough to download in seconds) and a 5-minute **Quick Start Guide** (`docs/QUICK_START.md`) walking a new historian through Processor → Reader → Notes (plus Live Capture) without risking their own files.
+- **`W50.rc-onboarding-sample`** — The [Quick Start](../docs/QUICK_START.md) uses the
+  [sample ZIP](../docs/sample-mini-archive.zip), which contains five Library of Congress scans and credits.
+  Use that ZIP for the clean-machine smoke and release kit. The cold-start audit is recorded in
+  [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md).
 
 ### Group 2 — Post-1.1 convergence & verification (blocked on finite 1.0/1.1 code items)
 

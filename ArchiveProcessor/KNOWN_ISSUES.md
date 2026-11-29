@@ -2,6 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Free first run could leave Start blocked
+
+Fresh setup selects Apple Vision and now starts with No tagging when no mode has been chosen.
+Process Files also offers **Use No tagging** when the current tagging choice blocks Apple Vision.
+
 ## FIXED (2026-11-29) — Folder intake and unclear controls in the Processor route audit
 
 - **Add Files** accepts a selected folder and opens the tree choice. The native picker used to enter

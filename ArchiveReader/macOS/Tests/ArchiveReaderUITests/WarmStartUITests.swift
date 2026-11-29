@@ -96,7 +96,7 @@ final class WarmStartUITests: XCTestCase {
         let sentence = empty.accessibilityText
         XCTAssertTrue(sentence.contains("Scanned \(tagged.count + 1) files"),
                       "the denominator must be quoted, and be the real examined count: \(sentence)")
-        XCTAssertTrue(sentence.contains("none carry a Read or Unread tag"),
+        XCTAssertTrue(sentence.contains("None carry a Read or Unread tag"),
                       "and the claim must stay scoped to read state: \(sentence)")
     }
 

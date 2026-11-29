@@ -377,7 +377,8 @@ struct NavigationWindowView: View {
                 ContentUnavailableView {
                     Label("No archive folder chosen", systemImage: "folder.badge.questionmark")
                 } description: {
-                    Text("Choose a folder to browse its tagged PDFs.")
+                    Text("Choose the folder with your archive PDFs. If you’re starting with scans or photos, "
+                         + "use Archive Processor to turn them into PDFs first.")
                 } actions: {
                     chooseFolderButton
                 }
@@ -421,25 +422,28 @@ struct NavigationWindowView: View {
                 }
                 .emptyStateBackdrop()
             case let .nothingTagged(scanned):
+                let scannedMessage = "Scanned \(scanned) file\(scanned == 1 ? "" : "s") in this folder."
                 VStack(spacing: 0) {
                     ContentUnavailableView(
                         model.library.usesCatalogue ? "No PDFs found" : "No tagged documents", systemImage: "tray",
-                        description: Text(model.library.usesCatalogue
-                                          ? "Scanned \(scanned) files in this folder."
-                                          : "Scanned \(scanned) file\(scanned == 1 ? "" : "s") in this folder; "
-                                            + "none carry a Read or Unread tag. The list shows only documents that do."))
+                        description: Text(scannedMessage + (model.library.usesCatalogue ? ""
+                                          : " None carry a Read or Unread tag. The list shows only documents that do.")
+                                          + " If these are scans or photos, make PDFs in Archive Processor first."))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("ar.empty.nothingTagged")
                     chooseFolderButton.padding(.bottom, 16)
                 }
                 .emptyStateBackdrop()
             case .folderIsEmpty:
-                ContentUnavailableView {
-                    Label("Nothing in this folder", systemImage: "tray")
-                } description: {
-                    Text("The scan completed and found no files at all.")
-                } actions: {
-                    chooseFolderButton
+                VStack(spacing: 0) {
+                    ContentUnavailableView("Nothing in this folder", systemImage: "tray",
+                                           description: Text("Save PDFs here with Archive Processor, then rescan, or choose another folder."))
+                    HStack {
+                        Button("Rescan") { model.rescan() }
+                            .accessibilityIdentifier("ar.empty.rescan")
+                        chooseFolderButton
+                    }
+                    .padding(.bottom, 16)
                 }
                 .emptyStateBackdrop()
             case .ocrSearchUnavailable:

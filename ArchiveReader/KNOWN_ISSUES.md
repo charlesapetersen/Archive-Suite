@@ -7,6 +7,11 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Choosing a plain PDF folder on first run
+
+The chooser used to ask for two named folders from the paired PDF/JPEG layout. It now describes
+ordinary archive PDF folders first. An empty archive also offers **Rescan** after files are added.
+
 ## Finder tags are no longer written or mirrored (W49.storage-finder-drop-mirror, 2026-11-28)
 
 - **New Processor output carries no Finder tags.** Owner call (2026-11-27 walkthrough, `W49.storage-finder-drop-mirror`,

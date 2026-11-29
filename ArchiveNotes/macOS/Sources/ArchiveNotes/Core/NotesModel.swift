@@ -348,7 +348,8 @@ final class NotesModel: ObservableObject {
     private func askForFirstLibrary() {
         guard !ArchiveTestHost.isUnitTestHost, let chooser = storeFolderChooser else { return }
 #if DEBUG
-        if RootFolderStore.uiTestNoLibrary { return }
+        if RootFolderStore.uiTestNoLibrary,
+           !UserDefaults.standard.bool(forKey: "ANUITestShowFirstLibraryPanel") { return }
 #endif
         // From the run loop, not a `Task`: Make Library ends in Restart and Switch, whose quit hung inside a
         // main-queue job (`StoreFolderChooser.onMainRunLoop`).

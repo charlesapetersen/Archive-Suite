@@ -52,6 +52,9 @@ app from Applications, dismiss the Gatekeeper alert and then go to
 
 You can build just the apps you need, but the Suite is designed to be used together.
 
+The [five-minute Quick Start](docs/QUICK_START.md) uses a small Library of Congress sample
+to make a searchable PDF, open it in Reader and cite it in Notes.
+
 ## Archive Suite with an agent
 
 The local `archivesuite` command searches PDFs, stored OCR, notes, and extracts and returns page

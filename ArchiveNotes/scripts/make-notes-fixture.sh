@@ -109,7 +109,10 @@ streams = []
 for n in range(1, pairs + 1):
     suffix = "" if pairs == 1 else " (pair %d)" % n
     streams.append(("BT\n/F1 20 Tf\n72 720 Td\n(" + text + suffix + " - image page) Tj\nET\n").encode("ascii"))
-    streams.append(("BT\n/F1 20 Tf\n72 720 Td\n(Extracted text: " + text + suffix + ") Tj\nET\n").encode("ascii"))
+    # Reader needs the exact header on the multi-page journey fixture to recognise the three pairs.
+    header = "(Extracted text.) Tj\n0 -40 Td\n" if pairs > 1 else ""
+    streams.append(("BT\n/F1 20 Tf\n72 720 Td\n" + header + "(Extracted text: " + text + suffix
+                    + ") Tj\nET\n").encode("ascii"))
 pages = len(streams)
 font = 3 + 2 * pages                      # 1 catalog, 2 pages, then the page objects, then their streams
 objects = [
