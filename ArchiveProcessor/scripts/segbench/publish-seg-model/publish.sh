@@ -22,6 +22,6 @@ for f in "$build"/*; do
     [ "$(basename "$f")" = README.md ] || ln -s "$f" "$stage/"
 done
 cp "$here/README.md" "$stage/README.md"
-hf repo create "$repo" --repo-type model --exist-ok
+hf repos create "$repo" --type model --exist-ok
 hf upload "$repo" "$stage" . --repo-type model --commit-message "Archive Suite segmenter, 8-bit MLX (W41.app-local-seg)"
 echo "Published https://huggingface.co/$repo"
