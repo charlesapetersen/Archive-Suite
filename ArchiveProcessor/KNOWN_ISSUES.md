@@ -91,6 +91,14 @@ while it ran. The Advisor opens with a route preview and usable defaults. Measur
 the queued pages on request. Batch settings and the full comparison open on request, and any change to
 this Mac's run settings is shown next to Apply. (W40.fix-processor-post-intake-advisor-disabled)
 
+## FIXED (2026-11-29) — VisionOCRKit release builds required a testing flag
+
+VisionOCRKit and its recognition helper build in Swift 6 with the standard release command. Processor
+links the shared engine and searchable-PDF writer. The standalone app's batch model, reports, updater
+and download and timing controls now build with the standalone app. Its regression suite and measurement
+tool commands are in [VisionOCRKit's README](../packages/VisionOCRKit/README.md).
+(W49.visionocrkit-swift6-cleanup)
+
 ## FIXED (2026-11-29) — VisionOCRKit carried the legacy download fallback
 
 VisionOCRKit fetches all five helper archives from Archive Suite's `visionocrkit-models-1`

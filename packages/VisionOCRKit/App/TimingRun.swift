@@ -91,7 +91,7 @@ enum TimingRun {
             var outcome: (Runner.Result.Outcome, String)?
             var fellBack: String?
             let start = Date()
-            OCRModel.makeSearchablePDF(
+            SearchablePDF.makeSearchablePDF(
                 file: source, output: output, rebuild: true, rebuildMode: .auto, password: nil,
                 settings: settings(leg, memoryGB: memoryGB), control: control,
                 progress: { _, _ in }, modelFallbackNote: { fellBack = $0 },

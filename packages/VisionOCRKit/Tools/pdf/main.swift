@@ -11,7 +11,6 @@
 // (`paddleocr-vl`, `falcon-ocr`, or `vision` for Vision on the layout regions), as the accurate mode routes them:
 // how W42.c41-newspaper-scans publishes C41's five scans with the mode on. Unset, every page is Vision's alone.
 
-@testable import VisionOCRKit
 import Foundation
 
 let args = Array(CommandLine.arguments.dropFirst())
@@ -41,7 +40,7 @@ for path in args.dropFirst() {
     let out = outDir.appendingPathComponent(file.deletingPathExtension().lastPathComponent + ".ocr.pdf")
     var outcome: Runner.Result.Outcome?
     let start = Date()
-    OCRModel.makeSearchablePDF(file: file, output: out, rebuild: true, rebuildMode: .auto, password: nil,
+    SearchablePDF.makeSearchablePDF(file: file, output: out, rebuild: true, rebuildMode: .auto, password: nil,
                                control: RunControl(), progress: { _, _ in }, report: { o, _ in outcome = o })
     let seconds = Date().timeIntervalSince(start)
     let bytes = ((try? FileManager.default.attributesOfItem(atPath: out.path))?[.size] as? NSNumber)?.intValue ?? -1

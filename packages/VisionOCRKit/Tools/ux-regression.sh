@@ -217,17 +217,17 @@ fi
 
 [ -f "$OWNER/1954 - Why.pdf" ] || { echo "ux-regression: SKIP, the owner's files are not in $OWNER"; exit 3; }
 [ -d "$TD/book" ] || { echo "ux-regression: SKIP, no corpus at $TD"; exit 3; }
+. "$(dirname "$0")/../../../ops/autonomous/heavy-enter.sh"
 W="${OUT:-$(mktemp -d /tmp/ux-regression.XXXXXX)}"
 # a directory holding an earlier run would have its outputs scored as this checkout's
 [ -z "$(ls -A "$W" 2>/dev/null)" ] || { echo "ux-regression: $W is not empty"; exit 2; }
 mkdir -p "$W/in" "$W/pub" "$W/score" "$W/h"
 cp "$ROOT/Tools/ux-harness.swift" "$W/h/main.swift"
-# The gate and the helper are VisionOCRKit's products (W42.int-s1): the set is published through the package,
-# not through a swiftc build of its sources. The resource bundle goes beside them, where Bundle.module looks.
-SPM=(swift build -c release -Xswiftc -enable-testing --package-path "$ROOT" --scratch-path "$ROOT/build/spm-test")
-( "${SPM[@]}" --product visionocr-gate && "${SPM[@]}" --product visionocr-recognise &&
+# The gate exercises the standalone app's batch model. Use the package helper beside it.
+SPM=(swift build -c release --package-path "$ROOT" --scratch-path "$ROOT/build/spm-test")
+( "$ROOT/Tools/build-tool.sh" visionocr-gate "$W" && "${SPM[@]}" --product visionocr-recognise &&
   BIN="$("${SPM[@]}" --show-bin-path)" &&
-  cp "$BIN/visionocr-gate" "$W/gate" && cp "$BIN/visionocr-recognise" "$W/visionocr-recognise" &&
+  cp "$BIN/visionocr-recognise" "$W/visionocr-recognise" &&
   cp -R "$BIN/VisionOCRKit_VisionOCRKit.bundle" "$W/" &&
   swiftc -O -o "$W/ux" "$W/h/main.swift" ) > "$W/build.log" 2>&1 ||
     { echo "ux-regression: the tools do not build, see $W/build.log"; exit 2; }
@@ -283,13 +283,13 @@ case "${VISIONOCR_UX_TEXT_PAGE:-}" in
     "") ;;
     *) echo "ux-regression: VISIONOCR_UX_TEXT_PAGE must be 0 or 1"; exit 2;;
 esac
-VISIONOCR_HELPER="$W/visionocr-recognise" "$W/gate" "$W/in" "$W/pub" -accurateMode NO ${TEXTPAGE[@]+"${TEXTPAGE[@]}"} \
+VISIONOCR_HELPER="$W/visionocr-recognise" "$W/visionocr-gate" "$W/in" "$W/pub" -accurateMode NO ${TEXTPAGE[@]+"${TEXTPAGE[@]}"} \
     > "$W/gate.log" 2>&1
 g=$?   # 1 is the gate's own hard checks failing, which is a result; anything else is a failed run
 [ $g -le 1 ] || { echo "ux-regression: the gate exited $g, see $W/gate.log"; exit 2; }
 for r in $readers; do
     # the gate takes the mode from its argument domain, as the app's settings would hold it
-    VISIONOCR_HELPER="$W/visionocr-recognise" "$W/gate" "$W/in-$r" "$W/pub-$r" -accurateMode YES \
+    VISIONOCR_HELPER="$W/visionocr-recognise" "$W/visionocr-gate" "$W/in-$r" "$W/pub-$r" -accurateMode YES \
         -accurateReader "$r" -accurateNewspaperReader "$r" -accuratePhotoReader "$r" -accurateHandReader "$r" \
         -accurateEnabledReaders "$r" ${TEXTPAGE[@]+"${TEXTPAGE[@]}"} > "$W/gate-$r.log" 2>&1
     a=$?

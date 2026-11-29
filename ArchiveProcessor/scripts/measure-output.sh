@@ -46,12 +46,12 @@ cat "$report"
 status=0
 grep -q '^ALL PASS$' "$report" || status=1
 
-tool=../packages/VisionOCRKit/.build/release/visionocr-pdf
+tool=../packages/VisionOCRKit/build/visionocr-pdf
 if [ -x "$tool" ]; then
     echo "VISIONOCR-1.16.0	bytes	seconds	outcome	input"
     "$tool" "$out/visionocr" "$out/processor/smoke-memo.jpg" "$in"/* | sed 's/^/VISIONOCR-1.16.0	/' || status=1
 else
-    echo "NOTE visionocr-pdf not built (swift build -c release -Xswiftc -enable-testing --product visionocr-pdf)"
+    echo "NOTE visionocr-pdf not built (packages/VisionOCRKit/Tools/build-tool.sh visionocr-pdf, run from the suite root)"
 fi
 
 verapdf=/opt/homebrew/bin/verapdf

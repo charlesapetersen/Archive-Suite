@@ -12,18 +12,23 @@ measurement records, bug register and planning documents stay in that repository
 | `Sources/VisionOCRKit/HandPlacer.swift` | The hand placer (W42.int-s5-hands): `Resources/place-hands.py` (kraken blla lines, McCATMuS CTC alignment) run in its own download, `ModelDownloads.Item.hands`, which `ops/make-hands-runtime.sh` builds |
 | `Sources/VisionOCRKit/PageReader.swift` | The `PageReader` protocol every reader of a page sits behind (W42.int-s2); Archive Processor's clients conform in its `OCR/PageReaders.swift` |
 | `Helper/` | `visionocr-recognise`, the executable product that runs Vision in more processes |
-| `Tests/main.swift` | Vision OCR's suite, as the `visionocr-checks` executable target |
-| `PackageTests/` | The `swift test` target that runs `visionocr-checks` |
-| `App/` | Vision OCR's SwiftUI screens; in no package target, built only by `build.sh` |
+| `Tests/main.swift` | The standalone regression checks, built by `run_tests.sh` |
+| `PackageTests/` | Runs the standalone regression checks with the SwiftPM-built helper |
+| `App/` | The standalone app's screens, batch model, report, updater, and download and timing controls |
 | `Tools/` | Vision OCR's scorers, probes and harnesses (`ux-regression.sh`) |
 
 Build and test (both take the heavy lock; the suite runs Vision and the flattener):
 
 ```bash
-python3 ops/autonomous/heavy-run.py run -- swift build -c release --arch arm64 --arch x86_64 \
-  -Xswiftc -enable-testing --package-path packages/VisionOCRKit
-python3 ops/autonomous/heavy-run.py run -- swift test -c release -Xswiftc -enable-testing \
-  --package-path packages/VisionOCRKit
+python3 ops/autonomous/heavy-run.py run -- swift build -c release --package-path packages/VisionOCRKit
+./test-smoke.sh visionocrkit
+```
+
+Build the optional measurement tools from the suite root:
+
+```bash
+packages/VisionOCRKit/Tools/build-tool.sh visionocr-pdf
+packages/VisionOCRKit/Tools/build-tool.sh visionocr-gate
 ```
 
 `visionocr-pdf <out-dir> <file>...` (`Tools/pdf/`) makes Vision OCR 1.16.0's searchable PDF of each file with its defaults, headless, and prints bytes and seconds: the size baseline for Archive Processor's output (W42.int-s5, `ArchiveProcessor/scripts/measure-output.sh`). With `VISIONOCR_PDF_NEWSPAPER=<reader>` (`paddleocr-vl`, `falcon-ocr`, `vision`) it reads newspaper pages in the regions arrangement, as the accurate mode does (W42.c41-newspaper-scans).
@@ -42,10 +47,10 @@ the same typed defaults used by preferences registration. Taking that snapshot r
 changes neither persistent preferences nor the process's registration domain. A timing leg changes only its
 reader choices and memory cap in its own copy.
 
-A whole-package release build needs `-Xswiftc -enable-testing`, because `visionocr-checks`, `visionocr-gate` and `visionocr-pdf` use `@testable import`; without it those targets fail with "unable to resolve Swift module dependency". The library and the helper build without it (`--product visionocr-recognise`), and so does a debug build. The `ux-regression.sh` run was not repeated after the move (owner, 2026-11-13: the suite's matching count is enough; Vision OCR's `testdocs/` corpus stays on the OneDrive backup), so `Tools/ux-regression.sh` through the package products is wired but has not been run.
-
-`-c release` matters: the suite's own notes (`run_tests.sh`) explain why `-O` is load-bearing. `run_tests.sh` and
-`build.sh` still build the suite and Vision OCR's app with `swiftc` from these sources, as a reference lane.
+SwiftPM builds the library and recognition helper in Swift 6. The standalone app, its optimized checks and
+its measurement tools share the engine source and use the standalone `swiftc` build. The checks and gate
+exercise the app's batch behavior, and the PDF tool measures the same writer that Processor uses.
+`run_tests.sh` documents why the regression checks need optimization.
 
 `NewspaperLayout` (W46.layout-newspapers) exposes checked PP-DocLayoutV3 downloads and an offline, memory-guarded
 region detector using the existing shared runtime. It keeps all labels and the detector's native order. The

@@ -1,7 +1,7 @@
 // CompressedPage.swift — Vision OCR's compressed searchable page for a host app's own lines (W42.int-s5-compress,
 // Stage 5 of execution-plans/integration/00-plan.md).
 //
-// The engine's own route (`OCRModel.makeSearchablePDF`, its defaults: rebuilt images, JBIG2): `Flattener` rebuilds the
+// The engine's own route (`SearchablePDF.makeSearchablePDF`, its defaults: rebuilt images, JBIG2): `Flattener` rebuilds the
 // page as a 1-bit JBIG2 image or as MRC layers, `JBIG2.assemble` writes the image PDF by hand, `SearchableWriter`
 // the text layer, and `qpdf --overlay` lays one on the other. No Quartz redraws the image, which is what keeps the
 // JBIG2 streams as jbig2enc wrote them. The lines are the host's: nothing is recognised here.
@@ -98,7 +98,7 @@ public enum CompressedPage {
         var message = ""
         var compressed = false
         var notes: [String] = []
-        OCRModel.makeSearchablePDF(file: png, output: out, rebuild: true, rebuildMode: .auto, password: nil,
+        SearchablePDF.makeSearchablePDF(file: png, output: out, rebuild: true, rebuildMode: .auto, password: nil,
                                    settings: settings, control: RunControl(pdfChildBudget: budget), lines: [1: lines.observations],
                                    inkBoxes: ink.flatMap { $0.isEmpty ? nil : [1: $0.observations.map(\.boundingBox)] },
                                    photographed: photographed,

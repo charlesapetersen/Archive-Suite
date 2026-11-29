@@ -500,13 +500,4 @@ extension Prefs.AccurateReader {
         return "This applies to a reader that reads the whole page, such as LightOnOCR-3 or Falcon-OCR; "
             + "\(reader.name) adds no text page."
     }
-
-    /// The confirmation's sentence: the total and what makes it up.
-    static func confirmation(_ reader: Prefs.AccurateReader, _ items: [ModelDownloads.Item]) -> String {
-        "This downloads \(DownloadRunner.size(items)) from the internet: "
-            + items.map { "\($0.name) (\(DownloadRunner.size([$0])))" }.joined(separator: ", ")
-            + ". It uses about \(reader.diskSpace) of disk space with the shared parts; installation needs extra room. "
-            + (reader.isTimed ? "Once ready, we check its speed on sample pages automatically. You can stop the check. " : "")
-            + "Then choose where to use \(reader.name) in Choose pages. Your documents are not uploaded."
-    }
 }

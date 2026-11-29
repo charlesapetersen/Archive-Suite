@@ -22,7 +22,7 @@ export PATH="/opt/homebrew/bin:$PATH"
 cd "$(dirname "$0")"
 
 run_archivecore(){  echo "──────── ArchiveCore ───────────"; (cd "./packages/ArchiveCore" && swift test); }
-run_visionocrkit(){ echo "──────── VisionOCRKit ──────────"; (cd "./packages/VisionOCRKit" && swift test -c release -Xswiftc -enable-testing); }
+run_visionocrkit(){ echo "──────── VisionOCRKit ──────────"; (cd "./packages/VisionOCRKit" && swift test -c release); }
 run_reader(){       echo "──────── Archive Reader ────────";    bash "./ArchiveReader/test-smoke.sh"; }
 run_notes(){        echo "──────── Archive Notes ─────────";    bash "./ArchiveNotes/test-smoke.sh"; }
 run_processor(){    echo "──────── Archive Processor ─────";    bash "./ArchiveProcessor/test-smoke.sh"; }

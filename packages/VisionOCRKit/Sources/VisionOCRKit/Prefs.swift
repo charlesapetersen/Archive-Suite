@@ -714,7 +714,7 @@ public enum Prefs {
             sysctlbyname("hw.model", nil, &size, nil, 0)
             var bytes = [CChar](repeating: 0, count: max(size, 1))
             sysctlbyname("hw.model", &bytes, &size, nil, 0)
-            return String(cString: bytes)
+            return String(decoding: bytes.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
         }
 
         init(measured: Date, seconds: [String: Double], reference: Int = referenceVersion,

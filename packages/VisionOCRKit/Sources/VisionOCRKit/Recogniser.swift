@@ -1,3 +1,4 @@
+import os
 import Foundation
 import PDFKit
 import Vision
@@ -528,7 +529,7 @@ public enum Recogniser {
         let sideways = [.left, .right, .leftMirrored, .rightMirrored].contains(orientation)
 
         var out: [SearchableWriter.Observation] = []
-        for case let observation as VNRecognizedTextObservation in request.results ?? [] {
+        for observation in request.results ?? [] {
             guard let candidate = observation.topCandidates(1).first else { continue }
             // Applied here, not by Vision: the request has no minimum-confidence
             // option, and the setting's contract is that anything below the mark
@@ -1427,11 +1428,26 @@ public enum Recogniser {
     /// every child the leader of its own group, so a helper stopped by the app (cancel,
     /// or its stall bound) would leave its reader running, 3.4 GB of it. The helper's
     /// SIGTERM handler kills this group, and a pointer is what a handler may read.
-    public static let readerGroup: UnsafeMutablePointer<pid_t> = {
+    private nonisolated(unsafe) static let readerGroup: UnsafeMutablePointer<pid_t> = {
         let p = UnsafeMutablePointer<pid_t>.allocate(capacity: 1)
         p.pointee = 0
         return p
     }()
+
+    // Set once by the single-threaded helper before it handles requests. In-process
+    // readers never touch the signal cell and can run concurrently.
+    private nonisolated(unsafe) static var tracksReaderGroup = false
+
+    public static func installReaderTerminationHandler() {
+        _ = readerGroup  // Initialise the cell before SIGTERM can arrive.
+        tracksReaderGroup = true
+        signal(SIGTERM) { _ in
+            let group = Recogniser.readerGroup.pointee
+            if group > 0 { kill(-group, SIGKILL) }
+            signal(SIGTERM, SIG_DFL)
+            raise(SIGTERM)
+        }
+    }
 
     /// The longest one page's reading may take before it counts as failed.
     static let readerSeconds: Double = 600
@@ -1638,8 +1654,8 @@ public enum Recogniser {
             throw Failure.modelReader("\(reader) could not be started (\(error.localizedDescription))")
         }
         let group = Runner.processGroup(of: process)
-        readerGroup.pointee = group ?? 0
-        defer { readerGroup.pointee = 0 }
+        if tracksReaderGroup { readerGroup.pointee = group ?? 0 }
+        defer { if tracksReaderGroup { readerGroup.pointee = 0 } }
         let deadline = Date().addingTimeInterval(readerSeconds)
         var sampled = Date.distantPast
         while process.isRunning {
@@ -6078,26 +6094,26 @@ enum LayoutModel {
         ModelRuntime.home(environment).appendingPathComponent("Models/doclayout-yolo.mlmodelc")
     }
 
-    private static let lock = NSLock()
-    private static var loaded: (path: String, model: MLModel)?
+    private static let cache = OSAllocatedUnfairLock<(path: String, model: MLModel)?>(uncheckedState: nil)
 
     /// The model, loaded once a process. On the CPU only: Core ML's GPU compiler rejects
     /// this graph (an MPSGraph assertion, 2026-10-13), and the CPU is what was measured.
     static func model(_ environment: [String: String] = ProcessInfo.processInfo.environment) throws -> MLModel {
         let url = url(environment)
-        lock.lock(); defer { lock.unlock() }
-        if let loaded, loaded.path == url.path { return loaded.model }
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw Recogniser.Failure.modelSetup("the layout model has not been downloaded to \(url.path)")
-        }
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuOnly
-        do {
-            let model = try MLModel(contentsOf: url, configuration: configuration)
-            loaded = (url.path, model)
-            return model
-        } catch {
-            throw Recogniser.Failure.modelSetup("the layout model could not be loaded (\(error.localizedDescription))")
+        return try cache.withLockUnchecked { loaded in
+            if let loaded, loaded.path == url.path { return loaded.model }
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                throw Recogniser.Failure.modelSetup("the layout model has not been downloaded to \(url.path)")
+            }
+            let configuration = MLModelConfiguration()
+            configuration.computeUnits = .cpuOnly
+            do {
+                let model = try MLModel(contentsOf: url, configuration: configuration)
+                loaded = (url.path, model)
+                return model
+            } catch {
+                throw Recogniser.Failure.modelSetup("the layout model could not be loaded (\(error.localizedDescription))")
+            }
         }
     }
 

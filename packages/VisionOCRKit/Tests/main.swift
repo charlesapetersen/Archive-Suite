@@ -1,6 +1,3 @@
-#if SWIFT_PACKAGE
-@testable import VisionOCRKit
-#endif
 import AppKit
 import Foundation
 import CoreText
@@ -949,7 +946,7 @@ do {
     let output = dir.appendingPathComponent("scan one.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: sample, output: output,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -1054,7 +1051,7 @@ do {
 
     // The text route has to *use* it. A bare `report(.failed, error…)` in that
     // branch is the defect, and it is one line, so nothing else would notice.
-    let modelSource = (try? String(contentsOfFile: "Sources/VisionOCRKit/Model.swift",
+    let modelSource = (try? String(contentsOfFile: "App/Model.swift",
                                    encoding: .utf8)) ?? ""
     check("the text route maps its error through outcome(for:cancelled:)",
           modelSource.contains("Self.outcome(for: error,"),
@@ -1173,7 +1170,7 @@ do {
 
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: empty, output: dir.appendingPathComponent("empty.ocr.pdf"),
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -1515,30 +1512,30 @@ do {
     let smaller = file("smaller.pdf", bytes: 40_000)
 
     check("a copy well over the original says so",
-          OCRModel.sizeNote(from: small, to: big).contains("larger than the original"),
-          OCRModel.sizeNote(from: small, to: big))
+          SearchablePDF.sizeNote(from: small, to: big).contains("larger than the original"),
+          SearchablePDF.sizeNote(from: small, to: big))
     // A searchable copy always costs something the original did not carry, so
     // reporting every few per cent would be noise rather than information.
     check("…a copy barely over it stays quiet",
-          OCRModel.sizeNote(from: small, to: similar).isEmpty,
-          OCRModel.sizeNote(from: small, to: similar))
+          SearchablePDF.sizeNote(from: small, to: similar).isEmpty,
+          SearchablePDF.sizeNote(from: small, to: similar))
     check("…and a copy that shrank stays quiet",
-          OCRModel.sizeNote(from: small, to: smaller).isEmpty)
+          SearchablePDF.sizeNote(from: small, to: smaller).isEmpty)
     // The drop box takes images too, and a photograph wrapped into a searchable
     // PDF is always larger than the photograph. Blaming that on the original's
     // compression would be wrong and baffling.
     let photo = file("scan.jpg", bytes: 100_000)
     check("…and an image input is never reported as growth",
-          OCRModel.sizeNote(from: photo, to: big).isEmpty,
-          OCRModel.sizeNote(from: photo, to: big))
+          SearchablePDF.sizeNote(from: photo, to: big).isEmpty,
+          SearchablePDF.sizeNote(from: photo, to: big))
 
     check("…and a missing file is not reported as growth",
-          OCRModel.sizeNote(from: dir.appendingPathComponent("gone.pdf"), to: big).isEmpty)
+          SearchablePDF.sizeNote(from: dir.appendingPathComponent("gone.pdf"), to: big).isEmpty)
     // The note names both figures, because "larger" without them is a worry
     // rather than a fact.
     check("…and the note carries both sizes",
-          OCRModel.sizeNote(from: small, to: big).contains("KB"),
-          OCRModel.sizeNote(from: small, to: big))
+          SearchablePDF.sizeNote(from: small, to: big).contains("KB"),
+          SearchablePDF.sizeNote(from: small, to: big))
 }
 }  // end of section
 
@@ -1559,7 +1556,7 @@ do {
         SearchableWriter.Unplaced(page: 3, text: secret, reason: "no room"),
         SearchableWriter.Unplaced(page: 7, text: "PATIENT NAME: Iris Chang", reason: "off page"),
     ]
-    let summary = OCRModel.unplacedSummary(lost)
+    let summary = SearchablePDF.unplacedSummary(lost)
 
     check("the summary counts the lines", summary.contains("2 line(s)"), summary)
     check("…and names the page", summary.contains("p3") && summary.contains("p7"), summary)
@@ -1582,9 +1579,9 @@ do {
         SearchableWriter.Unplaced(page: $0, text: "line \($0)", reason: "no room")
     }
     check("more than three lines are elided, not silently dropped",
-          OCRModel.unplacedSummary(many).contains("5 line(s)")
-            && OCRModel.unplacedSummary(many).hasSuffix("…"),
-          OCRModel.unplacedSummary(many))
+          SearchablePDF.unplacedSummary(many).contains("5 line(s)")
+            && SearchablePDF.unplacedSummary(many).hasSuffix("…"),
+          SearchablePDF.unplacedSummary(many))
 }
 }  // end of section
 
@@ -2213,7 +2210,7 @@ do {
     func publishedRGB(_ src: URL, _ name: String) -> Int {
         let out = dir.appendingPathComponent("c32-\(name).ocr.pdf")
         var outcome: Runner.Result.Outcome?
-        OCRModel.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(),
                                    progress: { _, _ in }, report: { o, _ in outcome = o })
         guard outcome == .succeeded, let data = try? Data(contentsOf: out) else { return -1 }
@@ -3682,7 +3679,7 @@ do {
     // count first, then at most three pages — because this goes into a run report a
     // user is invited to send to someone and a 300-page typescript would otherwise put
     // 300 page numbers in it.
-    let c28Note = OCRModel.shrunkTextPageSummary(
+    let c28Note = SearchablePDF.shrunkTextPageSummary(
         [(page: 4, inkOutside: 0.0212), (page: 6, inkOutside: 0.0004),
          (page: 7, inkOutside: 0.0)])
     check("C28 — the run-report line leads with the complete count",
@@ -3698,7 +3695,7 @@ do {
           c28Note.contains("p7 (0.0% of its ink)"), c28Note)
     check("…and says what happened to the page rather than only that something did",
           c28Note.contains("eighth") && c28Note.contains("degraded"), c28Note)
-    let c28Long = OCRModel.shrunkTextPageSummary(
+    let c28Long = SearchablePDF.shrunkTextPageSummary(
         (1...9).map { i -> (page: Int, inkOutside: Double?) in (i, Double(i) / 1000) })
     // `contains("p1 ")` as well as `!contains("p4")`, and the review of this diff is why:
     // without it a `.suffix(3)` implementation prints p7/p8/p9 and satisfies all three
@@ -3710,7 +3707,7 @@ do {
     // A fraction the layering never measured prints as no fraction rather than as a
     // fabricated 0.0% — the Maximum case above is where a `nil` comes from, and it must
     // not read as "this page had no ink outside the words".
-    let c28Unmeasured = OCRModel.shrunkTextPageSummary([(page: 2, inkOutside: nil)])
+    let c28Unmeasured = SearchablePDF.shrunkTextPageSummary([(page: 2, inkOutside: nil)])
     check("…and an unmeasured page names itself without inventing a fraction",
           c28Unmeasured.contains("p2") && !c28Unmeasured.contains("%"), c28Unmeasured)
 
@@ -3719,7 +3716,7 @@ do {
     // Beside C28's rather than in C29's own block because these two strings are
     // the ones that have to keep agreeing about that shape: they land in the same
     // report, one under the other, on a document that suffers both.
-    let c29Note = OCRModel.digitalTextPageSummary([1])
+    let c29Note = SearchablePDF.digitalTextPageSummary([1])
     check("C29 — the run-report line leads with the complete count and names the page",
           c29Note.hasPrefix("1 page(s) ") && c29Note.contains("p1"), c29Note)
     // Says WHICH loss it is. The report may carry C28's line as well, and "some
@@ -3735,7 +3732,7 @@ do {
     // natural next enhancement is "say what the text said before and after",
     // which is exactly what A4.1 took *out* of `unplacedSummary`, and it arrives
     // as a widened parameter rather than as a changed string.
-    let c29Long = OCRModel.digitalTextPageSummary(Array(1...9))
+    let c29Long = SearchablePDF.digitalTextPageSummary(Array(1...9))
     // Truncated from the FRONT, pinned the way C28's is: without `contains("p1")`
     // a `.suffix(3)` implementation satisfies every other conjunct here.
     check("…and a long list is truncated from the front, with the count still complete",
@@ -3745,7 +3742,7 @@ do {
     // C29's routing half. The report now carries TWO lines about born-digital pages
     // — what was kept and what the passthrough could not reach — and the pair is only
     // worth having if a reader can tell them apart at a glance.
-    let c29Kept = OCRModel.passedThroughPageSummary([1])
+    let c29Kept = SearchablePDF.passedThroughPageSummary([1])
     check("C29 — the passthrough line leads with the count and names the page too",
           c29Kept.hasPrefix("1 page(s) ") && c29Kept.contains("p1"), c29Kept)
     // ⛔ The pair, not either row. Both strings open with the same nine words, so a
@@ -3758,7 +3755,7 @@ do {
             && c29Kept.contains("still exact")
             && !c29Kept.contains("replaced by OCR")
             && !c29Note.contains("copied through unchanged"), c29Kept)
-    let c29KeptLong = OCRModel.passedThroughPageSummary(Array(1...9))
+    let c29KeptLong = SearchablePDF.passedThroughPageSummary(Array(1...9))
     check("…and it truncates from the front with a complete count, like its twin",
           c29KeptLong.hasPrefix("9 page(s) ") && c29KeptLong.contains(" …")
             && c29KeptLong.contains("p1") && !c29KeptLong.contains("p4"), c29KeptLong)
@@ -5974,7 +5971,7 @@ do {
         var outcome: Runner.Result.Outcome?
         var message = ""
 
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: src, output: output,
             rebuild: true, rebuildMode: .auto, password: nil,
             control: RunControl(), progress: { _, _ in },
@@ -6366,7 +6363,7 @@ do {
     }
     let out = dir.appendingPathComponent("sideways.ocr.pdf")
     var outcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
+    SearchablePDF.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
                                password: nil, control: RunControl(),
                                progress: { _, _ in }, report: { o, _ in outcome = o })
     let published = PDFDocument(url: out)
@@ -6680,7 +6677,7 @@ do {
     // End to end, through the app's own pipeline.
     let out = dir.appendingPathComponent("paste-up.ocr.pdf")
     var outcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(file: pasteURL, output: out, rebuild: true, rebuildMode: .auto,
+    SearchablePDF.makeSearchablePDF(file: pasteURL, output: out, rebuild: true, rebuildMode: .auto,
                                password: nil, control: RunControl(),
                                progress: { _, _ in }, report: { o, _ in outcome = o })
     let published = PDFDocument(url: out)?.page(at: 0)?.string ?? ""
@@ -7124,7 +7121,7 @@ do {
     // The engine's own route for the camera's file, with the settings and lines `CompressedPage` gives it.
     let engineCamera = dir.appendingPathComponent("engine-camera.pdf")
     var outcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(file: tagged, output: engineCamera, rebuild: true, rebuildMode: .auto, password: nil,
+    SearchablePDF.makeSearchablePDF(file: tagged, output: engineCamera, rebuild: true, rebuildMode: .auto, password: nil,
                                settings: CompressedPage.settings, control: RunControl(),
                                lines: [1: layer.observations], progress: { _, _ in },
                                report: { o, _ in outcome = o })
@@ -7352,7 +7349,7 @@ do {
 
         let out = dir.appendingPathComponent("jbig2-source.ocr.pdf")
         var outcome: Runner.Result.Outcome?
-        OCRModel.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(),
                                    progress: { _, _ in }, report: { o, _ in outcome = o })
         check("C37: the JBIG2 source publishes", outcome == .succeeded
@@ -7456,7 +7453,7 @@ do {
             let genericBytes = (try? Data(contentsOf: generic))?.count ?? 0
             let dearOut = dir.appendingPathComponent("dear.ocr.pdf")
             var dearOutcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(file: dear, output: dearOut, rebuild: true,
+            SearchablePDF.makeSearchablePDF(file: dear, output: dearOut, rebuild: true,
                                        rebuildMode: .auto, password: nil, control: RunControl(),
                                        progress: { _, _ in }, report: { o, _ in dearOutcome = o })
             let dearStreams = streams(dearOut)
@@ -7538,7 +7535,7 @@ do {
                   placed.count == 3 && !placed[2].matchesSourceJBIG2)
             let jstorOut = dir.appendingPathComponent("jstor.ocr.pdf")
             var jstorOutcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(file: jstor, output: jstorOut, rebuild: true, rebuildMode: .auto,
+            SearchablePDF.makeSearchablePDF(file: jstor, output: jstorOut, rebuild: true, rebuildMode: .auto,
                                        password: nil, control: RunControl(),
                                        progress: { _, _ in }, report: { o, _ in jstorOutcome = o })
             let jstorStreams = streams(jstorOut)
@@ -7634,7 +7631,7 @@ do {
                   kept.count == 3 && kept[2].matchesSourceJBIG2, described)
             let c47Out = dir.appendingPathComponent("c47.ocr.pdf")
             var c47Outcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(file: c47, output: c47Out, rebuild: true, rebuildMode: .auto,
+            SearchablePDF.makeSearchablePDF(file: c47, output: c47Out, rebuild: true, rebuildMode: .auto,
                                        password: nil, control: RunControl(),
                                        progress: { _, _ in }, report: { o, _ in c47Outcome = o })
             let c47Streams = streams(c47Out)
@@ -7979,7 +7976,7 @@ do {
             // End to end, at the app's defaults.
             let out = dir.appendingPathComponent("layered.ocr.pdf")
             var outcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
+            SearchablePDF.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
                                        password: nil, control: RunControl(),
                                        progress: { _, _ in }, report: { o, _ in outcome = o })
             let outDoc = PDFDocument(url: out)
@@ -9996,7 +9993,7 @@ do {
         for (name, url) in [("type", typeURL), ("photo", photoURL)] {
             let published = dir.appendingPathComponent("\(name).ocr.pdf")
             var outcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(file: url, output: published, rebuild: true, rebuildMode: .auto,
+            SearchablePDF.makeSearchablePDF(file: url, output: published, rebuild: true, rebuildMode: .auto,
                                        password: nil, control: RunControl(),
                                        progress: { _, _ in }, report: { o, _ in outcome = o })
             guard outcome == .succeeded, let doc = PDFDocument(url: published), doc.pageCount == 2,
@@ -10071,7 +10068,7 @@ do {
     let out = dir.appendingPathComponent("book.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var detail = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: out,
         rebuild: true, rebuildMode: .grayscale, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -10127,7 +10124,7 @@ do {
         let checksBeforeOutlineBlock = checks
         let jb = dir.appendingPathComponent("book-jbig2.ocr.pdf")
         var jbOutcome: Runner.Result.Outcome?
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: src, output: jb,
             rebuild: true, rebuildMode: .auto, password: nil,
             control: RunControl(), progress: { _, _ in },
@@ -10170,7 +10167,7 @@ do {
     makeScannedPDF(at: plain, lines: ["NO OUTLINE HERE"])
     let plainOut = dir.appendingPathComponent("plain.ocr.pdf")
     var plainOutcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: plain, output: plainOut,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -11062,7 +11059,7 @@ do {
     check("C53: a fused box below full confidence is counted as unreadable lines, at 1.0 it is not",
           Recogniser.unreadableLines(lowJunk) == 1 && Recogniser.unreadableLines(junkLeft) == 0,
           "\(Recogniser.unreadableLines(lowJunk)) \(Recogniser.unreadableLines(junkLeft))")
-    let unreadNote = OCRModel.unreadLineSummary([(page: 14, boxes: 1), (page: 20, boxes: 2)])
+    let unreadNote = SearchablePDF.unreadLineSummary([(page: 14, boxes: 1), (page: 20, boxes: 2)])
     check("C53: the run report names the pages and counts, never the text",
           unreadNote.contains("3 place(s) on 2 page(s)") && unreadNote.contains("p14 (1); p20 (2)")
               && !unreadNote.contains("Brazian"), unreadNote)
@@ -12800,7 +12797,7 @@ do {
         d.set(reader.path, forKey: Prefs.modelReader)
         let out = dir.appendingPathComponent("\(arrangement.rawValue).pdf")
         var outcome: Runner.Result.Outcome?, message = "", fallbacks: [String] = []
-        OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(), useHelper: arrangement == .regions,
                                    progress: { _, _ in }, fellBack: { fallbacks.append($0) },
                                    report: { o, m in outcome = o; message = m })
@@ -12925,7 +12922,7 @@ do {
         d.set(path, forKey: Prefs.modelReader)
         let out = dir.appendingPathComponent("\(arrangement.rawValue)-\((path as NSString).lastPathComponent).ocr.pdf")
         var outcome: Runner.Result.Outcome?, message = ""
-        OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(), progress: { _, _ in },
                                    report: { o, m in outcome = o; message = m })
         return (embeddedText(of: out), message, outcome)
@@ -13954,8 +13951,8 @@ do {
           Recogniser.modelText("# Dear Fred\n**I am** glad &amp; well<|end_of_query|>\n| a |\n|---|---|\nSo long")
               .debugDescription)
     check("the success line says which handwritten pages have one",
-          OCRModel.textPageSummary([3]) == "handwritten page 3 is followed by a page of its text"
-              && OCRModel.textPageSummary([2, 5]).hasPrefix("2 handwritten pages (2, 5)"))
+          SearchablePDF.textPageSummary([3]) == "handwritten page 3 is followed by a page of its text"
+              && SearchablePDF.textPageSummary([2, 5]).hasPrefix("2 handwritten pages (2, 5)"))
 }
 }  // end of section
 
@@ -14250,7 +14247,7 @@ do {
         d.set(0.1, forKey: Prefs.modelMemoryGB)
         let out = dir.appendingPathComponent("\(name).ocr.pdf")
         var outcome: Runner.Result.Outcome?, message = "", notes: [String] = []
-        OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(), progress: { _, _ in },
                                    modelFallbackNote: { notes.append($0) },
                                    report: { o, m in outcome = o; message = m })
@@ -14507,7 +14504,7 @@ do {
         d.set(crowd, forKey: Prefs.modelReader)
         let out = dir.appendingPathComponent("\(arrangement.rawValue).ocr.pdf")
         var outcome: Runner.Result.Outcome?, message = ""
-        OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+        SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                    password: nil, control: RunControl(), progress: { _, _ in },
                                    report: { o, m in outcome = o; message = m })
         return (embeddedText(of: out), message, outcome)
@@ -14728,7 +14725,7 @@ do {
     d.set(whole, forKey: Prefs.modelReader)
     let out = dir.appendingPathComponent("replace.ocr.pdf")
     var outcome: Runner.Result.Outcome?, message = ""
-    OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+    SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                password: nil, control: RunControl(), progress: { _, _ in },
                                report: { o, m in outcome = o; message = m })
     let published = embeddedText(of: out)
@@ -14838,7 +14835,7 @@ do {
     d.set(whole, forKey: Prefs.modelReader)
     let out = dir.appendingPathComponent("regions.ocr.pdf")
     var outcome: Runner.Result.Outcome?, message = ""
-    OCRModel.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
+    SearchablePDF.makeSearchablePDF(file: source, output: out, rebuild: true, rebuildMode: .auto,
                                password: nil, control: RunControl(), progress: { _, _ in },
                                report: { o, m in outcome = o; message = m })
     let published = embeddedText(of: out)
@@ -14887,7 +14884,7 @@ do {
     d.set(layoutOnly, forKey: Prefs.modelReader)
     let visionOut = dir.appendingPathComponent("vision-regions.ocr.pdf")
     outcome = nil; message = ""
-    OCRModel.makeSearchablePDF(file: source, output: visionOut, rebuild: true, rebuildMode: .auto,
+    SearchablePDF.makeSearchablePDF(file: source, output: visionOut, rebuild: true, rebuildMode: .auto,
                                password: nil, control: RunControl(), progress: { _, _ in },
                                report: { o, m in outcome = o; message = m })
     let visionPublished = embeddedText(of: visionOut)
@@ -18307,7 +18304,7 @@ do {
     }
     var outcome: Runner.Result.Outcome?
     var detail = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: dir.appendingPathComponent("blanky.ocr.pdf"),
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -18540,7 +18537,7 @@ do {
     let output = dir.appendingPathComponent("letter.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: photo, output: output, rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
         report: { o, m in outcome = o; message = m })
@@ -18553,7 +18550,7 @@ do {
     makePhoto(unsigned, signed: false)
     let unsignedOut = dir.appendingPathComponent("unsigned.ocr.pdf")
     var shrunkNote = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: unsigned, output: unsignedOut, rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
         shrunkTextPageNote: { shrunkNote = $0 },
@@ -18570,7 +18567,7 @@ do {
     halfSettings.imageDetail = .half
     let halfOut = dir.appendingPathComponent("unsigned-half.ocr.pdf")
     var halfNote = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: unsigned, output: halfOut, rebuild: true, rebuildMode: .auto, password: nil,
         settings: halfSettings, control: RunControl(), progress: { _, _ in },
         shrunkTextPageNote: { halfNote = $0 },
@@ -18590,7 +18587,7 @@ do {
     check("…layered, its type a JBIG2 stencil over the photo's paper",
           raw.contains("/JBIG2Decode") && raw.contains("/DCTDecode"),
           "JBIG2 \(raw.contains("/JBIG2Decode")), JPEG \(raw.contains("/DCTDecode"))")
-    let inBytes = OCRModel.fileSize(photo), outBytes = OCRModel.fileSize(output)
+    let inBytes = SearchablePDF.fileSize(photo), outBytes = SearchablePDF.fileSize(output)
     check("…and smaller than the photo it came from",
           outBytes > 0 && outBytes < inBytes, "\(outBytes) B from \(inBytes) B")
     check("…with its text layer", embeddedText(of: output).contains("typed letter"),
@@ -18855,7 +18852,7 @@ do {
     var rebuiltOutcome: Runner.Result.Outcome?
     var rebuiltMessage = ""
     let rebuiltOut = dir.appendingPathComponent("rebuilt-out.pdf")
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: withText, output: rebuiltOut, rebuild: true, rebuildMode: .grayscale,
         password: nil, control: RunControl(), progress: { _, _ in },
         report: { o, m in rebuiltOutcome = o; rebuiltMessage = m })
@@ -18903,17 +18900,17 @@ do {
     // outside the crop away for good. So it is put back **after** the merge, and
     // only a qpdf too old to do that sends the document down the Flate route.
     check("a trimmed document is recognised as trimmed",
-          OCRModel.hasTrimmedPages(cropped, password: nil),
+          SearchablePDF.hasTrimmedPages(cropped, password: nil),
           "the crop box hides part of the sheet")
     check("…and an untrimmed one is not",
-          !OCRModel.hasTrimmedPages(full, password: nil),
+          !SearchablePDF.hasTrimmedPages(full, password: nil),
           "the fixture without a crop box must not be swept up by the fallback")
     check("a document whose crop could not be carried leaves the JBIG2 route",
-          !OCRModel.wantsJBIG2(rebuild: true, settings: .current(), mode: .auto,
+          !SearchablePDF.wantsJBIG2(rebuild: true, settings: .current(), mode: .auto,
                                available: true, cropWouldBeLost: true),
           "publishing it compressed would show what the original hid")
     check("…and one whose crop can be carried stays on it",
-          OCRModel.wantsJBIG2(rebuild: true, settings: .current(), mode: .auto,
+          SearchablePDF.wantsJBIG2(rebuild: true, settings: .current(), mode: .auto,
                               available: true, cropWouldBeLost: false),
           "the fallback must not cost every document its compression")
 
@@ -18925,7 +18922,7 @@ do {
         // available to it.
         var autoOutcome: Runner.Result.Outcome?
         let autoOut = dir.appendingPathComponent("auto-out.pdf")
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: withText, output: autoOut, rebuild: true, rebuildMode: .auto,
             password: nil, control: RunControl(), progress: { _, _ in },
             report: { o, _ in autoOutcome = o })
@@ -18996,7 +18993,7 @@ do {
         for (n, input) in [c42Bare, c42Cropped].enumerated() {
             let out = dir.appendingPathComponent("c42-out-\(n).pdf")
             var outcome: Runner.Result.Outcome?
-            OCRModel.makeSearchablePDF(
+            SearchablePDF.makeSearchablePDF(
                 file: input, output: out, rebuild: true, rebuildMode: .auto,
                 password: nil, control: RunControl(), progress: { _, _ in },
                 report: { o, _ in outcome = o })
@@ -19123,7 +19120,7 @@ do {
     let out = dir.appendingPathComponent("mixed.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var detail = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: out,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -19256,7 +19253,7 @@ do {
     // The refusal itself, and its wording. A11.8: neither of
     // `makeSearchablePDF`'s refusal messages was asserted anywhere, so the
     // wiring from predicate to reported text was untested in both directions.
-    let refusal = OCRModel.incompleteRefusal(staged, expecting: 3)
+    let refusal = SearchablePDF.incompleteRefusal(staged, expecting: 3)
     check("a short staged file is refused", refusal != nil, "got nil")
     check("…and the refusal says nothing was written",
           refusal?.contains("nothing was written") == true, refusal ?? "nil")
@@ -19264,8 +19261,8 @@ do {
           refusal?.contains("\(truncated) pages") == true
             && refusal?.contains("source has 3") == true, refusal ?? "nil")
     check("a complete staged file is not refused",
-          OCRModel.incompleteRefusal(src, expecting: 3) == nil,
-          OCRModel.incompleteRefusal(src, expecting: 3) ?? "")
+          SearchablePDF.incompleteRefusal(src, expecting: 3) == nil,
+          SearchablePDF.incompleteRefusal(src, expecting: 3) ?? "")
 
     // THE CHECK A11.1 IS ABOUT. A good previous output at the destination, a
     // short file offered for publication, and the good file must still be there
@@ -19283,7 +19280,7 @@ do {
 
     var refused = false
     do {
-        try OCRModel.publishVerified(staged, expecting: 3, to: keeper)
+        try SearchablePDF.publishVerified(staged, expecting: 3, to: keeper)
     } catch {
         refused = true
         check("…and the refusal reaches the caller as the same sentence",
@@ -19306,7 +19303,7 @@ do {
     try? SearchableWriter.compose(visible: src, observations: byPage, to: complete)
     var published = false
     do {
-        try OCRModel.publishVerified(complete, expecting: 3, to: keeper)
+        try SearchablePDF.publishVerified(complete, expecting: 3, to: keeper)
         published = true
     } catch {
         check("a complete result publishes", false, error.localizedDescription)
@@ -19343,7 +19340,7 @@ do {
     cancelled.cancel()
     var outcome: Runner.Result.Outcome?
     var detail = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: good2,
         rebuild: false, rebuildMode: .auto, password: nil,
         control: cancelled, progress: { _, _ in },
@@ -19370,7 +19367,7 @@ do {
     check("the folder fixture holds a real file", (insideBefore?.count ?? 0) > 0)
     var folderOutcome: Runner.Result.Outcome?
     var folderDetail = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: folder,
         rebuild: false, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -19483,7 +19480,7 @@ do {
     let staged = dir.appendingPathComponent("staged-1.pdf")
     let target = dir.appendingPathComponent("result.pdf")
     makeScannedPDF(at: staged, lines: ["the first published copy"])
-    try? OCRModel.publish(staged, to: target)
+    try? SearchablePDF.publish(staged, to: target)
     check("publish moves a staged file into place",
           FileManager.default.fileExists(atPath: target.path))
     check("…and leaves nothing behind in scratch",
@@ -19495,7 +19492,7 @@ do {
     makeScannedPDF(at: second, lines: ["the second published copy",
                                        "with an extra line so the bytes differ"])
     let before = (try? Data(contentsOf: target))?.count ?? 0
-    try? OCRModel.publish(second, to: target)
+    try? SearchablePDF.publish(second, to: target)
     let after = (try? Data(contentsOf: target))?.count ?? 0
     check("publish replaces a previous run's output",
           FileManager.default.fileExists(atPath: target.path) && after != before,
@@ -19524,7 +19521,7 @@ do {
              rebuild: Bool = true) -> (Runner.Result.Outcome?, String) {
         var outcome: Runner.Result.Outcome?
         var message = ""
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: file,
             output: dir.appendingPathComponent("\(UUID().uuidString).pdf"),
             rebuild: rebuild, rebuildMode: .auto, password: nil,
@@ -19566,7 +19563,7 @@ do {
     cancelled.cancel()
     let output = dir.appendingPathComponent("never-written.pdf")
     var cancelOutcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: real, output: output,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: cancelled, progress: { _, _ in },
@@ -19642,7 +19639,7 @@ do {
     let output = dir.appendingPathComponent("plain.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: src, output: output,
         rebuild: false, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -19724,7 +19721,7 @@ do {
     let output = dir.appendingPathComponent("locked.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: locked, output: output,
         rebuild: true, rebuildMode: .auto, password: secret,
         settings: settings, control: RunControl(), progress: { _, _ in },
@@ -19735,7 +19732,7 @@ do {
 
     // And the wrong password fails loudly rather than rendering blank pages.
     var wrongOutcome: Runner.Result.Outcome?
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: locked,
         output: dir.appendingPathComponent("wrong.pdf"),
         rebuild: true, rebuildMode: .auto, password: "not the password",
@@ -19811,7 +19808,7 @@ do {
     let output = dir.appendingPathComponent("tinted.ocr.pdf")
     var outcome: Runner.Result.Outcome?
     var message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: tinted, output: output,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },
@@ -20948,7 +20945,7 @@ do {
             let out = dir.appendingPathComponent("c29-short-pages.ocr.pdf")
             var outcome: Runner.Result.Outcome?
             var notes: [String] = []
-            OCRModel.makeSearchablePDF(
+            SearchablePDF.makeSearchablePDF(
                 file: shortSrc, output: out, rebuild: true, rebuildMode: .auto,
                 password: nil, control: RunControl(), progress: { _, _ in },
                 digitalTextPageNote: { notes.append($0) },
@@ -20997,7 +20994,7 @@ do {
                 d.set(jbig2, forKey: Prefs.useJBIG2)
                 try? FileManager.default.removeItem(at: allOut)
                 var allOutcome: Runner.Result.Outcome?
-                OCRModel.makeSearchablePDF(
+                SearchablePDF.makeSearchablePDF(
                     file: allDigital, output: allOut, rebuild: true, rebuildMode: .auto,
                     password: nil, control: RunControl(), progress: { _, _ in },
                     digitalTextPageNote: { _ in }, report: { o, _ in allOutcome = o })
@@ -21124,7 +21121,7 @@ do {
         //    call site**. Block 3b composes `digitalTextPages` and
         //    `flatten(passThrough:)` by hand in production's order, so a build that
         //    computed the set and then passed `[]` was green everywhere. These rows
-        //    run `OCRModel.makeSearchablePDF` end to end instead and read the
+        //    run `SearchablePDF.makeSearchablePDF` end to end instead and read the
         //    PUBLISHED file, so the argument is what they are about.
         //
         //    ⛔ THE PREMISE BLOCK 3b STATES IS TOO WIDE AND SO WAS THIS COMMENT'S
@@ -21187,7 +21184,7 @@ do {
                 try? FileManager.default.removeItem(at: out)
                 var outcome: Runner.Result.Outcome?
                 var took = false
-                OCRModel.makeSearchablePDF(
+                SearchablePDF.makeSearchablePDF(
                     file: src, output: out, rebuild: true, rebuildMode: .auto,
                     password: nil, control: RunControl(), progress: { _, _ in },
                     tookJBIG2Route: { took = true },
@@ -23332,24 +23329,24 @@ do {
 
     s.useJBIG2 = false
     check("with JBIG2 off, an untouched file really is left alone",
-          !OCRModel.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
+          !SearchablePDF.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
                                 mode: .auto, jbig2Available: true))
     check("…while one carrying an old text layer is rebuilt, which is the point",
-          OCRModel.willRebuild(hasEmbeddedText: true, rebuild: true, settings: s,
+          SearchablePDF.willRebuild(hasEmbeddedText: true, rebuild: true, settings: s,
                                mode: .auto, jbig2Available: true))
 
     s.useJBIG2 = true
     check("with JBIG2 on, every file is rebuilt, text layer or not",
-          OCRModel.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
+          SearchablePDF.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
                                mode: .auto, jbig2Available: true))
     check("…unless the codec is not installed, where it falls back and leaves it",
-          !OCRModel.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
+          !SearchablePDF.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
                                 mode: .auto, jbig2Available: false))
     check("…and not in Grayscale, which JBIG2 cannot encode",
-          !OCRModel.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
+          !SearchablePDF.willRebuild(hasEmbeddedText: false, rebuild: true, settings: s,
                                 mode: .grayscale, jbig2Available: true))
     check("turning the rebuild off turns it off, whatever JBIG2 says",
-          !OCRModel.willRebuild(hasEmbeddedText: true, rebuild: false, settings: s,
+          !SearchablePDF.willRebuild(hasEmbeddedText: true, rebuild: false, settings: s,
                                 mode: .auto, jbig2Available: true))
 
     // And what the rebuild costs: there is no colour path through it at all.
@@ -24219,7 +24216,7 @@ do {
 
         var outcome: Runner.Result.Outcome?
         var message = ""
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: src, output: out,
             rebuild: true, rebuildMode: .auto, password: nil,
             control: RunControl(), progress: { _, _ in },
@@ -25018,7 +25015,7 @@ do {
     let treasure = folder.appendingPathComponent("someone's thesis.docx")
     try? Data("irreplaceable".utf8).write(to: treasure)
     var refusedFolder = false
-    do { try OCRModel.publish(staged("new"), to: folder) } catch { refusedFolder = true }
+    do { try SearchablePDF.publish(staged("new"), to: folder) } catch { refusedFolder = true }
     check("publishing onto a folder is refused", refusedFolder)
     check("…and the folder's contents are still there",
           (try? Data(contentsOf: treasure)) != nil)
@@ -25026,7 +25023,7 @@ do {
     // Replacing an existing file still works, and really replaces it.
     let existing = dir.appendingPathComponent("out.pdf")
     try? Data("old".utf8).write(to: existing)
-    try? OCRModel.publish(staged("new"), to: existing)
+    try? SearchablePDF.publish(staged("new"), to: existing)
     check("publishing over an existing file replaces it",
           String(data: (try? Data(contentsOf: existing)) ?? Data(), encoding: .utf8) == "new")
 
@@ -25102,7 +25099,7 @@ do {
         Prefs.store.set(keep, forKey: Prefs.preserveAnnotations)
         let out = dir.appendingPathComponent("out-\(tag).pdf")
         var outcome: Runner.Result.Outcome?
-        OCRModel.makeSearchablePDF(
+        SearchablePDF.makeSearchablePDF(
             file: marked, output: out,
             rebuild: true, rebuildMode: .auto, password: nil,
             settings: Prefs.Snapshot.current(),
@@ -25216,7 +25213,7 @@ do {
         func outcome(_ src: URL, _ name: String) -> (Runner.Result.Outcome?, String) {
             let out = dir.appendingPathComponent("c45-\(name).ocr.pdf")
             var result: (Runner.Result.Outcome?, String) = (nil, "")
-            OCRModel.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
+            SearchablePDF.makeSearchablePDF(file: src, output: out, rebuild: true, rebuildMode: .auto,
                                        password: nil, settings: settings, control: RunControl(),
                                        progress: { _, _ in }, report: { o, m in result = (o, m) })
             return result

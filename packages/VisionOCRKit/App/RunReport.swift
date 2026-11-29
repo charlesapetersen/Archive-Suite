@@ -39,7 +39,7 @@ import Foundation
 /// asserting it never appears.
 ///
 /// What is *not* in it, and must not come back, is the content of the documents
-/// themselves. `OCRModel.unplacedSummary` is the one place that had it — up to 72
+/// themselves. `SearchablePDF.unplacedSummary` is the one place that had it — up to 72
 /// characters of recognised text with page numbers (A4.1) — and its own
 /// docstring says why it now reports pages and reasons only. Anything new that
 /// wants to log recognised text belongs behind a debug environment variable, the

@@ -377,7 +377,7 @@ let input = work.appendingPathComponent("in.pdf")
 guard s.write(to: input) else { refuse("cannot write sample") }
 let out = work.appendingPathComponent("out.pdf")
 var outcome = "?", message = ""
-OCRModel.makeSearchablePDF(file: input, output: out, rebuild: true,
+SearchablePDF.makeSearchablePDF(file: input, output: out, rebuild: true,
     rebuildMode: .auto, password: nil, control: RunControl(), progress: { _, _ in },
     report: { o, m in outcome = "\(o)"; message = m })
 guard outcome == "succeeded" else { refuse("pipeline \(outcome): \(message)") }

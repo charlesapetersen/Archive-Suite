@@ -34,7 +34,7 @@
 // population.
 //
 // ⛔ **WHAT IT MEASURES IS ELIGIBILITY AT THREE SEAMS, NOT "THIS DOCUMENT WILL SPLICE".**
-// The production condition is `Sources/VisionOCRKit/Model.swift:2300-2305`:
+// The production condition is in `SearchablePDF.makeSearchablePDF`:
 //
 //   if wantJBIG2, encoded.count == expected,
 //      encoded.count == bitmaps.count,

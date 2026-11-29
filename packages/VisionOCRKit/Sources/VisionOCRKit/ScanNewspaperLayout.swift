@@ -1,3 +1,4 @@
+import os
 // ScanNewspaperLayout.swift — newspaper-ocr's DocLayout-YOLO route for scanned newspapers (W47.wh-yolo-scans), the
 // detector W46.layout-pair-newspapers measured 4.6 points (1.1 to 8.0) above PP-DocLayoutV3 on the 15 L9 scans. The
 // app owns the choice, the kind gate and everything after the regions, as with `NewspaperLayout`, whose `Region` this
@@ -53,22 +54,22 @@ public enum ScanNewspaperLayout {
         ModelRuntime.home(environment).appendingPathComponent(ModelDownloads.Item.scanNewspaperLayout.plan.destination)
     }
 
-    private static let lock = NSLock()
-    private static var loaded: (path: String, model: MLModel)?
+    private static let cache = OSAllocatedUnfairLock<(path: String, model: MLModel)?>(uncheckedState: nil)
 
     /// Loaded once a process, on the CPU only, as `LayoutModel` is (Core ML's GPU compiler rejects this graph).
     static func model(_ environment: [String: String]) throws -> MLModel {
         let url = modelURL(environment)
-        lock.lock(); defer { lock.unlock() }
-        if let loaded, loaded.path == url.path { return loaded.model }
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuOnly
-        do {
-            let model = try MLModel(contentsOf: url, configuration: configuration)
-            loaded = (url.path, model)
-            return model
-        } catch {
-            throw NewspaperLayout.Failure.failed("the scanned-newspaper detector could not be loaded (\(error.localizedDescription))")
+        return try cache.withLockUnchecked { loaded in
+            if let loaded, loaded.path == url.path { return loaded.model }
+            let configuration = MLModelConfiguration()
+            configuration.computeUnits = .cpuOnly
+            do {
+                let model = try MLModel(contentsOf: url, configuration: configuration)
+                loaded = (url.path, model)
+                return model
+            } catch {
+                throw NewspaperLayout.Failure.failed("the scanned-newspaper detector could not be loaded (\(error.localizedDescription))")
+            }
         }
     }
 

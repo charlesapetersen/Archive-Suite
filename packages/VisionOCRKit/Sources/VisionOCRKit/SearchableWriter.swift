@@ -31,7 +31,7 @@ public enum SearchableWriter {
     /// (0.00 = dead on it). The shipped value holds median 0.00 across the
     /// 78-document corpus, worst case 0.20. Change it and re-run that probe:
     /// this constant is what "the highlight sits on the line" means.
-    static var baselineFraction: CGFloat = 0.22
+    static let baselineFraction: CGFloat = 0.22
 
     /// Fraction of the gap to a neighbouring line that a run's glyphs may occupy.
     ///
@@ -48,7 +48,11 @@ public enum SearchableWriter {
     /// line-edge coverage or word accuracy. It costs only highlight thickness,
     /// since width is set by font size and height by the vertical squash in the
     /// text matrix — the two are independent.
+    #if SWIFT_PACKAGE
+    static let headroomFactor: CGFloat = 1.5
+    #else
     static var headroomFactor: CGFloat = 1.5
+    #endif
 
     /// Space kept clear before a run's right-hand neighbour on the same line.
     ///
@@ -95,7 +99,11 @@ public enum SearchableWriter {
     /// by writing spaces: poppler consumes a `U+0020` as a word *terminator* and
     /// then discards it, re-deciding from geometry; pdf.js drops whitespace
     /// before its heuristic runs. Only mupdf honours it outright.
+    #if SWIFT_PACKAGE
+    static let reserveEms: CGFloat = 0.25
+    #else
     static var reserveEms: CGFloat = 0.25
+    #endif
 
     /// Floor on the vertical squash in the text matrix.
     ///
@@ -123,7 +131,11 @@ public enum SearchableWriter {
     /// which is the other half of this change and must not be removed without
     /// putting this back up. Exposed so the trade can be measured rather than
     /// argued about: `score-corpus.swift` takes it as argv[4].
+    #if SWIFT_PACKAGE
+    static let minimumVertical: CGFloat = 0.25
+    #else
     static var minimumVertical: CGFloat = 0.25
+    #endif
 
     /// The text layer's one face, shared by `compose` and `wouldSpan`.
     static let textFace = "Helvetica"
@@ -846,7 +858,7 @@ public enum SearchableWriter {
     ///
     /// Below 0.3 of a box height two rows would have to overlap by seventy per
     /// cent, which is not typesetting — it is the same line reported twice.
-    static var duplicateBaselineFraction: CGFloat = 0.3
+    static let duplicateBaselineFraction: CGFloat = 0.3
 
     /// Removes observations that repeat the same text in the same place.
     ///
@@ -1466,7 +1478,7 @@ public enum SearchableWriter {
     /// 2.5 covers ordinary leading and a paragraph break; it does not reach the
     /// top of the next column, which on any real page is a whole column height
     /// away and usually *above* rather than below.
-    static var maximumJoinPitch: CGFloat = 2.5
+    static let maximumJoinPitch: CGFloat = 2.5
 
     /// How much of the **narrower** box two horizontal spans have in common, as a
     /// fraction of it. Negative when they do not overlap at all, and 0 for a box
@@ -1496,7 +1508,7 @@ public enum SearchableWriter {
     /// ordinary consecutive lines clear easily — a short last line of a paragraph
     /// still sits inside the column above it, so the *narrower* span is the
     /// denominator rather than the wider one.
-    static var minimumColumnOverlap: Double = 0.6
+    static let minimumColumnOverlap: Double = 0.6
 
     /// How near the foot or head of a page a line must be to take part in a join
     /// across the page break, as a fraction of page height.
@@ -1513,7 +1525,7 @@ public enum SearchableWriter {
     /// hyphen, so widening it does not open the door to the mid-column failures
     /// (`adminis+put`, `bipar+put`) that `minimumColumnOverlap` exists for —
     /// those are same-page joins and never reach this test.
-    static var edgeOfPage: Double = 0.25
+    static let edgeOfPage: Double = 0.25
 
     /// How many of the next page's opening lines to offer as continuations.
     ///
@@ -1522,7 +1534,7 @@ public enum SearchableWriter {
     /// this handles. Each is still put through every guard, so a wrong one is
     /// refused rather than taken; the count only decides how far past the
     /// furniture the search is allowed to look.
-    static var continuationCandidates: Int = 3
+    static let continuationCandidates: Int = 3
 
 
     /// Where this observation's text is actually *drawn*, not where its box
@@ -1581,7 +1593,7 @@ public enum SearchableWriter {
     /// The shorter of the two, not the taller: a tall display numeral must not
     /// be able to claim a body line two rows away — that was measured, and it is
     /// why `rightLimit` uses `min`.
-    static var sameLineBaselineFraction: CGFloat = 0.4
+    static let sameLineBaselineFraction: CGFloat = 0.4
 
     /// How much of the smaller of two same-line boxes the other may cover before
     /// they stop being two fragments and start being two readings of one piece
@@ -1622,7 +1634,11 @@ public enum SearchableWriter {
     /// `Double`, like `minimumColumnOverlap` and unlike the geometry constants
     /// around it, because `sharedWidthFraction` works in the observations' own
     /// normalised coordinates and that is the type they arrive in.
+    #if SWIFT_PACKAGE
+    static let sharedInkFraction: Double = 0.5
+    #else
     static var sharedInkFraction: Double = 0.5
+    #endif
 
     /// Whether two observations are fragments of **one visual line**.
     ///
@@ -1739,14 +1755,18 @@ public enum SearchableWriter {
     /// How far a row may stand from its column's pitch and still be moved onto it, as
     /// a share of the pitch. `Marth_1982` p2's two rows needed 0.17 and 0.14; a row set
     /// with space under a sub-heading stands half a pitch off and stays.
+    #if SWIFT_PACKAGE
+    static let gridTolerance: CGFloat = 0.3
+    #else
     static var gridTolerance: CGFloat = 0.3
+    #endif
 
     /// The least a row is moved, as a share of the pitch: a row within this of the fit is
     /// left where Vision put it. Every column's rows jitter by a few tenths of a point, and
     /// moving all of them changed PDFKit's reading of `Raskin` p1, a newspaper page whose
     /// columns stand 4.5 pt apart: four columns that read whole came back cut into bands
     /// of three or four lines [measured]. Marth p2's two rows stood 0.14 and 0.17 off.
-    static var gridMinimumMove: CGFloat = 0.07
+    static let gridMinimumMove: CGFloat = 0.07
 
     /// The narrowest gutter, as a share of the column's median box height, beside which a
     /// column's rows are still moved. Where columns stand closer than this PDFKit's own
@@ -1755,14 +1775,14 @@ public enum SearchableWriter {
     /// it line by line, four columns 1.00 -> 0.2-0.4; on the 1969 `Wall Street Journal`
     /// page (2.5 pt) seven columns fell and its blocks went 41 -> 145 [measured]. Marth
     /// p2's columns stand 7.8 pt apart over 9.5 pt boxes (0.82).
-    static var gridGutterMinimum: CGFloat = 0.7
+    static let gridGutterMinimum: CGFloat = 0.7
 
     /// How far apart, as a share of the pitch, the steps above and below a row must be,
     /// one short and one long, for the row to count as standing off the line its
     /// neighbours define. Those rows alone are moved: that is the defect, a row Vision
     /// placed off its line (Marth p2's `more."`, steps 7.4 and 10.1 over a pitch of 8.7;
     /// `Motorola took to learn…`, 8.1 and 9.9). Rows that merely jitter are left as read.
-    static var gridDisplacement: CGFloat = 0.15
+    static let gridDisplacement: CGFloat = 0.15
 
     /// `lines` with each column's rows that stand off their line moved onto the column's
     /// baseline pitch (C52).

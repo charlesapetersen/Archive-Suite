@@ -8,12 +8,14 @@
 # would collide with Tests/main.swift's top-level code.
 set -euo pipefail
 
+. "$(dirname "$0")/../../ops/autonomous/heavy-enter.sh"
 cd "$(dirname "$0")"
 
-BIN="build/tests"
-HELPER="build/visionocr-recognise"
-PLATES="build/make-plate-fixtures"
-mkdir -p build
+BUILD_DIR="${VISIONOCR_TEST_BUILD_DIR:-$PWD/build}"
+BIN="$BUILD_DIR/tests"
+HELPER="${VISIONOCR_TEST_HELPER:-$BUILD_DIR/visionocr-recognise}"
+PLATES="$BUILD_DIR/make-plate-fixtures"
+mkdir -p "$BUILD_DIR"
 
 # Every source except App.swift, by glob rather than by name. It used to be a
 # hand-written list, so a new file compiled into the app (build.sh globs) and
@@ -75,7 +77,7 @@ HELPER_SOURCES=(Sources/VisionOCRKit/Prefs.swift Sources/VisionOCRKit/Runner.swi
 # failure on those inputs deletes it, and an interrupted run never reaches the write. A skip does not renew
 # the stamp, so a real suite runs at least once per 24 hours of unchanged inputs; the limit cannot be raised
 # above 24 hours. VISIONOCR_SUITE_FRESH=1 runs the suite regardless.
-STATE_DIR="${VISIONOCR_STATE:-$HOME/.local/state/visionocr-autonomous}"
+STATE_DIR="${VISIONOCR_STATE:-${AGENT_STATE:-$HOME/.local/state/archive-autonomous}/visionocrkit}"
 CACHE="${VISIONOCR_TEST_CACHE:-$STATE_DIR/test-binary-cache}"
 STAMPS="${VISIONOCR_SUITE_STAMPS:-$STATE_DIR/suite-stamps}"
 STAMP_TTL="${VISIONOCR_SUITE_STAMP_TTL:-86400}"
@@ -122,7 +124,13 @@ _key() {
   { printf 'format 1\nbinary %s\nswiftc %s\n' "$name" "$flags"; shasum -a 256 "$@"; printf '%s\n' "$TOOLCHAIN"; } | _sha
 }
 key_tests()  { _key tests  "${TESTS_FLAGS[*]}"  "${SOURCES[@]}" Tests/main.swift; }
-key_helper() { _key helper "${HELPER_FLAGS[*]}" "${HELPER_SOURCES[@]}" Helper/*; }
+key_helper() {
+  if [ -n "${VISIONOCR_TEST_HELPER:-}" ]; then
+    _sha < "$HELPER"
+  else
+    _key helper "${HELPER_FLAGS[*]}" "${HELPER_SOURCES[@]}" Helper/*
+  fi
+}
 key_plates() { _key plates "${PLATES_FLAGS[*]}" Tools/make-plate-fixtures.swift; }
 
 # _tools — jbig2 and qpdf as the suite will find them: every copy in the places Runner.locateTool looks, in its
@@ -139,7 +147,7 @@ _tools() {
   for t in jbig2 qpdf; do
     seen=""; login="$(_login_tool "$t")"
     [ "$login" = login-shell-no-answer ] && printf '%s: the login shell did not answer\n' "$t"
-    for p in "$PWD/build/$t" "/opt/homebrew/bin/$t" "/usr/local/bin/$t" "/opt/local/bin/$t" "$login" \
+    for p in "$BUILD_DIR/$t" "/opt/homebrew/bin/$t" "/usr/local/bin/$t" "/opt/local/bin/$t" "$login" \
              "$(command -v "$t" 2>/dev/null || true)"; do
       [ -n "$p" ] && [ -x "$p" ] || continue
       case " $seen " in *" $p "*) continue ;; esac; seen="$seen $p"
@@ -170,25 +178,6 @@ if [ "$STAMP_ON" = 1 ]; then
       exit 0
     fi
   fi
-fi
-
-# A guarded OCR-model run (ops/ocrlab/run-guarded.sh) holds the heavy lock and measures the model on a quiet
-# machine; the compiles below are outside the heavy lock, so wait for it here rather than compile beside the
-# model, keeping test.lock fresh meanwhile. Only a live pid whose command is run-guarded counts, so a stale
-# lock or a recycled pid does not hold the suite.
-GUARD_LOCK="${OCRLAB:-$HOME/.local/share/visionocr-ocrlab}/guard.lock"
-GUARD_POLL="${VISIONOCR_GUARD_POLL:-5}"
-_guard_live() {
-  local p; p="$(cat "$GUARD_LOCK/pid" 2>/dev/null)"
-  case "$p" in ''|*[!0-9]*) return 1 ;; esac
-  kill -0 "$p" 2>/dev/null && ps -p "$p" -o command= 2>/dev/null | grep -q 'run-guarded'
-}
-if _guard_live; then
-  echo "run_tests: a guarded model run (pid $(cat "$GUARD_LOCK/pid" 2>/dev/null)) is measuring — waiting for it before compiling…" >&2
-  while _guard_live; do
-    [ -n "${VISIONOCR_TEST_LOCK_DIR:-}" ] && [ -e "$VISIONOCR_TEST_LOCK_DIR" ] && touch "$VISIONOCR_TEST_LOCK_DIR" 2>/dev/null
-    sleep "$GUARD_POLL"
-  done
 fi
 
 # _build NAME KEYFN DEST CMD... — copy DEST from the cache, or run CMD and cache what it made.
@@ -255,7 +244,9 @@ _build tests key_tests "$BIN" swiftc "${TESTS_FLAGS[@]}" -o "$BIN" "${SOURCES[@]
 # Checked explicitly rather than left to `set -e`: aborting here used to make the
 # pre-commit hook report "TESTS FAILED" over a suite that had never run, which
 # names the wrong cause (R43). The refusal is right; the diagnosis was not.
-if ! _build visionocr-recognise key_helper "$HELPER" swiftc "${HELPER_FLAGS[@]}" -o "$HELPER" "${HELPER_SOURCES[@]}"; then
+if [ -n "${VISIONOCR_TEST_HELPER:-}" ]; then
+  [ -x "$HELPER" ] || { echo "run_tests: missing package recognition helper at $HELPER" >&2; exit 1; }
+elif ! _build visionocr-recognise key_helper "$HELPER" swiftc "${HELPER_FLAGS[@]}" -o "$HELPER" "${HELPER_SOURCES[@]}"; then
   echo >&2
   echo "run_tests: the recognition helper did not compile." >&2
   echo "           The suite did NOT run — the helper checks have nothing to test," >&2
@@ -274,8 +265,8 @@ fi
 #
 # Standalone: it imports AppKit and nothing from `Sources/`. About two seconds.
 _plates() {
-  cp Tools/make-plate-fixtures.swift build/make-plate-fixtures-main.swift &&
-    swiftc "${PLATES_FLAGS[@]}" -o "$PLATES" build/make-plate-fixtures-main.swift
+  cp Tools/make-plate-fixtures.swift "$BUILD_DIR/make-plate-fixtures-main.swift" &&
+    swiftc "${PLATES_FLAGS[@]}" -o "$PLATES" "$BUILD_DIR/make-plate-fixtures-main.swift"
 }
 if ! _build make-plate-fixtures key_plates "$PLATES" _plates; then
   echo >&2
@@ -288,31 +279,15 @@ fi
 case "$BUILT" in *compiled*) _note "compiled$PARTIAL_TAG" ;; *) _note "cache-hit$PARTIAL_TAG" ;; esac
 echo "run_tests: binaries ready in $(( $(date +%s) - c_t0 ))s ($BUILT )"
 
-# THE RUN, and only the run, under the machine-wide heavy lock shared with Archive Suite (mac-heavy-lock.sh):
-# the compiles above are outside it, so another project's job waits on this suite's ~4 minutes of OCR and not
-# on its swiftc. test-lock.sh, which callers wrap this script in, still holds test.lock over both; it passes
-# its lock directory (touched while this waits, so test.lock is not broken as stale) and its label.
-HEAVY="${VISIONOCR_MAC_HEAVY:-ops/autonomous/mac-heavy-lock.sh}"
 # light-tier (lt-sections): one TSV per run of each section's checks and seconds, beside suite-timings.tsv,
 # kept a fortnight. VISIONOCR_SECTION_TIMINGS names another path.
 SECTIONS_DIR="$STATE_DIR/section-timings"
 # A partial run's file is named so, and is not mistaken for a full run's table.
 SECTION_TSV="${VISIONOCR_SECTION_TIMINGS:-$SECTIONS_DIR/$(date +%Y%m%d-%H%M%S)-$$$PARTIAL_TAG.tsv}"
 [ -n "${VISIONOCR_SECTION_TIMINGS:-}" ] || find "$SECTIONS_DIR" -name '*.tsv' -mtime +14 -delete 2>/dev/null || true
-RUN=(env VISIONOCR_HELPER="$PWD/$HELPER" VISIONOCR_PLATE_FIXTURES="$PWD/$PLATES"
-     VISIONOCR_SECTION_TIMINGS="$SECTION_TSV" "./$BIN")
 rc=0
-# The light tier alone runs without the heavy lock: measured 2026-10-14, its run is 2.1 s wall and 2.0 s CPU
-# (443 MB), against ~258 s for the whole suite's, and its sections fail if they call Vision, the Flattener or a
-# process. VISIONOCR_SECTIONS can name heavy sections, so a run with it takes the lock like the suite.
-if [ "${VISIONOCR_TIER:-}" = light ] && [ -z "${VISIONOCR_SECTIONS:-}" ]; then
-  "${RUN[@]}" || rc=$?
-elif [ -x "$HEAVY" ]; then
-  MAC_HEAVY_TOUCH="${VISIONOCR_TEST_LOCK_DIR:-}" "$HEAVY" run --label "${VISIONOCR_SUITE_LABEL:-suite}" -- "${RUN[@]}" || rc=$?
-else
-  echo "run_tests: $HEAVY is missing — running WITHOUT the machine-wide heavy lock." >&2
-  "${RUN[@]}" || rc=$?
-fi
+VISIONOCR_HELPER="$HELPER" VISIONOCR_PLATE_FIXTURES="$PLATES" \
+  VISIONOCR_SECTION_TIMINGS="$SECTION_TSV" "$BIN" || rc=$?
 
 if [ "$STAMP_ON" = 1 ]; then
   if [ "$rc" = 0 ]; then

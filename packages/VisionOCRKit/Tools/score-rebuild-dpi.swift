@@ -287,7 +287,7 @@ for (label, dpi) in queued {
 
     let out = work.appendingPathComponent("out-\(label).pdf")
     var outcome = "?", message = ""
-    OCRModel.makeSearchablePDF(
+    SearchablePDF.makeSearchablePDF(
         file: input, output: out,
         rebuild: true, rebuildMode: .auto, password: nil,
         control: RunControl(), progress: { _, _ in },

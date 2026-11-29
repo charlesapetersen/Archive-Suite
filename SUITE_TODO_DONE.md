@@ -19988,3 +19988,13 @@ the same three lines and landing them separately would silently revert part of t
   Settings tests. The scratch checks verified original PDFs and unrelated JSON bytes. No rehearsal-cache
   files were created. No API spending.
   <!-- /W49.proc-remove-segment-json -->
+
+- [x] **W49.visionocrkit-swift6-cleanup — Upgrade `VisionOCRKit` to Swift 6, fix `swift build -c release`, and strip unused standalone app code [M]** · §Shared Packages and Suite Infrastructure (lane: processor) (uses: build) (blocked-on: W46.nice-to-have) — Owner, 2026-11-25 pre-user-testing review (1.1 packaging/hygiene). Upgrade `packages/VisionOCRKit/Package.swift` from Swift 5.9 to Swift 6.0; resolve `@testable import VisionOCRKit` in executable targets so `swift build -c release` succeeds cleanly; remove ~4,500 LOC of unused standalone app code (`Model.swift`, `RunReport.swift`, `Updater.swift`, `TimingRunner.swift`, `DownloadRunner.swift`) from the library target linked by `ArchiveProcessor`.
+  SHIPPED 2026-11-29 (this commit). The standalone-only sources moved to `App/`. The PDF writer and
+  child-process controls used by Processor stay in the shared Swift 6 library. Release builds use
+  plain `swift build -c release`. The optimized standalone checks still run with the package's helper,
+  and the measurement tools use `Tools/build-tool.sh`.
+  VisionOCRKit passed 2,180 checks. Processor's standard smoke produced two tagged PDFs from
+  generated inputs. The scratch text-layer regression passed 230 assertions and veraPDF accepted
+  all 20 outputs as PDF/A-2b. No rehearsal-cache files were created.
+  <!-- /W49.visionocrkit-swift6-cleanup -->

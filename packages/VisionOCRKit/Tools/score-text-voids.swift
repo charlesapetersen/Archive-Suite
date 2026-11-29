@@ -42,7 +42,7 @@
 //
 // ⛔ **It recognises the REBUILT BITMAP, not a re-render**, which is the first bullet of
 // that same section and the thing every earlier C30 instrument got wrong. Production
-// recognises `Flattener.flatten`'s bitmaps (`Sources/VisionOCRKit/Model.swift:1971`, `:2059`);
+// recognises `Flattener.flatten`'s bitmaps (`SearchablePDF.makeSearchablePDF`);
 // `Recogniser.extract` — which `Tools/make-observations` calls, and therefore every
 // artefact in `$STATE/c30-instrument/` — recognises `Recogniser.render`'s plain render of
 // the source page. Same geometry, different pixels, measured on C30's page 5. So this tool
@@ -54,7 +54,7 @@
 // document lives, so neither can be pointed at it. ⚠️ **They are not the only tools that
 // flatten-then-recognise, which a first draft of this claimed**:
 // `Tools/score-rebuild-dpi.swift` flattens at `:257` and then drives the whole production
-// path at `:287` (`OCRModel.makeSearchablePDF(rebuild: true, …)`) on every route including
+// path at `:287` (`SearchablePDF.makeSearchablePDF(rebuild: true, …)`) on every route including
 // `.bilevel`. It can be pointed at C30's document; it counts characters out of the
 // published file rather than measuring ink coverage, which is a different question and not
 // a blindness.

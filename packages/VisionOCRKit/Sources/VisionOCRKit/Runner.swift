@@ -1,3 +1,4 @@
+import os
 import Foundation
 
 /// Finds the compression tools, and the process handling they need.
@@ -119,9 +120,7 @@ enum Runner {
     /// every keystroke. Uncached, a settings panel on a machine where the tools
     /// live outside the standard prefixes spent ~0.4 s per keypress shelling out.
     static func locateTool(_ name: String) -> String? {
-        cacheLock.lock()
-        if let cached = discovered[name] { cacheLock.unlock(); return cached }
-        cacheLock.unlock()
+        if let cached = discovered.withLock({ $0[name] }) { return cached }
 
         var found: String? = bundledTool(name)
         if found == nil {
@@ -132,21 +131,16 @@ enum Runner {
         }
         if found == nil { found = askLoginShell(for: name) }
 
-        cacheLock.lock()
-        discovered[name] = found
-        cacheLock.unlock()
+        discovered.withLock { [found] in $0[name] = found }
         return found
     }
 
     /// Forgets the cache, for when the user installs something mid-session.
     static func forgetToolPaths() {
-        cacheLock.lock()
-        discovered.removeAll()
-        cacheLock.unlock()
+        discovered.withLock { $0.removeAll() }
     }
 
-    private static let cacheLock = NSLock()
-    private static var discovered: [String: String?] = [:]
+    private static let discovered = OSAllocatedUnfairLock(initialState: [String: String?]())
 
     /// The **last** line of output, not all of it.
     ///

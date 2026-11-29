@@ -852,7 +852,6 @@ Owner, 2026-11-13: eight points on the Reader, filed as given. The first is a bu
 
 ## ArchiveCore, Shared Packages & Suite Infrastructure — holistic pre-user-testing review (owner, 2026-11-25)
 
-- [ ] **W49.visionocrkit-swift6-cleanup — Upgrade `VisionOCRKit` to Swift 6, fix `swift build -c release`, and strip unused standalone app code [M]** (lane: processor) (uses: build) (blocked-on: W46.nice-to-have) — Owner, 2026-11-25 pre-user-testing review (1.1 packaging/hygiene). Upgrade `packages/VisionOCRKit/Package.swift` from Swift 5.9 to Swift 6.0; resolve `@testable import VisionOCRKit` in executable targets so `swift build -c release` succeeds cleanly; remove ~4,500 LOC of unused standalone app code (`Model.swift`, `RunReport.swift`, `Updater.swift`, `TimingRunner.swift`, `DownloadRunner.swift`) from the library target linked by `ArchiveProcessor`.
 
 ## Model interface — CLI, MCP server & Agent Skill (1.1 release) — W51 (owner, 2026-11-28)
 

@@ -94,7 +94,7 @@ let out = work.appendingPathComponent("out.pdf")
 var outcome = "?"
 var message = ""
 let began = Date()
-OCRModel.makeSearchablePDF(
+SearchablePDF.makeSearchablePDF(
     file: input, output: out,
     rebuild: true, rebuildMode: .auto, password: nil,
     control: RunControl(), progress: { _, _ in },

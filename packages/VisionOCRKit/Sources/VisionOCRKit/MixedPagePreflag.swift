@@ -1,3 +1,4 @@
+import os
 // MixedPagePreflag.swift — ATRIUM's page classifier as the mixed-page pre-flag (W47.wh-mixed-preflag): a typed or
 // printed page whose top class is TEXT (ATRIUM's "text with handwriting") is flagged as likely to carry handwriting.
 // W46.kind-atrium measured it on the 2,000 bulk pages under the owner's cut (any handwriting on a typed or printed
@@ -64,19 +65,19 @@ public enum MixedPagePreflag {
         ModelRuntime.home(environment).appendingPathComponent(ModelDownloads.Item.atrium.plan.destination)
     }
 
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var loaded: (path: String, model: MLModel)?
+    private static let cache = OSAllocatedUnfairLock<(path: String, model: MLModel)?>(uncheckedState: nil)
 
     static func model(_ environment: [String: String]) throws -> MLModel {
         let url = modelURL(environment)
-        lock.lock(); defer { lock.unlock() }
-        if let loaded, loaded.path == url.path { return loaded.model }
-        do {
-            let model = try MLModel(contentsOf: url, configuration: MLModelConfiguration())
-            loaded = (url.path, model)
-            return model
-        } catch {
-            throw Failure.failed("the mixed-page pre-flag could not be loaded (\(error.localizedDescription))")
+        return try cache.withLockUnchecked { loaded in
+            if let loaded, loaded.path == url.path { return loaded.model }
+            do {
+                let model = try MLModel(contentsOf: url, configuration: MLModelConfiguration())
+                loaded = (url.path, model)
+                return model
+            } catch {
+                throw Failure.failed("the mixed-page pre-flag could not be loaded (\(error.localizedDescription))")
+            }
         }
     }
 
