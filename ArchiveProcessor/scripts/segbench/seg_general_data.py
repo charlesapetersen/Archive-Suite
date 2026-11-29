@@ -4,11 +4,15 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import hashlib
+import io
 import json
 from pathlib import Path
 import random
 import re
+import shutil
+import tarfile
 import unicodedata
 
 import corpus_pairs as corpus
@@ -269,7 +273,7 @@ def target(row, arm):
     return reply + "\n]}", mask
 
 
-def materialize(args):
+def materialize(args, *, image_only=False, archive_images=False, min_free_bytes=0, workers=1):
     from method_openrouter import image_jpeg
 
     recipe = args.pack / "recipes.jsonl"
@@ -282,36 +286,61 @@ def materialize(args):
         raise ValueError("no training rows selected for at least one arm")
     args.out.mkdir(mode=0o700, parents=True)
     images = args.out / "images"
-    seen = set()
+    sources = {}
+    for rows in selected.values():
+        for row in rows:
+            for page in row["pages"]:
+                dest = images / row["box"] / f"{page['n']}.jpg"
+                rel = dest.relative_to(args.out)
+                if ".." in rel.parts:
+                    raise ValueError("image path escapes the training pack")
+                src = args.jpeg_root / page["jpeg"]
+                pinned = sources.setdefault(dest, (src, page["sha256"]))
+                if pinned[1] != page["sha256"]:
+                    raise ValueError(f"conflicting source JPEG for {dest.name}")
+
+    def resized(item):
+        dest, (src, digest) = item
+        if sha256(src) != digest:
+            raise ValueError(f"source JPEG changed for {dest.relative_to(images)}")
+        return dest, image_jpeg(src, side=1024)
 
     def training_rows(rows, arm):
         for row in rows:
             nums = row["window"]
-            texts = [corpus.page_text_of(p["pdf"]) for p in row["pages"]] if row["text"] == "abbyy" else [None] * len(nums)
+            text = "none" if image_only else row["text"]
+            texts = [corpus.page_text_of(p["pdf"]) for p in row["pages"]] if text == "abbyy" else [None] * len(nums)
             prompt = corpus.window_prompt(nums, texts)
-            if row["text"] == "abbyy":
+            if text == "abbyy":
                 key = hashlib.sha256(json.dumps([row["box"], nums, prompt]).encode()).hexdigest()
                 if key != row["teacher_key"]:
                     raise ValueError(f"cached OCR context changed for {row['box']} pages {nums}")
-            for p in row["pages"]:
-                dest = images / row["box"] / f"{p['n']}.jpg"
-                if dest not in seen:
-                    src = args.jpeg_root / p["jpeg"]
-                    if sha256(src) != p["sha256"]:
-                        raise ValueError(f"source JPEG changed for {row['box']} page {p['n']}")
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(image_jpeg(src, side=1024))
-                    seen.add(dest)
             reply, mask = target(row, arm)
-            yield {"box": row["box"], "window": row["window"], "text": row["text"],
+            yield {"box": row["box"], "window": row["window"], "text": text,
                    "prompt": prompt, "target": reply, "target_mask": mask}
 
+    output = tarfile.open(args.out / "images.tar", "x") if archive_images else nullcontext()
+    with output as archive, ThreadPoolExecutor(max_workers=workers) as pool:
+        items = list(sources.items())
+        for start in range(0, len(items), 128):
+            if min_free_bytes and shutil.disk_usage(args.out).free < min_free_bytes:
+                raise OSError("stopped materialization at the requested free-disk floor")
+            for dest, blob in pool.map(resized, items[start:start + 128]):
+                if archive is None:
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(blob)
+                else:
+                    info = tarfile.TarInfo(dest.relative_to(args.out).as_posix())
+                    info.size = len(blob)
+                    archive.addfile(info, io.BytesIO(blob))
+            if workers > 1 and start % 2048 == 0:
+                print(f"staged {min(start + 128, len(items))}/{len(items)} JPEGs", flush=True)
     for arm, rows in selected.items():
         out = args.out / arm
         out.mkdir()
         write_rows(out / "train.jsonl", training_rows(rows, arm))
-        write_json(out / "data.json", {"images": str(images.resolve()), "arm": arm, "windows": len(rows),
-                                     "source_recipe_sha256": expected})
+        write_json(out / "data.json", {"images": "../images" if archive_images else str(images.resolve()),
+                                     "arm": arm, "windows": len(rows), "source_recipe_sha256": expected})
 
 
 def main():
@@ -328,13 +357,20 @@ def main():
     q.add_argument("--pack", type=Path, required=True)
     q.add_argument("--arm", choices=ARMS, action="append", required=True)
     q.add_argument("--limit", type=int)
-    q.set_defaults(command=materialize)
+    q.add_argument("--image-only", action="store_true", help="exclude historical ABBYY text from every new row")
+    q.add_argument("--archive-images", action="store_true", help="write one shared images.tar without a second image copy")
+    q.add_argument("--min-free-gib", type=int, default=0, help="stop staging if free disk falls below this floor")
+    q.add_argument("--workers", type=int, default=1, choices=range(1, 9))
+    q.set_defaults(command=lambda a: materialize(a, image_only=a.image_only, archive_images=a.archive_images,
+                                                 min_free_bytes=a.min_free_gib * 2**30, workers=a.workers))
     for cmd in (p, q):
         cmd.add_argument("--jpeg-root", type=Path, default=Path(corpus.JPEGS))
         cmd.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     if getattr(args, "limit", None) is not None and args.limit < 1:
         cli.error("--limit must be positive")
+    if getattr(args, "min_free_gib", 0) < 0:
+        cli.error("--min-free-gib must be nonnegative")
     for root in (corpus.CS.CORPUS, corpus.JPEGS, args.jpeg_root, data.DATA_DIR, CACHE):
         if args.out.resolve().is_relative_to(Path(root).resolve()):
             cli.error("output must be outside source and frozen cache directories")

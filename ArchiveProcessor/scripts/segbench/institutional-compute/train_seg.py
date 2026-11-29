@@ -154,6 +154,32 @@ def reply_loss(model, enc):
     return F.cross_entropy(logits[0, :-1].float(), labels[0, -(k - 1):], ignore_index=-100)
 
 
+def save_resume(path, model, opt, sched, cursor, signature):
+    import torch
+    from peft import get_peft_model_state_dict
+
+    temp = path.with_suffix(".tmp")
+    torch.save({"adapter": get_peft_model_state_dict(model), "optimizer": opt.state_dict(),
+                "schedule": sched.state_dict(), "rng": torch.get_rng_state(),
+                "cuda_rng": torch.cuda.get_rng_state_all(), "cursor": cursor, "signature": signature}, temp)
+    os.replace(temp, path)
+
+
+def load_resume(path, model, opt, sched, signature):
+    import torch
+    from peft import set_peft_model_state_dict
+
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    if saved["signature"] != signature:
+        raise ValueError("checkpoint belongs to different inputs or training settings")
+    set_peft_model_state_dict(model, saved["adapter"])
+    opt.load_state_dict(saved["optimizer"])
+    sched.load_state_dict(saved["schedule"])
+    torch.set_rng_state(saved["rng"])
+    torch.cuda.set_rng_state_all(saved["cuda_rng"])
+    return saved["cursor"]
+
+
 def cmd_train(a):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -165,8 +191,12 @@ def cmd_train(a):
         rows = rows[:a.max_windows]
     images = a.images or json.loads((data / "data.json").read_text()).get("images")
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    processor = AutoProcessor.from_pretrained(a.model)
-    model = AutoModelForImageTextToText.from_pretrained(a.model, dtype=torch.bfloat16 if dev == "cuda" else torch.float32)
+    if a.resume and (a.save_every <= 0 or a.epochs != 1 or dev != "cuda" or not rows
+                     or not a.revision or not a.input_id):
+        raise ValueError("--resume needs CUDA, one nonempty epoch, --revision, --input-id and positive --save-every")
+    processor = AutoProcessor.from_pretrained(a.model, revision=a.revision)
+    model = AutoModelForImageTextToText.from_pretrained(
+        a.model, revision=a.revision, dtype=torch.bfloat16 if dev == "cuda" else torch.float32)
     model.to(dev)
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
@@ -180,22 +210,36 @@ def cmd_train(a):
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / max(1, int(0.03 * steps))) * max(0.0, 1 - s / max(1, steps)))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    resume = out / "resume.pt"
+    signature = {k: getattr(a, k) for k in ("model", "revision", "epochs", "rank", "lr", "accum",
+                                            "max_len", "max_windows", "input_id")}
+    start, step, elapsed, prior_peak = 0, 0, 0, 0
+    if a.resume:
+        signature["data_sha256"] = sha256_of(data / "train.jsonl")
+        if resume.is_file():
+            start, step, elapsed, prior_peak = load_resume(resume, model, opt, sched, signature)
+            print(f"resuming step {step} at window {start}", flush=True)
     log = (out / "train-log.jsonl").open("a")
     model.train()
-    t0, step, seen, run_loss, run_n = time.time(), 0, 0, 0.0, 0
+    t0, seen, run_loss, run_n = time.time() - elapsed, start, 0.0, 0
     for epoch in range(math.ceil(a.epochs)):
         order = list(range(len(rows)))
         random.Random(SEED + epoch).shuffle(order)
         if epoch + 1 > a.epochs:
             order = order[:int(len(rows) * (a.epochs - epoch))]
         for k, i in enumerate(order):
+            if k < start:
+                continue
             enc = {key: v.to(dev) for key, v in encode(processor, rows[i], images).items()}
             if enc["input_ids"].shape[1] > a.max_len:
+                if a.resume:
+                    raise ValueError(f"window {i} exceeds --max-len={a.max_len}")
                 continue
-            loss = reply_loss(model, enc) / a.accum
+            divisor = min(a.accum, len(order) - (k // a.accum) * a.accum) if a.resume else a.accum
+            loss = reply_loss(model, enc) / divisor
             loss.backward()
-            run_loss += loss.item() * a.accum; run_n += 1; seen += 1
-            if seen % a.accum == 0:
+            run_loss += loss.item() * divisor; run_n += 1; seen += 1
+            if seen % a.accum == 0 or (a.resume and seen == len(order)):
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step(); sched.step(); opt.zero_grad(); step += 1
                 if step % 10 == 0 or step == steps:
@@ -205,11 +249,21 @@ def cmd_train(a):
                     run_loss, run_n = 0.0, 0
                 if a.save_every and step % a.save_every == 0:
                     model.save_pretrained(out / f"step-{step}")
+                if a.resume and (step % a.save_every == 0 or step == steps):
+                    peak = max(prior_peak, torch.cuda.max_memory_allocated())
+                    save_resume(resume, model, opt, sched, (k + 1, step, round(time.time() - t0), peak), signature)
+    log.close()
     model.save_pretrained(out / "adapter")
     processor.save_pretrained(out / "adapter")
-    (out / "train.json").write_text(json.dumps({"model": a.model, "windows": len(rows), "epochs": a.epochs,
-                                                "rank": a.rank, "lr": a.lr, "accum": a.accum, "steps": step,
-                                                "wall_s": round(time.time() - t0), "device": dev}, indent=1))
+    temp = out / "train.tmp"
+    temp.write_text(json.dumps({"model": a.model, "revision": a.revision, "windows": len(rows),
+                                "windows_seen": seen, "epochs": a.epochs, "rank": a.rank, "lr": a.lr,
+                                "accum": a.accum, "steps": step, "wall_s": round(time.time() - t0),
+                                "device": dev, "input_id": a.input_id,
+                                "cuda_peak_bytes": max(prior_peak, torch.cuda.max_memory_allocated())
+                                if dev == "cuda" else None},
+                               indent=1))
+    os.replace(temp, out / "train.json")
     print("saved", out / "adapter")
 
 
@@ -218,10 +272,10 @@ def cmd_merge(a):
     from transformers import AutoModelForImageTextToText, AutoProcessor
     from peft import PeftModel
     cfg = json.loads((Path(a.adapter).parent / "train.json").read_text())
-    base = AutoModelForImageTextToText.from_pretrained(cfg["model"], dtype=torch.bfloat16)
+    base = AutoModelForImageTextToText.from_pretrained(cfg["model"], revision=cfg.get("revision"), dtype=torch.bfloat16)
     model = PeftModel.from_pretrained(base, a.adapter).merge_and_unload()
     model.save_pretrained(a.out, safe_serialization=True)
-    AutoProcessor.from_pretrained(cfg["model"]).save_pretrained(a.out)
+    AutoProcessor.from_pretrained(cfg["model"], revision=cfg.get("revision")).save_pretrained(a.out)
     print("merged ->", a.out)
 
 
@@ -851,6 +905,8 @@ def main():
     p.add_argument("--max-windows", type=int); p.add_argument("--rank", type=int, default=16)
     p.add_argument("--lr", type=float, default=1e-4); p.add_argument("--accum", type=int, default=8)
     p.add_argument("--max-len", type=int, default=16384); p.add_argument("--save-every", type=int, default=0)
+    p.add_argument("--revision"); p.add_argument("--input-id", help="verified input pack digest")
+    p.add_argument("--resume", action="store_true", help="persist and resume one CUDA epoch without skipping windows")
     p = sub.add_parser("merge"); p.add_argument("--adapter", required=True); p.add_argument("--out", required=True)
     p = sub.add_parser("check")
     p.add_argument("--run", action="append", required=True, help="NAME=DIR[,DIR]: one scored run, its cluster_seg.py run dirs (answers.jsonl); repeat a NAME for a second run")

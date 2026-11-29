@@ -28,6 +28,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -155,6 +156,28 @@ def cmd_pack(args: argparse.Namespace) -> int:
     dest = Path(args.dest).expanduser()
     name = args.name or src.name
     out = dest / "packs" / name
+    from seg_general_colab import NAME as TRAINING_PACK, verify as verify_training
+    if src.name == TRAINING_PACK:
+        if name != TRAINING_PACK or args.drive_root.rstrip("/") != DEFAULT_DRIVE_ROOT:
+            raise SystemExit("Use the frozen name and standard private Drive folder for this training pack")
+        if out.exists():
+            verify_training(out)
+            if (out / "freeze.json").read_bytes() != (src / "freeze.json").read_bytes():
+                raise SystemExit("Existing staged training pack has a different freeze manifest")
+            print(f"Verified existing training pack at {out}")
+            return 0
+        meta = verify_training(src)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=f".{name}-", dir=out.parent) as tmp:
+            staging = Path(tmp) / name
+            for rel in (*meta["files"], "freeze.json"):
+                target = staging / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.link(src / rel, target)
+            staging.rename(out)
+        print(f"Staged verified private training pack at {out}")
+        print(f"Upload to My Drive/ArchiveSuite-Colab/packs/{name} and open its own run_pack.ipynb")
+        return 0
     if out.exists() and not args.force:
         raise SystemExit(f"Pack already staged at {out} (pass --force to overwrite)")
     if out.exists():

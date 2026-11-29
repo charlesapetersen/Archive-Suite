@@ -111,17 +111,19 @@ def strip_thinking(text):
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S)
 
 
-def collect(key, names, limit=None):
+def collect(key, names, limit=None, *, frozen_collections=None):
     model_store.use()   # before mlx_vlm imports huggingface_hub, which reads HF_HOME once
     import mlx.core as mx
     from mlx_vlm import load, generate
     from mlx_vlm.prompt_utils import apply_chat_template
     from PIL import Image
 
-    W.refuse_test(names)
+    if frozen_collections is None:
+        W.refuse_test(names)
+        frozen_collections = [data.load(name, with_exif=False) for name in names]
     repo = MODELS[key][0]
     jw = judge(key)
-    jobs = [(c, a, b) for n in names for c in [data.load(n, with_exif=False)] for a, b in W.windows(len(c.pages))]
+    jobs = [(c, a, b) for c in frozen_collections for a, b in W.windows(len(c.pages))]
     todo = [j for j in jobs if jw(*j) is None][: limit or None]
     print(f"{key}: {len(jobs)} windows, {len(todo)} to run", flush=True)
     if not todo:
@@ -154,7 +156,7 @@ def collect(key, names, limit=None):
                 W.parse_answer(text, nums)
                 status = "ok"
                 break
-            except W.ParseError as e:
+            except (AttributeError, KeyError, TypeError, ValueError) as e:
                 rec["error"] = str(e)[:200]
         rec["event"] = status
         with open(log_path(key), "a") as fh:
