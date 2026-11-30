@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W46.gateway-gpt-claude-readers. The strongest GPT and Claude readers the Stanford gateway serves, on both OCR sets.
+"""W46.gateway-gpt-claude-readers. Claude OCR through the Stanford gateway on the frozen OCR sets.
 
   python3 ocr_gateway_readers.py models                 # every gateway model, frozen; picks each family's reader
   python3 ocr_gateway_readers.py estimate               # projected cost per route and set, from cached token usage
@@ -10,17 +10,17 @@
   uv run --offline --with rapidfuzz --with 'sacrebleu==2.5.1' --with regex --with numpy \
       python ocr_gateway_readers.py report              # -> segbench-results/gateway-gpt-claude.{md,json}
 
-ROUTE is gpt or claude. Owner review of the pipeline doc, 2026-11-17: GPT had been read only through OpenRouter on the
+ROUTE is claude. Owner review of the pipeline doc, 2026-11-17: GPT had been read only through OpenRouter on the
 96 (GPT-5.6 Luna 93.56, GPT-5.4 Mini 94.81) and neither family had a public-set figure. The settings are the gateway
 default's (gateway_gemini.body: the panel prompt, temperature 0, low reasoning, 8,192 output tokens); the images are the
 ones every other route read: the cloud panel's 2,400 px JPEGs for the 96, and for the 895 the inputs
 ocr_gemini37_public.py prepared (the 440 reference images byte for byte, the 455 made alike), checksums checked.
 
-The ChatGPT plan's reading row is the GPT reading here. Plan routes are not bench arms; since W46.gateway-models-ok
-such an arm runs through the gateway (root CLAUDE.md, "Plan routes wait for the gateway"), so the plan's row is the
-same model read through the gateway, labelled as what the plan would serve, as the Claude plan's row is Sonnet's.
+The GPT benchmark moved to the ChatGPT subscription on November 29 (`ocr_subscription_gpt.py`). The existing
+GPT rates and model IDs below retain the basis of the historical estimate and can interpret older cached data.
+The command-line gateway runner accepts paid requests for Claude only.
 
-Real money on the Stanford PTA. CAP is this item's total over both routes and both sets (the $7 rule; the ledger is
+Real money on the Stanford PTA. CAP is this item's total over both sets (the $7 rule; the ledger is
 CACHE/calls.jsonl, one for the item). Each call counts the larger of the token estimate at the route's list price
 and the gateway's own figure (gateway_gemini.charge), and none starts unless a worst-case page still fits.
 """
@@ -95,7 +95,7 @@ def models():
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / 'models.json').write_text(json.dumps(r.json(), indent=1))
     routes = {}
-    for fam in FAMILIES:
+    for fam in ('claude',):
         listed = [i for i in ids if FAMILY_RE[fam].search(i)]
         print(f'{fam}: {", ".join(listed) or "none listed"}')
         unknown = [i for i in listed if i not in dict(FAMILIES[fam])]
@@ -138,9 +138,9 @@ def per_page(family, model, price):
 def estimate():
     configure()
     try:
-        routes = chosen()
+        routes = {f: r for f, r in chosen().items() if f == 'claude'}
     except SystemExit:
-        routes = {f: {'model': FAMILIES[f][0][0], 'price': list(FAMILIES[f][0][1])} for f in FAMILIES}
+        routes = {f: {'model': FAMILIES[f][0][0], 'price': list(FAMILIES[f][0][1])} for f in ('claude',)}
         print('no gateway listing yet: estimating each family\'s first preference')
     total, n = 0.0, len(sample(json.loads((PUBLIC / 'manifest.json').read_text())['jobs'], SAMPLE))
     for fam, r in routes.items():
@@ -150,7 +150,7 @@ def estimate():
         print(f"{fam} {r['model']} at ${r['price'][0]}/${r['price'][1]} per M ({e['basis']}; 895 output "
               f"x{e['out_scale_895']}): 96 ${a:.2f} (${e['per_page_96']:.4f} a page), 895 ${b:.2f}, "
               f"{SAMPLE} a stratum ({n} pages) ${b * n / 895:.2f}")
-    print(f'all four runs about ${total:.2f}; CAP ${CAP:.2f}, spent ${G.spent():.4f}')
+    print(f'Claude on both sets about ${total:.2f}; CAP ${CAP:.2f}, spent ${G.spent():.4f}')
 
 
 def prepare():
@@ -260,7 +260,7 @@ def report():
     import ocr_panel_score as S
     import routes as R
     configure()
-    routes = chosen()
+    routes = {fam: route for fam, route in chosen().items() if fam == 'claude'}
     mean = lambda xs: sum(xs) / len(xs) if xs else float('nan')
     out = {'routes': routes, 'sets': {}}
     by_page = {r['page']: r for r in P.rows()}
@@ -304,11 +304,11 @@ def report():
         out['sets'][fam] = res
     (RESULTS / 'gateway-gpt-claude.json').write_text(json.dumps(out, indent=1, default=dict))
     pct = lambda x: f'{100 * x:.2f}' if x == x else '-'
-    L = ['# GPT and Claude readers through the Stanford gateway, on both OCR sets (W46.gateway-gpt-claude-readers)', '',
-         'Each family\'s strongest reader the gateway serves, chosen from its model list (`models`), with the gateway '
+    L = ['# Claude OCR through the Stanford gateway (W46.gateway-gpt-claude-readers)', '',
+         'The Claude reader is selected from the gateway model list (`models`) and uses the gateway '
          'default\'s settings (the panel prompt, temperature 0, low reasoning, 8,192 output tokens) and the images every '
-         'other route read. NES is `ocr_panel_score.score`; strict counts a failed page as 0. The GPT row is also the '
-         'ChatGPT plan\'s reading row. Script `scripts/segbench/ocr_gateway_readers.py`.', '',
+         'other route read. NES is `ocr_panel_score.score`. Strict counts a failed page as 0. The subscription GPT '
+         'comparison has its own runner. Script `scripts/segbench/ocr_gateway_readers.py`.', '',
          '| route | set | pages | read | NES strict | NES answered | spend |', '|---|---|---:|---:|---:|---:|---|']
     for fam, res in out['sets'].items():
         for s in SETS:
@@ -341,7 +341,7 @@ def report():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=['models', 'estimate', 'prepare', 'probe', 'run', 'report'])
-    ap.add_argument('route', nargs='?', choices=list(FAMILIES))
+    ap.add_argument('route', nargs='?', choices=['claude'])
     ap.add_argument('set', nargs='?', choices=SETS)
     ap.add_argument('--sample', type=int, help='895 only: this many pages a stratum')
     a = ap.parse_args()

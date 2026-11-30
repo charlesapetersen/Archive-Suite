@@ -231,6 +231,8 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   Claude or ChatGPT plan (`claude -p`, `codex exec`, the app's Local Agent backend) until `W46.gateway-models-ok` is
   ticked; that arm then runs through the gateway, in the item's `-paid` half, and the rest of the item goes ahead.
   Coding sessions (the engine running on the plan) are not arms.
+  **Owner exception, 2026-11-29:** `W46.gpt-subscription-ocr` uses the ChatGPT subscription through signed-in
+  Codex CLI for this GPT OCR comparison. The companion Claude benchmark and other gateway items keep their existing routes.
 - ⛔ **A coding session's subagents are not readers either (owner, 2026-10-30).** The plan's usage is for building
   the app. Reading corpus pages or texts as data (truth drafts, labels, rulings, page-by-page readings) goes to the
   gateway (Gemini 3.7 Flash first) or an open model, never to Claude subagents in the session. No Claude arm is added
