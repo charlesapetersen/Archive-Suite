@@ -168,6 +168,7 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Real-path test:** `AT/net/MacEndpointQrTest` (five QR shapes: legacy LAN, combined with relay, string port and
   unknown keys, legacy cloud). The scan itself has no test.
 - **Runtime evidence:** none. The `W40.a3` E2E pairs by manual entry.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): Scanned the Mac QR and reached capture over Wi-Fi and wired USB. The random-code case was outside this run.
 - **Status:** `unproven`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
@@ -221,6 +222,7 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Real-path test:** `AT/capture/CapturePairingGenerationTest` (eight tests: a reply from the unpaired Mac never
   confirms a page; the pre-fix disposition is shown to differ) — the policy helper `sendAck`, not a tap.
 - **Runtime evidence:** none.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): Wi-Fi Re-pair and the change from USB to Wi-Fi reconnected with the same Mac roster. The phone had no pending upload during the transport switch.
 - **Status:** `unproven`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
@@ -252,7 +254,8 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Real-path test:** none against the real Mac. `scripts/android-ui-drive.sh` `flow` taps Box against a fake stub
   (`:211`).
 - **Runtime evidence:** none (the `W40.a3` E2E captures documents only).
-- **Status:** `unproven`
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): Both marker types arrived and were recorded in the filed catalogue. Handwritten label reading and preview usability have separate follow-ups.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
 
@@ -290,6 +293,7 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Real-path test:** `AT/capture/CaptureQueuePolicyTest` covers a metadata change during an upload (the deferred
   resend); nothing drives the sheet.
 - **Runtime evidence:** none. The E2E taps Skip, so no phone tag was sent; its year tags came from OCR.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): Q2 and February 1961 from the phone both reached the tag card and the filed catalogue. Per-page Q3 was outside this run.
 - **Status:** `unproven`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
@@ -308,7 +312,8 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
   (the session write). No test takes the network away.
 - **Runtime evidence:** partial: the `W40.a3` E2E uploaded three photos as shot on a healthy network. No drop or Mac
   quit was staged.
-- **Status:** `unproven`
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): The phone queued photos with Wi-Fi off and with the Mac app quit. All five reached the Mac and the backup contained five readable distinct JPEGs.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
 - **Notes:** C1 and C2 can both be staged on the emulator (`adb shell svc wifi disable`, or stop the headless Mac).
@@ -343,7 +348,8 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
 - **Real-path test:** `AT/data/SessionStoreTest` (twelve tests: save reports failure, the stale marker survives a
   restart), `AT/capture/CaptureRecoverySequenceTest` (a lost snapshot holds its photos), `AT/capture/CaptureOrphanAdoptionTest`.
 - **Runtime evidence:** none.
-- **Status:** `unproven`
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): After Force stop and offline reopen, the updated debug app kept both unsent photos. Both uploaded after Wi-Fi returned.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
 - **Notes:** **Drift.** Recovered pages against a stale session are held for the operator's review rather than sent
@@ -375,7 +381,8 @@ Paths: `A/` and `I/` as in the parity comparison above; `scripts/` is `ArchivePr
   `127.0.0.1` (`A/capture/CaptureViewModel.kt:323`).
 - **Real-path test:** `scripts/usb-reverse-probe.sh` checks the tunnel with an in-device ping, not the app.
 - **Runtime evidence:** none for the phone app. The tunnel itself is P-45 (`works`, [`evidence/processor/W40.d6-usb-transport.md`](evidence/processor/W40.d6-usb-transport.md)).
-- **Status:** `unproven`
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A real phone scanned in Wired mode, sent test photos, and retained the staged Mac photo after unplugging and re-pairing over Wi-Fi.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b4 — row written, `unproven`.
 - **Notes:** Wired manual entry fills `127.0.0.1` too (`ManualConnect(vm, wired, …)`). The emulator can show the app over

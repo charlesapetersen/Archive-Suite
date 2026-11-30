@@ -1,11 +1,13 @@
-# Processor and Live Capture guided session — returned notes (Part 1: Process Files)
+# Processor and Live Capture guided session — returned notes
+
+## Part 1 — Process Files (2026-11-28)
 
 Run date: **2026-11-28** on `main` (`7446318c` / `ceac134b`), using fresh scratch tree `~/Library/Caches/ArchiveSuiteRehearsal/processor-session-2/`.
 
 **Scope completed tonight:** Tasks **1, 2, 3, and 6** (First launch/Settings, nested folder-tree Process Files, flat Process Files + Document Segmentation Review, Help/History/Quit).
 **Deferred to tomorrow (2026-11-29):** Tasks **4 and 5** (Live Capture wired + staging/relay). Latest `ArchiveCapture` debug APK was built and installed on the owner's Android phone (`46141FDAQ003SS`) during Task 4 prep; `~/Library/Caches/ArchiveSuiteRehearsal/processor-session-2/` is kept in place for tomorrow's Live Capture run.
 
-## Notes form
+### Notes form
 
 Severity: **B** it stopped me or got something wrong · **A** annoying, slowed me down · **C** cosmetic · **?** just a thought or a question.
 
@@ -35,9 +37,38 @@ Severity: **B** it stopped me or got something wrong · **A** annoying, slowed m
 | 22 | 3 | Logical Settings tab placement | **Local models** are misplaced under the **Accounts** tab in Settings. | **A** | `W40.fix-processor-settings-reorg-and-search` |
 | 23 | 6 | Handbook, Run History & Processing History reachable | **Help** menu has no **Handbook** or **Run History**, and **Processing History** isn't visible anywhere. | **A** | `W40.fix-processor-help-and-history-menus` |
 
-## Verified working (runtime evidence)
+### Verified working (runtime evidence)
 
 - **Task 1:** Zero Keychain prompts at launch; Settings ▸ Output shows Preservation originals ON and the old Finder-tag mirroring switch is gone.
 - **Task 2:** *About the collection* stayed quiet when changing the output folder; duplicate photo cleanly rejected (*"Already listed"*, count stayed at 8); rotation review rotated all 8 pages accurately; `out-tree/` filed all 8 PDFs under `Box 1/Folder A/` and `Box 1/Folder B/` with adjacent `.archivesuite.json` companions, zero Finder tags (`xattr` verified), matching base-filename Preservation Copies (`00001 — RG 165.jpg`, etc.), and clean PDFs in Preview.
 - **Task 3:** Working pass + **Document Segmentation Review** succeeded cleanly.
 - **Task 4 prep:** Latest `ArchiveCapture` debug APK built and installed on owner's Android phone (`46141FDAQ003SS`).
+
+## Part 2 — Android Live Capture (2026-11-30)
+
+The operator used a physical Android phone, the Mac app, synthetic pages and the existing rehearsal folders. The phone app was updated in place before USB and recovery. The newer debug build included the fix for reopening with unsent photos and was signed with the same certificate as the previous debug build.
+
+| Check | Result |
+|---|---|
+| Wi-Fi and QR Re-pair | The Mac showed Connected. The first photo appeared in Live Capture and the Backup Folder. Re-pair restored the connection with the same rows. |
+| Phone tags and markers | After End segment, the Mac card showed Q2 and February 1961. Both Box and Folder photos arrived. The filed catalogue recorded both marker types and the document's date and quality. |
+| Process live filing | Finish waited on Drive after sending all four photos over Wi-Fi. Cancel finish kept them. Stopping the now-idle connection let rotation review or collection naming open. Three PDFs and three catalogue records filed under the rehearsal output. All four originals were present before filing and retired from the live backup after success. The recorded Wi-Fi run used Gemini 2.5 Flash Lite with separate image output and Preservation copies disabled. The run did not record a charge total. |
+| Wired and transport switch | QR pairing over USB succeeded. The first wired batch contained five photos across four groups and ran in Process live. Once it was filed, the operator explicitly verified Stage for later. One new wired photo staged without OCR and stayed in the Mac list when USB was unplugged and the phone re-paired over Wi-Fi. |
+| Phone and Mac recovery | Two unsent photos stayed visible after Android Force stop and offline relaunch. They uploaded after Wi-Fi returned. The Mac reopened with the three staged photos and received both additional photos taken while it was closed. The backup held five distinct readable originals. |
+| Stage for later handoff | Process Files received exactly five photos. Apple Vision recorded 5 succeeded, 0 failed, and $0. Three PDFs and three catalogue records filed in the separate scratch output, with five preservation copies matching the camera originals byte for byte. The backup retained all five originals and the session recorded five completed handoffs and zero active photos. |
+
+### Findings queued from Part 2
+
+| Observation | Follow-up |
+|---|---|
+| Opening Settings › Capture asked for the Keychain password twice. The tab reads the two saved Google Drive credentials on opening. | `W40.fix-android-walkthrough-capture-keychain` |
+| The tag card showed `1961-02` in the editable field and **Date: Feb 1961** below. The operator wants **Feb 1961** once in the field. | `W40.fix-android-walkthrough-segment-date` |
+| The Box and Folder dialogs both need a usability review. Their previews were sideways. Live processing supplies the estimated rotation to the label reader, while the dialogs display the raw photo. Manual rotation review comes at Finish. | `W40.fix-android-walkthrough-label-dialogs` |
+| The two handwritten labels did not auto-fill. The walkthrough did not establish whether handwriting, orientation, reading or parsing caused the misses. | `W40.fix-android-walkthrough-label-reading` |
+| Finish on the Wi-Fi run showed **Waiting for Drive to check for more photos**. The session had old saved relay reports with no pending hold and all four originals were already on the Mac. Stop followed by Finish let filing proceed. | `W40.fix-android-walkthrough-drive-finish` |
+| The operator intended to stage the first wired batch, but **Finish Session (4)** revealed that the batch was processing live. The saved mode was still Process live at intake. | `W40.fix-android-walkthrough-capture-mode` |
+| The operator could not find Start after handoff, and had to turn off Collection ID after selecting Fast & Free to run the staged photos with Apple Vision alone. | `W40.fix-android-walkthrough-start-visible`, `W40.fix-android-walkthrough-vision-collection-id` |
+| Writing PDFs still felt slow. The operator suggested showing more of what is happening and checking whether it can be faster. This run did not measure per-step timings. The [previous profiling results](../../SUITE_TODO_DONE.md) put most of the cold write delay in searchable text placement. | `W40.fix-android-walkthrough-pdf-progress` |
+| The test subject was absent from the filed record. The walkthrough did not confirm the operator entered and saved it, so this is a reproduction check. | `W40.android-walkthrough-subject-verify` |
+
+The walkthrough exercised direct capture. It did not run the separately gated signed Android Google Drive check or the optional stale-QR case.

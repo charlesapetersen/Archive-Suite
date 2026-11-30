@@ -2,6 +2,21 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## OPEN (2026-11-30) — Android Live Capture walkthrough findings
+
+The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
+verified direct pairing and photo recovery and surfaced these follow-ups.
+
+- Finish waited for Drive after four Wi-Fi captures, although the saved relay reports were old and all drained. (queued: W40.fix-android-walkthrough-drive-finish)
+- Opening Settings › Capture triggered two Keychain password prompts when changing the local capture mode. (queued: W40.fix-android-walkthrough-capture-keychain)
+- The first wired batch ran in Process live when the operator intended Stage for later, with the difference evident at Finish. (queued: W40.fix-android-walkthrough-capture-mode)
+- The Mac document card showed a phone-entered month twice, as 1961-02 and Feb 1961. (queued: W40.fix-android-walkthrough-segment-date)
+- The Box and Folder review dialogs showed sideways previews and need a usability pass. (queued: W40.fix-android-walkthrough-label-dialogs)
+- Both handwritten markers arrived, but automatic reading did not fill their labels. (queued: W40.fix-android-walkthrough-label-reading)
+- Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. (queued: W40.fix-android-walkthrough-vision-collection-id)
+- The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
+- PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
 ## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
 
 - In a synthetic book with both foot-of-page entries and chapter endnotes numbered 2 and 3, the complete output left the references unlinked. When the note scanner could not read the intervening page, the saved PDF linked both references to the entries at the foot of the first page. Independent reproduction is queued. [Scratch books and exact destinations](../verification/evidence/processor/W49.proc-s074-verify.md) (queued: W49.proc-s074-check).

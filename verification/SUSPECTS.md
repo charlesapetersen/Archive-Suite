@@ -1660,3 +1660,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm or clear it:** Process matched scratch books through the actual final PDF path. Establish that the complete control sees both candidates and abstains. Introduce a page-read failure through a realistically unreadable scan or a controlled failure at the scan reader boundary, keeping the competing printed evidence intact. Inspect the saved annotation over the original marker. A newly emitted jump to the unrelated local entry confirms the suspect. Continued abstention with the incomplete-read path demonstrably exercised clears it. Record an unreached path as inconclusive.
 - **First reproduction (2026-11-30):** Codex (`gpt-6.2-astra`) saved matched six-page books through Processor. With all three scans read, markers 2 and 3 had no links. With only the intervening read failed, both markers acquired the exact page-1 destinations from the lower-list-only control. The endnotes-only control linked both markers to page 5. All three scan images matched byte for byte between the ambiguous books. [Recorded destinations and replay](evidence/processor/W49.proc-s074-verify.md).
 - **Status:** `open` — independent Claude reproduction queued as `W49.proc-s074-check` before filing a fix.
+
+### S-075 · A saved Mac subject may be absent after automatic Live Capture filing
+
+- **Raised:** 2026-11-30 · [physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+- **Observation:** The filed catalogue held Q2 and February 1961 from the phone and listed automatic subjects. The proposed walkthrough subject was absent. Entry and Save were unobserved, so this alone does not establish a defect.
+- **Would confirm or clear it:** Save a unique subject on the visible Mac card and check the filed catalogue after Finish in Automatic mode. Compare with No tagging and Skip controls. Confirm a reproducible failure with a separate session before filing a fix.
+- **Status:** `open` — scratch verification queued as `W40.android-walkthrough-subject-verify`.

@@ -1040,7 +1040,8 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   (`Capture/CaptureSession.swift:252`) shows it again.
 - **Real-path test:** none. The E2E and USB probe read port and token from the headless READY line.
 - **Runtime evidence:** none (`W40.a3-phone-e2e.md` paired by manual entry, not a scan).
-- **Status:** `unproven`
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A physical Android phone scanned the QR to connect over both Wi-Fi and USB. Show QR and Re-pair were used on the same session.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
 - **Notes:** the pinned port 48627 (`Net/CaptureServer.swift:53`) silently falls back to a system port when busy
@@ -1085,6 +1086,7 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   the re-pair re-assert, a physical phone.
 - **Runtime evidence:** 2026-10-08 · `2154db2` · [`evidence/processor/W40.d6-usb-transport.md`](evidence/processor/W40.d6-usb-transport.md)
   (+ `W40.d6-usb-probe-REPORT.txt`).
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A physical Android phone paired in Wired mode and delivered five test captures. The later switch to Wi-Fi retained the staged photo.
 - **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written; `works` for the Mac side and the tunnel, taken in from `W40.d6`'s evidence,
@@ -1141,6 +1143,7 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   Vision's default No tagging the same card values were written nowhere. 2026-10-29 · W40.fix-live-vision-drops-card-tags
   · same file, run 6: in the default No tagging the same cards gave `1973`, `W40d5 Dean Alpha`, `Q2` / none /
   `W40d5 Dean Bravo`, with no Unread and no colour.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): The card opened with Q2 and February 1961, both verified in the filed catalogue. The duplicate date display is queued. A missing test subject is being checked separately because entry and Save were unobserved.
 - **Status:** `works`.
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
@@ -1160,12 +1163,13 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Real-path test:** `scripts/test-recovery.sh` holds Finish while `updatePhonePending(1)` is fresh and releases it on
   0 (`Capture/LiveCaptureRecoveryTestDriver.swift:2652-2701`); direct calls, nothing rendered.
 - **Runtime evidence:** the `W40.a3` E2E finished through `requestFinish`. The [independent relay run](evidence/processor/W49.relay-suspects-check.md) filed one of two photos and kept the late arrival in Backup.
-- **Status:** `broken` — W49.proc-fix-s038 (S2) for relay drain.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): A restored session with old, drained Drive reports blocked direct Wi-Fi Finish. Stopping the connection after checking all four originals let filing proceed. The fresh-relay pending-page hold still has the earlier S-038 fix.
+- **Status:** `broken` — W40.fix-android-walkthrough-drive-finish (S2) for the stale Drive wait.
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-11-21 W49.relay-suspects-check — independently confirmed S-038. Fix queued as `W49.proc-fix-s038`.
 - **Notes:** a phone silent for 20 s stops blocking Finish (`CaptureSession.phonePendingActive`).
-  The Drive relay carries no heartbeat, so its drain gate has no pending count from the start.
+  The Drive relay now carries pending counts. The already-drained reports in the physical-phone run had no pending hold.
 
 ### P-49 · The backup folder and recovery
 
@@ -1185,8 +1189,9 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Runtime evidence:** 2026-10-21 · W40.d5 · [`evidence/processor/W40.d5-live-capture.md`](evidence/processor/W40.d5-live-capture.md): after a hand-driven finalize every original and `_processed`
   reached `~/.Trash` 8 s after the last PDF was on disk (guest `stat`: PDFs …928/…964/…020, Trash ctime …028), the
   session folder kept only `manifest.json`; with the output folder read-only nothing filed and both originals stayed.
-  The Backup Folder button was not pressed, so the row stays `unproven` on that part alone.
-- **Status:** `unproven`
+  The Backup Folder button was outside that run.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): The Backup Folder button exposed the originals. Four live originals remained until filing and were retired after success. Five staged originals remained readable after the Process Files handoff.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-10-21 W40.d5 — Trash ordering and keep-on-failure shown; the reveal button not.
@@ -1207,12 +1212,13 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
 - **Runtime evidence:** 2026-10-21 · W40.d5 · [`evidence/processor/W40.d5-live-capture.md`](evidence/processor/W40.d5-live-capture.md): two photos from the phone, "Process 2 →", Process Files listed both
   with the session's tagging mode and the cost line.
   Two scratch photos were offered again after processing and after relaunch. Each produced two OCR requests. [Independent VM evidence](evidence/processor/W49.proc-suspects-money-check.md).
-- **Status:** `broken` — W49.proc-fix-s039 (S2) for repeat handoff after completing processing.
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): The handoff offered exactly the five staged photos. After one successful Process Files run, the session had zero active photos and five completed handoff receipts, with all five originals retained in the backup.
+- **Status:** `works`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
   - 2026-10-21 W40.d5 — `works`.
   - 2026-11-21 W49.proc-suspects-money-check — `broken` on the tested path.
-- **Notes:** handing off the files itself sends zero OCR requests. Repeating Start reads the same originals again.
+- **Notes:** handing off the files itself sends zero OCR requests. Completed handoffs are now removed from the active roster while the originals stay in the Backup Folder.
 
 ### P-51 · Process live
 
@@ -1236,6 +1242,7 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   shown. 2026-10-21 · W40.d5 · [`evidence/processor/W40.d5-live-capture.md`](evidence/processor/W40.d5-live-capture.md): Apple Vision OCR on arrival, Finish by hand, the collection named in the sheet,
   three PDFs numbered 00001-00003; the fuzzy match, merging and numbering into an existing folder still not shown. A
   finalize that files nothing (read-only output) shows no message at all: `W40.fix-live-finalize-failure-silent` (S3).
+  2026-11-30 · [Physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30): The physical-Android workflow filed a two-capture document and both markers into PDFs with catalogue records. Separate image output and Preservation copies were off. Appending and fuzzy matching were outside this run.
 - **Status:** `unproven`
 - **History:**
   - 2026-10-21 W40.b3 — row written, `unproven`.
