@@ -87,6 +87,11 @@ window sizes 3 to 10 and the whole folder, with images and text-only, on the dev
 and teacher voting over six runs on the test boxes and Lincoln. A whole-folder cell the 2B never answered
 parseably stays blank; any other incomplete cell stops the build.
 
+The Mac training comparison (W46.seg-general-train) reads the completed aggregate from
+`segbench-results/seg-general-train.json`. Its panel covers the shipped 8-bit 2B and four training recipes
+on the same six boxes, with coverage, false splits, missed starts, and exact grouping on resolved pages.
+The paired table counts each model's errors on the known gaps both models answered.
+
 ## Completeness rule
 
 Owner, 2026-10-21: when the bench page is updated, everything measured that a chart can take goes on it. A route

@@ -240,6 +240,14 @@ footer p { font-size: 13px; }
     <p class="note" id="sbs-note"></p>
   </section>
 
+  <section class="panel" id="seg-general-train" hidden>
+    <div class="head"><h2>Mac segmentation training recipes</h2><span class="meta" id="sgt-support"></span></div>
+    <p class="note">All five 8-bit models saw the same windows and Apple Vision text. The screen uses known label photos and excludes unsure gaps. Exact grouping covers fully resolved document pages and is omitted for a box when any known gap went unanswered. Lincoln II uses catalogue starts.</p>
+    <div class="tbl"><table><thead><tr><th>Model</th><th>Box</th><th>Known gaps answered</th><th>False splits</th><th>Missed starts</th><th>Failed windows</th><th>Resolved pages in the exact document</th></tr></thead><tbody id="sgt-box-rows"></tbody></table></div>
+    <h3>Paired errors on gaps both models answered</h3>
+    <div class="tbl"><table><thead><tr><th>First model</th><th>Second model</th><th>Common gaps</th><th>False splits, first / second</th><th>Missed starts, first / second</th></tr></thead><tbody id="sgt-pair-rows"></tbody></table></div>
+  </section>
+
   <header class="part" id="handwriting">
     <div class="eyebrow">Part 3 · Handwriting on the Mac · Vision OCR lab</div>
     <h2>Handwriting readers that run on the device</h2>
@@ -35823,6 +35831,7 @@ true,
 },
 "note":"On held-out Sasha the shipped Mac 2B scores 89.7% on 175 known gaps (pages exact 37.4%), against the teacher's 67.4% and its bf16 source's 89.1%. The source's pages exact is 46.6%: similar gap accuracy can leave different long documents wrong, and these single runs do not rank quantizations. The Illustrated Review and SC0122 are trained-on diagnostics for the students, not evidence of generalization. SC0122's supported comparison is its owner-ruled disagreement gaps plus controls weighted to the agreed strata; document-exact scores there remain conditional on tag/teacher-drafted truth. Gemini 3.7 Flash scores 96.0% on held-out Sasha (pages exact 82.2%); paired against the Mac 2B it is 6.3 points ahead on gap accuracy (sign test p 0.019), and far ahead on whole documents. On the Illustrated Review it merges 40 article gaps, against the teacher's 21 and the students' 29-31; g1 asks for the full magazine issue, and its pages exact there is no test of reading ability (prompt g2, on the article-within-issue rule, merges 0 there: seg-magazine-rule.md). Across three offsets of Gemini 3.7 at the shipped route's 3.8-fitted rule and level, no-check exact pages range 86.8%\u201389.2% and checks per 100 pages 25.9\u201327.3; the shipped 3.8 route's own offset range is unmeasured."
 },
+"seg_general_train":null,
 "seg_magazine_rule":{
 "source":"seg-magazine-rule.md",
 "review":{
@@ -82045,6 +82054,28 @@ if (sbs) {
   }
   document.getElementById('sbs-note').textContent = sbs.note + ' Source: ' + sbs.source + '.';
   document.getElementById('seg-boxes-score').hidden = false;
+}
+
+const generalSeg = DATA.seg_general_train;
+if (generalSeg) {
+  const addRows = (id, rows) => {
+    const body = document.getElementById(id);
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) row.insertCell().textContent = value;
+    }
+  };
+  const pct = value => value === null ? '—' : (100 * value).toFixed(1) + '%';
+  document.getElementById('sgt-support').textContent = generalSeg.pages.toLocaleString() + ' pages';
+  addRows('sgt-box-rows', generalSeg.rows.map(r => [
+    r.model, r.box, r.answered_gaps + ' / ' + r.known_gaps, r.false_splits,
+    r.missed_starts, r.failed_windows, pct(r.pages_in_exact_doc_resolved)
+  ]));
+  addRows('sgt-pair-rows', generalSeg.pairs.map(r => [
+    r.first, r.second, r.common_gaps + ' / ' + r.known_gaps,
+    r.false_splits.join(' / '), r.missed_starts.join(' / ')
+  ]));
+  document.getElementById('seg-general-train').hidden = false;
 }
 
 const jointModel = DATA.seg_date;

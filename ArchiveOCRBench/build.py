@@ -609,6 +609,44 @@ def seg_boxes_score():
             "sc0122": d["sc0122_owner"], "offsets": d["offsets"], "note": d["note"]}
 
 
+def seg_general_train():
+    """W46.seg-general-train: matched 8-bit Mac screen from completed, aggregate-only replies."""
+    path = RESULTS / "seg-general-train.json"
+    if not path.exists():
+        return None
+    report = json.loads(path.read_text())
+    models = {
+        "shipped": "Shipped 2B",
+        "strict-old": "Whole agreement, original collections",
+        "strict-all": "Whole agreement, expanded collections",
+        "masked-all": "Agreed gaps, expanded collections",
+        "permissive-all": "Start-trust, expanded collections",
+    }
+    boxes = report["inputs"]
+    rows = []
+    for key, label in models.items():
+        scores = report["models"][key]["boxes"]
+        if set(scores) != set(boxes):
+            raise ValueError(f"general Mac screen: incomplete boxes for {key}")
+        for box, row in scores.items():
+            rows.append({"model": label, "box": box, **{
+                k: row[k] for k in ("known_gaps", "answered_gaps", "false_splits", "missed_starts",
+                                    "failed_windows", "pages_in_exact_doc_resolved")}})
+    pairs = []
+    for pair in report["pairs"]:
+        if set(pair["boxes"]) != set(boxes):
+            raise ValueError("general Mac screen: incomplete paired boxes")
+        scores = list(pair["boxes"].values())
+        pairs.append({
+            "first": models[pair["first"]], "second": models[pair["second"]],
+            "common_gaps": sum(row["common_gaps"] for row in scores),
+            "known_gaps": sum(row["known_gaps"] for row in scores),
+            "false_splits": [sum(row[arm]["false_splits"] for row in scores) for arm in ("first", "second")],
+            "missed_starts": [sum(row[arm]["missed_starts"] for row in scores) for arm in ("first", "second")],
+        })
+    return {"pages": sum(box["pages"] for box in boxes.values()), "rows": rows, "pairs": pairs}
+
+
 def seg_magazine_rule():
     """W46.seg-magazine-rule-redo: Gemini 3.7's window prompt on the article-within-issue rule (g2) against g1."""
     path = RESULTS / "seg-magazine-rule.json"
@@ -2057,6 +2095,7 @@ def main():
                          if (RESULTS / "seg-date-model-final.json").exists() else None,
              "seg_context": seg_context(), "seg_adapt_lora": seg_adapt_lora(), "seg_window_modality": seg_window_modality(), "seg_tabme": seg_tabme(),
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
+             "seg_general_train": seg_general_train(),
              "seg_magazine_rule": seg_magazine_rule(),
              "public": pub, "ocr_scorers": ocr_scorers(), "container_labels": container_labels,
              "family_rerun": {"deepseek_public": family_rerun["models"]["deepseek-ocr-2"]["public"],
