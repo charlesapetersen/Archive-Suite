@@ -7,6 +7,7 @@ import hashlib
 from itertools import combinations
 import json
 from pathlib import Path
+import re
 import sys
 
 import data
@@ -129,7 +130,8 @@ def compare(work, cols, inputs):
     """Replay completed arms and count errors on the same answered gaps for each pair."""
     models, outcomes = {}, {}
     for arm in KEYS:
-        matches = list(work.glob(f"{arm}-*.json"))
+        matches = [path for path in work.glob(f"{arm}-*.json")
+                   if re.fullmatch(r"[0-9a-f]{16}", path.stem.removeprefix(f"{arm}-"))]
         if len(matches) != 1:
             raise ValueError(f"{arm}: expected one completed screen, found {len(matches)}")
         meta = json.loads(matches[0].read_text())

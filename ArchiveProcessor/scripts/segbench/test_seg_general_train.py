@@ -12,7 +12,7 @@ from unittest.mock import patch
 import data
 import method_window
 import seg_general_data as general
-from seg_general_screen import paired_gaps, screen_box
+from seg_general_screen import KEYS, compare, paired_gaps, screen_box
 from test_seg_general_data import labels, response, window
 from colab import colab_pack
 from colab import seg_general_colab as transport
@@ -174,6 +174,21 @@ class GeneralTraining(unittest.TestCase):
         })
         with self.assertRaisesRegex(ValueError, "known gap identity"):
             paired_gaps(first, {1: "correct", 2: "correct", 3: "correct", 5: "correct"})
+
+    def test_compare_ignores_warmup_records_beside_scores(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            work = Path(scratch)
+            for arm in KEYS:
+                digest = "a" * 64
+                (work / f"{arm}-{digest[:16]}.json").write_text(json.dumps({
+                    "arm": arm, "inputs": {}, "weights_sha256": digest, "build": "/scratch/build",
+                }))
+                (work / f"{arm}-warmup.json").write_text("{}")
+            with patch.dict("method_local.MODELS"):
+                compare(work, [], {})
+            result = json.loads((work / "screen-comparison.json").read_text())
+            self.assertEqual(tuple(result["models"]), KEYS)
+            self.assertEqual(len(result["pairs"]), 10)
 
 
 if __name__ == "__main__":
