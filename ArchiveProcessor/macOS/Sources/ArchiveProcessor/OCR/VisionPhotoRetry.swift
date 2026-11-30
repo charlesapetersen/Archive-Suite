@@ -1,10 +1,10 @@
 import Foundation
+import ProcessorCore
 import VisionOCRKit
 
 /// The bounded Process Files pilot from the saved Vision/Ovis photograph replay.
 enum VisionPhotoRetry {
     static let limit = 5
-    static let confidenceCut = 0.995
 
     static func supports(_ run: OCRProcessor.PendingRun) -> Bool {
         guard let config = run.runtimeConfig else { return false }
@@ -24,17 +24,17 @@ enum VisionPhotoRetry {
     }
 
     static func needsRereading(_ reading: OCRResult) -> Bool {
-        guard let confidence = reading.visionLineConfidence,
-              reading.errorMessage == nil, reading.errorCode == nil,
-              reading.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-              reading.secondReader == nil, reading.imported == nil, reading.newspaperLayout == nil
-        else { return false }
-        return (0...confidenceCut).contains(confidence)
+        VisionPhotoRetryEligibility.needsRereading(
+            confidence: reading.visionLineConfidence, text: reading.text,
+            errorMessage: reading.errorMessage, errorCode: reading.errorCode,
+            hasSecondReader: reading.secondReader != nil, isImported: reading.imported != nil,
+            hasNewspaperLayout: reading.newspaperLayout != nil)
     }
 
     static func eligible(_ kind: PageKind) -> Bool {
-        kind.photographed && kind.confidence >= PageKindRouting.minimumConfidence
-            && (kind.kind == .printed || kind.kind == .typewritten)
+        VisionPhotoRetryEligibility.eligible(kind: kind.kind, photographed: kind.photographed,
+                                             confidence: kind.confidence,
+                                             minimumConfidence: PageKindRouting.minimumConfidence)
     }
 
     static func installedReader() -> GatewayConfig? {

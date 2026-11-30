@@ -1,6 +1,7 @@
 import ArchiveCore
 import CoreGraphics
 import Foundation
+import ProcessorCore
 
 /// The app's one list of page kinds (W42.int-s3, Stage 3 of `execution-plans/integration/00-plan.md`; the rules are
 /// Phase 4's, `execution-plans/processing-review/13-stage-rules/10-kinds-and-routing.md`). The classifier, the
@@ -8,18 +9,9 @@ import Foundation
 ///
 /// Measured per kind in `segbench-results/page-kinds.md` (`scripts/segbench/page_kinds.py`), pinned by
 /// `scripts/test-ocr-page-kind.sh`. Raw values are the settings layer's mix keys and the model guide's kind ids.
-enum PageKindName: String, CaseIterable, Codable, Sendable {
-    case handwritten, typewritten, printed, forms
-    /// A whole newspaper page, told by the shape of the engine's reading of it (`EnginePageKind.readNewspaper`).
-    case newspapers
-    /// One article cut to a page; told only by the Finder tag Clippings, else asked.
-    case clippings
-    /// Registers and ledgers; asked, never detected (the classifier calls them handwritten).
-    case registers
-    /// A typed or printed page with handwriting on it; asked, never detected: no pre-flag is established (P4-1), so
-    /// "Read handwriting on typed pages" acts on every typed or printed page instead.
-    case mixed
+typealias PageKindName = ProcessorCore.PageKindName
 
+extension PageKindName {
     /// The kinds the on-device classifier calls, in the settings sheet's order.
     static let classifierKinds: [PageKindName] = [.typewritten, .printed, .handwritten, .forms]
     /// The kinds the collection interview asks for, labelled "not measured" (owner, 2026-11-06). Newspapers are

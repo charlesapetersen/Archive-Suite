@@ -566,7 +566,6 @@ Every `W46.settings-*` item has shipped; their entries are in `SUITE_TODO_DONE.m
 
 - [ ] **W49.proc-s073-verify — Verify S-073 — a failed optional Ovis reread may disappear from the finished run summary [S]** (lane: processor) (uses: build) (agent: claude) — Follow phase rule 5a on scratch data. The suspect record gives the confirming and clearing checks.
 
-- [ ] **W49.proc-photo-retry-unit — Test the photo reread eligibility rule in the Processor unit bundle [S]** (lane: processor) (uses: build) — At `4dca78be`, `VisionPhotoRetry.needsRereading` and `eligible` contain value-only confidence and page-kind decisions (`c9508fb3`). Exercise the production rule in `ProcessorCore` and `ArchiveProcessorTests`, including exactly 0.995, just above it, handwriting and scans. Keep the app contract for durable reservations, fallback and PDF provenance.
 
 
 ## Archival containers — W47 (owner, 2026-10-21)
