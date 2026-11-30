@@ -20234,3 +20234,10 @@ the same three lines and landing them separately would silently revert part of t
   test displayed the preview, cancelled, selected a scratch destination and saved both files.
   Reader smoke, the write-surface lint and its 33-check mutation proof passed. No bench cache was used.
   <!-- /W49.reader-combine-segments -->
+
+- [x] **W49.manual-archive-review-design — Design a shared workflow for manually grouping and tagging existing collections [M]** · §Manual work on existing archive collections (lane: processor,reader) (uses: light) — Map the current Processor Segment & Tag flow and Reader's Inspector onto two journeys: import saved photographs and review a collection of filed PDFs. Treat grouping and tagging as one run: the user ends a document, enters its dates and subject tags, then moves to the next photos. Design a common draft for page order, document boundaries, box and folder labels, and descriptive metadata. Check what it takes to make this flow fully local, including the current Start restriction with Apple Vision alone and Manual (human) tags. Compare a Reader-first entry for filed PDFs with a shared editor reachable from both apps, and explain where a folder of original photos enters. Plan incremental review, return after quitting, bulk tags, undo, provenance and safe preview. Verify the existing write boundaries and obtain an owner choice only if the interface placement trade-off remains material. Produce the implementation plan on scratch examples. SHIPPED 2026-11-30 (this commit).
+  The [implementation plan](execution-plans/manual-archive-review.md) places the same review controls in Reader for filed PDFs and Processor for saved photos.
+  It specifies local human review with optional Vision, draft restart and undo, bulk subjects, guarded metadata
+  saves and separately filed derivatives. It traces the current write paths and gives synthetic acceptance cases
+  for both input journeys, conflicts and interruption. The design resolves app placement and is ready to build.
+  <!-- /W49.manual-archive-review-design -->
