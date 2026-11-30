@@ -566,8 +566,6 @@ Every `W46.settings-*` item has shipped; their entries are in `SUITE_TODO_DONE.m
 
 - [ ] **W49.proc-s073-verify — Verify S-073 — a failed optional Ovis reread may disappear from the finished run summary [S]** (lane: processor) (uses: build) (agent: claude) — Follow phase rule 5a on scratch data. The suspect record gives the confirming and clearing checks.
 
-- [ ] **W49.proc-codex-model-guard — Restore the model-launch check for the reviewed Codex document-break route [S]** (lane: processor) (uses: light) — At `4dca78be`, `scripts/check-local-model-seam.sh` exits 1 on `CodexWindowTransport.send` (`a79ccca1`). Reconcile both reviewed Codex calls with the command boundary. Prove the check passes for them and still rejects an unreviewed binary or model launch.
-
 - [ ] **W49.proc-photo-retry-unit — Test the photo reread eligibility rule in the Processor unit bundle [S]** (lane: processor) (uses: build) — At `4dca78be`, `VisionPhotoRetry.needsRereading` and `eligible` contain value-only confidence and page-kind decisions (`c9508fb3`). Exercise the production rule in `ProcessorCore` and `ArchiveProcessorTests`, including exactly 0.995, just above it, handwriting and scans. Keep the app contract for durable reservations, fallback and PDF provenance.
 
 

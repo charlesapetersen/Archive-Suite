@@ -18,8 +18,7 @@ struct CodexWindowTransport: WindowTransport {
     }
 
     func verifySignIn() async throws {
-        let run = await LocalAgentClient.runAsync(
-            binaryPath: binaryPath, args: Self.authOptions + ["login", "status"],
+        let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: Self.authOptions + ["login", "status"],
             stdinText: "", timeout: 10, currentDirectory: FileManager.default.temporaryDirectory,
             environment: Self.environment)
         if run.cancelled { throw CancellationError() }

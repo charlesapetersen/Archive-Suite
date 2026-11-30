@@ -49,6 +49,12 @@ ChatGPT login and can use the executable installed with ChatGPT.app. The app che
 before sending pages and reports an exhausted workspace allowance as a resumable stop.
 (W40.fix-processor-codex-cli-segmentation)
 
+## FIXED (2026-11-30) — The model-launch check rejected the reviewed Codex document-break route
+
+- The check recognizes the two reviewed Codex calls for sign-in and document breaks. An extra call in
+  the Codex transport or a launch outside the reviewed boundary fails the check.
+  (accepted: fixed by W49.proc-codex-model-guard)
+
 ## FIXED (2026-11-29) — Processor offered browser sign-in after choosing Codex for document breaks
 
 - **Through Codex CLI** explains that an existing Codex ChatGPT sign-in is enough. **Check Codex sign-in**

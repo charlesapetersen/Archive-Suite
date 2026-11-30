@@ -13,16 +13,26 @@ while IFS= read -r -d '' f; do files+=("$f"); done < <(find . -name '*.swift' ! 
     ! -name '*Contract.swift' ! -path "./$seam" -print0 | sort -z)
 status=0
 # Code lines only: a // or /// comment may name these freely.
-code() { grep -nE "$1" "${files[@]}" | grep -vE '^\./[^:]+:[0-9]+:\s*//' || true; }
+code() { grep -HnE "$1" "${files[@]}" | grep -vE '^\./[^:]+:[0-9]+:\s*//' || true; }
 fail() { echo "FAIL $1"; echo "$2" | sed 's/^/  /'; status=1; }
 
 # 1. A child process is made only where it was reviewed: adb/iproxy, qpdf, the agent CLIs, and the supervisor.
 hits=$(code '(^|[^A-Za-z0-9_])Process(\(\)|\.run\()|:[[:space:]]*Process[[:space:]]*=|NSTask|posix_spawn|(^|[^A-Za-z0-9_.])system\(' | grep -vE '^\./(Net/USBBridge|OCR/SearchableArchival|OCR/LocalAgentClient)\.swift:' || true)
 [ -n "$hits" ] && fail "a child process is started outside the reviewed files (a model server goes through $seam):" "$hits"
 
-# 2. LocalAgentClient runs a binary only for the agent CLIs it was written for.
-hits=$(code 'runAsync\(binaryPath:|runProcess\(binaryPath:' \
-       | grep -vE '^\./(OCR/LocalAgentClient|OCR/ClaudeCLIUsage|OCR/LocalAgentValidator|Segmentation/WindowTransports)\.swift:' || true)
+# 2. Match the runner name even if its arguments start on another line. For Codex, allow one occurrence
+#    each of the reviewed sign-in probe and document-break request, using the resolved Codex path.
+codex_login='let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: Self.authOptions + ["login", "status"],'
+codex_request='let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: args, stdinText: request.prompt,'
+hits=$(code '(^|[^[:alnum:]_])(runAsync|runProcess)([^[:alnum:]_]|$)' \
+       | grep -vE '^\./(OCR/LocalAgentClient|OCR/ClaudeCLIUsage|OCR/LocalAgentValidator|Segmentation/WindowTransports)\.swift:' \
+       | awk -v login="$codex_login" -v request="$codex_request" '
+           {
+               call = $0
+               if (sub(/^\.\/Segmentation\/CodexWindowTransport\.swift:[0-9]+:[[:space:]]*/, "", call) &&
+                   (call == login || call == request) && ++seen[call] == 1) next
+               print
+           }')
 [ -n "$hits" ] && fail "a binary is run through LocalAgentClient outside its reviewed callers (models go through $seam):" "$hits"
 
 # 3. The managed runtime and its worker are named only by the supervisor: its interpreter, uv, the worker script, a
