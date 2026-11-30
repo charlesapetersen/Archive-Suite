@@ -227,6 +227,9 @@ final class DocumentViewerModel: ObservableObject {
             controller.tookFocus = { [weak self] in self?.paneTookFocus(pane) }
             controller.holdsFocus = { [weak self] in self?.focusedPane == pane }
             controller.turnPage = turnPage
+            controller.followLink = { [weak self] source, index, point in
+                self?.followPDFLink(from: source, pane: pane, to: index, point: point)
+            }
             // ⌘= / ⌘↑ / ⌘↓ reaching either pane zoom the FOCUSED pane (`ReaderPDFView.performKeyEquivalent`).
             controller.zoomFocused = { [weak self] zoomIn in
                 if zoomIn { self?.zoomFocusedIn() } else { self?.zoomFocusedOut() }
@@ -248,10 +251,16 @@ final class DocumentViewerModel: ObservableObject {
 
     // MARK: Back and Forward (W40.reader-back-forward)
 
-    /// A page on view, for Go ▸ Back and Forward: the file and its page pair.
+    /// A page on view for Go ▸ Back and Forward. Within-PDF links also remember the exact pane and scroll position.
     struct Place: Equatable, Sendable {
         let path: String
         let pair: Int
+        var link: LinkLocation? = nil
+    }
+
+    struct LinkLocation: Equatable, Sendable {
+        let pageNumber: Int
+        let viewport: PDFPaneController.Viewport?
     }
 
     /// This window's page jumps: a thumbnail or contact-sheet tile, a find hit. Stepping a page at a time with
@@ -266,12 +275,16 @@ final class DocumentViewerModel: ObservableObject {
     var canGoForward: Bool { pageHistory.forward.contains(where: isOpen) }
 
     func goBack() {
-        guard let here = currentPlace, let place = pageHistory.goBack(from: here, isAvailable: isOpen) else { return }
+        let fromLink = pageHistory.back.last(where: isOpen)?.link != nil
+        guard let here = fromLink ? linkPlace() : currentPlace,
+              let place = pageHistory.goBack(from: here, isAvailable: isOpen) else { return }
         show(place)
     }
 
     func goForward() {
-        guard let here = currentPlace, let place = pageHistory.goForward(from: here, isAvailable: isOpen) else { return }
+        let fromLink = pageHistory.forward.last(where: isOpen)?.link != nil
+        guard let here = fromLink ? linkPlace() : currentPlace,
+              let place = pageHistory.goForward(from: here, isAvailable: isOpen) else { return }
         show(place)
     }
 
@@ -283,6 +296,34 @@ final class DocumentViewerModel: ObservableObject {
         prepareFindForManualCycle()
         if file != index { index = file }    // didSet → loadCurrent() → pair 0
         setPair(place.pair)
+        if let link = place.link, let page = page(at: link.pageNumber - 1) {
+            goToPDFPage(link.pageNumber)
+            if focusedPane == .left { imageSource = .pdf }
+            controller(focusedPane).positionLink(on: page, at: .viewport(link.viewport))
+            focusPane(focusedPane)
+        }
+    }
+
+    private func linkPlace() -> Place? {
+        guard var place = currentPlace else { return nil }
+        let pane: Pane = focusedPane == .right && textPage != nil ? .right : .left
+        place.link = LinkLocation(pageNumber: focusedPageNumber, viewport: controller(pane).visibleViewport)
+        return place
+    }
+
+    func followPDFLink(from source: PDFPage, pane: Pane, to index: Int, point: CGPoint) {
+        guard let current, source.document === current,
+              source === (pane == .left ? displayedImagePage : textPage),
+              (0..<current.pageCount).contains(index), let target = page(at: index),
+              var leaving = currentPlace else { return }
+        leaving.link = LinkLocation(pageNumber: current.index(for: source) + 1,
+                                    viewport: controller(pane).visibleViewport)
+        pageHistory.record(leaving: leaving)
+        prepareFindForManualCycle()
+        goToPDFPage(index + 1)
+        if focusedPane == .left { imageSource = .pdf }
+        controller(focusedPane).positionLink(on: target, at: .destination(point))
+        focusPane(focusedPane)
     }
 
     /// A jump moved the view from `leaving`; a jump to the page already on view is not one.

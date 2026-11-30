@@ -68,6 +68,8 @@ final class PDFPaneController {
     /// A page turn from this pane's arrows, swipe or scroll (`true` = next), as ⌘⇧↓ / ⌘⇧↑. Set by
     /// `DocumentViewerModel`; nil turns nothing (W40.reader-page-nav).
     var turnPage: ((Bool) -> Void)?
+    var followLink: ((PDFPage, Int, CGPoint) -> Void)?
+    private var pendingLinkScroll: (page: PDFPage, position: LinkPosition)?
     /// Called after the zoom is recorded or reset, so the viewer can republish what depends on it (whether
     /// Reset Zoom has anything to do). Set by `DocumentViewerModel`.
     var zoomChanged: (() -> Void)?
@@ -172,6 +174,7 @@ final class PDFPaneController {
         view.clearSelection()
         self.turns = Self.quarter(turns)
         findSource = (page != nil && reference != nil && page !== reference) ? reference : nil
+        (view as? ReaderPDFView)?.sourcePage = findSource == nil ? page : nil
         standInOverlay.update(rects: [], current: nil)
         placeholderOverlay.reset(key: findSource == nil ? placeholder?.key : nil,
                                  image: findSource == nil ? placeholder?.image : nil)
@@ -190,13 +193,56 @@ final class PDFPaneController {
         scaleUnit = Self.scaleUnit(showing: page, reference: reference, box: view.displayBox)
         view.layoutDocumentView()
         applyToView()   // restore the persisted/current zoom + pin the page top (or the switched-from region)
+        if let pending = pendingLinkScroll {
+            pendingLinkScroll = nil
+            if pending.page === page { applyLinkPosition(pending.position) }
+        }
     }
 
     /// Note the region on screen, as fractions of the shown page, so the next page shown in this pane opens
     /// on the same place: called just before the PDF / JPEG switch swaps the image. Fit-to-pane shows the
     /// whole page, so there is nothing to carry and the new image simply opens fitted.
     func captureViewport() {
-        pendingViewport = pdfView.flatMap(viewport(of:))
+        pendingViewport = visibleViewport
+    }
+
+    var visibleViewport: Viewport? { pdfView.flatMap(viewport(of:)) }
+
+    enum LinkPosition {
+        case destination(CGPoint)
+        case viewport(Viewport?)
+    }
+
+    /// A new pair is laid out asynchronously. Apply a pending position only to the exact source page of the jump.
+    func positionLink(on page: PDFPage, at position: LinkPosition) {
+        pendingLinkScroll = nil
+        if (pdfView as? ReaderPDFView)?.sourcePage === page {
+            applyLinkPosition(position)
+        } else {
+            pendingLinkScroll = (page, position)
+        }
+    }
+
+    private func applyLinkPosition(_ position: LinkPosition) {
+        switch position {
+        case .viewport(let viewport):
+            if let viewport { restore(viewport) } else { scrollToTop() }
+        case .destination(let destination):
+            guard let v = pdfView, let page = v.document?.page(at: 0) else { return }
+            let box = page.bounds(for: v.displayBox)
+            let leading = Self.pagePoint(fromDisplayed: .zero, on: page, box: v.displayBox)
+            func coordinate(_ n: CGFloat, fallback: CGFloat, lower: CGFloat, upper: CGFloat) -> CGFloat {
+                n.isFinite && n != kPDFDestinationUnspecifiedValue ? min(max(n, lower), upper) : fallback
+            }
+            let point = CGPoint(x: coordinate(destination.x, fallback: leading.x, lower: box.minX, upper: box.maxX),
+                                y: coordinate(destination.y, fallback: leading.y, lower: box.minY, upper: box.maxY))
+            v.go(to: PDFDestination(page: page, at: point))
+            DispatchQueue.main.async { [weak self, weak v] in
+                guard let v, self?.pdfView === v, v.document?.page(at: 0) === page else { return }
+                self?.reassertScale(on: v)
+                v.go(to: PDFDestination(page: page, at: point))
+            }
+        }
     }
 
     /// The region `v` shows, nil while it is fitted (the whole page is in view) or has no size yet.
@@ -252,7 +298,7 @@ final class PDFPaneController {
 
     /// A pane's visible region: its centre as fractions of the page as displayed (x from the left, y from the
     /// top, rotation applied), and the pane's size in view points.
-    struct Viewport: Equatable {
+    struct Viewport: Equatable, Sendable {
         var centre: CGPoint
         var size: CGSize
     }
@@ -692,8 +738,72 @@ struct PDFPaneView: NSViewRepresentable {
 final class ReaderPDFView: PDFView {
     var pageAccessibilityTitle = "PDF page"
     weak var paneController: PDFPaneController?
+    weak var sourcePage: PDFPage?
     private let pageTurns = PageTurnMonitor()
     private var pageNamingQueued = false
+    private nonisolated(unsafe) var linkMonitor: Any?
+    private var pressedLink: (origin: CGPoint, index: Int, point: CGPoint, dragged: Bool)?
+
+    deinit {
+        if let linkMonitor { NSEvent.removeMonitor(linkMonitor) }
+    }
+
+    private func monitorLinks() {
+        guard window != nil else {
+            if let linkMonitor { NSEvent.removeMonitor(linkMonitor) }
+            linkMonitor = nil
+            pressedLink = nil
+            return
+        }
+        guard linkMonitor == nil else { return }
+        // PDFKit's own page view handles the mouse before the outer view's click recognizers.
+        // Route only a valid internal link here; everything else reaches the normal PDFKit controls.
+        linkMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) {
+            [weak self] event in
+            nonisolated(unsafe) let event = event
+            return MainActor.assumeIsolated { self?.consumeLinkEvent(event) ?? false } ? nil : event
+        }
+    }
+
+    private func consumeLinkEvent(_ event: NSEvent) -> Bool {
+        guard let window, event.window === window else { return false }
+        let location = event.locationInWindow
+        if event.type == .leftMouseDown {
+            pressedLink = nil
+            guard !event.modifierFlags.contains(.control), let content = window.contentView,
+                  let hit = content.hitTest(content.superview?.convert(location, from: nil) ?? location),
+                  hit.isDescendant(of: self),
+                  let link = internalLink(at: convert(location, from: nil)) else { return false }
+            pressedLink = (location, link.pageIndex, link.point, false)
+            return true
+        }
+        guard let press = pressedLink else { return false }
+        let nearby = abs(location.x - press.origin.x) <= 4 && abs(location.y - press.origin.y) <= 4
+        if event.type == .leftMouseDragged {
+            if !nearby { pressedLink?.dragged = true }
+        } else {
+            pressedLink = nil
+            if nearby, !press.dragged, let sourcePage,
+               let link = internalLink(at: convert(location, from: nil)),
+               link.pageIndex == press.index, link.point == press.point {
+                paneController?.followLink?(sourcePage, link.pageIndex, link.point)
+            }
+        }
+        return true
+    }
+
+    private func internalLink(at location: CGPoint) -> (pageIndex: Int, point: CGPoint)? {
+        guard paneController?.pdfView === self, paneController?.followLink != nil, let sourcePage, let full = sourcePage.document,
+              let shown = page(for: location, nearest: false) else { return nil }
+        let point = convert(location, to: shown)
+        let links = sourcePage.annotations.filter { $0.type == "Link" && $0.shouldDisplay && $0.bounds.contains(point) }
+        guard links.count == 1, let link = links.first, link.action == nil || link.action is PDFActionGoTo,
+              let destination = (link.action as? PDFActionGoTo)?.destination ?? link.destination,
+              let target = destination.page, target.document === full else { return nil }
+        let index = full.index(for: target)
+        guard (0..<full.pageCount).contains(index) else { return nil }
+        return (index, destination.point)
+    }
 
     override func accessibilityChildren() -> [Any]? {
         if !pageNamingQueued {
@@ -827,6 +937,7 @@ final class ReaderPDFView: PDFView {
     /// view takes it back when its pane is the focused one; never from a field or another view.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        monitorLinks()
         // A swipe, or a scroll past the page's edge, turns the page (W40.reader-page-nav).
         pageTurns.follow(self, clip: { [weak self] in self?.documentView?.enclosingScrollView?.contentView },
                          turn: { [weak self] in self?.paneController?.turnPage })

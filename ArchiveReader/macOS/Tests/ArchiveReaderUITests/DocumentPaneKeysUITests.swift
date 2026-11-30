@@ -1,5 +1,6 @@
 import XCTest
 import AppKit
+import PDFKit
 
 /// W40.fix-reader-doc-keys-focus, in the real app (W40.fix-reader-doc-keys-focus-ui). The owner's Reader session 2
 /// (rows 6, 7): the arrow keys did nothing in the document window, and a click in the text pane left the focus
@@ -33,6 +34,59 @@ final class DocumentPaneKeysUITests: XCTestCase {
         app?.terminate()
         app = nil
         if let scratch { try? FileManager.default.removeItem(at: scratch) }
+    }
+
+    func testInternalPDFLinksScrollAndKeepBackAndForwardPositions() throws {
+        let app = try openAllDocuments(withLinks: true)
+        app.typeKey("0", modifierFlags: [.command, .option])
+        try zoomImageBeyondFit()
+        app.typeKey(.downArrow, modifierFlags: [])
+        settle()
+        let source = try pageFrame()
+
+        func clickMarker(x: CGFloat) {
+            let pane = imagePane.frame
+            let click = CGPoint(x: source.minX + source.width * x / Self.pageSize.width,
+                                y: source.minY + source.height * 145 / Self.pageSize.height)
+            XCTAssertTrue(pane.contains(click), "the printed marker is visible")
+            imagePane.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: click.x - pane.minX, dy: click.y - pane.minY)).click()
+            settle()
+        }
+
+        clickMarker(x: 108)
+        let footnote = try pageFrame()
+        XCTAssertLessThan(footnote.minY, source.minY - 30, "a same-page link scrolls to the footnote")
+        XCTAssertTrue(imagePane.frame.contains(noteLabel(in: footnote)), "the actual footnote is on screen")
+        app.typeKey("[", modifierFlags: .command)
+        settle()
+        XCTAssertEqual(try pageFrame().minY, source.minY, accuracy: 3, "Back restores the body paragraph")
+        app.typeKey("]", modifierFlags: .command)
+        settle()
+        XCTAssertEqual(try pageFrame().minY, footnote.minY, accuracy: 3)
+        app.typeKey("[", modifierFlags: .command)
+        settle()
+
+        clickMarker(x: 210)
+        XCTAssertTrue((extractedText.value as? String)?.contains("Endnote target") == true)
+        let endnote = try pageFrame()
+        XCTAssertLessThan(endnote.minY, source.minY - 30, "a cross-page link scrolls down its target page")
+        XCTAssertTrue(imagePane.frame.contains(noteLabel(in: endnote)), "the actual endnote is on screen")
+        captureScreenshot("pdf-link-endnote")
+        clickTextPane()
+        app.typeKey("[", modifierFlags: .command)
+        settle()
+        XCTAssertTrue((extractedText.value as? String)?.contains("alpha page text") == true)
+        XCTAssertEqual(try pageFrame().minY, source.minY, accuracy: 3)
+        app.typeKey("]", modifierFlags: .command)
+        settle()
+        XCTAssertTrue((extractedText.value as? String)?.contains("Endnote target") == true)
+        XCTAssertEqual(try pageFrame().minY, endnote.minY, accuracy: 3)
+    }
+
+    private func noteLabel(in frame: CGRect) -> CGPoint {
+        CGPoint(x: frame.minX + frame.width * 80 / Self.pageSize.width,
+                y: frame.minY + frame.height * (Self.pageSize.height - 265) / Self.pageSize.height)
     }
 
     func testDocumentPaneKeyboardFocusAndPan() throws {
@@ -294,8 +348,8 @@ final class DocumentPaneKeysUITests: XCTestCase {
     // MARK: - App
 
     /// Launch on this suite's corpus, select its three files and open them together, so ⌘⇧↓ / ⌘⇧↑ cycle them.
-    private func openAllDocuments() throws -> XCUIApplication {
-        let corpus = try buildCorpus()
+    private func openAllDocuments(withLinks: Bool = false) throws -> XCUIApplication {
+        let corpus = try buildCorpus(withLinks: withLinks)
         let app = XCUIApplication.archiveUITestApp()   // never a bare init — see UITestLaunch
         app.launchArguments += ["-ARUITestRootPath", corpus.path,
                                 "-ARUITestLibraryIndexPath", scratch.appendingPathComponent("lib.sqlite3").path]
@@ -331,11 +385,19 @@ final class DocumentPaneKeysUITests: XCTestCase {
 
     /// Three PDFs, each tagged Unread so it is listed: 00001 and 00002 are single pages with a text layer, 00003 an
     /// image page and an OCR text page. Every image page carries a grid of boxes, so a pan shows in a screenshot.
-    private func buildCorpus() throws -> URL {
+    private func buildCorpus(withLinks: Bool) throws -> URL {
         let corpus = scratch.appendingPathComponent("corpus", isDirectory: true)
         try FileManager.default.createDirectory(at: corpus, withIntermediateDirectories: true)
         for (i, word) in Self.words.enumerated() {
             let url = corpus.appendingPathComponent(String(format: "%05d — Pane keys %@.pdf", i + 1, word))
+            if withLinks && i == 0 {
+                try Self.notesFixture().write(to: url)
+                let doc = try XCTUnwrap(PDFDocument(url: url))
+                let destinations = doc.page(at: 0)?.annotations.compactMap { $0.destination?.page }
+                XCTAssertEqual(destinations?.map { doc.index(for: $0) }, [0, 1], "the fixture has direct destinations")
+                try (url as NSURL).setResourceValue(["Unread", "1980"], forKey: .tagNamesKey)
+                continue
+            }
             var box = CGRect(origin: .zero, size: Self.pageSize)
             let context = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
             context.beginPDFPage(nil)
@@ -376,5 +438,40 @@ final class DocumentPaneKeysUITests: XCTestCase {
             + #""kind":"reader","createdAt":"2026-11-12T00:00:00Z"}"#
         try Data(marker.utf8).write(to: corpus.appendingPathComponent(".archive-suite-root.json"))
         return corpus
+    }
+
+    /// Direct page references, like Processor's qpdf output. PDFKit's serializer can write page
+    /// labels in place of destination references when the links are created in memory.
+    private static func notesFixture() -> Data {
+        func stream(_ contents: String) -> String {
+            "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"
+        }
+        let body = """
+        BT /F 16 Tf 65 700 Td (alpha page text) Tj ET
+        BT /F 14 Tf 65 644 Td (First) Tj 35 7 Td /F 9 Tf (1) Tj 55 -7 Td /F 14 Tf (Second) Tj 53 7 Td /F 9 Tf (2) Tj ET
+        BT /F 14 Tf 65 260 Td (Footnote target) Tj ET
+        """
+        let note = "BT /F 14 Tf 65 260 Td (Endnote target) Tj ET"
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] /Resources 7 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [8 0 R 9 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>",
+            stream(body), stream(note),
+            "<< /Font << /F << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>",
+            "<< /Type /Annot /Subtype /Link /Rect [92 632 124 662] /Border [0 0 0] /F 4 /Dest [3 0 R /XYZ 0 290 null] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [194 632 226 662] /Border [0 0 0] /F 4 /Dest [4 0 R /XYZ 0 290 null] >>",
+        ]
+        var pdf = "%PDF-1.4\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
+        pdf += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
     }
 }
