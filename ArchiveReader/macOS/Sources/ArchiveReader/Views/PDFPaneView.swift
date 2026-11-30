@@ -206,11 +206,20 @@ final class PDFPaneController {
         pendingViewport = visibleViewport
     }
 
-    var visibleViewport: Viewport? { pdfView.flatMap(viewport(of:)) }
+    private var visibleViewport: Viewport? { pdfView.flatMap(viewport(of:)) }
+
+    struct ReadingPosition: Equatable, Sendable {
+        let scale: CGFloat?
+        let viewport: Viewport?
+    }
+
+    var linkReadingPosition: ReadingPosition {
+        ReadingPosition(scale: savedScale, viewport: visibleViewport)
+    }
 
     enum LinkPosition {
         case destination(CGPoint)
-        case viewport(Viewport?)
+        case readingPosition(ReadingPosition)
     }
 
     /// A new pair is laid out asynchronously. Apply a pending position only to the exact source page of the jump.
@@ -225,8 +234,11 @@ final class PDFPaneController {
 
     private func applyLinkPosition(_ position: LinkPosition) {
         switch position {
-        case .viewport(let viewport):
-            if let viewport { restore(viewport) } else { scrollToTop() }
+        case .readingPosition(let position):
+            savedScale = position.scale
+            pendingViewport = position.viewport
+            if persists { AppSettings.setViewerZoom(key, Double(savedScale ?? 0)) }
+            applyToView()
         case .destination(let destination):
             guard let v = pdfView, let page = v.document?.page(at: 0) else { return }
             let box = page.bounds(for: v.displayBox)
@@ -792,17 +804,13 @@ final class ReaderPDFView: PDFView {
         return true
     }
 
-    private func internalLink(at location: CGPoint) -> (pageIndex: Int, point: CGPoint)? {
+    private func internalLink(at location: CGPoint) -> InternalPDFDestination? {
         guard paneController?.pdfView === self, paneController?.followLink != nil, let sourcePage, let full = sourcePage.document,
               let shown = page(for: location, nearest: false) else { return nil }
         let point = convert(location, to: shown)
         let links = sourcePage.annotations.filter { $0.type == "Link" && $0.shouldDisplay && $0.bounds.contains(point) }
-        guard links.count == 1, let link = links.first, link.action == nil || link.action is PDFActionGoTo,
-              let destination = (link.action as? PDFActionGoTo)?.destination ?? link.destination,
-              let target = destination.page, target.document === full else { return nil }
-        let index = full.index(for: target)
-        guard (0..<full.pageCount).contains(index) else { return nil }
-        return (index, destination.point)
+        guard links.count == 1, let link = links.first else { return nil }
+        return InternalPDFDestination(link, in: full)
     }
 
     override func accessibilityChildren() -> [Any]? {

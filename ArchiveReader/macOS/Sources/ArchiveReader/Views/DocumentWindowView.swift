@@ -464,6 +464,16 @@ struct DocumentWindowView: View {
                     .help("Read by \(reading) (from the text page's header)")
                     .accessibilityIdentifier("ar.doc.ocrReading")
             }
+            if !model.pageLinks.isEmpty {
+                Menu("Page Links") {
+                    PDFPageLinkButtons(model: model)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Follow a link on this page. Use Go › Back to return to where you were reading.")
+                .accessibilityLabel("Page Links")
+                .accessibilityIdentifier("ar.doc.pageLinks")
+            }
             Text(model.positionLabel).foregroundStyle(.primary)
         }
         .font(.callout)

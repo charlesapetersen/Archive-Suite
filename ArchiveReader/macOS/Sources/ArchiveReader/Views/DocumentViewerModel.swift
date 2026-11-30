@@ -251,7 +251,7 @@ final class DocumentViewerModel: ObservableObject {
 
     // MARK: Back and Forward (W40.reader-back-forward)
 
-    /// A page on view for Go ▸ Back and Forward. Within-PDF links also remember the exact pane and scroll position.
+    /// A page on view for Go ▸ Back and Forward. Within-PDF links also remember the passage’s pane, zoom and scroll position.
     struct Place: Equatable, Sendable {
         let path: String
         let pair: Int
@@ -260,7 +260,7 @@ final class DocumentViewerModel: ObservableObject {
 
     struct LinkLocation: Equatable, Sendable {
         let pageNumber: Int
-        let viewport: PDFPaneController.Viewport?
+        let position: PDFPaneController.ReadingPosition
     }
 
     /// This window's page jumps: a thumbnail or contact-sheet tile, a find hit. Stepping a page at a time with
@@ -299,7 +299,7 @@ final class DocumentViewerModel: ObservableObject {
         if let link = place.link, let page = page(at: link.pageNumber - 1) {
             goToPDFPage(link.pageNumber)
             if focusedPane == .left { imageSource = .pdf }
-            controller(focusedPane).positionLink(on: page, at: .viewport(link.viewport))
+            controller(focusedPane).positionLink(on: page, at: .readingPosition(link.position))
             focusPane(focusedPane)
         }
     }
@@ -307,7 +307,7 @@ final class DocumentViewerModel: ObservableObject {
     private func linkPlace() -> Place? {
         guard var place = currentPlace else { return nil }
         let pane: Pane = focusedPane == .right && textPage != nil ? .right : .left
-        place.link = LinkLocation(pageNumber: focusedPageNumber, viewport: controller(pane).visibleViewport)
+        place.link = LinkLocation(pageNumber: focusedPageNumber, position: controller(pane).linkReadingPosition)
         return place
     }
 
@@ -317,7 +317,7 @@ final class DocumentViewerModel: ObservableObject {
               (0..<current.pageCount).contains(index), let target = page(at: index),
               var leaving = currentPlace else { return }
         leaving.link = LinkLocation(pageNumber: current.index(for: source) + 1,
-                                    viewport: controller(pane).visibleViewport)
+                                    position: controller(pane).linkReadingPosition)
         pageHistory.record(leaving: leaving)
         prepareFindForManualCycle()
         goToPDFPage(index + 1)

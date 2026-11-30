@@ -13,6 +13,12 @@ and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
   Reader opens that page and scrolls to the note. Go › Back and Forward restore the corresponding positions.
   (accepted: fixed by W49.proc-footnote-links-build)
 
+## FIXED (W49.note-link-reading-flow, 2026-11-30) — Finding PDF links and returning at the original zoom
+
+- **Page Links** in the document window and **Go ▸ Links on This Page** expose the PDF's internal links
+  as native menu actions. Link history restores the saved fit or explicit zoom along with the reading
+  position, including after a zoom change at the destination. (accepted: fixed by W49.note-link-reading-flow)
+
 ## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Choosing a plain PDF folder on first run
 
 The chooser used to ask for two named folders from the paired PDF/JPEG layout. It now describes

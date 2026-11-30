@@ -84,6 +84,67 @@ final class DocumentPaneKeysUITests: XCTestCase {
         XCTAssertEqual(try pageFrame().minY, endnote.minY, accuracy: 3)
     }
 
+    private func assertPageFrame(_ actual: CGRect, matches expected: CGRect, _ message: String) {
+        XCTAssertEqual(actual.width, expected.width, accuracy: 4, message)
+        XCTAssertEqual(actual.minX, expected.minX, accuracy: 4, message)
+        XCTAssertEqual(actual.minY, expected.minY, accuracy: 4, message)
+    }
+
+    func testLinkMenuAndReadingZoom() throws {
+        let app = try openAllDocuments(withLinks: true)
+        app.typeKey("0", modifierFlags: [.command, .option])
+        settle()
+        let fitted = try pageFrame()
+
+        let menuBar = app.menuBars.element(boundBy: 0)
+        menuBar.menuBarItems["Go"].click()
+        XCTAssertTrue(menuBar.menuItems["Links on This Page"].waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
+
+        let menu = app.descendants(matching: .any).matching(identifier: "ar.doc.pageLinks").firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "there is a named control for the page's tiny markers")
+        menu.click()
+        XCTAssertTrue(menu.menuItems.matching(NSPredicate(format: "title ENDSWITH %@", "This Page")).firstMatch.exists)
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        settle()
+        menuBar.menuBarItems["Go"].click()
+        XCTAssertTrue(menuBar.menuItems["Back"].isEnabled, "the keyboard followed the same-page link at fit")
+        app.typeKey(.escape, modifierFlags: [])
+
+        documentMenuItem("Zoom In").click()
+        settle()
+        let changed = try pageFrame()
+        XCTAssertGreaterThan(changed.width, fitted.width + 5)
+        app.typeKey("[", modifierFlags: .command)
+        settle()
+        assertPageFrame(try pageFrame(), matches: fitted, "Back returns to Fit Page")
+
+        try zoomImageBeyondFit()
+        app.typeKey(.downArrow, modifierFlags: [])
+        settle()
+        let source = try pageFrame()
+        menu.click()
+        let endnote = menu.menuItems.matching(NSPredicate(format: "title ENDSWITH %@", "Page 2")).firstMatch
+        XCTAssertTrue(endnote.waitForExistence(timeout: 5))
+        XCTAssertTrue(endnote.isEnabled)
+        endnote.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        settle()
+        XCTAssertTrue((extractedText.value as? String)?.contains("Endnote target") == true)
+        XCTAssertFalse(menu.exists, "a page without links has no Page Links control")
+
+        documentMenuItem("Zoom In").click()
+        settle()
+        let zoomedNote = try pageFrame()
+        app.typeKey("[", modifierFlags: .command)
+        settle()
+        XCTAssertTrue((extractedText.value as? String)?.contains("alpha page text") == true)
+        assertPageFrame(try pageFrame(), matches: source, "Back returns to the same passage and enlarged zoom")
+        app.typeKey("]", modifierFlags: .command)
+        settle()
+        assertPageFrame(try pageFrame(), matches: zoomedNote, "Forward restores the note's own zoom and position")
+    }
+
     private func noteLabel(in frame: CGRect) -> CGPoint {
         CGPoint(x: frame.minX + frame.width * 80 / Self.pageSize.width,
                 y: frame.minY + frame.height * (Self.pageSize.height - 265) / Self.pageSize.height)

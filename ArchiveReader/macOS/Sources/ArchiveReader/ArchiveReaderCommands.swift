@@ -243,6 +243,12 @@ struct ArchiveReaderCommands: Commands {
             Button(ReaderCommand.goForward.title) { if let doc { doc.goForward() } else { nav?.goForward() } }
                 .keyboardShortcut(.goForward)
                 .disabled(!(doc.map(\.canGoForward) ?? nav?.canGoForward ?? false))
+            if let doc, !doc.pageLinks.isEmpty {
+                Divider()
+                Menu("Links on This Page") {
+                    PDFPageLinkButtons(model: doc)
+                }
+            }
         }
 
         // Selection — the list's selection; its file commands also act on a document window's open file
