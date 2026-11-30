@@ -1651,3 +1651,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Evidence and limits:** Keeping Vision's text and counting failed or interrupted attempts toward the five-attempt limit are approved. The PDF should credit only the reader supplying its text. This suspect concerns the finished-run diagnostic.
 - **Would confirm or clear it:** Run the enabled Process Files pilot with an eligible scratch photo and a failing stand-in Ovis worker. After completion, inspect the summary and history beside an equivalent run with the pilot off. Clear if the attempted, failed reread is already visible. If handling is deliberately silent, refer the diagnostic choice through the existing decision procedure.
 - **Status:** `open` — scratch verification queued as `W49.proc-s073-verify`.
+
+### S-074 · An unreadable page may let a backmatter reference jump to a competing local number
+
+- **Raised:** 2026-11-30 · note-link approach review, code reading at `81c5e676`.
+- **Where:** `PDFNoteLinkWriter.linkedCandidate` marks an incomplete read. `PrintedNoteLinks.find(in:complete:)` then skips backmatter discovery and continues evaluating same-page matches. Existing checks exercise missing evidence and local/backmatter competition separately.
+- **Suspected behaviour:** A passage that refers to an endnote also has a plausible, identically numbered lower-page entry. Losing evidence from a different scan page may make the local entry clickable.
+- **Would confirm or clear it:** Process matched scratch books through the actual final PDF path. Establish that the complete control sees both candidates and abstains. Introduce a page-read failure through a realistically unreadable scan or a controlled failure at the scan reader boundary, keeping the competing printed evidence intact. Inspect the saved annotation over the original marker. A newly emitted jump to the unrelated local entry confirms the suspect. Continued abstention with the incomplete-read path demonstrably exercised clears it. Record an unreached path as inconclusive.
+- **Status:** `open` — scratch verification queued as `W49.proc-s074-verify`.
