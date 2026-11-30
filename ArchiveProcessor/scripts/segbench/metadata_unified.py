@@ -206,12 +206,15 @@ def rule_dates(ns):
     return "\n".join(ls) if ls else "(none found)"
 
 
+def cloud_text(text):
+    return text if len(text) <= 8000 else text[:6000] + OMISSION + text[-2000:]
+
+
 def own_text(d, window=HISTORICAL_WINDOW):
     if window == HISTORICAL_WINDOW:
         return IR.doc_text(d)[:TEXT_CAP]
     if window == CLOUD_WINDOW:
-        text = IR.doc_text(d, marks=False)
-        return text if len(text) <= 8000 else text[:6000] + OMISSION + text[-2000:]
+        return cloud_text(IR.doc_text(d, marks=False))
     raise ValueError(f"unknown metadata text window: {window}")
 
 

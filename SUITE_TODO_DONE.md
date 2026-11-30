@@ -20217,3 +20217,11 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W47.wh-seg-magazine-prep — Verify the magazine grouping benchmark before the relay reset** · §December 1 benchmark preparation (lane: segbench) (uses: light) — Owner, 2026-11-29: Run local freeze and dry checks for both prompts and both gateway models. Verify the archived budget refusal leaves one eligible resend, confirm the fixed 50-window sample and $3 cap, and identify the held-out student comparison limits. Make no paid calls. Record verified inputs and launch instructions in the main item notes. SHIPPED 2026-11-30 (this commit).
   Verified 200 offline requests (50 per arm), the archived Luna c1 request's one eligible resend, and the $3 admission guard on a temporary ledger. All 49 focused tests passed. No relay calls or spend. The main item's notes record the frozen request fingerprints, launch checks and limits of the trained-on student comparison. Temporary thumbnails and the mock ledger were removed. Kept the existing locked box, cached Vision text and live refusal archive for the paid item.
   <!-- /W47.wh-seg-magazine-prep -->
+
+- [x] **W49.proc-metadata-consolidate-lead-prep — Prepare the lead metadata and dating comparison offline** · §December 1 benchmark preparation (lane: segbench) (uses: light) — Owner, 2026-11-29: Verify the same-document request sets, local baselines and eligibility rules. Check separate text, image and dating budgets from cached evidence. Freeze a bounded matched pilot that can fit $7 at confirmed rates. Record the price checks to run after the reset. Make no paid calls. Record verified inputs and launch instructions in the main item notes. SHIPPED 2026-11-30 (this commit).
+  Froze a three-document metadata grid and a two-document dating core. Verified cached Vision controls,
+  historical reply identities, owner-check coverage and separate budget reservations. The conditional
+  example for both pilots and the shipped baselines totals $6.997684. Current rates and model-reader
+  request identities are launch checks. See the [main item notes](execution-plans/items/W49.proc-metadata-consolidate-lead.md#offline-pilot-freeze-2026-11-30).
+  No model calls or spending. Kept the existing private inputs and cached comparator replies for the trial.
+  <!-- /W49.proc-metadata-consolidate-lead-prep -->
