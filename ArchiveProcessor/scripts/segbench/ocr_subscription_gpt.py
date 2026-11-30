@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import fcntl
 import hashlib
 import json
@@ -24,6 +25,19 @@ LIMIT = re.compile(r'usage limit|session limit|rate.limit|out of credits|insuffi
 SETS = ('96', '895')
 PUBLIC_SAMPLE_PER_STRATUM = 10
 PUBLIC_SAMPLE_SIZE = 150
+BASELINE = 'Gemini 3.7 Flash through the Stanford gateway'
+
+
+def fingerprint(prompt, job):
+    return {'model': MODEL, 'effort': EFFORT, 'sha256': job['sha256'],
+            'promptSha256': hashlib.sha256(prompt.encode()).hexdigest()}
+
+
+def saved_reply(path, identity):
+    reply = json.loads(path.read_text())
+    if any(reply.get(key) != value for key, value in identity.items()):
+        raise SystemExit('Saved response has a different model, prompt or input.')
+    return reply
 
 
 def inputs(set_name):
@@ -101,15 +115,12 @@ def collect(root, sets, limit, available_only):
             raise SystemExit('This subscription comparison already has a running collector.') from None
         for set_name in sets:
             prompt, jobs = inputs(set_name)
-            prompt_hash = hashlib.sha256(prompt.encode()).hexdigest()
             done = 0
             for job, source in jobs:
                 dest = destination(root, set_name, job)
-                identity = {'model': MODEL, 'effort': EFFORT, 'sha256': job['sha256'], 'promptSha256': prompt_hash}
+                identity = fingerprint(prompt, job)
                 if dest.is_file():
-                    old = json.loads(dest.read_text())
-                    if any(old.get(key) != value for key, value in identity.items()):
-                        raise SystemExit('Saved response has a different model, prompt or input.')
+                    saved_reply(dest, identity)
                     continue
                 image = source / 'images' / (job['id'] + '.jpg')
                 if not image.is_file() and available_only:
@@ -129,40 +140,80 @@ def collect(root, sets, limit, available_only):
             print(f'{set_name}: {sum(destination(root, set_name, job).is_file() for job, _ in jobs)}/{len(jobs)} cached', flush=True)
 
 
-def report(root):
+def summary(scores):
+    answered = [value for value in scores if value is not None]
+    return {'attempted': len(scores), 'answered': len(answered),
+            'strict_nes': statistics.mean(value or 0.0 for value in scores) if scores else None,
+            'answered_nes': statistics.mean(answered) if answered else None}
+
+
+def baseline_reply(set_name, job, source, prompt):
+    gemini = gateway.G
+    folder = gemini.REHEARSAL / 'gateway-gemini' / 'panel' if set_name == '96' else gateway.PUBLIC / 'responses'
+    reply = json.loads((folder / (job['id'] + '.json')).read_text())
+    image = (source / 'images' / (job['id'] + '.jpg')).read_bytes()
+    request = json.dumps(gemini.body(image, prompt), sort_keys=True).encode()
+    meta = reply['meta']
+    if (hashlib.sha256(image).hexdigest() != job['sha256']
+            or hashlib.sha256(request).hexdigest() != meta['request_sha256']
+            or meta['model'] != gemini.MODEL):
+        raise SystemExit('Cached Gemini request does not match the frozen comparison.')
+    return reply
+
+
+def report(root, compare=False):
     import ocr_panel as panel
     import ocr_panel_score as score
 
     public_truth = gateway.public_reference()
+    results = {}
     for set_name in SETS:
+        prompt, jobs = inputs(set_name)
         scores = []
-        answered = []
+        baseline = []
         durations = []
-        eligible = 0
-        for job, _ in inputs(set_name)[1]:
-            eligible += 1
+        groups = defaultdict(list)
+        for job, source in jobs:
             dest = destination(root, set_name, job)
             if not dest.is_file():
+                if compare:
+                    raise SystemExit('Both sets must be complete before writing comparison results.')
                 continue
-            reply = json.loads(dest.read_text())
+            reply = saved_reply(dest, fingerprint(prompt, job))
             parsed = gateway.G.parsed(reply)
             durations.append(reply['seconds'])
-            if parsed:
-                truth = (panel.TRUTH / 'truth' / (job['page'] + '.txt') if set_name == '96'
-                         else Path(public_truth[job['id']]['truth']))
-                answered.append(score.score(truth.read_text(), parsed['text'])['nes'])
-                scores.append(answered[-1])
-            else:
-                scores.append(0.0)
-        print(json.dumps({'set': set_name, 'eligible': eligible, 'attempted': len(scores),
-                          'answered': len(answered), 'strict_nes': statistics.mean(scores) if scores else None,
-                          'answered_nes': statistics.mean(answered) if answered else None,
-                          'median_seconds': statistics.median(durations) if durations else None}))
+            truth_path = (panel.TRUTH / 'truth' / (job['page'] + '.txt') if set_name == '96'
+                          else Path(public_truth[job['id']]['truth']))
+            truth = truth_path.read_text()
+            stratum = job.get('stratum', 'S0')
+            new = score.score(truth, parsed['text'], stratum)['nes'] if parsed else None
+            scores.append(new)
+            if compare:
+                cached = gateway.G.parsed(baseline_reply(set_name, job, source, prompt))
+                old = score.score(truth, cached['text'], stratum)['nes'] if cached else None
+                baseline.append(old)
+                groups[stratum].append((new, old))
+        gpt = {'eligible': len(jobs), **summary(scores),
+               'median_seconds': statistics.median(durations) if durations else None}
+        if not compare:
+            print(json.dumps({'set': set_name, **gpt}))
+            continue
+        both_answered = [(a, b) for a, b in zip(scores, baseline, strict=True) if a is not None and b is not None]
+        results[set_name] = {
+            'gpt': gpt,
+            'gemini': summary(baseline),
+            'strict_difference': score.paired([a or 0.0 for a in scores], [b or 0.0 for b in baseline]),
+            'both_answered_difference': score.paired([a for a, _ in both_answered], [b for _, b in both_answered]),
+            'strata': {stratum: {'gpt': summary([a for a, _ in pairs]),
+                                 'gemini': summary([b for _, b in pairs])}
+                       for stratum, pairs in sorted(groups.items())},
+        }
+    return results
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('collect', 'report'))
+    parser.add_argument('command', choices=('collect', 'report', 'compare'))
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--set', choices=(*SETS, 'both'), default='both',
                         help='895 selects the fixed 150-page sample of the public set')
@@ -173,6 +224,9 @@ def main():
         parser.error('--limit must be positive')
     if args.command == 'report':
         report(args.root)
+    elif args.command == 'compare':
+        print(json.dumps({'model': MODEL, 'effort': EFFORT, 'baseline': BASELINE,
+                          'additional_charges_usd': 0, 'sets': report(args.root, compare=True)}, indent=2))
     else:
         collect(args.root, SETS if args.set == 'both' else (args.set,), args.limit, args.available_only)
 
