@@ -61,13 +61,13 @@ def job_id(r):
     return key(r).replace(':', '__').replace('/', '_')
 
 
-def frozen():
+def frozen(manifest=None):
     """The committed manifest joined to the kept copies (sample.py keep; FROZEN/index.jsonl). Every checksum must
     match: a page whose bytes moved since the freeze is not the frozen page."""
     kept = {r['key']: {'image': str(C.FROZEN / r['image']), 'truth': str(C.FROZEN / r['truth'])}
             for r in C.read_jsonl(INDEX)}
     rows = []
-    for m in C.read_jsonl(MANIFEST):
+    for m in C.read_jsonl(MANIFEST if manifest is None else manifest):
         d = kept.get(key(m))
         if d is None:
             raise SystemExit(f'{key(m)}: frozen but not kept (run sample.py keep)')

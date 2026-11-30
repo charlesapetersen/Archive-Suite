@@ -141,7 +141,7 @@ def estimate():
         routes = {f: r for f, r in chosen().items() if f == 'claude'}
     except SystemExit:
         routes = {f: {'model': FAMILIES[f][0][0], 'price': list(FAMILIES[f][0][1])} for f in ('claude',)}
-        print('no gateway listing yet: estimating each family\'s first preference')
+        print('no gateway listing yet: estimating the historical Claude preference')
     total, n = 0.0, len(sample(json.loads((PUBLIC / 'manifest.json').read_text())['jobs'], SAMPLE))
     for fam, r in routes.items():
         e = per_page(fam, r['model'], r['price'])
@@ -202,6 +202,12 @@ def sample(jobs, n):
     return [j for j in jobs if j['id'] in keep]
 
 
+def public_reference():
+    import routes as R
+
+    return {R.job_id(row): row for row in R.frozen(R.RESULTS / 'manifest.jsonl')}
+
+
 def public_jobs(n=None):
     m = json.loads((PUBLIC / 'manifest.json').read_text())
     import routes as R
@@ -258,13 +264,12 @@ def reading(route, set_name, jid):
 def report():
     import ocr_panel as P
     import ocr_panel_score as S
-    import routes as R
     configure()
     routes = {fam: route for fam, route in chosen().items() if fam == 'claude'}
     mean = lambda xs: sum(xs) / len(xs) if xs else float('nan')
     out = {'routes': routes, 'sets': {}}
     by_page = {r['page']: r for r in P.rows()}
-    truth895 = {R.job_id(r): r for r in R.frozen()}
+    truth895 = public_reference()
     for fam, r in routes.items():
         res = {}
         _, jobs = G.panel_manifest()

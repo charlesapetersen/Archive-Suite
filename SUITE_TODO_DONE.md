@@ -20170,3 +20170,11 @@ the same three lines and landing them separately would silently revert part of t
   signed-in, signed-out and missing Codex, and deferred Keychain reads using scratch fixtures.
   The Debug build and key-free ChatGPT route smoke test also passed.
   <!-- /W40.fix-processor-chatgpt-settings-clarity -->
+
+- [x] **W46.gateway-gpt-claude-readers-prep — Prepare the matched GPT and Claude OCR inputs** · §December 1 benchmark preparation · DONE 2026-11-29 (this commit).
+  Rebuilt and checksum-verified 455 public JPEGs. The shared inputs now contain all 895 public and 99 owner-panel images.
+  Verified the 895 public and 96 scored owner reference texts. Fixed both scorers to use the full public reference manifest.
+  The deterministic historical sample has 10 pages in each of 15 public strata. The offline Claude estimate and
+  per-request limit checks are recorded in the item notes. The paired GPT pilot scored against both local references.
+  Billed gateway spend $0. No archive material was committed.
+  <!-- /W46.gateway-gpt-claude-readers-prep -->

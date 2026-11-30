@@ -122,9 +122,8 @@ def collect(root, sets, limit, available_only):
 def report(root):
     import ocr_panel as panel
     import ocr_panel_score as score
-    import routes
 
-    public_truth = {routes.job_id(row): Path(row['truth']) for row in routes.frozen()}
+    public_truth = gateway.public_reference()
     for set_name in SETS:
         scores = []
         answered = []
@@ -142,7 +141,7 @@ def report(root):
             durations.append(reply['seconds'])
             if parsed:
                 truth = (panel.TRUTH / 'truth' / (job['page'] + '.txt') if set_name == '96'
-                         else public_truth[job['id']])
+                         else Path(public_truth[job['id']]['truth']))
                 answered.append(score.score(truth.read_text(), parsed['text'])['nes'])
                 scores.append(answered[-1])
             else:
