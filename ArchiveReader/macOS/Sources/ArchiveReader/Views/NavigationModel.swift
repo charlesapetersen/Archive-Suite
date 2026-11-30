@@ -301,6 +301,10 @@ final class NavigationModel: ObservableObject {
     /// Each window's container and item-field undo steps with when each was made, so Edit ▸ Undo can name the next one
     /// and weigh it against the tag ledger (W49.reader-undo-menu-names; `NavigationModel+ContainerEdits`).
     @Published var containerHistory: [ContainerHistory] = []
+    @Published var showingSegmentExport = false
+    @Published var segmentExport: SegmentPDFExport.Draft?
+    @Published var segmentExportError: String?
+    var segmentExportPreparation: (id: UUID, task: Task<SegmentPDFExport.Draft, Error>)?
     @Published var statusMessage = ""
     /// A bulk tag change running off the main actor, for the status bar's count and Cancel button
     /// (W49.reader-batch-writes-async; `NavigationModel+TagBatch`). Nil when none is running.

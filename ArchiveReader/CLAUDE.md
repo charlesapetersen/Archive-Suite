@@ -45,6 +45,8 @@ Archival image files are **irreplaceable** and their tagging was **extremely tim
 - **Adopted catalogue companions** (owner call 32) use ArchiveCore's `CatalogueWriter` for deliberate
   edits to the adjacent JSON, with guarded Undo and Finder-rename repair.
   [Scope and recovery](../SPEC/catalogue.md#guarded-local-saves-and-recovery).
+- **Combined segment export** exclusively publishes a verified PDF and companion in a new folder outside
+  the archive, through the line-pinned `SegmentExportDestination`.
 - Everything else — discovery, filtering, viewing, ordinary copying — is strictly **read-only**.
 
 This is an architectural property, not a coding-discipline hope: **all tag writes route through the
@@ -139,11 +141,9 @@ lint scope history): REFERENCE.md §Safety Protocol.
     and the tag-write/walker rules in `ArchiveNotes/macOS/Sources/ArchiveNotes`. The suite's entire permitted
     tag-write surface is three exact lines in `ArchiveCore/Tags/TagWrite.swift`; allowances are `(file, exact
     source line)` pairs, never whole files. ArchiveCore rejects `import AppKit` / `import SwiftUI` (so the thumbnail renderer stays on
-    CoreGraphics/ImageIO and app-host screen suppression lives in each app target). The scope includes ArchiveCore
-    because a Reader-only lint passed vacuously and missed the W26.deny tag-destroying bug; the mutation proof
-    exists because a lint that cannot fail is exactly what this one was. The lint is
-    one layer; the real guarantee is that only the audited writer touches tag-write APIs and *nothing* imports
-    move/rename/delete/content-write APIs. **Run the lint (`scripts/lint-write-surface.sh`) and its mutation
+    CoreGraphics/ImageIO and app-host screen suppression stays in each app target). The scope and mutation proof
+    cover the W26.deny failure that Reader-only lint missed. Only the audited writer touches tag-write APIs.
+    **Run the lint (`scripts/lint-write-surface.sh`) and its mutation
     proof (`scripts/test-lint-write-surface.sh`) locally before committing Reader or ArchiveCore work.**
 
 **Risk tiering (Verification & review policy; mirrors Archive Processor):** `TagWriter` and anything it touches
@@ -259,8 +259,8 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   `ArchiveCore.CoordinatedTagWriter`, *not* Reader's `TagWriter` (a delta adapter that calls no write API).
   The permitted surface is three exact lines in `ArchiveCore/Tags/TagWrite.swift`, so a tag write anywhere
   else — **including elsewhere in `TagWriter.swift`** — fails the lint.
-- Never add a move/rename/delete/content-write call anywhere (not even in the writer). The three allowed
-  exceptions in ArchiveCore are pinned line-by-line in the lint; adding a fourth is Tier-2.
+- Keep move, rename, delete and content writes within the named, line-pinned boundaries in the write-surface
+  lint. A new boundary is Tier-2.
 
 Further ideas: `POTENTIAL_FEATURES.md`; open issues: `KNOWN_ISSUES.md`; manual smoke test: `SMOKE_TEST.md`.
 

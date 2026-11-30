@@ -109,6 +109,13 @@ struct NavigationWindowView: View {
                     .id(edit.id)
             }
         }
+        .sheet(isPresented: $model.showingSegmentExport, onDismiss: model.dismissSegmentExport) {
+            if let draft = model.segmentExport {
+                SegmentExportSheet(draft: draft) { model.reportSegmentExport($0) }
+            } else {
+                SegmentExportPreparation(error: model.segmentExportError) { model.showingSegmentExport = false }
+            }
+        }
         .sheet(item: $model.advancedSearchRequest) { request in AdvancedSearchSheet(model: model, request: request) }
         .alert("Rename Smart Folder", isPresented: Binding(
             get: { model.renamingSearch != nil },
@@ -286,6 +293,8 @@ struct NavigationWindowView: View {
                      keyEquivalent: "")
         menu.addItem(withTitle: ReaderCommand.exportSharingCopy.title, action: #selector(ContextMenuActions.exportSharingCopy),
                      keyEquivalent: "")
+        menu.addItem(withTitle: ReaderCommand.saveCombinedSegments.title,
+                     action: #selector(ContextMenuActions.saveCombinedSegments), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Mark Read", action: #selector(ContextMenuActions.markRead), keyEquivalent: "")
         menu.addItem(withTitle: "Mark Unread", action: #selector(ContextMenuActions.markUnread), keyEquivalent: "")

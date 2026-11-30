@@ -46,6 +46,13 @@ folder that macOS identifies as cloud-managed.
 - **Copy archive links** (`archivereader://`, ⇧⌘L in the Selection menu or the toolbar; ⌥⌘L in a document copies its page) that
   keep working after the folder moves. To open one, paste it into Archive Notes, Apple Notes, Mail or Messages
   and click it, or paste it into Safari's address bar; Archive Reader opens the document.
+- **Save selected segments as one PDF** from the Selection menu. Select two or more PDF segments and
+  review the document and page order. Give the export a name and choose a folder outside the archive.
+  Reader creates a new folder with the PDF and its catalogue record together. The catalogue keeps each
+  logical document's own details, page roles and rotations. It also records each page's source path,
+  page number and source PDF fingerprint. Open the export folder in Catalogue Mode to browse those
+  document records. Reader asks for a different name if the chosen name is already in use. It stops
+  the export if it cannot verify a page or preserve an annotation, such as an interactive form field.
 - **Mark Read/Unread** in one keystroke; read files drop out of an Unread view.
 - **Document window**: two-up viewer (image left / OCR text right), independent per-pane zoom, a
   draggable splitter (default ⅔ : ⅓), keyboard-driven page-scroll + document cycling, intelligent copy

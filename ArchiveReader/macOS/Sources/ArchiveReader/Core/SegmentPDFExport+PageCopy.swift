@@ -1,0 +1,171 @@
+import ArchiveCore
+import Foundation
+import PDFKit
+
+extension SegmentPDFExport {
+    static func makePDF(_ pages: [Page], identity: CataloguePDFIdentity, companion: CatalogueRecord) throws -> Data {
+        let headers: [String?] = pages.indices.map { index in
+            let page = pages[index]
+            if let header = page.header, !header.isEmpty { return header }
+            // Empty XMP entries describe a pair. Give standalone pages a non-header XMP entry
+            // so a scan at a document boundary cannot become the next document's text page.
+            if (pages.indices.contains(index + 1) && canPair(page, pages[index + 1]))
+                || (index > 0 && canPair(pages[index - 1], page)) {
+                return nil
+            }
+            return " "
+        }
+        let packet = Data("""
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\
+        </rdf:RDF></x:xmpmeta>
+        """.utf8)
+        guard let withHeaders = PDFHeaderCarrier.adding(pages: headers, to: packet),
+              let metadata = identity.adding(to: withHeaders) else { throw Failure.invalidOutput }
+
+        // PDFKit carries forward the seed document's XMP when writing. The seed page is removed.
+        // Copy each PDF page instead of drawing it into a new page, which flattens annotations.
+        let seed = NSMutableData()
+        guard let consumer = CGDataConsumer(data: seed),
+              let context = CGContext(consumer: consumer, mediaBox: nil, nil) else { throw Failure.invalidOutput }
+        context.addDocumentMetadata(metadata as CFData)
+        context.beginPDFPage(nil)
+        context.endPDFPage()
+        context.closePDF()
+        guard let merged = PDFDocument(data: seed as Data), merged.pageCount == 1 else { throw Failure.invalidOutput }
+        for (index, page) in pages.enumerated() {
+            try Task.checkCancellation()
+            guard let copy = page.original.copy() as? PDFPage else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+            merged.insert(copy, at: index + 1)
+        }
+        merged.removePage(at: 0)
+        for (index, page) in pages.enumerated() {
+            try Task.checkCancellation()
+            guard let inserted = merged.page(at: index), rebindLinks(page, inserted, offset: index - page.sourceIndex, in: merged)
+            else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+        }
+        guard let bytes = merged.dataRepresentation(), let reloaded = PDFDocument(data: bytes),
+              let cg = reloaded.documentRef, let observed = CataloguePDFIdentity.identity(in: cg),
+              observed == identity, PDFHeaderCarrier.pages(of: cg) == headers,
+              reloaded.pageCount == pages.count else { throw Failure.invalidOutput }
+        let occurrence = CatalogueAssociation.Occurrence(rootInstanceID: UUID(), relativePath: "combined.pdf")
+        let pdf = CatalogueAssociation.VerifiedPDF(occurrence: occurrence, fileID: observed.fileID,
+                                                   contentRevision: observed.contentRevision, pageCount: cg.numberOfPages)
+        _ = try CatalogueAssociation.pair(companion, at: occurrence, verifiedBy: pdf)
+        for (index, page) in pages.enumerated() {
+            try Task.checkCancellation()
+            guard let actual = reloaded.page(at: index),
+                  autoreleasepool(invoking: { samePage(page.original, actual, offset: index - page.sourceIndex) }) else {
+                throw Failure.pageChanged(page.sourcePath, page.sourceIndex)
+            }
+        }
+        return bytes
+    }
+
+    private static func canPair(_ image: Page, _ text: Page) -> Bool {
+        guard image.document == text.document, image.catalogue["role"] as? String == "image",
+              text.catalogue["role"] as? String == "text", image.header == nil, text.header == nil else { return false }
+        if image.sourcePath.utf8.elementsEqual(text.sourcePath.utf8) { return true }
+        guard let raw = image.catalogue["sourcePageID"] as? String, let source = UUID(uuidString: raw),
+              let paired = text.catalogue["sourcePageID"] as? String else { return false }
+        return UUID(uuidString: paired) == source
+    }
+
+    /// Page copies may keep internal destinations pointing into the old document. Rebind to the page
+    /// at the same offset within the selected source's range, after every output page is in place.
+    private static func rebindLinks(_ page: Page, _ inserted: PDFPage, offset: Int, in output: PDFDocument) -> Bool {
+        let originals = page.original.annotations
+        let copies = inserted.annotations
+        guard originals.count == copies.count else { return false }
+        for (original, copy) in zip(originals, copies) where original.type == "Link" {
+            guard let destination = inlineDestination(original) else { continue }
+            guard let source = page.original.document, let destinationPage = destination.page,
+                  destinationPage.document === source else { return false }
+            let index = source.index(for: destinationPage)
+            guard (0..<source.pageCount).contains(index), let target = output.page(at: offset + index) else { return false }
+            let rebound = PDFDestination(page: target, at: destination.point)
+            rebound.zoom = destination.zoom
+            if original.action is PDFActionGoTo {
+                copy.action = PDFActionGoTo(destination: rebound)
+            } else {
+                copy.destination = rebound
+            }
+        }
+        return true
+    }
+
+    private static func inlineDestination(_ annotation: PDFAnnotation) -> PDFDestination? {
+        (annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination
+    }
+
+    private static func samePage(_ source: PDFPage, _ target: PDFPage, offset: Int) -> Bool {
+        let boxes: [PDFDisplayBox] = [.mediaBox, .cropBox, .bleedBox, .trimBox, .artBox]
+        guard source.rotation == target.rotation, source.string == target.string,
+              boxes.allSatisfy({ source.bounds(for: $0) == target.bounds(for: $0) }),
+              source.annotations.count == target.annotations.count,
+              let drawn = render(source), let copied = render(target), sameRaster(drawn, copied) else { return false }
+        return zip(source.annotations, target.annotations).allSatisfy { before, after in
+            // A form's interactive fields depend on the source catalogue. Page-local annotations
+            // and internal links can be verified after copying, including the remapped page index.
+            // PDFKit may add an appearance stream. The rendered page must still match.
+            guard before.type != "Widget", before.type == after.type, before.bounds == after.bounds,
+                  before.contents == after.contents, before.userName == after.userName,
+                  sameColorKey(.color, before, after), sameColorKey(.interiorColor, before, after),
+                  before.quadrilateralPoints == after.quadrilateralPoints, before.paths?.map(\.cgPath) == after.paths?.map(\.cgPath),
+                  before.shouldDisplay == after.shouldDisplay, before.shouldPrint == after.shouldPrint,
+                  !before.hasAppearanceStream || after.hasAppearanceStream else { return false }
+            if let destination = inlineDestination(before) {
+                guard let first = destination.page, let rebuilt = inlineDestination(after), let second = rebuilt.page,
+                      let sourceDocument = source.document, let targetDocument = target.document,
+                      first.document === sourceDocument, second.document === targetDocument else { return false }
+                let index = sourceDocument.index(for: first)
+                return (0..<sourceDocument.pageCount).contains(index) && targetDocument.index(for: second) == offset + index
+                    && destination.point == rebuilt.point && destination.zoom == rebuilt.zoom
+            }
+            if let link = before.action as? PDFActionURL {
+                return link.url == (after.action as? PDFActionURL)?.url
+            }
+            return before.action == nil && after.action == nil && before.value(forAnnotationKey: .destination) == nil
+        }
+    }
+
+    private static func sameRaster(_ original: Data, _ copied: Data) -> Bool {
+        if original == copied { return true }
+        guard original.count == copied.count else { return false }
+        // Font re-encoding can shift a few edge samples without changing the page or its text.
+        // Allow only small channel differences in a handful of samples. Missing marks fail.
+        var edgeSamples = 24
+        for (a, b) in zip(original, copied) where a != b {
+            guard edgeSamples > 0, abs(Int(a) - Int(b)) <= 8 else { return false }
+            edgeSamples -= 1
+        }
+        return true
+    }
+
+    private static func sameColorKey(_ key: PDFAnnotationKey, _ before: PDFAnnotation, _ after: PDFAnnotation) -> Bool {
+        // An uncoloured link can have no /C entry. PDFKit's non-optional color getter
+        // can return nil for that valid PDF, so compare the optional dictionary value.
+        guard let original = before.value(forAnnotationKey: key) as? NSObject else { return true }
+        return original.isEqual(after.value(forAnnotationKey: key))
+    }
+
+    /// Verify the visible page, including page-local annotation appearance, even for scans with no text.
+    /// Bounded size keeps the check inexpensive on high-resolution archive pages.
+    private static func render(_ page: PDFPage) -> Data? {
+        let bounds = page.bounds(for: .cropBox)
+        guard bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { return nil }
+        let rotated = page.rotation % 180 != 0
+        let size = rotated ? CGSize(width: bounds.height, height: bounds.width) : bounds.size
+        let scale = 256 / max(size.width, size.height)
+        let width = max(1, Int((size.width * scale).rounded()))
+        let height = max(1, Int((size.height * scale).rounded()))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let pixels = context.data else { return nil }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.scaleBy(x: scale, y: scale)
+        page.draw(with: .cropBox, to: context)
+        return Data(bytes: pixels, count: width * height * 4)
+    }
+}

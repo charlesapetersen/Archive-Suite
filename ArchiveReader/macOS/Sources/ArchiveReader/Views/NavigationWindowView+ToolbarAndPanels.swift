@@ -381,7 +381,7 @@ extension View {
 
 /// `NavigationModel` methods. Retained by the `NSMenu` via `objc_setAssociatedObject`.
 @MainActor
-final class ContextMenuActions: NSObject {
+final class ContextMenuActions: NSObject, NSMenuItemValidation {
     let model: NavigationModel
     let openSelection: () -> Void
     init(model: NavigationModel, openSelection: @escaping () -> Void) {
@@ -398,6 +398,12 @@ final class ContextMenuActions: NSObject {
     @objc func addToZotero() { model.addToZotero() }
     @objc func exportWithCatalogue() { model.exportWithCatalogue() }
     @objc func exportSharingCopy() { model.exportWithCatalogue(sharing: true) }
+    @objc func saveCombinedSegments() { model.prepareCombinedSegments() }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem.action != #selector(saveCombinedSegments) || model.canPrepareCombinedSegments
+    }
+
     @objc func markRead()         { model.mark(.read) }
     @objc func markUnread()       { model.mark(.unread) }
     @objc func toggleFlag()       { model.toggleFlagSelection() }

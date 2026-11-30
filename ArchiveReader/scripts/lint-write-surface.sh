@@ -241,6 +241,14 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CataloguePairFiler.swift${SEP}guard renameatx_np(parent, source, parent, target, UInt32(RENAME_EXCL)) == 0 else {"
   # W49.storage-export, audited above: the exclusive copy into its staging folder and the no-replace publication.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}return renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 ? 0 : errno"
+  # W49.reader-combine-segments: private export staging outside protected archive directories.
+  # Exclusive children and final directory, with cleanup limited to entries created by this run.
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if stagedPDF { unlinkat(stage, pdfName, 0) }"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if stagedCompanion { unlinkat(stage, companionName, 0) }"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}unlinkat(directory, staging, AT_REMOVEDIR)"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard renameatx_np(directory, staging, directory, name, UInt32(RENAME_EXCL)) == 0 else {"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}let fd = openat(stage, filename, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}path.map { raw in open(raw, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644) } ?? -1"
 
   # ── rule 3 (errorHandler:-less enumerator) ──────────────────────────────────────────────────

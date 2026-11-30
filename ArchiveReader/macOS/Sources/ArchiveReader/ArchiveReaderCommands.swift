@@ -281,6 +281,8 @@ struct ArchiveReaderCommands: Commands {
             }
             .disabled(noTagTarget)
             Divider()
+            Button(ReaderCommand.saveCombinedSegments.title) { nav?.prepareCombinedSegments() }
+                .disabled(nav?.canPrepareCombinedSegments != true)
             Button(ReaderCommand.selectRun.title) { nav?.extendSelectionToDocumentRun() }
                 .disabled(noSelection)
             Divider()

@@ -1,0 +1,255 @@
+import ArchiveCore
+import CryptoKit
+import PDFKit
+import XCTest
+@testable import ArchiveReader
+
+final class SegmentPDFExportTests: XCTestCase {
+    func testLegacySegmentsKeepOCRPageOrderAnnotationsAndSources() throws {
+        try withScratch { root, destination in
+            let start = "Extracted text.\nAnthropic · Claude · 2026-07-10\nClassification: Document Start\n\nThe first transcription."
+            let firstPDF = TestPDFBuilder.textPDF(pages: ["First scan", start])
+            let page = try XCTUnwrap(firstPDF.page(at: 0))
+            page.rotation = 90
+            let note = PDFAnnotation(bounds: CGRect(x: 25, y: 40, width: 60, height: 40), forType: .text, withProperties: nil)
+            note.contents = "Scratch annotation"
+            page.addAnnotation(note)
+            let first = try source("Segment 2.pdf", bytes: XCTUnwrap(firstPDF.dataRepresentation()), in: root)
+            let second = try source("Segment 10.pdf", bytes: continuationWithInternalLink(), in: root)
+            let searchableHeader = "Extracted text.\nAnthropic · Claude · 2026-07-10\nTitle: An old title\nPublication: Old publication"
+            let third = try source("Segment 11.pdf", bytes: TestPDFBuilder.textPDFData(pages: ["Selectable OCR"],
+                                                                                     carried: [searchableHeader]), in: root)
+            let companions = root.appendingPathComponent(".archivesuite", isDirectory: true)
+            try FileManager.default.createDirectory(at: companions, withIntermediateDirectories: false)
+            let corrections = UserItemFields(files: [third.name: [.title: "Corrected title", .publication: "", .sender: "A; B"]])
+            try JSONEncoder().encode(corrections).write(to: companions.appendingPathComponent(UserItemFields.fileName))
+            let rows = [third, second, first]
+            let originals = try rows.map { try Data(contentsOf: $0.url) }
+            let classifications = try [first, second].map { row in
+                PDFHeaderParser.textPageHeaders(try XCTUnwrap(PDFDocument(url: row.url)))
+                    .compactMap { $0?.classification }.first
+            }
+            XCTAssertEqual(classifications, ["Document Start", "Continuation"])
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+            XCTAssertEqual(draft.pageCount, 5)
+            XCTAssertEqual(draft.documentCount, 2)
+            XCTAssertEqual(draft.ranges.map(\.documentNumber), [1, 1, 2])
+            XCTAssertEqual(draft.ranges.last?.document, "Corrected title")
+            XCTAssertEqual(draft.ranges.map(\.sourcePath), ["Segment 2.pdf", "Segment 10.pdf", "Segment 11.pdf"])
+            XCTAssertEqual(draft.ranges.map(\.output), [0..<2, 2..<4, 4..<5])
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path), [])
+            let output = try SegmentExportDestination.publish(draft, parent: destination, name: "Combined")
+            let pdf = try XCTUnwrap(PDFDocument(url: output))
+            XCTAssertEqual(pdf.pageCount, 5)
+            XCTAssertEqual(PDFPageRole.roles(of: pdf), [.image, .text, .image, .text, .searchable])
+            XCTAssertTrue(pdf.page(at: 1)?.string?.contains("first transcription") == true)
+            XCTAssertTrue(pdf.page(at: 3)?.string?.contains("second transcription") == true)
+            XCTAssertTrue(pdf.page(at: 4)?.string?.contains("Selectable OCR") == true)
+            XCTAssertEqual(pdf.page(at: 0)?.rotation, 90)
+            XCTAssertEqual(pdf.page(at: 0)?.annotations.compactMap(\.contents), ["Scratch annotation"])
+            let rebuiltLink = try XCTUnwrap(pdf.page(at: 2)?.annotations.first { $0.type == "Link" })
+            let rebuiltTarget = try XCTUnwrap((rebuiltLink.action as? PDFActionGoTo)?.destination.page)
+            XCTAssertEqual(pdf.index(for: rebuiltTarget), 3)
+            XCTAssertEqual(pdf.documentRef.flatMap(PDFHeaderCarrier.pages(of:))?[4], searchableHeader)
+            let snapshot = try reader(output)
+            let record = try snapshot.facts(at: "Combined.pdf").file.get().pair.record
+            XCTAssertEqual(record.pages.map(\.role), ["image", "text", "image", "text", "searchable"])
+            XCTAssertEqual(record.pages[0].documentID, record.pages[3].documentID)
+            XCTAssertNotEqual(record.pages[0].documentID, record.pages[4].documentID)
+            let fields = try XCTUnwrap(snapshot.facts(at: "Combined.pdf", physicalPageIndex: 4).document.get().document.fields)
+            guard case .value("Corrected title") = fields.title?.current,
+                  case .cleared = fields.publication?.current,
+                  case .value(["A", "B"]) = fields.senders?.current else { return XCTFail("Corrections were lost") }
+            let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: record.originalJSON) as? [String: Any])
+            let provenance = try XCTUnwrap((raw["pages"] as? [[String: Any]])?.compactMap { $0["segmentSource"] as? [String: Any] })
+            XCTAssertEqual(provenance[3]["physicalIndex"] as? Int, 1)
+            XCTAssertEqual(provenance[3]["path"] as? String, "Segment 10.pdf")
+            XCTAssertEqual(provenance[3]["sha256"] as? String, Data(SHA256.hash(data: originals[1])).base64EncodedString())
+            XCTAssertEqual(try rows.map { try Data(contentsOf: $0.url) }, originals)
+        }
+    }
+
+    func testStandaloneScansWithNoTextKeepTheirDistinctImages() throws {
+        try withScratch { root, _ in
+            func scan(position: CGFloat) throws -> Data {
+                var bounds = CGRect(x: 0, y: 0, width: 100, height: 100)
+                let data = NSMutableData()
+                let context = try XCTUnwrap(CGContext(consumer: XCTUnwrap(CGDataConsumer(data: data)),
+                                                      mediaBox: &bounds, nil))
+                context.beginPDFPage(nil)
+                context.fill(CGRect(x: position, y: 5, width: 30, height: 90))
+                context.endPDFPage()
+                context.closePDF()
+                return data as Data
+            }
+            let first = try source("1.pdf", bytes: scan(position: 5), in: root)
+            let second = try source("2.pdf", bytes: scan(position: 65), in: root)
+            let draft = try SegmentPDFExport.prepare([second, first], within: [first, second], root: root,
+                                                      adopted: false, protectedFolders: [root])
+            let output = try XCTUnwrap(PDFDocument(data: draft.pdf))
+            XCTAssertEqual(PDFPageRole.roles(of: output), [.searchable, .searchable])
+            for (ordinal, source) in [first, second].enumerated() {
+                let original = try XCTUnwrap(PDFDocument(url: source.url))
+                let originalImage = try XCTUnwrap(original.page(at: 0)).thumbnail(of: CGSize(width: 100, height: 100), for: .mediaBox)
+                let savedImage = try XCTUnwrap(output.page(at: ordinal)).thumbnail(of: CGSize(width: 100, height: 100), for: .mediaBox)
+                XCTAssertEqual(originalImage.tiffRepresentation, savedImage.tiffRepresentation)
+            }
+        }
+    }
+
+    func testAdoptedSplitOwnerAndSeparateDocumentsRemainCatalogueReadable() throws {
+        try withScratch { root, destination in
+            let ownerID = UUID()
+            let otherID = UUID()
+            let splitDocument = UUID()
+            let differentDocument = UUID()
+            let owner = try catalogued("1.pdf", at: root, fileID: ownerID, documentID: splitDocument,
+                                        ownerID: ownerID, title: "Covering letter", role: "searchable", rotation: 90)
+            let member = try catalogued("2.pdf", at: root, fileID: UUID(), documentID: splitDocument,
+                                         ownerID: ownerID, title: nil, role: "page", rotation: 0)
+            let other = try catalogued("3.pdf", at: root, fileID: otherID, documentID: differentDocument,
+                                        ownerID: otherID, title: "Enclosure", role: "page", rotation: 270,
+                                        enclosing: ["ownerFileID": ownerID.uuidString, "documentID": splitDocument.uuidString])
+            let rows = [owner, member, other]
+            let paths = rows.flatMap { [$0.url, $0.url.appendingPathExtension("archivesuite.json")] }
+            let originals = try paths.map { try Data(contentsOf: $0) }
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: true, protectedFolders: [root])
+            XCTAssertEqual(draft.documentCount, 2)
+            XCTAssertEqual(draft.ranges.map(\.document), ["Covering letter", "Covering letter", "Enclosure"])
+            let output = try SegmentExportDestination.publish(draft, parent: destination, name: "Pair")
+            let snapshot = try reader(output)
+            let first = snapshot.facts(at: "Pair.pdf", physicalPageIndex: 0)
+            let second = snapshot.facts(at: "Pair.pdf", physicalPageIndex: 1)
+            let third = snapshot.facts(at: "Pair.pdf", physicalPageIndex: 2)
+            XCTAssertEqual(first.page?.documentID, second.page?.documentID)
+            XCTAssertNotEqual(first.page?.documentID, third.page?.documentID)
+            XCTAssertEqual(first.page?.viewRotation, 90)
+            XCTAssertEqual(third.page?.viewRotation, 270)
+            XCTAssertEqual(first.page?.role, "searchable")
+            XCTAssertEqual(second.page?.role, "page")
+            XCTAssertEqual(try third.enclosure?.get().document.id, first.page?.documentID)
+            XCTAssertNotEqual(try first.file.get().pair.record.fileID, ownerID)
+            let fields = try XCTUnwrap(third.document.get().document.fields)
+            guard case .value("Enclosure") = fields.title?.current else { return XCTFail("Missing enclosure title") }
+            XCTAssertEqual(try paths.map { try Data(contentsOf: $0) }, originals)
+        }
+    }
+
+    func testCollisionCancellationAndArchiveProtectionLeaveNoPartialPair() throws {
+        try withScratch { root, destination in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            let rows = try [source("1.pdf", bytes: bytes, in: root), source("2.pdf", bytes: bytes, in: root)]
+            let draft = try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root])
+            let blocked = destination.appendingPathComponent("Archive alias")
+            try FileManager.default.createSymbolicLink(at: blocked, withDestinationURL: root)
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: blocked, name: "Forbidden"))
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(), ["1.pdf", "2.pdf"])
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: destination, name: "Cancelled") {
+                throw CancellationError()
+            }) { XCTAssertTrue($0 is CancellationError) }
+            let existing = destination.appendingPathComponent("Collision")
+            let sentinel = Data("Keep this file".utf8)
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: destination, name: "Collision") {
+                try sentinel.write(to: existing, options: .withoutOverwriting)
+            }) {
+                guard case SegmentPDFExport.Failure.destinationExists = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            XCTAssertThrowsError(try SegmentExportDestination.publish(draft, parent: destination, name: "Collision"))
+            XCTAssertEqual(try Data(contentsOf: existing), sentinel)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path).sorted(),
+                           ["Archive alias", "Collision"])
+            XCTAssertNoThrow(try SegmentExportDestination.publish(draft, parent: destination, name: "Retried"))
+        }
+    }
+
+    /// A conventional GoTo pointing at a real indirect page object. PDFKit's serializer for a
+    /// newly created GoTo on a Quartz-built source can emit an unresolved target in this fixture.
+    private func continuationWithInternalLink() -> Data {
+        let image = "BT /F1 14 Tf 20 360 Td (Second scan) Tj ET"
+        let text = """
+        BT /F1 14 Tf 20 360 Td
+        (Extracted text.) Tj 0 -20 Td
+        (Anthropic \\267 Claude \\267 2026-07-10) Tj 0 -20 Td
+        (Classification: Continuation) Tj 0 -40 Td
+        (The second transcription.) Tj ET
+        """
+        func stream(_ contents: String) -> String {
+            "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"
+        }
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 5 0 R /Annots [8 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 6 0 R >>",
+            stream(image), stream(text),
+            "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>",
+            "<< /Type /Annot /Subtype /Link /Rect [100 100 130 130] /A << /S /GoTo /D [4 0 R /XYZ 30 300 null] >> >>",
+        ]
+        var pdf = "%PDF-1.4\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
+        pdf += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
+    }
+
+    private func withScratch(_ body: (URL, URL) throws -> Void) throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let root = scratch.appendingPathComponent("Archive", isDirectory: true)
+        let destination = scratch.appendingPathComponent("Exports", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
+        try body(root, destination)
+    }
+
+    private func source(_ name: String, bytes: Data, in root: URL) throws -> ArchiveFile {
+        let url = root.appendingPathComponent(name)
+        try bytes.write(to: url, options: .withoutOverwriting)
+        return ArchiveFile(url: url, name: name, fileType: "PDF", tags: .parse(raw: ["1965"], labelNumber: nil),
+                           contentModified: nil)
+    }
+
+    private func catalogued(_ name: String, at root: URL, fileID: UUID, documentID: UUID, ownerID: UUID,
+                             title: String?, role: String, rotation: Int, enclosing: [String: String]? = nil) throws -> ArchiveFile {
+        let contentRevision = UUID()
+        let identity = CataloguePDFIdentity(fileID: fileID, contentRevision: contentRevision)
+        let xmp = Data("""
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\
+        </rdf:RDF></x:xmpmeta>
+        """.utf8)
+        let data = NSMutableData()
+        let context = try XCTUnwrap(CGContext(consumer: XCTUnwrap(CGDataConsumer(data: data)), mediaBox: nil, nil))
+        context.addDocumentMetadata(try XCTUnwrap(identity.adding(to: xmp)) as CFData)
+        context.beginPDFPage(nil)
+        context.fill(CGRect(x: 4, y: 5, width: 40, height: 50))
+        context.endPDFPage()
+        context.closePDF()
+        let row = try source(name, bytes: data as Data, in: root)
+
+        var document: [String: Any] = ["id": documentID.uuidString, "ownerFileID": ownerID.uuidString]
+        if let title {
+            document["fields"] = ["title": ["state": "value", "origin": "user", "value": title,
+                                            "fieldRevision": UUID().uuidString]]
+        }
+        document["enclosedWith"] = enclosing
+        let companion = try JSONSerialization.data(withJSONObject: [
+            "schema": 1, "fileID": fileID.uuidString, "contentRevision": contentRevision.uuidString,
+            "revision": UUID().uuidString, "parents": [], "fileFields": [:], "documents": [document],
+            "pages": [["id": UUID().uuidString, "physicalIndex": 0, "documentID": documentID.uuidString,
+                       "role": role, "viewRotation": rotation]],
+        ])
+        try companion.write(to: row.url.appendingPathExtension("archivesuite.json"), options: .withoutOverwriting)
+        return row
+    }
+
+    private func reader(_ output: URL) throws -> CatalogueReader.Snapshot {
+        try CatalogueReader(grantedRoot: output.deletingLastPathComponent(), rootInstanceID: UUID(),
+                            mode: .adopted, identifyPDF: CataloguePDFIdentity.identify).discover()
+    }
+}
