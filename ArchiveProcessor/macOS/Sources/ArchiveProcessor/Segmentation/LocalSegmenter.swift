@@ -65,8 +65,13 @@ enum LocalSegmenter {
     }
 
     /// How to start the server, for the chooser and for a run that finds none.
-    static let startHint = "Start mlx-vlm on this Mac (pip install mlx-vlm, then mlx_vlm.server --port 8080); "
-        + "it downloads the model, about 2.5 GB, on the first run."
+    static var startHint: String {
+        if ManagedGemma.supportedArchitecture {
+            return "Start mlx-vlm on this Mac (pip install mlx-vlm, then mlx_vlm.server --port 8080); "
+                + "it downloads the model, about 2.5 GB, on the first run."
+        }
+        return "The segmenter download requires Apple silicon. You can connect to an existing segmenter server."
+    }
 
     /// The chooser's lines for this Mac: what was measured, whether its memory is enough, where the model learned, the
     /// manuscript warning and the review rule (note 07 §3, owner's calls 3 and 7 of 2026-11-06, W46.seg-review-rule).
@@ -74,14 +79,14 @@ enum LocalSegmenter {
     static func notes(memoryGB: Double, mac: SegmentationOptions.Mac?, partner: String? = nil,
                       onlineReachable: Bool = false) -> [String] {
         var out: [String] = []
-        if let mac {
+        if ManagedGemma.supportedArchitecture, let mac {
             out.append((partner == nil ? "On this Mac, no key and no cost." : "On this Mac, at no cost; its second model's is above.")
                        + " Measured on an \(mac.measuredOn): about "
                        + "\(SegmentationRow.twoSignificant(mac.secondsPerPage)) s a page, "
                        + "\(SegmentationRow.twoSignificant(mac.peakMemoryGB)) GB of memory at its peak, a "
                        + "\(SegmentationRow.twoSignificant(mac.downloadGB)) GB download.")
         }
-        out.append(memoryNote(memoryGB: memoryGB))
+        out.append(ManagedGemma.supportedArchitecture ? memoryNote(memoryGB: memoryGB) : startHint)
         out.append(zeroShotNote)
         out.append(manuscriptWarning)
         if let partner {

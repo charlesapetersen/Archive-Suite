@@ -73,6 +73,9 @@ enum ProcessorUITestConfiguration {
         }
     }
 
+    /// Exercise the Intel download settings in the Apple silicon UI-test VM.
+    static var simulatesIntelMac: Bool { isActive && arguments.contains("-APUITestIntelMac") }
+
     /// W49.proc-managed-local-ocr: the guest has too little memory for the managed page readers; this run says 18 GB.
     static var managedOCRMemoryGB: Double? { isActive && arguments.contains("-APUITestManagedOCR") ? 18 : nil }
     /// W49.proc-local-ocr-onboarding: in that run a started download fetches nothing and waits until cancelled.

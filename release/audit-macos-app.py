@@ -46,14 +46,23 @@ def version(value):
 def audit_binary(binary, app, executable, archive=False):
     label = binary.name if archive else str(binary.relative_to(app))
     slices = run("lipo", "-archs", binary).split()
+    compression_helper = not archive and app.stem == "ArchiveProcessor" and label in (
+        "Contents/Resources/jbig2", "Contents/Resources/qpdf"
+    )
     if archive:
         require("arm64" in slices, f"{label} has no arm64 slice: {slices}")
+        architectures = ["arm64"]
     else:
-        require(slices == ["arm64"], f"{label} must be arm64-only, found {slices}")
+        architectures = ["arm64", "x86_64"] if compression_helper else ["arm64"]
+        require(set(slices) == set(architectures), f"{label} requires {architectures}, found {slices}")
 
-    # Only linked images have dylib dependencies. For PDFium, read the arm64
-    # archive members' deployment load commands instead.
-    load_commands = run("otool", "-arch", "arm64", "-l", binary)
+    for architecture in architectures:
+        audit_slice(binary, app, executable, archive, architecture, f"{label} ({architecture})",
+                    system_only=compression_helper)
+
+
+def audit_slice(binary, app, executable, archive, architecture, label, *, system_only):
+    load_commands = run("otool", "-arch", architecture, "-l", binary)
     load_paths = re.findall(r"^\s*(?:name|path) (.+?) \(offset \d+\)$", load_commands, re.M)
     for path in load_paths:
         require(not path.startswith(("/opt/homebrew/", "/usr/local/")),
@@ -83,12 +92,13 @@ def audit_binary(binary, app, executable, archive=False):
                     f"{label} has an external runpath: {path}")
         install_id = re.search(r"cmd LC_ID_DYLIB\s+cmdsize \d+\s+name (.+?) \(offset \d+\)",
                                load_commands)
-        dylibs = run("otool", "-L", binary).splitlines()[1:]
+        dylibs = run("otool", "-arch", architecture, "-L", binary).splitlines()[1:]
         for line in dylibs:
             dependency = line.strip().split(" (compatibility version", 1)[0]
             # otool -L includes the dylib's install ID, which is not a load.
             if dependency.startswith(SYSTEM_PATHS) or (install_id and dependency == install_id[1]):
                 continue
+            require(not system_only, f"{label} depends on a non-system library: {dependency}")
             target = local_path(dependency)
             if dependency.startswith("@rpath/"):
                 suffix = dependency.removeprefix("@rpath/")
@@ -102,7 +112,7 @@ def audit_binary(binary, app, executable, archive=False):
                                and candidate.is_file()), None)
             require(target is not None and target.is_file(),
                     f"{label} has an unresolved or external dependency: {dependency}")
-    print(f"  {label}  {' '.join(slices)}  min macOS {max(minimums, key=version)}")
+    print(f"  {label}  min macOS {max(minimums, key=version)}")
 
 
 def audit_app(app, archives):

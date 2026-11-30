@@ -63,7 +63,9 @@ struct SettingsSearchDestination: Hashable {
     private static let all: [Self] = [
         keepPages, setup, presets, scope, reading, tagging, dates, spending, advisor,
         appearance, preservation, pdf, orientation, filing, capture, captureLabels, relay,
-        models, gemma, itemModel, newspaperHelper, subscriptions, keys,
+        models,
+    ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [
+        subscriptions, keys,
         experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,
         visionTuning, preOCRed, searchable, imageSize, workers, log, restoreAdvanced,
     ]

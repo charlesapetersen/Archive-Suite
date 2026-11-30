@@ -970,12 +970,15 @@ Owner, 2026-11-24 (Phase 3 pre-release hygiene): new non-UI tests stop adding to
 
 Processor Release builds require Apple silicon and macOS 14 or later. On the build Mac, install
 CMake and run `scripts/bootstrap-release-compression.sh` through the suite's heavy lock before building
-Release. It fetches pinned sources and builds arm64 `jbig2` and `qpdf` targeting macOS 14. Their
-third-party libraries are linked statically: Leptonica and libpng for the PNG inputs sent to jbig2,
-and libjpeg-turbo for qpdf, with qpdf's native crypto. The Xcode build phase checks that the staged
-helpers match the bootstrap recipe, bundles the tools and upstream notices, and signs the tools with
-the app's identity before Xcode signs the outer app. Developer ID helpers use the hardened runtime
-and a secure timestamp. The off-screen runner still stages a portable Homebrew qpdf for Debug.
+Release. It builds arm64 and x86_64 slices of `jbig2` and `qpdf` for macOS 14 from the same pinned
+sources, then combines the slices into universal helpers. Their third-party libraries are linked
+statically for each architecture. jbig2 uses Leptonica and libpng for PNG inputs. qpdf uses native
+crypto and libjpeg-turbo, with the portable JPEG implementation on x86_64 so the build needs no NASM.
+The Xcode build phase checks the bootstrap recipe and both slices before bundling the helpers and
+upstream notices. It signs the tools with the app's identity before Xcode signs the outer app.
+Developer ID helpers use the hardened runtime and a secure timestamp. The release audit checks
+dependencies and the macOS deployment target on both helper slices. The off-screen runner still
+stages a portable Homebrew qpdf for Debug.
 
 Versioning is by **git tag** (`vMAJOR.MINOR.PATCH`, e.g. `v3.8.1`) — the tag is the source of truth; `Info.plist` `CFBundleShortVersionString` is left at "1.0". Patch bump for internal-only changes (refactors), minor for user-facing features. Distribution is **owner-only** — signed with the suite's local **self-signed** cert
 (`CODE_SIGN_IDENTITY: "Archive Suite Dev"`, not ad-hoc since 2026-08-07), still not notarized, so a fresh

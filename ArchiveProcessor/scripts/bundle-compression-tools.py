@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the native Release helpers before Xcode signs the Processor.
+"""Install the universal Release helpers before Xcode signs the Processor.
 
 Debug can copy the portable qpdf prepared by the off-screen test runner.
 """
@@ -56,6 +56,10 @@ def bundle():
     recipe = Path(__file__).with_name("bootstrap-release-compression.sh")
     if not (vendor / "recipe.sh").is_file() or (vendor / "recipe.sh").read_bytes() != recipe.read_bytes():
         raise RuntimeError(f"macOS 14 Release helpers missing or stale. Run {recipe} before building.")
+    for name in ("jbig2", "qpdf"):
+        slices = run("lipo", "-archs", str(vendor / "bin" / name)).split()
+        if set(slices) != {"arm64", "x86_64"}:
+            raise RuntimeError(f"{name} requires arm64 and x86_64 slices, found {slices}. Rerun {recipe}.")
     # Retire the old Homebrew phase's outputs when rebuilding an existing app.
     for legacy in ("lib", "third-party-licences"):
         directory = resources / legacy
@@ -78,7 +82,7 @@ def bundle():
         shutil.copy2(vendor / "bin" / name, binary)
         print(run("codesign", "--force", "--sign", identity, *signing, str(binary)), end="")
         run("codesign", "--verify", "--strict", str(binary))
-    print("Bundled and signed the macOS 14 arm64 jbig2 and qpdf helpers.")
+    print("Bundled and signed the universal macOS 14 jbig2 and qpdf helpers.")
 
 
 if __name__ == "__main__":

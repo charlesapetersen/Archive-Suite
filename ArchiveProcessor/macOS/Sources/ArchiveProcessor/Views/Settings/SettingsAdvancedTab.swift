@@ -131,12 +131,19 @@ struct SettingsAdvancedTab: View {
             why("date-local-image")
             LayeredToggle("Find names on this Mac (every result marked low confidence)", key: .lowConfidenceNames)
             why("low-confidence-names")
-            LayeredToggle("Find scanned newspapers' columns with DocLayout-YOLO", key: .scanNewspapersDocLayoutYOLO)
+            Group {
+                if ManagedGemma.supportedArchitecture {
+                    LayeredToggle("Find scanned newspapers' columns with DocLayout-YOLO", key: .scanNewspapersDocLayoutYOLO)
+                    Text("+4.6 points on 15 scanned newspapers; photographed newspapers keep PP-DocLayoutV3.")
+                        .font(.caption2).foregroundStyle(.primary)
+                    ScanNewspaperLayoutDownloadRow()
+                    why("scan-newspapers")
+                } else {
+                    Text("The scanned-newspaper layout helper requires Apple silicon.")
+                        .font(.caption)
+                }
+            }
             .id(SettingsSearchDestination.scannedNewspapers)
-            Text("+4.6 points on 15 scanned newspapers; photographed newspapers keep PP-DocLayoutV3.")
-                .font(.caption2).foregroundStyle(.primary)
-            ScanNewspaperLayoutDownloadRow()
-            why("scan-newspapers")
         }
     }
 
@@ -144,12 +151,19 @@ struct SettingsAdvancedTab: View {
 
     @ViewBuilder private var downloadsSection: some View {
         Section("Optional heavy downloads") {
-            LayeredToggle(key: .placeHandOnImage) {
-                HelpLabel("Place handwritten text directly on the page image", help: "Places each handwritten line's reading on the page image with hand-blla-ctc, so it can be searched and selected there. Handwritten pages already get a full text page either way.")
+            Group {
+                if ManagedGemma.supportedArchitecture {
+                    LayeredToggle(key: .placeHandOnImage) {
+                        HelpLabel("Place handwritten text directly on the page image", help: "Places each handwritten line's reading on the page image with hand-blla-ctc, so it can be searched and selected there. Handwritten pages already get a full text page either way.")
+                    }
+                    HandPlacerDownloadRow()
+                    why("place-hand")
+                } else {
+                    Text("The handwriting placer requires Apple silicon.")
+                        .font(.caption)
+                }
             }
-            HandPlacerDownloadRow()
             .id(SettingsSearchDestination.downloads)
-            why("place-hand")
         }
     }
 
@@ -488,9 +502,15 @@ struct LocalSegmenterControls: View {
                 let models = try await LocalModelRoute.listModels(baseURL: url)
                 // mlx-vlm downloads a model it does not list yet on its first request, so an unlisted one is no fault
                 // yet; the run loads it before the first window and stops with the server's reason if it cannot.
-                text = models.contains(model) ? "The server answers and has \(model). Ready."
-                    : "The server answers but does not list \(model). A run first tries to load it (downloading about "
+                if models.contains(model) {
+                    text = "The server answers and has \(model). Ready."
+                } else if ManagedGemma.supportedArchitecture {
+                    text = "The server answers but does not list \(model). A run first tries to load it (downloading about "
                         + "2.5 GB if needed) and stops with the reason if it cannot."
+                } else {
+                    text = "The server answers but does not list \(model). "
+                        + "A run asks the server to load it and reports any error."
+                }
             } catch {
                 text = "No server answers at \(url): \(error.localizedDescription)"
             }

@@ -58,6 +58,30 @@ final class ProcessorUITests: XCTestCase {
         attachScreenshot("processor-newspaper-layout-rule")
     }
 
+    func testIntelSettingsExplainWhyDownloadsAreUnavailable() {
+        relaunch(extra: ["-APUITestIntelMac", "-APUITestManagedOCR"])
+        openSettings("Models")
+        let settings = app.settingsWindow
+        XCTAssertTrue(settings.staticTexts["Downloadable readers and specialized models require Apple silicon."]
+            .waitForExistence(timeout: 10))
+        XCTAssertTrue(settings.staticTexts["Apple Vision (built in)"].exists)
+        XCTAssertFalse(element("ap.gemma.settingsDownload").exists)
+        XCTAssertFalse(element("ap.managedItemFieldsText").exists)
+        XCTAssertFalse(element("ap.sheet.newspaperLayoutDownload").exists)
+        attachScreenshot("processor-intel-model-settings")
+
+        openSettings("Advanced")
+        XCTAssertTrue(settings.staticTexts["The scanned-newspaper layout helper requires Apple silicon."].exists)
+        XCTAssertTrue(settings.staticTexts["The handwriting placer requires Apple silicon."].exists)
+        XCTAssertTrue(settings.staticTexts[
+            "The segmenter download requires Apple silicon. You can connect to an existing segmenter server."
+        ].exists)
+        XCTAssertTrue(element("ap.segmentation.local.server").exists)
+        XCTAssertFalse(element("ap.sheet.scanNewspaperLayoutDownload").exists)
+        XCTAssertFalse(element("ap.sheet.handPlacerDownload").exists)
+        attachScreenshot("processor-intel-advanced-settings")
+    }
+
     func testAnthropicGuidedKeySetupShowsConsoleCostPrivacyAndKeyShape() throws {
         openSettings("Accounts")
         let guidedSetup = element("ap.settings.guidedKeySetup")

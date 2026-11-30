@@ -17,7 +17,9 @@ final class ManagedGemma: ObservableObject {
 
     /// The app's managed runtime is built for Apple silicon only.
     nonisolated static var supportedArchitecture: Bool {
-#if arch(arm64)
+#if arch(arm64) && DEBUG
+        !ProcessorUITestConfiguration.simulatesIntelMac
+#elseif arch(arm64)
         true
 #else
         false

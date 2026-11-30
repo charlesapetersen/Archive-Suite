@@ -159,21 +159,31 @@ struct SettingsModelsTab: View {
                 Text("Ready · typed and printed text").foregroundStyle(.primary)
             }
             .id(SettingsSearchDestination.models)
-            let offered = ManagedOCRModel.offered()
-            ForEach(offered) { m in managedOCRRow(m, recommended: m == offered.first) }
-            if offered.isEmpty {
-                Text("Downloadable readers need Apple silicon and 16 GB of memory.")
-                    .font(.caption).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !offered.isEmpty {
-                Link("Local model benchmarks", destination: Handbook.Section.localModels.url)
-                    .accessibilityIdentifier("ap.settings.localModelBenchmarks")
+            if ManagedGemma.supportedArchitecture {
+                let offered = ManagedOCRModel.offered()
+                ForEach(offered) { m in managedOCRRow(m, recommended: m == offered.first) }
+                if offered.isEmpty {
+                    Text("Downloadable readers need at least 16 GB of memory.")
+                        .font(.caption).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Link("Local model benchmarks", destination: Handbook.Section.localModels.url)
+                        .accessibilityIdentifier("ap.settings.localModelBenchmarks")
+                }
+            } else {
+                Text("Downloadable readers and specialized models require Apple silicon.")
+                    .font(.caption)
             }
         } header: {
             Text("Page readers")
         }
         .accessibilityIdentifier("ap.settings.localModels")
+        if ManagedGemma.supportedArchitecture {
+            specializedModelsSection
+        }
+    }
+
+    private var specializedModelsSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
                 LabeledContent("Gemma 3 12B (box and folder labels)") {
