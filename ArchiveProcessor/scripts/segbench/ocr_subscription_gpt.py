@@ -22,18 +22,28 @@ ROOT = Path.home() / '.local/state/archive-autonomous/artifacts/gpt-subscription
 CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
 LIMIT = re.compile(r'usage limit|session limit|rate.limit|out of credits|insufficient.quota|\b429\b', re.I)
 SETS = ('96', '895')
+PUBLIC_SAMPLE_PER_STRATUM = 10
+PUBLIC_SAMPLE_SIZE = 150
 
 
 def inputs(set_name):
     if set_name == '96':
-        manifest, jobs = gateway.G.panel_manifest()
+        from ocr_panel import AGREEMENT
+
+        manifest, panel_jobs = gateway.G.panel_manifest()
+        jobs = [job for job in panel_jobs if job['page'] not in AGREEMENT]
+        if len(jobs) != 96:
+            raise SystemExit('Expected exactly 96 scored owner pages.')
         return manifest['prompt'], [(job, gateway.G.PANEL) for job in jobs]
     import routes
 
     manifest = json.loads((gateway.PUBLIC / 'manifest.json').read_text())
+    jobs = gateway.sample(manifest['jobs'], PUBLIC_SAMPLE_PER_STRATUM)
+    if len(jobs) != PUBLIC_SAMPLE_SIZE:
+        raise SystemExit('Expected a 150-page public benchmark sample.')
     return manifest['prompt'], [
         (job, routes.RUN if job['images'] == 'reference' else gateway.CACHE)
-        for job in manifest['jobs']
+        for job in jobs
     ]
 
 
@@ -130,8 +140,6 @@ def report(root):
         durations = []
         eligible = 0
         for job, _ in inputs(set_name)[1]:
-            if set_name == '96' and job['page'] in panel.AGREEMENT:
-                continue
             eligible += 1
             dest = destination(root, set_name, job)
             if not dest.is_file():
@@ -156,7 +164,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('collect', 'report'))
     parser.add_argument('--root', type=Path, default=ROOT)
-    parser.add_argument('--set', choices=(*SETS, 'both'), default='both')
+    parser.add_argument('--set', choices=(*SETS, 'both'), default='both',
+                        help='895 selects the fixed 150-page sample of the public set')
     parser.add_argument('--limit', type=int, default=12, help='new pages per selected set')
     parser.add_argument('--available-only', action='store_true', help='pilot on already staged reference inputs')
     args = parser.parse_args()

@@ -835,7 +835,7 @@ written where the `searchableFor` setting names the input's format and the page'
   `jbig2` and `qpdf` helpers built for macOS 14 with their third-party libraries linked in. Users
   can compress searchable PDFs without Homebrew. Debug can use installed tools. Without runnable
   helpers the embedded JPEG remains (about 1.5 MB a photographed page), and the run log reports it.
-  Intel builds of the compression helpers are planned for 2.0 (queued: W49.proc-intel-compression).
+  Intel builds of the compression helpers are queued for 1.1 (queued: W49.proc-intel-compression).
 - **Compressing costs time**: 3 s the drawn memo, 10 s UIUC 00233, about 67 s each UIUC 00149 and 00156 (the engine's
   rebuild and MRC layering, every page in the app's process; measured 2026-11-14, Debug build). An unplaced page also
   runs Vision once more, to tell the layering where the words are (accepted: the measured cost of compressing).

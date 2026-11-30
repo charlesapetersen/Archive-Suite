@@ -50,6 +50,11 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
 
 ### Group 2 — Post-1.1 convergence & verification (blocked on finite 1.0/1.1 code items)
 
+Owner update, 2026-11-30. The Intel compression helpers (`W49.proc-intel-compression`) and clickable output PDF
+footnotes and endnotes (`W49.proc-footnote-links-build`) are in the 1.1 build scope. Include both in the
+documentation and clean-machine verification. The separate Release app architecture requirements remain governed
+by `W50.rc-arch-and-notices`.
+
 All four items below wait on the finite 1.0/Dec-1/1.1 code-changing items (`W49.proc-remove-segment-json`, `W49.visionocrkit-drop-legacy-source`, `W49.proc-metadata-unified-apply`, `W40.reader-prose-more`, `W49.reader-fuzzy-search`, `W49.notes-editor-constructs`, `W49.proc-review-undo`, `W49.proc-resume-later-steps`, `W49.visionocrkit-swift6-cleanup`, plus `W49.proc-read-flag-newspaper-app` and `W49.proc-read-flag-newspaper-whole-app` for full re-verification).
 
 - **`W50.rc-docs-sync` [S-M]** (`lane: docs,suite`, `uses: light`):

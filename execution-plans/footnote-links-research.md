@@ -4,6 +4,10 @@
 **Origin:** Owner walkthrough of 2026-11-19 (call 23), carried forward from Vision OCR's `FEATURES.md` ("Clickable footnote and endnote links", 2026-08-13).
 **Date:** 2026-11-27
 
+**Owner update, 2026-11-30:** Implement clickable footnotes and endnotes in the 1.1 queue as
+`W49.proc-footnote-links-build`. The options below record the earlier research discussion. Start with the
+read-only measurement and carry both link types through build verification.
+
 ---
 
 ## 1. Executive summary
