@@ -1,7 +1,7 @@
 {
   "_source": "W46.ocr-family-coverage, Sherlock batch 20261117-214529 (submitted 2026-11-17), collected 2026-11-26 into the engine artifact ocr-family-coverage-20261117 and copied to family-{895,96} in the shared Sherlock results cache. Model, revision, prompt check and versions from each session's prepared.json and status.json; server_min is the 895 job's Slurm elapsed (sacct.tsv), including model load. CHURRO-3B's row joins its 455 Sherlock readings to the FarmShare 440 (churro-1855420); the pilot page FarmShare already read keeps its FarmShare reading.",
   "status": "One reader per family, its own card prompt and reduction to text, vLLM in process, greedy, 8192 new tokens, the same frozen images; caps and blanks score zero. CHURRO-3B leads N6 (Devanagari print); nothing else changes a pick.",
-  "hardware": "One Sherlock GPU per job (48 or 80 GB, type not recorded), vLLM 0.31.0 in process (family_run.py), batches of 16, torch 2.13.0+cu129.",
+  "hardware": "One Sherlock GPU per job (48 or 80 GB, type not recorded), vLLM 0.31.0 in process (family_run.py), batches of 16, torch 2.13.0+cu129. MinerU used the v1 runner and its two-step client. DeepSeek's Colab route appears separately because it used the Processor's newspaper crop plan.",
   "routes": {
     "olmocr-2-7b": {
       "model": "allenai/olmOCR-2-7B-1025-FP8",
@@ -100,18 +100,20 @@
         "max_tokens": 8192
       },
       "note": "895 row: 455 read on Sherlock (job above) joined to the FarmShare 440 (churro-1855420, its XML reduced by churro_text)"
+    },
+    "mineru25-pro": {
+      "model": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+      "revision": "08aaea840498d49ce16247b6263196cf02814885",
+      "route": "native",
+      "prompt": "MinerUClient 2.0.9 detects layout and reads each block",
+      "dtype": "checkpoint default",
+      "job": 53897393,
+      "server_min": 9.416666666666666,
+      "license": "Apache-2.0",
+      "gpus": 1,
+      "cluster": "Sherlock",
+      "runtime": "vLLM 0.31.0, v1 model runner"
     }
   },
-  "not_scored": [
-    {
-      "route": "DeepSeek-OCR-2 (Sherlock)",
-      "job": 52765255,
-      "state": "Failed at engine load in 59 s: vLLM 0.31's v2 model runner rejects the recipe's NGramPerReqLogitsProcessor (a v1 logits processor). The 96 job (52765256) was cancelled afterok. No reading; rerun in W46.ocr-family-coverage-rerun."
-    },
-    {
-      "route": "MinerU2.5-Pro-2605 1.2B (Sherlock)",
-      "job": 52765258,
-      "state": "Failed at engine load in 56 s: vLLM 0.31's v2 model runner rejects mineru-vl-utils 2.0.9's VllmV1NoRepeatNGramLogitsProcessor. The 96 job (52765260) was cancelled afterok. No reading; rerun in W46.ocr-family-coverage-rerun."
-    }
-  ]
+  "not_scored": []
 }

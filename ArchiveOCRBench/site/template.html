@@ -79,12 +79,12 @@ footer p { font-size: 13px; }
   <header class="part" id="ocr">
     <div class="eyebrow">Part 1 · OCR panel · 96 truth pages</div>
     <h2>OCR price and accuracy</h2>
-    <p>Each point is one route: its NES score against what 1,000 pages cost. NES is character edit similarity to the adjudicated truth, so 96 means about 4% of characters would need fixing. On the charts a failed page scores 0; the ranking table first gives the score on answered pages, the headline, with the failures beside it. Where a provider sells batch processing, the route appears twice, at its standard and batch price, joined by a dotted line. A page-kind chart prices each route at what that kind's pages cost it in its run, so a route reading long typed pages costs more there than on short handwritten notes (a cluster run from that kind's own tokens at the OpenRouter rate); Claude Sonnet 5.5 uses one estimated API price of $17.79 per 1,000 pages across all kinds. The estimate uses counted input tokens on 99 images and estimated output tokens. Accuracy uses 96 pages. The original run used a subscription. Where a kind's cheapest route costs under $0.25, that chart's free column moves left with it. Some routes ran on our own hardware rather than a paid endpoint. Those on the owner's Mac sit in the free column. Every open-weight model read on these 96 pages on Stanford's FarmShare cluster is here too. FarmShare bills nothing, so a FarmShare run of a model OpenRouter sells (□) is priced at what OpenRouter charges for the same model, from the run's own measured tokens. A run of a model OpenRouter does not sell (✶: GLM-OCR, LightOnOCR-3, PaddleOCR-VL 1.5, PP-OCRv6, CHURRO-3B, Qwen3.5 4B) has no hosted price: it sits in the free column, just right of the Mac routes, as free on a university cluster, and its GPU-hours are in the tables. Native rows use their model card's own prompt, as in part 4. A route on our own hardware that is the same model as a hosted route is listed in the tables under that route.</p>
+    <p>Each point is one route: its NES score against what 1,000 pages cost. NES is character edit similarity to the adjudicated truth, so 96 means about 4% of characters would need fixing. On the charts a failed page scores 0; the ranking table first gives the score on answered pages, the headline, with the failures beside it. Where a provider sells batch processing, the route appears twice, at its standard and batch price, joined by a dotted line. A page-kind chart prices each route at what that kind's pages cost it in its run, so a route reading long typed pages costs more there than on short handwritten notes (a cluster run from that kind's own tokens at the OpenRouter rate); Claude Sonnet 5.5 uses one estimated API price of $17.79 per 1,000 pages across all kinds. The estimate uses counted input tokens on 99 images and estimated output tokens. Accuracy uses 96 pages. The original run used a subscription. Where a kind's cheapest route costs under $0.25, that chart's free column moves left with it. Some routes ran on our own hardware rather than a paid endpoint. Those on the owner's Mac sit in the free column. Every open-weight model read on these 96 pages on Stanford's FarmShare cluster is here too. FarmShare bills nothing, so a FarmShare run of a model OpenRouter sells (□) is priced at what OpenRouter charges for the same model, from the run's own measured tokens. A run of a model OpenRouter does not sell (✶: GLM-OCR, LightOnOCR-3, PaddleOCR-VL 1.5, PP-OCRv6, CHURRO-3B, Qwen3.5 4B) has no hosted price: it sits in the free column, just right of the Mac routes, as free on a university cluster, and its GPU-hours are in the tables. DeepSeek-OCR-2 uses the same GPU marker for its Colab subscription run. The benchmark has no per-page Colab price. Native rows use their model card's own prompt, as in part 4. A route on our own hardware that is the same model as a hosted route is listed in the tables under that route.</p>
   </header>
 
   <section class="panel" aria-labelledby="headhead">
     <div class="head"><h2 id="headhead">The ranking: accuracy on the pages each route answered</h2><span class="meta" id="head-meta"></span></div>
-    <p class="note">The headline score is NES on the pages a route answered, with its failures beside it: a page that fails goes on to another reader, so it is not inaccurate text. The charts below score a failed page 0, which let a route's failures, not its reading, set the top of the ranking (the measurement audit's OCR-2, 2026-10-30). Failures are split: <em>provider</em> is the provider or the connection losing the request (a 5xx, an interrupted or broken stream), so the model never answered; <em>model</em> is the model's own (caps: ran to the token cap, nearly always a loop; refusals: a content filter, or Gemini's refusal of reprinted text; empty: stopped with nothing usable). The paired column is the route less Qwen3.6 27B (the local panel's hosted reading) on the pages both answered, with a 95% bootstrap interval over pages; an interval that crosses 0 is a tie, and so is a gap under twice the rerun spread (the next panel). Page p081 is reported apart, since the owner cannot correct its truth. A route marked "96 only" has not read the 895 public pages itself, so it is missing from the comparison on independent truth (W43.sweep holds most hosted routes). Source: <code>ocr-pages.csv</code>.</p>
+    <p class="note">The headline score is NES on the pages a route answered, with its failures beside it: a page that fails goes on to another reader, so it is not inaccurate text. The charts below score a failed page 0, which let a route's failures, not its reading, set the top of the ranking (the measurement audit's OCR-2, 2026-10-30). Failures are split: <em>provider</em> is the provider or the connection losing the request (a 5xx, an interrupted or broken stream), so the model never answered; <em>model</em> is the model's own (caps: ran to the token cap, nearly always a loop; refusals: a content filter, or Gemini's refusal of reprinted text; empty: stopped with nothing usable). The paired column is the route less Qwen3.6 27B (the local panel's hosted reading) on the pages both answered, with a 95% bootstrap interval over pages; an interval that crosses 0 is a tie, and so is a gap under twice the rerun spread (the next panel). Page p081 is reported apart, since the owner cannot correct its truth. A route marked "96 only" has not read the 895 public pages itself, so it is missing from the comparison on independent truth (W43.sweep holds most hosted routes). Sources include <code>ocr-pages.csv</code> and the DeepSeek and MinerU aggregate rerun.</p>
     <div class="tbl"><table><thead><tr><th>#</th><th>Route</th><th>NES, answered</th><th>Answered</th><th>Failed: provider</th><th>Failed: model</th><th>Less Qwen3.6 27B, pages both answered</th><th>Strict NES</th><th>p081</th><th>The 895</th></tr></thead><tbody id="head-rows"></tbody></table></div>
   </section>
 
@@ -113,7 +113,7 @@ footer p { font-size: 13px; }
     <span><i class="tri"></i>Local panel (small models, run hosted)</span>
     <span><i class="diamond"></i>On our Mac</span>
     <span><i class="square"></i>Stanford FarmShare GPU, priced at OpenRouter's rate</span>
-    <span><span aria-hidden="true" style="color:var(--other)">✶</span>FarmShare, no hosted price: free on a university cluster</span>
+    <span><span aria-hidden="true" style="color:var(--other)">✶</span>GPU run with no OpenRouter price</span>
     <span><i class="hollow"></i><i class="dots"></i>Batch price</span>
   </div>
 
@@ -535,6 +535,14 @@ footer p { font-size: 13px; }
     <p class="note">The 75 inputs include six outside-line crops. The owner declined the hosted Inkling crop comparison. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/paddleocr-newspaper-crop-pilot.md">pilot report</a> gives the timing breakdown and the earlier whole-page results.</p>
   </section>
 
+  <section class="panel" id="family-rerun">
+    <div class="head"><h2>DeepSeek-OCR-2 on the public pages</h2></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Page set</th><th scope="col">Answered</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th></tr></thead><tbody id="deepseek-public-rows"></tbody></table></div>
+    <h3>Newspapers on the same Processor crop plan</h3>
+    <div class="tbl"><table><thead><tr><th scope="col">Reader</th><th scope="col">Complete pages</th><th scope="col">All 15</th><th scope="col">14 with regions</th><th scope="col">Whole-page fallback</th></tr></thead><tbody id="family-newspaper-rows"></tbody></table></div>
+    <p class="note">Each reader received 948 ordered regions across 14 newspapers and one whole-page fallback. A capped region makes its page incomplete and scores zero in these strict figures. MinerU2.5-Pro used its own layout detector on whole-page inputs and appears in the open-model table below. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#completed-rerun">Full results and comparisons</a>.</p>
+  </section>
+
   <section class="panel" id="pub-open" hidden>
     <div class="head"><h2>Open models on all 895 pages</h2><span class="meta">FarmShare L40S cards (one each, Ling four) · a review baseline, nothing adopted</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Route</th><th>Precision</th><th>Answered / 895</th><th>NES</th><th>NES, answered</th><th>chrF2</th><th>Words missed</th><th>Words added</th><th>NES, original 440</th><th>GPU minutes</th></tr></thead><tbody id="pub-open-rows"></tbody></table></div>
@@ -678,7 +686,7 @@ const FREE = 0.17;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const money = v => v === 0 ? 'free' : '$' + v.toFixed(2);
 const OWN = { mac: 'on our Mac', farmshare: 'Stanford FarmShare' };
-const priceCell = (r, std) => r.free_cluster ? 'no hosted price (free on the cluster)' : (r.panel === 'farmshare' && std === 0 ? '$0.00' : money(std)) + (r.id === 'claude-sonnet5.5' ? ' (est.)' : r.panel === 'farmshare' ? ' (OpenRouter rate)' : '');
+const priceCell = (r, std) => r.free_cluster ? (r.unpriced_note || 'no hosted price (free on the cluster)') : (r.panel === 'farmshare' && std === 0 ? '$0.00' : money(std)) + (r.id === 'claude-sonnet5.5' ? ' (est.)' : r.panel === 'farmshare' ? ' (OpenRouter rate)' : '');
 // A kind chart prices a route at what that kind's pages cost it, where the panel measured it (W49.bench-kind-price).
 const priceOf = (chart, r) => (chart.prices || {})[r.id] || r;
 const FREE_CLUSTER = 0.19;  // just right of the Mac routes in the free column, so the two kinds of free stay apart
@@ -794,7 +802,7 @@ function render() {
           label: i => { const p = i.raw, r = p.r; if (o.seg) return [p.y.toFixed(1) + '% of pages in the exact document, no checking' + (r.range ? ' (' + r.range[0].toFixed(1) + '–' + r.range[1].toFixed(1) + '% over three window offsets)' : ''),
             money(p.x) + ' per 1,000 pages' + (p.b ? ' by batch' : (r.batch ? ' at list price' : '')), r.checks.toFixed(1) + ' checks per 100 pages to reach ' + pct1(r.after)];
             return ['NES ' + p.y.toFixed(2) + ' (' + p.s[1] + ' of ' + p.s[2] + ' pages answered)',
-            r.free_cluster ? 'no hosted price: free on a university cluster · ' + gpuText(r)
+            r.free_cluster ? (r.unpriced_note || 'no hosted price: free on a university cluster') + ' · ' + gpuText(r)
               : r.panel === 'farmshare' ? money(p.x) + ' per 1,000 pages at OpenRouter\'s rate for the same model · ' + gpuText(r) : r.std === 0 ? 'free, on device' : money(p.x) + ' per 1,000 pages' + (p.b ? ' by batch' : (r.batch ? ' standard' : '')) + (r.id === 'claude-sonnet5.5' ? ', counted tokens at list price' : ''),
             r.pair ? 'run ' + OWN[r.panel] + '; hosted as ' + byId[r.pair].num + ', NES ' + o.c.scores[r.pair][0].toFixed(2)
               : r.panel === 'mac' ? 'run on our Mac; no hosted route serves it' : r.panel === 'farmshare' ? 'run on ' + clusterName(r) : r.panel === 'local' ? 'local panel, run hosted' : 'cloud panel']; } } } },
@@ -1276,8 +1284,8 @@ document.getElementById('head-rows').innerHTML = HL.rows.map((h, i) => {
   return '<tr><td>' + (i + 1) + '</td><td>' + h.name + '</td><td>' + f2(h.nes_answered) + '</td><td>' + h.answered + '/' + h.pages +
     '</td><td>' + (h.transport || '—') + '</td><td>' + (h.model ? h.model + ' (' + why + ')' : '—') + '</td><td>' +
     (v ? (v.delta > 0 ? '+' : '') + f2(v.delta) + ' (' + f2(v.lo) + ' to ' + f2(v.hi) + '), ' + v.n + ' pages' : 'the baseline') +
-    '</td><td>' + f2(h.strict) + '</td><td>' + (h.p081[0] ? f2(h.p081[1]) : 'failed') + '</td><td>' +
-    (h.public_pages ? h.public_pages + ' pages' : '96 only') + '</td></tr>';
+    '</td><td>' + f2(h.strict) + '</td><td>' + (h.p081 == null ? '—' : h.p081[0] ? f2(h.p081[1]) : 'failed') + '</td><td>' +
+    (h.public_pages ? h.public_pages + (h.id === 'deepseek-ocr-2' ? ' pages, with newspaper crops' : ' pages') : '96 only') + '</td></tr>';
 }).join('');
 const RN = DATA.rerun_noise;
 if (RN) {
@@ -2036,6 +2044,22 @@ if (PB) {
   if (all) document.getElementById('pub-pair').textContent = P2.a + ' minus ' + P2.b + ', paired over all ' + all.n +
     ' pages: ' + (100 * all.delta).toFixed(1) + ' NES points (95% interval ' + (100 * all.lo).toFixed(1) + ' to ' +
     (100 * all.hi).toFixed(1) + ', permutation p = ' + all.p.toFixed(4) + ').';
+  const rerun = DATA.family_rerun;
+  const deepseekSets = [['overall', 'All 895, with Processor newspaper layout'],
+    ['without_newspapers', '880 whole-page reads outside newspapers'], ['L9', '15 newspapers, Processor layout']];
+  document.getElementById('deepseek-public-rows').innerHTML = deepseekSets.map(([key, label]) => {
+    const r = rerun.deepseek_public[key];
+    return '<tr><th scope="row">' + label + '</th><td>' + r.ok + '/' + r.n + '</td><td>' + p1(r.nes) +
+      '</td><td>' + p1(r.nes_answered) + '</td></tr>';
+  }).join('');
+  const newspaperReaders = [['deepseek-ocr-2', 'DeepSeek-OCR-2'], ['paddle-app-crops-bf16', 'PaddleOCR-VL 1.6'],
+    ['ovisocr3', 'OvisOCR3']];
+  document.getElementById('family-newspaper-rows').innerHTML = newspaperReaders.map(([key, label]) => {
+    const r = rerun.newspapers[key];
+    return '<tr><th scope="row">' + label + '</th><td>' + r.newspapers.ok + '/' + r.newspapers.n + '</td><td>' +
+      p1(r.newspapers.nes) + '</td><td>' + p1(r['app-regions'].nes) + '</td><td>' +
+      p1(r['whole-fallback'].nes) + '</td></tr>';
+  }).join('');
   const OS = PB.open_sweep;
   if (OS) {
     const all = OS.rows.filter(r => r.stratum === 'all');

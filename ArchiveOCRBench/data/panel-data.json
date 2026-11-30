@@ -1541,6 +1541,38 @@
    "panel": "cloud",
    "std": 9.27,
    "batch": null
+  },
+  {
+   "id": "deepseek-ocr-2",
+   "name": "DeepSeek-OCR-2 (Colab)",
+   "panel": "farmshare",
+   "pair": null,
+   "cluster": "Google Colab",
+   "std": 0.0,
+   "batch": null,
+   "free_cluster": true,
+   "unpriced_note": "no OpenRouter price \u00b7 Colab subscription compute",
+   "machine": "one GPU, 96 timed pages after load",
+   "hw": {
+    "photos_per_hour": 1054.333567222917,
+    "gpu_hours_per_100k": 94.84664351851852
+   }
+  },
+  {
+   "id": "mineru25-pro",
+   "name": "MinerU2.5-Pro 1.2B (Sherlock)",
+   "panel": "farmshare",
+   "pair": null,
+   "cluster": "Stanford Sherlock",
+   "std": 0.0,
+   "batch": null,
+   "free_cluster": true,
+   "unpriced_note": null,
+   "machine": "one GPU, 99 timed pages after load",
+   "hw": {
+    "photos_per_hour": 6230.7692307692305,
+    "gpu_hours_per_100k": 16.049382716049383
+   }
   }
  ],
  "table_only": [
@@ -2353,6 +2385,16 @@
      91.04,
      96,
      96
+    ],
+    "deepseek-ocr-2": [
+     83.02,
+     95,
+     96
+    ],
+    "mineru25-pro": [
+     90.43,
+     96,
+     96
     ]
    }
   },
@@ -3009,6 +3051,16 @@
     ],
     "gw-regions-tiles": [
      98.51,
+     50,
+     50
+    ],
+    "deepseek-ocr-2": [
+     94.49,
+     50,
+     50
+    ],
+    "mineru25-pro": [
+     96.18,
      50,
      50
     ]
@@ -3891,6 +3943,16 @@
      79.3,
      28,
      28
+    ],
+    "deepseek-ocr-2": [
+     78.71,
+     27,
+     28
+    ],
+    "mineru25-pro": [
+     90.75,
+     28,
+     28
     ]
    },
    "prices": {
@@ -4771,6 +4833,16 @@
      90.53,
      16,
      16
+    ],
+    "deepseek-ocr-2": [
+     58.52,
+     16,
+     16
+    ],
+    "mineru25-pro": [
+     75.47,
+     16,
+     16
     ]
    },
    "prices": {
@@ -5388,6 +5460,16 @@
      71.03,
      13,
      13
+    ],
+    "deepseek-ocr-2": [
+     75.72,
+     13,
+     13
+    ],
+    "mineru25-pro": [
+     92.0,
+     13,
+     13
     ]
    },
    "prices": {
@@ -5940,6 +6022,16 @@
      88.62,
      12,
      12
+    ],
+    "deepseek-ocr-2": [
+     89.02,
+     12,
+     12
+    ],
+    "mineru25-pro": [
+     88.77,
+     12,
+     12
     ]
    },
    "prices": {
@@ -6406,6 +6498,16 @@
     "dots-ocr-sherlock": [
      69.32,
      3,
+     4
+    ],
+    "deepseek-ocr-2": [
+     74.3,
+     4,
+     4
+    ],
+    "mineru25-pro": [
+     89.8,
+     4,
      4
     ]
    },
@@ -13572,6 +13674,27 @@
     "public_pages": 0
    },
    {
+    "id": "mineru25-pro",
+    "name": "MinerU2.5-Pro 1.2B (Sherlock)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 90.51,
+    "strict": 90.51,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "delta": -4.88,
+     "lo": -7.57,
+     "hi": -2.32,
+     "n": 94
+    },
+    "p081": null,
+    "public_pages": 895
+   },
+   {
     "id": "lightonocr3-4b-farmshare",
     "name": "LightOnOCR-3 4B, native (FarmShare)",
     "pages": 95,
@@ -13761,6 +13884,27 @@
      false,
      0.0
     ],
+    "public_pages": 895
+   },
+   {
+    "id": "deepseek-ocr-2",
+    "name": "DeepSeek-OCR-2 (Colab)",
+    "pages": 95,
+    "answered": 94,
+    "nes_answered": 84.48,
+    "strict": 83.59,
+    "transport": 0,
+    "model": 1,
+    "cap": 1,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "delta": -10.98,
+     "lo": -14.81,
+     "hi": -7.64,
+     "n": 93
+    },
+    "p081": null,
     "public_pages": 895
    },
    {
@@ -48900,6 +49044,554 @@
      "miss": 0.742595010347002,
      "add": 0.32246232003765773,
      "words": 112593.0
+    },
+    {
+     "subset": "full895",
+     "stratum": "L1",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 75,
+     "failed": 0.0625,
+     "nes_answered": 0.7610195621415992,
+     "nes": 0.7134558395077492,
+     "chrf": 0.594309813942544,
+     "miss": 0.34293374848642105,
+     "add": 0.2546272271233351,
+     "cost": 0,
+     "words": 11562
+    },
+    {
+     "subset": "full895",
+     "stratum": "L2",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 68,
+     "failed": 0.15000000000000002,
+     "nes_answered": 0.6529473234721417,
+     "nes": 0.5550052249513204,
+     "chrf": 0.4528578865548821,
+     "miss": 0.47220021130480716,
+     "add": 0.31345747490755416,
+     "cost": 0,
+     "words": 15144,
+     "nes_mapped": 0.5553239572169066
+    },
+    {
+     "subset": "full895",
+     "stratum": "L3",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.948944887471451,
+     "nes": 0.948944887471451,
+     "chrf": 0.9560743776546181,
+     "miss": 0.044722719141323794,
+     "add": 0.0345855694692904,
+     "cost": 0,
+     "words": 11739
+    },
+    {
+     "subset": "full895",
+     "stratum": "L4",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 78,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.4739129395217357,
+     "nes": 0.46206511603369227,
+     "chrf": 0.3935722595030028,
+     "miss": 0.6114118177717637,
+     "add": 1.0263870094722598,
+     "cost": 0,
+     "words": 8868
+    },
+    {
+     "subset": "full895",
+     "stratum": "L5",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.5289119255714835,
+     "nes": 0.5289119255714835,
+     "chrf": 0.4305634630906526,
+     "miss": 0.659205385881717,
+     "add": 0.8392835204796186,
+     "cost": 0,
+     "words": 40699,
+     "nes_mapped": 0.5440137858826889
+    },
+    {
+     "subset": "full895",
+     "stratum": "L6",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 66,
+     "failed": 0.17500000000000004,
+     "nes_answered": 0.35137249796021147,
+     "nes": 0.28988231081717447,
+     "chrf": 0.1827032983395478,
+     "miss": 0.9146041828968658,
+     "add": 0.7782705099778271,
+     "cost": 0,
+     "words": 16687,
+     "nes_mapped": 0.29199426914835336
+    },
+    {
+     "subset": "full895",
+     "stratum": "L7",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 67,
+     "failed": 0.16249999999999998,
+     "nes_answered": 0.1879370030145449,
+     "nes": 0.15739724002468136,
+     "chrf": 0.08675216515568282,
+     "miss": 0.9445359692476661,
+     "add": 0.3991625480505217,
+     "cost": 0,
+     "words": 14568,
+     "nes_mapped": 0.16055715785402278
+    },
+    {
+     "subset": "full895",
+     "stratum": "L8",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.8501953013155557,
+     "nes": 0.8501953013155557,
+     "chrf": 0.7265755634325805,
+     "miss": 0.4027564142004553,
+     "add": 0.3721159170614656,
+     "cost": 0,
+     "words": 16253,
+     "nes_mapped": 0.8764414879925138
+    },
+    {
+     "subset": "full895",
+     "stratum": "L9",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 15,
+     "ok": 15,
+     "failed": 0.0,
+     "nes_answered": 0.9679904928438717,
+     "nes": 0.9679904928438717,
+     "chrf": 0.9824033791760607,
+     "miss": 0.012091515445094458,
+     "add": 0.011439430636807392,
+     "cost": 0,
+     "words": 53674
+    },
+    {
+     "subset": "full895",
+     "stratum": "N1",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 28,
+     "failed": 0.30000000000000004,
+     "nes_answered": 0.16826797132788746,
+     "nes": 0.11778757992952123,
+     "chrf": 0.07470987088560684,
+     "miss": 0.9806889352818372,
+     "add": 0.6496172581767571,
+     "cost": 0,
+     "words": 5748,
+     "nes_no_marks": 0.16406091897737465
+    },
+    {
+     "subset": "full895",
+     "stratum": "N2",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 39,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.11464914397027445,
+     "nes": 0.11178291537101759,
+     "chrf": 0.030125014441793985,
+     "miss": 0.975854499843211,
+     "add": 1.3066792097836313,
+     "cost": 0,
+     "words": 3189
+    },
+    {
+     "subset": "full895",
+     "stratum": "N3",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 39,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.3370503883204226,
+     "nes": 0.328624128612412,
+     "chrf": 0.17058056153412327,
+     "miss": 0.9725266244790863,
+     "add": 0.9132582188609353,
+     "cost": 0,
+     "words": 6479,
+     "nes_no_marks": 0.3901201704252263
+    },
+    {
+     "subset": "full895",
+     "stratum": "N4",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.1326769181568734,
+     "nes": 0.1326769181568734,
+     "chrf": 0.0578013318730359,
+     "miss": 0.9996710255777613,
+     "add": 1.008142116950407,
+     "cost": 0,
+     "words": 12159,
+     "nes_no_marks": 0.16621853538474768
+    },
+    {
+     "subset": "full895",
+     "stratum": "N5",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.9111979327846734,
+     "nes": 0.9111979327846734,
+     "chrf": 0.9356017734880038,
+     "miss": 0.030512367644883718,
+     "add": 0.016643900571617496,
+     "cost": 0,
+     "words": 114937,
+     "nes_no_space": 0.9222891976020918
+    },
+    {
+     "subset": "full895",
+     "stratum": "N6",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.5969463024394808,
+     "nes": 0.5969463024394808,
+     "chrf": 0.6577792084943612,
+     "miss": 0.3737560749826429,
+     "add": 0.4792872020365656,
+     "cost": 0,
+     "words": 4321,
+     "nes_no_marks": 0.6278610461737973
+    },
+    {
+     "subset": "full895",
+     "stratum": "all",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 895,
+     "ok": 835,
+     "failed": 0.06703910614525144,
+     "nes_answered": 0.5544300792094202,
+     "nes": 0.5172615822791797,
+     "chrf": 0.444327002603574,
+     "miss": 0.3346040645543364,
+     "add": 0.3180726548759475,
+     "cost": 0,
+     "words": 336027
+    },
+    {
+     "subset": "original440",
+     "stratum": "L5",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.5289119255714835,
+     "nes": 0.5289119255714835,
+     "chrf": 0.4305634630906526,
+     "miss": 0.659205385881717,
+     "add": 0.8392835204796186,
+     "cost": 0,
+     "words": 40699,
+     "nes_mapped": 0.5440137858826889
+    },
+    {
+     "subset": "original440",
+     "stratum": "L6",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 66,
+     "failed": 0.17500000000000004,
+     "nes_answered": 0.35137249796021147,
+     "nes": 0.28988231081717447,
+     "chrf": 0.1827032983395478,
+     "miss": 0.9146041828968658,
+     "add": 0.7782705099778271,
+     "cost": 0,
+     "words": 16687,
+     "nes_mapped": 0.29199426914835336
+    },
+    {
+     "subset": "original440",
+     "stratum": "L7",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 67,
+     "failed": 0.16249999999999998,
+     "nes_answered": 0.1879370030145449,
+     "nes": 0.15739724002468136,
+     "chrf": 0.08675216515568282,
+     "miss": 0.9445359692476661,
+     "add": 0.3991625480505217,
+     "cost": 0,
+     "words": 14568,
+     "nes_mapped": 0.16055715785402278
+    },
+    {
+     "subset": "original440",
+     "stratum": "L8",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.8501953013155557,
+     "nes": 0.8501953013155557,
+     "chrf": 0.7265755634325805,
+     "miss": 0.4027564142004553,
+     "add": 0.3721159170614656,
+     "cost": 0,
+     "words": 16253,
+     "nes_mapped": 0.8764414879925138
+    },
+    {
+     "subset": "original440",
+     "stratum": "N1",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 28,
+     "failed": 0.30000000000000004,
+     "nes_answered": 0.16826797132788746,
+     "nes": 0.11778757992952123,
+     "chrf": 0.07470987088560684,
+     "miss": 0.9806889352818372,
+     "add": 0.6496172581767571,
+     "cost": 0,
+     "words": 5748,
+     "nes_no_marks": 0.16406091897737465
+    },
+    {
+     "subset": "original440",
+     "stratum": "N3",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 39,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.3370503883204226,
+     "nes": 0.328624128612412,
+     "chrf": 0.17058056153412327,
+     "miss": 0.9725266244790863,
+     "add": 0.9132582188609353,
+     "cost": 0,
+     "words": 6479,
+     "nes_no_marks": 0.3901201704252263
+    },
+    {
+     "subset": "original440",
+     "stratum": "N4",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.1326769181568734,
+     "nes": 0.1326769181568734,
+     "chrf": 0.0578013318730359,
+     "miss": 0.9996710255777613,
+     "add": 1.008142116950407,
+     "cost": 0,
+     "words": 12159,
+     "nes_no_marks": 0.16621853538474768
+    },
+    {
+     "subset": "original440",
+     "stratum": "all",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 440,
+     "ok": 400,
+     "failed": 0.09090909090909094,
+     "nes_answered": 0.4231862182156597,
+     "nes": 0.3847147438324179,
+     "chrf": 0.2869346131208812,
+     "miss": 0.7681649836135461,
+     "add": 0.7186681232403436,
+     "cost": 0,
+     "words": 112593
+    },
+    {
+     "subset": "added455",
+     "stratum": "L1",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 75,
+     "failed": 0.0625,
+     "nes_answered": 0.7610195621415992,
+     "nes": 0.7134558395077492,
+     "chrf": 0.594309813942544,
+     "miss": 0.34293374848642105,
+     "add": 0.2546272271233351,
+     "cost": 0,
+     "words": 11562
+    },
+    {
+     "subset": "added455",
+     "stratum": "L2",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 68,
+     "failed": 0.15000000000000002,
+     "nes_answered": 0.6529473234721417,
+     "nes": 0.5550052249513204,
+     "chrf": 0.4528578865548821,
+     "miss": 0.47220021130480716,
+     "add": 0.31345747490755416,
+     "cost": 0,
+     "words": 15144,
+     "nes_mapped": 0.5553239572169066
+    },
+    {
+     "subset": "added455",
+     "stratum": "L3",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 80,
+     "failed": 0.0,
+     "nes_answered": 0.948944887471451,
+     "nes": 0.948944887471451,
+     "chrf": 0.9560743776546181,
+     "miss": 0.044722719141323794,
+     "add": 0.0345855694692904,
+     "cost": 0,
+     "words": 11739
+    },
+    {
+     "subset": "added455",
+     "stratum": "L4",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 80,
+     "ok": 78,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.4739129395217357,
+     "nes": 0.46206511603369227,
+     "chrf": 0.3935722595030028,
+     "miss": 0.6114118177717637,
+     "add": 1.0263870094722598,
+     "cost": 0,
+     "words": 8868
+    },
+    {
+     "subset": "added455",
+     "stratum": "L9",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 15,
+     "ok": 15,
+     "failed": 0.0,
+     "nes_answered": 0.9679904928438717,
+     "nes": 0.9679904928438717,
+     "chrf": 0.9824033791760607,
+     "miss": 0.012091515445094458,
+     "add": 0.011439430636807392,
+     "cost": 0,
+     "words": 53674
+    },
+    {
+     "subset": "added455",
+     "stratum": "N2",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 39,
+     "failed": 0.025000000000000022,
+     "nes_answered": 0.11464914397027445,
+     "nes": 0.11178291537101759,
+     "chrf": 0.030125014441793985,
+     "miss": 0.975854499843211,
+     "add": 1.3066792097836313,
+     "cost": 0,
+     "words": 3189
+    },
+    {
+     "subset": "added455",
+     "stratum": "N5",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.9111979327846734,
+     "nes": 0.9111979327846734,
+     "chrf": 0.9356017734880038,
+     "miss": 0.030512367644883718,
+     "add": 0.016643900571617496,
+     "cost": 0,
+     "words": 114937,
+     "nes_no_space": 0.9222891976020918
+    },
+    {
+     "subset": "added455",
+     "stratum": "N6",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 40,
+     "ok": 40,
+     "failed": 0.0,
+     "nes_answered": 0.5969463024394808,
+     "nes": 0.5969463024394808,
+     "chrf": 0.6577792084943612,
+     "miss": 0.3737560749826429,
+     "add": 0.4792872020365656,
+     "cost": 0,
+     "words": 4321,
+     "nes_no_marks": 0.6278610461737973
+    },
+    {
+     "subset": "added455",
+     "stratum": "all",
+     "mode": "native",
+     "route": "mineru25-pro",
+     "n": 455,
+     "ok": 435,
+     "failed": 0.04395604395604391,
+     "nes_answered": 0.6751140893186253,
+     "nes": 0.6454387447331912,
+     "chrf": 0.5965306319934308,
+     "miss": 0.11612377704378027,
+     "add": 0.11620433774626959,
+     "cost": 0,
+     "words": 223434
     }
    ],
    "coverage": {
@@ -49341,6 +50033,19 @@
       "max_tokens": 8192
      },
      "note": "895 row: 455 read on Sherlock (job above) joined to the FarmShare 440 (churro-1855420, its XML reduced by churro_text)"
+    },
+    "mineru25-pro": {
+     "model": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+     "revision": "08aaea840498d49ce16247b6263196cf02814885",
+     "route": "native",
+     "prompt": "MinerUClient 2.0.9 detects layout and reads each block",
+     "dtype": "checkpoint default",
+     "job": 53897393,
+     "server_min": 9.416666666666666,
+     "license": "Apache-2.0",
+     "gpus": 1,
+     "cluster": "Sherlock",
+     "runtime": "vLLM 0.31.0, v1 model runner"
     }
    },
    "not_scored": [
@@ -49378,20 +50083,10 @@
      "route": "granite-docling-258M (Sherlock)",
      "job": 50536486,
      "state": "Initial vLLM fork deadlock: 895 timed out before loading, 96 cancelled. A later spawned-engine pilot (50573600) read three pages and failed on two handwriting caps (owner session 56916c54); no full-set reading, no numerical score. Mac MLX arm measured separately on the 96."
-    },
-    {
-     "route": "DeepSeek-OCR-2 (Sherlock)",
-     "job": 52765255,
-     "state": "Failed at engine load in 59 s: vLLM 0.31's v2 model runner rejects the recipe's NGramPerReqLogitsProcessor (a v1 logits processor). The 96 job (52765256) was cancelled afterok. No reading; rerun in W46.ocr-family-coverage-rerun."
-    },
-    {
-     "route": "MinerU2.5-Pro-2605 1.2B (Sherlock)",
-     "job": 52765258,
-     "state": "Failed at engine load in 56 s: vLLM 0.31's v2 model runner rejects mineru-vl-utils 2.0.9's VllmV1NoRepeatNGramLogitsProcessor. The 96 job (52765260) was cancelled afterok. No reading; rerun in W46.ocr-family-coverage-rerun."
     }
    ],
    "status": "Review baseline for the processing review (execution-plans/processing-review/00-plan.md, Phase 0). Nothing adopted; no catalogue or default changed.",
-   "hardware": "One NVIDIA L40S (48 GB) per model unless gpus says otherwise. VLM routes: vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens; 16 sequences and 8 concurrent requests, except Ling 3 Flash VL on 4 L40S (tensor parallel 4 with expert parallel, eager, 4 sequences and 4 requests). PP-OCRv6 is not vLLM and not a VLM: the stock PaddleOCR 3.7.0 detector and recognizer pipeline, no prompt and no token cap. All routes read the same 2400 px JPEG 90 inputs as the Qwen runs (image SHA-256 checked page by page). Rows marked Sherlock: One Sherlock GPU with 48 or 80 GB (Slurm constraint GPU_MEM:48GB|GPU_MEM:80GB) per model, vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens, 16 sequences and 8 concurrent requests. Rows marked Sherlock: Infinity-Parser2-Pro: two Sherlock GPUs with 48 or 80 GB (Slurm constraint GPU_MEM:48GB|GPU_MEM:80GB; tensor-parallel 2), vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens, 16 sequences and 8 concurrent requests. Rows marked Sherlock: One Sherlock GPU with 48 or 80 GB, type not recorded. In-process transformers, one page at a time, bf16, greedy, 8192 new tokens; torch 2.13.0+cu129. Unlimited-OCR transformers 4.57.1, Nemotron-Parse 2.0 transformers 5.6.1. Not vLLM served. Rows marked Sherlock: One Sherlock GPU per job (48 or 80 GB, type not recorded), vLLM 0.31.0 in process (family_run.py), batches of 16, torch 2.13.0+cu129."
+   "hardware": "One NVIDIA L40S (48 GB) per model unless gpus says otherwise. VLM routes: vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens; 16 sequences and 8 concurrent requests, except Ling 3 Flash VL on 4 L40S (tensor parallel 4 with expert parallel, eager, 4 sequences and 4 requests). PP-OCRv6 is not vLLM and not a VLM: the stock PaddleOCR 3.7.0 detector and recognizer pipeline, no prompt and no token cap. All routes read the same 2400 px JPEG 90 inputs as the Qwen runs (image SHA-256 checked page by page). Rows marked Sherlock: One Sherlock GPU with 48 or 80 GB (Slurm constraint GPU_MEM:48GB|GPU_MEM:80GB) per model, vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens, 16 sequences and 8 concurrent requests. Rows marked Sherlock: Infinity-Parser2-Pro: two Sherlock GPUs with 48 or 80 GB (Slurm constraint GPU_MEM:48GB|GPU_MEM:80GB; tensor-parallel 2), vLLM 0.31.0, context 16384, temperature 0, thinking off, 8192 output tokens, 16 sequences and 8 concurrent requests. Rows marked Sherlock: One Sherlock GPU with 48 or 80 GB, type not recorded. In-process transformers, one page at a time, bf16, greedy, 8192 new tokens; torch 2.13.0+cu129. Unlimited-OCR transformers 4.57.1, Nemotron-Parse 2.0 transformers 5.6.1. Not vLLM served. Rows marked Sherlock: One Sherlock GPU per job (48 or 80 GB, type not recorded), vLLM 0.31.0 in process (family_run.py), batches of 16, torch 2.13.0+cu129. MinerU used the v1 runner and its two-step client. DeepSeek's Colab route appears separately because it used the Processor's newspaper crop plan."
   },
   "churro_overlap": {
    "churro_test_pages": 1170,
@@ -54752,6 +55447,448 @@
      "Yes"
     ]
    ]
+  }
+ },
+ "family_rerun": {
+  "deepseek_public": {
+   "overall": {
+    "n": 895,
+    "ok": 856,
+    "failed": 0.04357541899441342,
+    "nes_answered": 0.42037393245758964,
+    "nes": 0.4020559622164209,
+    "chrf": 0.33916672825764227,
+    "miss": 0.5124617962247081,
+    "add": 0.4554306647977692,
+    "cost": 0,
+    "words": 336027,
+    "outcomes": {
+     "cap": 39,
+     "ok": 856
+    },
+    "paired": {
+     "qwen3.6-27b": {
+      "n": 895,
+      "delta": -0.23056356068860703,
+      "p": 0.0004997501249375312,
+      "lo": -0.24780123064973594,
+      "hi": -0.2129132956835485
+     },
+     "churro-3b": {
+      "n": 895,
+      "delta": -0.27594715845397016,
+      "p": 0.0004997501249375312,
+      "lo": -0.29759769420446003,
+      "hi": -0.253855738790269
+     },
+     "lightonocr3-4b": {
+      "n": 895,
+      "delta": -0.22673671823050648,
+      "p": 0.0004997501249375312,
+      "lo": -0.24320831324460293,
+      "hi": -0.21070871617051937
+     }
+    }
+   },
+   "without_newspapers": {
+    "n": 880,
+    "ok": 841,
+    "failed": 0.04431818181818181,
+    "nes_answered": 0.4148331251822311,
+    "nes": 0.39644847531620037,
+    "chrf": 0.3301589128986805,
+    "miss": 0.5919788350044094,
+    "add": 0.5193215584746753,
+    "cost": 0,
+    "words": 282353,
+    "outcomes": {
+     "cap": 39,
+     "ok": 841
+    }
+   },
+   "L1": {
+    "n": 80,
+    "ok": 77,
+    "failed": 0.03749999999999998,
+    "nes_answered": 0.5480156358387847,
+    "nes": 0.5274650494948302,
+    "chrf": 0.4348604280535361,
+    "miss": 0.5341636395087355,
+    "add": 0.40217955371043074,
+    "cost": 0,
+    "words": 11562,
+    "outcomes": {
+     "cap": 3,
+     "ok": 77
+    }
+   },
+   "L2": {
+    "n": 80,
+    "ok": 78,
+    "failed": 0.025000000000000022,
+    "nes_answered": 0.41078995952206426,
+    "nes": 0.40052021053401266,
+    "chrf": 0.32539701911573854,
+    "miss": 0.6574220813523508,
+    "add": 1.1473190702588485,
+    "cost": 0,
+    "words": 15144,
+    "outcomes": {
+     "cap": 2,
+     "ok": 78
+    }
+   },
+   "L3": {
+    "n": 80,
+    "ok": 80,
+    "failed": 0.0,
+    "nes_answered": 0.921101049347104,
+    "nes": 0.921101049347104,
+    "chrf": 0.9212347465339856,
+    "miss": 0.07164153675781583,
+    "add": 0.04310418263906636,
+    "cost": 0,
+    "words": 11739,
+    "outcomes": {
+     "ok": 80
+    }
+   },
+   "L4": {
+    "n": 80,
+    "ok": 74,
+    "failed": 0.07499999999999996,
+    "nes_answered": 0.2592410191808459,
+    "nes": 0.23979794274228244,
+    "chrf": 0.18271123877404397,
+    "miss": 0.8667117726657646,
+    "add": 1.6723049165539017,
+    "cost": 0,
+    "words": 8868,
+    "outcomes": {
+     "cap": 6,
+     "ok": 74
+    }
+   },
+   "L5": {
+    "n": 80,
+    "ok": 72,
+    "failed": 0.09999999999999998,
+    "nes_answered": 0.24947586081861609,
+    "nes": 0.22452827473675446,
+    "chrf": 0.1659525993045957,
+    "miss": 0.8812010123098848,
+    "add": 0.4999877146858645,
+    "cost": 0,
+    "words": 40699,
+    "outcomes": {
+     "cap": 8,
+     "ok": 72
+    }
+   },
+   "L6": {
+    "n": 80,
+    "ok": 75,
+    "failed": 0.0625,
+    "nes_answered": 0.23093910257050543,
+    "nes": 0.21650540865984885,
+    "chrf": 0.15180823734082122,
+    "miss": 0.9234733624977527,
+    "add": 1.4724036675256187,
+    "cost": 0,
+    "words": 16687,
+    "outcomes": {
+     "cap": 5,
+     "ok": 75
+    }
+   },
+   "L7": {
+    "n": 80,
+    "ok": 77,
+    "failed": 0.03749999999999998,
+    "nes_answered": 0.16223175271135876,
+    "nes": 0.1561480619846828,
+    "chrf": 0.11683969404403363,
+    "miss": 0.9758374519494784,
+    "add": 1.1326880834706206,
+    "cost": 0,
+    "words": 14568,
+    "outcomes": {
+     "cap": 3,
+     "ok": 77
+    }
+   },
+   "L8": {
+    "n": 80,
+    "ok": 78,
+    "failed": 0.025000000000000022,
+    "nes_answered": 0.7330876427320826,
+    "nes": 0.7147604516637804,
+    "chrf": 0.5504734096439317,
+    "miss": 0.5371316064726512,
+    "add": 0.4458869131852581,
+    "cost": 0,
+    "words": 16253,
+    "outcomes": {
+     "cap": 2,
+     "ok": 78
+    }
+   },
+   "L9": {
+    "n": 15,
+    "ok": 15,
+    "failed": 0.0,
+    "nes_answered": 0.7310285270293587,
+    "nes": 0.7310285270293587,
+    "chrf": 0.867625229316734,
+    "miss": 0.09416104631665238,
+    "add": 0.11933151991653314,
+    "cost": 0,
+    "words": 53674,
+    "outcomes": {
+     "ok": 15
+    }
+   },
+   "N1": {
+    "n": 40,
+    "ok": 38,
+    "failed": 0.050000000000000044,
+    "nes_answered": 0.24009412334957345,
+    "nes": 0.22808941718209477,
+    "chrf": 0.12951260758666563,
+    "miss": 0.9615518441196939,
+    "add": 0.7867084203201113,
+    "cost": 0,
+    "words": 5748,
+    "outcomes": {
+     "cap": 2,
+     "ok": 38
+    }
+   },
+   "N2": {
+    "n": 40,
+    "ok": 36,
+    "failed": 0.09999999999999998,
+    "nes_answered": 0.1311773578531325,
+    "nes": 0.11805962206781925,
+    "chrf": 0.035099297360044954,
+    "miss": 0.9880840388836626,
+    "add": 1.4553151458137348,
+    "cost": 0,
+    "words": 3189,
+    "outcomes": {
+     "cap": 4,
+     "ok": 36
+    }
+   },
+   "N3": {
+    "n": 40,
+    "ok": 39,
+    "failed": 0.025000000000000022,
+    "nes_answered": 0.0969045046402375,
+    "nes": 0.09448189202423156,
+    "chrf": 0.019577021708981998,
+    "miss": 0.9887328291402995,
+    "add": 2.075937644698256,
+    "cost": 0,
+    "words": 6479,
+    "outcomes": {
+     "cap": 1,
+     "ok": 39
+    }
+   },
+   "N4": {
+    "n": 40,
+    "ok": 40,
+    "failed": 0.0,
+    "nes_answered": 0.1489527703737033,
+    "nes": 0.1489527703737033,
+    "chrf": 0.06555015884865871,
+    "miss": 0.9924335882885106,
+    "add": 0.7627271979603586,
+    "cost": 0,
+    "words": 12159,
+    "outcomes": {
+     "ok": 40
+    }
+   },
+   "N5": {
+    "n": 40,
+    "ok": 37,
+    "failed": 0.07499999999999996,
+    "nes_answered": 0.7596692575835136,
+    "nes": 0.70269406326475,
+    "chrf": 0.7727404656195689,
+    "miss": 0.3388813001905392,
+    "add": 0.05640481307150874,
+    "cost": 0,
+    "words": 114937,
+    "outcomes": {
+     "cap": 3,
+     "ok": 37
+    }
+   },
+   "N6": {
+    "n": 40,
+    "ok": 40,
+    "failed": 0.0,
+    "nes_answered": 0.6279357937172172,
+    "nes": 0.6279357937172172,
+    "chrf": 0.5424617870256782,
+    "miss": 0.5015042814163388,
+    "add": 0.5170099514001388,
+    "cost": 0,
+    "words": 4321,
+    "outcomes": {
+     "ok": 40
+    }
+   }
+  },
+  "newspapers": {
+   "deepseek-ocr-2": {
+    "newspapers": {
+     "n": 15,
+     "ok": 15,
+     "failed": 0.0,
+     "nes_answered": 0.7310285270293587,
+     "nes": 0.7310285270293587,
+     "chrf": 0.867625229316734,
+     "miss": 0.09416104631665238,
+     "add": 0.11933151991653314,
+     "cost": 0,
+     "words": 53674,
+     "outcomes": {
+      "ok": 15
+     }
+    },
+    "app-regions": {
+     "n": 14,
+     "ok": 14,
+     "failed": 0.0,
+     "nes_answered": 0.7573902528499855,
+     "nes": 0.7573902528499855,
+     "chrf": 0.903395189622964,
+     "miss": 0.0669964995991161,
+     "add": 0.11920918317460938,
+     "cost": 0,
+     "words": 51137,
+     "outcomes": {
+      "ok": 14
+     }
+    },
+    "whole-fallback": {
+     "n": 1,
+     "ok": 1,
+     "failed": 0.0,
+     "nes_answered": 0.36196436554058364,
+     "nes": 0.36196436554058364,
+     "chrf": 0.36684578502951454,
+     "miss": 0.6417027985810012,
+     "add": 0.12179739850216792,
+     "cost": 0,
+     "words": 2537,
+     "outcomes": {
+      "ok": 1
+     }
+    }
+   },
+   "paddle-app-crops-bf16": {
+    "newspapers": {
+     "n": 15,
+     "ok": 11,
+     "failed": 0.2666666666666667,
+     "nes_answered": 0.8407410029175165,
+     "nes": 0.6165434021395122,
+     "chrf": 0.6933233346954684,
+     "miss": 0.3423817863397548,
+     "add": 0.016246227223609196,
+     "cost": 0,
+     "words": 53674,
+     "outcomes": {
+      "cap": 4,
+      "ok": 11
+     }
+    },
+    "app-regions": {
+     "n": 14,
+     "ok": 11,
+     "failed": 0.2142857142857143,
+     "nes_answered": 0.8407410029175165,
+     "nes": 0.6605822165780487,
+     "chrf": 0.7428464300308589,
+     "miss": 0.309756145256859,
+     "add": 0.017052232238887695,
+     "cost": 0,
+     "words": 51137,
+     "outcomes": {
+      "cap": 3,
+      "ok": 11
+     }
+    },
+    "whole-fallback": {
+     "n": 1,
+     "ok": 0,
+     "failed": 1.0,
+     "nes_answered": 0,
+     "nes": 0.0,
+     "chrf": 0.0,
+     "miss": 1.0,
+     "add": 0.0,
+     "cost": 0,
+     "words": 2537,
+     "outcomes": {
+      "cap": 1
+     }
+    }
+   },
+   "ovisocr3": {
+    "newspapers": {
+     "n": 15,
+     "ok": 11,
+     "failed": 0.2666666666666667,
+     "nes_answered": 0.736529068375934,
+     "nes": 0.5401213168090183,
+     "chrf": 0.6143145799547571,
+     "miss": 0.46324104780713193,
+     "add": 0.029064351455080673,
+     "cost": 0,
+     "words": 53674,
+     "outcomes": {
+      "cap": 4,
+      "ok": 11
+     }
+    },
+    "app-regions": {
+     "n": 14,
+     "ok": 10,
+     "failed": 0.2857142857142857,
+     "nes_answered": 0.8062353630416135,
+     "nes": 0.5758824021725811,
+     "chrf": 0.6558620346897953,
+     "miss": 0.4380976592291296,
+     "add": 0.02976318516925123,
+     "cost": 0,
+     "words": 51137,
+     "outcomes": {
+      "cap": 4,
+      "ok": 10
+     }
+    },
+    "whole-fallback": {
+     "n": 1,
+     "ok": 1,
+     "failed": 0.0,
+     "nes_answered": 0.0394661217191391,
+     "nes": 0.0394661217191391,
+     "chrf": 0.03265021366422372,
+     "miss": 0.9700433582972015,
+     "add": 0.014978320851399291,
+     "cost": 0,
+     "words": 2537,
+     "outcomes": {
+      "ok": 1
+     }
+    }
+   }
   }
  },
  "owner_photo_pilot": {

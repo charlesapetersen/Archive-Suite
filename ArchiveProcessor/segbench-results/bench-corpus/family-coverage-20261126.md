@@ -7,7 +7,7 @@ Naval Kishore Press. CHURRO trails Qwen3.6 27B on L1 and L2 (−5.16 and −7.88
 from a source shared with CHURRO-DS, out of 80 English-handwriting pages. On the owner's 96, olmOCR-2 7B (92.45) and Chandra-2
 (92.32) read better than LightOnOCR-3 4B (+3.0 and +2.9, intervals clear of 0) but stay behind Qwen3.6 27B (−1.9 and
 −2.0) and the cluster leader Qwen3.5 27B (95.40). dots.ocr is behind on both sets. DeepSeek-OCR-2 and MinerU2.5-Pro
-failed at engine load and read nothing; their rerun is `W46.ocr-family-coverage-rerun`. No money spent.
+failed in the first batch. Both later completed. [Rerun results](#completed-rerun) include a new Chinese-print leader. No API fees.
 
 ## Runs and failures
 
@@ -167,9 +167,99 @@ GPU-hours (Slurm elapsed, the two failed loads included) and 10 CPU minutes, aga
 - **Scope:** whole-page transcription only. dots.ocr's layout boxes are saved (`boxes` in each record) and not
   scored. CHURRO-3B weights carry the Qwen research licence and CHURRO-DS is for research use only.
   N6 measures one collection, and specific image membership in training is unknown. DeepSeek-OCR-2 and
-  MinerU2.5-Pro await a rerun. Mac performance and table-cell reading (`W46.ocr-cells-l4-more`) remain open.
+  MinerU2.5-Pro results are below. Mac performance and table-cell reading (`W46.ocr-cells-l4-more`) remain open.
 
-## Reproduce
+## Completed rerun
+
+DeepSeek-OCR-2 completed in private Colab on November 29. MinerU2.5-Pro completed on Sherlock on November 27.
+Both were rescored locally. Strict normalized edit similarity (NES) gives an empty or capped reply zero.
+Answered NES averages only usable text.
+
+| Reader and input | Answered | Strict NES | Answered NES | Empty / capped |
+|---|---:|---:|---:|---:|
+| MinerU2.5-Pro, 96 owner photos | 96/96 | 90.43 | 90.43 | 0 / 0 |
+| DeepSeek-OCR-2, 96 owner photos | 95/96 | 83.02 | 83.89 | 0 / 1 |
+| MinerU2.5-Pro, 895 whole public pages | 835/895 | 51.73 | 55.44 | 60 / 0 |
+| DeepSeek-OCR-2, 895 public pages with Processor newspaper layout | 856/895 | 40.21 | 42.04 | 0 / 39 |
+| MinerU2.5-Pro, 880 public pages excluding newspapers | 820/880 | 50.96 | 54.69 | 60 / 0 |
+| DeepSeek-OCR-2, 880 whole public pages excluding newspapers | 841/880 | 39.64 | 41.48 | 0 / 39 |
+
+On the owner photos, MinerU scored 96.18 on typescript, 90.75 on print and 75.47 on handwriting.
+DeepSeek scored 94.49, 78.71 and 58.52. On the full panel, MinerU trailed Qwen3.6 27B by 3.92 points
+(95% interval −7.07 to −0.59) and the FarmShare Qwen3.5 27B by 4.93 (−7.50 to −2.51).
+DeepSeek trailed Qwen3.6 27B by 11.33 (−15.75 to −6.94). MinerU's 60 public blanks completed the GPU
+call. The layout stage returned only image-category blocks, which the family text route omits.
+DeepSeek's capped outputs were partial transcriptions and were scored zero.
+
+**Chinese print (N5).** MinerU scored 91.12 on all 40 pages. It leads the measured routes on this set, up
+8.83 points over the prior cluster leader Ling3 Flash VL (95% interval +3.02 to +15.13) and 7.12 over
+Gemini 3.7 Flash (+3.03 to +11.70). CHURRO remains the measured leader on Devanagari print (N6).
+
+**Whole-page newspaper inputs (L9).** MinerU's own layout and reading routine scored 96.80 on 15/15.
+It is the highest measured open whole-page route on these pages, 0.96 points above FarmShare Qwen3.5
+27B (−1.26 to +3.73) and 0.01 below Gemini 3.7 Flash (−2.62 to +2.30). This sample is small and 14
+pages come from the same source. These are benchmark rankings. The app's newspaper and reading settings
+were outside this rerun.
+
+### Newspapers on the Processor crop plan
+
+All three readers received the same 948 ordered region images on 14 newspapers, including outside-line
+crops, and the same full image for the one page where the app fell back to whole-page reading.
+Each capped crop makes its assembled page incomplete. Prior reports also show scores for the text
+that was delivered, including partial assemblies. Those figures used a different rule for capped pages.
+
+| Reader | Complete / 15 | Strict on all 15 | Strict on 14 region-routed pages | Whole-page fallback strict |
+|---|---:|---:|---:|---:|
+| DeepSeek-OCR-2 | 15/15 | 73.10 | 75.74 | 36.20 |
+| PaddleOCR-VL 1.6 BF16 | 11/15 | 61.65 | 66.06 | 0.00 (capped) |
+| OvisOCR3 BF16 | 11/15 | 54.01 | 57.59 | 3.95 |
+
+Across the same 15 pages, DeepSeek led PaddleOCR by 11.45 strict points (95% paired interval
+−4.57 to +30.99) and OvisOCR3 by 19.09 (−1.10 to +41.49). These intervals reflect how much the
+small sample and its capped pages affect the differences. The earlier delivered scores were 76.67
+for PaddleOCR and 70.16 for OvisOCR3. A complete DeepSeek assembly has the same strict and delivered score.
+
+### Runtime and settings
+
+- MinerU used the pinned `08aaea84` checkpoint, mineru-vl-utils 2.0.9 and vLLM 0.31's v1 GPU runner.
+  It first detected layout on the full JPEG, then read the blocks with the client's native prompts.
+  The engine context was 8,192 tokens. The client surfaces a truncated block as an error and its
+  successful records do not carry per-block token counts. Public Slurm job 53897393 took 9m 25s
+  (438.5 s collecting, 108.0 s loading). Job 53897414 took 3m 12s for the 99 owner inputs
+  (57.2 s collecting, 113.3 s loading). Three agreement letters were outside the 96 accuracy pages.
+- DeepSeek used the pinned `aaa02f38` checkpoint with vLLM 0.31's v1 runner, the `Free OCR.` prompt,
+  greedy decoding, an 8,192-token output cap, 30-token n-grams and a 256-token repetition window.
+  Its Sherlock retry got past the runner error, then failed on a Triton compilation error. The Colab
+  run used the corrected Triton setting. After a 76.18 s load, Colab recorded 327.79 s for the owner
+  set and 5,027.60 s for the 880. In the newspaper session it recorded 60.96 s loading, 439.97 s reading
+  regions and 38.24 s for the single fallback. Timings use different machines and concurrency.
+  Local reconciliation used no additional GPU time or paid API calls.
+
+### Measurement card for the rerun
+
+- **Truth** uses the same frozen public transcriptions and the same owner-adjudicated panel as above.
+  Claude Opus 5.5 and Gemini 3.8 Flash, neither of them a rerun model, drafted the owner truth. The
+  95-page bench headline sets aside the owner's uncorrectable reference.
+- **Selection** includes all 895 public and 96 owner pages. Neither OCR reader nor ABBYY selected them.
+- **Comparison** verifies whole-image hashes against the original launch manifests and the three
+  newspaper archives against each other, in region order. The public 895 DeepSeek figure combines
+  the two input routes listed above. MinerU and the 880-page DeepSeek arm use full JPEGs.
+- **Noise** uses 2,000 seeded resamples of paired page differences. The practical tie floor is 0.5 NES
+  points. The 15 newspapers and 40 Chinese-print pages represent their frozen collections.
+- **Scope** is text transcription on these inputs. Mac speed, table-cell fidelity, and deployment
+  settings were outside the run. Images, truth text, and raw outputs remain private.
+
+[Aggregate data and per-stratum figures](family-coverage-rerun-20261130.json).
+To reproduce from the artifact directory using the shared scorer environment and heavy-work lock:
+
+```sh
+python3 ops/autonomous/heavy-run.py run -- \
+  "$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" \
+  ArchiveProcessor/scripts/segbench/ocr_family_rerun_report.py \
+  "$AGENT_STATE/artifacts" /tmp/family-coverage-rerun.json
+```
+
+## Reproduce the original batch
 
 From `ArchiveProcessor/scripts/segbench/corpus`, with `SH=~/Library/Caches/ArchiveSuiteRehearsal/sherlock-results`
 and `RC="~/Claude/Long term storage/FarmShare-20261019/recovery"`; scorer environment rapidfuzz, sacrebleu==2.5.1,

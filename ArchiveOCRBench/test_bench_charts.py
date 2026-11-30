@@ -19,11 +19,14 @@ class BenchChartsTests(unittest.TestCase):
         self.assertEqual(by_key["tables"]["n"], 12)
         self.assertEqual(by_key["table_form"]["n"], 4)
 
-        # Clippings and tables include all 60 whole-page routes + 17 crop arms (12 open + 2 gateway + 3 layout-photo).
-        self.assertEqual(len(by_key["clippings"]["scores"]), 77)
-        self.assertEqual(len(by_key["tables"]["scores"]), 77)
-        # Table forms covers all 60 whole-page routes.
-        self.assertEqual(len(by_key["table_form"]["scores"]), 60)
+        # Clippings and tables include all 62 whole-page routes + 17 crop arms (12 open + 2 gateway + 3 layout-photo).
+        self.assertEqual(len(by_key["clippings"]["scores"]), 79)
+        self.assertEqual(len(by_key["tables"]["scores"]), 79)
+        # Table forms covers all 62 whole-page routes.
+        self.assertEqual(len(by_key["table_form"]["scores"]), 62)
+        for chart in d["charts"] + d["tag_charts"]:
+            for route in ("deepseek-ocr-2", "mineru25-pro"):
+                self.assertEqual(chart["scores"][route][2], chart["n"])
 
         # Cross-check cloud panel scores against ocr-panel-cloud-groups.csv directly.
         with build.CLOUD_CSV.open(newline="") as f:
@@ -94,6 +97,20 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn("24/895", pub895["gemini3.7-flash-gw"]["note"])
         self.assertIn("16/440", pub895["gemini3.8-flash"]["note"])
         self.assertIn("16/440", pub895["fs-churro"]["note"])
+
+    def test_family_rerun_keeps_the_matched_crop_route_out_of_the_whole_page_sweep(self):
+        d = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        sweep = d["public"]["open_sweep"]
+        self.assertNotIn("deepseek-ocr-2", sweep["routes"])
+        mineru = next(row for row in sweep["rows"] if (row["route"], row["subset"], row["stratum"])
+                      == ("mineru25-pro", "full895", "L9"))
+        self.assertEqual((mineru["ok"], mineru["n"]), (15, 15))
+        self.assertAlmostEqual(100 * mineru["nes"], 96.80, places=2)
+        assert_news = d["family_rerun"]["newspapers"]
+        self.assertEqual([assert_news["deepseek-ocr-2"][arm]["n"] for arm in
+                          ("newspapers", "app-regions", "whole-fallback")], [15, 14, 1])
+        self.assertAlmostEqual(100 * assert_news["paddle-app-crops-bf16"]["newspapers"]["nes"], 61.65, places=2)
+        self.assertEqual(assert_news["paddle-app-crops-bf16"]["whole-fallback"]["outcomes"], {"cap": 1})
 
 
 if __name__ == "__main__":

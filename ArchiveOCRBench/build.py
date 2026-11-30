@@ -114,6 +114,11 @@ OCR_PAGES = RESULTS / "ocr-pages.csv"  # ocr_pages_export.py: every whole-page r
 OCR_SCORERS_PAGES = RESULTS / "ocr-scorers-pages.csv"
 TIME_LFL = RESULTS / "ocr-time-like-for-like.json"    # W46.ocr-time-like-for-like: Mac seconds a page, like for like  # ocr_rescore.py's per-page rows, both sets
 OPEN_SWEEP = HERE / "data" / "open-sweep-20261019.json"  # the open-model sweep's receipts (hand-entered, sourced)
+FAMILY_RERUN = PUBLIC / "family-coverage-rerun-20261130.json"
+FAMILY_RUNS = {
+    "deepseek-ocr-2": ("DeepSeek-OCR-2 (Colab)", "Google Colab", "owner_s", 96),
+    "mineru25-pro": ("MinerU2.5-Pro 1.2B (Sherlock)", "Stanford Sherlock", "owner99_s", 99),
+}
 # Later native routes: reports in PUBLIC, receipts in data/, with the same names.
 OPEN_SWEEP_LATER = ("new-open-sherlock-20261024", "new-open-sherlock-20261031", "new-open-boxes-20261031",
                     "family-coverage-20261126")
@@ -730,7 +735,7 @@ def bootstrap(d, rounds=10000, seed=0):
             "hi": round(100 * boots[int(.975 * rounds) - 1], 2)}
 
 
-def headline(routes):
+def headline(routes, family_rerun):
     """Every whole-page route on the 96: NES on the pages it answered as the headline, its failures beside it, split
     into the provider's (transport) and the model's own (caps, refusals, empty answers); strict NES with failures as 0;
     the paired difference from Qwen3.6 27B on pages both answered; p081 apart; and whether it read the 895."""
@@ -765,6 +770,8 @@ def headline(routes):
                     "vs_baseline": None if r["id"] == BASELINE else bootstrap([pp[p][1] - base[p][1] for p in both]),
                     "p081": [pp[UNCORRECTABLE][0], round(100 * pp[UNCORRECTABLE][1], 2)],
                     "public_pages": public.get(twin, 0) if twin else 0})
+    for rid, model in family_rerun["models"].items():
+        out.append({"id": rid, "name": FAMILY_RUNS[rid][0], **model["headline"]})
     out.sort(key=lambda h: -h["nes_answered"])
     return {"baseline": BASELINE, "uncorrectable": UNCORRECTABLE, "rows": out}
 
@@ -873,7 +880,7 @@ def farmshare(op, own_routes):
     return {"truth": truth, "news": news, "news_reference": refs, "bulk": bulk}
 
 
-def public():
+def public(family_rerun):
     """The reference routes on the frozen public strata, by stratum: corpus/routes.py's routes.csv and the paired
     comparison. None until the routes have run."""
     f = PUBLIC / "routes.csv"
@@ -924,14 +931,14 @@ def public():
     return {"rows": rows, "farmshare": farmshare_rows,
             "paired": json.loads((PUBLIC / "routes-paired.json").read_text()),
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
-            "specialists": specialists, "open_sweep": open_sweep(num), "churro_overlap": churro_ov,
+            "specialists": specialists, "open_sweep": open_sweep(num, family_rerun), "churro_overlap": churro_ov,
             "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
             "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None,
             "reading_followups": reading_followups,
             "newspaper_crop_pilot": json.loads(newspaper_crop.read_text()) if newspaper_crop.exists() else None}
 
 
-def open_sweep(num):
+def open_sweep(num, family_rerun):
     """The FarmShare open-model sweep on all 895 frozen pages (corpus/farmshare_expanded_report.py --name
     open-sweep-20261019), with its receipts from data/open-sweep-20261019.json. A review baseline, nothing adopted."""
     f = PUBLIC / "open-sweep-20261019.csv"
@@ -951,6 +958,11 @@ def open_sweep(num):
                     for r in csv.DictReader(fh)]
         m = json.loads((PUBLIC / f"{name}.json").read_text())
         rc = json.loads((HERE / "data" / f"{name}.json").read_text())
+        if name == "family-coverage-20261126":
+            for key in ("manifest_sha256", "base_sha256"):
+                if family_rerun[key] != m[key]:
+                    sys.exit("MinerU rerun was scored on other manifests than the family sweep")
+            more += family_rerun["mineru_sweep"]
         if m["manifest_sha256"] != meta["manifest_sha256"] or m["base_sha256"] != meta["base_sha256"]:
             sys.exit(f"{name} was scored on other manifests than the open sweep")
         if set(rc["routes"]) != {r["route"] for r in more} or set(rc["routes"]) & set(routes):
@@ -1954,7 +1966,8 @@ def main():
                 m["usd_per_1000"] = cents(openrouter_price(op, k.removesuffix("-nothink"), tok["prompt"], tok["completion"]))
             elif k.removesuffix("-nothink") in op["models"]:
                 sys.exit(f"dating model {k} has an OpenRouter price but no token means in inputs.json")
-    pub = public()
+    family_rerun = json.loads(FAMILY_RERUN.read_text())
+    pub = public(family_rerun)
     photo_pilot = json.loads((PUBLIC / "ovisocr3-owner-photo-pilot.json").read_text())["groups"]
     ovis_results = json.loads((PUBLIC / "ovisocr3-full-20261129.json").read_text())
     ovis_full = ovis_results["groups"]
@@ -2012,8 +2025,21 @@ def main():
                 "resources": table_after(field_md, "## Mac timing and memory"),
             }
     tag_charts = tag_subset_charts(routes, extra, inputs, op, regions, regions_gw, layout_photo_data)
+    for rid, model in family_rerun["models"].items():
+        name, cluster, timing, timed_count = FAMILY_RUNS[rid]
+        pages_per_hour = timed_count * 3600 / model["run"][timing]
+        routes.append({"id": rid, "name": name, "panel": "farmshare", "pair": None, "cluster": cluster,
+                       "std": 0.0, "batch": None, "free_cluster": True,
+                       "unpriced_note": "no OpenRouter price · Colab subscription compute" if cluster == "Google Colab" else None,
+                       "machine": f"one GPU, {timed_count} timed pages after load",
+                       "hw": {"photos_per_hour": pages_per_hour, "gpu_hours_per_100k": 100000 / pages_per_hour}})
+        for chart in [*charts, *tag_charts]:
+            row = model["owner"][chart["key"]]
+            if row["n"] != chart["n"]:
+                sys.exit(f"{rid}: wrong panel size for {chart['key']}")
+            chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()),
-             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes), "rerun_noise": rerun_noise(),
+             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes, family_rerun), "rerun_noise": rerun_noise(),
              "regions_orderfree": regions_orderfree(), "public_segmentation": public_segmentation(),
              "kind_classifier": json.loads(KIND_CLASSIFIER.read_text()) if KIND_CLASSIFIER.exists() else None,
              "kind_atrium": json.loads(KIND_ATRIUM.read_text()) if KIND_ATRIUM.exists() else None,
@@ -2032,6 +2058,8 @@ def main():
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
              "seg_magazine_rule": seg_magazine_rule(),
              "public": pub, "ocr_scorers": ocr_scorers(), "container_labels": container_labels,
+             "family_rerun": {"deepseek_public": family_rerun["models"]["deepseek-ocr-2"]["public"],
+                              "newspapers": family_rerun["newspapers"]},
              "owner_photo_pilot": {group: {route: [stats["n"], round(100 * stats["nes"], 2)]
                                            for route, stats in routes.items()}
                                    for group, routes in photo_pilot.items()},

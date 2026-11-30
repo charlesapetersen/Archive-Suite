@@ -20178,3 +20178,5 @@ the same three lines and landing them separately would silently revert part of t
   per-request limit checks are recorded in the item notes. The paired GPT pilot scored against both local references.
   Billed gateway spend $0. No archive material was committed.
   <!-- /W46.gateway-gpt-claude-readers-prep -->
+- [x] **W46.ocr-family-coverage-rerun — Score the DeepSeek-OCR-2 and MinerU2.5-Pro reruns** · §W46 OCR review · SHIPPED 2026-11-30 (this commit). MinerU scored 90.43 on the 96 and 51.73 on the public 895, leading Chinese print at 91.12. DeepSeek scored 83.02 and 40.21, with 75.74 on 14 region-routed newspapers and 36.20 on the single fallback. The checked-in benchmark gives both models' owner-photo charts and publishes the matched strict crop comparisons. The private results and frozen inputs are retained for reproduction. No rebuildable bench cache was created and no additional GPU time or paid API calls were used.
+  <!-- /W46.ocr-family-coverage-rerun -->

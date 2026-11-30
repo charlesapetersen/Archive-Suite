@@ -151,9 +151,12 @@ the builder rejects stale provenance. Sasha's held-out comparison is unchanged.
 W46.ocr-family-coverage adds one reader from each of three families never measured, olmOCR-2 7B, Chandra-2 and
 dots.ocr, on both sets (one Sherlock card each, vLLM in process), and CHURRO-3B's reading of the 455 public pages its
 FarmShare run skipped: CHURRO's public row is now the full 895 (the 455 joined to the FarmShare 440). They join the OCR
-charts, headline, speed and scorer tables and part 7's tables, outside part 5's frozen fit. DeepSeek-OCR-2 and
-MinerU2.5-Pro failed at load and are listed as not scored. Report:
-`ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md`.
+charts, headline, speed and scorer tables and part 7's tables, outside part 5's frozen fit. The completed DeepSeek-OCR-2 and MinerU2.5-Pro rerun adds both readers' owner-photo
+kind and tag charts and headline ranks using aggregate data. MinerU joins the public open-model sweep and leads
+Chinese print. DeepSeek's public table shows its combined result, its 880 whole pages and its newspaper crop route
+alongside the same-crop comparators. It uses a GPU marker with no comparable OpenRouter price. The frozen difficulty
+fit and its per-page diagnostics use their existing inputs.
+[Family rerun report](../ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md#completed-rerun).
 
 The [November document-reader survey](../ArchiveProcessor/segbench-results/bench-corpus/model-sweep-20261128.md)
 records the new open and hosted candidates, provider revisions and first pilot panel. The
