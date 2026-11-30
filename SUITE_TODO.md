@@ -862,7 +862,6 @@ One UI-free Swift executable (`archivesuite`) built directly on `packages/Archiv
 
 ## December 1 benchmark preparation
 
-- [ ] **W46.gpt-subscription-ocr — Benchmark GPT through the ChatGPT subscription on both OCR sets** (lane: segbench) (uses: light) (agent: codex) (blocked-on: W46.gateway-gpt-claude-readers-prep) — Owner, 2026-11-30: use signed-in Codex CLI, GPT-6.2 Sol at low effort, with frozen images and prompts for exactly 96 scored owner pages and 150 public pages (10 per stratum). Resume the pilot responses that match these selections in bounded batches under the subscription allowance. Keep reference texts and replies local, stop on subscription limits, and publish only aggregate results with a measurement card. No API key, paid credits or gateway fallback. [Run notes](execution-plans/items/W46.gpt-subscription-ocr.md).
 
 ## Manual work on existing archive collections (owner, 2026-11-30)
 

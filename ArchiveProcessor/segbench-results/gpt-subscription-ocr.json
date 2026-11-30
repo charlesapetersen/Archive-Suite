@@ -1,0 +1,296 @@
+{
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "baseline": "Gemini 3.7 Flash through the Stanford gateway",
+  "additional_charges_usd": 0,
+  "sets": {
+    "96": {
+      "gpt": {
+        "eligible": 96,
+        "attempted": 96,
+        "answered": 95,
+        "strict_nes": 0.9482685980839757,
+        "answered_nes": 0.9582503728006492,
+        "median_seconds": 9.922
+      },
+      "gemini": {
+        "attempted": 96,
+        "answered": 96,
+        "strict_nes": 0.9672819739931267,
+        "answered_nes": 0.9672819739931267
+      },
+      "strict_difference": {
+        "n": 96,
+        "delta": -0.019013375909150934,
+        "p": 0.036396360363963605,
+        "lo": -0.04570239161280143,
+        "hi": -0.0016544805782651231
+      },
+      "both_answered_difference": {
+        "n": 95,
+        "delta": -0.008687200918720942,
+        "p": 0.07139286071392861,
+        "lo": -0.02109113721405179,
+        "hi": -0.000373450890469776
+      },
+      "strata": {
+        "S0": {
+          "gpt": {
+            "attempted": 96,
+            "answered": 95,
+            "strict_nes": 0.9482685980839757,
+            "answered_nes": 0.9582503728006492
+          },
+          "gemini": {
+            "attempted": 96,
+            "answered": 96,
+            "strict_nes": 0.9672819739931267,
+            "answered_nes": 0.9672819739931267
+          }
+        }
+      }
+    },
+    "895": {
+      "gpt": {
+        "eligible": 150,
+        "attempted": 150,
+        "answered": 150,
+        "strict_nes": 0.7810210638481095,
+        "answered_nes": 0.7810210638481095,
+        "median_seconds": 15.596499999999999
+      },
+      "gemini": {
+        "attempted": 150,
+        "answered": 146,
+        "strict_nes": 0.7512573535484665,
+        "answered_nes": 0.7718397467963697
+      },
+      "strict_difference": {
+        "n": 150,
+        "delta": 0.029763710299642997,
+        "p": 0.019998000199980003,
+        "lo": 0.005447237252705282,
+        "hi": 0.05540154852916818
+      },
+      "both_answered_difference": {
+        "n": 146,
+        "delta": 0.019198601517881664,
+        "p": 0.10628937106289371,
+        "lo": -0.003111309024795243,
+        "hi": 0.04235874717104656
+      },
+      "strata": {
+        "L1": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.9162466170528665,
+            "answered_nes": 0.9162466170528665
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.917492684505932,
+            "answered_nes": 0.917492684505932
+          }
+        },
+        "L2": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8428480866973224,
+            "answered_nes": 0.8428480866973224
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8132061388375419,
+            "answered_nes": 0.8132061388375419
+          }
+        },
+        "L3": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.970846978033617,
+            "answered_nes": 0.970846978033617
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.9800271362249726,
+            "answered_nes": 0.9800271362249726
+          }
+        },
+        "L4": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7837155783449828,
+            "answered_nes": 0.7837155783449828
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8325082128729255,
+            "answered_nes": 0.8325082128729255
+          }
+        },
+        "L5": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.6119133777177028,
+            "answered_nes": 0.6119133777177028
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.5511838201060972,
+            "answered_nes": 0.5511838201060972
+          }
+        },
+        "L6": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8860149539830586,
+            "answered_nes": 0.8860149539830586
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8474802811424884,
+            "answered_nes": 0.8474802811424884
+          }
+        },
+        "L7": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.63803294935538,
+            "answered_nes": 0.63803294935538
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.5636122475143567,
+            "answered_nes": 0.5636122475143567
+          }
+        },
+        "L8": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.917110856956199,
+            "answered_nes": 0.917110856956199
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.9154927869624999,
+            "answered_nes": 0.9154927869624999
+          }
+        },
+        "L9": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.9234433487665432,
+            "answered_nes": 0.9234433487665432
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.9644042371550855,
+            "answered_nes": 0.9644042371550855
+          }
+        },
+        "N1": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7807630848840164,
+            "answered_nes": 0.7807630848840164
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7949825699298984,
+            "answered_nes": 0.7949825699298984
+          }
+        },
+        "N2": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.24084819458515375,
+            "answered_nes": 0.24084819458515375
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 7,
+            "strict_nes": 0.23331136919746723,
+            "answered_nes": 0.33330195599638174
+          }
+        },
+        "N3": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8464898474082558,
+            "answered_nes": 0.8464898474082558
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 9,
+            "strict_nes": 0.8156692811690586,
+            "answered_nes": 0.906299201298954
+          }
+        },
+        "N4": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7567942054773459,
+            "answered_nes": 0.7567942054773459
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.5228499730818397,
+            "answered_nes": 0.5228499730818397
+          }
+        },
+        "N5": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8961468913367089,
+            "answered_nes": 0.8961468913367089
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.8051083350993753,
+            "answered_nes": 0.8051083350993753
+          }
+        },
+        "N6": {
+          "gpt": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7041009871224896,
+            "answered_nes": 0.7041009871224896
+          },
+          "gemini": {
+            "attempted": 10,
+            "answered": 10,
+            "strict_nes": 0.7115312294274585,
+            "answered_nes": 0.7115312294274585
+          }
+        }
+      }
+    }
+  }
+}

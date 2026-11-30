@@ -113,6 +113,11 @@ The Apple Vision language-detection comparison in part 7 uses a paired table for
 for this experiment, with the remaining English public strata outside its scope.
 See [the measurement card](../ArchiveProcessor/segbench-results/vision-language-auto.md).
 
+The ChatGPT subscription panel compares GPT-6.2 Sol at low effort with Gemini 3.7 Flash on the 96 owner pages
+and a matched public sample of 150 pages, ten from each stratum. It shows answer counts, accuracy and Codex CLI
+time. The subscription run incurred $0 in additional charges and has no metered price for the price charts.
+See [the measurement card](../ArchiveProcessor/segbench-results/gpt-subscription-ocr.md).
+
 The archive-label table gives per-field results for the external mlx-vlm Gemma route beside in-process Gemma and Apple
 Vision with the benchmark parser. It keeps the 135 photos encoded by the Processor separate from the 60-photo Pillow
 pilot. The raw-reader results, modeled proposals and measured app proposals have separate tables. The app-path table counts distinct box and folder labels as well as repeated turns. See [the label measurement card](../ArchiveProcessor/segbench-results/ct-gemma-route-fields.md).
