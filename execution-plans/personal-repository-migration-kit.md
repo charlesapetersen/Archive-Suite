@@ -1,8 +1,8 @@
 # Personal Repository Migration Kit — Execution Plan (`W49.personal-repository-migration-kit`)
 
-> **Status:** Design & execution plan for 2.0 (`W50.v2-release`, Owner call 31). Planned in Mode A under owner
-> authorization (2026-11-27, `ops/autonomous/gemini-orchestrator.md`). Implementation awaits `W50.v2-release`
-> and owner sign-off on the open choices in §8.
+> **Status:** Planning completed November 27 (`W49.personal-repository-migration-kit`). The owner moved
+> implementation into 1.1 on November 30, 2026. The live build items run from `W49.migration-kit-inventory`
+> through `W49.migration-kit-verify`. Implementation starts with the open choices in §8.
 
 ## 1. Goal & relationship to `SPEC/adoption.md`
 
@@ -239,13 +239,13 @@ LLM can **never** emit shell commands, Python/Swift snippets, or executable scri
 
 ## 5. Architecture & reuse with Archive Suite
 
-| Component | Location (proposed for 2.0) | Reuses from 1.0 |
+| Component | Proposed location | Reuses from 1.0 |
 |---|---|---|
 | Shared spec schema & docs | `SPEC/migration-kit.md`, `SPEC/migration-spec.schema.json` | `SPEC/catalogue.schema.json`, `SPEC/adoption.md`, `SPEC/containers.md` |
 | Inventory + spec evaluator + dry-run engine | `packages/ArchiveCore/Sources/ArchiveCore/Migration/` (or `ArchiveProcessor/.../Migration/`) | `DocumentTags`, `ArchiveDate`, `CatalogueRecord`, `CatalogueReader`, `CataloguePairFiler`, `JPEGPartnerIndex` |
 | Disclosure builder & LLM proposer | `ArchiveProcessor/.../Migration/DisclosureBuilder.swift` + `MappingProposer.swift` | Processor's existing provider client, local MLX route, cost estimator & cap guard from `Adoption/` |
 | Headless CLI entry point | `ArchiveProcessor/scripts/migrate-archive.sh` | Same step-by-step CLI pattern as `ArchiveProcessor/scripts/adopt-archive.sh` |
-| Optional review sheet / GUI wizard (2.0+) | Standalone HTML review sheet first; Processor sheet later | Root `CLAUDE.md` owner-sheet conventions |
+| Review sheet / optional GUI wizard | Standalone HTML review sheet first; Processor sheet later | Root `CLAUDE.md` owner-sheet conventions |
 
 **Why Swift + `ArchiveCore` for stages 1, 3, 4, 5, 6:** sharing `CataloguePairFiler`, `CatalogueReader`,
 `SearchableArchival.catalogueCopy`, and `DocumentTags` directly guarantees 100% wire compatibility with
@@ -254,25 +254,25 @@ language.
 
 ---
 
-## 6. Phased 2.0 implementation plan
+## 6. Phased 1.1 implementation plan
 
-Each phase is one bounded, testable work item once `W50.v2-release` opens:
+Each phase is a bounded, testable 1.1 queue item.
 
-1. **Phase 1 — Spec & deterministic engine (`M` · Tier-2):** Define `SPEC/migration-spec.schema.json`,
+1. **Phase 1 (`W49.migration-kit-inventory`) — Spec & deterministic engine (`M` · Tier-2):** Define `SPEC/migration-spec.schema.json`,
    implement Stage 1 (`inventory`: filesystem, Finder tags, PDF XMP, EXIF/IPTC/XMP sidecars, CSV/TSV/JSON
    sidecars), the allow-listed rule evaluator, Stage 3 (`dry-run` + `decide` + HTML/MD review sheet), and
    self-tests on 4 synthetic fixture archives (nested-folder PDFs, CSV-joined scans, image-only document
    folders, and Finder-tag/XMP hybrid).
-2. **Phase 2 — Disclosure gate & LLM mapping proposer (`S-M`):** Implement `prepare-disclosure` (Tiers 0/1/2,
+2. **Phase 2 (`W49.migration-kit-mapping`) — Disclosure gate & LLM mapping proposer (`S-M`):** Implement `prepare-disclosure` (Tiers 0/1/2,
    redaction patterns, token/cost estimation, payload SHA-256 pinning) and `propose-mapping` (supporting
    on-Mac local model at `$0`, user cloud API key with hard cap, and `--offline-template`), plus unit tests
    proving unconfirmed or tampered payload digests and over-cap estimates are always refused with zero network
    calls.
-3. **Phase 3 — Journaled importer, verification & containers (`M` · Tier-2):** Wire Stage 4 (`import`) onto
+3. **Phase 3 (`W49.migration-kit-import`) — Journaled importer, verification & containers (`M` · Tier-2):** Wire Stage 4 (`import`) onto
    `CataloguePairFiler` + `SearchableArchival.catalogueCopy` + `Preservation/` (including `wrap-image-pdf`
    and `stage-for-processor` for image-only folders), Stage 5 (`verify`), and Stage 6 (`containers`), with
    crash-recovery and source-immutability tests matching `scripts/test-adoption.sh`.
-4. **Phase 4 — Real-world pilot & documentation (`S`):** Run the kit end-to-end on synthetic exports modeled
+4. **Phase 4 (`W49.migration-kit-verify`) — End-to-end verification & documentation (`S`):** Run the kit end-to-end on synthetic exports modeled
    after Zotero, Tropy, and spreadsheet-backed photo archives, document user guide + troubleshooting, and
    optionally add a thin Processor UI sheet over the CLI engine.
 
@@ -291,9 +291,9 @@ Each phase is one bounded, testable work item once `W50.v2-release` opens:
 
 ---
 
-## 8. Open choices for the owner (when `W50.v2-release` opens)
+## 8. Open choices for the owner
 
-No decision is needed now; raise these before starting Phase 1 implementation:
+Resolve these before starting Phase 1 implementation.
 
 1. **CLI-first vs GUI-first:** Ship the headless CLI + self-contained HTML review sheet first (mirroring
    `adopt-archive.sh`, fast to test and scriptable by archivists) before building a Processor wizard UI, or
