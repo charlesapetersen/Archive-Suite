@@ -4,6 +4,8 @@ Owner, 2026-11-27: future GPU benchmark packs may run on **Google Colab** under 
 (A100 80 GB / H100 80 GB / L4 24 GB + High-RAM + background execution), as an alternative to Sherlock's Slurm queue.
 The [standing materials-access grant](../OWNER_AUTHORIZATIONS.md#archive-materials-access) covers private Colab and Drive staging for all Archive Suite materials, including new collections, labels and training packs. Stage them as needed without requesting access approval. The two original frozen benchmark sets are `public895` and `truth99`.
 
+Use the owner’s personal Google account for Colab and private Drive, as recorded in the shared workspace guide.
+
 ## Rules (same discipline as Sherlock)
 
 - **No unattended engine session drives Colab.** The engine prepares a pack on the Mac (with the same size-and-necessity
