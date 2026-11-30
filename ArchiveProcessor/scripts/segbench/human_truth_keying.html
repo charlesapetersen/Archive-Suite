@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page transcription · __READER_ESC__</title>
+<style>
+:root { color-scheme:light; --ink:#192e29; --muted:#53645e; --line:#d6dfd9; --paper:#f6f8f5; --green:#255743; font:15px/1.45 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:white; }
+body, .worksheet, .scan-pane, .editor { min-width:0; }
+[hidden] { display:none !important; }
+h1, h2, p { margin:0; }
+h1 { font:1.45rem Georgia,serif; }
+h2 { font-size:1.1rem; }
+button, select, textarea { font:inherit; color:inherit; }
+button, select { padding:6px 10px; border:1px solid #aebdb4; border-radius:6px; background:white; }
+button { cursor:pointer; }
+button:hover:not(:disabled) { background:#e9f1eb; }
+button:disabled { opacity:.53; cursor:default; }
+button.primary { background:var(--green); border-color:var(--green); color:white; }
+button.primary:hover:not(:disabled) { background:#184734; }
+:focus-visible { outline:3px solid #367c98; outline-offset:2px; }
+header { position:sticky; top:0; z-index:2; background:white; border-bottom:1px solid var(--line); padding:11px 16px; }
+.row, .toolbar, nav, .actions { display:flex; flex-wrap:wrap; gap:7px 10px; align-items:center; }
+.header-top { justify-content:space-between; margin-bottom:8px; }
+.progress, .status, .hint { color:var(--muted); font-size:.88rem; }
+.status { min-height:1.3em; margin-top:5px; }
+.status[data-error] { color:#8d3224; }
+progress { accent-color:var(--green); width:110px; }
+nav select { max-width:100%; }
+.backup { margin-left:auto; }
+.worksheet { display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); min-height:0; }
+.scan-pane { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:var(--paper); }
+.toolbar { padding:7px 14px; background:white; border-bottom:1px solid var(--line); }
+.toolbar input { width:88px; accent-color:var(--green); }
+.imgscroll { flex:1; min-height:0; overflow:auto; padding:12px; }
+.frame { position:relative; display:block; margin:0 auto; }
+.frame img { position:absolute; top:50%; left:50%; display:block; }
+.editor { display:flex; flex-direction:column; gap:10px; padding:13px 16px; overflow:auto; }
+.rules { padding:7px 10px; background:var(--paper); border:1px solid var(--line); border-radius:6px; }
+summary { cursor:pointer; }
+.rules pre { max-height:40vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+textarea { display:block; width:100%; padding:9px 11px; border:1px solid #aebdb4; border-radius:6px; resize:vertical; }
+#txt { flex:1 1 300px; min-height:220px; font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
+#note { min-height:56px; }
+.meta { margin-top:3px; }
+.actions { padding-top:3px; }
+#pageTitle { margin-right:auto; }
+#empty { margin:32px auto; max-width:56ch; padding:0 18px; }
+#empty p { margin-top:8px; }
+@media (min-width:800px) {
+  body { display:grid; grid-template-rows:auto minmax(0,1fr); height:100dvh; }
+}
+@media (max-width:799px) {
+  header { position:static; }
+  .worksheet { grid-template-columns:1fr; }
+  .imgscroll { height:55vh; flex:none; }
+  .backup { margin-left:0; }
+}
+</style>
+<body>
+<header>
+  <div class="header-top row">
+    <h1>Page transcription · __READER_ESC__</h1>
+    <div class="row"><span id="prog" class="progress"></span><progress id="meter" aria-label="Pages addressed"></progress></div>
+  </div>
+  <nav aria-label="Pages and saved work">
+    <label for="view">Show</label>
+    <select id="view"><option value="remaining">Remaining</option><option value="all">All pages</option><option value="flagged">Flagged</option></select>
+    <button id="prevBtn" type="button">Previous</button>
+    <select id="pageSel" aria-label="Go to page"></select>
+    <button id="nextBtn" type="button">Next</button>
+    <button class="backup" id="exportBtn" type="button">Download backup</button>
+    <button id="restoreBtn" type="button">Restore backup</button>
+    <input id="backupFile" type="file" accept=".json,application/json" hidden>
+    <button class="primary" id="submitBtn" type="button" hidden>Download completed work</button>
+  </nav>
+  <p id="saveStat" class="status" role="status"></p>
+</header>
+<main class="worksheet" id="worksheet">
+  <section class="scan-pane" aria-label="Page image">
+    <div class="toolbar">
+      <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+      <input id="zoomRange" type="range" aria-label="Image zoom" min="60" max="300" step="5" value="100">
+      <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+      <button id="fitBtn" type="button">Fit width</button>
+      <span id="zoomVal" class="hint">100%</span>
+      <button id="rotBtn" type="button">Rotate 90°</button>
+      <span id="rotVal" class="hint"></span>
+    </div>
+    <div class="imgscroll" id="imgScroll">
+      <div class="frame" id="imgFrame"><img id="pageImg" alt=""></div>
+    </div>
+  </section>
+  <section class="editor" aria-labelledby="pageTitle">
+    <details class="rules"><summary>Transcription rules and worked examples</summary><pre>__RULES__</pre></details>
+    <div class="row"><h2 id="pageTitle"></h2><span id="pageStatus" class="hint"></span><span id="wordCount" class="hint"></span></div>
+    <label for="txt">Transcription</label>
+    <textarea id="txt" rows="14" spellcheck="false" placeholder="Type in reading order. Use [illegible] for words you can’t read."></textarea>
+    <div class="row meta">
+      <label for="kind">Kind of writing</label>
+      <select id="kind">
+        <option value="">Choose one</option>
+        <option value="typewritten">Typewritten</option><option value="printed">Printed</option>
+        <option value="handwritten">Handwritten</option><option value="mixed">Mixed</option>
+      </select>
+      <label><input type="checkbox" id="tableBox"> Mostly table or form</label>
+    </div>
+    <label for="note">Page note <span class="hint">(optional)</span></label>
+    <textarea id="note" rows="2" placeholder="For example, note a missing corner or why the page is too difficult."></textarea>
+    <div class="actions">
+      <button class="primary" id="finishBtn" type="button">Finish page and continue</button>
+      <button id="pauseBtn" type="button">Save and pause</button>
+      <button id="flagBtn" type="button">Too difficult</button>
+      <button id="reopenBtn" type="button" hidden>Return to remaining</button>
+    </div>
+  </section>
+</main>
+<section id="empty" hidden aria-live="polite">
+  <h2 id="emptyTitle"></h2><p id="emptyHelp"></p>
+</section>
+<script>
+const READER = __READER__;
+const PAGES = __PAGES__;
+const INITIAL = __INITIAL__;
+const LIVE = __LIVE__;
+const LEGACY_KEY = 'w46-truth96-keying:' + READER;
+const STORAGE_KEY = LEGACY_KEY + ':v2:' + PAGES.map(p => p.page).join(',');
+const KINDS = ['typewritten', 'printed', 'handwritten', 'mixed'];
+const id = name => document.getElementById(name);
+const field = id('txt');
+const view = id('view');
+const picker = id('pageSel');
+const image = id('pageImg');
+const scroll = id('imgScroll');
+const pending = new Map();
+let saving = false;
+let saveTimer;
+let syncTimer;
+let cur = -1;
+let zoom = 100;
+
+function readStorage(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (_) { return {}; }
+}
+
+function cleanRecord(page, record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record) ||
+      (record.reader !== undefined && record.reader !== READER) ||
+      (record.page !== undefined && record.page !== page)) return null;
+  const tooDifficult = record.too_difficult === true;
+  const text = typeof record.text === 'string' ? record.text : '';
+  return {
+    reader: READER, page,
+    text,
+    note: typeof record.note === 'string' ? record.note : '',
+    kind: KINDS.includes(record.kind) ? record.kind : '',
+    table_form: record.table_form === true,
+    done: !tooDifficult && record.done === true && !!text.trim() && KINDS.includes(record.kind),
+    too_difficult: tooDifficult,
+    rotation: [0, 90, 180, 270].includes(record.rotation) ? record.rotation : 0,
+    updated_at: typeof record.updated_at === 'string' ? record.updated_at : '',
+  };
+}
+
+function merge(target, source) {
+  let matched = 0;
+  for (const {page} of PAGES) {
+    const record = cleanRecord(page, source?.[page]);
+    if (!record) continue;
+    matched++;
+    if (!target[page] || record.updated_at >= target[page].updated_at) target[page] = record;
+  }
+  return matched;
+}
+
+const stored = readStorage(STORAGE_KEY);
+const store = {};
+merge(store, INITIAL);
+merge(store, readStorage(LEGACY_KEY));
+merge(store, stored.pages);
+
+const current = () => store[PAGES[cur]?.page];
+const recordFor = index => store[PAGES[index].page];
+const remaining = i => !recordFor(i)?.done && !recordFor(i)?.too_difficult;
+const eligible = () => PAGES.map((_, i) => i).filter(i =>
+  view.value === 'all' || (view.value === 'flagged' ? recordFor(i)?.too_difficult : remaining(i))
+);
+
+function message(text, isError = false) {
+  id('saveStat').textContent = text;
+  id('saveStat').toggleAttribute('data-error', isError);
+}
+
+function refreshNavigation() {
+  const done = PAGES.filter(p => store[p.page]?.done).length;
+  const flagged = PAGES.filter(p => store[p.page]?.too_difficult).length;
+  const left = PAGES.length - done - flagged;
+  id('prog').textContent = done + ' finished · ' + flagged + ' flagged · ' + left + ' remaining';
+  id('meter').max = PAGES.length;
+  id('meter').value = done + flagged;
+  id('submitBtn').hidden = left > 0;
+  const list = eligible();
+  picker.replaceChildren();
+  for (const i of list) {
+    const rec = recordFor(i);
+    const suffix = rec?.too_difficult ? ' · Flagged' : rec?.done ? ' · Finished' :
+      (rec?.text || rec?.note) ? ' · Draft' : '';
+    picker.add(new Option(PAGES[i].index + '. ' + PAGES[i].page + suffix, String(i)));
+  }
+  const position = list.indexOf(cur);
+  picker.value = String(cur);
+  picker.disabled = list.length === 0;
+  id('prevBtn').disabled = position <= 0;
+  id('nextBtn').disabled = position < 0 || position + 1 === list.length;
+}
+
+function saveLocal() {
+  const saved = readStorage(STORAGE_KEY);
+  const combined = {};
+  merge(combined, saved.pages);
+  merge(combined, store);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      pages: combined,
+      resumePage: PAGES[cur]?.page ?? saved.resumePage,
+    }));
+    return true;
+  } catch (_) {
+    message('Browser storage is unavailable. Download a backup before closing.', true);
+    return false;
+  }
+}
+
+async function syncLive() {
+  if (!LIVE || saving || !pending.size) return;
+  saving = true;
+  try {
+    while (pending.size) {
+      const [page, rec] = pending.entries().next().value;
+      const res = await fetch('/api/save/' + encodeURIComponent(page), {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rec),
+      });
+      if (!res.ok) throw new Error('save');
+      if (pending.get(page) === rec) pending.delete(page);
+    }
+  } catch (_) {
+    message('Could not save to the local server. Download a backup before closing.', true);
+  } finally {
+    saving = false;
+  }
+}
+
+function flush() {
+  clearTimeout(saveTimer);
+  clearTimeout(syncTimer);
+  const saved = saveLocal();
+  void syncLive();
+  return saved;
+}
+
+function words() {
+  const count = field.value.trim().split(/\s+/).filter(Boolean).length;
+  id('wordCount').textContent = count + (count === 1 ? ' word' : ' words');
+}
+
+function recordChange(patch = {}) {
+  if (cur < 0) return;
+  const page = PAGES[cur].page;
+  const rec = cleanRecord(page, {
+    ...current(), ...patch, text: field.value, note:id('note').value,
+    kind:id('kind').value, table_form:id('tableBox').checked, updated_at:new Date().toISOString(),
+  });
+  store[page] = rec;
+  if (LIVE) pending.set(page, rec);
+  words();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (saveLocal()) message('Draft saved in this browser.');
+  }, 300);
+  clearTimeout(syncTimer);
+  if (LIVE) syncTimer = setTimeout(syncLive, 1000);
+}
+
+function fitImage() {
+  if (cur < 0 || !image.naturalWidth) return;
+  const rotation = current()?.rotation || 0;
+  const sideways = rotation % 180 !== 0;
+  const scale = Math.max(1, scroll.clientWidth - 26) * zoom / 100 /
+    (sideways ? image.naturalHeight : image.naturalWidth);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  image.style.width = width + 'px';
+  image.style.transform = 'translate(-50%,-50%) rotate(' + rotation + 'deg)';
+  id('imgFrame').style.width = (sideways ? height : width) + 'px';
+  id('imgFrame').style.height = (sideways ? width : height) + 'px';
+  id('zoomRange').value = String(zoom);
+  id('zoomVal').textContent = zoom + '%';
+  id('rotVal').textContent = rotation ? rotation + '°' : '';
+}
+
+function showPage(index) {
+  cur = index ?? -1;
+  id('worksheet').hidden = cur < 0;
+  id('empty').hidden = cur >= 0;
+  if (cur < 0) {
+    const noFlags = view.value === 'flagged';
+    id('emptyTitle').textContent = noFlags ? 'No flagged pages' : 'No pages remaining';
+    id('emptyHelp').textContent = noFlags ? 'Choose Remaining or All pages to continue.' :
+      'Download your completed work. You can revisit pages using Show.';
+  } else {
+    const item = PAGES[cur];
+    const rec = current();
+    id('pageTitle').textContent = 'Page ' + item.index + ' of ' + PAGES.length + ' · ' + item.page;
+    id('pageStatus').textContent = rec?.too_difficult ? 'Flagged as too difficult' : rec?.done ? 'Finished' : '';
+    id('flagBtn').hidden = Boolean(rec?.too_difficult);
+    id('reopenBtn').hidden = !(rec?.done || rec?.too_difficult);
+    image.src = item.img;
+    image.alt = 'Scan of ' + item.page;
+    field.value = rec?.text || '';
+    field.scrollTop = 0;
+    id('note').value = rec?.note || '';
+    id('kind').value = rec?.kind || '';
+    id('tableBox').checked = Boolean(rec?.table_form);
+    scroll.scrollTo(0, 0);
+    words();
+    fitImage();
+  }
+  refreshNavigation();
+}
+
+function navigate(index) {
+  if (index === undefined) return;
+  showPage(index);
+  flush();
+}
+
+function markPage(patch) {
+  const previous = cur;
+  recordChange(patch);
+  const list = eligible();
+  showPage(list.find(i => i > previous) ?? list.find(i => i < previous) ?? list[0]);
+  if (flush()) message('Progress saved in this browser.');
+  if (cur >= 0) field.focus({preventScroll:true});
+}
+
+field.addEventListener('input', () => recordChange());
+id('note').addEventListener('input', () => recordChange());
+id('kind').addEventListener('change', () => recordChange());
+id('tableBox').addEventListener('change', () => recordChange());
+id('finishBtn').addEventListener('click', () => {
+  if (!field.value.trim() || !id('kind').value) {
+    message('Enter the transcription and choose the kind of writing, or mark the page Too difficult.', true);
+    (field.value.trim() ? id('kind') : field).focus();
+    return;
+  }
+  markPage({done:true, too_difficult:false});
+});
+id('flagBtn').addEventListener('click', () => markPage({done:false, too_difficult:true}));
+id('reopenBtn').addEventListener('click', () => {
+  recordChange({done:false, too_difficult:false});
+  view.value = 'remaining';
+  showPage(cur);
+  if (flush()) message('Page returned to Remaining. Your draft is still here.');
+});
+id('pauseBtn').addEventListener('click', () => {
+  if (flush()) message('Work saved. You can close this tab and reopen this same worksheet.');
+});
+view.addEventListener('change', () => {
+  const list = eligible();
+  showPage(list.includes(cur) ? cur : list[0]);
+  flush();
+});
+picker.addEventListener('change', () => navigate(Number(picker.value)));
+id('prevBtn').addEventListener('click', () => {
+  const list = eligible();
+  navigate(list[list.indexOf(cur) - 1]);
+});
+id('nextBtn').addEventListener('click', () => {
+  const list = eligible();
+  navigate(list[list.indexOf(cur) + 1]);
+});
+
+image.addEventListener('load', fitImage);
+image.addEventListener('error', () => message('The scan did not load. Keep the pages folder beside this worksheet.', true));
+window.addEventListener('resize', fitImage);
+function setZoom(value) {
+  zoom = Math.max(60, Math.min(300, value));
+  fitImage();
+}
+id('zoomRange').addEventListener('input', e => setZoom(Number(e.target.value)));
+id('zoomIn').addEventListener('click', () => setZoom(zoom + 25));
+id('zoomOut').addEventListener('click', () => setZoom(zoom - 25));
+id('fitBtn').addEventListener('click', () => { setZoom(100); scroll.scrollTo(0, 0); });
+id('rotBtn').addEventListener('click', () => {
+  recordChange({rotation: ((current()?.rotation || 0) + 90) % 360});
+  fitImage();
+  scroll.scrollTo(0, 0);
+});
+
+function download(completed) {
+  flush();
+  merge(store, readStorage(STORAGE_KEY).pages);
+  if (completed && PAGES.some((_, i) => remaining(i))) {
+    view.value = 'remaining';
+    showPage(eligible()[0]);
+    message('Some pages still need attention before you can download completed work.', true);
+    return;
+  }
+  const payload = {reader:READER, resumePage:PAGES[cur]?.page, pages:store};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'truth96-keying-' + READER + (completed ? '' : '-backup') + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+id('exportBtn').addEventListener('click', () => download(false));
+id('submitBtn').addEventListener('click', () => {
+  if (PAGES.every((_, i) => !remaining(i))) download(true);
+});
+id('restoreBtn').addEventListener('click', () => id('backupFile').click());
+id('backupFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const backup = JSON.parse(await file.text());
+    if (backup.reader !== READER || !backup.pages || !merge(store, backup.pages)) throw new Error('wrong backup');
+    if (LIVE) {
+      for (const [page, rec] of Object.entries(store)) pending.set(page, rec);
+    }
+    view.value = 'remaining';
+    const resume = PAGES.findIndex(p => p.page === backup.resumePage);
+    const list = eligible();
+    showPage(list.includes(resume) ? resume : list.find(i => recordFor(i)?.text || recordFor(i)?.note) ?? list[0]);
+    if (flush()) message('Backup restored. The newest copy of each page was kept.');
+  } catch (_) {
+    message('Choose a backup or worksheet export for this reader.', true);
+  }
+});
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    if (flush()) message('Work saved in this browser.');
+  }
+});
+const resume = PAGES.findIndex(p => p.page === stored.resumePage);
+const open = eligible();
+showPage(open.includes(resume) ? resume : open[0]);
+message('Work saves in this browser. Download a backup when you pause or switch computers.');
+</script>
+</body>
+</html>

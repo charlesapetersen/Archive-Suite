@@ -55,7 +55,9 @@ class BlindKeyingSheetTests(unittest.TestCase):
                 base = f"http://127.0.0.1:{port}"
                 # Sitting 1: fetch blind sheet HTML and state
                 html_text = urllib.request.urlopen(base + "/").read().decode("utf-8")
-                self.assertIn("Blind mode: no model text", html_text)
+                self.assertIn("Transcription rules and worked examples", html_text)
+                self.assertNotIn('id="timer"', html_text)
+                self.assertNotIn("active_seconds", _extract_script(html_text))
                 self.assertNotIn("claude", html_text.lower())
                 self.assertNotIn("gemini", html_text.lower())
 
@@ -244,6 +246,41 @@ class CompareSettleAndRescoreTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 H.settle(work, ans_path, truth_root, "human-v1")
 
+    def test_flags_are_preserved_and_partial_pages_do_not_count_as_comparable(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            pages_dir, work = root / "pages", root / "work"
+            _make_invented_pages(pages_dir, ["inv01", "inv02", "inv03", "inv04"])
+            manifest = H.init_work(pages_dir, work)
+            manifest["pages"] = manifest["pages"][:3]
+            manifest["excluded_pages"] = {"inv04": "Excluded from the assignment"}
+            H._atomic_write_json(work / "manifest.json", manifest)
+            bundle = root / "return.json"
+            complete = {"text": "An invented sentence.", "kind": "printed", "done": True}
+            H._atomic_write_json(bundle, {"reader": "alice", "pages": {
+                "inv01": complete,
+                "inv02": {**complete, "too_difficult": True, "note": "Ink too faint."},
+                "inv03": {**complete, "done": False},
+                "inv04": complete,
+            }})
+            with self.assertRaisesRegex(ValueError, "different reader"):
+                H.import_keying_bundle(work, "bob", bundle)
+            self.assertFalse(H.keying_dir(work, "bob").exists())
+            self.assertEqual(H.import_keying_bundle(work, "alice", bundle), 3)
+            for page in ("inv01", "inv02", "inv03"):
+                H.save_keying_page(work, "bob", page, complete)
+            results = H.compare_readers(work, "alice", "bob")
+            self.assertEqual(results["stats"]["compared_pages"], 1)
+            self.assertEqual(results["stats"]["flagged_pages"], 1)
+            self.assertEqual(results["stats"]["missing_pages"], 1)
+            self.assertIsNone(results["stats"]["overall"]["wpm_combined"])
+            self.assertEqual(results["pages"][1]["flagged"], {"alice": "Ink too faint."})
+            self.assertEqual(results["pages"][2]["missing"], ["alice"])
+            self.assertIn("Pages flagged as too difficult", (work / "dispute" / "index.html").read_text())
+            keying = H.load_reader_keyings(work, "alice")["inv02"]
+            self.assertEqual(keying["text"], complete["text"])
+            self.assertFalse(keying["done"])
+
     def test_rescore_replays_drafted_truth_first_and_reports_drafter_movement_and_rank_change(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -315,6 +352,20 @@ class CompareSettleAndRescoreTests(unittest.TestCase):
             self.assertIn("Ranking change reported (no decision)", md)
             self.assertIn("Gemini and Claude rows first", md)
             self.assertIn("## Measurement card", md)
+
+            # Replay the full baseline, then compare on the common page subset.
+            meta = {"settled_page_ids": ["p001"], "flagged_page_ids": ["p002"]}
+            (human_dir / "p002.txt").unlink()
+            subset = H.rescore_with_truth(sources, pages, drafted_dir, human_dir, baseline_summary,
+                                          "subset", out_dir, metadata=meta)
+            self.assertEqual(subset["comparison"]["matched_pages"], 1)
+            self.assertEqual(subset["comparison"]["omitted_pages"], 1)
+            claude = next(r for r in subset["comparison"]["routes"] if r["route"] == "claude-sonnet5.5")
+            self.assertEqual(claude["drafted_nes"], 1)
+            self.assertLess(claude["human_nes"], 1)
+            with self.assertRaisesRegex(ValueError, "need to be finished"):
+                H.rescore_with_truth(sources, pages, drafted_dir, human_dir, baseline_summary,
+                                     "unsettled", out_dir, metadata={"settled_page_ids": ["p001"]})
 
 
 if __name__ == "__main__":

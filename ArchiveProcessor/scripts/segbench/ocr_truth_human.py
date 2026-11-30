@@ -48,6 +48,7 @@ import ocr_truth as T  # noqa: E402
 
 KINDS = ("typewritten", "printed", "handwritten", "mixed")
 RULES_PATH = HERE / "human_truth_rules.md"
+KEYING_TEMPLATE = HERE / "human_truth_keying.html"
 VALID_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 ASSUMED_WPM = {"typewritten": 25.0, "printed": 25.0, "handwritten": 10.0, "mixed": 15.0}
 DRAFTER_FAMILIES = ("gemini", "claude")
@@ -137,6 +138,7 @@ def save_keying_page(work_dir: Path, reader: str, page: str, payload: dict) -> d
     # Never let a stale payload erase prior accumulated time unless explicitly reset.
     if not payload.get("reset_timer") and prior.get("active_seconds"):
         secs = max(secs, float(prior["active_seconds"]))
+    too_difficult = bool(payload.get("too_difficult", prior.get("too_difficult", False)))
     rec = {
         "reader": _check_id(reader, "reader"),
         "page": _check_id(page, "page"),
@@ -144,7 +146,8 @@ def save_keying_page(work_dir: Path, reader: str, page: str, payload: dict) -> d
         "kind": kind,
         "table_form": bool(payload.get("table_form", prior.get("table_form", False))),
         "note": str(payload.get("note", prior.get("note", ""))),
-        "done": bool(payload.get("done", prior.get("done", False))),
+        "done": not too_difficult and bool(payload.get("done", prior.get("done", False))),
+        "too_difficult": too_difficult,
         "rotation": int(payload.get("rotation", prior.get("rotation", 0))) % 360,
         "active_seconds": round(secs, 2),
         "sittings": int(prior.get("sittings", 0)) + (1 if payload.get("new_sitting") else 0),
@@ -172,13 +175,23 @@ def import_keying_bundle(work_dir: Path, reader: str, bundle_path: Path) -> int:
     pages = data.get("pages") if isinstance(data, dict) and "pages" in data else data
     if not isinstance(pages, dict):
         raise ValueError("keying bundle must be an object mapping page id -> record (or {'pages': ...})")
-    n = 0
-    for page, rec in sorted(pages.items()):
-        if not isinstance(rec, dict) or page.startswith("_"):
+    if "pages" in data and data.get("reader", reader) != reader:
+        raise ValueError("keying bundle belongs to a different reader")
+    manifest = load_manifest(work_dir)
+    assigned = {row["page"] for row in manifest["pages"]}
+    excluded = manifest.get("excluded_pages", {})
+    records = {}
+    for page, rec in pages.items():
+        if page.startswith("_") or page in excluded:
             continue
+        if page not in assigned or not isinstance(rec, dict):
+            raise ValueError(f"invalid keying record for {page}")
+        if rec.get("reader", reader) != reader or rec.get("page", page) != page:
+            raise ValueError(f"reader or page mismatch for {page}")
+        records[page] = rec
+    for page, rec in sorted(records.items()):
         save_keying_page(work_dir, reader, page, {**rec, "new_sitting": True})
-        n += 1
-    return n
+    return len(records)
 
 
 # ---------------------------------------------------------------- blind keying sheet (HTML + local server)
@@ -205,15 +218,19 @@ def build_keying_sheet(work_dir: Path, reader: str, out_dir: Path | None = None,
         items.append({"page": page, "img": img, "index": i + 1})
     # Initial state includes ONLY this reader's own prior saved keyings (resume across sittings).
     state = {p: existing[p] for p in existing if any(it["page"] == p for it in items)}
-    html_text = (
-        KEYING_HTML
-        .replace("__READER__", json.dumps(reader))
-        .replace("__READER_ESC__", html.escape(reader))
-        .replace("__PAGES__", json.dumps(items, ensure_ascii=False))
-        .replace("__INITIAL__", json.dumps(state, ensure_ascii=False))
-        .replace("__LIVE__", "true" if live_server else "false")
-        .replace("__RULES__", _rules_html())
-    )
+    def script_json(value):
+        return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+    values = {
+        "__READER__": json.dumps(reader),
+        "__READER_ESC__": html.escape(reader),
+        "__PAGES__": script_json(items),
+        "__INITIAL__": script_json(state),
+        "__LIVE__": "true" if live_server else "false",
+        "__RULES__": _rules_html(),
+    }
+    html_text = re.sub(r"__[A-Z_]+__", lambda m: values[m[0]],
+                       KEYING_TEMPLATE.read_text(encoding="utf-8"))
     target = out / "index.html"
     _atomic_write_text(target, html_text)
     return target
@@ -294,277 +311,6 @@ def make_keying_server(work_dir: Path, reader: str, host: str = "127.0.0.1", por
     return http.server.ThreadingHTTPServer((host, port), Handler)
 
 
-KEYING_HTML = r"""<!doctype html><meta charset="utf-8"><title>Blind transcription keying — __READER_ESC__</title>
-<style>
-*{box-sizing:border-box}
-body{font:14px -apple-system,BlinkMacSystemFont,sans-serif;margin:0;background:#fff;color:#111;color-scheme:light}
-header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;padding:8px 12px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pill{background:#f2f2f2;border:1px solid #ccc;border-radius:4px;padding:2px 8px;font-size:12px}
-.pill.ok{background:#e6f6e6;border-color:#4a4;color:#060}
-.main{display:flex;height:calc(100vh - 48px)}
-.imgpane{flex:1 1 54%;border-right:2px solid #ccc;display:flex;flex-direction:column;background:#f7f7f7}
-.imgbar{padding:6px 10px;border-bottom:1px solid #ddd;background:#fff;display:flex;gap:8px;align-items:center;font-size:12px}
-.imgscroll{flex:1;overflow:auto;padding:10px}
-.frame{display:inline-block;transform-origin:top left;cursor:zoom-in}
-.frame img{display:block;max-width:none}
-.workpane{flex:1 1 46%;display:flex;flex-direction:column;padding:10px 14px;gap:8px;overflow:auto}
-textarea#txt{width:100%;flex:1 1 320px;min-height:240px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px;border:1px solid #999;border-radius:4px;resize:vertical}
-textarea#note{width:100%;height:56px;font:13px/1.4 -apple-system,sans-serif;padding:6px 8px;border:1px solid #bbb;border-radius:4px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.kinds label{margin-right:8px;cursor:pointer}
-.status{font-size:12px;color:#555}
-details.rules{background:#fafafa;border:1px solid #ddd;border-radius:4px;padding:6px 10px;font-size:12px}
-details.rules pre{white-space:pre-wrap;font:12px/1.45 -apple-system,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}
-button{padding:4px 10px;cursor:pointer}
-button.primary{background:#06c;color:#fff;border:1px solid #05a;border-radius:4px}
-select{padding:3px 6px}
-</style>
-<header>
-  <b>Blind keying</b>
-  <span class="pill">Reader: __READER_ESC__</span>
-  <button id="prevBtn" type="button">← Prev</button>
-  <select id="pageSel"></select>
-  <button id="nextBtn" type="button">Next →</button>
-  <span class="pill" id="prog">0 / 0 done</span>
-  <span class="pill" id="timer">0:00 on page</span>
-  <span class="status" id="saveStat">Ready</span>
-  <button id="exportBtn" type="button" style="margin-left:auto">Export JSON</button>
-</header>
-<div class="main">
-  <div class="imgpane">
-    <div class="imgbar">
-      <button id="zoomOut" type="button">−</button>
-      <input id="zoomRange" type="range" min="60" max="300" step="10" value="100">
-      <button id="zoomIn" type="button">+</button>
-      <span id="zoomVal">100%</span>
-      <button id="rotBtn" type="button">Rotate 90° (Alt+R)</button>
-      <span id="rotVal">0°</span>
-      <span class="status" style="margin-left:auto">Blind mode: no model text</span>
-    </div>
-    <div class="imgscroll" id="imgScroll">
-      <div class="frame" id="imgFrame"><img id="pageImg" alt="Page image"></div>
-    </div>
-  </div>
-  <div class="workpane">
-    <details class="rules"><summary><b>Transcription rules and worked examples</b></summary><pre>__RULES__</pre></details>
-    <div class="row">
-      <b id="pageTitle"></b>
-      <span class="status" id="wordCount">0 words</span>
-      <label style="margin-left:auto"><input type="checkbox" id="doneBox"> Page finished</label>
-      <button class="primary" id="saveBtn" type="button">Save now</button>
-    </div>
-    <textarea id="txt" spellcheck="false" placeholder="Type every word on the page in natural reading order. Write [illegible] for unreadable words. Separate table cells with &quot; | &quot;."></textarea>
-    <div class="row kinds">
-      <b>Kind:</b>
-      <label><input type="radio" name="kind" value="typewritten"> typewritten</label>
-      <label><input type="radio" name="kind" value="printed"> printed</label>
-      <label><input type="radio" name="kind" value="handwritten"> handwritten</label>
-      <label><input type="radio" name="kind" value="mixed"> mixed</label>
-      <label style="margin-left:auto"><input type="checkbox" id="tableBox"> Mostly table / form</label>
-    </div>
-    <textarea id="note" placeholder="Optional page note (crossed-out words, rotated photo, cut-off edge, anything unusual)..."></textarea>
-  </div>
-</div>
-<script>
-const READER = __READER__;
-const PAGES = __PAGES__;
-const INITIAL = __INITIAL__;
-const LIVE = __LIVE__;
-const STORAGE_KEY = 'w46-truth96-keying:' + READER;
-const IDLE_MS = 60000;
-
-function loadStore() {
-  let local = {};
-  try { local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (_) {}
-  const merged = {};
-  for (const p of PAGES) {
-    const a = INITIAL[p.page] || null;
-    const b = local[p.page] || null;
-    if (a && b) {
-      merged[p.page] = (b.updated_at || '') > (a.updated_at || '') ? b : a;
-    } else if (a || b) {
-      merged[p.page] = a || b;
-    }
-  }
-  return merged;
-}
-
-const STORE = loadStore();
-let cur = 0;
-let zoomPct = 100;
-let lastActivity = Date.now();
-let dirty = false;
-const newSittingSent = {};
-
-function recOf(page) {
-  if (!STORE[page]) {
-    STORE[page] = {reader: READER, page, text: '', kind: '', table_form: false, note: '', done: false, rotation: 0, active_seconds: 0};
-  }
-  return STORE[page];
-}
-
-function fmtTime(sec) {
-  const s = Math.floor(sec || 0);
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${r < 10 ? '0' : ''}${r}`;
-}
-
-function countWords(t) {
-  const m = (t || '').trim();
-  return m ? m.split(/\s+/).length : 0;
-}
-
-function updateProgress() {
-  const done = PAGES.filter(p => (STORE[p.page] || {}).done).length;
-  const el = document.getElementById('prog');
-  el.textContent = `${done} / ${PAGES.length} done`;
-  el.classList.toggle('ok', done === PAGES.length && PAGES.length > 0);
-  const sel = document.getElementById('pageSel');
-  for (let i = 0; i < sel.options.length; i++) {
-    const p = PAGES[i].page;
-    const d = (STORE[p] || {}).done ? '✓ ' : '';
-    sel.options[i].textContent = `${d}${i + 1}. ${p}`;
-  }
-}
-
-function applyImageTransform() {
-  const img = document.getElementById('pageImg');
-  const scroll = document.getElementById('imgScroll');
-  const rec = recOf(PAGES[cur].page);
-  const baseW = Math.max(300, scroll.clientWidth - 28);
-  const targetW = Math.round(baseW * zoomPct / 100);
-  img.style.width = targetW + 'px';
-  img.style.transform = rec.rotation ? `rotate(${rec.rotation}deg)` : '';
-  document.getElementById('zoomVal').textContent = `${zoomPct}%`;
-  document.getElementById('zoomRange').value = String(zoomPct);
-  document.getElementById('rotVal').textContent = `${rec.rotation || 0}°`;
-}
-
-function pullFormIntoStore() {
-  if (!PAGES.length) return null;
-  const p = PAGES[cur].page;
-  const rec = recOf(p);
-  rec.text = document.getElementById('txt').value;
-  rec.note = document.getElementById('note').value;
-  const checked = document.querySelector('input[name="kind"]:checked');
-  rec.kind = checked ? checked.value : '';
-  rec.table_form = document.getElementById('tableBox').checked;
-  rec.done = document.getElementById('doneBox').checked;
-  rec.updated_at = new Date().toISOString().slice(0, 19);
-  document.getElementById('wordCount').textContent = `${countWords(rec.text)} words`;
-  return rec;
-}
-
-async function persistCurrent(force) {
-  if (!PAGES.length) return;
-  const rec = pullFormIntoStore();
-  if (!dirty && !force) return;
-  dirty = false;
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (_) {}
-  updateProgress();
-  if (!LIVE) {
-    document.getElementById('saveStat').textContent = 'Saved in browser (click Export JSON to back up)';
-    return;
-  }
-  const payload = Object.assign({}, rec, {new_sitting: !newSittingSent[rec.page]});
-  newSittingSent[rec.page] = true;
-  document.getElementById('saveStat').textContent = 'Saving…';
-  try {
-    const res = await fetch('/api/save/' + encodeURIComponent(rec.page), {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const out = await res.json();
-    if (out.record) STORE[rec.page] = out.record;
-    document.getElementById('saveStat').textContent = `Saved ${rec.page} to disk`;
-  } catch (err) {
-    dirty = true;
-    document.getElementById('saveStat').textContent = 'Save failed (kept locally): ' + err.message;
-  }
-}
-
-async function showPage(index) {
-  if (index < 0 || index >= PAGES.length) return;
-  if (dirty) await persistCurrent(true);
-  cur = index;
-  const item = PAGES[cur];
-  const rec = recOf(item.page);
-  document.getElementById('pageSel').value = String(cur);
-  document.getElementById('pageTitle').textContent = `${item.page} (${cur + 1} / ${PAGES.length})`;
-  document.getElementById('pageImg').src = item.img;
-  document.getElementById('txt').value = rec.text || '';
-  document.getElementById('note').value = rec.note || '';
-  document.querySelectorAll('input[name="kind"]').forEach(r => { r.checked = (r.value === rec.kind); });
-  document.getElementById('tableBox').checked = !!rec.table_form;
-  document.getElementById('doneBox').checked = !!rec.done;
-  document.getElementById('wordCount').textContent = `${countWords(rec.text)} words`;
-  document.getElementById('timer').textContent = `${fmtTime(rec.active_seconds)} on page`;
-  applyImageTransform();
-  updateProgress();
-}
-
-const sel = document.getElementById('pageSel');
-PAGES.forEach((p, i) => {
-  const opt = document.createElement('option');
-  opt.value = String(i);
-  opt.textContent = `${i + 1}. ${p.page}`;
-  sel.appendChild(opt);
-});
-
-function markDirty() { dirty = true; lastActivity = Date.now(); pullFormIntoStore(); }
-['txt', 'note'].forEach(id => document.getElementById(id).addEventListener('input', markDirty));
-document.querySelectorAll('input[name="kind"]').forEach(r => r.addEventListener('change', () => { markDirty(); persistCurrent(true); }));
-['tableBox', 'doneBox'].forEach(id => document.getElementById(id).addEventListener('change', () => { markDirty(); persistCurrent(true); }));
-document.getElementById('saveBtn').addEventListener('click', () => persistCurrent(true));
-document.getElementById('prevBtn').addEventListener('click', () => showPage(cur - 1));
-document.getElementById('nextBtn').addEventListener('click', () => showPage(cur + 1));
-sel.addEventListener('change', e => showPage(Number(e.target.value)));
-document.getElementById('zoomRange').addEventListener('input', e => { zoomPct = Number(e.target.value); applyImageTransform(); });
-document.getElementById('zoomIn').addEventListener('click', () => { zoomPct = Math.min(300, zoomPct + 25); applyImageTransform(); });
-document.getElementById('zoomOut').addEventListener('click', () => { zoomPct = Math.max(60, zoomPct - 25); applyImageTransform(); });
-document.getElementById('imgFrame').addEventListener('click', () => { zoomPct = zoomPct > 120 ? 100 : 200; applyImageTransform(); });
-document.getElementById('rotBtn').addEventListener('click', () => {
-  const rec = recOf(PAGES[cur].page);
-  rec.rotation = ((rec.rotation || 0) + 90) % 360;
-  dirty = true;
-  applyImageTransform();
-  persistCurrent(true);
-});
-document.getElementById('exportBtn').addEventListener('click', () => {
-  pullFormIntoStore();
-  const payload = {reader: READER, exported_at: new Date().toISOString(), pages: STORE};
-  const blob = new Blob([JSON.stringify(payload, null, 1)], {type: 'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `truth96-keying-${READER}.json`;
-  a.click();
-});
-
-// Active per-page timer: ticks only while page is visible and user was active within IDLE_MS.
-['keydown', 'mousemove', 'mousedown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, {passive: true}));
-setInterval(() => {
-  if (!PAGES.length || document.hidden || Date.now() - lastActivity > IDLE_MS) return;
-  const rec = recOf(PAGES[cur].page);
-  rec.active_seconds = Math.round(((rec.active_seconds || 0) + 1) * 100) / 100;
-  dirty = true;
-  document.getElementById('timer').textContent = `${fmtTime(rec.active_seconds)} on page`;
-}, 1000);
-setInterval(() => { if (dirty) persistCurrent(false); }, 10000);
-
-// Keyboard shortcuts only with Alt modifier so typing in textareas never triggers shortcuts.
-document.addEventListener('keydown', e => {
-  if (e.altKey && e.key.toLowerCase() === 'r') { e.preventDefault(); document.getElementById('rotBtn').click(); }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); persistCurrent(true); }
-});
-
-// Resume at first unfinished page (or page 0).
-const firstOpen = PAGES.findIndex(p => !(STORE[p.page] || {}).done);
-if (PAGES.length) showPage(firstOpen >= 0 ? firstOpen : 0);
-</script>
-"""
-
-
 # ---------------------------------------------------------------- compare two readers & dispute sheet
 
 def _locate_span_box(words_a: list[str], span_start_word: int, span_end_word: int,
@@ -607,12 +353,14 @@ def compare_readers(work_dir: Path, reader_a: str, reader_b: str,
     for entry in manifest["pages"]:
         p = entry["page"]
         ra, rb = ka.get(p), kb.get(p)
-        if not (ra and rb and ra.get("text", "").strip() and rb.get("text", "").strip()):
-            missing = []
-            if not (ra and ra.get("text", "").strip()):
-                missing.append(reader_a)
-            if not (rb and rb.get("text", "").strip()):
-                missing.append(reader_b)
+        flagged = {reader: rec.get("note", "") for reader, rec in ((reader_a, ra), (reader_b, rb))
+                   if rec and rec.get("too_difficult")}
+        if flagged:
+            pages.append({**entry, "flagged": flagged})
+            continue
+        missing = [reader for reader, rec in ((reader_a, ra), (reader_b, rb))
+                   if not rec or not rec.get("done", True) or not rec.get("text", "").strip()]
+        if missing:
             pages.append({**entry, "missing": missing})
             continue
         wa, wb = T.words(ra["text"]), T.words(rb["text"])
@@ -659,6 +407,7 @@ def compare_readers(work_dir: Path, reader_a: str, reader_b: str,
         "reader_a": reader_a,
         "reader_b": reader_b,
         "pages_dir": manifest["pages_dir"],
+        "excluded_pages": manifest.get("excluded_pages", {}),
         "compared_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "stats": stats,
         "pages": pages,
@@ -682,8 +431,9 @@ def compute_agreement_and_timing(pages: list[dict], reader_a: str, reader_b: str
         sec_b = sum(p["active_seconds"]["b"] for p in subset)
         words_a = sum(p["words"]["a"] for p in subset)
         words_b = sum(p["words"]["b"] for p in subset)
+        timed_words_a = sum(p["words"]["a"] for p in subset if p["active_seconds"]["a"] > 0)
+        timed_words_b = sum(p["words"]["b"] for p in subset if p["active_seconds"]["b"] > 0)
         tot_sec = sec_a + sec_b
-        tot_words = words_a + words_b
         return {
             "pages": n_pages,
             "exact_pages": exact_pages,
@@ -697,9 +447,9 @@ def compute_agreement_and_timing(pages: list[dict], reader_a: str, reader_b: str
             "seconds_b": round(sec_b, 2),
             "words_a": words_a,
             "words_b": words_b,
-            "wpm_a": round(words_a / (sec_a / 60.0), 2) if sec_a > 0 else None,
-            "wpm_b": round(words_b / (sec_b / 60.0), 2) if sec_b > 0 else None,
-            "wpm_combined": round(tot_words / (tot_sec / 60.0), 2) if tot_sec > 0 else None,
+            "wpm_a": round(timed_words_a / (sec_a / 60.0), 2) if sec_a > 0 else None,
+            "wpm_b": round(timed_words_b / (sec_b / 60.0), 2) if sec_b > 0 else None,
+            "wpm_combined": round((timed_words_a + timed_words_b) / (tot_sec / 60.0), 2) if tot_sec > 0 else None,
             "median_sec_per_page": round(statistics.median(
                 [p["active_seconds"]["a"] for p in subset if p["active_seconds"]["a"] > 0]
                 + [p["active_seconds"]["b"] for p in subset if p["active_seconds"]["b"] > 0]
@@ -720,7 +470,8 @@ def compute_agreement_and_timing(pages: list[dict], reader_a: str, reader_b: str
         "reader_b": reader_b,
         "total_pages": len(pages),
         "compared_pages": len(done),
-        "missing_pages": len(pages) - len(done),
+        "missing_pages": sum("missing" in p for p in pages),
+        "flagged_pages": sum("flagged" in p for p in pages),
         "overall": _agg(done),
         "by_kind": by_kind,
         "assumed_wpm_reference": ASSUMED_WPM,
@@ -746,9 +497,21 @@ def write_dispute_sheet(work_dir: Path, compare: dict) -> Path:
             "notes": p["notes"],
             "rotation": p.get("rotation", 0),
         })
+    flagged_rows = []
+    for p in compare["pages"]:
+        if "flagged" in p:
+            url = urllib.parse.quote(os.path.relpath(pages_dir / p["file"], out))
+            notes = "; ".join(f"{reader}: {note}" if note else reader for reader, note in p["flagged"].items())
+            flagged_rows.append(f'<li><a href="{url}">{html.escape(p["page"])}</a> · {html.escape(notes)}</li>')
+    flagged_summary = (
+        '<details><summary>Pages flagged as too difficult</summary>'
+        '<p>These need a separate reading before they can be scored.</p>'
+        f'<ul>{"".join(flagged_rows)}</ul></details>' if flagged_rows else ""
+    )
     minutes = T.review_minutes(done)
     html_text = (
         DISPUTE_HTML
+        .replace("__FLAGGED__", flagged_summary)
         .replace("__DATA__", json.dumps(data, ensure_ascii=False))
         .replace("__MINUTES__", f"{minutes:.0f}")
         .replace("__READER_A__", html.escape(compare["reader_a"]))
@@ -787,6 +550,7 @@ Keys: <b>1</b> Reader A · <b>2</b> Reader B · <b>3</b> type correct text · <b
 kind: <b>t</b>ypewritten · <b>k</b> printed · <b>h</b>andwritten · <b>m</b>ixed (<b>Enter</b> accepts agreed proposal).
 Unasked agreed spans &amp; agreed fields go in as listed unless corrected in notes.
 <button onclick="exportAnswers()">Export answers</button> <span id="prog"></span> <span id="timer">0:00</span></header>
+__FLAGGED__
 <div id="root"></div>
 <script>
 const DATA = __DATA__;
@@ -998,7 +762,7 @@ def settle(work_dir: Path, answers_path: Path, truth_root: Path, version: str,
 
     dest.mkdir(parents=True, exist_ok=False)
     settled_rows = []
-    n_settled = 0
+    settled_ids = []
     n_open = 0
     notes_out = {}
     for p in compare["pages"]:
@@ -1013,7 +777,7 @@ def settle(work_dir: Path, answers_path: Path, truth_root: Path, version: str,
         status = "done" if (text is not None and kind) else "open"
         if status == "done":
             _atomic_write_text(dest / f"{pid}.txt", text + "\n")
-            n_settled += 1
+            settled_ids.append(pid)
         else:
             n_open += 1
         note = (answers.get("_notes") or {}).get(pid, "")
@@ -1046,7 +810,10 @@ def settle(work_dir: Path, answers_path: Path, truth_root: Path, version: str,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "reader_a": compare["reader_a"],
         "reader_b": compare["reader_b"],
-        "settled_pages": n_settled,
+        "settled_pages": len(settled_ids),
+        "settled_page_ids": settled_ids,
+        "flagged_page_ids": [p["page"] for p in compare["pages"] if "flagged" in p],
+        "excluded_pages": compare.get("excluded_pages", {}),
         "open_pages": n_open,
         "settling_seconds": round(settling_seconds, 2),
         "settling_minutes": round(settling_seconds / 60.0, 2),
@@ -1139,6 +906,9 @@ def render_rescore_report(version: str, comparison: dict, metadata: dict | None,
         + ("**PASS** (exact match on every route)." if replay_ok else "**FAILED**."),
         "",
     ]
+    if "matched_pages" in comparison:
+        L.extend([f"Matched comparison: **{comparison['matched_pages']} pages**; "
+                  f"{comparison['omitted_pages']} excluded or flagged pages omitted from both references.", ""])
     if comparison["ranking_changed"]:
         L += [
             "**Ranking change reported (no decision):** One or more routes changed rank between the drafted truth "
@@ -1194,8 +964,8 @@ def render_rescore_report(version: str, comparison: dict, metadata: dict | None,
         f"- **Truth.** New independent human-keyed truth version `truth-{version}/` (two blind readers from the page "
         "image alone, differences settled by a third person against the image), stored beside the original drafted "
         "`truth/` without overwriting it.",
-        "- **Selection.** Every saved reading of the 96-page truth set (no new model calls); same page list and "
-        "exclusions as `ocr_rescore.py`.",
+        "- **Selection.** Drafted and human references were compared on the same settled pages from the original "
+        "96-page panel. The full drafted panel was replayed separately to verify the baseline.",
         "- **Comparison.** Drafted truth replay verified against `ocr-scorers.json` before scoring the human truth; "
         "identical scorer (`ocr_panel_score.score` on stratum `S0` + `ocr_scorers.py`).",
         "- **Noise.** Inter-reader agreement before settling measures the human transcription floor directly; "
@@ -1224,13 +994,27 @@ def rescore_with_truth(sources: dict, pages: list[str], drafted_truth_dir: Path,
     if errors:
         raise RuntimeError("drafted-truth replay check failed before human-truth rescore: " + "; ".join(errors[:5]))
 
+    omissions = set()
+    if metadata and "settled_page_ids" in metadata:
+        settled = set(metadata["settled_page_ids"])
+        omissions = set(metadata.get("excluded_pages", {})) | set(metadata.get("flagged_page_ids", []))
+        if settled - set(pages) or omissions - set(pages) or settled & omissions:
+            raise ValueError("settlement metadata does not match the frozen page list")
+        if set(pages) - omissions - settled:
+            raise ValueError("some assigned pages still need to be finished or settled")
+    matched = [p for p in pages if p not in omissions]
+    if not matched:
+        raise ValueError("no matched pages to score")
     human_rows = RS.score_set(
         "owner96", sources,
         lambda p: (human_truth_dir / f"{p}.txt").read_text(encoding="utf-8"),
-        lambda p: "S0", lambda _t: pages,
+        lambda p: "S0", lambda _t: matched,
     )
     human_summary = RS.summarise(human_rows)
-    comparison = compare_rankings(drafted_summary, human_summary)
+    matched_drafted = RS.summarise([row for row in drafted_rows if row["page"] not in omissions]) if omissions else drafted_summary
+    comparison = compare_rankings(matched_drafted, human_summary)
+    comparison["matched_pages"] = len(matched)
+    comparison["omitted_pages"] = len(omissions)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {
