@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -52,7 +53,7 @@ def signatures(collections):
     return out
 
 
-def screen_box(col, answers):
+def screen_box(col, answers, *, outcomes_by_box=None):
     """Omit failed votes and count known gaps with no valid vote separately."""
     gaps = {n for answer in answers.values() if answer for n in answer["boundaries"]}
 
@@ -65,28 +66,44 @@ def screen_box(col, answers):
         return neutral
 
     truth = col.labels
-    pred = window.assemble(col, window.combine(col, judge), truth_photos=True)
+    pred = window.assemble(col, window.combine(col, judge), truth_photos=True).labels
     unsure = doc_unsure(truth)
-    tally = Counter()
+    outcomes = {}
     for i, (left, right) in enumerate(zip(truth, truth[1:])):
         if left in PHOTO or right in PHOTO or i + 1 in unsure:
             continue
-        tally["known_gaps"] += 1
-        if col.pages[i].n not in gaps:
-            tally["unanswered_gaps"] += 1
-        elif right == "New" and pred.labels[i + 1] == "Cont":
-            tally["missed_starts"] += 1
-        elif right == "Cont" and pred.labels[i + 1] == "New":
-            tally["false_splits"] += 1
-    known = tally["known_gaps"]
+        n = col.pages[i].n
+        if n not in gaps:
+            outcomes[n] = "unanswered_gaps"
+        elif right == pred[i + 1]:
+            outcomes[n] = "correct"
+        else:
+            outcomes[n] = "missed_starts" if right == "New" else "false_splits"
+    if outcomes_by_box is not None:
+        outcomes_by_box[col.name] = outcomes
+    tally = Counter(outcomes.values())
+    known = len(outcomes)
     answered = known - tally["unanswered_gaps"]
-    counted = derived(score_labels(truth, pred.labels))
+    counts = score_labels(truth, pred)
+    counted = derived(counts)
     return {"pages": len(truth), "known_gaps": known, "answered_gaps": answered,
             "unanswered_gaps": tally["unanswered_gaps"], "false_splits": tally["false_splits"],
             "missed_starts": tally["missed_starts"],
             "failed_windows": sum(ans is None for ans in answers.values()),
+            "doc_pages": counts.doc_pages, "resolved_doc_pages": counts.resolved_doc_pages,
+            "exact_doc_pages": counts.pages_exact if answered == known else None,
+            "exact_resolved_doc_pages": counts.pages_exact_low if answered == known else None,
             "pages_in_exact_doc": counted["pages_in_exact_doc"] if answered == known else None,
             "pages_in_exact_doc_resolved": counted["pages_in_exact_doc_resolved"] if answered == known else None}
+
+
+def paired_gaps(first, second):
+    if first.keys() != second.keys():
+        raise ValueError("paired outcomes differ in known gap identity")
+    common = [n for n in first if "unanswered_gaps" not in (first[n], second[n])]
+    return {"known_gaps": len(first), "common_gaps": len(common),
+            "first": {err: sum(first[n] == err for n in common) for err in ("false_splits", "missed_starts")},
+            "second": {err: sum(second[n] == err for n in common) for err in ("false_splits", "missed_starts")}}
 
 
 def cached_answers(key, col):
@@ -101,6 +118,36 @@ def cached_answers(key, col):
     return result
 
 
+def write_json(out, value):
+    temp = out.with_suffix(".tmp")
+    temp.write_text(json.dumps(value, indent=2) + "\n")
+    temp.replace(out)
+    print(out)
+
+
+def compare(work, cols, inputs):
+    """Replay completed arms and count errors on the same answered gaps for each pair."""
+    models, outcomes = {}, {}
+    for arm in KEYS:
+        matches = list(work.glob(f"{arm}-*.json"))
+        if len(matches) != 1:
+            raise ValueError(f"{arm}: expected one completed screen, found {len(matches)}")
+        meta = json.loads(matches[0].read_text())
+        key = f"general-{arm}-{meta['weights_sha256'][:16]}"
+        if meta["arm"] != arm or meta["inputs"] != inputs or matches[0].stem != key.removeprefix("general-"):
+            raise ValueError(f"{arm}: completed screen does not match the frozen inputs or build")
+        if not meta.get("build"):
+            raise ValueError(f"{arm}: rerun collect with the original build to refresh its cached score")
+        local.MODELS[key] = (meta["build"], arm)
+        outcomes[arm] = {}
+        boxes = {col.name: screen_box(col, cached_answers(key, col), outcomes_by_box=outcomes[arm]) for col in cols}
+        models[arm] = {"weights_sha256": meta["weights_sha256"], "boxes": boxes}
+    pairs = [{"first": a, "second": b,
+              "boxes": {col.name: paired_gaps(outcomes[a][col.name], outcomes[b][col.name]) for col in cols}}
+             for a, b in combinations(KEYS, 2)]
+    write_json(work / "screen-comparison.json", {"inputs": inputs, "models": models, "pairs": pairs})
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("work", type=Path, help="local scratch directory for frozen inventory and responses")
@@ -108,6 +155,7 @@ def main():
     cli.add_argument("--lincoln2-root", type=Path, default=LINCOLN2_ROOT)
     action = cli.add_subparsers(dest="command", required=True)
     action.add_parser("prepare")
+    action.add_parser("compare")
     collect = action.add_parser("collect")
     collect.add_argument("arm", choices=KEYS)
     collect.add_argument("build", type=Path, help="the corresponding 8-bit MLX build")
@@ -127,6 +175,9 @@ def main():
         return
     if now != json.loads(freeze.read_text()):
         raise ValueError("screen inputs differ from the frozen inventory")
+    if args.command == "compare":
+        compare(work, cols, now)
+        return
 
     sys.path.insert(0, str(BENCH / "institutional-compute"))
     from train_seg import sha256_of
@@ -142,13 +193,9 @@ def main():
     key = f"general-{args.arm}-{weights[:16]}"
     local.MODELS[key] = (str(build), args.arm)
     local.collect(key, [], frozen_collections=cols)
-    score = {"arm": args.arm, "weights_sha256": weights, "inputs": now,
+    score = {"arm": args.arm, "build": str(build), "weights_sha256": weights, "inputs": now,
              "boxes": {col.name: screen_box(col, cached_answers(key, col)) for col in cols}}
-    out = work / f"{args.arm}-{weights[:16]}.json"
-    temp = out.with_suffix(".tmp")
-    temp.write_text(json.dumps(score, indent=2) + "\n")
-    temp.replace(out)
-    print(out)
+    write_json(work / f"{args.arm}-{weights[:16]}.json", score)
 
 
 if __name__ == "__main__":

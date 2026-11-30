@@ -12,7 +12,7 @@ from unittest.mock import patch
 import data
 import method_window
 import seg_general_data as general
-from seg_general_screen import screen_box
+from seg_general_screen import paired_gaps, screen_box
 from test_seg_general_data import labels, response, window
 from colab import colab_pack
 from colab import seg_general_colab as transport
@@ -162,6 +162,18 @@ class GeneralTraining(unittest.TestCase):
         self.assertEqual(result["unanswered_gaps"], 3)
         self.assertEqual(result["answered_gaps"], 5)
         self.assertIsNone(result["pages_in_exact_doc"])
+        self.assertIsNone(result["exact_resolved_doc_pages"])
+
+    def test_pairs_count_only_gaps_both_models_answered(self):
+        first = {1: "false_splits", 2: "unanswered_gaps", 3: "correct", 4: "false_splits"}
+        second = {1: "correct", 2: "missed_starts", 3: "missed_starts", 4: "unanswered_gaps"}
+        self.assertEqual(paired_gaps(first, second), {
+            "known_gaps": 4, "common_gaps": 2,
+            "first": {"false_splits": 1, "missed_starts": 0},
+            "second": {"false_splits": 0, "missed_starts": 1},
+        })
+        with self.assertRaisesRegex(ValueError, "known gap identity"):
+            paired_gaps(first, {1: "correct", 2: "correct", 3: "correct", 5: "correct"})
 
 
 if __name__ == "__main__":
