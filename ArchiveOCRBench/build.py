@@ -115,6 +115,7 @@ OCR_SCORERS_PAGES = RESULTS / "ocr-scorers-pages.csv"
 TIME_LFL = RESULTS / "ocr-time-like-for-like.json"    # W46.ocr-time-like-for-like: Mac seconds a page, like for like  # ocr_rescore.py's per-page rows, both sets
 OPEN_SWEEP = HERE / "data" / "open-sweep-20261019.json"  # the open-model sweep's receipts (hand-entered, sourced)
 FAMILY_RERUN = PUBLIC / "family-coverage-rerun-20261130.json"
+GPT_SUBSCRIPTION_OCR = RESULTS / "gpt-subscription-ocr.json"
 FAMILY_RUNS = {
     "deepseek-ocr-2": ("DeepSeek-OCR-2 (Colab)", "Google Colab", "owner_s", 96),
     "mineru25-pro": ("MinerU2.5-Pro 1.2B (Sherlock)", "Stanford Sherlock", "owner99_s", 99),
@@ -2080,6 +2081,8 @@ def main():
              "vision_reread": vision_reread(), "vision_unfiltered": vision_unfiltered(), "rotation": rotation(),
              "loops": json.loads(LOOPS.read_text()) if LOOPS.exists() else None, "regions": regions,
              "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect()}
+    if GPT_SUBSCRIPTION_OCR.exists():
+        built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
     page = TEMPLATE.read_text().replace("__DATA__", json.dumps(built, indent=0, separators=(",", ":")))
     outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page, OUT_DIFFICULTY: difficulty.report(diff)}

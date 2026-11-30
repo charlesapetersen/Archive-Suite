@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -93,6 +93,17 @@ footer p { font-size: 13px; }
     <p class="note" id="rerun-note"></p>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Pages</th><th>Strict NES, each run</th><th>Answered NES, each run</th><th>Spread, strict</th><th>Spread, answered</th></tr></thead><tbody id="rerun-rows"></tbody></table></div>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Runs</th><th>Identical page texts</th><th>Failure flips</th><th>Page move, mean / max</th><th>Paired difference, strict</th><th>Paired difference, answered</th></tr></thead><tbody id="rerun-pairs"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="gpt-subscription-ocr" aria-labelledby="gpt-subscription-title" hidden>
+    <div class="head"><h2 id="gpt-subscription-title">GPT-6.2 Sol through the ChatGPT subscription</h2></div>
+    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th><th scope="col">Median CLI time</th></tr></thead><tbody id="gpt-subscription-rows"></tbody></table></div>
+    <details>
+      <summary>Public sample by group</summary>
+      <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Pages</th><th scope="col">GPT answered</th><th scope="col">GPT strict NES</th><th scope="col">Gemini answered</th><th scope="col">Gemini strict NES</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
+    </details>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a></p>
   </section>
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
@@ -1961,6 +1972,23 @@ const STRATUM_NAMES = { L1: 'English letters and diaries', L2: 'English manuscri
   L4: 'Ledgers and forms', L5: 'Dutch and Romance archival hands', L6: 'German Kurrent', L7: 'Charters before 1600',
   L8: 'Early print, incl. Fraktur', L9: 'Newspapers', N1: 'Arabic manuscripts', N2: 'Cyrillic', N3: 'Greek minuscule',
   N4: 'Hebrew book hands', N5: 'Chinese print', N6: 'Devanagari print' };
+const subscription = DATA.gpt_subscription_ocr;
+if (subscription) {
+  const percent = value => value == null ? '–' : (100 * value).toFixed(2) + '%';
+  const rows = Object.entries({96: 'Owner panel', 895: 'Public sample'}).flatMap(([set, cohort]) =>
+    Object.entries({gpt: 'GPT-6.2 Sol (low)', gemini: 'Gemini 3.7 Flash'}).map(([key, route]) => {
+      const stats = subscription.sets[set][key];
+      const time = stats.median_seconds == null ? '–' : stats.median_seconds.toFixed(1) + ' s';
+      return '<tr><td>' + cohort + '</td><td>' + route + '</td><td>' + stats.answered + ' / ' + stats.attempted +
+        '</td><td>' + percent(stats.strict_nes) + '</td><td>' + percent(stats.answered_nes) + '</td><td>' + time + '</td></tr>';
+    }));
+  document.getElementById('gpt-subscription-rows').innerHTML = rows.join('');
+  document.getElementById('gpt-subscription-strata').innerHTML = Object.entries(subscription.sets[895].strata)
+    .map(([group, {gpt, gemini}]) => '<tr><td>' + STRATUM_NAMES[group] + '</td><td>' + gpt.attempted + '</td><td>' +
+      gpt.answered + '</td><td>' + percent(gpt.strict_nes) + '</td><td>' + gemini.answered + '</td><td>' +
+      percent(gemini.strict_nes) + '</td></tr>').join('');
+  document.getElementById('gpt-subscription-ocr').hidden = false;
+}
 const VL = DATA.vision_language_auto;
 if (VL) {
   const points = v => (100 * v).toFixed(1);
