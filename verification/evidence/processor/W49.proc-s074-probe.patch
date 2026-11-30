@@ -25,109 +25,50 @@ index c0fa7d1b..ca323ea7 100644
 +        }
 +        #endif
 diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
-index 2c7dd2e9..8b9dc901 100644
+index 2c7dd2e9..26e8b4ac 100644
 --- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
 +++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
-@@ -2,0 +3,2 @@ import ArchiveCore
-+import CoreText
-+import ImageIO
-@@ -143,0 +146,99 @@ extension TextLayerTestDriver {
+@@ -143,0 +144,43 @@ extension TextLayerTestDriver {
 +
 +@MainActor
 +extension TextLayerTestDriver {
 +    static func reproduceS074(in work: URL) {
-+        guard let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"],
++        let env = ProcessInfo.processInfo.environment
++        guard let inputs = env["TEXTLAYER_S074_INPUT"], let output = env["TEXTLAYER_TEST_KEEP"],
 +              CompressedPage.qpdf != nil else {
-+            check("S-074 prerequisites: scratch output and qpdf", false)
++            check("S-074 scratch inputs, output and qpdf available", false)
 +            return
 +        }
-+        let environment = ProcessInfo.processInfo.environment
-+        let geometry = (environment["TEXTLAYER_S074_MARKER"] ?? "").split(separator: ",").compactMap { Double($0) }
-+        let markerSize = CGFloat(geometry.count == 3 ? geometry[0] : 29)
-+        let markerRise = CGFloat(geometry.count == 3 ? geometry[1] : 22)
-+        let markerGap = CGFloat(geometry.count == 3 ? geometry[2] : 2)
-+        let punctuation = environment["TEXTLAYER_S074_PERIOD"] == "1" ? "." : ""
-+        struct Line {
-+            let text: String
-+            let y: CGFloat
-+            let size: CGFloat
-+            var marker: String? = nil
-+        }
-+        func source(_ name: String, lines: [Line]) throws -> URL {
-+            let width = 1530, height = 1980
-+            let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-+                                bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
-+            ctx.setFillColor(gray: 1, alpha: 1)
-+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
-+            for line in lines {
-+                func draw(_ text: String, x: CGFloat, y: CGFloat, size: CGFloat) -> CGFloat {
-+                    let font = CTFontCreateWithName("Times-Roman" as CFString, size, nil)
-+                    let s = CFAttributedStringCreate(nil, text as CFString,
-+                                                     [kCTFontAttributeName: font] as CFDictionary)!
-+                    let glyphs = CTLineCreateWithAttributedString(s)
-+                    ctx.textPosition = CGPoint(x: x, y: y)
-+                    CTLineDraw(glyphs, ctx)
-+                    return CGFloat(CTLineGetTypographicBounds(glyphs, nil, nil, nil))
-+                }
-+                let end = draw(line.text, x: 165, y: line.y, size: line.size)
-+                if let marker = line.marker {
-+                    _ = draw(marker, x: 165 + end + markerGap, y: line.y + markerRise, size: markerSize)
-+                }
-+            }
-+            let image = work.appendingPathComponent(name + ".png")
-+            let destination = CGImageDestinationCreateWithURL(image as CFURL, "public.png" as CFString, 1, nil)!
-+            CGImageDestinationAddImage(destination, ctx.makeImage()!, nil)
-+            guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
-+            let pdf = work.appendingPathComponent(name + ".pdf")
-+            let result = OCRResult(text: lines.map { $0.text }.joined(separator: "\n"), classification: nil,
-+                                   rotationDegrees: 0, errorMessage: nil, errorCode: nil)
-+            let output = try PDFGenerator().generateOutput(imageURL: image, result: result,
-+                                                            model: LLMModel.appleVisionModels[0], outputURL: pdf,
-+                                                            pageKind: .typewritten, textLayer: nil,
-+                                                            linkPrintedNotes: false)
-+            guard !output.imagePage.isPlaceholder else { throw CocoaError(.fileReadCorruptFile) }
-+            return pdf
-+        }
++        let source = URL(fileURLWithPath: inputs, isDirectory: true)
++        let generator = PDFGenerator()
++        let failed = env["TEXTLAYER_S074_FAIL"] == "1"
++        let books = failed ? [("incomplete", "ambiguous-body", "notes")] : [
++            ("complete", "ambiguous-body", "notes"), ("endnotes-only", "body", "notes"),
++            ("local-only", "ambiguous-body", "continuation")
++        ]
 +        do {
-+            let body = [
-+                Line(text: "Chapter One", y: 1620, size: 62),
-+                Line(text: "The harbor records mention a disputed crossing" + punctuation, y: 1350, size: 54, marker: "1"),
-+                Line(text: "The surveyors returned to inspect the settlement" + punctuation, y: 1220, size: 54, marker: "2"),
-+            ]
-+            let local = [
-+                Line(text: "1. A separate entry about salt duties.", y: 470, size: 31),
-+                Line(text: "2. A separate entry about warehouse rent.", y: 405, size: 31),
-+            ]
-+            let intervening = try source("intervening", lines: [
-+                Line(text: "The next morning brought a strong wind from the west.", y: 1360, size: 54),
-+            ])
-+            let notes = try source("endnotes", lines: [
-+                Line(text: "Endnotes", y: 1620, size: 62),
-+                Line(text: "Notes to Chapter One", y: 1460, size: 50),
-+                Line(text: "1. See the survey of the river crossing.", y: 1240, size: 40),
-+                Line(text: "2. See the settlement inspection report.", y: 1160, size: 40),
-+            ])
-+            let folder = URL(fileURLWithPath: keep, isDirectory: true)
-+            let fault = ProcessInfo.processInfo.environment["TEXTLAYER_S074_FAIL"] == "1"
-+            for includeLocal in fault ? [true] : [true, false] {
-+                let name = fault ? "incomplete" : includeLocal ? "complete" : "endnotes-only"
-+                let sourcePage = try source(name, lines: body + (includeLocal ? local : []))
-+                let out = folder.appendingPathComponent(name + ".pdf")
-+                try PDFGenerator().mergeDocumentPDFs(sourcePDFs: [sourcePage, intervening, notes], outputURL: out)
-+                guard let saved = PDFDocument(url: out), saved.pageCount == 6 else {
-+                    check("S-074 \(name) saved six pages", false)
-+                    continue
-+                }
-+                let jumps = saved.page(at: 0)?.annotations.compactMap { annotation -> String? in
-+                    guard let dest = annotation.destination ?? (annotation.action as? PDFActionGoTo)?.destination,
-+                          let page = dest.page else { return nil }
-+                    return "\(annotation.bounds) -> page \(saved.index(for: page) + 1) at \(dest.point)"
-+                } ?? []
-+                NSLog("S-074 %@ fixture saved: %@", name, String(describing: jumps))
-+                check("S-074 \(name) saved six pages", true)
++            var pairs: [String: URL] = [:]
++            func pair(_ name: String) throws -> URL {
++                if let ready = pairs[name] { return ready }
++                let image = source.appendingPathComponent(name + ".png")
++                let pdf = work.appendingPathComponent(name + ".pdf")
++                let text = try String(contentsOf: source.appendingPathComponent(name + ".txt"), encoding: .utf8)
++                let result = OCRResult(text: text, classification: nil, rotationDegrees: 0, errorMessage: nil, errorCode: nil)
++                let made = try generator.generateOutput(imageURL: image, result: result, model: LLMModel.appleVisionModels[0],
++                                                        outputURL: pdf, pageKind: .typewritten, textLayer: nil,
++                                                        linkPrintedNotes: false)
++                guard !made.imagePage.isPlaceholder else { throw CocoaError(.fileReadCorruptFile) }
++                pairs[name] = pdf
++                return pdf
++            }
++            for (name, body, last) in books {
++                let pages = try [body, "continuation", last].map { try pair($0) }
++                let out = URL(fileURLWithPath: output, isDirectory: true).appendingPathComponent(name + ".pdf")
++                try generator.mergeDocumentPDFs(sourcePDFs: pages, outputURL: out)
++                check("S-074 \(name) saved six pages", PDFDocument(url: out)?.pageCount == 6)
 +            }
 +        } catch {
-+            check("S-074 normal PDF output", false, error.localizedDescription)
++            check("S-074 normal book output", false, error.localizedDescription)
 +        }
 +    }
 +}
