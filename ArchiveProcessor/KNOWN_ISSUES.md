@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
+
+- In a synthetic book with both foot-of-page entries and chapter endnotes numbered 2 and 3, the complete output left the references unlinked. When the note scanner could not read the intervening page, the saved PDF linked both references to the entries at the foot of the first page. Independent reproduction is queued. [Scratch books and exact destinations](../verification/evidence/processor/W49.proc-s074-verify.md) (queued: W49.proc-s074-check).
+
 ## Adoption can verify a PDF changed after inventory (2026-11-30)
 
 - On a scratch archive, replacing one letter in a PDF between inventory and conversion preserved its size and Finder tags. Conversion filed the replacement and reported one file verified with zero problems. The first content hash is taken during conversion. Independent reproduction is queued before a fix. [Recorded run](../old/W49.proc-arch-review-20261130.md#adoption-reproduction) (queued: W49.proc-s067-verify).
