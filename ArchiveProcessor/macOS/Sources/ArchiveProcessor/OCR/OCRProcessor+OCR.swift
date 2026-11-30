@@ -1647,6 +1647,8 @@ extension OCRProcessor {
                 )
             }
 
+            result = await rereadVisionPhoto(result, imageURL: url, index: index, jobID: jobID)
+            guard !Task.isCancelled else { return }
             result = await Self.applyingVisionTextClassification(
                 to: result, previousText: contextText,
                 customPrompt: segmentationContext.customPrompt, configuration: visionTextLLM)
@@ -1760,8 +1762,10 @@ extension OCRProcessor {
                    stopForUnavailableOpenRouterModel(provider: provider, model: model, knownUnavailable: true) { continue }
                 if monthlyStopMessage != nil, result.text == nil { continue }
                 let url = fileURLs[index]
+                let reading = await rereadVisionPhoto(result, imageURL: url, index: index, jobID: jobID)
+                guard !Task.isCancelled else { group.cancelAll(); return }
                 guard await handleOCRResult(
-                    result, index: index, jobID: jobID, url: url, model: model,
+                    reading, index: index, jobID: jobID, url: url, model: model,
                     outputDirectory: outputDirectory, runConfig: runConfig) else {
                     group.cancelAll()
                     return

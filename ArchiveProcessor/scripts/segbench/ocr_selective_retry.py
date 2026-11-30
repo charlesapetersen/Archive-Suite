@@ -36,6 +36,8 @@ RESULTS = HERE.parents[1] / "segbench-results"
 LIGHTON = "lightonocr-3-4b-mlx8"
 V, L, O = "vision", "lighton", "ovis"
 FIT_SHARE = 0.25
+PILOT_LIMIT = 5
+PILOT_CONFIDENCE = 0.995
 GOOD = 0.90
 MATERIAL = 0.05
 RATIO = 1.5
@@ -259,10 +261,26 @@ def cluster_interval(pages, deltas):
     return [round(draws[100], 3), round(draws[3899], 3)]
 
 
-def summarize(pages, arm, signal, cut=None):
+def pilot_decisions(pages, limit=PILOT_LIMIT):
+    """One run in the supplied completion order. Only an answered Vision page can use a slot."""
+    attempts = 0
+    for page in pages:
+        primary, secondary = page.reads[V], page.reads[O]
+        if (attempts < limit and page.kind in ("printed", "typewritten") and primary.ok
+                and primary.confidence is not None and 0 <= primary.confidence <= PILOT_CONFIDENCE):
+            attempts += 1
+            yield Decision(secondary if secondary.ok else primary, retry=secondary)
+        else:
+            yield Decision(primary)
+
+
+def summarize(pages, arm, signal, cut=None, *, baseline="failure-only"):
     first = arm[0]
-    out = decisions(pages, arm, signal, cut)
-    base = decisions(pages, arm, "failure-only")
+    if signal == "capped-pilot":
+        out = list(pilot_decisions(pages))
+    else:
+        out = decisions(pages, arm, signal, cut)
+    base = decisions(pages, arm, baseline)
     first_reads = [p.reads[first] for p in pages]
     results = [d.result for d in out]
     deltas = [result.nes - d.result.nes for result, d in zip(results, base, strict=True)]
@@ -326,12 +344,33 @@ def report(owner, public):
     }
     external = {name: {s: c for s, c in policy.items() if not s.endswith("-confidence")}
                 for name, policy in policies.items()}
+    print_holdout = [p for p in holdout if p.kind in ("printed", "typewritten")]
+    print_dev = [p for p in dev if p.kind in ("printed", "typewritten")]
+    vision_arm = ARMS["vision-first"]
+
+    def capped_panel(pages):
+        arms = {}
+        for sig in ("first", "capped-pilot", "always-stronger"):
+            metrics = summarize(pages, vision_arm, sig, baseline="first")
+            metrics["gain_vs_vision_points"] = metrics.pop("delta_vs_failure_only_points")
+            arms[sig] = metrics
+        return {
+            "pages": len(pages),
+            "collections": len({p.group for p in pages}),
+            "qualifying_pages": sum(r.retry is not None for r in pilot_decisions(pages, limit=len(pages))),
+            "arms": arms,
+        }
+
     return {
+        "capped_vision_photo_pilot": {
+            "limit_per_run": PILOT_LIMIT, "confidence_at_most": PILOT_CONFIDENCE,
+            "holdout": capped_panel(print_holdout), "development_in_panel_order": capped_panel(print_dev),
+        },
         "fit_policy": {"optional_attempt_budget": FIT_SHARE, "thresholds": policies},
         "owner_development": panel_results(dev, ARMS, policies),
         "owner_holdout": panel_results(holdout, ARMS, policies),
         "owner_holdout_print_and_typescript": panel_results(
-            [p for p in holdout if p.kind in ("printed", "typewritten")], ARMS, policies),
+            print_holdout, ARMS, policies),
         "public_three_reader_overlap": panel_results([p for p in public if V in p.reads], ARMS, external),
         "public_whole_pages": panel_results(public, {"lighton-first": ARMS["lighton-first"]}, {"lighton-first": base}),
         "replay_api_cost_usd": 0,

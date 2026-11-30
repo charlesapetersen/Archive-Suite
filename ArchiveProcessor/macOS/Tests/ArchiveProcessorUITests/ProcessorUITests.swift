@@ -857,6 +857,23 @@ final class ProcessorUITests: XCTestCase {
                       "the direct route keeps its worker stepper")
     }
 
+    func testVisionPhotoRetrySetting() throws {
+        relaunch(extra: ["-visionPhotoRetry", "NO", "-visionUseLLMJudgment", "NO"])
+        openSettings("Processing")
+        let settings = app.settingsWindow
+        chooseBackend("Apple Vision (on this Mac)", in: settings)
+        let languages = element("ap.settings.visionLanguages")
+        XCTAssertTrue(languages.waitForExistence(timeout: 5))
+        scrollUntilHittable(languages, in: settings)
+        let photoRetry = settings.switches["ap.settings.visionPhotoRetry"]
+        XCTAssertTrue(photoRetry.waitForExistence(timeout: 5), settings.debugDescription)
+        XCTAssertTrue(photoRetry.isHittable, photoRetry.debugDescription)
+        attachScreenshot("processor-vision-photo-retry", screenshot: settings.screenshot())
+
+        chooseBackend("Local CLI Agent", in: settings)
+        XCTAssertTrue(photoRetry.waitForNonExistence(timeout: 5), "The pilot applies only to Apple Vision")
+    }
+
     private func chooseTagging(_ title: String, in settings: XCUIElement) {
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         let picker = settings.descendants(matching: .any)["ap.settings.taggingMode"]

@@ -76,7 +76,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates, DefaultsKeys.visionUseLLMJudgment,
             DefaultsKeys.visionLanguages, DefaultsKeys.visionFastRecognition, DefaultsKeys.visionMinimumConfidence,
             DefaultsKeys.visionCustomVocabulary, DefaultsKeys.ocrCascadeRoute, DefaultsKeys.ocrCascadeOnDisagreement,
-            DefaultsKeys.ocrPostCorrection, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.taggingModeRaw,
+            DefaultsKeys.ocrPostCorrection, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry, DefaultsKeys.taggingModeRaw,
             DefaultsKeys.itemTypeColourBox, DefaultsKeys.itemTypeColourFolder, DefaultsKeys.tagVocabulary,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.reviewDocumentSegmentation,
             DefaultsKeys.sendPreviousImage, DefaultsKeys.macItemFields, DefaultsKeys.mergeDocuments,

@@ -54999,6 +54999,162 @@
   "median_s": 8.47,
   "peak_worker_gib": 3.9204433113336563
  },
+ "vision_photo_retry": {
+  "limit_per_run": 5,
+  "confidence_at_most": 0.995,
+  "holdout": {
+   "pages": 21,
+   "collections": 10,
+   "qualifying_pages": 5,
+   "arms": {
+    "first": {
+     "strict_nes_pct": 92.022,
+     "cluster_95pct_interval": [
+      0.0,
+      0.0
+     ],
+     "failed_pages": 0,
+     "retry_attempts": 0,
+     "retry_failed": 0,
+     "optional_attempts": 0,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 0,
+     "good_crossed_below_90": 0,
+     "good_degraded_at_least_5_points": 0,
+     "improved_at_least_5_points": 0,
+     "degraded_at_least_5_points": 0,
+     "extra_read_minutes_per_1000_vs_first": 0.0,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 0.0,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 0.0
+    },
+    "capped-pilot": {
+     "strict_nes_pct": 95.703,
+     "cluster_95pct_interval": [
+      0.448,
+      7.917
+     ],
+     "failed_pages": 0,
+     "retry_attempts": 5,
+     "retry_failed": 0,
+     "optional_attempts": 5,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 1,
+     "good_crossed_below_90": 0,
+     "good_degraded_at_least_5_points": 0,
+     "improved_at_least_5_points": 4,
+     "degraded_at_least_5_points": 0,
+     "extra_read_minutes_per_1000_vs_first": 51.8,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 51.8,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 3.681
+    },
+    "always-stronger": {
+     "strict_nes_pct": 97.54,
+     "cluster_95pct_interval": [
+      1.935,
+      9.937
+     ],
+     "failed_pages": 0,
+     "retry_attempts": 0,
+     "retry_failed": 0,
+     "optional_attempts": 0,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 2,
+     "good_crossed_below_90": 0,
+     "good_degraded_at_least_5_points": 0,
+     "improved_at_least_5_points": 7,
+     "degraded_at_least_5_points": 0,
+     "extra_read_minutes_per_1000_vs_first": 210.0,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 0.0,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 5.518
+    }
+   }
+  },
+  "development_in_panel_order": {
+   "pages": 57,
+   "collections": 20,
+   "qualifying_pages": 6,
+   "arms": {
+    "first": {
+     "strict_nes_pct": 86.517,
+     "cluster_95pct_interval": [
+      0.0,
+      0.0
+     ],
+     "failed_pages": 0,
+     "retry_attempts": 0,
+     "retry_failed": 0,
+     "optional_attempts": 0,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 0,
+     "good_crossed_below_90": 0,
+     "good_degraded_at_least_5_points": 0,
+     "improved_at_least_5_points": 0,
+     "degraded_at_least_5_points": 0,
+     "extra_read_minutes_per_1000_vs_first": 0.0,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 0.0,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 0.0
+    },
+    "capped-pilot": {
+     "strict_nes_pct": 89.011,
+     "cluster_95pct_interval": [
+      0.0,
+      6.039
+     ],
+     "failed_pages": 0,
+     "retry_attempts": 5,
+     "retry_failed": 1,
+     "optional_attempts": 5,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 1,
+     "good_crossed_below_90": 0,
+     "good_degraded_at_least_5_points": 0,
+     "improved_at_least_5_points": 4,
+     "degraded_at_least_5_points": 0,
+     "extra_read_minutes_per_1000_vs_first": 35.0,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 35.0,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 2.494
+    },
+    "always-stronger": {
+     "strict_nes_pct": 92.868,
+     "cluster_95pct_interval": [
+      2.008,
+      9.864
+     ],
+     "failed_pages": 1,
+     "retry_attempts": 0,
+     "retry_failed": 0,
+     "optional_attempts": 0,
+     "checker_calls": 0,
+     "initial_failures_recovered": 0,
+     "poor_to_good": 7,
+     "good_crossed_below_90": 2,
+     "good_degraded_at_least_5_points": 2,
+     "improved_at_least_5_points": 16,
+     "degraded_at_least_5_points": 3,
+     "extra_read_minutes_per_1000_vs_first": 217.8,
+     "unmeasured_read_times": 0,
+     "retry_read_minutes_per_1000": 0.0,
+     "api_cost_usd_per_1000": 0,
+     "gain_vs_vision_points": 6.351
+    }
+   }
+  }
+ },
  "vision_language_auto": {
   "rows": [
    {

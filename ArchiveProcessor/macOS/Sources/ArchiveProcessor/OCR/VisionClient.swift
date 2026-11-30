@@ -71,6 +71,7 @@ struct VisionClient: Sendable {
         _ = (previousText, previousImageURL, customPrompt, imageScale)
 #if DEBUG
         if let fixture = MessageJourneyFixture.visionReading(for: imageURL) { return fixture }
+        if let fixture = VisionPhotoRetryContract.firstReading(for: imageURL) { return fixture }
 #endif
         guard settings.isValid else {
             return OCRResult(text: nil, classification: nil,
@@ -179,9 +180,12 @@ struct VisionClient: Sendable {
         // Vision has no document-classification channel. The normal call path concurrently derives any
         // selected local rotation correction and replaces this neutral orientation before output is written.
         // W46.post-read-quality-flag: Vision's own confidence says whether this reading probably went wrong.
-        return OCRResult(text: lines.joined(separator: "\n"), classification: nil,
-                         rotationDegrees: 0, errorMessage: nil, errorCode: nil,
-                         readPoorly: ReadQualityFlag.applies(to: settings) ? ReadQualityFlag.assess(kept) : nil)
+        let confidence = ReadQualityFlag.applies(to: settings) ? ReadQualityFlag.weightedConfidence(kept) : nil
+        let flag = confidence.flatMap { $0 < ReadQualityFlag.flagBelow ? ReadQualityFlag(visionConfidence: $0) : nil }
+        var result = OCRResult(text: lines.joined(separator: "\n"), classification: nil,
+                               rotationDegrees: 0, errorMessage: nil, errorCode: nil, readPoorly: flag)
+        if settings == .default { result.visionLineConfidence = confidence }
+        return result
     }
 
     /// The first image's EXIF/TIFF orientation, `.up` when it is absent or out of range.

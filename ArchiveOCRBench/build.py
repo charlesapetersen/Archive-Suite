@@ -87,6 +87,7 @@ POSTCORRECT = RESULTS / "ocr-postcorrect.json"  # W46.ocr-postcorrect: postcorre
 LOGPROB = RESULTS / "ocr-logprob.json"  # W46.ocr-logprob: ocr_logprob.py report, log-probabilities as an error flag
 POSTREAD = RESULTS / "post-read-flag.json"  # W46.post-read-quality-flag: post_read_flag.py report, the read-poorly flag
 VISION_LANGUAGE_AUTO = RESULTS / "vision-language-auto.json"
+SELECTIVE_RETRY = RESULTS / "ocr-selective-retry.json"
 POSTREAD_NEWS = RESULTS / "post-read-flag-newspaper.json"  # W49.proc-read-flag-newspaper: post_read_flag_newspaper.py
 POSTREAD_NEWS_WHOLE = RESULTS / "post-read-flag-newspaper-whole.json"  # W49.proc-read-flag-newspaper-whole
 LAYOUT_ORDER = RESULTS / "layout-order.json"  # W46.layout-order: layout_order.py run, ordering with detection fixed
@@ -2036,6 +2037,7 @@ def main():
                                    for group, routes in photo_pilot.items()},
              "ovis_full_comparison": ovis_comparison,
              "ovis_mac_summary": ovis_mac_summary,
+             "vision_photo_retry": json.loads(SELECTIVE_RETRY.read_text()).get("capped_vision_photo_pilot") if SELECTIVE_RETRY.exists() else None,
              "vision_language_auto": json.loads(VISION_LANGUAGE_AUTO.read_text()) if VISION_LANGUAGE_AUTO.exists() else None,
              "ppocrv6_hands": ppocrv6_hands(pub and pub["open_sweep"]),
              "hands_icl": {k: v for k, v in json.loads((RESULTS / "ocr-ppocrv6-hands-paid.json").read_text()).items()

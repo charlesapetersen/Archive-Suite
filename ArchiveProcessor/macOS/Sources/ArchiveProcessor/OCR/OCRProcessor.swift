@@ -823,6 +823,8 @@ class OCRProcessor: ObservableObject {
         /// never recorded and cannot be reconstructed.
         var runtimeConfig: PendingRunSnapshot? = nil
         var mixedPDFOutcomes: [MixedPDFOutcome]? = nil
+        /// Nil when off. Reserve the original index on disk before each optional local read.
+        var visionPhotoRetryIndices: [Int]? = nil
         /// W36.seg-opt-review: the window answers and the flagged-gap answers (keyed by the path of the page
         /// after the gap) so far, so a resume asks neither the model nor the user again. Outside the
         /// fingerprint: they are the run's own progress after OCR, rewritten as it goes, and only ever a

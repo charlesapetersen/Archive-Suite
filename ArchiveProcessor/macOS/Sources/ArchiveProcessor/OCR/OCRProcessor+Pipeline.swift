@@ -58,6 +58,7 @@ extension OCRProcessor {
         let completedResults: [String: OCRResult]
         let completedOutputPaths: [String: String]?
         let mixedPDFOutcomes: [MixedPDFOutcome]?
+        let visionPhotoRetryIndices: [Int]?
 
         init(run: PendingRun, runtimeConfig: PendingRunSnapshot) {
             provider = run.provider
@@ -81,6 +82,7 @@ extension OCRProcessor {
             completedResults = run.completedResults
             completedOutputPaths = run.completedOutputPaths
             mixedPDFOutcomes = run.mixedPDFOutcomes
+            visionPhotoRetryIndices = run.visionPhotoRetryIndices
         }
     }
 
@@ -623,7 +625,7 @@ extension OCRProcessor {
                     && !run.enableCollectionSegmentation),
                   run.enableCollectionSegmentation
                     || (!run.confirmCollectionIDs && !run.reviewDocumentSegmentation),
-                  validResultKeys, validOutputPaths,
+                  validResultKeys, validOutputPaths, VisionPhotoRetry.validJournal(run),
                   mixedPDFOutcomesAreValid(run.mixedPDFOutcomes, images: run.fileURLs,
                                            outputDirectory: run.outputDirectory,
                                            imageOutputPaths: Array(outputPaths.values)),
@@ -631,7 +633,7 @@ extension OCRProcessor {
                   let computed = pendingRunFingerprintV2(run) else { return false }
             return stored == computed
         }
-        guard run.mixedPDFOutcomes == nil else { return false } // new carrier requires the v2 fingerprint
+        guard run.mixedPDFOutcomes == nil, run.visionPhotoRetryIndices == nil else { return false }
         guard let stored = run.runFingerprint else { return true }
         return stored == runFingerprint(
             files: run.fileURLs, outputDirectory: run.outputDirectory,
@@ -840,6 +842,7 @@ extension OCRProcessor {
         }
         for (flag, key) in [("TEXTLAYER_TEST", "TEXTLAYER_TEST_STATE"),
                             ("RETRY_BACKEND_TEST", "RETRY_BACKEND_TEST_STATE"),
+                            ("VISION_PHOTO_RETRY_TEST", "VISION_PHOTO_RETRY_TEST_STATE"),
                             ("PROCESSFILES_TESTMODE", "PROCESSFILES_TEST_STATE"),
                             ("SEGMENTATION_REVIEW_TEST", "SEGMENTATION_REVIEW_TEST_STATE"),
                             ("LIVECAPTURE_TAGGING_FAILURE_TEST", "LIVECAPTURE_TAGGING_FAILURE_STATE")] {
@@ -2643,8 +2646,10 @@ extension OCRProcessor {
                     if result.errorCode == OpenRouterRoute.unavailableModelCode,
                        stopForUnavailableOpenRouterModel(provider: provider, model: model, knownUnavailable: true) { continue }
                     if monthlyStopMessage != nil, result.text == nil { continue }
+                    let reading = await rereadVisionPhoto(result, imageURL: fileURLs[index], index: index, jobID: jobID)
+                    guard !Task.isCancelled else { group.cancelAll(); return }
                     guard await handleOCRResult(
-                        result, index: index, jobID: jobID, url: fileURLs[index], model: model,
+                        reading, index: index, jobID: jobID, url: fileURLs[index], model: model,
                         outputDirectory: outputDirectory, runConfig: runConfig) else {
                         group.cancelAll()
                         return
@@ -2720,6 +2725,8 @@ extension OCRProcessor {
                     )
                 }
 
+                result = await rereadVisionPhoto(result, imageURL: url, index: index, jobID: jobID)
+                guard !Task.isCancelled else { return }
                 result = await Self.applyingVisionTextClassification(
                     to: result, previousText: previousText,
                     customPrompt: segmentationContext.customPrompt, configuration: visionTextLLM)
@@ -3859,6 +3866,10 @@ extension OCRProcessor {
                     pendingRun.mixedPDFOutcomes = mixedPDFOutcomes
                     pendingRun.resolvedSettings = activeResolvedSettings
                     pendingRun.reviewWholeRun = reviewWholeRun
+                    if UserDefaults.standard.bool(forKey: DefaultsKeys.visionPhotoRetry),
+                       VisionPhotoRetry.supports(pendingRun) {
+                        pendingRun.visionPhotoRetryIndices = []
+                    }
                     guard let fingerprint = Self.pendingRunFingerprintV2(pendingRun) else {
                         cleanupTempFiles()
                         activeRunHistory = nil

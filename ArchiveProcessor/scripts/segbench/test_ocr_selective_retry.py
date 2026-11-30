@@ -64,6 +64,18 @@ class SelectiveRetryTests(unittest.TestCase):
         self.assertEqual(totals["poor_to_good"], 2)
         self.assertEqual(totals["checker_calls"], 0)
 
+    def test_pilot_caps_attempts_even_when_the_first_reread_fails(self):
+        low = self.page(vision="bad", confidence=0.995)
+        failure = self.page(vision="bad", confidence=0.9, ovis="")
+        unread = self.page(vision="", confidence=0.9)
+        high = self.page(vision="bad", confidence=0.99501)
+        pages = [unread, high, failure] + [low] * 6
+        decisions = list(replay.pilot_decisions(pages))
+        self.assertEqual([d.retry is not None for d in decisions],
+                         [False, False, True, True, True, True, True, False, False])
+        self.assertIs(decisions[2].result, failure.reads[replay.V])
+        self.assertIs(decisions[-1].result, low.reads[replay.V])
+
     def test_holdout_keeps_collections_intact(self):
         good = self.page()
         pages = [replay.Page(f"group {g}", good.kind, good.reads, good.disagreement) for g in range(33)] * 2

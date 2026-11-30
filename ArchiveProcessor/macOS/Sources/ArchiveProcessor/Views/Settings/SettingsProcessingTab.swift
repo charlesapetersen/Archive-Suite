@@ -16,6 +16,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment = false
     @AppStorage(DefaultsKeys.visionLanguages) private var visionLanguages = "en-US"
     @AppStorage(DefaultsKeys.ocrPageKindRouting) private var ocrPageKindRouting = false
+    @AppStorage(DefaultsKeys.visionPhotoRetry) private var visionPhotoRetry = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw = TaggingMode.automatic.rawValue
     @AppStorage(DefaultsKeys.reviewDocumentSegmentation) private var reviewDocumentSegmentation = true
     @AppStorage(DefaultsKeys.mergeDocuments) private var mergeDocuments = false
@@ -228,6 +229,12 @@ struct SettingsProcessingTab: View {
             if !isDirect && !useAppleVision {
                 Text("Handwritten pages go to a second reader only with a cloud reader or Apple Vision above.")
                     .font(.caption2).foregroundStyle(.primary)
+            }
+            if ReaderChoice.current(store: modelStore) == .appleVision {
+                Toggle(isOn: $visionPhotoRetry) {
+                    HelpLabel("Re-read hard-to-read photos", help: "Pilot for Process Files with standard Apple Vision settings. The OvisOCR3 download in Settings › Models can re-read up to five printed or typewritten photos per run on this Mac. The limit carries over when you resume. If a re-read fails, the Apple Vision text is kept. This option requires cloud text and image correction to be off.")
+                }
+                .accessibilityIdentifier("ap.settings.visionPhotoRetry")
             }
             if useAppleVision { appleVisionRows }
         }

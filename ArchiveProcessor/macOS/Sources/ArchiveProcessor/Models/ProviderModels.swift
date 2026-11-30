@@ -835,6 +835,8 @@ struct OCRResult: Codable {
     /// summary (not Live Capture's group rotation, the newspaper region join or re-OCR pairs, which show none).
     /// `nil` = not flagged, or read by a route with no measured cut.
     var readPoorly: ReadQualityFlag?
+    /// Default-settings Vision confidence, used by the optional photo re-reading pilot.
+    var visionLineConfidence: Double? = nil
     /// One-based source page numbers when this result combines the readings of a multi-page PDF.
     var flaggedPDFPages: [Int]? = nil
     /// The image corrector changed this text. The first reader still owns classification and rotation.
@@ -862,6 +864,15 @@ struct OCRResult: Codable {
         // A fresh result's model classification IS its classification; a rebuild passes the original.
         self.ocrClassification = ocrClassification ?? classification
         self.ocrEnclosure = ocrEnclosure ?? self.enclosure
+    }
+
+    func keepingVisionMetadata(withLocalRereading text: String, reader: PageReaderRecord) -> OCRResult {
+        var copy = self
+        copy.text = text
+        copy.readPoorly = nil
+        copy.visionLineConfidence = nil
+        copy.pageReader = reader
+        return copy
     }
 
     func withImageCorrection(_ text: String) -> OCRResult {
@@ -900,6 +911,7 @@ struct OCRResult: Codable {
         copy.comparativeRotationFailed = comparativeRotationFailed
         copy.newspaperLayout = newspaperLayout
         copy.flaggedPDFPages = flaggedPDFPages
+        copy.visionLineConfidence = visionLineConfidence
         return copy
     }
 }

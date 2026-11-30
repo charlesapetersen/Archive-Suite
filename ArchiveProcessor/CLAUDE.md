@@ -66,6 +66,7 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
 - **Cascade** (`OCR/OCRCascade.swift`, off by default) never escalates transport errors, timeouts, 429/503/529,
   key/quota/request errors, a remote gateway, the Local Agent or Apple Vision as first reader; a per-run breaker
   bounds spend. Contract: `scripts/test-ocr-cascade.sh`.
+- **Vision photo pilot** retries up to five photos locally. Contract: `scripts/test-vision-photo-retry.sh`.
 - **Institutional computing import** matches only on the image's SHA-256 with model and nonblank `cluster` recorded
   (never filenames; missing provenance matches nothing), rechecked at use; read-only on its inputs; direct non-batch
   path only. Contract: `scripts/test-institutional-compute-import.sh`; detail: REFERENCE.md §"Bullets compacted in CLAUDE.md (doc-fix, 2026-11-25)".

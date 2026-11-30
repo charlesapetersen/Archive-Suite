@@ -36,6 +36,8 @@ enum PageKindRouting {
         /// A free run's handwritten page whose reader on this Mac failed it (W49.proc-kind-split-mac); read by the run's
         /// own Apple Vision instead.
         case localFailed = "local_failed"
+        /// The Vision-first pilot kept the installed OvisOCR3 reading of this photo.
+        case lowVisionConfidence = "low_vision_confidence"
 
         /// The page leaves the run's model for a reader chosen for it (the kind's pick, the user's or the switch's).
         var routes: Bool { self == .kind || self == .override || self == .handwriting }
@@ -264,6 +266,7 @@ enum PageKindRouting {
         case .noPick: return "\(k), no pick you can run → \(modelName), the run's model"
         case .override: return "\(k) → \(modelName), chosen by you"
         case .handwriting: return "\(k) → \(modelName), for its handwriting"
+        case .lowVisionConfidence: return "\(k) → \(modelName), after a low-confidence Apple Vision reading"
         case .localFailed: return "\(k) → \(modelName), the run's model, after the reader on this Mac failed"
         }
     }
@@ -349,12 +352,12 @@ struct PageReaderPlan: Codable, Equatable, Sendable {
 }
 
 /// What a page's record says about its reader (W41.app-page-kind): the kind, how sure, why this reader, and the
-/// reader that read it first. Set only on a page the run's plan named; `nil` = the page was not classified.
+/// reader whose text was kept. Set by the page plan or the Vision photo re-reading pilot.
 struct PageReaderRecord: Codable, Equatable, Sendable {
     let kind: String?
     let confidence: Double?
     let reason: PageKindRouting.Reason
-    /// The first reader, as the PDF header names it: provider rawValue and model display name.
+    /// The reader as the PDF header names it: provider and model.
     let provider: String
     let model: String
     /// USD at the reader's standard page rate, and the run model's rate it replaced; set only when the page went to

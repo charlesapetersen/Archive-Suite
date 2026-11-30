@@ -314,6 +314,11 @@ footer p { font-size: 13px; }
     <p class="note" id="dif-postread-note"></p>
     <p class="note" id="dif-postread-newspapers" hidden></p>
   </section>
+  <section class="panel" id="dif-photo-retry" hidden>
+    <div class="head"><h2>Rereading low-confidence photos</h2><span class="meta">Apple Vision and OvisOCR3 on Mac</span></div>
+    <p class="note" id="dif-photo-retry-note"></p>
+    <div class="tbl"><table><thead><tr><th>Photos</th><th>Reader</th><th>NES</th><th>Ovis attempts</th><th>Rescues</th><th>Good made worse</th><th>Failed pages</th><th>Added min/1,000</th></tr></thead><tbody id="dif-photo-retry-rows"></tbody></table></div>
+  </section>
   <section class="panel" id="dif-postcorrect">
     <div class="head"><h2>Correcting a cheap reading in the 70-90 band</h2><span class="meta">corrector: Qwen3.6-27B on Sherlock</span></div>
     <p class="note">W46.ocr-postcorrect sent cheap readings that scored NES 70-90 to Qwen3.6-27B to correct, once with the page image and once as text only; the easy pages, readings already at 97 or more, are the check that it leaves clean text alone. Image is cap-guarded: a reply that hit the token cap keeps the reading. Trimmed is the image reply cut to the span aligned with the reading. Direct is the same 27B reading the page from scratch, the escalation a correction stage competes with.</p>
@@ -1330,6 +1335,25 @@ if (LGP) {
   document.getElementById('dif-logprob-budget').innerHTML = LGP.budget.map(b => '<tr><td>' + b.route + '</td><td>' + p2(b.first) + '</td><td>' + p2(b.mean) + '</td><td>' + p2(b['fail+mean']) + '</td><td>' + p2(b.failure) + '</td><td>' + p2(b.length) + '</td><td>' + p2(b.disagreement) + '</td><td>' + p2(b.oracle) + '</td><td>' + p2(b.all) + '</td></tr>').join('');
   document.getElementById('dif-logprob-note').textContent = 'What it shows: on answered pages, mean log-probability ranks a reader\'s poor readings about as well as a second reader\'s disagreement, for the cost of one reading; the first token and length do not. It misses loops, which are confident, so caps and errors have to go first. And it does not pick the pages worth escalating: low confidence marks pages that are hard for every reader, so escalating them gains less than escalating others, and with caps first it does no better than caps alone. It is a "check this reading" flag, not an escalation trigger; the cascade rule above is unchanged. Limits: two readers and one escalation route; the Mac\'s 4-bit log-probabilities come in steps of an eighth of a nat. Full report: segbench-results/ocr-logprob.md.';
 } else document.getElementById('dif-logprob').hidden = true;
+const VPR = DATA.vision_photo_retry;
+if (VPR) {
+  document.getElementById('dif-photo-retry').hidden = false;
+  const gain = VPR.holdout.arms['capped-pilot'];
+  document.getElementById('dif-photo-retry-note').textContent =
+    `The saved-reply replay used printed and typewritten photos only. The pilot retries up to ${VPR.limit_per_run} first readings at Vision confidence ${VPR.confidence_at_most} or lower and keeps Vision text on failure. On held-out collections the gain was ${gain.gain_vs_vision_points.toFixed(2)} points (95% interval ${gain.cluster_95pct_interval.map(x => x.toFixed(2)).join(' to ')}). The replay cost $0 and uses known page kinds. Time scales the sample’s recognition time, excluding startup, to 1,000 photos. The cap still applies to a run of any size.`;
+  const rows = [];
+  for (const [label, panel] of [['Holdout', VPR.holdout], ['Development', VPR.development_in_panel_order]]) {
+    for (const [key, reader] of [['first', 'Vision'], ['capped-pilot', 'Capped rereading'], ['always-stronger', 'Always Ovis']]) {
+      const m = panel.arms[key];
+      const attempts = key === 'always-stronger' ? panel.pages : m.retry_attempts;
+      rows.push([label + ', ' + panel.pages, reader, m.strict_nes_pct.toFixed(2) + '%', attempts, m.poor_to_good,
+        m.good_degraded_at_least_5_points, m.failed_pages, m.extra_read_minutes_per_1000_vs_first.toFixed(1)]);
+    }
+  }
+  document.getElementById('dif-photo-retry-rows').innerHTML =
+    rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('');
+}
+
 const PRF = DATA.postread;
 if (PRF) {
   const pc = v => v === null ? '—' : (100 * v).toFixed(0) + '%';

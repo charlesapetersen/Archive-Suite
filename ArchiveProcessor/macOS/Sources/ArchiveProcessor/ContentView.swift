@@ -140,6 +140,7 @@ struct ContentView: View {
             OCRPageGuidanceTestDriver.runIfRequested()       // $0 W41 picker note: which model reads which pages
             OCRPageKindTestDriver.runIfRequested()           // $0 W41 page kind → its reader, no wire
             RotationRuleTestDriver.runIfRequested()          // $0 W46 rotation agreement rule + gateway route, no wire
+            VisionPhotoRetryContract.runIfRequested()       // $0 local photo reread, journal and resume
             ReadQualityFlagTestDriver.runIfRequested()       // $0 W46 read-poorly flag: Vision confidence, summary, history
             SegmentationEngineTestDriver.runIfRequested()    // $0 W36 window segmenter on recorded answers
             SegmentationChooserTestDriver.runIfRequested()   // $0 W36 approach chooser rows + render guard

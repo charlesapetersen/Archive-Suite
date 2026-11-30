@@ -58,6 +58,7 @@ enum DefaultsKeys {
     // W41.app-page-kind (`PageKindRouting`): tell each page's kind, and send handwritten pages to a handwriting
     // reader (the two-way split, owner 2026-11-24); off by default
     static let ocrPageKindRouting = "ocrPageKindRouting"
+    static let visionPhotoRetry = "visionPhotoRetry"
 
     // Input & processing
     static let batchMode = "batchMode"

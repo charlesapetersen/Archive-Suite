@@ -5,8 +5,8 @@ typewritten photographs on held-out collections. It sent 5 of 21 photographs to
 Mac OvisOCR3 and raised average text similarity from 92.02% to 95.70%, at an
 estimated 52 extra recognition minutes per 1,000 photographs. Always using Ovis
 scored 97.54% at about 210 extra minutes. The sample supports an optional
-Mac-only pilot with a limit on retry volume, subject to the owner's decision.
-There is no change to Processor in this checkpoint.
+Mac-only pilot. The owner approved it on 2026-11-29 and Processor now offers
+it with a limit of five photographs per run.
 
 ## How the replay works
 
@@ -109,17 +109,63 @@ Colab unit charges were unavailable.
   46.92% with 257 failures. This panel has no matched confidence signal to
   assess the photo confidence rule.
 
-## Decision before a Processor pilot
+## Five-photo pilot
 
-Processor already offers OvisOCR3 as an explicit page choice on Vision runs.
-Keep that workflow unless the owner wants an optional mode for Vision-first
-printed and typed photographs. A pilot could use Vision's existing line
-confidence, send only the selected page to the installed Mac reader and keep
-Vision's text when the retry fails. It needs an enforced retry limit and
-verification with more collections before broader exposure. The desktop route
-can stay entirely on the Mac without a paid or remote fallback. The existing
-paid-route controls and failure-only policy for automatic route selection
-continue to apply.
+In Settings › Processing, select Apple Vision and turn on **Re-read hard-to-read
+photos**. OvisOCR3 must already be downloaded from Settings › Models. Process
+Files uses the pilot with standard US English Vision settings and with cloud
+text and image correction off. It rereads an otherwise successful Vision page
+at a weighted line confidence of 0.995 or lower when the Mac classifies the
+image as a printed or typewritten photograph with at least 0.8 confidence.
+An explicit per-page reader choice takes precedence.
+
+Processor reserves up to five photographs in the run journal as the first
+readings arrive. A failed or interrupted attempt uses a slot. Resume keeps the
+same limit and skips the Ovis attempt for any photo already reserved. A failed
+Ovis reply, including a blank or truncated reply, keeps the Vision text. An
+accepted reread is labelled OvisOCR3 in the output and preserves Vision's
+rotation. Each reread uses the managed local reader with its usual bounded
+decoder recovery. The pilot sends no images or text off the Mac. The manual
+page choice remains available.
+
+| Printed and typed photo replay | NES | Ovis attempts / pages | Failed rereads | Rescues | Good made worse | Failed delivered pages | Extra recognition min/1,000 vs Vision |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Holdout, Vision alone | 92.02% | 0 / 21 | — | 0 | 0 | 0 | 0 |
+| Holdout, five-photo pilot | 95.70% | 5 / 21 | 0 | 1 | 0 | 0 | 51.8 |
+| Holdout, always Ovis | 97.54% | 21 / 21 | — | 2 | 0 | 0 | 210.0 |
+| Development, Vision alone | 86.52% | 0 / 57 | — | 0 | 0 | 0 | 0 |
+| Development, five-photo pilot | 89.01% | 5 / 57 | 1 | 1 | 0 | 0 | 35.0 |
+| Development, always Ovis | 92.87% | 57 / 57 | — | 7 | 0 | 1 | 217.8 |
+
+All five qualifying held-out photos fit within the cap, so their completion
+order cannot affect the score. The 57 development photos include six qualifying
+pages. The frozen panel order uses the first five slots, skips the sixth and
+keeps Vision on the capped Ovis reply. Holdout gain was +3.68 points
+(+0.45 to +7.92 by collection). On development this order gained +2.49 points
+(0.00 to +6.04). Across the pictured cohorts the pilot incurred $0 in API costs.
+
+## Measurement card
+
+- **Truth.** The owner-adjudicated reference described above supplies text and
+  page kinds. Earlier OCR-assisted drafting and agreement filtering predate the
+  collection split. No reader under comparison supplies new truth for the pilot.
+- **Selection.** The confidence threshold is frozen from the 22 development
+  collections. The cap check uses known printed and typewritten photos from 20
+  development and 10 held-out collections. Pages qualify using only the first
+  reading's confidence and the recorded kind.
+- **Comparison.** The capped rule, Vision and always Ovis use the same saved
+  photos and replies. The public scans lack matched Vision confidence and photo
+  kinds for this pilot. Their disagreement comparisons are reported above.
+- **Noise.** The paired 95% intervals resample collections with the observed
+  selections held fixed. The same-route rerun noise and model startup were not
+  measured for this pilot. The intervals do not support a small gain on every
+  collection; the development interval reaches zero.
+- **Scope.** The saved replay uses adjudicated kinds, so it does not validate
+  the live kind classifier on unseen collections. Time is serial recognition
+  only. The figures per 1,000 scale each sample's retry rate and do not predict
+  a single 1,000-photo run, which still caps at five. Cold start, classification
+  and the rest of Process Files are outside the timing. A scratch run separately
+  tests the production journal and managed-worker path.
 
 Reproduce the [aggregate data](ocr-selective-retry.json) using
 `ops/autonomous/heavy-run.py run -- python3 ArchiveProcessor/scripts/segbench/ocr_selective_retry.py`

@@ -800,7 +800,7 @@ struct PDFGenerator {
             providerName = imported.headerSource; modelName = imported.headerModel
         } else if let reader = result.secondReader {
             providerName = reader.provider; modelName = reader.model
-        } else if let routed = result.pageReader, routed.isRouted {
+        } else if let routed = result.pageReader, routed.isRouted || routed.reason == .lowVisionConfidence {
             providerName = routed.provider; modelName = routed.model
         } else if let localName = localAgentDisplayName {
             providerName = localName; modelName = localAgentModelName ?? "CLI default"
