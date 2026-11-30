@@ -20188,3 +20188,11 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W49.proc-photo-retry-unit — Test the photo reread eligibility rule in the Processor unit bundle [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — At `4dca78be`, `VisionPhotoRetry.needsRereading` and `eligible` contain value-only confidence and page-kind decisions (`c9508fb3`). Exercise the production rule in `ProcessorCore` and `ArchiveProcessorTests`, including exactly 0.995, just above it, handwriting and scans. Keep the app contract for durable reservations, fallback and PDF provenance. SHIPPED 2026-11-30 (this commit).
   `ArchiveProcessorTests` now covers the `0.995` boundary, reading validity, photographed page kinds and the classifier confidence floor through the `ProcessorCore` rule used by the app. The scratch app contract still covers reservations across resume, fallback and PDF provenance.
   <!-- /W49.proc-photo-retry-unit -->
+- [x] **W46.cyrillic-print-prep — Prepare the printed OCR comparison and Cyrillic reference pages** · §December 1 benchmark preparation (lane: segbench) (uses: light) — Owner, 2026-11-29: Identify weak printed strata and suitable public printed Cyrillic pages with existing, verifiable transcriptions. Freeze a small matched manifest of inputs and controls. Record licenses, checksums, text provenance, open readers and the local baseline. Dry-run the scorer. No student labeling. Make no paid calls. Record verified inputs and launch instructions in the main item notes. SHIPPED 2026-11-30 (this commit).
+  Froze six pre-reform Russian pages with public page references and 16 pages from the existing benchmark.
+  The matched manifest includes historical German controls plus scanned newspapers, Chinese and Devanagari print.
+  Verified source and prepared image hashes, ran the guarded Apple Vision baseline and dry-ran the scorer.
+  Rebuild commands, reader shortlist and reference limitations are in [the main item notes](execution-plans/items/W46.cyrillic-print.md).
+  Scratch removed after verification. The existing frozen corpus and all published source links remain available.
+  Gateway spend $0.
+  <!-- /W46.cyrillic-print-prep -->
