@@ -20196,3 +20196,11 @@ the same three lines and landing them separately would silently revert part of t
   Scratch removed after verification. The existing frozen corpus and all published source links remain available.
   Gateway spend $0.
   <!-- /W46.cyrillic-print-prep -->
+
+- [x] **W46.newspaper-photo-truth-prep — Verify the photographed-newspaper benchmark inputs** · §December 1 benchmark preparation (lane: segbench) (uses: light) — Owner, 2026-11-29: Check the cached 60-page draw, input checksums, original-image provenance, Vision boxes and size estimate. Restore missing local inputs from the frozen draw where possible. Verify screen and draft request manifests and the $3 ceiling without calling the gateway. Make no paid calls. Record verified inputs and launch instructions in the main item notes. SHIPPED 2026-11-30 (this commit).
+  Verified the frozen 60 candidates, Vision boxes and orientation scores. All 60 JPEGs matched scratch reconstructions.
+  The 20-page review estimate remains 25–31 minutes. Dry-ran the screen and both draft routes, including pilot
+  selection and the serial $3 cap check. Recorded the budget assumptions, retry exposure and launch steps in
+  [the main item notes](execution-plans/items/W46.newspaper-photo-truth.md). No missing files needed restoration.
+  Kept the input and request manifests privately with the frozen draw for the main item. Gateway spend $0.
+  <!-- /W46.newspaper-photo-truth-prep -->

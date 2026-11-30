@@ -864,8 +864,6 @@ One UI-free Swift executable (`archivesuite`) built directly on `packages/Archiv
 
 ## December 1 benchmark preparation
 
-- [ ] **W46.newspaper-photo-truth-prep — Verify the photographed-newspaper benchmark inputs** (lane: segbench) (uses: light) — Owner, 2026-11-29: Check the cached 60-page draw, input checksums, original-image provenance, Vision boxes and size estimate. Restore missing local inputs from the frozen draw where possible. Verify screen and draft request manifests and the $3 ceiling without calling the gateway. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
-
 - [ ] **W46.model-sweep-prep — Prepare the three pending Gemini relay comparisons** (lane: segbench) (uses: light) — Owner, 2026-11-29: Reuse the frozen dating, A04 document-break and rotation manifests. Dry-run request preparation and resume paths, validate distinct route identities, and reconcile the existing ledger and per-arm budget. Record the post-reset catalogue checks. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
 
 - [ ] **W47.wh-seg-magazine-prep — Verify the magazine grouping benchmark before the relay reset** (lane: segbench) (uses: light) — Owner, 2026-11-29: Run local freeze and dry checks for both prompts and both gateway models. Verify the archived budget refusal leaves one eligible resend, confirm the fixed 50-window sample and $3 cap, and identify the held-out student comparison limits. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
