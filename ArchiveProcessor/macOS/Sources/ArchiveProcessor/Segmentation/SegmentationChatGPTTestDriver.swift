@@ -571,7 +571,6 @@ enum SegmentationChatGPTTestDriver {
         let planChosen = SegmentationRoutes(hasOpenAIKey: true, chatGPTAccount: "u", chatGPTRoute: .plan)
         eq("7 plan chosen → the plan line", SegmentationRow.make(.openai, options: options, pageCount: 1000,
                                                                  routes: planChosen, today: day).costLines, row.costLines)
-        check("7 the route is asked only with both", keyChosen.offersChatGPTRouteChoice && !signedIn.offersChatGPTRouteChoice)
         let both = SegmentationRow.make(.mix, options: options, pageCount: 1000,
                                         routes: SegmentationRoutes(hasClaudeCLI: true, claudeBilling: .subscription, chatGPTAccount: "u"), today: day)
         check("7 the mix on both plans: two plan lines, no dollars",

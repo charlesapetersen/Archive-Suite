@@ -1,6 +1,14 @@
 #!/bin/sh
-# No network. The message journey gives this stand-in a private directory for its clock and call log.
+# No network. Settings supplies a sign-in status file. The message journey supplies a private clock and call log.
 set -eu
+if [ "${3:-}" = login ] && [ "${4:-}" = status ]; then
+    [ "$(/bin/cat "$APUITEST_CODEX_STATUS_FILE")" = signed-in ] || {
+        echo 'Not logged in' >&2
+        exit 1
+    }
+    echo 'Logged in using ChatGPT'
+    exit 0
+fi
 cd "$AP_MESSAGE_CLI_DIR"
 /bin/cat >/dev/null
 now=$(/bin/date +%s)

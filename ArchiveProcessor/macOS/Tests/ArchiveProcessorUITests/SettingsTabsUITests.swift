@@ -268,6 +268,7 @@ final class SettingsTabsUITests: XCTestCase {
         let before = try keychainSecretReads()
 
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        try chooseChatGPTConnection("By your ChatGPT plan", in: settings)
         let check = settings.buttons["Check saved sign-in"].firstMatch
         for _ in 0..<12 where !check.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -160) }
         guard check.isHittable else { return XCTFail(settings.debugDescription) }
@@ -282,30 +283,89 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "accounts-chatgpt-sign-in-check")
     }
 
-    func testAccountsOffersCodexForDocumentBreaks() {
-        // The resolver only needs an executable here, and Settings never launches it.
-        guard let settings = launch(["-localAgentTool", "codex", "-localAgentBinaryPath", "/usr/bin/false"])
-        else { return }
+    func testAccountsOffersCodexForDocumentBreaks() throws {
+        let codex = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "fake_messages_codex", withExtension: "sh"))
+        let statusFile = scratchRoot.appendingPathComponent("codex-status")
+        try "signed-in".write(to: statusFile, atomically: true, encoding: .utf8)
+        app.launchEnvironment["APUITEST_CODEX_STATUS_FILE"] = statusFile.path
+        let settings = try XCTUnwrap(launch([
+            "-localAgentTool", "codex", "-localAgentBinaryPath", codex.path,
+            "-segmentationApproach", "openai", "-APUITestStandInKey", "OpenAI",
+        ]))
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
 
-        let picker = settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch
-        let scroll = settings.scrollViews.firstMatch
-        for _ in 0..<12 where !picker.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -130) }
-        guard picker.isHittable else { return XCTFail(settings.debugDescription) }
-        XCTAssertTrue(settings.buttons["ap.segmentation.chatGPTSignIn"].exists)
+        let browserSignIn = settings.buttons["ap.segmentation.chatGPTSignIn"].firstMatch
         let help = settings.staticTexts["ap.segmentation.chatGPTWorkspaceHelp"].firstMatch
-        XCTAssertTrue(help.exists)
-        let helpText = help.value as? String ?? help.label
-        XCTAssertTrue(helpText.contains("workspace may block this sign-in"))
+        let check = settings.buttons["ap.segmentation.checkCodexSignIn"].firstMatch
+        let reuse = settings.staticTexts["ap.segmentation.usingCodex"].firstMatch
+        let status = settings.staticTexts["ap.segmentation.codexStatus"].firstMatch
 
-        picker.click()
-        let codex = app.menuItems["Through Codex CLI"].firstMatch
-        guard codex.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
-        codex.click()
-        XCTAssertTrue(settings.staticTexts["ap.segmentation.usingCodex"].waitForExistence(timeout: 5))
+        try chooseChatGPTConnection("By your ChatGPT plan", in: settings)
+        XCTAssertTrue(browserSignIn.waitForExistence(timeout: 5))
+        XCTAssertTrue(help.exists)
+        XCTAssertTrue((help.value as? String ?? help.label).contains("workspace may block this sign-in"))
+        XCTAssertFalse(check.exists)
+        shoot(settings, "accounts-direct-chatgpt-plan")
+
+        try chooseChatGPTConnection("Through Codex CLI", in: settings)
+        XCTAssertTrue(reuse.waitForExistence(timeout: 5))
+        XCTAssertTrue((reuse.value as? String ?? reuse.label).contains("you don’t need to sign in again"))
+        XCTAssertFalse(browserSignIn.exists)
+        XCTAssertFalse(help.exists)
+        XCTAssertFalse(status.exists, "the result appears after an explicit check")
+        try revealChatGPTControl(check, in: settings)
+        check.click()
+        XCTAssertTrue(waitUntil { status.exists && (status.value as? String ?? status.label) == "Codex CLI is signed in to ChatGPT." })
         shoot(settings, "accounts-codex-document-breaks")
+
+        try "signed-out".write(to: statusFile, atomically: true, encoding: .utf8)
+        check.click()
+        XCTAssertTrue(waitUntil { status.exists && (status.value as? String ?? status.label).contains("codex login") })
+        XCTAssertFalse(browserSignIn.exists)
+        shoot(settings, "accounts-codex-signed-out")
+
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        try revealChatGPTControl(reuse, in: settings)
+        XCTAssertFalse(browserSignIn.exists)
+        try chooseChatGPTConnection("By API key", in: settings)
+        XCTAssertTrue(waitUntil { !reuse.exists })
+        XCTAssertFalse(browserSignIn.exists)
+        XCTAssertFalse(check.exists)
+        XCTAssertFalse(help.exists)
+        XCTAssertFalse(status.exists)
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertFalse(browserSignIn.exists)
+        XCTAssertFalse(check.exists)
+    }
+
+    func testAccountsGuidesMissingCodexForDocumentBreaks() throws {
+        let missing = scratchRoot.appendingPathComponent("missing-codex")
+        let settings = try XCTUnwrap(launch(["-localAgentTool", "codex", "-localAgentBinaryPath", missing.path]))
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        try chooseChatGPTConnection("Through Codex CLI", in: settings)
+        let status = settings.staticTexts["ap.segmentation.codexStatus"].firstMatch
+        try revealChatGPTControl(status, in: settings)
+        let message = status.value as? String ?? status.label
+        XCTAssertTrue(message.contains("Codex CLI was not found"))
+        XCTAssertTrue(message.contains("Settings › Advanced"))
+        XCTAssertFalse(settings.buttons["ap.segmentation.checkCodexSignIn"].firstMatch.exists)
+        XCTAssertFalse(settings.buttons["ap.segmentation.chatGPTSignIn"].firstMatch.exists)
+        shoot(settings, "accounts-codex-missing")
+    }
+
+    private func chooseChatGPTConnection(_ title: String, in settings: XCUIElement) throws {
+        let picker = settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch
+        try revealChatGPTControl(picker, in: settings)
         picker.click()
-        app.menuItems["By API key"].firstMatch.click()
+        let choice = app.menuItems[title].firstMatch
+        _ = try XCTUnwrap(choice.waitForExistence(timeout: 5) ? choice : nil, app.debugDescription)
+        choice.click()
+    }
+
+    private func revealChatGPTControl(_ control: XCUIElement, in settings: XCUIElement) throws {
+        let scroll = settings.scrollViews.firstMatch
+        for _ in 0..<12 where !control.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -130) }
+        _ = try XCTUnwrap(control.isHittable ? control : nil, settings.debugDescription)
     }
 
     private func keychainSecretReads() throws -> [String] {

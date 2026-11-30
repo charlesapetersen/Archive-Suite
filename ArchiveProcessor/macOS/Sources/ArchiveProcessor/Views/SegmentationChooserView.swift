@@ -75,7 +75,7 @@ struct SegmentationChooserView: View {
                 }
             }
 
-            // A ChatGPT voter can also run on the user's ChatGPT plan, by Sign in with ChatGPT (W36.seg-opt-siwc).
+            // The same ChatGPT connections for document breaks are also available in Settings › Accounts.
             if SegmentationRow.providers(approach, options: options).contains(.openai) {
                 ChatGPTPlanControls(routes: $routes)
             }
@@ -99,7 +99,6 @@ struct SegmentationChooserView: View {
                         .font(.caption).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.segmentation.unavailable")
-                    // ChatGPT's alternative to a key, "Continue with ChatGPT", sits above.
                     if !row.missingKeys.isEmpty {
                         Button("Add API key…") { wizardSpecs = row.missingKeys.compactMap(Self.keySpec) }
                             .controlSize(.small)

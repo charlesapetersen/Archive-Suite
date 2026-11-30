@@ -38,12 +38,19 @@ Process Files also offers **Use No tagging** when the current tagging choice blo
 
 ## FIXED (2026-11-29) — Workspace sign-in restrictions blocked ChatGPT document breaks
 
-In **Settings › Accounts › ChatGPT plan (for document breaks)**, choose **Through Codex CLI**
+In **Settings › Accounts › ChatGPT for document breaks**, choose **Through Codex CLI**
 when your workspace supports Codex. In **Settings › Processing**, choose **ChatGPT only** or
 **Claude and ChatGPT together** for document breaks. The Codex route uses the CLI's saved
 ChatGPT login and can use the executable installed with ChatGPT.app. The app checks the login
 before sending pages and reports an exhausted workspace allowance as a resumable stop.
 (W40.fix-processor-codex-cli-segmentation)
+
+## FIXED (2026-11-29) — Processor offered browser sign-in after choosing Codex for document breaks
+
+- **Through Codex CLI** explains that an existing Codex ChatGPT sign-in is enough. **Check Codex sign-in**
+  reports whether Codex is signed in and how to sign in if needed. When the CLI is missing, Settings
+  explains how to make it available. **Continue with ChatGPT** appears under **By your ChatGPT plan**.
+  (accepted: fixed by W40.fix-processor-chatgpt-settings-clarity)
 
 ## FIXED (2026-11-29) — Handbook and run history were hard to find
 

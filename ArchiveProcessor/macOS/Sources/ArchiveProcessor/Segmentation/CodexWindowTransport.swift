@@ -6,7 +6,7 @@ struct CodexWindowTransport: WindowTransport {
     var timeout: TimeInterval = 900
 
     static let binaryMissing = "Codex CLI was not found. Install it, or set its path in Settings › Advanced."
-    static let signInRequired = "Sign in to Codex CLI with your ChatGPT account, then retry document breaks."
+    static let signInRequired = "Run codex login in Terminal and sign in with your ChatGPT account."
     // Both subprocesses consult the same saved credentials. Codex's forced_login_method
     // can sign the user out on a mismatch, so check the authentication mode with login status.
     private static let authOptions = ["-c", #"cli_auth_credentials_store="auto""#]

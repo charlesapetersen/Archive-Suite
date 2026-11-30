@@ -20161,3 +20161,12 @@ the same three lines and landing them separately would silently revert part of t
   Retained the earlier private replies for reproducibility. No model downloads, private transcripts or new shared
   bench-cache scratch were created. Replay and verification cost $0.
   <!-- /W47.wh-cascade-disagree -->
+
+- [x] **W40.fix-processor-chatgpt-settings-clarity — Review and clarify ChatGPT sign-in in Processor settings [S]** · §Known limits are queued, accepted or asked (lane: processor) (uses: build,vm) — Owner, 2026-11-29: the ChatGPT section still shows **Continue with ChatGPT** after **Through Codex CLI** is selected, so an already-signed-in user can mistake the browser sign-in for a required step and hit an organization restriction. Review the Accounts section and any repeated document-break controls. State next to **Through Codex CLI** that Processor reuses an existing Codex CLI ChatGPT sign-in and that no additional sign-in is needed when it is active. Put the browser sign-in with the direct ChatGPT plan route, and give route-specific guidance when the CLI is missing or signed out. Verify the signed-in, signed-out, and missing CLI states and the direct plan and API-key choices with the existing Settings tests. SHIPPED 2026-11-29 (this commit).
+  Accounts and the Processing document-break chooser share the same route controls. The Codex route
+  explains sign-in reuse, checks status on request, and gives setup or sign-in guidance. The browser
+  action and workspace notice appear under the direct plan. Accounts loads saved sign-in details on
+  request. Four focused off-screen Settings tests cover the direct and API-key routes,
+  signed-in, signed-out and missing Codex, and deferred Keychain reads using scratch fixtures.
+  The Debug build and key-free ChatGPT route smoke test also passed.
+  <!-- /W40.fix-processor-chatgpt-settings-clarity -->

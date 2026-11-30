@@ -26,6 +26,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.batchMode) private var batchMode = false
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw = SegmentationApproach.defaultApproach.rawValue
+    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var chatGPTRoute: ChatGPTRoute = .apiKey
     @AppStorage(DefaultsKeys.outputDirectory) private var outputPath = ""
     @ObservedObject private var modelStore = ModelSelectionStore.shared
 
@@ -72,6 +73,7 @@ struct SettingsProcessingTab: View {
                 .id(SettingsSearchDestination.advisor)
         }
         .onAppear(perform: reloadKeys)
+        .onChange(of: chatGPTRoute) { _, _ in reloadKeys() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in reloadKeys() }
         // The Advanced groups' keys are plain defaults another tab writes: count them again on any change.
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)

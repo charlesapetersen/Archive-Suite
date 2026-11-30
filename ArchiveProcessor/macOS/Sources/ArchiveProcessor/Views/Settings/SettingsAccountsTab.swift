@@ -96,7 +96,7 @@ struct SettingsAccountsTab: View {
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 4) {
-                Text("ChatGPT plan (for document breaks)")
+                Text("ChatGPT for document breaks")
                     .accessibilityIdentifier("ap.settings.chatGPTPlan")
                 ChatGPTPlanControls(routes: $segmentationRoutes, canInspectSavedSignIn: hasSavedChatGPTSignIn)
             }

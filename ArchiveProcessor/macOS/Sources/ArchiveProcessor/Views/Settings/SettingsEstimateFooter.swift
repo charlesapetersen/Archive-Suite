@@ -30,6 +30,7 @@ struct SettingsEstimateFooter: View {
     @AppStorage(DefaultsKeys.sendPreviousImage) private var sendPreviousImage: Bool = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
+    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var chatGPTRoute: ChatGPTRoute = .apiKey
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
@@ -137,6 +138,7 @@ struct SettingsEstimateFooter: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.settings.estimate")
         .onAppear { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+        .onChange(of: chatGPTRoute) { _, _ in segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             segmentationRoutes = SegmentationRoutes.currentPreselecting()
         }

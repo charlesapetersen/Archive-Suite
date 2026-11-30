@@ -58,8 +58,6 @@ struct SegmentationRoutes: Equatable, Sendable {
     }
     var chatGPTByPlan: Bool { resolvedChatGPTRoute == .plan }
     var chatGPTUsesCodex: Bool { resolvedChatGPTRoute == .codexCLI }
-    var offersCodexRoute: Bool { hasCodexCLI || chatGPTRoute == .codexCLI }
-    var offersChatGPTRouteChoice: Bool { offersCodexRoute || (hasChatGPTPlan && hasOpenAIKey) }
 
     /// Reads the Keychain and looks for the CLIs. Never call it from a view body.
     static func current(_ defaults: UserDefaults = .standard,

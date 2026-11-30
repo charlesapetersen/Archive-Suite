@@ -65,6 +65,11 @@ struct OCRView: View {
         return try? options.spec(for: approach, partner: partner)
     }
 
+    private var activeChatGPTWindowRoute: ChatGPTRoute? {
+        guard windowSegmentationSpec?.voters.contains(where: { $0.provider == .openai }) == true else { return nil }
+        return segmentationChatGPTRoute
+    }
+
     private var segmentationCredentialIssue: String? {
         guard let spec = windowSegmentationSpec else { return nil }
         var routes = segmentationRoutes
@@ -671,6 +676,10 @@ struct OCRView: View {
         }
         .onChange(of: keychainExplained) { _, explained in
             if explained { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+        }
+        // A route selection in Settings only needs credentials when these files use ChatGPT document breaks.
+        .onChange(of: activeChatGPTWindowRoute) { _, route in
+            if route != nil { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             segmentationRoutes = SegmentationRoutes.currentPreselecting()
