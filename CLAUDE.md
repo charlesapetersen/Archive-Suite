@@ -265,9 +265,9 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
 - ⛔ **Tier‑2 review, scratch‑only tests and no‑force git discipline all stand.** "No production data" means **no
   compatibility burden** — not less care, and it skips no gate.
 
-⏸ **Related: the DEVONthink import is ON HOLD** (owner, 2026-08-01) until Notes' basic structure is settled, and **its
-plans are retained in full** (an explicit exception to "delete a shipped plan"). See `SUITE_TODO.md` §"Archive Notes —
-DEVONthink import". Restructuring Notes is free *now* and stops being free once 7.5 GB lands in it.
+**The personal DEVONthink import is queued for 2.0** (owner, 2026-11-30). It waits for the 2.0 gate and the
+owner's confirmation that Notes' basic structure is settled (2026-08-01). **Retain its full plan**, an explicit
+exception to the normal plan cleanup convention. See `SUITE_TODO.md` §"Archive Notes — DEVONthink import".
 
 **The bench cache** (`~/Library/Caches/ArchiveSuiteRehearsal`; owner, 2026-10-29, after it reached 92 GB and parked
 the engine). An item that completes deletes its own rebuildable scratch there (rendered pages, written PDFs, extracted

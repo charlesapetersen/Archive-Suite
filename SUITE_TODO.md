@@ -378,36 +378,15 @@ add a second control alongside.**
 **Complete.** W21.vmgui-a…d (one per-app VM table, corpus-free fixtures, Notes and Processor lanes; the gate
 rotates one app per run) are in [`SUITE_TODO_DONE.md`](SUITE_TODO_DONE.md).
 
-## Archive Notes — DEVONthink import (owner, 2026-07-17)
+## Archive Notes — DEVONthink import (owner, 2026-07-17; queued for 2.0, 2026-11-30)
 
-> ## ⏸ ON HOLD — owner directive, 2026-08-01. PLANS RETAINED IN FULL.
-> *"Retain all work plans related to devonthink import but put that work on hold. We don't want to do that
-> until we're happy with the basic structure of Notes as an app."*
->
-> - **Do not start, advance, or scope this**, and **never mirror it into `.maintenance/AUTONOMOUS_PLAN.md`'s
->   WORK QUEUE** — as of 2026-08-01 "devonthink" appears zero times in that file, which is deliberate, so
->   `next-queue-item.sh` can never offer it. Do not put it in the plan's HOLD QUEUE either: it is not awaiting
->   an owner *gate*, it is out of scope until a qualitative bar is met.
-> - **`execution-plans/devonthink-import.md` is RETAINED** — an **explicit exception** to this file's own
->   "delete a shipped `execution-plans/` plan" convention (see §Docs & backlog convention in `CLAUDE.md`). Do
->   not delete it, do not move it to `old/`, do not summarise-and-delete. The planning work keeps its value.
-> - **The gate is the owner's alone and is qualitative** — "when we're happy with the basic structure of Notes
->   as an app." Never infer it has been met from a green suite, a drained queue, or a passing review.
-> - **Why the ordering matters:** Notes currently holds only test material, so restructuring it is free *right
->   now* — and stops being free the moment 7.5 GB of real research lands in it. Importing into a shape that
->   later changes means doing the import twice.
+The owner moved this import into the 2.0 queue on November 30, 2026. His August 1 condition still applies:
+*“We don't want to do that until we're happy with the basic structure of Notes as an app.”* The owner
+confirms that condition through `W49.notes-devonthink-ready`. Retain the full import plan as an exception to
+the normal plan cleanup convention.
 
-- [ ] **Import the personal DEVONthink database into Archive Notes** (lane: notes) (uses: build) ⏸ **ON HOLD (owner, 2026-08-01 — see the
-  block above; plans retained, do not progress)** — plan
-  `execution-plans/devonthink-import.md` (PLANNING). Losslessly migrate the owner's ~7.5 GB DEVONthink 3
-  "Meritocracy Project" DB (`~/Desktop/Scholarship/1000 Research Database.dtBase2`; ~40k notes+excerpts) into
-  Archive Notes: 3-stage offline pipeline (JXA extract →
-  frozen JSON manifest → pure transform → materialize a **fresh** store) + a stop-on-flag reconciliation
-  gate. Delivers net-new Notes features (multi-date primary+additional with per-date timeline rows;
-  Related-notes section) and a deletable import toolchain. **Owner prerequisites (§8):** a Reader root over
-  `~/Desktop/Google Drive/Archival Photos/`, a copy of the `.dtBase2`, a fresh output store; resolve §9 open
-  decisions. Next step = **DTI-0 spike & ground-truth** on a DB copy. | HIGH risk · Tier-2 · **needs:** owner
-  + corpus-safety
+- [ ] **W49.notes-devonthink-import — Migrate the personal DEVONthink databases into Archive Notes [L · Tier-2]** (lane: notes) (uses: build) (blocked-on: W50.v2-release, W49.notes-devonthink-ready) — Start with the DTI-0 extraction and ground-truth pilot on copies of both databases. Follow the existing offline extraction, transformation, fresh-library build and reconciliation plan. Verify the current Notes model and Reader link prerequisites, preserve originals, and obtain the owner's acceptance of the reconciled library before adoption. Includes roughly 40,000 notes and excerpts. [Import plan](execution-plans/devonthink-import.md).
+
 ## Owner GUI-pass follow-ups — 2026-07-16 (from the interactive Reader + Processor GUI review)
 Surfaced during the owner's live GUI pass. Each is scoped + daemon-buildable unless flagged owner-decision/Tier-2. Legend as above.
 ### Owner dispositions — Daemon-Report sweep, 2026-07-16
