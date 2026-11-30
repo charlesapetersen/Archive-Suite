@@ -1,0 +1,142 @@
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFNoteLinkWriter.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFNoteLinkWriter.swift
+index 34f25df2..e2feb972 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFNoteLinkWriter.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFNoteLinkWriter.swift
+@@ -72,0 +73,10 @@ enum PDFNoteLinkWriter {
++            #if DEBUG
++            if ProcessInfo.processInfo.environment["TEXTLAYER_S074"] == "1" {
++                NSLog("S-074 complete=%@; readable indices=%@", String(complete), String(describing: evidence.map(\.index)))
++                for page in evidence {
++                    NSLog("S-074 index %d, markers %@, lines %@", page.index,
++                          String(describing: page.markers.map { $0.label.value }),
++                          String(describing: page.lines.map(\.text)))
++                }
++            }
++            #endif
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PrintedNoteLinks.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PrintedNoteLinks.swift
+index c0fa7d1b..ca323ea7 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PrintedNoteLinks.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PrintedNoteLinks.swift
+@@ -69,0 +70,6 @@ enum PrintedNoteLinks {
++        #if DEBUG
++        if ProcessInfo.processInfo.environment["TEXTLAYER_S074_FAIL"] == "1", index == 2 {
++            NSLog("S-074 scan reader returned no evidence for PDF index %d", index)
++            return nil
++        }
++        #endif
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
+index 2c7dd2e9..8b9dc901 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
+@@ -2,0 +3,2 @@ import ArchiveCore
++import CoreText
++import ImageIO
+@@ -143,0 +146,99 @@ extension TextLayerTestDriver {
++
++@MainActor
++extension TextLayerTestDriver {
++    static func reproduceS074(in work: URL) {
++        guard let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"],
++              CompressedPage.qpdf != nil else {
++            check("S-074 prerequisites: scratch output and qpdf", false)
++            return
++        }
++        let environment = ProcessInfo.processInfo.environment
++        let geometry = (environment["TEXTLAYER_S074_MARKER"] ?? "").split(separator: ",").compactMap { Double($0) }
++        let markerSize = CGFloat(geometry.count == 3 ? geometry[0] : 29)
++        let markerRise = CGFloat(geometry.count == 3 ? geometry[1] : 22)
++        let markerGap = CGFloat(geometry.count == 3 ? geometry[2] : 2)
++        let punctuation = environment["TEXTLAYER_S074_PERIOD"] == "1" ? "." : ""
++        struct Line {
++            let text: String
++            let y: CGFloat
++            let size: CGFloat
++            var marker: String? = nil
++        }
++        func source(_ name: String, lines: [Line]) throws -> URL {
++            let width = 1530, height = 1980
++            let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
++                                bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)!
++            ctx.setFillColor(gray: 1, alpha: 1)
++            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
++            for line in lines {
++                func draw(_ text: String, x: CGFloat, y: CGFloat, size: CGFloat) -> CGFloat {
++                    let font = CTFontCreateWithName("Times-Roman" as CFString, size, nil)
++                    let s = CFAttributedStringCreate(nil, text as CFString,
++                                                     [kCTFontAttributeName: font] as CFDictionary)!
++                    let glyphs = CTLineCreateWithAttributedString(s)
++                    ctx.textPosition = CGPoint(x: x, y: y)
++                    CTLineDraw(glyphs, ctx)
++                    return CGFloat(CTLineGetTypographicBounds(glyphs, nil, nil, nil))
++                }
++                let end = draw(line.text, x: 165, y: line.y, size: line.size)
++                if let marker = line.marker {
++                    _ = draw(marker, x: 165 + end + markerGap, y: line.y + markerRise, size: markerSize)
++                }
++            }
++            let image = work.appendingPathComponent(name + ".png")
++            let destination = CGImageDestinationCreateWithURL(image as CFURL, "public.png" as CFString, 1, nil)!
++            CGImageDestinationAddImage(destination, ctx.makeImage()!, nil)
++            guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
++            let pdf = work.appendingPathComponent(name + ".pdf")
++            let result = OCRResult(text: lines.map { $0.text }.joined(separator: "\n"), classification: nil,
++                                   rotationDegrees: 0, errorMessage: nil, errorCode: nil)
++            let output = try PDFGenerator().generateOutput(imageURL: image, result: result,
++                                                            model: LLMModel.appleVisionModels[0], outputURL: pdf,
++                                                            pageKind: .typewritten, textLayer: nil,
++                                                            linkPrintedNotes: false)
++            guard !output.imagePage.isPlaceholder else { throw CocoaError(.fileReadCorruptFile) }
++            return pdf
++        }
++        do {
++            let body = [
++                Line(text: "Chapter One", y: 1620, size: 62),
++                Line(text: "The harbor records mention a disputed crossing" + punctuation, y: 1350, size: 54, marker: "1"),
++                Line(text: "The surveyors returned to inspect the settlement" + punctuation, y: 1220, size: 54, marker: "2"),
++            ]
++            let local = [
++                Line(text: "1. A separate entry about salt duties.", y: 470, size: 31),
++                Line(text: "2. A separate entry about warehouse rent.", y: 405, size: 31),
++            ]
++            let intervening = try source("intervening", lines: [
++                Line(text: "The next morning brought a strong wind from the west.", y: 1360, size: 54),
++            ])
++            let notes = try source("endnotes", lines: [
++                Line(text: "Endnotes", y: 1620, size: 62),
++                Line(text: "Notes to Chapter One", y: 1460, size: 50),
++                Line(text: "1. See the survey of the river crossing.", y: 1240, size: 40),
++                Line(text: "2. See the settlement inspection report.", y: 1160, size: 40),
++            ])
++            let folder = URL(fileURLWithPath: keep, isDirectory: true)
++            let fault = ProcessInfo.processInfo.environment["TEXTLAYER_S074_FAIL"] == "1"
++            for includeLocal in fault ? [true] : [true, false] {
++                let name = fault ? "incomplete" : includeLocal ? "complete" : "endnotes-only"
++                let sourcePage = try source(name, lines: body + (includeLocal ? local : []))
++                let out = folder.appendingPathComponent(name + ".pdf")
++                try PDFGenerator().mergeDocumentPDFs(sourcePDFs: [sourcePage, intervening, notes], outputURL: out)
++                guard let saved = PDFDocument(url: out), saved.pageCount == 6 else {
++                    check("S-074 \(name) saved six pages", false)
++                    continue
++                }
++                let jumps = saved.page(at: 0)?.annotations.compactMap { annotation -> String? in
++                    guard let dest = annotation.destination ?? (annotation.action as? PDFActionGoTo)?.destination,
++                          let page = dest.page else { return nil }
++                    return "\(annotation.bounds) -> page \(saved.index(for: page) + 1) at \(dest.point)"
++                } ?? []
++                NSLog("S-074 %@ fixture saved: %@", name, String(describing: jumps))
++                check("S-074 \(name) saved six pages", true)
++            }
++        } catch {
++            check("S-074 normal PDF output", false, error.localizedDescription)
++        }
++    }
++}
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerTestDriver.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerTestDriver.swift
+index fb973a3d..df83aeaf 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerTestDriver.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/TextLayerTestDriver.swift
+@@ -59,0 +60,4 @@ enum TextLayerTestDriver {
++        if ProcessInfo.processInfo.environment["TEXTLAYER_S074"] == "1" {
++            reproduceS074(in: dir)
++            return
++        }
