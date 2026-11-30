@@ -1,5 +1,5 @@
+import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct SegmentExportSheet: View {
     let draft: SegmentPDFExport.Draft
@@ -8,7 +8,6 @@ struct SegmentExportSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = "Combined segments"
     @State private var destination: URL?
-    @State private var choosingFolder = false
     @State private var saving: Task<URL, Error>?
     @State private var message: String?
 
@@ -25,10 +24,11 @@ struct SegmentExportSheet: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(rangeTitle(range))
                         .fontWeight(.medium)
-                    Text("\(range.sourcePath) · Source \(pageLabel(range.source).lowercased())")
+                    Text(sourceTitle(range))
                         .foregroundStyle(.secondary)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(rangeTitle(range)), \(sourceTitle(range))")
                 .accessibilityIdentifier("ar.segmentExport.range.\(range.id)")
             }
             .frame(minHeight: 130, maxHeight: 240)
@@ -42,7 +42,7 @@ struct SegmentExportSheet: View {
                     .foregroundStyle(.secondary)
             }
             HStack {
-                Button("Choose Folder…") { choosingFolder = true }
+                Button("Choose Folder…", action: chooseDestination)
                     .accessibilityIdentifier("ar.segmentExport.choose")
                     .disabled(saving != nil)
                 Text(destination?.path ?? "Choose where to create the export folder.")
@@ -70,12 +70,19 @@ struct SegmentExportSheet: View {
         .padding(20)
         .frame(width: 540)
         .interactiveDismissDisabled(saving != nil)
-        .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-            switch result {
-            case .success(let folder): destination = folder; message = nil
-            case .failure(let error): message = error.localizedDescription
-            }
-        }
+    }
+
+    private func chooseDestination() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose Export Folder"
+        panel.directoryURL = destination
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        destination = folder
+        message = nil
     }
 
     private func save() {
@@ -106,6 +113,10 @@ struct SegmentExportSheet: View {
         let position = "\(pageLabel(range.output)) · Document \(range.documentNumber)"
         let filename = (range.sourcePath as NSString).lastPathComponent
         return range.document == filename ? position : position + " · " + range.document
+    }
+
+    private func sourceTitle(_ range: SegmentPDFExport.PreviewRange) -> String {
+        "\(range.sourcePath) · Source \(pageLabel(range.source).lowercased())"
     }
 
     private func pageLabel(_ range: Range<Int>) -> String {

@@ -20225,3 +20225,12 @@ the same three lines and landing them separately would silently revert part of t
   request identities are launch checks. See the [main item notes](execution-plans/items/W49.proc-metadata-consolidate-lead.md#offline-pilot-freeze-2026-11-30).
   No model calls or spending. Kept the existing private inputs and cached comparator replies for the trial.
   <!-- /W49.proc-metadata-consolidate-lead-prep -->
+- [x] **W49.reader-combine-segments — Save selected segments as one PDF in Reader [M · Tier-2]** · §Manual work on existing archive collections (lane: reader) (uses: build,vm) — Offer a deliberate command for already identified segments. Preview document and page order, let the user choose the destination, and save a new combined PDF with verified page count and source provenance. Preserve page roles, OCR, rotations, annotations and source files. Respect separate logical document metadata when more than one document is exported into the same physical PDF. Verify catalogue compatibility, conflicting output names, and cancellation or partial-failure recovery on scratch copies. SHIPPED 2026-11-30 (this commit, following dffb6ae8).
+  Reader previews page ranges and logical documents in folder and filename order. The chosen folder
+  gets one new PDF and its adjacent catalogue record through an exclusive directory rename.
+  The record contains the verified source mapping and fields for each logical document. Scratch checks
+  covered OCR, scan order, rotations, notes, internal links, corrected legacy fields and split catalogue
+  ownership. The collision and cancellation tests verified source bytes and clean retry. The off-screen
+  test displayed the preview, cancelled, selected a scratch destination and saved both files.
+  Reader smoke, the write-surface lint and its 33-check mutation proof passed. No bench cache was used.
+  <!-- /W49.reader-combine-segments -->

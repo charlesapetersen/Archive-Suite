@@ -132,7 +132,7 @@ extension SegmentPDFExport {
         if original == copied { return true }
         guard original.count == copied.count else { return false }
         // Font re-encoding can shift a few edge samples without changing the page or its text.
-        // Allow only small channel differences in a handful of samples. Missing marks fail.
+        // Allow only small channel differences in a handful of samples.
         var edgeSamples = 24
         for (a, b) in zip(original, copied) where a != b {
             guard edgeSamples > 0, abs(Int(a) - Int(b)) <= 8 else { return false }
@@ -156,6 +156,7 @@ extension SegmentPDFExport {
         let rotated = page.rotation % 180 != 0
         let size = rotated ? CGSize(width: bounds.height, height: bounds.width) : bounds.size
         let scale = 256 / max(size.width, size.height)
+        guard scale.isFinite, scale > 0 else { return nil }
         let width = max(1, Int((size.width * scale).rounded()))
         let height = max(1, Int((size.height * scale).rounded()))
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
