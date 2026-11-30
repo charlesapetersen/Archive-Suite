@@ -63,7 +63,8 @@ depends on the apps' current settings, structure or outputs.
   the gate outright (their Claude c1 windows of 14:31 stay as results; the live c2 runs were stopped); the plan-route
   arms of `W46.ocr-regions`, `W46.date-traceable`, `W46.marks-detect`, `W46.ent-robust`, `W46.ent-score` and the
   `claude -p` voter in `W46.kit-gate` are skipped. Coding sessions themselves (the engine running on the plan) are not
-  arms and are unaffected.
+  arms and are unaffected. See the [project guide](CLAUDE.md#there-is-no-production-material-yet--what-that-relaxes-and-what-it-does-not)
+  for the scoped GPT subscription OCR exception.
 - ⛔ **Cluster work runs on Sherlock; the engine prepares it, the owner's session submits it (owner, 2026-10-22).**
   Sherlock suits this project better than FarmShare, even when it is slower. FarmShare is used only with the owner's
   explicit approval, given for that run; any other mention of FarmShare in this file, the queue or a plan is history,
