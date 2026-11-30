@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Adoption can verify a PDF changed after inventory (2026-11-30)
+
+- On a scratch archive, replacing one letter in a PDF between inventory and conversion preserved its size and Finder tags. Conversion filed the replacement and reported one file verified with zero problems. The first content hash is taken during conversion. Independent reproduction is queued before a fix. [Recorded run](../old/W49.proc-arch-review-20261130.md#adoption-reproduction) (queued: W49.proc-s067-verify).
+
 ## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Free first run could leave Start blocked
 
 Fresh setup selects Apple Vision and now starts with No tagging when no mode has been chosen.

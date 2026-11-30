@@ -1588,3 +1588,66 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **History:**
   - 2026-11-27 W49.corpus-adoption-tool — raised.
   - 2026-11-27 W49.proc-s066-verify (Gemini) — confirmed both `CatalogueEdit.swift` and `ArchiveReader`'s `DocumentViewerModel.cataloguePageFacts` accepted only `["image", "text", "searchable"]`, refusing `viewRotation` on `"page"`-role pre-OCRed/adopted pages. Added `"page"` to `SPEC/catalogue.md` and shared `CatalogueRecord.Page.rotatableRoles` used by both `CatalogueEdit` and `DocumentViewerModel`; added unit tests in `CatalogueEditTests` and `PageRotationTests.testCatalogueModeRotatesPreOCRedPageRole`.
+
+### S-067 · Adoption can verify a PDF changed after inventory
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `AdoptionManifest.Entry`, `AdoptionConversion.requireUnchanged` and `AdoptionVerification.run` (`3104d809`).
+- **Suspected behaviour:** The inventory records byte count, tags and colour. Conversion first hashes the source when preparing the filing. The later verification compares against that conversion-time hash. The adoption spec promises to reject changes since inventory.
+- **Evidence and limits:** Codex (GPT-6.2 Astra) reproduced this with the real headless adoption command. Inventory accepted one synthetic one-page PDF reading “Letter A”. Changing only its final A to B left it at 582 bytes with the same tags and page count. Convert exited 0 with one verified and zero problems. The derived PDF read “Letter B”. The review report records the hashes.
+- **Would confirm or clear it:** Have Claude independently repeat inventory, the equal-length text replacement, convert and a text read-back on a fresh scratch tree. A refusal before filing clears the claim for that build. Record both models before filing a fix.
+- **Status:** `open` — independent reproduction queued as `W49.proc-s067-verify`.
+
+### S-068 · A custom remote gateway may appear local with Keep pages on this Mac enabled
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `SettingsReaderPicker`, `ReaderChoice.readsOnThisMac`, `SettingsProcessingTab.privacyAndSetupSection` and `GatewayConfig.fromDefaults` (`944a835a` and `306783e6`).
+- **Suspected behaviour:** Advanced warns when the configured server is off this Mac. The Processing picker and lock use the local-model checkbox even when the configured URL names another host. Someone moving from Vision to that gateway could be told the selection is local.
+- **Evidence and limits:** Keeping a previously selected cloud reader with a visible warning is an explicit owner choice. This suspect concerns newly selecting the custom gateway and the assurance shown for it. No transfer was observed.
+- **Would confirm or clear it:** In the VM use scratch settings, a reserved `.invalid` hostname, a custom model and the local-model checkbox. Turn on Keep pages on this Mac from Vision. Check whether the gateway can be selected and which warning the Processing tab shows. A disabled choice or an accurate off-Mac warning at selection would refute the corresponding claim. No page or network request is needed.
+- **Status:** `open` — scratch verification queued as `W49.proc-s068-verify`.
+
+### S-069 · Resuming document breaks may switch subscription work to a billed API key
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `OCRProcessor.startProcessing`, `runWindowSegmentationStage`, `SegmentationRoutes.current` and `WindowStageTransport.current` (`a79ccca1`).
+- **Suspected behaviour:** Start keeps the selected ChatGPT connection in `activeChatGPTWindowRoute`. The pending run and paid-batch records do not carry it. After a relaunch with the account preference changed to API Key, a remaining window may use the key even though the run began on the Codex subscription.
+- **Evidence and limits:** Already answered windows can bypass transport entirely. An API-key route requires a configured key. Neither condition distinguishes the routes for an unanswered window with both connections available.
+- **Would confirm or clear it:** Start on the subscription with two windows, save one, relaunch after changing Accounts, then resume. Capture which stand-in transport receives the remaining window and whether the operator must approve a billing change. Check the paid-batch continuation as well. Use only stub credentials, a fake CLI and intercepted requests. Clear if the original route persists or the switch needs an explicit decision.
+- **Status:** `open` — scratch verification queued as `W49.proc-s069-verify`.
+
+### S-070 · Typing an existing Live Capture collection name may change how its dates are read
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `LiveCaptureProcessor.finalize`, `collectChosenCollectionRedates`, `pinCatalogueDestinations` and `liveRunSnapshot` (`8755993b`).
+- **Suspected behaviour:** Selecting an existing folder sets `MovePlan.appending`. Typing its name under New can resolve to the same folder without that flag. Numbering accounts for collisions on either path, while re-dating consults the collection's date order only with the flag. The saved run settings can therefore describe a different order from the filed date.
+- **Evidence and limits:** The existing test covers selecting the folder. Pinned filings and unambiguous, manually confirmed dates do not establish this difference.
+- **Would confirm or clear it:** Use equivalent scratch collections with day-first settings and a month-first session. Stage an unpinned, order-dependent `6/2/61`. Compare the filed dates and saved settings when selecting the folder and when typing its exact name. Clear if both file February 6 or the typed choice cannot resolve to that destination.
+- **Status:** `open` — scratch verification queued as `W49.proc-s070-verify`.
+
+### S-071 · Two local readers may receive work at once on mixed Vision runs
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `performOCRParallel`, `resumeRun`, `rereadVisionPhoto` and `OpenAICompatibleClient.streamLocally` (`e428aa35` and `c9508fb3`).
+- **Suspected behaviour:** The handwriting lane can have a request outstanding to a user-hosted loopback server while the result consumer starts an optional Ovis reread of a different printed photo. Ovis uses the app's supervisor. The external request uses a direct stream. The one-worker limit on the handwriting queue alone does not serialize those two requests.
+- **Evidence and limits:** Managed workers do share the supervisor. This case needs an eligible printed photo, Ovis installed, and a different external handwriting reader. No combined peak was measured.
+- **Would confirm or clear it:** Use timestamped stand-in workers under the heavy lock. Hold the external handwriting reply, let the printed photo qualify for Ovis, then examine outstanding requests on fresh and resumed runs. Clear if either route is excluded or Ovis waits. Overlap would establish concurrency only. Measure memory separately before claiming a 10 GB regression.
+- **Status:** `open` — scratch verification queued as `W49.proc-s071-verify`.
+
+### S-072 · Improve OCR may report that no PDF is flagged after failing to read its record
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `ReOCRFlaggedFinder.isFlagged`, `find` and `ImproveOCRHooks.body` (`92c0244c`).
+- **Suspected behaviour:** A malformed catalogue companion makes the PDF ineligible and the scanned count increases. A folder with no selected files produces a message saying none of the checked PDFs was flagged. The result has no unreadable-companion count.
+- **Evidence and limits:** The existing test deliberately excludes a broken companion even when a legacy Finder tag says OCR Poor. Excluding the file is correct. The question is whether the user learns that its flag could not be determined.
+- **Would confirm or clear it:** Use Find Flagged Files on a scratch folder containing one PDF with a malformed companion, then add a valid flagged pair and repeat. Capture both messages. Clear if the user can distinguish an incomplete check from an unflagged PDF in both cases. Preserve the current selection rule.
+- **Status:** `open` — scratch verification queued as `W49.proc-s072-verify`.
+
+### S-073 · A failed optional Ovis reread may disappear from the finished run summary
+
+- **Raised:** 2026-11-30 · W49.proc-arch-review · Codex (GPT-6.2 Astra), reviewed through `4dca78be`.
+- **Where:** `OCRProcessor.rereadVisionPhoto`, `reserveVisionPhotoRetry` and `ProcessingHistory` (`c9508fb3`).
+- **Suspected behaviour:** The attempt is reserved before calling Ovis. A failed or empty reply returns the first Vision reading without a failure annotation. Successful retries receive reader provenance. The attempt indices live in the pending journal and the status text is transient.
+- **Evidence and limits:** Keeping Vision's text and counting failed or interrupted attempts toward the five-attempt limit are approved. The PDF should credit only the reader supplying its text. This suspect concerns the finished-run diagnostic.
+- **Would confirm or clear it:** Run the enabled Process Files pilot with an eligible scratch photo and a failing stand-in Ovis worker. After completion, inspect the summary and history beside an equivalent run with the pilot off. Clear if the attempted, failed reread is already visible. If handling is deliberately silent, refer the diagnostic choice through the existing decision procedure.
+- **Status:** `open` — scratch verification queued as `W49.proc-s073-verify`.

@@ -39,6 +39,10 @@ Test Outputs/
 
 # Archived/irrelevant untracked scratch docs (completed-run review reports, etc.) — see old/README.md.
 old/
+# Keep published Processor architecture reviews alongside the other archived reports.
+!/old/
+/old/*
+!/old/W49.proc-arch-review-*.md
 
 # Python bytecode. `ArchiveProcessor/scripts/*.py` are imported as modules by the test oracles
 # (finder_tags.py by tier2_assert.py / test-finder-tags.sh), so CPython writes it into the source
