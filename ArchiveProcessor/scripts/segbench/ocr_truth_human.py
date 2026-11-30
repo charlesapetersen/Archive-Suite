@@ -35,7 +35,9 @@ import statistics
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
+from itertools import groupby
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -52,6 +54,7 @@ KEYING_TEMPLATE = HERE / "human_truth_keying.html"
 VALID_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 ASSUMED_WPM = {"typewritten": 25.0, "printed": 25.0, "handwritten": 10.0, "mixed": 15.0}
 DRAFTER_FAMILIES = ("gemini", "claude")
+TENTATIVE = re.compile(r"\[([^\[\]\s?](?:[^\[\]\r\n]*?[^\[\]\s?])?)\?\]")
 
 
 def _check_id(value: str, label: str) -> str:
@@ -313,6 +316,69 @@ def make_keying_server(work_dir: Path, reader: str, host: str = "127.0.0.1", por
 
 # ---------------------------------------------------------------- compare two readers & dispute sheet
 
+def _transcription_words(text: str) -> tuple[list[str], set[int]]:
+    """Tokenize like the baseline comparison, recording which words were bracketed guesses."""
+    normalized = unicodedata.normalize("NFKC", text).translate(T.QUOTES)
+    ranges = collections.deque()
+    removed = 0
+
+    def unwrap(match):
+        nonlocal removed
+        guess = match[1]
+        start = match.start() - removed
+        ranges.append((start, start + len(guess)))
+        removed += len(match[0]) - len(guess)
+        return guess
+
+    clean = TENTATIVE.sub(unwrap, normalized)
+    words, uncertain = [], set()
+    for i, token in enumerate(re.finditer(r"\S+", clean)):
+        words.append(token[0])
+        while ranges and ranges[0][1] <= token.start():
+            ranges.popleft()
+        if ranges and ranges[0][0] < token.end():
+            uncertain.add(i)
+    return words, uncertain
+
+
+def _flag_tentative_spans(spans: list[dict], flags_a: set[int], flags_b: set[int]) -> list[dict]:
+    """Split matching spans at tentative words so every guess needs a reviewer decision."""
+    if not (flags_a or flags_b):
+        return spans
+    review = []
+    offset_a = offset_b = 0
+    for span in spans:
+        if "agreed" in span:
+            words = span["agreed"].split()
+            flags = ((offset_a + i in flags_a, offset_b + i in flags_b) for i in range(len(words)))
+            start = 0
+            for (tentative_a, tentative_b), group in groupby(flags):
+                count = sum(1 for _ in group)
+                text = " ".join(words[start:start + count])
+                marked = {side: list(range(count)) for side, marked in (("a", tentative_a), ("b", tentative_b))
+                          if marked}
+                if marked:
+                    review.append({"a": text, "b": text, "tentative": marked})
+                else:
+                    review.append({"agreed": text})
+                start += count
+            offset_a += len(words)
+            offset_b += len(words)
+        else:
+            parts = dict(span)
+            marked = {}
+            for side, offset, flags in (("a", offset_a, flags_a), ("b", offset_b, flags_b)):
+                positions = [i for i in range(len(span[side].split())) if offset + i in flags]
+                if positions:
+                    marked[side] = positions
+            if marked:
+                parts["tentative"] = marked
+            review.append(parts)
+            offset_a += len(span["a"].split())
+            offset_b += len(span["b"].split())
+    return review
+
+
 def _locate_span_box(words_a: list[str], span_start_word: int, span_end_word: int,
                      vision_words: list | None) -> list[float] | None:
     """Rough box around a disputed span from optional Vision word boxes [[word, x, y, w, h], ...]."""
@@ -356,15 +422,23 @@ def compare_readers(work_dir: Path, reader_a: str, reader_b: str,
         flagged = {reader: rec.get("note", "") for reader, rec in ((reader_a, ra), (reader_b, rb))
                    if rec and rec.get("too_difficult")}
         if flagged:
-            pages.append({**entry, "flagged": flagged})
+            guesses = {}
+            for reader, rec in ((reader_a, ra), (reader_b, rb)):
+                matches = [{"line": n, "text": m[1]} for n, line in enumerate((rec or {}).get("text", "").splitlines(), 1)
+                           for m in TENTATIVE.finditer(line)]
+                if matches:
+                    guesses[reader] = matches
+            pages.append({**entry, "flagged": flagged, "tentative_guesses": guesses})
             continue
         missing = [reader for reader, rec in ((reader_a, ra), (reader_b, rb))
                    if not rec or not rec.get("done", True) or not rec.get("text", "").strip()]
         if missing:
             pages.append({**entry, "missing": missing})
             continue
-        wa, wb = T.words(ra["text"]), T.words(rb["text"])
-        sp = T.spans(wa, wb)
+        wa, flags_a = _transcription_words(ra["text"])
+        wb, flags_b = _transcription_words(rb["text"])
+        lexical = T.spans(wa, wb)
+        sp = _flag_tentative_spans(lexical, flags_a, flags_b)
         # Attach approximate positions (fraction through page + optional box) for every disputed span.
         pos = 0
         total_a = max(1, len(wa))
@@ -379,8 +453,8 @@ def compare_readers(work_dir: Path, reader_a: str, reader_b: str,
                 if b:
                     s["box"] = b
                 pos += n_a
-        disputed = [s for s in sp if "agreed" not in s]
-        agreed_words = sum(len(s["agreed"].split()) for s in sp if "agreed" in s)
+        disputed = [s for s in lexical if "agreed" not in s]
+        agreed_words = sum(len(s["agreed"].split()) for s in lexical if "agreed" in s)
         disputed_words = sum(max(len(s["a"].split()), len(s["b"].split())) for s in disputed)
         aligned_words = agreed_words + disputed_words
         ref_kind = (meta_by_page.get(p) or {}).get("kind") or (
@@ -398,6 +472,7 @@ def compare_readers(work_dir: Path, reader_a: str, reader_b: str,
             "aligned_words": aligned_words,
             "word_agreement": (agreed_words / aligned_words) if aligned_words else 1.0,
             "n_disputes": len(disputed),
+            "n_tentative_spans": sum("tentative" in s for s in sp),
             "active_seconds": {"a": float(ra.get("active_seconds") or 0.0), "b": float(rb.get("active_seconds") or 0.0)},
             "rotation": int(ra.get("rotation") or rb.get("rotation") or 0) % 360,
         })
@@ -443,6 +518,7 @@ def compute_agreement_and_timing(pages: list[dict], reader_a: str, reader_b: str
             "aligned_words": aligned,
             "word_agreement_rate": (agreed / aligned) if aligned else None,
             "n_disputes": n_disp,
+            "n_tentative_spans": sum(p.get("n_tentative_spans", 0) for p in subset),
             "seconds_a": round(sec_a, 2),
             "seconds_b": round(sec_b, 2),
             "words_a": words_a,
@@ -502,17 +578,23 @@ def write_dispute_sheet(work_dir: Path, compare: dict) -> Path:
         if "flagged" in p:
             url = urllib.parse.quote(os.path.relpath(pages_dir / p["file"], out))
             notes = "; ".join(f"{reader}: {note}" if note else reader for reader, note in p["flagged"].items())
-            flagged_rows.append(f'<li><a href="{url}">{html.escape(p["page"])}</a> · {html.escape(notes)}</li>')
+            guesses = [f'{reader} line {guess["line"]}: [{guess["text"]}?]'
+                       for reader, matches in p.get("tentative_guesses", {}).items() for guess in matches]
+            guesses_html = f'<br>Tentative readings: {html.escape("; ".join(guesses))}' if guesses else ""
+            flagged_rows.append(f'<li><a href="{url}">{html.escape(p["page"])}</a> · {html.escape(notes)}'
+                                f'{guesses_html}</li>')
     flagged_summary = (
         '<details><summary>Pages flagged as too difficult</summary>'
         '<p>These need a separate reading before they can be scored.</p>'
         f'<ul>{"".join(flagged_rows)}</ul></details>' if flagged_rows else ""
     )
-    minutes = T.review_minutes(done)
+    minutes = T.review_minutes([
+        {**p, "n_disputes": sum("agreed" not in span for span in p["spans"])} for p in done
+    ])
     html_text = (
         DISPUTE_HTML
         .replace("__FLAGGED__", flagged_summary)
-        .replace("__DATA__", json.dumps(data, ensure_ascii=False))
+        .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
         .replace("__MINUTES__", f"{minutes:.0f}")
         .replace("__READER_A__", html.escape(compare["reader_a"]))
         .replace("__READER_B__", html.escape(compare["reader_b"]))
@@ -537,6 +619,8 @@ header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;paddin
 .txt{flex:1 1 50%;white-space:pre-wrap;line-height:1.6;font-family:Georgia,serif}
 .meta{font-family:-apple-system,sans-serif;font-size:12px;background:#f7f7f7;border:1px solid #ddd;border-radius:4px;padding:6px 8px;margin-bottom:8px}
 .d{border:1px solid #c80;border-radius:3px;padding:0 3px;background:#fff4dd;display:inline-block;margin:2px 0}
+.guess-label{display:block;font:600 12px -apple-system,sans-serif;color:#623d14}
+.guess{background:#f8d583;color:#2e2212;padding:0 2px}
 .d.cur{outline:3px solid #06f}.d.done{background:#e6f6e6;border-color:#4a4}
 .opt{font-family:-apple-system,sans-serif;font-size:12px;display:block;margin:2px 0}
 .opt.sel{font-weight:bold;color:#060}.k{color:#666}
@@ -548,6 +632,7 @@ header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc;paddin
 <header><b>Human-keyed truth dispute settlement</b> (__READER_A__ vs __READER_B__, est. __MINUTES__ min).
 Keys: <b>1</b> Reader A · <b>2</b> Reader B · <b>3</b> type correct text · <b>n/p</b> next/prev · <b>z</b> zoom · <b>r</b> rotate 90° ·
 kind: <b>t</b>ypewritten · <b>k</b> printed · <b>h</b>andwritten · <b>m</b>ixed (<b>Enter</b> accepts agreed proposal).
+Tentative readings need a decision even when both students typed the same words. Use [illegible] if they remain unreadable.<br>
 Unasked agreed spans &amp; agreed fields go in as listed unless corrected in notes.
 <button onclick="exportAnswers()">Export answers</button> <span id="prog"></span> <span id="timer">0:00</span></header>
 __FLAGGED__
@@ -606,6 +691,13 @@ function showBox(it) {
   }
 }
 
+function reading(text, tentative) {
+  if (!text) return '<i>(nothing)</i>';
+  return text.split(' ').map((word, i) => tentative?.includes(i)
+    ? '<mark class="guess" title="Marked tentative by this reader">' + esc(word) + '</mark>'
+    : esc(word)).join(' ');
+}
+
 const root = document.getElementById('root');
 for (const p of DATA) {
   const div = document.createElement('div');
@@ -631,9 +723,10 @@ for (const p of DATA) {
   p.spans.forEach((s, i) => {
     if ('agreed' in s) { h += esc(s.agreed) + ' '; return; }
     const where = s.box ? '' : `<span class="where">approx. ${Math.round((s.at || 0) * 100)}% down page (no box)</span>`;
-    h += `<span class="d" data-key="${i}">${where}`
-      + `<span class="opt" data-v="a"><span class="k">1 Reader A:</span> ${esc(s.a) || '<i>(nothing)</i>'}</span>`
-      + `<span class="opt" data-v="b"><span class="k">2 Reader B:</span> ${esc(s.b) || '<i>(nothing)</i>'}</span>`
+    const label = s.tentative ? '<span class="guess-label">Tentative reading</span>' : '';
+    h += `<span class="d" data-key="${i}">${label}${where}`
+      + `<span class="opt" data-v="a"><span class="k">1 Reader A:</span> ${reading(s.a, s.tentative?.a)}</span>`
+      + `<span class="opt" data-v="b"><span class="k">2 Reader B:</span> ${reading(s.b, s.tentative?.b)}</span>`
       + `<span class="opt typed" data-v="typed"></span></span> `;
   });
   h += `<div><textarea class="notebox" data-note="${esc(p.page)}" placeholder="Optional settler note for ${esc(p.page)} (correct unasked fields or flag issues)...">${esc(A._notes[p.page] || '')}</textarea></div></div>`;
@@ -942,7 +1035,8 @@ def render_rescore_report(version: str, comparison: dict, metadata: dict | None,
             f"Readers: `{metadata.get('reader_a')}` and `{metadata.get('reader_b')}`. "
             f"Settled pages: {metadata.get('settled_pages', 0)} (open: {metadata.get('open_pages', 0)}). "
             f"Settling time: **{metadata.get('settling_minutes', 0.0):.1f} min** "
-            f"({metadata.get('settling_seconds', 0.0):.0f} s).",
+            f"({metadata.get('settling_seconds', 0.0):.0f} s). "
+            f"Tentative spans sent to review: {ov.get('n_tentative_spans', 0)}.",
             "",
             "| kind | pages | exact pages | word agreement | disputes | measured wpm (combined) | assumed wpm |",
             "|---|---:|---:|---:|---:|---:|---:|",

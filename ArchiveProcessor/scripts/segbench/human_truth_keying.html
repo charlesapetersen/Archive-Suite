@@ -96,7 +96,8 @@ textarea { display:block; width:100%; padding:9px 11px; border:1px solid #aebdb4
     <details class="rules"><summary>Transcription rules and worked examples</summary><pre>__RULES__</pre></details>
     <div class="row"><h2 id="pageTitle"></h2><span id="pageStatus" class="hint"></span><span id="wordCount" class="hint"></span></div>
     <label for="txt">Transcription</label>
-    <textarea id="txt" rows="14" spellcheck="false" placeholder="Type in reading order. Use [illegible] for words you can’t read."></textarea>
+    <p id="guess-help" class="hint">Use <b>[Merritt?]</b> for a best guess, or <b>[illegible]</b> if you can’t make out a word.</p>
+    <textarea id="txt" rows="14" spellcheck="false" aria-describedby="guess-help" placeholder="Type in reading order."></textarea>
     <div class="row meta">
       <label for="kind">Kind of writing</label>
       <select id="kind">

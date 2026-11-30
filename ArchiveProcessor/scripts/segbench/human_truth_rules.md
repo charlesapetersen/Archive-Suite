@@ -20,9 +20,10 @@
 4. **Line breaks and end-of-line hyphenation.**
    - Press Return at each physical line break (or paragraph break) so your transcription stays easy to proofread against the image.
    - Keep hyphens as printed or written on the page (for example, `govern-` at the end of a line followed by `ment` on the next line stays `govern-\nment`; an unbroken compound `post-war` stays `post-war`). *Note:* On the 96-page set (`S0`), the scorer collapses line breaks to spaces and does **not** silently join line-end hyphens, so both readers should preserve visible hyphens consistently.
-5. **Illegible, hidden, or cut-off words.**
-   - Write `[illegible]` (lowercase, in square brackets) for any word you cannot read with confidence, or any word obscured by a fold, blot, shadow, stamp, or cropped edge.
-   - Use one `[illegible]` per unreadable word (or per short unreadable stretch if word boundaries cannot be told apart). Never guess a word you cannot see.
+5. **Tentative readings and illegible words.**
+   - If you can make out a plausible word or short phrase, type your best guess in square brackets with a question mark inside: `[Merritt?]` or `[New York?]`. Keep any punctuation from the page outside the brackets, as in `Dear [Merritt?],`.
+   - Use `[illegible]` when you have no plausible reading, including text hidden by a fold, blot, stamp, or cropped edge. Use one marker per word or short stretch when you cannot tell where the words break.
+   - The third reader checks every marked guess, including those both readers made independently.
 6. **Struck-out (crossed-out) and inserted text.**
    - **Legible crossed-out words:** Transcribe them as plain text in the order they sit on the page (do not add strikethrough markup), and briefly mention them in the **Page note** box (e.g., `line 4: "earlier" crossed out`).
    - **Unreadable crossed-out words:** Write `[illegible]` where they sit.

@@ -281,6 +281,58 @@ class CompareSettleAndRescoreTests(unittest.TestCase):
             self.assertEqual(keying["text"], complete["text"])
             self.assertFalse(keying["done"])
 
+    def test_tentative_readings_reach_reviewer_even_when_both_students_agree(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work = root / "work"
+            pages_dir = root / "pages"
+            _make_invented_pages(pages_dir, ["p001", "p002", "p003"])
+            H.init_work(pages_dir, work)
+            complete = {"kind": "printed", "done": True}
+            inputs = {
+                "alice": ("Dear [Merritt?], from [New York?]. Ready? [illegible]",
+                          "Filed with [Adele?].", "Faded ink.\nPossibly [Lydia?]"),
+                "bob": ("Dear [Merritt?], from New York. Ready? [illegible]",
+                        "Filed with Amy.", "Faded ink. Possibly Lena"),
+            }
+            for reader, texts in inputs.items():
+                bundle = root / f"{reader}.json"
+                rows = {f"p{i:03}": {**complete, "text": text} for i, text in enumerate(texts, 1)}
+                if reader == "alice":
+                    rows["p003"]["too_difficult"] = True
+                H._atomic_write_json(bundle, {"reader": reader, "pages": rows})
+                self.assertEqual(H.import_keying_bundle(work, reader, bundle), 3)
+
+            result = H.compare_readers(work, "alice", "bob")
+            first, second, difficult = result["pages"]
+            self.assertEqual(first["word_agreement"], 1)
+            self.assertEqual(first["n_disputes"], 0)
+            self.assertEqual(first["n_tentative_spans"], 2)
+            tentative = {str(i): span for i, span in enumerate(first["spans"]) if "tentative" in span}
+            self.assertEqual([(s["a"], s["b"], s["tentative"]) for s in tentative.values()], [
+                ("Merritt,", "Merritt,", {"a": [0], "b": [0]}),
+                ("New York.", "New York.", {"a": [0, 1]}),
+            ])
+            self.assertIn("at", next(iter(tentative.values())))
+            self.assertEqual(second["n_disputes"], 1)
+            self.assertEqual(second["n_tentative_spans"], 1)
+            self.assertEqual(difficult["tentative_guesses"], {"alice": [{"line": 2, "text": "Lydia"}]})
+            self.assertIn("[Merritt?]", H.load_reader_keyings(work, "alice")["p001"]["text"])
+            worksheet = (work / "dispute" / "index.html").read_text()
+            self.assertIn("Tentative reading", worksheet)
+            self.assertIn("alice line 2: [Lydia?]", worksheet)
+
+            answers = root / "answers.json"
+            keys = list(tentative)
+            H._atomic_write_json(answers, {"p001": {keys[0]: "a"}})
+            metadata = H.settle(work, answers, root / "truth-root", "incomplete")
+            self.assertNotIn("p001", metadata["settled_page_ids"])
+            H._atomic_write_json(answers, {"p001": dict(zip(keys, ("a", "=Albany.")))})
+            metadata = H.settle(work, answers, root / "truth-root", "reviewed")
+            self.assertIn("p001", metadata["settled_page_ids"])
+            settled = (root / "truth-root" / "truth-reviewed" / "p001.txt").read_text()
+            self.assertEqual(settled.strip(), "Dear Merritt, from Albany. Ready? [illegible]")
+
     def test_rescore_replays_drafted_truth_first_and_reports_drafter_movement_and_rank_change(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
