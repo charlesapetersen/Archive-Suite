@@ -344,15 +344,22 @@ def gw():
     return G
 
 
-def ask_gateway(p, turn, order_i, cands):
-    G = gw()
+def gateway_body(model, order_i, cands):
     order = ORDERINGS[order_i]
     content = [{'type': 'text', 'text': PROMPT}]
     for i, c in enumerate(order):
         content.append({'type': 'text', 'text': f'\nImage {LABELS[i]}:'})
         content.append({'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + base64.b64encode(cands[c]).decode()}})
-    body = {'model': MODEL, 'temperature': 0, 'reasoning_effort': 'minimal', 'max_tokens': 2048,
-            'messages': [{'role': 'user', 'content': content}]}
+    return {
+        'model': model, 'temperature': 0, 'reasoning_effort': 'minimal', 'max_tokens': 2048,
+        'messages': [{'role': 'user', 'content': content}],
+    }
+
+
+def ask_gateway(p, turn, order_i, cands):
+    G = gw()
+    order = ORDERINGS[order_i]
+    body = gateway_body(MODEL, order_i, cands)
     if G.spent() + 0.02 > G.CAP:
         raise SystemExit(f'cap: ${G.spent():.4f} spent of ${G.CAP}')
     t = time.time()

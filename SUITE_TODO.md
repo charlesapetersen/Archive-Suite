@@ -863,8 +863,6 @@ One UI-free Swift executable (`archivesuite`) built directly on `packages/Archiv
 
 ## December 1 benchmark preparation
 
-- [ ] **W46.model-sweep-prep — Prepare the three pending Gemini relay comparisons** (lane: segbench) (uses: light) — Owner, 2026-11-29: Reuse the frozen dating, A04 document-break and rotation manifests. Dry-run request preparation and resume paths, validate distinct route identities, and reconcile the existing ledger and per-arm budget. Record the post-reset catalogue checks. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
-
 - [ ] **W47.wh-seg-magazine-prep — Verify the magazine grouping benchmark before the relay reset** (lane: segbench) (uses: light) — Owner, 2026-11-29: Run local freeze and dry checks for both prompts and both gateway models. Verify the archived budget refusal leaves one eligible resend, confirm the fixed 50-window sample and $3 cap, and identify the held-out student comparison limits. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
 
 - [ ] **W49.proc-metadata-consolidate-lead-prep — Prepare the lead metadata and dating comparison offline** (lane: segbench) (uses: light) — Owner, 2026-11-29: Verify the same-document request sets, local baselines and eligibility rules. Check separate text, image and dating budgets from cached evidence. Freeze a bounded matched pilot that can fit $7 at confirmed rates. Record the price checks to run after the reset. Make no paid calls. Record verified inputs and launch instructions in the main item notes.
