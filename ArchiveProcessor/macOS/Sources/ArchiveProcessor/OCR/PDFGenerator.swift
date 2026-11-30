@@ -136,7 +136,7 @@ struct PDFGenerator {
                         sourceDates: PDFSourceDates? = nil, pageKind: OCRPageKind? = nil,
                         textLayer: TextLayerOptions? = .standard, sourceFormat: String? = nil,
                         photographed: Bool? = nil, catalogueIdentity: CataloguePDFIdentity? = nil,
-                        linkPrintedNotes: Bool = true) throws -> Output {
+                        linkPrintedNotes: Bool = true, textPageNotice: String? = nil) throws -> Output {
         try Task.checkCancellation()
         let pdfDocument = PDFDocument()
         let outcome: ImagePageOutcome
@@ -225,7 +225,8 @@ struct PDFGenerator {
                 }
             }
         } else {
-            pdfDocument.insert(textPage(header: header, result: result, textColumns: textColumns), at: pdfDocument.pageCount)
+            pdfDocument.insert(textPage(header: header, result: result, textColumns: textColumns, notice: textPageNotice),
+                               at: pdfDocument.pageCount)
         }
 
         try Task.checkCancellation()
@@ -845,8 +846,8 @@ struct PDFGenerator {
         return HeaderBlock(text: headerLine, fitRanges: fitRanges)
     }
 
-    private func textPage(header: HeaderBlock, result: OCRResult, textColumns: Int) -> PDFPage {
-        layoutTextPage(headerLine: header.text, fitRanges: header.fitRanges, bodyText: Self.textPageBody(result),
+    private func textPage(header: HeaderBlock, result: OCRResult, textColumns: Int, notice: String? = nil) -> PDFPage {
+        layoutTextPage(headerLine: header.text, fitRanges: header.fitRanges, bodyText: notice ?? Self.textPageBody(result),
                        textColumns: textColumns)
     }
 

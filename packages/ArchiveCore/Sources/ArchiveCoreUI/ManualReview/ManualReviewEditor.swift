@@ -28,8 +28,13 @@ public struct ManualReviewEditor: View {
     private let store: ManualReviewStore
     private let root: URL
     private let metadata: Prepare?
+    private let labels: Prepare?
+    private let recover: Prepare?
+    private let refresh: Prepare?
     private let export: Prepare
     private let read: Read?
+    private let sourceDetails: ((ManualReviewDraft, ManualReviewDraft.Page) -> [String])?
+    private let archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)?
     private let close: () -> Void
     @State private var error: String?
     @State private var preview: ManualReviewPreview?
@@ -68,13 +73,21 @@ public struct ManualReviewEditor: View {
     }
 
     public init(draft: ManualReviewDraft, store: ManualReviewStore, root: URL, metadata: Prepare? = nil,
-                export: @escaping Prepare, read: Read? = nil, close: @escaping () -> Void) {
+                labels: Prepare? = nil, export: @escaping Prepare, recover: Prepare? = nil, read: Read? = nil,
+                refresh: Prepare? = nil, sourceDetails: ((ManualReviewDraft, ManualReviewDraft.Page) -> [String])? = nil,
+                archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)? = nil,
+                close: @escaping () -> Void) {
         _draft = State(initialValue: draft)
         self.store = store
         self.root = root
         self.metadata = metadata
+        self.labels = labels
+        self.recover = recover
+        self.refresh = refresh
         self.export = export
         self.read = read
+        self.sourceDetails = sourceDetails
+        self.archivedRotation = archivedRotation
         self.close = close
     }
 
@@ -85,6 +98,9 @@ public struct ManualReviewEditor: View {
                 Spacer()
                 Button("Undo") { update { $0.undo() } }.disabled(!draft.canUndo || busy)
                 Button("Redo") { update { $0.redo() } }.disabled(!draft.canRedo || busy)
+                if let refresh {
+                    Button("Review Updated Fields…") { prepare(refresh) }.disabled(busy || draft.state.card != nil)
+                }
                 Button("Close", action: close).keyboardShortcut(.cancelAction).disabled(busy)
             }
             if let error {
@@ -101,11 +117,17 @@ public struct ManualReviewEditor: View {
             Divider()
             HSplitView {
                 pagePane.frame(minWidth: 270, idealWidth: 500)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if let card = draft.state.card { fields(card) } else { outline }
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let card = draft.state.card { fields(card) } else { outline }
+                        }
+                        .padding(8)
                     }
-                    .padding(8)
+                    if draft.state.card != nil {
+                        Divider()
+                        cardActions.padding(8)
+                    }
                 }
                 .frame(minWidth: 310, idealWidth: 350)
             }
@@ -121,8 +143,17 @@ public struct ManualReviewEditor: View {
                 if busy { ProgressView().controlSize(.small) }
                 Text(selectionSummary).foregroundStyle(.secondary)
                 Spacer()
+                if let labels, draft.state.pages.contains(where: {
+                    switch $0.disposition { case .box, .folder: true; default: false }
+                }) {
+                    Button("Save Existing Container Labels…") { prepare(labels) }
+                        .disabled(busy || draft.state.card != nil)
+                }
                 if let metadata {
                     Button("Save Changes to Existing Files…") { prepare(metadata) }.disabled(!canPrepare)
+                }
+                if let recover {
+                    Button("Recover Prior Export…") { prepare(recover) }.disabled(busy || draft.state.card != nil)
                 }
                 Button("Export Reviewed Copies…") { prepare(export) }.disabled(!canPrepare)
             }
@@ -155,32 +186,39 @@ public struct ManualReviewEditor: View {
 
     private var filmstrip: some View {
         let sources = sourceByID
-        return ScrollView(.horizontal) {
-            LazyHStack(spacing: 8) {
-                ForEach(Array(draft.state.pages.enumerated()), id: \.element.id) { number, page in
-                    if let source = sources[page.sourceID] {
-                        let picked = page.id == draft.state.cursor
-                        Button {
-                            update { $0.select(page.id) }
-                        } label: {
-                            VStack(spacing: 3) {
-                                ReviewPageImage(page: page, source: source, root: root, kind: draft.kind, size: 100)
-                                    .frame(width: 94, height: 72)
-                                Text("\(number + 1) · \(source.relativePath.split(separator: "/").last ?? "")")
-                                    .lineLimit(1)
-                                Text(disposition(page)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 8) {
+                    ForEach(Array(draft.state.pages.enumerated()), id: \.element.id) { number, page in
+                        if let source = sources[page.sourceID] {
+                            let picked = page.id == draft.state.cursor
+                            Button {
+                                update { $0.select(page.id) }
+                            } label: {
+                                VStack(spacing: 3) {
+                                    ReviewPageImage(page: page, source: source, root: root, kind: draft.kind, size: 100,
+                                                    baseRotation: archivedRotation?(draft, page) ?? 0)
+                                        .frame(width: 94, height: 72)
+                                    Text("\(number + 1) · \(source.relativePath.split(separator: "/").last ?? "")")
+                                        .lineLimit(1)
+                                    Text(disposition(page)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                .frame(width: 107)
+                                .padding(3)
+                                .background(picked ? Color.accentColor.opacity(0.20) : .clear,
+                                            in: RoundedRectangle(cornerRadius: 5))
                             }
-                            .frame(width: 107)
-                            .padding(3)
-                            .background(picked ? Color.accentColor.opacity(0.20) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 5))
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("manualReview.page.\(number + 1)")
+                            .id(page.id)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("manualReview.page.\(number + 1)")
                     }
                 }
+                .frame(height: 113)
             }
-            .frame(height: 113)
+            .onChange(of: draft.state.cursor, initial: true) { _, cursor in
+                if let cursor { proxy.scrollTo(cursor, anchor: .center) }
+            }
         }
         .disabled(busy)
     }
@@ -190,12 +228,16 @@ public struct ManualReviewEditor: View {
             let container = draft.state.container(at: page.id)
             VStack(alignment: .leading, spacing: 6) {
                 Text(source.relativePath).lineLimit(2).textSelection(.enabled)
+                if let details = sourceDetails?(draft, page), !details.isEmpty {
+                    Text(details.joined(separator: " · ")).lineLimit(2).font(.caption).foregroundStyle(.secondary)
+                        .accessibilityLabel("Existing fields. " + details.joined(separator: ". "))
+                }
                 if container.box != nil || container.folder != nil {
                     Text([container.box, container.folder].compactMap { $0 }.joined(separator: " / "))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 ReviewPageImage(page: page, source: source, root: root, kind: draft.kind, size: 1100,
-                                reading: reading[ReadingKey(page)], showText: true)
+                                baseRotation: archivedRotation?(draft, page) ?? 0, reading: reading[ReadingKey(page)], showText: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let read {
                     Button("Read with Apple Vision") {
@@ -294,8 +336,15 @@ public struct ManualReviewEditor: View {
             Button("Remove Label") { apply(.restore(page.id)) }
         case .document(let id):
             if draft.state.activeDocument == nil {
-                moveMenu(page, except: id)
                 let pages = draft.state.pages(in: id)
+                if pages.count > 1 { moveMenu(page, except: id) }
+                Button("Skip This Page…") {
+                    correction = Correction(title: "Skip Page",
+                        message: pages.count == 1
+                            ? "This is the only page in \(label(id)). Skipping it removes the document from this draft. Undo brings it back."
+                            : "Remove this page from \(label(id)). Undo brings it back.",
+                        first: .skip(page.id), firstTitle: "Skip Page", second: nil, secondTitle: nil)
+                }
                 if pages.first?.id != page.id {
                     Button("Split Before This Page…") {
                         let title = label(id)
@@ -313,9 +362,9 @@ public struct ManualReviewEditor: View {
                     let next = documents[index + 1].id
                     Button("Join with Following Document…") {
                         correction = Correction(title: "Join \(label(id)) and \(label(next))",
-                            message: "Choose which document’s dates, subjects and other fields the joined document keeps.",
-                            first: .join(id, next, retainingFieldsFrom: id), firstTitle: "Keep First Document’s Fields",
-                            second: .join(id, next, retainingFieldsFrom: next), secondTitle: "Keep Second Document’s Fields")
+                            message: "Fields that agree or appear in only one document are kept. Choose which document supplies any conflicting values.",
+                            first: .join(id, next, retainingFieldsFrom: id), firstTitle: "Prefer First Document",
+                            second: .join(id, next, retainingFieldsFrom: next), secondTitle: "Prefer Second Document")
                     }
                 }
             }
@@ -325,20 +374,6 @@ public struct ManualReviewEditor: View {
     private func fields(_ card: ManualReviewDraft.Card) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Document Fields").font(.headline)
-            ForEach(ManualReviewDraft.Field.allCases, id: \.self) { field in
-                let date = [.date, .sentWith, .publicationDate].contains(field)
-                TextField(fieldTitle(field), text: Binding(
-                    get: { draft.state.card?.dateText[field] ?? draft.state.card?.fields.entries[field]?.value ?? "" },
-                    set: { text in update { next in next.editCard {
-                        if date { $0.dateText[field] = text }
-                        else { $0.fields.entries[field] = .init(value: text, evidencePage: $0.evidencePage) }
-                    } } }
-                )).accessibilityIdentifier("manualReview.field.\(field.rawValue)")
-            }
-            Toggle("Date uncertain", isOn: Binding(
-                get: { draft.state.card?.fields.uncertain ?? false },
-                set: { value in update { $0.editCard { $0.fields.uncertain = value } } }
-            ))
             if !card.fields.addedSubjects.isEmpty {
                 ForEach(card.fields.addedSubjects, id: \.self) { subject in
                     HStack {
@@ -353,7 +388,7 @@ public struct ManualReviewEditor: View {
             SubjectEntryField(draft: Binding(
                 get: { draft.state.card?.pendingSubject ?? "" },
                 set: { text in update { $0.editCard { $0.pendingSubject = text } } }
-            ), placeholder: "Subject", identifier: "manualReview.subject",
+            ), placeholder: "Subject", identifier: "manualReview.subject", restoresDraft: true,
                suggestions: { Array(Set(draft.state.orderedDocuments.flatMap { $0.fields.addedSubjects })).sorted() },
                onAdd: { subject in
                    update { next in
@@ -361,12 +396,29 @@ public struct ManualReviewEditor: View {
                    }
                    if error != nil { update(keepError: true) { $0.editCard { $0.pendingSubject = subject } } }
                })
-            HStack {
-                Button("Discard Card Edits") { apply(.dismissCard) }
-                Spacer()
-                Button("Save Document & Continue") { apply(.saveCard) }
-                    .buttonStyle(.borderedProminent).accessibilityIdentifier("manualReview.saveCard")
+            ForEach(ManualReviewDraft.Field.allCases, id: \.self) { field in
+                let date = [.date, .sentWith, .publicationDate].contains(field)
+                TextField(fieldTitle(field), text: Binding(
+                    get: { draft.state.card?.dateText[field] ?? draft.state.card?.fields.entries[field]?.value ?? "" },
+                    set: { text in update { next in next.editCard {
+                        if date { $0.dateText[field] = text }
+                        else { $0.fields.entries[field] = .init(value: text, evidencePage: $0.evidencePage) }
+                    } } }
+                )).accessibilityIdentifier("manualReview.field.\(field.rawValue)")
             }
+            Toggle("Date uncertain", isOn: Binding(
+                get: { draft.state.card?.fields.uncertain ?? false },
+                set: { value in update { $0.editCard { $0.fields.uncertain = value } } }
+            ))
+        }
+    }
+
+    private var cardActions: some View {
+        HStack {
+            Button("Discard Card Edits") { apply(.dismissCard) }
+            Spacer()
+            Button("Save Document & Continue") { apply(.saveCard) }
+                .buttonStyle(.borderedProminent).accessibilityIdentifier("manualReview.saveCard")
         }
     }
 
@@ -470,6 +522,8 @@ public struct ManualReviewEditor: View {
                 Button("Confirm") {
                     run {
                         results = try await proposed.confirm()
+                        let latest = try store.open(draft.id)
+                        if latest.revision != draft.revision { draft = latest }
                         preview = nil
                     }
                 }.keyboardShortcut(.defaultAction).disabled(busy)
@@ -532,6 +586,7 @@ private struct ReviewPageImage: View {
     let root: URL
     let kind: ManualReviewDraft.Kind
     let size: Int
+    var baseRotation = 0
     var reading: String? = nil
     var showText = false
     @State private var display: ManualReviewPageDisplay?
@@ -541,14 +596,18 @@ private struct ReviewPageImage: View {
         VStack(spacing: 5) {
             if let display {
                 GeometryReader { geometry in
-                    let turned = page.rotation % 180 != 0
+                    let rotation = (page.rotation + baseRotation) % 360
+                    let turned = rotation % 180 != 0
                     Image(decorative: display.image, scale: 1, orientation: .up)
                         .resizable().scaledToFit()
                         .frame(width: turned ? geometry.size.height : geometry.size.width,
                                height: turned ? geometry.size.width : geometry.size.height)
-                        .rotationEffect(.degrees(Double(page.rotation)))
+                        .rotationEffect(.degrees(Double(rotation)))
                         .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                }.accessibilityIdentifier("manualReview.image")
+                }
+                .frame(minHeight: showText ? 180 : 0, maxHeight: .infinity)
+                .background(showText ? Color(nsColor: .controlBackgroundColor) : .clear)
+                .accessibilityIdentifier("manualReview.image")
                 if showText, let text = reading ?? display.text, !text.isEmpty {
                     ScrollView {
                         Text(text).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)

@@ -61,13 +61,47 @@ struct ManualReviewDraftTests {
         let documents = draft.state.orderedDocuments
         #expect(documents.count == 2)
         #expect(documents[1].fields.entries[.date]?.evidencePage == nil)
-        #expect(throws: ManualReviewError.conflictingFields) {
-            try draft.apply(.join(documents[0].id, documents[1].id, retainingFieldsFrom: nil))
-        }
-        try draft.apply(.join(documents[0].id, documents[1].id, retainingFieldsFrom: documents[1].id))
+        try draft.apply(.join(documents[0].id, documents[1].id, retainingFieldsFrom: nil))
         #expect(draft.state.orderedDocuments.first?.fields.entries[.date]?.value == "1958")
         draft.undo()
         #expect(draft.state.orderedDocuments == documents)
+    }
+
+    @Test func closingCardKeepsItsPageVisibleAndFilingIdentityIgnoresOtherDocuments() throws {
+        let root = try scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (source, _) = try fixture(in: root)
+        let pages = (0..<4).map { ManualReviewDraft.Page(sourceID: source.id, physicalIndices: [$0]) }
+        var draft = ManualReviewDraft(kind: .pdfs, root: root, sources: [source], pages: pages)
+        try draft.apply(.start(pages[0].id))
+        try draft.apply(.skip(pages[1].id))
+        try draft.apply(.continueDocument(pages[2].id))
+        checkCursor(draft, is: pages[3].id)
+        try draft.apply(.endDocument)
+        checkCursor(draft, is: pages[0].id)
+        draft.select(pages[3].id)
+        checkCursor(draft, is: pages[0].id)
+        draft.editCard { $0.fields.entries[.title] = .init(value: "Letter", evidencePage: pages[0].id) }
+        try draft.apply(.saveCard)
+        checkCursor(draft, is: pages[3].id)
+        let letter = try #require(draft.state.orderedDocuments.first)
+        let frozenKey = try draft.filingKey(for: letter.id)
+        try draft.apply(.start(pages[3].id))
+        try draft.apply(.endDocument)
+        draft.editCard { $0.fields.entries[.title] = .init(value: "Map", evidencePage: pages[3].id) }
+        try draft.apply(.saveCard)
+        #expect(try draft.filingKey(for: letter.id) == frozenKey)
+        let map = try #require(draft.state.orderedDocuments.last)
+        #expect(throws: ManualReviewError.conflictingFields) {
+            try draft.apply(.join(letter.id, map.id, retainingFieldsFrom: nil))
+        }
+        try draft.apply(.join(letter.id, map.id, retainingFieldsFrom: map.id))
+        #expect(draft.state.documents[letter.id]?.fields.entries[.title]?.value == "Map")
+        #expect(try draft.filingKey(for: letter.id) != frozenKey)
+    }
+
+    private func checkCursor(_ draft: ManualReviewDraft, is id: UUID) {
+        #expect(draft.state.cursor == id)
     }
 
     @Test func sourceRejectsReplacementLinksAndChangedBytes() throws {

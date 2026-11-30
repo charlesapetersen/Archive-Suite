@@ -15,6 +15,25 @@ enum SegmentPDFExport {
         let pdf: Data
         let companion: Data
         let protection: SegmentExportDestination.Protection
+        let warnings: [String]
+        private let sourceVerification: (@Sendable () throws -> Void)?
+
+        init(ranges: [PreviewRange], pageCount: Int, documentCount: Int, pdf: Data, companion: Data,
+             protection: SegmentExportDestination.Protection, warnings: [String] = [],
+             sourceVerification: (@Sendable () throws -> Void)? = nil) {
+            self.ranges = ranges
+            self.pageCount = pageCount
+            self.documentCount = documentCount
+            self.pdf = pdf
+            self.companion = companion
+            self.protection = protection
+            self.warnings = warnings
+            self.sourceVerification = sourceVerification
+        }
+
+        func verifySources() throws {
+            try sourceVerification?()
+        }
     }
 
     struct PreviewRange: Identifiable, Sendable {
@@ -29,26 +48,37 @@ enum SegmentPDFExport {
 
     enum Failure: LocalizedError {
         case selection
+        case reviewSelection
+        case reviewBudget(Int)
+        case reviewByteBudget
         case unreadable(String)
         case catalogue(String)
         case pageChanged(String, Int)
+        case missingLinkTarget(String, Int, Int)
         case invalidOutput
         case invalidName
         case insideArchive
         case destinationExists
         case destinationUnavailable
+        case destinationChanged
 
         var errorDescription: String? {
             switch self {
             case .selection: "Select at least two PDF segments in the archive list."
+            case .reviewSelection: "Select finished documents with verified pages to export."
+            case .reviewBudget(let pages): "Export up to \(pages) PDF pages at a time. Choose fewer documents."
+            case .reviewByteBudget: "Export from up to 256 MB of source PDFs at a time. Choose fewer documents."
             case .unreadable(let path): "“\(path)” is unavailable, changed, protected, or could not be read as a PDF."
             case .catalogue(let path): "Reader could not verify the catalogue record or document owner for “\(path)”."
             case .pageChanged(let path, let page): "Reader could not preserve page \(page + 1) of “\(path)”."
+            case .missingLinkTarget(let path, let page, let target):
+                "Page \(page + 1) of “\(path)” links to source page \(target + 1). Include that page to preserve the link."
             case .invalidOutput: "Reader could not verify the combined PDF and its catalogue record."
             case .invalidName: "Enter a name for the new export folder, without slashes or a leading dot."
             case .insideArchive: "Choose a folder outside the archive."
             case .destinationExists: "An item already has that name in the chosen folder. Choose a new name or folder."
             case .destinationUnavailable: "Reader could not write to the chosen folder. Check access and available space."
+            case .destinationChanged: "The chosen export folder or its saved files changed. Confirm the destination again."
             }
         }
     }
@@ -66,13 +96,14 @@ enum SegmentPDFExport {
     enum DocumentKey: Hashable {
         case catalogue(CatalogueAssociation.Occurrence, UUID)
         case legacy(Int)
+        case reviewed(UUID)
 
         init(_ facts: ItemFacts.DocumentFacts) { self = .catalogue(facts.owner.pair.occurrence, facts.document.id) }
     }
 
-    private struct LogicalDocument {
+    struct LogicalDocument {
         let id = UUID()
-        let label: String
+        var label: String
         var record: [String: Any]
         var enclosure: DocumentKey?
         var pageIDs: [UUID: UUID] = [:]
@@ -150,8 +181,8 @@ enum SegmentPDFExport {
         })
     }
 
-    private static func catalogueSnapshot(root: URL, paths: [String]) throws -> CatalogueReader.Snapshot {
-        let reader = try CatalogueReader(grantedRoot: root, rootInstanceID: UUID(), mode: .adopted,
+    static func catalogueSnapshot(root: URL, paths: [String], rootID: UUID = UUID()) throws -> CatalogueReader.Snapshot {
+        let reader = try CatalogueReader(grantedRoot: root, rootInstanceID: rootID, mode: .adopted,
                                          identifyPDF: CataloguePDFIdentity.identify)
         let selected = reader.snapshot(.init(relativePDFPaths: paths, isComplete: false))
         let needsInventory = paths.contains { path in
@@ -319,7 +350,7 @@ enum SegmentPDFExport {
 }
 
 extension SegmentPDFExport {
-    private static func catalogueDocument(_ owner: ItemFacts.DocumentFacts, enclosure: ItemFacts.DocumentFacts?,
+    static func catalogueDocument(_ owner: ItemFacts.DocumentFacts, enclosure: ItemFacts.DocumentFacts?,
                                           name: String) throws -> LogicalDocument {
         let record = owner.owner.pair.record
         guard let raw = try JSONSerialization.jsonObject(with: record.originalJSON) as? [String: Any],
@@ -359,7 +390,7 @@ extension SegmentPDFExport {
         return fields
     }
 
-    private static func legacyDocumentFields(_ tags: DocumentTags, itemFields: PDFItemFields,
+    static func legacyDocumentFields(_ tags: DocumentTags, itemFields: PDFItemFields,
                                              corrections: [CheckableField: String]) -> [String: Any] {
         var result: [String: Any] = [:]
         func insert(_ name: String, _ value: Any?, checked: Bool = false, correction: String? = nil) {
@@ -431,14 +462,14 @@ extension SegmentPDFExport {
         return provenance
     }
 
-    private static func preview(_ pages: [Page], documents: [DocumentKey: LogicalDocument],
+    static func preview(_ pages: [Page], documents: [DocumentKey: LogicalDocument],
                                 order: [DocumentKey]) -> [PreviewRange] {
         let numbers = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0 + 1) })
         var ranges: [PreviewRange] = []
         for (index, page) in pages.enumerated() {
             let document = documents[page.document]!.label
             if index > 0, let previous = ranges.last, page.sourcePath.utf8.elementsEqual(previous.sourcePath.utf8),
-               page.document == pages[index - 1].document {
+               previous.source.upperBound == page.sourceIndex, page.document == pages[index - 1].document {
                 ranges[ranges.count - 1] = PreviewRange(output: previous.output.lowerBound..<(index + 1),
                                                         source: previous.source.lowerBound..<(page.sourceIndex + 1),
                                                         sourcePath: page.sourcePath, document: document,

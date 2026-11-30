@@ -85,6 +85,17 @@ enum ProcessorUITestConfiguration {
 
     static var outputDirectory: URL? { urlValue(after: "-APUITestOutputDirectory") }
 
+    static var manualReviewInput: URL? { manualReviewFolder(after: "-APUITestManualReviewInput") }
+    static var manualReviewOutput: URL? { manualReviewFolder(after: "-APUITestManualReviewOutput") }
+
+    private static func manualReviewFolder(after flag: String) -> URL? {
+        guard isActive, KeychainHelper.isHeadlessTestMode, let folder = urlValue(after: flag),
+              folder.lastPathComponent.hasPrefix("Manual-review-") else { return nil }
+        let parent = folder.deletingLastPathComponent().resolvingSymlinksInPath().path
+        guard parent == "/private/tmp" || parent.hasSuffix("/com.archiveprocessor.uitests.xctrunner/Data/tmp") else { return nil }
+        return folder
+    }
+
     /// Registered defaults seed the visual fixture without writing the normal Processing History.
     static let scratchProcessingHistory: ProcessingHistoryStore? = {
         guard isActive, arguments.contains("-APUITestSampleHistory"),

@@ -302,6 +302,7 @@ final class NavigationModel: ObservableObject {
     /// and weigh it against the tag ledger (W49.reader-undo-menu-names; `NavigationModel+ContainerEdits`).
     @Published var containerHistory: [ContainerHistory] = []
     @Published var showingSegmentExport = false
+    @Published var showingManualReview = false
     @Published var segmentExport: SegmentPDFExport.Draft?
     @Published var segmentExportError: String?
     var segmentExportPreparation: (id: UUID, task: Task<SegmentPDFExport.Draft, Error>)?

@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// Read-only descriptor traversal. The caller holds the resolved root's security scope throughout.
-struct CatalogueReadDirectory {
+struct CatalogueReadDirectory: Sendable {
     typealias Status = ItemFacts.Unavailable
     typealias Artifact = ItemFacts.Artifact
 

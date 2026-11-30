@@ -20,43 +20,52 @@ enum TagWriter {
     /// `expecting`: pass the `FileIdentity` captured when the row was discovered/selected to have the
     /// write target's identity re-verified inside coordination (Safety §6); a file moved/replaced
     /// under the same path aborts with `.identityMismatch`. `nil` (default) skips the check.
-    static func apply(_ delta: TagDelta, to url: URL, expecting identity: FileIdentity? = nil) throws -> TagWriteResult {
+    static func apply(_ delta: TagDelta, to url: URL, expecting identity: FileIdentity? = nil,
+                      onlyIf matches: (([String], Int?) -> Bool)? = nil) throws -> TagWriteResult {
         try recorded(.apply, url, poorOCR: PoorOCRFlagGuard.requested(add: delta.add, remove: delta.remove)) {
-            try journalledWrite(url, expectedIdentity: identity) { current, label in
-            var removals = delta.remove
-            var additions = delta.add
-            var targetLabel = label
-
-            switch delta.color {
-            case .set(let c):
-                additions.append(c.tokenName)
-                if let current = FinderLabel(labelNumber: label), current != c {
-                    removals.append(current.tokenName)
+            var refused = false
+            let result = try journalledWrite(url, expectedIdentity: identity) { current, label in
+                if matches?(current, label) == false {
+                    refused = true
+                    return nil
                 }
-                targetLabel = c.rawValue
-            case .clear:
-                if let current = FinderLabel(labelNumber: label) {
-                    removals.append(current.tokenName)
+                var removals = delta.remove
+                var additions = delta.add
+                var targetLabel = label
+
+                switch delta.color {
+                case .set(let c):
+                    additions.append(c.tokenName)
+                    if let current = FinderLabel(labelNumber: label), current != c {
+                        removals.append(current.tokenName)
+                    }
+                    targetLabel = c.rawValue
+                case .clear:
+                    if let current = FinderLabel(labelNumber: label) {
+                        removals.append(current.tokenName)
+                    }
+                    targetLabel = 0
+                case .restoreLabel(let lbl):
+                    targetLabel = lbl
+                case nil:
+                    break
                 }
-                targetLabel = 0
-            case .restoreLabel(let lbl):
-                targetLabel = lbl
-            case nil:
-                break
-            }
 
-            // §5 lossless compute — remove matched tokens, keep the rest verbatim & in place.
-            var newTags = current.filter { token in
-                !removals.contains { shouldRemoveTag(token, matching: $0) }
-            }
-            // Append additions not already present in any case (tags that differ only in case are one tag).
-            for add in additions where !newTags.contains(where: { isSameTag($0, add) }) {
-                newTags.append(add)
-            }
+                // §5 lossless compute — remove matched tokens, keep the rest verbatim & in place.
+                var newTags = current.filter { token in
+                    !removals.contains { shouldRemoveTag(token, matching: $0) }
+                }
+                // Append additions not already present in any case (tags that differ only in case are one tag).
+                for add in additions where !newTags.contains(where: { isSameTag($0, add) }) {
+                    newTags.append(add)
+                }
 
-            if newTags == current && normalizedLabel(targetLabel) == normalizedLabel(label) { return nil }
-            return (newTags, targetLabel)
-        } }
+                if newTags == current && normalizedLabel(targetLabel) == normalizedLabel(label) { return nil }
+                return (newTags, targetLabel)
+            }
+            if refused { throw ManualReviewError.changedInput(url.lastPathComponent) }
+            return result
+        }
     }
 
     /// Undo/restore path: apply an OCCURRENCE-AWARE (multiset) inverse to one file's tags. Unlike the

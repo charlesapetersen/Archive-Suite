@@ -110,8 +110,14 @@ public actor PDFThumbnailer {
         return render(page, width: CGFloat(longestEdge), longestEdge: CGFloat(longestEdge))
     }
 
-    private static func render(_ sourcePage: PDFPage, width requestedWidth: CGFloat,
-                               longestEdge: CGFloat? = nil) -> Data? {
+    /// Render a page from an already authorized PDF snapshot at full preview size.
+    public nonisolated static func boundedImage(page: PDFPage, longestEdge: Int) -> CGImage? {
+        guard longestEdge > 0 else { return nil }
+        return raster(page, width: CGFloat(longestEdge), longestEdge: CGFloat(longestEdge))
+    }
+
+    private static func raster(_ sourcePage: PDFPage, width requestedWidth: CGFloat,
+                               longestEdge: CGFloat? = nil) -> CGImage? {
         let mediaBox = sourcePage.bounds(for: .cropBox)
         guard mediaBox.width.isFinite, mediaBox.height.isFinite,
               mediaBox.width > 0, mediaBox.height > 0 else { return nil }
@@ -147,7 +153,11 @@ public actor PDFThumbnailer {
         context.translateBy(x: -mediaBox.minX, y: -mediaBox.minY)
         sourcePage.draw(with: .cropBox, to: context)
 
-        guard let image = context.makeImage() else { return nil }
+        return context.makeImage()
+    }
+
+    private static func render(_ sourcePage: PDFPage, width: CGFloat, longestEdge: CGFloat? = nil) -> Data? {
+        guard let image = raster(sourcePage, width: width, longestEdge: longestEdge) else { return nil }
         let pngData = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(
             pngData,

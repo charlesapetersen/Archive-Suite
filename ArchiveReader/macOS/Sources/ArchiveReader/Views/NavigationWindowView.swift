@@ -109,6 +109,7 @@ struct NavigationWindowView: View {
                     .id(edit.id)
             }
         }
+        .sheet(isPresented: $model.showingManualReview) { ReaderManualReviewSheet(model: model) }
         .sheet(isPresented: $model.showingSegmentExport, onDismiss: model.dismissSegmentExport) {
             if let draft = model.segmentExport {
                 SegmentExportSheet(draft: draft) { model.reportSegmentExport($0) }
@@ -293,6 +294,8 @@ struct NavigationWindowView: View {
                      keyEquivalent: "")
         menu.addItem(withTitle: ReaderCommand.exportSharingCopy.title, action: #selector(ContextMenuActions.exportSharingCopy),
                      keyEquivalent: "")
+        menu.addItem(withTitle: "Review Documents…",
+                     action: #selector(ContextMenuActions.reviewDocuments), keyEquivalent: "")
         menu.addItem(withTitle: ReaderCommand.saveCombinedSegments.title,
                      action: #selector(ContextMenuActions.saveCombinedSegments), keyEquivalent: "")
         menu.addItem(.separator())

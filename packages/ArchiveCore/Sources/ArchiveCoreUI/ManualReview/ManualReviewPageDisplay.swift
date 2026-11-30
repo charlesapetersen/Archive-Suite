@@ -25,8 +25,8 @@ public struct ManualReviewPageDisplay: Sendable {
         case .pdfs:
             guard let document = PDFDocument(data: bytes), !document.isLocked,
                   let index = page.physicalIndices.first,
-                  let first = document.page(at: index), let cg = first.pageRef,
-                  let image = render(cg, maxPixels: maxPixels) else {
+                  let first = document.page(at: index), (1...3000).contains(maxPixels),
+                  let image = PDFThumbnailer.boundedImage(page: first, longestEdge: maxPixels) else {
                 throw ManualReviewError.unavailableInput(source.relativePath)
             }
             let text = page.physicalIndices.count == 2
@@ -36,23 +36,4 @@ public struct ManualReviewPageDisplay: Sendable {
         }
     }
 
-    private static func render(_ page: CGPDFPage, maxPixels: Int) -> CGImage? {
-        let bounds = page.getBoxRect(.cropBox)
-        let sideways = abs(page.rotationAngle % 180) == 90
-        let size = sideways ? CGSize(width: bounds.height, height: bounds.width) : bounds.size
-        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
-              (1...3000).contains(maxPixels) else { return nil }
-        let scale = CGFloat(maxPixels) / max(size.width, size.height)
-        let width = max(1, Int(size.width * scale))
-        let height = max(1, Int(size.height * scale))
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        let frame = CGRect(x: 0, y: 0, width: width, height: height)
-        context.setFillColor(CGColor(gray: 1, alpha: 1))
-        context.fill(frame)
-        context.concatenate(page.getDrawingTransform(.cropBox, rect: frame, rotate: 0, preserveAspectRatio: true))
-        context.drawPDFPage(page)
-        return context.makeImage()
-    }
 }

@@ -247,6 +247,22 @@ When collection segmentation is enabled:
 3. Normalizes the suggested names to title case with consistent formatting
 4. Organizes output PDFs into collection folders with sequential naming (`000001 Collection Name.pdf`; a folder filed earlier with five-digit names keeps them, and numbering continues past its highest number)
 
+### Review saved photos
+
+Choose **File → Review Saved Photos…**, then select or drop the folder that holds your photos.
+Mark document starts and continuations, add box or folder labels, and choose **End Document &
+Tag** to enter fields and continue. The review saves each decision on your Mac so you can quit
+mid-card, return to it, or revise earlier groups. Select completed documents to apply subjects
+in bulk or export only part of the review.
+
+You can work from the photos alone, call **Read with Apple Vision** for a page, or enable Vision
+for unread photos when starting the review. A verified reading can be used again at the same
+rotation and Vision settings. All grouping and metadata decisions are yours.
+
+**Export Reviewed Copies…** shows the filenames, page order and OCR status before filing
+PDF/A copies, catalogue companions and exact Preservation copies in a separate folder. If an
+export is interrupted, **Recover Prior Export…** opens its saved filing plan.
+
 ### Interactive Review Workflow
 
 The processing workflow includes multiple interactive review points with pause/resume control:

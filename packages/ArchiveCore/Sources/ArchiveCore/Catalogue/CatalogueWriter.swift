@@ -49,9 +49,11 @@ public struct CatalogueWriter: Sendable {
 
     /// Serialize saves on this parent directory, including saves from other cooperating processes.
     /// A stale edit is rebased only through verified local history and onto untouched field envelopes.
-    public func save(_ edits: [CatalogueEdit], basedOn base: ItemFacts.FileFacts) throws -> Receipt {
+    public func save(_ edits: [CatalogueEdit], basedOn base: ItemFacts.FileFacts,
+                     verifyMembership: () throws -> Void = {}) throws -> Receipt {
         let patch = CatalogueEditPatch(edits: edits)
-        return try commit(targets: edits.map(\.target), basedOn: base) { live, scope in
+        return try commit(targets: edits.map(\.target), basedOn: base, validate: verifyMembership,
+                          validatePublished: verifyMembership) { live, scope in
             let baseRecord = base.pair.record
             let proposed = try patch.applying(to: baseRecord)
             if live.revision == base.revision { return proposed }

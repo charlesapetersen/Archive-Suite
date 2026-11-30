@@ -193,6 +193,7 @@ extension NavigationModel {
     func editCatalogue(title: String, paths: [String]?, physicalPageIndex: Int? = nil,
                        observed: [ItemFacts]? = nil, operationID: UUID? = nil,
                        documents: ((ItemFacts) -> Bool)? = nil,
+                       exactPages: Bool = false,
                        completed: ((Set<String>) -> Void)? = nil,
                        edits: (ItemFacts) -> [(ItemFacts.FileFacts, CatalogueEdit)]) -> Bool {
         guard !catalogueEditSaving else {
@@ -208,7 +209,17 @@ extension NavigationModel {
         guard requested > 0 else { return false }
         let current: [ItemFacts]
         var refused: Int
-        if let documents {
+        if exactPages, let observed, let rootPath = rootStore.discoveredPathPrefix {
+            let paths = Set((paths ?? rows.map(\.path)).compactMap {
+                ReaderCatalogueScan.relativePath(of: URL(fileURLWithPath: $0), under: rootPath)
+            }.map(UTF8Key.init))
+            current = observed.compactMap { old in
+                guard let file = try? old.file.get(), let page = old.page,
+                      paths.contains(UTF8Key(file.pair.occurrence.relativePath)) else { return nil }
+                return catalogueSnapshot?.facts(at: file.pair.occurrence.relativePath, physicalPageIndex: page.physicalIndex)
+            }
+            refused = 0
+        } else if let documents {
             // Each document a PDF counts, at its first page as the row lists it, read again now; a PDF with none
             // that `documents` accepts is not changed (W40.tag-window-reader-multidoc).
             let perRow = rows.map { row in
@@ -224,13 +235,13 @@ extension NavigationModel {
         }
         // By page as well when every document is edited, as one PDF then gives several selections.
         func key(_ facts: ItemFacts, _ file: ItemFacts.FileFacts) -> SelectionKey {
-            SelectionKey(occurrence: file.pair.occurrence, page: documents == nil ? nil : facts.page?.id)
+            SelectionKey(occurrence: file.pair.occurrence, page: documents == nil && !exactPages ? nil : facts.page?.id)
         }
         let selected = Dictionary(current.compactMap { facts -> (SelectionKey, ItemFacts)? in
             (try? facts.file.get()).map { (key(facts, $0), facts) }
         }, uniquingKeysWith: { first, _ in first })
         let selection = observed ?? current
-        if documents == nil { refused = max(0, requested - selection.count) }
+        if documents == nil && !exactPages { refused = max(0, requested - selection.count) }
         // With every document edited, the PDFs a refused document belongs to: none of them is reported as saved.
         var refusedSources: Set<String> = []
         let operations = selection.flatMap { facts -> [CatalogueEditPlan.Intent] in
@@ -254,7 +265,7 @@ extension NavigationModel {
                         refusedSources.insert(source.pair.occurrence.relativePath)
                         return []
                     }
-                    if source.pair.occurrence != base.pair.occurrence {
+                    if exactPages || source.pair.occurrence != base.pair.occurrence {
                         member = .init(source: source, page: facts.page, document: id)
                     }
                 case .pageViewRotation(let page):
@@ -272,7 +283,7 @@ extension NavigationModel {
         // `completed` hears of the PDFs asked for rather than the records written: with every document edited one PDF
         // may need several records (a split document's owner is another PDF's), and it is saved only when all are.
         var report = completed
-        if documents != nil, let heard = completed {
+        if documents != nil || exactPages, let heard = completed {
             let needs = Dictionary(operations.map {
                 (($0.member?.source ?? $0.base).pair.occurrence.relativePath, Set([$0.base.pair.occurrence.relativePath]))
             }, uniquingKeysWith: { $0.union($1) })
@@ -306,6 +317,9 @@ extension NavigationModel {
             result.failures = preflightFailures
             for file in plan.files(readAgainIn: reader) {
                 try result.attempt(operation, occurrence: file.base.pair.occurrence, journal: journal) {
+                    if exactPages {
+                        return try writer.save(file.edits, basedOn: file.base) { try file.verifyMembership(in: reader) }
+                    }
                     try file.verifyMembership(in: reader)
                     return try writer.save(file.edits, basedOn: file.base)
                 }

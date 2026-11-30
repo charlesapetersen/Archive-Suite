@@ -42,6 +42,18 @@ public struct ManualReviewSource: Identifiable, Codable, Equatable, Sendable {
         self.identity = identity
     }
 
+    public func verifyGrant(in root: URL) throws {
+        let scoped = root.startAccessingSecurityScopedResource()
+        defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+        do {
+            try Self.directory.withoutDownload {
+                try Self.directory.withRoot(root, expected: rootIdentity) { _ in }
+            }
+        } catch {
+            throw ManualReviewError.unavailableInput(root.lastPathComponent)
+        }
+    }
+
     /// Use when the downstream writer performs its own secure open and conflict verification.
     public func verify(in root: URL) throws {
         try withVerifiedFile(in: root) { _, _ in }
@@ -97,7 +109,7 @@ public struct ManualReviewSource: Identifiable, Codable, Equatable, Sendable {
         guard let name = components.last, components.allSatisfy({
             !$0.isEmpty && $0 != "." && $0 != ".." && !$0.utf8.contains(0)
         }) else { throw ManualReviewError.unavailableInput(path) }
-        let directory = CatalogueReadDirectory(isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 })
+        let directory = Self.directory
         do {
             return try directory.withoutDownload {
                 try directory.withRoot(root, expected: expectedRoot) { grant in
@@ -112,6 +124,8 @@ public struct ManualReviewSource: Identifiable, Codable, Equatable, Sendable {
             throw ManualReviewError.unavailableInput(path)
         }
     }
+
+    private static let directory = CatalogueReadDirectory(isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 })
 
     private static func checkStable(_ fd: Int32, _ before: stat) throws {
         var after = stat()

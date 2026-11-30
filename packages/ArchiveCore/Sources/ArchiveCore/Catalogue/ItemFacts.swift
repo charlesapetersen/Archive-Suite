@@ -31,6 +31,16 @@ public struct ItemFacts: Sendable {
         let pdfVersion: CatalogueReadDirectory.FileVersion
         let companionVersion: CatalogueReadDirectory.FileVersion
 
+        /// Durable physical identity of this PDF occurrence, for a draft which outlives the reader.
+        public var occurrenceProof: OccurrenceProof {
+            OccurrenceProof(root: rootIdentity, pdf: pdfVersion.identity)
+        }
+
+        public struct OccurrenceProof: Codable, Equatable, Sendable {
+            let root: CatalogueReadDirectory.Identity
+            let pdf: CatalogueReadDirectory.Identity
+        }
+
         /// True for a later observation of this exact occurrence and PDF generation.
         /// A companion-only edit, or Finder tag change that only changes ctime, may advance
         /// independently. An identical copy or replacement is a different physical occurrence.

@@ -422,9 +422,11 @@ extension NavigationModel {
     func runContainerEdit(done: String, action: String, undo: UndoManager?, document: EditedDocument = .containers,
                           consent: Set<String> = [],
                           _ work: @escaping @Sendable () throws -> ContainerUndoStep?,
-                          onSaved: (@MainActor () -> Void)? = nil) {
+                          onSaved: (@MainActor () -> Void)? = nil,
+                          completed: (@MainActor (Bool) -> Void)? = nil) {
         guard !containerEditSaving else {
             setEditError("The last change is still being saved. Try again in a moment.", document)
+            completed?(false)
             return
         }
         containerEditSaving = true
@@ -436,8 +438,12 @@ extension NavigationModel {
                 do { return .success(try ContainerSetAsideConsent.$paths.withValue(consent) { try work() }) }
                 catch { return .failure(ContainerEditFailure(error, document)) }
             }.value
-            guard let self else { return }
-            guard treePath == self.containerTree?.path else { self.containerEditSaving = false; return }
+            guard let self else { completed?(false); return }
+            guard treePath == self.containerTree?.path else {
+                self.containerEditSaving = false
+                completed?(false)
+                return
+            }
             var failure: String?
             switch outcome {
             case .success(let step): if let step { self.registerContainerUndo(step, action: action, on: undo) }
@@ -464,6 +470,7 @@ extension NavigationModel {
             // offering the old value cannot write it back over the one just saved (`refreshContainers` clears it).
             self.finishEdit(document)
             if saved { onSaved?() }
+            completed?(saved)
         }
     }
 

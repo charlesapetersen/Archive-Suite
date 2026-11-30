@@ -215,6 +215,8 @@ struct ArchiveReaderCommands: Commands {
             .disabled(nav?.rootStore.root == nil || nav?.catalogueEditSaving == true)
             Button(ReaderCommand.saveSearch.title) { nav?.showingSaveDialog = true }
                 .disabled(nav == nil)
+            Button("Review Documents…") { nav?.showingManualReview = true }
+                .disabled(nav?.rootStore.root == nil)
             Button(ReaderCommand.containerLevels.title) { nav?.openContainerLevels() }
                 .disabled(nav?.rootStore.root == nil)
             Divider()

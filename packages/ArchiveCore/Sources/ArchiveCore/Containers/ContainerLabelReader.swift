@@ -268,7 +268,7 @@ extension ContainerInference {
     /// directory; every other visible file there counts as `existing` for `applyMarkers`, so a marker the user started
     /// never takes over a file that was already there. nil when the caller cannot say (no file counts as existing).
     public static func recordMarkers(_ markers: [ContainerMarker], in directory: URL, filedNow: Set<String>? = nil,
-                                     now: Date = Date()) throws -> RecordOutcome {
+                                     now: Date = Date(), holdingDirectory: Int32? = nil) throws -> RecordOutcome {
         let existing = filedNow.map { filed in
             ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [])
                 .filter { !$0.hasPrefix(".") && !filed.contains($0) }
@@ -289,7 +289,7 @@ extension ContainerInference {
             var out = applied
             out.updatedAt = now
             do {
-                try ContainerFileStore.write(out, directory: directory, expecting: stamp)
+                try ContainerFileStore.write(out, directory: directory, expecting: stamp, holdingDirectory: holdingDirectory)
                 return .wrote(warnings)
             } catch ContainerWriteError.changedSinceRead where attempt == 0 {
                 continue

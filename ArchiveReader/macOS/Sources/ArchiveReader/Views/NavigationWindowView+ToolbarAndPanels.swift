@@ -398,6 +398,7 @@ final class ContextMenuActions: NSObject, NSMenuItemValidation {
     @objc func addToZotero() { model.addToZotero() }
     @objc func exportWithCatalogue() { model.exportWithCatalogue() }
     @objc func exportSharingCopy() { model.exportWithCatalogue(sharing: true) }
+    @objc func reviewDocuments() { model.showingManualReview = true }
     @objc func saveCombinedSegments() { model.prepareCombinedSegments() }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {

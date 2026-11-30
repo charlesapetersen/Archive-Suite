@@ -8,14 +8,29 @@ import Foundation
 enum SegmentExportDestination {
     private typealias Failure = SegmentPDFExport.Failure
 
-    fileprivate struct DirectoryID: Hashable, Sendable {
+    fileprivate struct DirectoryID: Codable, Hashable, Sendable {
         let device: dev_t
         let inode: ino_t
+        let birthSeconds: Int
+        let birthNanoseconds: Int
 
         init(_ info: stat) {
             device = info.st_dev
             inode = info.st_ino
+            birthSeconds = info.st_birthtimespec.tv_sec
+            birthNanoseconds = info.st_birthtimespec.tv_nsec
         }
+    }
+
+    /// Persist beside the app-local review before publication. After restart, matching both
+    /// fingerprints at this exact destination is sufficient to recover a successful filing.
+    struct PublicationProof: Codable, Equatable, Sendable {
+        let id: UUID
+        let parentPath: String
+        let name: String
+        fileprivate let parentID: DirectoryID
+        fileprivate let pdf: PreservationCopy.Fingerprint
+        fileprivate let companion: PreservationCopy.Fingerprint
     }
 
     struct Protection: Sendable {
@@ -38,9 +53,69 @@ enum SegmentExportDestination {
             && name.rangeOfCharacter(from: CharacterSet(charactersIn: "/:\0").union(.controlCharacters)) == nil
     }
 
+    static func freeze(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,
+                       operationID: UUID = UUID()) throws -> PublicationProof {
+        guard validName(name) else { throw Failure.invalidName }
+        return try withVerifiedParent(parent) { directory, identity in
+            try checkAncestors(directory, protection: draft.protection)
+            return PublicationProof(id: operationID, parentPath: parent.path, name: name, parentID: identity,
+                                    pdf: PreservationCopy.Fingerprint(bytes: draft.pdf),
+                                    companion: PreservationCopy.Fingerprint(bytes: draft.companion))
+        }
+    }
+
+    static func reconcile(_ proof: PublicationProof, parent: URL) throws -> URL? {
+        guard validName(proof.name) else { throw Failure.invalidName }
+        return try withVerifiedParent(parent) { directory, identity in
+            guard identity == proof.parentID else { throw Failure.destinationChanged }
+            var info = stat()
+            if fstatat(directory, proof.name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
+                guard errno == ENOENT else { throw Failure.destinationUnavailable }
+                return nil
+            }
+            guard info.st_mode & S_IFMT == S_IFDIR, info.st_flags & UInt32(SF_DATALESS) == 0 else {
+                throw Failure.destinationExists
+            }
+            let exported = openat(directory, proof.name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard exported >= 0 else { throw Failure.destinationExists }
+            defer { close(exported) }
+            var held = stat()
+            guard fstat(exported, &held) == 0, DirectoryID(info) == DirectoryID(held) else {
+                throw Failure.destinationChanged
+            }
+            let pdfName = proof.name + ".pdf"
+            let catalogueName = CatalogueRecord.companionFilename(forPDFFilename: pdfName)
+            let pdf = try verify(pdfName, in: exported, expecting: proof.pdf)
+            let companion = try verify(catalogueName, in: exported, expecting: proof.companion)
+            guard entryMatches(pdfName, in: exported, expected: pdf),
+                  entryMatches(catalogueName, in: exported, expected: companion),
+                  stagingMatches(exported, named: proof.name, in: directory) else { throw Failure.destinationChanged }
+            return parent.appendingPathComponent(proof.name, isDirectory: true).appendingPathComponent(pdfName)
+        }
+    }
+
+    static func publishReviewed(_ draft: SegmentPDFExport.Draft, proof: PublicationProof, parent: URL) throws -> URL {
+        guard PreservationCopy.Fingerprint(bytes: draft.pdf) == proof.pdf,
+              PreservationCopy.Fingerprint(bytes: draft.companion) == proof.companion else { throw Failure.invalidOutput }
+        if let recovered = try reconcile(proof, parent: parent) { return recovered }
+        try draft.verifySources()
+        _ = try CorpusWalker.withDatalessMaterializationDisabled {
+            try publish(draft, parent: parent, name: proof.name, expectedParent: proof.parentID) {
+                try draft.verifySources()
+            }
+        }
+        guard let verified = try reconcile(proof, parent: parent) else { throw Failure.invalidOutput }
+        return verified
+    }
+
     @discardableResult
     static func publish(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,
                         beforePublish: () throws -> Void = {}) throws -> URL {
+        try publish(draft, parent: parent, name: name, expectedParent: nil, beforePublish: beforePublish)
+    }
+
+    private static func publish(_ draft: SegmentPDFExport.Draft, parent: URL, name: String,
+                                expectedParent: DirectoryID?, beforePublish: () throws -> Void) throws -> URL {
         try Task.checkCancellation()
         guard validName(name) else { throw Failure.invalidName }
         guard parent.isFileURL else { throw Failure.destinationUnavailable }
@@ -50,9 +125,11 @@ enum SegmentExportDestination {
         guard !draft.protection.folders.contains(where: { path in
             parentPath.lowercased() == path || ReaderArchiveLayout.isContained(path: parentPath.lowercased(), underRootPath: path)
         }) else { throw Failure.insideArchive }
-        let directory = open(parent.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        let directoryFlags = O_RDONLY | O_DIRECTORY | O_CLOEXEC
+        let directory = open(parent.path, expectedParent == nil ? directoryFlags : directoryFlags | O_NOFOLLOW)
         guard directory >= 0 else { throw Failure.destinationUnavailable }
         defer { close(directory) }
+        try checkParent(parent, openDirectory: directory, expected: expectedParent)
         try checkAncestors(directory, protection: draft.protection)
         var existing = stat()
         guard fstatat(directory, name, &existing, AT_SYMLINK_NOFOLLOW) != 0 else { throw Failure.destinationExists }
@@ -79,6 +156,7 @@ enum SegmentExportDestination {
         try write(draft.companion, as: companionName, in: stage, created: &stagedCompanion)
         guard fsync(stage) == 0 || errno == EINVAL else { throw Failure.destinationUnavailable }
         try beforePublish()
+        try checkParent(parent, openDirectory: directory, expected: expectedParent)
         try checkAncestors(directory, protection: draft.protection)
         guard stagingMatches(stage, named: staging, in: directory) else { throw Failure.destinationUnavailable }
         try Task.checkCancellation()
@@ -86,7 +164,56 @@ enum SegmentExportDestination {
             throw errno == EEXIST ? Failure.destinationExists : Failure.destinationUnavailable
         }
         published = true
+        if expectedParent != nil, fsync(directory) != 0, errno != EINVAL { throw Failure.destinationUnavailable }
         return parent.appendingPathComponent(name, isDirectory: true).appendingPathComponent(pdfName)
+    }
+
+    private static func withVerifiedParent<T>(_ parent: URL, _ body: (Int32, DirectoryID) throws -> T) throws -> T {
+        guard parent.isFileURL else { throw Failure.destinationUnavailable }
+        let scoped = parent.startAccessingSecurityScopedResource()
+        defer { if scoped { parent.stopAccessingSecurityScopedResource() } }
+        return try CorpusWalker.withDatalessMaterializationDisabled {
+            let directory = open(parent.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard directory >= 0 else { throw Failure.destinationUnavailable }
+            defer { close(directory) }
+            var info = stat()
+            guard fstat(directory, &info) == 0, info.st_flags & UInt32(SF_DATALESS) == 0 else {
+                throw Failure.destinationUnavailable
+            }
+            let identity = DirectoryID(info)
+            let result = try body(directory, identity)
+            guard lstat(parent.path, &info) == 0, DirectoryID(info) == identity else { throw Failure.destinationChanged }
+            return result
+        }
+    }
+
+    private static func checkParent(_ parent: URL, openDirectory: Int32, expected: DirectoryID?) throws {
+        guard let expected else { return }
+        var info = stat()
+        guard fstat(openDirectory, &info) == 0, DirectoryID(info) == expected,
+              lstat(parent.path, &info) == 0, DirectoryID(info) == expected else { throw Failure.destinationChanged }
+    }
+
+    private static func verify(_ name: String, in directory: Int32, expecting fingerprint: PreservationCopy.Fingerprint) throws -> stat {
+        let descriptor = openat(directory, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { throw Failure.destinationExists }
+        defer { close(descriptor) }
+        var before = stat()
+        guard fstat(descriptor, &before) == 0, before.st_mode & S_IFMT == S_IFREG, before.st_nlink == 1,
+              before.st_size == fingerprint.byteCount, before.st_flags & UInt32(SF_DATALESS) == 0,
+              try PreservationCopy.Fingerprint(reading: descriptor) == fingerprint else { throw Failure.destinationExists }
+        guard entryMatches(name, in: directory, expected: before) else { throw Failure.destinationChanged }
+        return before
+    }
+
+    private static func entryMatches(_ name: String, in directory: Int32, expected: stat) -> Bool {
+        var current = stat()
+        return fstatat(directory, name, &current, AT_SYMLINK_NOFOLLOW) == 0
+            && DirectoryID(expected) == DirectoryID(current) && expected.st_size == current.st_size
+            && expected.st_mtimespec.tv_sec == current.st_mtimespec.tv_sec
+            && expected.st_mtimespec.tv_nsec == current.st_mtimespec.tv_nsec
+            && expected.st_ctimespec.tv_sec == current.st_ctimespec.tv_sec
+            && expected.st_ctimespec.tv_nsec == current.st_ctimespec.tv_nsec
     }
 
     private static func stagingMatches(_ stage: Int32, named name: String, in directory: Int32) -> Bool {

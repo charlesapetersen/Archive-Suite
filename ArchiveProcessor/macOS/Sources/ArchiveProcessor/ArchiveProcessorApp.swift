@@ -74,6 +74,11 @@ struct ArchiveProcessorApp: App {
         }
         .defaultSize(width: 640, height: 480)
 
+        Window("Review Saved Photos", id: ProcessorManualReviewWindow.windowID) {
+            ProcessorManualReviewWindow()
+        }
+        .defaultSize(width: 1000, height: 740)
+
         Settings {
             SettingsView()
         }

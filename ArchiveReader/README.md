@@ -69,6 +69,25 @@ folder that macOS identifies as cloud-managed.
 - **Options** (⌘,): link format, copy behavior, viewer defaults, and more.
 - Fully keyboard-operable.
 
+## Review filed PDFs
+
+From the Library, choose **File → Review Documents…** to use the selection or review the PDFs
+directly inside an archive folder. Folder review also includes untagged PDFs. In the review,
+mark the start and continuation pages, choose **End Document & Tag**, and enter the fields.
+You can close the review mid-card and resume it from the same menu. The outline lets you
+correct earlier groups and add or remove subjects across selected documents.
+
+**Save Changes to Existing Files…** shows proposed changes before updating Finder tags, item
+fields or verified catalogue records. **Review Updated Fields…** shows filed changes you can
+accept as the basis for the next save while keeping your draft decisions. **Save Existing Container
+Labels…** previews changes to matching filed runs, including files outside the review. Use the
+Library's Edit menu to undo a verified save. Container and item-field undo belongs to the
+current Reader window.
+
+**Export Reviewed Copies…** writes a separate PDF and catalogue companion outside the archive.
+It preserves the reviewed page order and records where each page came from. Keep the exported
+PDF and companion together. Durable links to the original documents continue to open the originals.
+
 ## Building
 
 Prereq: Xcode 16+ (macOS 14+ target). The `.xcodeproj` is **generated** by XcodeGen and not

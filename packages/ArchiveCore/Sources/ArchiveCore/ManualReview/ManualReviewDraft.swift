@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public enum ManualReviewError: LocalizedError, Equatable {
@@ -167,11 +168,13 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
 
     public let id: UUID
     public let kind: Kind
-    public let rootPath: String
+    public private(set) var rootPath: String
     public let rootInstanceID: UUID?
     public let bookmark: Data?
     public let sources: [ManualReviewSource]
     public let skippedInputs: [String]
+    public private(set) var inputObservations: [UUID: Data]?
+    public let settings: Data?
     public private(set) var revision: UInt64 = 0
     public private(set) var state: State
     private var undoStates: [Change] = []
@@ -224,7 +227,8 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
     }
 
     public init(kind: Kind, root: URL, rootInstanceID: UUID? = nil, bookmark: Data? = nil,
-                sources: [ManualReviewSource], pages: [Page], skippedInputs: [String] = []) {
+                sources: [ManualReviewSource], pages: [Page], skippedInputs: [String] = [],
+                inputObservations: [UUID: Data]? = nil, settings: Data? = nil) {
         id = UUID()
         self.kind = kind
         rootPath = root.path
@@ -232,6 +236,8 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
         self.bookmark = bookmark
         self.sources = sources
         self.skippedInputs = skippedInputs
+        self.inputObservations = inputObservations
+        self.settings = settings
         state = State(pages: pages, cursor: pages.first?.id)
     }
 
@@ -281,11 +287,71 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
             && snapshot.documents.allSatisfy { $0.key == $0.value.id }
     }
 
+    /// Equal when the same reviewed document would be exported, even after cursor movement,
+    /// another document changing, or a card being opened and closed.
+    public func filingKey(for id: UUID) throws -> Data {
+        guard let document = state.documents[id], document.finished else { throw ManualReviewError.invalidCommand }
+        let pages = state.pages(in: id)
+        guard let first = pages.first else { throw ManualReviewError.invalidCommand }
+        var box: Page?
+        var folder: Page?
+        for page in state.pages {
+            if page.id == first.id { break }
+            switch page.disposition {
+            case .box: box = page; folder = nil
+            case .folder: folder = page
+            default: break
+            }
+        }
+        let fields = document.fields
+        let proposal = FilingKey(settings: settings, pages: pages, box: box, folder: folder,
+                                 fields: fields.entries.sorted { $0.key.rawValue < $1.key.rawValue }
+                                    .map { .init(field: $0.key, entry: $0.value) },
+                                 uncertain: fields.uncertain, add: fields.addedSubjects, remove: fields.removedSubjects)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return Data(SHA256.hash(data: try encoder.encode(proposal)))
+    }
+
+    private struct FilingKey: Encodable {
+        let settings: Data?
+        let pages: [Page]
+        let box: Page?
+        let folder: Page?
+        let fields: [FieldValue]
+        let uncertain: Bool?
+        let add: [String]
+        let remove: [String]
+
+        struct FieldValue: Encodable {
+            let field: Field
+            let entry: Fields.Entry
+        }
+    }
+
     public var canUndo: Bool { !undoStates.isEmpty }
     public var canRedo: Bool { !redoStates.isEmpty }
 
+    public mutating func locateGrant(_ root: URL) throws {
+        guard let source = sources.first else { throw ManualReviewError.damagedDraft }
+        try source.verifyGrant(in: root)
+        if root.path.utf8.elementsEqual(rootPath.utf8) { return }
+        rootPath = root.path
+        revision += 1
+    }
+
+    public mutating func refreshInputObservations(_ replacements: [UUID: Data]) {
+        var observations = inputObservations ?? [:]
+        let sources = Set(sources.map(\.id))
+        for (id, bytes) in replacements where sources.contains(id) { observations[id] = bytes }
+        guard observations != inputObservations else { return }
+        inputObservations = observations
+        revision += 1
+    }
+
     public mutating func select(_ page: UUID) {
-        guard state.cursor != page, state.pages.contains(where: { $0.id == page }) else { return }
+        guard state.cursor != page, let selected = state.pages.first(where: { $0.id == page }),
+              state.card.map({ selected.disposition == .document($0.documentID) }) ?? true else { return }
         state.cursor = page
         revision += 1
     }
@@ -389,13 +455,28 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
             advance(after: index, in: &state)
         case .skip(let page):
             guard let index = index(page, in: state) else { throw ManualReviewError.invalidCommand }
-            if case .document = state.pages[index].disposition { throw ManualReviewError.invalidCommand }
+            if case .document(let id) = state.pages[index].disposition {
+                if state.pages(in: id).count == 1 {
+                    state.documents.removeValue(forKey: id)
+                    if state.activeDocument == id { state.activeDocument = nil }
+                } else {
+                    dropMovedEvidence(page, document: id, in: &state)
+                }
+            }
             state.pages[index].disposition = .skipped
             advance(after: index, in: &state)
         case .restore(let page):
             guard let index = index(page, in: state) else { throw ManualReviewError.invalidCommand }
             switch state.pages[index].disposition {
-            case .skipped, .box, .folder: state.pages[index].disposition = .unreviewed
+            case .skipped:
+                let leading = state.pages[..<index].last(where: { $0.disposition != .skipped })?.disposition
+                let trailing = state.pages.dropFirst(index + 1).first(where: { $0.disposition != .skipped })?.disposition
+                if leading == trailing, case .document(let id) = leading {
+                    state.pages[index].disposition = .document(id)
+                } else {
+                    state.pages[index].disposition = .unreviewed
+                }
+            case .box, .folder: state.pages[index].disposition = .unreviewed
             default: throw ManualReviewError.invalidCommand
             }
         case .rotate(let page):
@@ -450,11 +531,12 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
                     == .document(second) else {
                 throw ManualReviewError.invalidCommand
             }
-            guard retained == first || retained == second || (retained == nil && left.fields == right.fields) else {
+            guard retained == nil || retained == first || retained == second else {
                 throw ManualReviewError.conflictingFields
             }
             var document = left
-            document.fields = retained == second ? right.fields : left.fields
+            document.fields = try joinedFields(left.fields, right.fields,
+                                               preferRight: retained.map { $0 == second })
             for index in state.pages.indices where state.pages[index].disposition == .document(second) {
                 state.pages[index].disposition = .document(first)
             }
@@ -486,6 +568,7 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
         guard let document = state.documents[id] else { throw ManualReviewError.invalidCommand }
         let pages = state.pages(in: id)
         let evidence = pages.contains(where: { $0.id == state.cursor }) ? state.cursor : pages.first?.id
+        state.cursor = evidence
         state.card = Card(documentID: id, evidencePage: evidence, fields: document.fields)
     }
 
@@ -500,6 +583,37 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
                 current = nil
             }
         }
+    }
+
+    private static func joinedFields(_ left: Fields, _ right: Fields, preferRight: Bool?) throws -> Fields {
+        var joined = left
+        for (field, entry) in right.entries {
+            if let existing = left.entries[field], existing != entry {
+                guard let preferRight else { throw ManualReviewError.conflictingFields }
+                if !preferRight { continue }
+            }
+            joined.entries[field] = entry
+        }
+        if let uncertain = right.uncertain {
+            if let prior = left.uncertain, prior != uncertain {
+                guard let preferRight else { throw ManualReviewError.conflictingFields }
+                joined.uncertain = preferRight ? uncertain : prior
+            } else {
+                joined.uncertain = uncertain
+            }
+        }
+        let changes = right.addedSubjects.map { ($0, true) } + right.removedSubjects.map { ($0, false) }
+        let added = Set(left.addedSubjects.map(tagKey))
+        let removed = Set(left.removedSubjects.map(tagKey))
+        for (subject, add) in changes {
+            let opposed = add ? removed : added
+            if opposed.contains(tagKey(subject)) {
+                guard let preferRight else { throw ManualReviewError.conflictingFields }
+                if !preferRight { continue }
+            }
+            try joined.subject(subject, add: add)
+        }
+        return joined
     }
 
     private static func restricted(_ fields: Fields, to pages: [Page]) -> Fields {

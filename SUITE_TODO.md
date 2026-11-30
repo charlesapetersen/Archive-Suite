@@ -865,7 +865,6 @@ One UI-free Swift executable (`archivesuite`) built directly on `packages/Archiv
 
 ## Manual work on existing archive collections (owner, 2026-11-30)
 
-- [ ] **W49.manual-archive-review — Build manual document grouping and tagging for existing collections [L · Tier-2]** (lane: processor,reader) (uses: build,vm) (blocked-on: W49.manual-archive-review-design) — Implement the workflow and app entry points chosen in the design. Make one continuous manual session the default: mark document starts and continuations, end a group, enter its fields by hand, and move on to the next group. Allow later group corrections and bulk tags across a selection. Support a local workflow with human decisions throughout and reuse available OCR where practical. Reuse the existing Processor review controls, Reader field editors and shared catalogue types where they fit. Preserve original files and existing links, keep review decisions resumable and reversible, and use verified catalogue saves or separately filed derivatives. Verify recorded decisions, restart, undo, conflicts and both input journeys on scratch copies. [Implementation plan](execution-plans/manual-archive-review.md).
 
 ## Additional 1.1 release work (owner, 2026-11-30)
 

@@ -111,12 +111,15 @@ struct ProcessingCommands: Commands {
 
 /// File menu: in place of New, which the Processor has no use for.
 struct ProcessorFileCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("Add Files\u{2026}") {
                 NotificationCenter.default.post(name: .addFilesRequested, object: nil)
             }
             .keyboardShortcut("o", modifiers: .command)
+            Button("Review Saved Photos…") { openWindow(id: ProcessorManualReviewWindow.windowID) }
             Button("Choose Output Folder\u{2026}") {
                 NotificationCenter.default.post(name: .chooseOutputFolderRequested, object: nil)
             }

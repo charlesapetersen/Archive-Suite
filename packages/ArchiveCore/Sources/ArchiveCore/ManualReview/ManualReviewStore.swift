@@ -63,49 +63,90 @@ public struct ManualReviewStore: Sendable {
                 previous = nil
             }
             let bytes = try JSONEncoder().encode(draft)
-            guard bytes.count <= Self.maximumBytes else { throw ManualReviewError.inputTooLarge("Review draft") }
-            let pending = ".draft-\(UUID().uuidString)"
-            let output = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-            guard output >= 0 else { throw Self.ioError() }
-            var published = false
-            defer {
-                if !published { unlinkat(descriptor, pending, 0) }
-                close(output)
-            }
-            let handle = FileHandle(fileDescriptor: output, closeOnDealloc: false)
-            try handle.write(contentsOf: bytes)
-            try handle.synchronize()
-
-            if let previous {
-                var live = stat()
-                guard fstatat(descriptor, target, &live, AT_SYMLINK_NOFOLLOW) == 0,
-                      CatalogueReadDirectory.FileVersion(live) == previous else { throw ManualReviewError.staleDraft }
-            }
-            let flags = previous == nil ? UInt32(RENAME_EXCL) : 0
-            guard renameatx_np(descriptor, pending, descriptor, target, flags) == 0 else {
-                if errno == EEXIST { throw ManualReviewError.staleDraft }
-                throw Self.ioError()
-            }
-            published = true
+            try publish(bytes, as: target, in: descriptor, replacing: previous)
         }
+    }
+
+    /// One durable export receipt per draft. Compare the entire previous receipt so another
+    /// window cannot replace an unresolved operation or publish using a superseded proof.
+    public func exportReceipt(for id: UUID) throws -> Data? {
+        try lock { try read(name: receiptName(id), in: $0)?.bytes }
+    }
+
+    public func publishExport<T>(_ bytes: Data, for id: UUID, revision: UInt64, replacing expected: Data?,
+                                 _ operation: () throws -> T) throws -> T {
+        try lock { descriptor in
+            guard try decode(id, in: descriptor, checkHistory: false).draft.revision == revision else {
+                throw ManualReviewError.staleDraft
+            }
+            let target = receiptName(id)
+            let prior = try read(name: target, in: descriptor)
+            guard prior?.bytes == expected else { throw ManualReviewError.staleDraft }
+            try publish(bytes, as: target, in: descriptor, replacing: prior?.version)
+            return try operation()
+        }
+    }
+
+    private func publish(_ bytes: Data, as target: String, in descriptor: Int32,
+                         replacing previous: CatalogueReadDirectory.FileVersion?) throws {
+        guard !bytes.isEmpty, bytes.count <= Self.maximumBytes else {
+            throw ManualReviewError.inputTooLarge("Review checkpoint")
+        }
+        let pending = ".draft-\(UUID().uuidString)"
+        let output = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard output >= 0 else { throw Self.ioError() }
+        var published = false
+        defer {
+            if !published { unlinkat(descriptor, pending, 0) }
+            close(output)
+        }
+        let handle = FileHandle(fileDescriptor: output, closeOnDealloc: false)
+        try handle.write(contentsOf: bytes)
+        try handle.synchronize()
+
+        if let previous {
+            var live = stat()
+            guard fstatat(descriptor, target, &live, AT_SYMLINK_NOFOLLOW) == 0,
+                  CatalogueReadDirectory.FileVersion(live) == previous else { throw ManualReviewError.staleDraft }
+        }
+        let flags = previous == nil ? UInt32(RENAME_EXCL) : 0
+        guard renameatx_np(descriptor, pending, descriptor, target, flags) == 0 else {
+            if errno == EEXIST { throw ManualReviewError.staleDraft }
+            throw Self.ioError()
+        }
+        published = true
+        guard fsync(descriptor) == 0 else { throw Self.ioError() }
     }
 
     private func name(_ id: UUID) -> String { id.uuidString + ".json" }
 
+    private func receiptName(_ id: UUID) -> String { id.uuidString + ".export" }
+
     private func decode(_ id: UUID, in directory: Int32, checkHistory: Bool) throws
         -> (draft: ManualReviewDraft, version: CatalogueReadDirectory.FileVersion) {
-        let descriptor = openat(directory, name(id), O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
-        guard descriptor >= 0 else { throw ManualReviewError.damagedDraft }
+        guard let record = try read(name: name(id), in: directory),
+              let draft = try? JSONDecoder().decode(ManualReviewDraft.self, from: record.bytes),
+              draft.id == id, draft.isValid(checkHistory: checkHistory) else { throw ManualReviewError.damagedDraft }
+        return (draft, record.version)
+    }
+
+    private func read(name: String, in directory: Int32) throws
+        -> (bytes: Data, version: CatalogueReadDirectory.FileVersion)? {
+        let descriptor = openat(directory, name, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            if errno == ENOENT { return nil }
+            throw ManualReviewError.damagedDraft
+        }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         var info = stat()
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1,
               info.st_size > 0, info.st_size <= Self.maximumBytes else { throw ManualReviewError.damagedDraft }
         let version = CatalogueReadDirectory.FileVersion(info)
         guard let bytes = try handle.read(upToCount: Int(info.st_size)), bytes.count == info.st_size,
-              fstat(descriptor, &info) == 0, CatalogueReadDirectory.FileVersion(info) == version,
-              let draft = try? JSONDecoder().decode(ManualReviewDraft.self, from: bytes),
-              draft.id == id, draft.isValid(checkHistory: checkHistory) else { throw ManualReviewError.damagedDraft }
-        return (draft, version)
+              fstat(descriptor, &info) == 0, CatalogueReadDirectory.FileVersion(info) == version else {
+            throw ManualReviewError.damagedDraft
+        }
+        return (bytes, version)
     }
 
     private func lock<T>(_ body: (Int32) throws -> T) throws -> T {

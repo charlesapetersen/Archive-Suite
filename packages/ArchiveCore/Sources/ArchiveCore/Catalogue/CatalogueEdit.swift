@@ -32,7 +32,7 @@ public struct CatalogueEdit: Sendable {
         case rotation(Int)
     }
 
-    public enum Change: Sendable {
+    public enum Change: Equatable, Sendable {
         case set(Value)
         case clear
         case check(Bool)

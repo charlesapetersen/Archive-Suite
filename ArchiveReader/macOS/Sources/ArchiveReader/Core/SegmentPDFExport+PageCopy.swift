@@ -38,10 +38,15 @@ extension SegmentPDFExport {
             merged.insert(copy, at: index + 1)
         }
         merged.removePage(at: 0)
+        var outputIndices: [SourcePage: Int] = [:]
+        for (index, page) in pages.enumerated() {
+            guard outputIndices.updateValue(index, forKey: SourcePage(path: UTF8Key(page.sourcePath), index: page.sourceIndex)) == nil
+            else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+        }
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
-            guard let inserted = merged.page(at: index), rebindLinks(page, inserted, offset: index - page.sourceIndex, in: merged)
-            else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+            guard let inserted = merged.page(at: index) else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
+            try rebindLinks(page, inserted, using: outputIndices, in: merged)
         }
         guard let bytes = merged.dataRepresentation(), let reloaded = PDFDocument(data: bytes),
               let cg = reloaded.documentRef, let observed = CataloguePDFIdentity.identity(in: cg),
@@ -53,10 +58,11 @@ extension SegmentPDFExport {
         _ = try CatalogueAssociation.pair(companion, at: occurrence, verifiedBy: pdf)
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
+            let path = UTF8Key(page.sourcePath)
             guard let actual = reloaded.page(at: index),
-                  autoreleasepool(invoking: { samePage(page.original, actual, offset: index - page.sourceIndex) }) else {
-                throw Failure.pageChanged(page.sourcePath, page.sourceIndex)
-            }
+                  autoreleasepool(invoking: {
+                      samePage(page.original, actual) { outputIndices[SourcePage(path: path, index: $0)] }
+                  }) else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
         }
         return bytes
     }
@@ -64,24 +70,36 @@ extension SegmentPDFExport {
     private static func canPair(_ image: Page, _ text: Page) -> Bool {
         guard image.document == text.document, image.catalogue["role"] as? String == "image",
               text.catalogue["role"] as? String == "text", image.header == nil, text.header == nil else { return false }
-        if image.sourcePath.utf8.elementsEqual(text.sourcePath.utf8) { return true }
+        if image.sourcePath.utf8.elementsEqual(text.sourcePath.utf8), image.sourceIndex + 1 == text.sourceIndex {
+            return true
+        }
         guard let raw = image.catalogue["sourcePageID"] as? String, let source = UUID(uuidString: raw),
               let paired = text.catalogue["sourcePageID"] as? String else { return false }
         return UUID(uuidString: paired) == source
     }
 
-    /// Page copies may keep internal destinations pointing into the old document. Rebind to the page
-    /// at the same offset within the selected source's range, after every output page is in place.
-    private static func rebindLinks(_ page: Page, _ inserted: PDFPage, offset: Int, in output: PDFDocument) -> Bool {
+    private struct SourcePage: Hashable {
+        let path: UTF8Key
+        let index: Int
+    }
+
+    /// PDFKit can retain a source page destination on copy. Resolve it against the exact
+    /// approved source-to-output map once every page is in place.
+    private static func rebindLinks(_ page: Page, _ inserted: PDFPage, using indices: [SourcePage: Int],
+                                    in output: PDFDocument) throws {
         let originals = page.original.annotations
         let copies = inserted.annotations
-        guard originals.count == copies.count else { return false }
+        let error = Failure.pageChanged(page.sourcePath, page.sourceIndex)
+        guard originals.count == copies.count else { throw error }
+        let path = UTF8Key(page.sourcePath)
         for (original, copy) in zip(originals, copies) where original.type == "Link" {
             guard let destination = inlineDestination(original) else { continue }
             guard let source = page.original.document, let destinationPage = destination.page,
-                  destinationPage.document === source else { return false }
+                  destinationPage.document === source else { throw error }
             let index = source.index(for: destinationPage)
-            guard (0..<source.pageCount).contains(index), let target = output.page(at: offset + index) else { return false }
+            guard (0..<source.pageCount).contains(index) else { throw error }
+            guard let outputIndex = indices[SourcePage(path: path, index: index)], let target = output.page(at: outputIndex)
+            else { throw Failure.missingLinkTarget(page.sourcePath, page.sourceIndex, index) }
             let rebound = PDFDestination(page: target, at: destination.point)
             rebound.zoom = destination.zoom
             if original.action is PDFActionGoTo {
@@ -90,14 +108,13 @@ extension SegmentPDFExport {
                 copy.destination = rebound
             }
         }
-        return true
     }
 
     private static func inlineDestination(_ annotation: PDFAnnotation) -> PDFDestination? {
         (annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination
     }
 
-    private static func samePage(_ source: PDFPage, _ target: PDFPage, offset: Int) -> Bool {
+    private static func samePage(_ source: PDFPage, _ target: PDFPage, outputIndex: (Int) -> Int?) -> Bool {
         let boxes: [PDFDisplayBox] = [.mediaBox, .cropBox, .bleedBox, .trimBox, .artBox]
         guard source.rotation == target.rotation, source.string == target.string,
               boxes.allSatisfy({ source.bounds(for: $0) == target.bounds(for: $0) }),
@@ -118,7 +135,8 @@ extension SegmentPDFExport {
                       let sourceDocument = source.document, let targetDocument = target.document,
                       first.document === sourceDocument, second.document === targetDocument else { return false }
                 let index = sourceDocument.index(for: first)
-                return (0..<sourceDocument.pageCount).contains(index) && targetDocument.index(for: second) == offset + index
+                guard (0..<sourceDocument.pageCount).contains(index), let expected = outputIndex(index) else { return false }
+                return targetDocument.index(for: second) == expected
                     && destination.point == rebuilt.point && destination.zoom == rebuilt.zoom
             }
             if let link = before.action as? PDFActionURL {

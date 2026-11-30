@@ -99,9 +99,9 @@ public enum ContainerFileStore {
     /// whether anyone has changed it since.
     @discardableResult
     public static func write(_ file: ContainerFile, directory: URL, expecting: ContainerFileStamp?,
-                             settingAside: Bool = false) throws -> ContainerFileStamp {
+                             settingAside: Bool = false, holdingDirectory: Int32? = nil) throws -> ContainerFileStamp {
         try write(file, in: directory, name: ContainerFile.fileName, version: ContainerFile.schemaVersion,
-                  expecting: expecting, settingAside: settingAside).stamp
+                  expecting: expecting, settingAside: settingAside, holdingDirectory: holdingDirectory).stamp
     }
 
     /// `write(…, settingAside: true)`, saying what the set-aside document is now called, so an undo can put it back
@@ -157,7 +157,7 @@ public enum ContainerFileStore {
         let sfd: Int32
         switch openSuiteFolder(directory, create: false) {
         case .success(let fd): sfd = fd
-        case .failure(.missing): throw ContainerWriteError.changedSinceRead
+        case .failure(.missing), .failure(.changed): throw ContainerWriteError.changedSinceRead
         case .failure(.notOrdinary(let what)): throw ContainerWriteError.notOrdinary(what)
         case .failure(.io(let what, let e)): throw ContainerWriteError.io(what, e)
         }
@@ -231,7 +231,7 @@ public enum ContainerFileStore {
 
     // MARK: The `.archivesuite` descriptor
 
-    private enum SuiteFolderError: Error { case missing, notOrdinary(String), io(String, Int32) }
+    private enum SuiteFolderError: Error { case missing, changed, notOrdinary(String), io(String, Int32) }
 
     /// Reads one document. A linked or misshapen directory or `.archivesuite` reads as unreadable, not as missing.
     static func load<D: Codable & Equatable & Sendable>(_ directory: URL, _ name: String,
@@ -241,6 +241,7 @@ public enum ContainerFileStore {
             defer { close(sfd) }
             return read(sfd, name, version: version)
         case .failure(.missing): return .missing
+        case .failure(.changed): return .unreadable("folder changed")
         case .failure(.notOrdinary(let what)): return .unreadable("\(what) is a link or not a folder")
         case .failure(.io(let what, let e)): return .unreadable("\(what) failed (errno \(e))")
         }
@@ -248,7 +249,8 @@ public enum ContainerFileStore {
 
     /// Opens `directory` and its `.archivesuite` without following a link at either. With `create`, makes
     /// `.archivesuite` (and only it) when it is missing.
-    private static func openSuiteFolder(_ directory: URL, create: Bool) -> Result<Int32, SuiteFolderError> {
+    private static func openSuiteFolder(_ directory: URL, create: Bool,
+                                        holdingDirectory: Int32? = nil) -> Result<Int32, SuiteFolderError> {
         let dfd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard dfd >= 0 else {
             let e = errno
@@ -256,6 +258,12 @@ public enum ContainerFileStore {
                                                                                   : .io("open directory", e))
         }
         defer { close(dfd) }
+        if let holdingDirectory {
+            var expected = stat(), live = stat()
+            guard fstat(holdingDirectory, &expected) == 0, fstat(dfd, &live) == 0,
+                  CatalogueReadDirectory.Identity(expected) == CatalogueReadDirectory.Identity(live)
+            else { return .failure(.changed) }
+        }
         if create, mkdirat(dfd, ContainerFile.folderName, 0o755) != 0 {
             let e = errno
             if e != EEXIST { return .failure(.io("mkdir", e)) }
@@ -314,14 +322,15 @@ public enum ContainerFileStore {
     @discardableResult
     static func write<D: Codable & Equatable & Sendable>(
         _ document: D, in directory: URL, name: String, version: Int, expecting: ContainerFileStamp?,
-        settingAside: Bool = false
+        settingAside: Bool = false, holdingDirectory: Int32? = nil
     ) throws -> (stamp: ContainerFileStamp, setAside: String?) {
         let data = try encoder.encode(document)
         guard data.count <= ContainerFile.maxFileBytes else { throw ContainerWriteError.tooBig }
 
         let sfd: Int32
-        switch openSuiteFolder(directory, create: true) {
+        switch openSuiteFolder(directory, create: true, holdingDirectory: holdingDirectory) {
         case .success(let fd): sfd = fd
+        case .failure(.changed): throw ContainerWriteError.changedSinceRead
         case .failure(.missing): throw ContainerWriteError.io("open directory", ENOENT)
         case .failure(.notOrdinary(let what)): throw ContainerWriteError.notOrdinary(what)
         case .failure(.io(let what, let e)): throw ContainerWriteError.io(what, e)

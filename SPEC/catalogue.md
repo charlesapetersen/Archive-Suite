@@ -323,3 +323,21 @@ lists what was left out and its note calls the folder a disclosure-limited snaps
 each record again from the scanned archive record under the manifest's revision and requires the same bytes.
 PDFs, preserved originals and folder records are copied byte for byte as in the whole export; OCR text and
 PDF headers can still disclose what they contain.
+
+### Manual review exports
+
+A reviewed export is a newly filed derivative with its own PDF identity and catalogue companion.
+Reader copies the approved physical pages in review order. Its `segmentSource` page entries retain
+the input path, physical index, digest and any available catalogue identity and revision.
+`manualReview` records the approved document membership, marker context and draft provenance.
+Reader remaps an internal link only when it can identify exactly one exported destination page.
+
+Processor files one PDF/A and companion per reviewed document or applicable container label.
+Its `manualReview.sourcePages` entries record the intake-relative path, physical index, digest,
+rotation and OCR outcome. The companion distinguishes a page read with Vision, a read with no
+text, a failed read and a page for which OCR was never requested. The usual Preservation
+manifest maps each PDF scan to an exact copy of the original photo.
+
+The originals remain at their original paths. Existing Archive Links continue to address those
+originals. The extensions carry source paths relative to the granted input, while folder grants
+and destination proofs stay in the originating app's local storage.

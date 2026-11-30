@@ -66,10 +66,11 @@ extension NavigationModel {
     func runTagBatch<R: Sendable>(_ title: String, count: Int,
                                   keys: @escaping @Sendable (Int) -> [String],
                                   group: UUID, undoes: UUID? = nil, redoes: UUID? = nil, files: [URL] = [],
+                                  forceBackground: Bool = false,
                                   written: @escaping @Sendable (R) -> TagWriteResult?,
                                   lane: @escaping @Sendable ([Int], TagBatch.Control) -> [(Int, R)],
                                   finish: @escaping @MainActor ([Int: R], Set<URL>) -> Void) {
-        guard count > tagBatchInlineLimit else {
+        guard forceBackground || count > tagBatchInlineLimit else {
             let outcomes = ReaderStages.measure("tagWriter.writes") {
                 AuditLedger.withContext(group: group, undoes: undoes, redoes: redoes, files: files) {
                     lane(Array(0..<count), TagBatch.Control())

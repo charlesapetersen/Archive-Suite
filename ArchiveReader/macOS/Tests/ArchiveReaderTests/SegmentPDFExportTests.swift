@@ -5,6 +5,68 @@ import XCTest
 @testable import ArchiveReader
 
 final class SegmentPDFExportTests: XCTestCase {
+    func testManualReviewIncludesUntaggedPDFAndRebindsReorderedLinkAfterRestart() throws {
+        try withScratch { root, destination in
+            let linked = try source("01.pdf", bytes: continuationWithInternalLink(), in: root)
+            let sheet = try source("02.pdf", bytes: TestPDFBuilder.textPDFData(pages: ["A loose scan"]), in: root)
+            let original = try Data(contentsOf: linked.url)
+            let inventory = try ReaderManualReviewIntake.inventory(folder: root, root: root)
+            XCTAssertEqual(inventory.used, [linked.name, sheet.name])
+            let intake = try ReaderManualReviewIntake.make(root: root, inventory: inventory, reader: nil)
+            XCTAssertEqual(intake.state.pages.map(\.physicalIndices), [[0, 1], [0]])
+
+            let input = try XCTUnwrap(intake.sources.first)
+            let text = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [1])
+            let image = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [0])
+            var review = ManualReviewDraft(kind: .pdfs, root: root, sources: [input], pages: [text, image])
+            try review.apply(.start(text.id))
+            try review.apply(.continueDocument(image.id))
+            try review.apply(.endDocument)
+            review.editCard {
+                $0.dateText[.date] = "12 March 1958"
+                $0.pendingSubject = "Housing"
+            }
+            try review.apply(.saveCard)
+            let document = try XCTUnwrap(review.state.orderedDocuments.first)
+            let prepared = try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
+                                                        protectedFolders: [root])
+            XCTAssertEqual(prepared.ranges.map(\.source), [1..<2, 0..<1])
+            let proof = try SegmentExportDestination.freeze(prepared, parent: destination, name: "Manual review")
+            let resumed = try JSONDecoder().decode(SegmentExportDestination.PublicationProof.self,
+                                                   from: JSONEncoder().encode(proof))
+            XCTAssertNil(try SegmentExportDestination.reconcile(resumed, parent: destination))
+            let url = try SegmentExportDestination.publishReviewed(prepared, proof: resumed, parent: destination)
+            XCTAssertEqual(try SegmentExportDestination.reconcile(resumed, parent: destination), url)
+            let pdf = try XCTUnwrap(PDFDocument(url: url))
+            let link = try XCTUnwrap(pdf.page(at: 1)?.annotations.first { $0.type == "Link" })
+            XCTAssertEqual(pdf.index(for: try XCTUnwrap((link.action as? PDFActionGoTo)?.destination.page)), 0)
+            XCTAssertEqual(try Data(contentsOf: linked.url), original)
+            let record = try reader(url).facts(at: "Manual review.pdf").file.get().pair.record
+            guard case .value(let date) = record.documents.first?.fields?.documentDate?.current,
+                  case .value(let subjects) = record.documents.first?.fields?.subjects?.current else {
+                return XCTFail("Reviewed metadata is missing from the exported catalogue.")
+            }
+            XCTAssertEqual(date.date.wireValue, "1958-03-12")
+            XCTAssertEqual(subjects, ["Housing"])
+
+            let staleProof = try SegmentExportDestination.freeze(prepared, parent: destination, name: "Stale review")
+            try original.write(to: linked.url, options: .atomic)
+            XCTAssertThrowsError(try SegmentExportDestination.publishReviewed(prepared, proof: staleProof, parent: destination))
+            XCTAssertNil(try SegmentExportDestination.reconcile(staleProof, parent: destination))
+        }
+    }
+
+    func testManualIntakeLeavesPagesWithoutAPairProofSeparate() throws {
+        try withScratch { root, _ in
+            let recognized = "Extracted text.\nAnthropic · Claude · 2026-07-10\nClassification: Document Start\n\nOCR."
+            let pdf = TestPDFBuilder.textPDFData(pages: ["First image", recognized, "Loose page", "Another loose page"])
+            let item = try source("Mixed.pdf", bytes: pdf, in: root)
+            let review = try ReaderManualReviewIntake.make(root: root,
+                inventory: .init(used: [item.name], skipped: []), reader: nil)
+            XCTAssertEqual(review.state.pages.map(\.physicalIndices), [[0, 1], [2], [3]])
+        }
+    }
+
     func testLegacySegmentsKeepOCRPageOrderAnnotationsAndSources() throws {
         try withScratch { root, destination in
             let start = "Extracted text.\nAnthropic · Claude · 2026-07-10\nClassification: Document Start\n\nThe first transcription."

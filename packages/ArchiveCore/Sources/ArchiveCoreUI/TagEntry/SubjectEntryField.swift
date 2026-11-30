@@ -20,16 +20,18 @@ public struct SubjectEntryField: NSViewRepresentable {
     /// a case variant. Notes has no such warning and fills in the first, so a tag is taken in the spelling the
     /// other notes have; a variant can still be typed in full, as an exact match is never suggested.
     var fillsInAnyCase: Bool
+    var restoresDraft: Bool
     /// The tags to suggest, asked for when a completion is wanted rather than on every render.
     var suggestions: () -> [String]
     var onAdd: (String) -> Void
 
     public init(draft: Binding<String>, placeholder: String, identifier: String, fillsInAnyCase: Bool = false,
-                suggestions: @escaping () -> [String], onAdd: @escaping (String) -> Void) {
+                restoresDraft: Bool = false, suggestions: @escaping () -> [String], onAdd: @escaping (String) -> Void) {
         _draft = draft
         self.placeholder = placeholder
         self.identifier = identifier
         self.fillsInAnyCase = fillsInAnyCase
+        self.restoresDraft = restoresDraft
         self.suggestions = suggestions
         self.onAdd = onAdd
     }
@@ -52,12 +54,21 @@ public struct SubjectEntryField: NSViewRepresentable {
         tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         tf.setAccessibilityLabel(placeholder)
         tf.setAccessibilityIdentifier(identifier)
+        if restoresDraft { tf.stringValue = draft }
         return tf
     }
 
     public func updateNSView(_ tf: NSTokenField, context: Context) {
         context.coordinator.parent = self
-        if draft.isEmpty { context.coordinator.clear(tf) }
+        if draft.isEmpty {
+            context.coordinator.clear(tf)
+        } else if restoresDraft {
+            if let editor = tf.currentEditor() as? NSTextView {
+                if editor.string.isEmpty { editor.insertText(draft, replacementRange: NSRange(location: 0, length: 0)) }
+            } else if tf.stringValue != draft {
+                tf.stringValue = draft
+            }
+        }
     }
 
     @MainActor public final class Coordinator: NSObject, NSTokenFieldDelegate {

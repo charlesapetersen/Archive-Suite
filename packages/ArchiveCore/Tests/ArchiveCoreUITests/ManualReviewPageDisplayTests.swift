@@ -40,7 +40,26 @@ struct ManualReviewPageDisplayTests {
             #expect(pixels.contains(0))
             #expect(pixels.contains(255))
             #expect(display.image.height > display.image.width)
+            let full = try ManualReviewPageDisplay.load(page: page, source: source, root: directory, kind: kind,
+                                                       maxPixels: 1100)
+            let thumbnailInk = try inkFraction(display.image)
+            let fullInk = try inkFraction(full.image)
+            #expect((0.15...0.29).contains(fullInk))
+            #expect(abs(fullInk - thumbnailInk) < 0.03)
         }
+    }
+
+    private func inkFraction(_ image: CGImage) throws -> Double {
+        let width = 100
+        let height = 160
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try #require(CGContext(data: bytes.baseAddress, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return Double(pixels.filter { $0 < 128 }.count) / Double(pixels.count)
     }
 
     private func paint(_ context: CGContext, bounds: CGRect) {
