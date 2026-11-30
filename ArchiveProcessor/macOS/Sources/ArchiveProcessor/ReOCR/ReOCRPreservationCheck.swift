@@ -131,6 +131,54 @@ enum ReOCRPreservationCheck {
         return nil
     }
 
+    /// The only allowed change is an append to the annotation arrays of the named pages. Compare the
+    /// complete active graph and each array's old prefix, including destinations reached through it.
+    static func appendedNoteLinkProblems(original: CGPDFDocument, candidate: CGPDFDocument,
+                                         additions: [Int: Int]) -> String? {
+        let count = original.numberOfPages
+        guard count == candidate.numberOfPages, let before = original.catalog, let after = candidate.catalog else {
+            return "the page count or catalog changed"
+        }
+        var correspondence: [CGPDFDictionaryRef: CGPDFDictionaryRef] = [:]
+        var edited = Set<[Int]>()
+        for index in 0..<count {
+            guard let old = original.page(at: index + 1)?.dictionary,
+                  let new = candidate.page(at: index + 1)?.dictionary else { return "a page could not be checked" }
+            correspondence[old] = new
+            if additions[index] != nil { edited.insert([unsafeBitCast(old, to: Int.self), unsafeBitCast(new, to: Int.self)]) }
+        }
+        var graph = GraphCompare(compareParentLinks: true, annotationPages: edited, correspondingPages: correspondence)
+        if let problem = graph.dictionaries(before, after, path: "catalog") { return problem }
+        switch (original.info, candidate.info) {
+        case (nil, nil): break
+        case let (old?, new?):
+            if let problem = graph.dictionaries(old, new, path: "document information") { return problem }
+        default: return "document information was added or removed"
+        }
+        for (index, addition) in additions {
+            guard let old = original.page(at: index + 1)?.dictionary, let new = correspondence[old] else {
+                return "an annotated page was lost"
+            }
+            var oldArray: CGPDFArrayRef?, newArray: CGPDFArrayRef?
+            if CGPDFDictionaryGetObject(old, "Annots", nil),
+               !CGPDFDictionaryGetArray(old, "Annots", &oldArray) { return "the original annotations could not be checked" }
+            guard CGPDFDictionaryGetArray(new, "Annots", &newArray), let newArray,
+                  CGPDFArrayGetCount(newArray) == (oldArray.map(CGPDFArrayGetCount) ?? 0) + addition else {
+                return "the annotation count did not read back"
+            }
+            if let oldArray {
+                for i in 0..<CGPDFArrayGetCount(oldArray) {
+                    var a: CGPDFObjectRef?, b: CGPDFObjectRef?
+                    guard CGPDFArrayGetObject(oldArray, i, &a), CGPDFArrayGetObject(newArray, i, &b), let a, let b else {
+                        return "an original annotation could not be checked"
+                    }
+                    if let problem = graph.objects(a, b, path: "page \(index + 1)/Annots[\(i)]", depth: 0) { return problem }
+                }
+            }
+        }
+        return nil
+    }
+
     /// Whether two reals Quartz read are the same written number. Quartz reads one number to different doubles
     /// depending on the byte after it: `636.05]` and `636.05 ]` differ in the last bits, and qpdf writes arrays with
     /// spaces, so an unchanged box in a real archive PDF read as changed (W49.storage-pilot: 15 of 55). Values that
@@ -204,16 +252,22 @@ enum ReOCRPreservationCheck {
         static let pageTreeLink: Set<String> = ["Parent"]
         let layerPages: Set<[Int]>
         let compareParentLinks: Bool
+        let annotationPages: Set<[Int]>
+        let correspondingPages: [CGPDFDictionaryRef: CGPDFDictionaryRef]
         private var seen = Set<[Int]>()
 
-        init(layerPages: Set<[Int]> = [], compareParentLinks: Bool = false) {
+        init(layerPages: Set<[Int]> = [], compareParentLinks: Bool = false, annotationPages: Set<[Int]> = [],
+             correspondingPages: [CGPDFDictionaryRef: CGPDFDictionaryRef] = [:]) {
             self.layerPages = layerPages
             self.compareParentLinks = compareParentLinks
+            self.annotationPages = annotationPages
+            self.correspondingPages = correspondingPages
         }
 
         mutating func dictionaries(_ a: CGPDFDictionaryRef, _ b: CGPDFDictionaryRef, path: String,
                                    skip: Set<String> = [], depth: Int = 0) -> String? {
             if depth > Self.maxDepth { return "\(path): too deep to check" }
+            if let expected = correspondingPages[a], expected != b { return "\(path): its page reference changed" }
             let pair = [unsafeBitCast(a, to: Int.self), unsafeBitCast(b, to: Int.self)]
             guard seen.insert(pair).inserted else { return nil }
             // PDFium writes geometry numbers without trailing decimal zeroes. The page loop compares all of the
@@ -221,7 +275,8 @@ enum ReOCRPreservationCheck {
             let excluded = layerPages.contains(pair)
                 ? skip.union(["Contents", "Resources", "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Rotate"])
                 : skip
-            let skipped = compareParentLinks ? excluded : excluded.union(Self.pageTreeLink)
+            var skipped = compareParentLinks ? excluded : excluded.union(Self.pageTreeLink)
+            if annotationPages.contains(pair) { skipped.insert("Annots") }
             let ka = keys(a).subtracting(skipped)
             let kb = keys(b).subtracting(skipped)
             if ka != kb { return "\(path): its keys changed (\(ka.symmetricDifference(kb).sorted().joined(separator: ", ")))" }

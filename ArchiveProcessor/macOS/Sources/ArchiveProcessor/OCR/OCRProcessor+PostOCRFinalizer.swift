@@ -552,6 +552,10 @@ extension OCRProcessor {
         let wanted = Set(work.map(\.output))
         for url in deferredOutputs.keys where !wanted.contains(url) { deferredOutputs[url] = nil }
         guard !work.isEmpty else { return }
+        // For known multi-page outputs, resolve the note references once the segment is assembled.
+        let mergeFiles = lateRunOutputSettings(for: nil).mergeDocuments
+            ? Set(multiPageSegmentsForMerge(files: jobs.map(\.sourceURL)).flatMap(\.pdfURLs))
+            : []
         // The layer reads the page with Vision again. On full-size photos, parallel requests can
         // spend much longer waiting for Vision's neural-engine work than a single request at a time.
         for (index, entry) in work.enumerated() {
@@ -560,6 +564,7 @@ extension OCRProcessor {
                   job.status != .removed, outputURLMap[job.sourceURL] == entry.output else { continue }
             // Use the held reading and the rotation and class the reviews settled, as each write starts.
             var updated = held.request
+            if mergeFiles.contains(updated.source) { updated.linkPrintedNotes = false }
             if let current = job.result {
                 updated.result = updated.result.with(classification: current.classification,
                                                     rotationDegrees: current.rotationDegrees)

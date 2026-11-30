@@ -7,6 +7,12 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## FIXED (2026-11-30) — Internal PDF links stopped at the page on view
+
+- Reader resolves internal link destinations against the original PDF. When a note is on another page,
+  Reader opens that page and scrolls to the note. Go › Back and Forward restore the corresponding positions.
+  (accepted: fixed by W49.proc-footnote-links-build)
+
 ## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Choosing a plain PDF folder on first run
 
 The chooser used to ask for two named folders from the paired PDF/JPEG layout. It now describes

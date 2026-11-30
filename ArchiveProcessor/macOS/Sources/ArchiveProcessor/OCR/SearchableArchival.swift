@@ -122,13 +122,14 @@ enum SearchableArchival {
     /// `sources`' pages in order as one PDF/A-2b file at `url`, written atomically. `pageHeaders`: one entry per page
     /// of the result (`PDFHeaderCarrier`), nil for a pair's page.
     static func write(_ sources: [URL], pageHeaders: [String?], to url: URL, budget: PDFChildBudget,
-                      catalogueIdentity: CataloguePDFIdentity? = nil) throws {
+                      catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws {
         let dir = try PDFGenerator.stagingDirectory(in: url.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: dir) }
         let candidate = try prepare(sources, pageHeaders: pageHeaders, in: dir, budget: budget,
                                     catalogueIdentity: catalogueIdentity)
         try budget.check()
-        try PDFGenerator.installArchival(candidate, at: url)
+        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget) : candidate
+        try PDFGenerator.installArchival(output, at: url)
     }
 
     /// The bounded header-edit API still returns bytes.
@@ -193,26 +194,32 @@ enum SearchableArchival {
         try run(qpdf, [merged.path, "--update-from-json=" + patch.path, "--newline-before-endstream", out.path], budget: budget)
 
         try check(out, against: sources, pageHeaders: pageHeaders, xmp: xmp, catalogueIdentity: catalogueIdentity,
-                  budget: budget)
+                  budget: budget, replacing: replacing)
         return out
     }
 
     /// The result opens with every page in order, each with its source's size, turn and text, its XMP as written
     /// (unfiltered, so PDFium's rewrite in an Improve OCR revision keeps it) and the header list as given.
     private static func check(_ url: URL, against sources: [URL], pageHeaders: [String?], xmp: Data,
-                              catalogueIdentity: CataloguePDFIdentity?, budget: PDFChildBudget) throws {
+                              catalogueIdentity: CataloguePDFIdentity?, budget: PDFChildBudget,
+                              replacing: (index: Int, page: URL)?) throws {
         guard let made = PDFDocument(url: url), let ref = made.documentRef else { throw Failure.check("the file does not open") }
         guard made.pageCount == pageHeaders.count else { throw Failure.check("the header list does not fit the pages") }
+        let replacement = replacing.flatMap { PDFDocument(url: $0.page) }
         var index = 0
         for source in sources {
             try autoreleasepool {
                 guard let doc = PDFDocument(url: source), !doc.isLocked else { throw PDFError.sourceUnreadable(source) }
+                let base = index
                 for i in 0..<doc.pageCount {
                     try budget.check()
                     try autoreleasepool {
-                        guard let page = doc.page(at: i), index < made.pageCount, let p = made.page(at: index),
+                        guard let old = doc.page(at: i),
+                              let page = replacing?.index == index ? replacement?.page(at: 0) : old,
+                              index < made.pageCount, let p = made.page(at: index),
                               p.bounds(for: .mediaBox) == page.bounds(for: .mediaBox), p.rotation == page.rotation,
-                              (p.string ?? "") == (page.string ?? "") else {
+                              (p.string ?? "") == (page.string ?? ""),
+                              annotationsAgree(old, p, offset: base) else {
                             throw Failure.check("page \(index + 1) does not read back as it was")
                         }
                         index += 1
@@ -234,6 +241,30 @@ enum SearchableArchival {
         }
         if let catalogueIdentity, CataloguePDFIdentity.identity(in: ref) != catalogueIdentity {
             throw Failure.check("the catalogue identity does not read back")
+        }
+    }
+
+    private static func annotationsAgree(_ before: PDFPage, _ after: PDFPage, offset: Int) -> Bool {
+        let originals = before.annotations
+        let copies = after.annotations
+        guard originals.count == copies.count else { return false }
+        return zip(originals, copies).allSatisfy { a, b in
+            guard a.type == b.type, ReOCRPreservationCheck.sameRect(a.bounds, b.bounds),
+                  a.contents == b.contents, a.shouldDisplay == b.shouldDisplay, a.shouldPrint == b.shouldPrint,
+                  a.hasAppearanceStream == b.hasAppearanceStream else { return false }
+            let destination = (a.action as? PDFActionGoTo)?.destination ?? a.destination
+            let copied = (b.action as? PDFActionGoTo)?.destination ?? b.destination
+            guard let destination else {
+                if let url = (a.action as? PDFActionURL)?.url { return url == (b.action as? PDFActionURL)?.url }
+                return copied == nil && a.action == nil && b.action == nil &&
+                    a.value(forAnnotationKey: .destination) == nil && b.value(forAnnotationKey: .destination) == nil
+            }
+            guard let old = destination.page, let new = copied?.page,
+                  let oldDoc = before.document, let newDoc = after.document,
+                  old.document === oldDoc, new.document === newDoc else { return false }
+            let index = oldDoc.index(for: old)
+            return (0..<oldDoc.pageCount).contains(index) && index + offset == newDoc.index(for: new) &&
+                destination.point == copied?.point && destination.zoom == copied?.zoom
         }
     }
 
@@ -286,7 +317,7 @@ enum SearchableArchival {
 
     /// Runs qpdf; its output. Exit 3 is qpdf's "succeeded with warnings", which the read-back then judges.
     @discardableResult
-    private static func run(_ qpdf: URL, _ arguments: [String], budget: PDFChildBudget, allowWarnings: Bool = true) throws -> Data {
+    static func run(_ qpdf: URL, _ arguments: [String], budget: PDFChildBudget, allowWarnings: Bool = true) throws -> Data {
         let process = Process()
         process.executableURL = qpdf
         process.arguments = arguments

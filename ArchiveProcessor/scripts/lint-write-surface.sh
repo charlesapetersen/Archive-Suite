@@ -21,13 +21,13 @@ SEP=$'\x1f'
 ALLOW=(
   # W42.int-s5: generated pages use the Quartz PDF/A writer or the stream-preserving writer for a compressed
   # searchable page. Merges use the stream-preserving writer when available and stage on the destination volume.
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity)"
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget, catalogueIdentity: catalogueIdentity)"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try writeArchival(document, to: url, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity)"
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try SearchableArchival.write(sourcePDFs, pageHeaders: pageHeaders, to: outputURL, budget: budget,"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try SearchableArchival.write(sourcePDFs, pageHeaders: pageHeaders ?? Array(repeating: nil, count: pageCount),"
   # Publication only after candidate read-back, plus Process Files' guard after the worker returns.
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try installArchival(candidate, at: url)"
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/SearchableArchival.swift${SEP}try PDFGenerator.installArchival(candidate, at: url)"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try installArchival(output, at: url)"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/SearchableArchival.swift${SEP}try PDFGenerator.installArchival(output, at: url)"
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Tagging.swift${SEP}try PDFGenerator.installArchival(candidate, at: mergedURL, replacingExisting: false)"
   # W49.storage-processor: the DEBUG recovery driver stages a synthetic PDF carrying the companion's
   # catalogue identity. All calls write under its UUID-named test directory with isolated backup enabled.

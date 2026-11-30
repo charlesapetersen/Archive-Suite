@@ -186,6 +186,7 @@ enum TextLayerTestDriver {
         // 6. PDF/A-2b (step 4): every output, merged documents too. veraPDF itself runs in test-text-layer.sh.
         let layered = dir.appendingPathComponent("jpeg.pdf")
         archivalChecks("layered output", layered)
+        noteLinkChecks(in: dir, source: layered)
         let merged = dir.appendingPathComponent("merged.pdf")
         do {
             let sentinel = Data("previous output".utf8)

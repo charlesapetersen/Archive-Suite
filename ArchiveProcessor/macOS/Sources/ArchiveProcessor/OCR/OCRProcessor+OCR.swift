@@ -510,7 +510,8 @@ extension OCRProcessor {
                             imageURL: page.image, result: page.result, model: genModel,
                             outputURL: tmp, originalFileName: originalName, gatewayDisplayName: gatewayName,
                             localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
-                            pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf")
+                            pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf",
+                            linkPrintedNotes: false)  // the assembled book can distinguish local notes from backmatter
                         if output.imagePage.isPlaceholder { anyPlaceholder = true }
                         let notes = output.layerLogNotes
                         if !notes.isEmpty {
@@ -1920,7 +1921,8 @@ extension OCRProcessor {
                                                           // W42.stroke-weight-processor — judged on the source:
                                                           // `imageURL` may be a converted copy without its camera tags.
                                                           photographed: CompressedPage.isCameraPhoto(r.source),
-                                                          catalogueIdentity: r.catalogueIdentity)
+                                                          catalogueIdentity: r.catalogueIdentity,
+                                                          linkPrintedNotes: r.linkPrintedNotes)
             var outcome = OutputWriteOutcome(success: true, imagePage: output.imagePage, layer: output.layer,
                                              formFallback: output.formFallback, compression: output.compression,
                                              compressedNote: output.compressedNote)

@@ -51,6 +51,7 @@ struct OutputWriteRequest: Sendable {
     let copySourceTags: Bool
     /// The identity a catalogue run's working PDF is written with (`catalogueWriteIdentity`); nil outside one.
     var catalogueIdentity: CataloguePDFIdentity? = nil
+    var linkPrintedNotes = true
 }
 
 /// What one output write came to, carried back to the main actor.

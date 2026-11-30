@@ -2412,7 +2412,7 @@ extension OCRProcessor {
         if (3...4).contains(digits.count), digits.allSatisfy({ ("0"..."9").contains($0) }) { return true }
         return DocumentTags.parseMonth(t) != nil
     }
-    private func multiPageSegmentsForMerge(files: [URL]) -> [DocumentSegment] {
+    func multiPageSegmentsForMerge(files: [URL]) -> [DocumentSegment] {
         let segs = segments.isEmpty ? currentSegments(files: files) : segments
         return segs.filter { !$0.isBox && !$0.isFolder && $0.pdfURLs.count > 1 }
     }

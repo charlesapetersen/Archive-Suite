@@ -81,9 +81,12 @@ extension PDFGenerator {
         }
 
         let data: Data?
-        if let newHeaders {
-            data = Self.searchableRewrite(doc, original: pdf, pageHeaders: newHeaders,
-                                          replacing: replacement.map { (index, $0) }, catalogueIdentity: identity)
+        let annotated = (0..<doc.pageCount).contains { doc.page(at: $0)?.annotations.isEmpty == false }
+        if newHeaders != nil || annotated {
+            data = Self.searchableRewrite(doc, original: pdf,
+                                          pageHeaders: newHeaders ?? Array(repeating: nil, count: doc.pageCount),
+                                          replacing: replacement.map { (index, $0) }, catalogueIdentity: identity,
+                                          annotated: annotated)
         } else {
             guard let replacement, let out = Self.withReplacement(in: doc, at: index, page: replacement) else {
                 return .skipped("the original pages could not be copied")
@@ -155,7 +158,7 @@ extension PDFGenerator {
     /// Use qpdf to keep the searchable pages' compressed streams. Quartz is the fallback used by merge.
     private static func searchableRewrite(_ doc: PDFDocument, original pdf: Data, pageHeaders: [String?],
                                           replacing: (index: Int, page: PDFPage)?,
-                                          catalogueIdentity: CataloguePDFIdentity?) -> Data? {
+                                          catalogueIdentity: CataloguePDFIdentity?, annotated: Bool) -> Data? {
         guard !Task.isCancelled else { return nil }
         let fm = FileManager.default
         do {
@@ -176,6 +179,11 @@ extension PDFGenerator {
             return try SearchableArchival.data([url], pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity)
         } catch {
             guard !Task.isCancelled else { return nil }
+            guard !annotated else {
+                NSLog("ArchiveProcessor: kept the annotated PDF after a header rewrite failed (%@)",
+                      error.localizedDescription)
+                return nil
+            }
             NSLog("ArchiveProcessor: searchable header rewrite through qpdf failed (%@); rewriting through Quartz",
                   error.localizedDescription)
         }

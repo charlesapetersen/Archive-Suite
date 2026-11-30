@@ -280,6 +280,11 @@ Processor emits **one PDF per input image**, same base filename (`PDFGenerator`)
 - **The file is PDF/A-2b** (W42.int-s5, `PDFGenerator.writeArchival`, merged documents too): XMP `pdfaid` part 2,
   conformance B, an sRGB output intent, the XMP stored unfiltered. Nothing in the suite reads the declaration; a
   consumer must not depend on it beyond what PDF/A-2b promises.
+- **Printed note links** (W49.proc-footnote-links-build) are optional internal PDF links on the scan. Processor
+  uses local Vision geometry and the printed labels to match same-page footnotes and chapter-numbered backmatter
+  notes. It skips uncertain matches. It adds borderless, printable `/Link` annotations with direct `/XYZ` page
+  destinations to the staged output and verifies the existing PDF streams and annotations before installation.
+  Reader resolves the links against the full PDF and remembers the viewed positions for Go › Back and Forward.
 
 > **Interleaved multi-page variant.** A single output PDF may **alternate image, OCR-text, image,
 > OCR-text, …** — each source page contributing its image page followed by its page-2-format OCR-text
