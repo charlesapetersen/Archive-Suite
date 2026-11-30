@@ -178,6 +178,11 @@ ALLOW=(
 
   # ── rule 4 (raw POSIX write) ────────────────────────────────────────────────────────────────────
   # The audit ledger's append handle (already audited above as the ledger's own file).
+  # Manual review checkpoints share one app-local directory descriptor for locking, staging and publication.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}let output = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}if !published { unlinkat(descriptor, pending, 0) }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}guard renameatx_np(descriptor, pending, descriptor, target, flags) == 0 else {"
+
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}let fd = open(url.path, O_WRONLY | O_APPEND | O_CLOEXEC | (creating ? O_CREAT | O_NOFOLLOW : 0), 0o600)"
   # W44.reocr-processor: Improve OCR's flag generations, in the connected SHARED SUPPORT folder only (never an
   # archive: `checkSuitable` refuses a folder inside a root marker). Lock file, private folders, temporary-then-link
