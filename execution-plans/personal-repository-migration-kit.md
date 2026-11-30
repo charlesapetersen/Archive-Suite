@@ -2,7 +2,7 @@
 
 > **Status:** Planning completed November 27 (`W49.personal-repository-migration-kit`). The owner moved
 > implementation into 1.1 on November 30, 2026. The live build items run from `W49.migration-kit-inventory`
-> through `W49.migration-kit-verify`. Implementation starts with the open choices in §8.
+> through `W49.migration-kit-verify`. The November 30 owner walkthrough settled the 1.1 scope in §8.
 
 ## 1. Goal & relationship to `SPEC/adoption.md`
 
@@ -273,8 +273,8 @@ Each phase is a bounded, testable 1.1 queue item.
    and `stage-for-processor` for image-only folders), Stage 5 (`verify`), and Stage 6 (`containers`), with
    crash-recovery and source-immutability tests matching `scripts/test-adoption.sh`.
 4. **Phase 4 (`W49.migration-kit-verify`) — End-to-end verification & documentation (`S`):** Run the kit end-to-end on synthetic exports modeled
-   after Zotero, Tropy, and spreadsheet-backed photo archives, document user guide + troubleshooting, and
-   optionally add a thin Processor UI sheet over the CLI engine.
+   after Zotero, Tropy, and spreadsheet-backed photo archives, document the command-line entry point and browser review,
+   and exercise both image-only routes, including the handoff to Processor and interruption recovery.
 
 ---
 
@@ -291,19 +291,14 @@ Each phase is a bounded, testable 1.1 queue item.
 
 ---
 
-## 8. Open choices for the owner
+## 8. Owner decisions for 1.1
 
-Resolve these before starting Phase 1 implementation.
+Recorded in the November 30, 2026 walkthrough (7:38 a.m. Pacific report).
 
-1. **CLI-first vs GUI-first:** Ship the headless CLI + self-contained HTML review sheet first (mirroring
-   `adopt-archive.sh`, fast to test and scriptable by archivists) before building a Processor wizard UI, or
-   build the Processor wizard UI in parallel? *Recommendation:* CLI + HTML review sheet first, then wrap the
-   same engine in a Processor sheet once tested on real third-party repositories.
-2. **Default disclosure tier:** Default `prepare-disclosure` to **Tier 0 (structure + controlled vocabularies
-   only, zero sample paths/rows)** and require an explicit opt-in flag for Tier 1 sample rows, or default to
-   Tier 1 with 10 anonymized sample paths? *Recommendation:* Tier 0 default (strictest privacy floor), with
-   clear one-line prompt telling the user how to enable Tier 1 samples if Tier 0 lacks enough signal.
-3. **Image-only repositories:** Support both `wrap-image-pdf` (instant browsable derived copy, OCR later via
-   Improve OCR) and `stage-for-processor` (feed straight into Processor OCR), or start with `wrap-image-pdf`
-   alone? *Recommendation:* start with `wrap-image-pdf` (keeps the derived archive immediately valid under
-   `SPEC/catalogue.md` and usable in Reader), adding `stage-for-processor` only if needed.
+1. **First interface.** Ship the Terminal commands and a self-contained browser review sheet first. A guided
+   Processor migration wizard is a later interface to the same engine.
+2. **Default model disclosure.** Start with Tier 0: structure and controlled vocabularies, with no sample paths
+   or metadata rows. Explain how to opt in to samples. Require confirmation of the exact preview before every
+   model call and keep the offline mapping option available.
+3. **Image-only folders.** Ship both routes in 1.1. Offer a browsable PDF with original images preserved and OCR
+   available later, or stage the grouped images and metadata for Processor's regular OCR and filing workflow.
