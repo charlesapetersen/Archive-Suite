@@ -41,6 +41,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / 'corpus')]
 import gateway_gemini as G  # noqa: E402
 
+GEMINI_MODEL = G.MODEL
 CACHE = G.REHEARSAL / 'gateway-gpt-claude'
 PUBLIC = G.REHEARSAL / 'gemini37-public'     # ocr_gemini37_public.py's prepared 895: manifest and the 455 images
 RESULTS = HERE.parents[1] / 'segbench-results'
@@ -311,10 +312,11 @@ def pilot_call(route, set_name, job, prompt):
         raise SystemExit(f'{set_name}: HTTP {response.status_code}, billing unconfirmed. Reservation retained.')
     choice = (reply.get('choices') or [{}])[0]
     raw = (choice.get('message') or {}).get('content')
+    reading = G.parsed({'raw': raw}) if isinstance(raw, str) else None
     rec.update(http=response.status_code, model=reply.get('model'), finish=choice.get('finish_reason'),
                usage=usage, cost=G.cost(usage), gateway_cost=price, wall_s=round(time.monotonic() - start, 3))
     rec['ok'] = (response.status_code == 200 and not reply.get('error') and rec['finish'] == 'stop'
-                 and rec['model'] == G.MODEL and isinstance(raw, str) and bool(G.parsed({'raw': raw})))
+                 and rec['model'] == G.MODEL and bool(reading and reading['text'].strip()))
     with (CACHE / 'calls.jsonl').open('a') as ledger:
         ledger.write(json.dumps(rec) + '\n')
         ledger.flush()
@@ -327,92 +329,115 @@ def pilot_call(route, set_name, job, prompt):
     print(f'{set_name}: verified paid response, billed ${price:.5f}, {rec["wall_s"]:.1f}s', flush=True)
 
 
-def reading(route, set_name, jid):
-    f = reply_path(route, set_name, jid)
-    p = G.parsed(json.loads(f.read_text())) if f.exists() else None
-    return p
-
-
 def report():
-    import ocr_panel as P
-    import ocr_panel_score as S
+    import statistics
+
+    import ocr_panel as panel
+    import ocr_panel_score as score
+    import ocr_subscription_gpt as gpt
+
     configure()
-    routes = {fam: route for fam, route in chosen().items() if fam == 'claude'}
-    mean = lambda xs: sum(xs) / len(xs) if xs else float('nan')
-    out = {'routes': routes, 'sets': {}}
-    by_page = {r['page']: r for r in P.rows()}
-    truth895 = public_reference()
-    for fam, r in routes.items():
-        res = {}
-        _, jobs = G.panel_manifest()
-        rows = []
-        for j in jobs:
-            if j['page'] in P.AGREEMENT:
-                continue
-            t = (P.TRUTH / 'truth' / (j['page'] + '.txt')).read_text()
-            p = reading(fam, '96', j['id'])
-            rows.append({**S.score(t, p['text'] if p else ''), 'ok': bool(p), 'kind': by_page[j['page']]['kind'],
-                         'kind_right': bool(p) and p.get('kind') == by_page[j['page']]['kind']})
-        if any(x['ok'] for x in rows):
-            a = S.aggregate(rows)
-            res['96'] = {'pages': len(rows), 'read': a['ok'], 'strict': mean([x['nes'] if x['ok'] else 0.0 for x in rows]),
-                         'answered': mean([x['nes'] for x in rows if x['ok']]), 'agg': a,
-                         'kind_right': sum(x['kind_right'] for x in rows),
-                         'by_kind': {k: S.aggregate([x for x in rows if x['kind'] == k])
-                                     for k in sorted({x['kind'] for x in rows})}}
-        m = json.loads((PUBLIC / 'manifest.json').read_text())
-        rows = []
-        for j in m['jobs']:
-            if not reply_path(fam, '895', j['id']).exists():
-                continue   # a sample reads only some; unread-by-design pages are not failures
-            t = Path(truth895[j['id']]['truth']).read_text()
-            p = reading(fam, '895', j['id'])
-            rows.append({'stratum': j['stratum'], 'ok': bool(p), 'nes': S.score(t, p['text'])['nes'] if p else 0.0})
-        if rows:
-            res['895'] = {'pages': len(rows), 'read': sum(x['ok'] for x in rows),
-                          'strict': mean([x['nes'] for x in rows]),
-                          'answered': mean([x['nes'] for x in rows if x['ok']]),
-                          'by_stratum': {s: {'pages': sum(x['stratum'] == s for x in rows),
-                                             'strict': mean([x['nes'] for x in rows if x['stratum'] == s])}
-                                         for s in sorted({x['stratum'] for x in rows})}}
-        calls = [c for c in G.ledger() if c['set'].startswith(fam + '-') or c['set'] == 'probe-' + fam]
-        res['cost'] = G.billed(calls)
-        res['cost_note'] = G.billed_note(calls)
-        out['sets'][fam] = res
-    (RESULTS / 'gateway-gpt-claude.json').write_text(json.dumps(out, indent=1, default=dict))
-    pct = lambda x: f'{100 * x:.2f}' if x == x else '-'
-    L = ['# Claude OCR through the Stanford gateway (W46.gateway-gpt-claude-readers)', '',
-         'The Claude reader is selected from the gateway model list (`models`) and uses the gateway '
-         'default\'s settings (the panel prompt, temperature 0, low reasoning, 8,192 output tokens) and the images every '
-         'other route read. NES is `ocr_panel_score.score`. Strict counts a failed page as 0. The subscription GPT '
-         'comparison has its own runner. Script `scripts/segbench/ocr_gateway_readers.py`.', '',
-         '| route | set | pages | read | NES strict | NES answered | spend |', '|---|---|---:|---:|---:|---:|---|']
-    for fam, res in out['sets'].items():
-        for s in SETS:
-            if s in res:
-                v = res[s]
-                L.append(f"| {routes[fam]['label']} | {s} | {v['pages']} | {v['read']} | {pct(v['strict'])} | "
-                         f"{pct(v['answered'])} | |")
-        L.append(f"| {routes[fam]['label']} | all | | | | | ${res['cost']['charged']:.2f} ({res['cost_note']}) |")
-    L += ['', '## Original pages (96, excluding the agreement-only letters)', '',
-          '| route | completed / attempted / 96 | NES % | chrF2 % | words missed % | words added % | kind right % | cost / page |',
-          '|---|---:|---:|---:|---:|---:|---:|---:|']
-    for fam, res in out['sets'].items():
-        if '96' in res:
-            v, a = res['96'], res['96']['agg']
-            L.append(f"| {routes[fam]['label']} · Stanford AI API gateway | {a['ok']}/{v['pages']}/{v['pages']} | "
-                     f"{100 * a['nes']:.2f} | {100 * a['chrf']:.2f} | {100 * a['miss']:.2f} | {100 * a['add']:.2f} | "
-                     f"{round(100 * v['kind_right'] / v['pages'])} | ${res['cost']['charged'] / max(1, res['cost']['calls']):.5f} (estimate) |")
-    L += ['', '## Measurement card', '',
-          '- **Truth:** the owner\'s 96 (drafted by Claude Opus 5.5, owner-checked where the sheets asked; the Claude '
-          'route is the drafter\'s family, OCR-1) and the public 895\'s own dataset transcriptions (W43.corpus-build).',
-          '- **Selection:** the frozen sets; a 895 sample is drawn per stratum by a hash of the job id, never by a route.',
-          '- **Comparison:** the same images, prompt and settings as Gemini 3.7 Flash on both sets.',
-          '- **Noise:** one reading; Gemini 3.7\'s rerun range on the 96 is 0.24 points (`ocr-rerun-noise.md`), so a '
-          'gap under twice it is a tie.',
-          '- **Scope:** which hosted family reads best through the gateway; not a choice of app default.']
-    (RESULTS / 'gateway-gpt-claude.md').write_text('\n'.join(L) + '\n')
-    print('\n'.join(L))
+    G.MODEL = GEMINI_MODEL
+    model = chosen()['claude']['model']
+    ledger = G.ledger()
+    if (CACHE / 'pilot-pending.json').exists() or any(not row.get('ok') for row in ledger):
+        raise SystemExit('Resolve failed or unaccounted paid attempts before reporting.')
+    public_truth = public_reference()
+    results = {'model': model, 'sets': {}, 'owner_pending': True, 'cost': G.billed(ledger)}
+    for set_name in SETS:
+        prompt, jobs = pilot_jobs(set_name)
+        paths = [reply_path('claude', set_name, job['id']) for job in jobs]
+        if set_name == '96' and not any(path.exists() for path in paths):
+            continue
+        if not all(path.is_file() for path in paths):
+            raise SystemExit(f'{set_name}: the pilot selection is incomplete.')
+        matched_prompt, matched_jobs = gpt.inputs(set_name)
+        if matched_prompt != prompt:
+            raise SystemExit('GPT and gateway OCR prompts do not match.')
+        matched = {job['id']: (job, source) for job, source in matched_jobs}
+        metrics = collections.defaultdict(list)
+        durations = []
+        groups = collections.defaultdict(list)
+        kinds = {row['page']: row['kind'] for row in panel.rows()} if set_name == '96' else {}
+        for page, path in zip(jobs, paths, strict=True):
+            job, source = matched[page['id']]
+            claude = json.loads(path.read_text())
+            request = G.body(page['image'], prompt) | {'model': model}
+            digest = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+            if claude['meta'] not in ledger or claude['meta']['request_sha256'] != digest:
+                raise SystemExit('Saved Claude response does not match the frozen request and ledger.')
+            replies = {
+                'claude': claude,
+                'gemini': gpt.baseline_reply(set_name, job, source, prompt),
+                'gpt': gpt.saved_reply(gpt.destination(gpt.ROOT, set_name, job), gpt.fingerprint(prompt, job)),
+            }
+            if set_name == '96':
+                truth_path = panel.TRUTH / 'truth' / (job['page'] + '.txt')
+                group = kinds[job['page']]
+            else:
+                truth_path = Path(public_truth[job['id']]['truth'])
+                group = job['stratum']
+            truth = truth_path.read_text()
+            groups[group].append(len(durations))
+            durations.append(claude['meta']['wall_s'])
+            for route, reply in replies.items():
+                reading = G.parsed(reply)
+                metrics[route].append(score.score(truth, reading['text'], job.get('stratum', 'S0'))['nes']
+                                      if reading else None)
+        claude_stats = gpt.summary(metrics['claude'])
+        claude_stats['median_seconds'] = statistics.median(durations)
+        comparisons = {r: score.paired([x or 0.0 for x in metrics['claude']], [x or 0.0 for x in metrics[r]])
+                       for r in ('gemini', 'gpt')}
+        results['sets'][set_name] = {
+            'claude': claude_stats,
+            'gemini': gpt.summary(metrics['gemini']),
+            'gpt': gpt.summary(metrics['gpt']),
+            'strict_differences': comparisons,
+            'groups': {group: {r: gpt.summary([values[i] for i in indices])
+                               for r, values in metrics.items()} for group, indices in sorted(groups.items())},
+        }
+    if '895' not in results['sets']:
+        raise SystemExit('The public pilot must be complete before reporting.')
+    results['owner_pending'] = '96' not in results['sets']
+
+    names = {'claude': 'Claude Sonnet 5.5', 'gemini': 'Gemini 3.7 Flash', 'gpt': 'GPT-6.2 Sol (low)'}
+    lines = ['# Claude OCR through the Stanford AI API Gateway', '',
+             '| Set | Reader | Answered / attempted | Strict NES | Answered NES |',
+             '|---|---|---:|---:|---:|']
+    for set_name, data in results['sets'].items():
+        for route, name in names.items():
+            stats = data[route]
+            answered = f"{stats['answered_nes']:.2%}" if stats['answered_nes'] is not None else '—'
+            lines.append(f"| {set_name} | {name} | {stats['answered']} / {stats['attempted']} | "
+                         f"{stats['strict_nes']:.2%} | {answered} |")
+    lines.extend(['', '## Paired strict NES differences', '',
+                  '| Set | Claude minus | Difference (points) | 95% interval |',
+                  '|---|---|---:|---:|'])
+    for set_name, data in results['sets'].items():
+        for route, interval in data['strict_differences'].items():
+            lines.append(f"| {set_name} | {names[route]} | {100 * interval['delta']:+.2f} | "
+                         f"{100 * interval['lo']:+.2f} to {100 * interval['hi']:+.2f} |")
+    cost = results['cost']
+    lines.extend(['', f"Stanford billed ${cost['gateway']:.5f} across {cost['gateway_calls']} paid requests. "
+                  f"The item ledger accounts for ${cost['charged']:.5f} at the higher of the list-rate estimate "
+                  'and the reported charge for each call. The first probe is included.'])
+    if results['owner_pending']:
+        lines.extend(['', 'The owner sample is pending approval to send the frozen owner JPEGs to Stanford.'])
+    lines.extend(['', '## Measurement card', '',
+                  '- **Truth:** the public benchmark transcriptions are independent of these runs. The planned owner '
+                  'references were drafted by Claude Opus 5.5 and checked by the owner where the review sheet asked.',
+                  '- **Selection:** public pages are the first three by frozen job-ID hash in each of 15 strata. '
+                  'The owner selection uses the same rule within writing kinds and excludes agreement-only pages.',
+                  '- **Comparison:** readers share the frozen JPEGs and OCR prompt. Claude and Gemini use low '
+                  'reasoning and an 8,192-token ceiling through Stanford. GPT uses low effort through Codex CLI, '
+                  'which adds a transcription instruction. Strict NES scores failed reads as zero.',
+                  '- **Noise:** paired 95% bootstrap intervals resample the matched pages. One Claude reading per '
+                  'page. The 0.24-point Gemini full owner rerun spread is context for the owner panel.',
+                  '- **Scope:** results describe the sampled pages. Three pages per public stratum cannot establish '
+                  'a stratum ranking or an app default.'])
+    (RESULTS / 'gateway-gpt-claude.json').write_text(json.dumps(results, indent=2, allow_nan=False) + '\n')
+    (RESULTS / 'gateway-gpt-claude.md').write_text('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
 
 
 def main():

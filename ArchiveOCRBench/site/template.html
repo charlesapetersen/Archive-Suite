@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -104,6 +104,13 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Pages</th><th scope="col">GPT answered</th><th scope="col">GPT strict NES</th><th scope="col">Gemini answered</th><th scope="col">Gemini strict NES</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
     </details>
     <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a></p>
+  </section>
+
+  <section class="panel" id="claude-gateway-ocr" aria-labelledby="claude-gateway-title" hidden>
+    <div class="head"><h2 id="claude-gateway-title">Claude Sonnet 5.5 through the Stanford gateway</h2></div>
+    <p class="note" id="claude-gateway-status"></p>
+    <div class="tbl"><table><thead><tr><th scope="col">Pilot set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th></tr></thead><tbody id="claude-gateway-rows"></tbody></table></div>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gateway-gpt-claude.md">Measurement card and paired intervals</a></p>
   </section>
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
@@ -2029,6 +2036,24 @@ if (subscription) {
       gpt.answered + '</td><td>' + percent(gpt.strict_nes) + '</td><td>' + gemini.answered + '</td><td>' +
       percent(gemini.strict_nes) + '</td></tr>').join('');
   document.getElementById('gpt-subscription-ocr').hidden = false;
+}
+const claudeGateway = DATA.claude_gateway_ocr;
+if (claudeGateway) {
+  const percent = value => value == null ? '–' : (100 * value).toFixed(2) + '%';
+  const cohorts = {96: 'Owner sample', 895: 'Public sample'};
+  const routes = {claude: 'Claude Sonnet 5.5', gemini: 'Gemini 3.7 Flash', gpt: 'GPT-6.2 Sol (low)'};
+  const rows = Object.entries(claudeGateway.sets).flatMap(([set, results]) =>
+    Object.entries(routes).map(([key, route]) => {
+      const stats = results[key];
+      return '<tr><td>' + cohorts[set] + '</td><td>' + route + '</td><td>' + stats.answered + ' / ' +
+        stats.attempted + '</td><td>' + percent(stats.strict_nes) + '</td><td>' + percent(stats.answered_nes) + '</td></tr>';
+    }));
+  document.getElementById('claude-gateway-rows').innerHTML = rows.join('');
+  document.getElementById('claude-gateway-status').textContent =
+    'The readers used the same pages, with three pages from each of 15 public groups. ' +
+    'Strict NES gives failed reads zero. Stanford billed $' + claudeGateway.cost.gateway.toFixed(2) +
+    ' for the Claude run.' + (claudeGateway.owner_pending ? ' The private owner sample awaits approval.' : '');
+  document.getElementById('claude-gateway-ocr').hidden = false;
 }
 const VL = DATA.vision_language_auto;
 if (VL) {
