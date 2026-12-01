@@ -51,6 +51,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +70,8 @@ FOLDER_MAX, COLLECTION_MAX = 3, 8
 TOPUP_CAPS = (4, 10)
 CANDIDATES = 60
 TARGET = 20                                # L9's size (15) and some; the owner's minutes decide the final count
+REVIEW_PAGES = 4                           # Owner, 2026-12-01: first four selected pages in sample order
+SCOPED_RULINGS = 'scoped-rulings.json'
 SCREENER = 'gemini-3.7-flash'
 G.CAP = CAP = 3.00                         # the item's gateway total, screen and both drafters, under the $7 rule
 SCREEN_PROMPT = """This is a photograph of one page or clipping from a US archive.
@@ -356,14 +359,135 @@ def _json(name):
     return json.loads(f.read_text()) if f.exists() else None
 
 
+def review_inputs(selected, cmp, key):
+    ordered = sorted(selected, key=lambda r: r['order'])
+    ids = [r['id'] for r in ordered]
+    drafted = {p['id']: p for p in cmp['pages']}
+    if (len(ids) < REVIEW_PAGES or len(set(ids)) != len(ids)
+            or len({r['order'] for r in ordered}) != len(ids)
+            or len(drafted) != len(cmp['pages'])
+            or set(drafted) & set(cmp['missing'])
+            or set(ids) != set(drafted) | set(cmp['missing'])
+            or set(drafted) != set(key['pages'])
+            or any(key[label] != cmp.get(label) for label in ('a', 'b', 'c'))):
+        raise ValueError('Selection, comparison and sheet key must describe the same frozen draw')
+    scope = ids[:REVIEW_PAGES]
+    fingerprint = sh256(json.dumps([ordered, cmp, key], sort_keys=True))
+    return scope, drafted, fingerprint
+
+
+def scoped_fold(selected, cmp, key, answers, exclusions, notes_reviewed):
+    scope, drafted, fingerprint = review_inputs(selected, cmp, key)
+    if not set(exclusions) <= set(scope):
+        raise ValueError('An exclusion is outside the first four selected pages')
+    notes = {name: note for name, note in (answers.get('_notes') or {}).items()
+             if note and (name == '_sheet' or name.split('/', 1)[0] in scope)}
+    needed = {}
+    filtered = {'_build': answers.get('_build'), '_notes': notes}
+    for pid in scope:
+        if pid not in drafted:
+            continue
+        page = drafted[pid]
+        places = key['pages'][pid]['places']
+        disputes = {f'd{i}': i for i, s in enumerate(page['spans']) if 'agreed' not in s}
+        controls = {f"c{c['span']}_{c['w0']}": c for c in page['controls']}
+        names = disputes.keys() | controls.keys()
+        if places.keys() != names or slots_changed(places, disputes, controls):
+            raise ValueError(f'{pid}: sheet questions differ from the comparison')
+        got = answers.get(pid) or {}
+        filtered[pid] = {}
+        for name in sorted(names):
+            value = got.get(name)
+            allowed = {'y'} if name in controls else {'1', '2', 'either'}
+            if isinstance(value, str) and (value in allowed or value.startswith('=')):
+                filtered[pid][name] = value
+        needed[pid] = names
+    compared = {**cmp, 'pages': [drafted[pid] for pid in scope if pid in drafted]}
+    folded = G.fold(compared, key, filtered)
+    pending_notes = bool(notes) and not notes_reviewed
+    pages = {}
+    for pid in scope:
+        row = folded.get(pid)
+        if row is None:
+            status = 'excluded by owner' if pid in exclusions else 'missing draft'
+            pages[pid] = {'status': status, 'reviewed': False, 'counts': {}, 'text': None}
+            continue
+        reviewed = bool(needed[pid]) and needed[pid] <= filtered[pid].keys()
+        if pid in exclusions:
+            status = 'excluded by owner'
+        elif row['drop']:
+            status = row['drop']
+        elif not reviewed:
+            status = 'answers pending'
+        elif pending_notes:
+            status = 'notes pending'
+        elif not row['text'] or not any(w != '[illegible]' for w in row['text'].split()):
+            status = 'no scoreable text'
+        else:
+            status = 'kept'
+        pages[pid] = {**row, 'reviewed': reviewed, 'status': status,
+                      'text': row['text'] if status == 'kept' else None}
+    return {'scope': scope, 'input_sha256': fingerprint, 'notes_pending': pending_notes,
+            'sheet_note': notes.get('_sheet'), 'pages': pages}
+
+
+def slots_changed(places, disputes, controls):
+    return (
+        any(places[name] not in ({'span': i, 'options': ['a', 'b']},
+                                 {'span': i, 'options': ['b', 'a']}) for name, i in disputes.items())
+        or any(places[name] != {**{k: c[k] for k in ('span', 'w0', 'w1')}, 'control': True}
+               for name, c in controls.items())
+    )
+
+
+def current_rulings(selected, cmp):
+    rulings = _json(SCOPED_RULINGS)
+    if rulings is None:
+        return None
+    key = _json('sheet/key.json')
+    if cmp is None or key is None:
+        raise ValueError('The frozen comparison and sheet key are required to use scoped rulings')
+    scope, _, fingerprint = review_inputs(selected, cmp, key)
+    if (rulings['scope'] != scope or rulings['input_sha256'] != fingerprint
+            or set(rulings['pages']) != set(scope)):
+        raise ValueError('Scoped rulings are stale. Fold the matching owner export again.')
+    return rulings
+
+
+def scoring_references(reader):
+    """Return whole-page reference text for a reader independent of the two drafters."""
+    cmp = _json('compare.json')
+    rulings = current_rulings(G.load_pages(), cmp)
+    if not rulings or rulings['notes_pending']:
+        raise ValueError('A scoped fold and review of owner notes are required before scoring')
+    if reader in (cmp['a'], cmp['b']):
+        raise ValueError('Drafting routes may be scored only on owner-ruled spans')
+    return {pid: row['text'] for pid, row in rulings['pages'].items()
+            if row['status'] == 'kept' and row['reviewed'] and row['text']}
+
+
+def cmd_fold(a):
+    cmp, key = _json('compare.json'), _json('sheet/key.json')
+    answers = json.loads(Path(a.answers).read_text())
+    result = scoped_fold(G.load_pages(), cmp, key, answers, a.exclude, a.notes_reviewed)
+    # A single atomic snapshot replaces all prior scope and text on every export.
+    with tempfile.TemporaryDirectory(dir=OUT) as staging:
+        path = Path(staging) / SCOPED_RULINGS
+        path.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding='utf-8')
+        path.chmod(0o600)
+        os.replace(path, OUT / SCOPED_RULINGS)
+    print(dict(collections.Counter(row['status'] for row in result['pages'].values())))
+
+
 def report_lines() -> list[str]:
     """segbench-results/newspaper-photo-truth.md from what the cache holds now. Counts only: no path, name, folder
     or collection (the repo is public and the pages are the owner's). A step not run yet is left out or says so."""
-    d, size, cmp, rul = _json('draw.json'), _json('size.json'), _json('compare.json'), _json('rulings.json')
+    d, size, cmp = _json('draw.json'), _json('size.json'), _json('compare.json')
     cands = candidates()
     kinds = sorter()
     screens = {r['id']: screened(r) for r in cands}
     chosen = [r for r in G.load_pages() if 'screen' in r]      # before `select`, pages.jsonl holds the candidates
+    rul = current_rulings(chosen, cmp)
     words = sorted(r['vision_words'] for r in cands)
     src = collections.Counter(r['source'].split(' (')[0] for r in cands)
     L = ['# W46.newspaper-photo-truth: a small truth set of photographed newspapers', '',
@@ -443,29 +567,41 @@ def report_lines() -> list[str]:
             L.append(f"The gateway content filter stopped drafts on {len(filtered)} of the missing pages.")
     if (OUT / 'gateway' / 'calls.jsonl').exists():
         L += ['', f'Gateway spend accounted against the item cap: ${G.spent_usd():.4f}.']
+    if cmp and chosen:
+        scoped = sorted(chosen, key=lambda r: r['order'])[:REVIEW_PAGES]
+        drafted = {p['id'] for p in cmp['pages']}
+        reviewed = sum(r['reviewed'] for r in rul['pages'].values()) if rul else 0
+        kept = sum(r['status'] == 'kept' for r in rul['pages'].values()) if rul else 0
+        L += ['', '## The owner’s review scope', '',
+              f"{len(chosen)} pages selected, {len(drafted)} drafted by both readers. The owner requested the first "
+              f"{REVIEW_PAGES} selected pages in sample order. Of those, "
+              f"{sum(r['id'] in drafted for r in scoped)} have both drafts, {reviewed} have all requested answers "
+              f"and {kept} are kept for scoring."]
+        if not rul:
+            L.append('The private owner answer export has yet to be folded.')
     if rul:
         tot = collections.Counter()
         for r in rul['pages'].values():
             tot.update(r['counts'])
-        kept = [r for r in rul['pages'].values() if r['status'] == 'settled' and not r['drop']]
-        drops = collections.Counter(r['drop'] for r in rul['pages'].values() if r['drop'])
-        L += ['', '## The owner\'s rulings', '', f"{len(kept)} pages settled and kept; dropped: " +
-              (', '.join(f'{n} {k}' for k, n in drops.items()) or 'none') + '. ' +
-              ', '.join(f'{k} {n}' for k, n in sorted(tot.items())) + '.']
+        statuses = collections.Counter(r['status'] for r in rul['pages'].values())
+        L.append('Page outcomes: ' + ', '.join(f'{n} {k}' for k, n in sorted(statuses.items())) + '.')
+        if tot:
+            L.append('Answers within scope: ' + ', '.join(f'{k} {n}' for k, n in sorted(tot.items())) + '.')
+        if rul['notes_pending']:
+            L.append('Owner notes await review before scoring.')
     L += ['', '## Measurement card', '',
-          '- **Truth:** ' + ('two gateway drafters of different families, blind; every disputed span and the controls '
-                              'ruled by the owner on a blind sheet boxed from Apple Vision\'s word positions.' if rul else
-                              'not made yet: owner rulings are required after screening and drafting.'),
+          '- **Truth:** two gateway drafters of different families. On each kept page the owner answered every '
+          'dispute and control using a blind sheet boxed from Apple Vision’s word positions. '
+          'Only kept pages are eligible for independent whole-page scoring.',
           '- **Selection:** the owner\'s Clippings tag and a salted hash order, capped by folder and collection; no '
           f'tested route and no ABBYY text chose a page. {SCREENER} classifies newspaper content, and EXIF on a '
           'matched iPad original provides camera provenance. The sheet lists the content classification and '
           'the owner can drop a page in a note.',
           '- **Comparison:** a route scored on this set is scored with the same scorer and settings as the 96 '
           '(`ocr_panel_score`) and reported beside them, never pooled. A drafter is scored only on owner-ruled spans.',
-          f'- **Noise:** about {TARGET} pages: enough to see a route fail on newsprint columns, not to separate two '
-          'close routes; a gap inside the paired interval is a tie.',
-          '- **Scope:** photographed clippings in the owner\'s collections; not scans (L9 covers 15), and microfilm '
-          'prints only as far as the draw took them.', '']
+          f'- **Noise:** at most {REVIEW_PAGES} photographed pages, and fewer if any are missing or excluded. '
+          'Use the actual kept count for a failure check. This sample cannot calibrate a general warning rate.',
+          '- **Scope:** photographed clippings in the owner’s collections. Report the 15 L9 scans separately.', '']
     return L
 
 
@@ -499,7 +635,9 @@ def main():
     d.set_defaults(fn=cmd_draft)
     f = sub.add_parser('fold')
     f.add_argument('answers')
-    f.set_defaults(fn=G.cmd_fold)
+    f.add_argument('--exclude', action='append', default=[], metavar='PAGE', help='Apply an owner exclusion from the notes')
+    f.add_argument('--notes-reviewed', action='store_true', help='Confirm scoped page, place and sheet notes have been applied')
+    f.set_defaults(fn=cmd_fold)
     a = ap.parse_args()
     a.fn(a)
 

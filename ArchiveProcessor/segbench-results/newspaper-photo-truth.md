@@ -32,10 +32,15 @@ The gateway content filter stopped drafts on 1 of the missing pages.
 
 Gateway spend accounted against the item cap: $0.3308.
 
+## The owner’s review scope
+
+20 pages selected, 19 drafted by both readers. The owner requested the first 4 selected pages in sample order. Of those, 4 have both drafts, 0 have all requested answers and 0 are kept for scoring.
+The private owner answer export has yet to be folded.
+
 ## Measurement card
 
-- **Truth:** not made yet: owner rulings are required after screening and drafting.
+- **Truth:** two gateway drafters of different families. On each kept page the owner answered every dispute and control using a blind sheet boxed from Apple Vision’s word positions. Only kept pages are eligible for independent whole-page scoring.
 - **Selection:** the owner's Clippings tag and a salted hash order, capped by folder and collection; no tested route and no ABBYY text chose a page. gemini-3.7-flash classifies newspaper content, and EXIF on a matched iPad original provides camera provenance. The sheet lists the content classification and the owner can drop a page in a note.
 - **Comparison:** a route scored on this set is scored with the same scorer and settings as the 96 (`ocr_panel_score`) and reported beside them, never pooled. A drafter is scored only on owner-ruled spans.
-- **Noise:** about 20 pages: enough to see a route fail on newsprint columns, not to separate two close routes; a gap inside the paired interval is a tie.
-- **Scope:** photographed clippings in the owner's collections; not scans (L9 covers 15), and microfilm prints only as far as the draw took them.
+- **Noise:** at most 4 photographed pages, and fewer if any are missing or excluded. Use the actual kept count for a failure check. This sample cannot calibrate a general warning rate.
+- **Scope:** photographed clippings in the owner’s collections. Report the 15 L9 scans separately.

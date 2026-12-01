@@ -133,7 +133,7 @@ class Report(unittest.TestCase):
                 self.assertIn('6,285', out)
                 self.assertIn('median 500, range 300-900', out)
                 self.assertIn('1 newspaper', out)
-                self.assertIn('not made yet', out)
+                self.assertIn('Only kept pages are eligible', out)
                 self.assertIn('## Measurement card', out)
                 self.assertNotIn('## The screen', out)
                 for leak in ('Secret', 'Folder X', 'Private Name'):
@@ -157,6 +157,90 @@ class Report(unittest.TestCase):
                 self.assertIn("sorter calls 1 of them newspaper", out)
             finally:
                 N.OUT = G.OUT = old
+
+
+class ScopedFold(unittest.TestCase):
+    def setUp(self):
+        self.rows = [{'id': f'n{i}', 'order': i, 'screen': {'source': 'NEWSPAPER'}}
+                     for i in (5, 2, 4, 3, 1)]
+        self.comparison = {
+            'a': 'drafter A', 'b': 'drafter B', 'c': None, 'missing': ['n3'],
+            'pages': [
+                {'id': pid, 'a_text': 'one wrong', 'language': ['English', 'English'],
+                 'spans': [{'agreed': 'one'}, {'a': 'wrong', 'b': 'two'}],
+                 'controls': [{'span': 0, 'w0': 0, 'w1': 1}]}
+                for pid in ('n5', 'n4', 'n1', 'n2')
+            ],
+        }
+        self.key = {
+            'build': 'frozen', 'a': 'drafter A', 'b': 'drafter B', 'c': None,
+            'pages': {p['id']: {
+                'a_sha': N.sh256(p['a_text']), 'set': 'news',
+                'places': {'c0_0': {'control': True, 'span': 0, 'w0': 0, 'w1': 1},
+                           'd1': {'span': 1, 'options': ['a', 'b']}},
+            } for p in self.comparison['pages']},
+        }
+        self.complete = {'c0_0': 'y', 'd1': '2'}
+
+    def test_missing_control_and_invalid_dispute_do_not_export(self):
+        answers = {'_build': 'frozen', 'n1': {'d1': '2'}, 'n2': {'c0_0': 'y', 'd1': '0'},
+                   'n4': self.complete, 'n5': self.complete}
+        result = N.scoped_fold(self.rows, self.comparison, self.key, answers, [], False)
+        self.assertEqual(result['scope'], ['n1', 'n2', 'n3', 'n4'])
+        pages = result['pages']
+        self.assertEqual([r['status'] for r in pages.values()],
+                         ['answers pending', 'answers pending', 'missing draft', 'kept'])
+        self.assertEqual([r['text'] for r in pages.values()], [None, None, None, 'one two'])
+        self.assertEqual(pages['n1']['counts']['control open'], 1)
+        self.assertEqual(pages['n2']['counts']['dispute open'], 1)
+
+    def test_notes_and_exclusions_are_applied_before_export(self):
+        answers = {'_build': 'frozen', 'n1': self.complete, 'n2': self.complete,
+                   '_notes': {'n1': 'private exclusion', 'n2/c0_0': 'private correction'}}
+        pending = N.scoped_fold(self.rows, self.comparison, self.key, answers, [], False)
+        self.assertTrue(pending['notes_pending'])
+        self.assertIsNone(pending['pages']['n2']['text'])
+        answers['n2'] = {'c0_0': '=corrected', 'd1': '2'}
+        applied = N.scoped_fold(self.rows, self.comparison, self.key, answers, ['n1'], True)
+        self.assertEqual(applied['pages']['n1']['status'], 'excluded by owner')
+        self.assertIsNone(applied['pages']['n1']['text'])
+        self.assertEqual(applied['pages']['n2']['text'], 'corrected two')
+        with self.assertRaisesRegex(ValueError, 'outside the first four'):
+            N.scoped_fold(self.rows, self.comparison, self.key, answers, ['n5'], True)
+
+    def test_repeat_fold_replaces_previous_scoreable_set_and_rejects_stale_inputs(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(N, 'OUT', Path(root)), \
+                patch.object(G, 'load_pages', return_value=self.rows), patch('builtins.print'):
+            private = Path(root)
+            (private / 'sheet').mkdir()
+            (private / 'truth').mkdir()
+            (private / 'truth/n5.txt').write_text('stale legacy text')
+            (private / 'sheet/key.json').write_text(json.dumps(self.key))
+            comparison = private / 'compare.json'
+            comparison.write_text(json.dumps(self.comparison))
+            answers = private / 'sheet/answers.json'
+            args = SimpleNamespace(answers=answers, exclude=[], notes_reviewed=False)
+            with self.assertRaisesRegex(ValueError, 'required before scoring'):
+                N.scoring_references('independent reader')
+            answers.write_text(json.dumps({'_build': 'frozen', 'n1': self.complete, 'n2': self.complete}))
+            N.cmd_fold(args)
+            self.assertEqual(N.scoring_references('independent reader'), {'n1': 'one two', 'n2': 'one two'})
+            with self.assertRaisesRegex(ValueError, 'owner-ruled spans'):
+                N.scoring_references('drafter A')
+            answers.write_text(json.dumps({'_build': 'frozen', 'n2': self.complete, 'n1': {'d1': '2'}}))
+            N.cmd_fold(args)
+            self.assertEqual(N.scoring_references('independent reader'), {'n2': 'one two'})
+            self.comparison['pages'][0]['a_text'] = 'changed draft'
+            comparison.write_text(json.dumps(self.comparison))
+            with self.assertRaisesRegex(ValueError, 'stale'):
+                N.scoring_references('independent reader')
+
+    def test_fold_rejects_mismatched_build_and_question_key(self):
+        with self.assertRaisesRegex(SystemExit, 'another build'):
+            N.scoped_fold(self.rows, self.comparison, self.key, {'_build': 'other'}, [], False)
+        self.key['pages']['n1']['places']['c0_0']['w1'] = 3
+        with self.assertRaisesRegex(ValueError, 'sheet questions differ'):
+            N.scoped_fold(self.rows, self.comparison, self.key, {'_build': 'frozen'}, [], False)
 
 
 if __name__ == '__main__':
