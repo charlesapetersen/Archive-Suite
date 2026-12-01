@@ -118,12 +118,13 @@ class Report(unittest.TestCase):
                     (N.OUT / 'prep' / f"{r['key']}.json").write_text(json.dumps({
                         'source': 'original', 'camera': 'Apple iPad', 'taken': '2020:01:01 00:00:00'}))
                 (N.OUT / 'prep' / 'k3.json').write_text(json.dumps({'source': 'pdf image (no original)'}))
-                for r, a in zip(rows, ('SOURCE: NEWSPAPER\nCOLUMNS: 5', 'SOURCE: OTHER', 'SOURCE: NEWSPAPER')):
+                for r, a in zip(rows[:2], ('SOURCE: NEWSPAPER\nCOLUMNS: 5', 'SOURCE: OTHER')):
                     N.screen_path(r).write_text(json.dumps({'raw': a}))
-                photos = {r['id'] for r in rows if N.camera_original(r)}
-                chosen = N.choose(rows, {r['id']: N.screened(r) for r in rows}, photos)
-                (N.OUT / 'pages.jsonl').write_text(''.join(json.dumps({**r, 'screen': N.screened(r)}) + '\n'
-                                                           for r in chosen))
+                with patch('builtins.print'):
+                    N.cmd_select(SimpleNamespace(limit=2))
+                self.assertEqual([r['id'] for r in G.load_pages()], ['n001'])
+                self.assertIn('kept local without screening was 1', '\n'.join(N.report_lines()))
+                N.screen_path(rows[2]).write_text(json.dumps({'raw': 'SOURCE: NEWSPAPER'}))
                 out = '\n'.join(N.report_lines())
                 self.assertIn('2 newspaper, 1 other', out)
                 self.assertIn('the first 1 of 1 screened newspapers', out)

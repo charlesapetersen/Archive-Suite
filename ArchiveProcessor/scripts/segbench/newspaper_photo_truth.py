@@ -281,8 +281,12 @@ def choose(rows: list[dict], screens: dict, photo_ids: set[str], target: int = T
             if r['id'] in photo_ids and (screens.get(r['id']) or {}).get('source') == 'NEWSPAPER'][:target]
 
 
-def cmd_select(_):
+def cmd_select(a):
     rows = candidates()
+    if a.limit is not None:
+        if a.limit < 1:
+            raise SystemExit('selection screen limit must be positive')
+        rows = rows[:a.limit]
     screens = {r['id']: screened(r) for r in rows}
     if any(v is None for v in screens.values()):
         raise SystemExit(f"{sum(v is None for v in screens.values())} candidates are not screened yet")
@@ -324,6 +328,7 @@ def cmd_sheet(a):
         ' Below them, grey and dashed, are places where a third reader matched one\n'
         'of the two exactly: those are settled 2 to 1 and only listed, with the reading they take; nothing to do unless one\n'
         'is wrong, and then a note on it says so.', '')
+    html = html.replace(' 0 pages are new to\nyou and ask one more thing first: does the page have text?', '')
     f.write_text(html)
 
 
@@ -377,13 +382,15 @@ def report_lines() -> list[str]:
               f"disputes and {p20['minutes']}-{a20['minutes']} owner minutes with {G.CONTROLS} controls. An estimate, "
               're-sized from the drafts before the sheet is offered.']
     if any(screens.values()):
-        got = collections.Counter((v or {}).get('source', 'not screened') for v in screens.values())
+        got = collections.Counter(v['source'] for v in screens.values() if v)
         confirmed = sum((screens[r['id']] or {}).get('source') == 'NEWSPAPER' and camera_original(r)
                         for r in cands)
         L += ['', '## The screen and the set', '',
-              f"{SCREENER} through the gateway returned " + ', '.join(
+              f"{SCREENER} through the gateway screened {got.total()} pages and returned " + ', '.join(
                   f'{n} {k.lower()}' for k, n in got.most_common()) + '.',
               f'{confirmed} newspaper classifications have matched iPad camera originals with EXIF timestamps.']
+        if unscreened := len(cands) - got.total():
+            L.append(f'The number of prepared candidates kept local without screening was {unscreened}.')
         if chosen:
             cols = collections.Counter((r['screen'] or {}).get('columns') for r in chosen)
             agree = sum(1 for r in chosen if kinds.get(r['id']) == 'newspaper')
@@ -391,6 +398,13 @@ def report_lines() -> list[str]:
                      f"camera originals and EXIF timestamps, in the hashed order (target {TARGET}). "
                      'Columns by the screen: ' + ', '.join(f'{k}: {n}' for k, n in sorted(cols.items(), key=str)) +
                      f". Vision OCR's sorter calls {agree} of them newspaper.")
+            if size:
+                selected_words = [r['vision_words'] for r in chosen]
+                lo = estimate(selected_words, size['disputes_per_kword_96_printed'])
+                hi = estimate(selected_words, size['disputes_per_kword_96'])
+                L.append(f"The selected pages had {sum(selected_words):,} Vision words. Before drafting, this "
+                         f"projected {lo['disputes']}–{hi['disputes']} disputes and {lo['minutes']}–{hi['minutes']} "
+                         f"owner minutes with {G.CONTROLS} controls.")
     if cmp:
         s = G.summary(chosen or cands, cmp['pages'], cmp['missing'])
         L += ['', '## The drafts and the sheet', '',
@@ -435,13 +449,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     for name, fn in (('pool', cmd_pool), ('vision', cmd_vision), ('size', cmd_size),
-                     ('select', cmd_select), ('compare', G.cmd_compare), ('sheet', cmd_sheet),
+                     ('compare', G.cmd_compare), ('sheet', cmd_sheet),
                      ('models', G.cmd_models), ('report', cmd_report)):
         sub.add_parser(name).set_defaults(fn=fn)
     draw = sub.add_parser('draw')
     draw.add_argument('--candidates', type=int, default=CANDIDATES)
     draw.add_argument('--top-up', action='store_true', help='allow higher caps after the original capped draw')
     draw.set_defaults(fn=cmd_draw)
+    select = sub.add_parser('select')
+    select.add_argument('--limit', type=int, help='use only this prefix when it has been fully screened')
+    select.set_defaults(fn=cmd_select)
     s = sub.add_parser('screen')
     s.add_argument('--limit', type=int)
     s.add_argument('--concurrency', type=int, choices=(1,), default=1)
