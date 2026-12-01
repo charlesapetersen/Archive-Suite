@@ -7,7 +7,6 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
 verified direct pairing and photo recovery and surfaced these follow-ups.
 
-- Opening Settings › Capture triggered two Keychain password prompts when changing the local capture mode. (queued: W40.fix-android-walkthrough-capture-keychain)
 - The first wired batch ran in Process live when the operator intended Stage for later, with the difference evident at Finish. (queued: W40.fix-android-walkthrough-capture-mode)
 - The Mac document card showed a phone-entered month twice, as 1961-02 and Feb 1961. (queued: W40.fix-android-walkthrough-segment-date)
 - The Box and Folder review dialogs showed sideways previews and need a usability pass. (queued: W40.fix-android-walkthrough-label-dialogs)
@@ -15,6 +14,13 @@ verified direct pairing and photo recovery and surfaced these follow-ups.
 - Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. (queued: W40.fix-android-walkthrough-vision-collection-id)
 - The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
 - PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
+## FIXED (2026-11-30) — Keychain prompts when opening Settings › Capture
+
+- Capture settings checks only whether a saved Drive sign-in exists. Configure opens the saved client secret
+  for editing. Local capture mode and box and folder label controls are available as soon as the tab opens.
+  [Walkthrough evidence](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  (accepted: fixed by W40.fix-android-walkthrough-capture-keychain)
 
 ## FIXED (2026-11-30) — Old drained Drive reports could hold Finish during Wi-Fi capture
 

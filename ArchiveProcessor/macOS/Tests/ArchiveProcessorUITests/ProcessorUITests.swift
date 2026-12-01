@@ -780,8 +780,8 @@ final class ProcessorUITests: XCTestCase {
 
         XCTAssertTrue(app.showSettingsPanel("Capture"))
         let clientID = settings.textFields["Google client ID"]
-        // The relay's fields sit behind Configure… until a client ID or a sign-in exists.
-        if !clientID.waitForExistence(timeout: 2) { element("ap.settings.driveRelay").click() }
+        // The relay's fields sit behind Configure… even when credentials are already saved.
+        element("ap.settings.driveRelay").click()
         XCTAssertTrue(clientID.waitForExistence(timeout: 5), "the Google client ID needs its field")
         XCTAssertEqual(clientID.placeholderValue, "…apps.googleusercontent.com",
                        "the client-ID placeholder belongs inside its field, not in the label column")

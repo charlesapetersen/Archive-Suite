@@ -43,7 +43,7 @@ struct SettingsCaptureTab: View {
                 LabeledContent("Google Drive relay (optional)") {
                     HStack {
                         Text(driveSignedIn ? "Signed in" : "Not connected").foregroundStyle(.primary)
-                        Button(relayOpen ? "Hide" : "Configure…") { relayOpen.toggle() }
+                        Button(relayOpen ? "Hide" : "Configure…", action: toggleRelayConfiguration)
                             .accessibilityIdentifier("ap.settings.driveRelay")
                     }
                 }
@@ -58,9 +58,19 @@ struct SettingsCaptureTab: View {
             if !enabled { gemma.stop() }
         }
         .onAppear {
+            driveSignedIn = KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
+        }
+    }
+
+    private func toggleRelayConfiguration() {
+        if relayOpen {
+            relayOpen = false
+            driveClientSecret = ""
+        } else {
+            // Configure may unlock the Keychain, so recheck sign-in status after opening the secret.
             driveClientSecret = KeychainHelper.load(account: DriveAuth.clientSecretAccount) ?? ""
-            driveSignedIn = KeychainHelper.load(account: DriveAuth.refreshTokenAccount) != nil
-            relayOpen = driveSignedIn || !driveClientId.isEmpty
+            driveSignedIn = KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
+            relayOpen = true
         }
     }
 
@@ -82,8 +92,14 @@ struct SettingsCaptureTab: View {
             }
             .help("The OAuth Desktop-app client ID for the Drive relay, from your Google Cloud project. Stored in app settings; the matching secret goes in the Keychain.")
             SettingsField("Client secret") {
-                SecureField("Client secret", text: $driveClientSecret, prompt: Text("GOCSPX-…"))
-                    .onChange(of: driveClientSecret) { _, v in _ = KeychainHelper.save(account: DriveAuth.clientSecretAccount, password: v) }
+                SecureField("Client secret", text: Binding(
+                    get: { driveClientSecret },
+                    set: { secret in
+                        guard secret != driveClientSecret else { return }
+                        driveClientSecret = secret
+                        KeychainHelper.save(account: DriveAuth.clientSecretAccount, password: secret)
+                    }
+                ), prompt: Text("GOCSPX-…"))
             }
             .help("Saved to the macOS Keychain, never written to disk or settings.")
             HStack(spacing: 10) {

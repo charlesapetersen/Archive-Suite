@@ -20286,3 +20286,11 @@ the same three lines and landing them separately would silently revert part of t
   The signed Android build also paired over Wi-Fi on a headless emulator and filed a PDF with the expected
   text and year using on-device Vision.
   <!-- /W40.fix-android-walkthrough-drive-finish -->
+
+- [x] **W40.fix-android-walkthrough-capture-keychain — Open Capture settings without Keychain prompts [S · S2]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-11-30 (this commit).
+  Opening Settings › Capture triggered two Keychain password prompts when changing the local capture mode. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  The tab checks whether a saved sign-in exists. Configure opens the client secret for editing. The off-screen
+  regression recorded zero secret reads on opening the tab and switching modes with and without saved Drive
+  credentials. Configure requested only the client secret, and the Wi-Fi / USB listener started with Drive unavailable.
+  [VM evidence](verification/evidence/processor/W40.fix-android-walkthrough-capture-keychain.md).
+  <!-- /W40.fix-android-walkthrough-capture-keychain -->

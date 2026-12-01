@@ -1102,8 +1102,8 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   object after a durable receipt.
 - **Promised in:** `README.md` §Live Capture (Transports); `CLAUDE.md` §Google Drive cloud relay, §Cloud-relay OAuth
   setup; `SPEC/relay-object-format.md`.
-- **Reached by:** ⌘, → Cloud relay (Google Drive) (`Views/SettingsView.swift:976`) → Sign in (`:994` →
-  `signInToDrive` `:1024` → `DriveAuth.signIn`, `Net/DriveAuth.swift:65`); Start → `cloudRelay.start()`
+- **Reached by:** ⌘, → Capture → Configure → Sign in (`Views/Settings/SettingsCaptureTab.swift`,
+  `signInToDrive` → `Net/DriveAuth.swift`, `DriveAuth.signIn`); Start → `cloudRelay.start()`
   (`Capture/CaptureSession.swift:513-516`) → `FileRelayReceiver.scanOnce` (`Net/FileRelayReceiver.swift:125`) →
   `ingest`; receipt `:206`, delete `:207`.
 - **Real-path test:** `scripts/test-filerelay.sh` drives the receiver over a local directory store;
@@ -1117,6 +1117,9 @@ cover the Mac: the receiver, the tag card, the drain gate, staging, finalize and
   - 2026-10-21 W40.fix-drive-script-path — both scripts' path fixed; the mock test passes 10/10 and runs in the health
     gate as `drive-store` ([`evidence/processor/W40.fix-drive-script-path.md`](evidence/processor/W40.fix-drive-script-path.md)).
     Still `unproven`: a mock pass is not a pull from Drive.
+  - 2026-11-30 W40.fix-android-walkthrough-capture-keychain — the Capture settings issue is `fixed-pending-recheck`.
+    [Off-screen evidence](evidence/processor/W40.fix-android-walkthrough-capture-keychain.md) covers opening the tab,
+    local mode switching, and opening relay configuration with and without saved credentials.
 - **Notes:** (fixed 2026-10-21, history above) `scripts/test-drive-store.sh:10` and `scripts/test-drive-live.sh:16` compile from
   `$REPO/ArchiveProcessor/Sources/ArchiveProcessor/Net`, where `$REPO` is already `ArchiveProcessor/` — a path that
   does not exist since the de-nest. **Reproduced** 2026-10-21: the script fails at `swiftc` with "error opening input

@@ -223,6 +223,52 @@ final class SettingsTabsUITests: XCTestCase {
                       "selecting a tab directly dismisses search")
     }
 
+    func testCaptureWithDriveConfiguredDefersSecretsUntilConfigure() throws {
+        try checkCaptureSettings(configured: true)
+    }
+
+    func testCaptureWithoutDriveAllowsLocalSetup() throws {
+        try checkCaptureSettings(configured: false)
+    }
+
+    private func checkCaptureSettings(configured: Bool) throws {
+        app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
+        var args = ["-driveClientId", configured ? "fixture.apps.googleusercontent.com" : ""]
+        if configured {
+            args += ["-APUITestStandInKey", "DriveClientSecret", "-APUITestStandInKey", "DriveRefreshToken"]
+        }
+        guard let settings = launch(args) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let before = try keychainSecretReads()
+
+        XCTAssertTrue(app.showSettingsPanel("Capture"))
+        let status = configured ? "Signed in" : "Not connected"
+        XCTAssertTrue(settings.staticTexts[status].firstMatch.waitForExistence(timeout: 5))
+        let afterOpening = try keychainSecretReads()
+        guard afterOpening == before else {
+            return XCTFail("Opening Capture read secrets: \(Array(afterOpening.dropFirst(before.count)))")
+        }
+
+        for title in ["Stage for later", "Process live", "Stage for later"] {
+            let mode = settings.radioButtons[title].firstMatch
+            guard mode.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
+            mode.click()
+            XCTAssertEqual(mode.value.map { String(describing: $0) }, "1",
+                           "Capture mode should be selectable without Drive")
+        }
+        XCTAssertTrue(settings.staticTexts["Wired and Wi-Fi capture work without Google Drive."].firstMatch.exists)
+        XCTAssertEqual(try keychainSecretReads(), before, "Changing local capture mode must not read Drive credentials")
+
+        let configure = settings.buttons["ap.settings.driveRelay"].firstMatch
+        XCTAssertEqual(configure.label, "Configure…")
+        shoot(settings, configured ? "capture-drive-configured" : "capture-drive-unconfigured")
+        configure.click()
+        let signIn = settings.buttons[configured ? "Re-sign in" : "Sign in to Google Drive"].firstMatch
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
+        XCTAssertEqual(signIn.isEnabled, configured)
+        XCTAssertEqual(try keychainSecretReads(), before + ["DriveClientSecret"])
+    }
+
     func testAccountsDefersSecretReadsUntilEditingOneKey() throws {
         app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
         guard let settings = launch(["-APUITestStandInKey", "Gemini", "-keyValidated_Gemini", "YES"]) else { return }

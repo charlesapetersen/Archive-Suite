@@ -22,12 +22,11 @@ enum ProcessorUITestConfiguration {
     static var usesStandInFlaggedWindow: Bool { isActive && arguments.contains("-APUITestStandInFlaggedWindow") }
     static var interruptsReviewedWrite: Bool { isActive && arguments.contains("-APUITestInterruptReviewedWrite") }
 
-    /// W49.proc-fix-audit-badge-fixture: `-APUITestStandInKey <account>` makes a headless UI-test launch read a dummy
-    /// key for that one account, so its Accounts row draws a key chip (the audit's Validated badge). The Keychain is
-    /// never read or written; nothing is sent with the dummy, since the audit contacts no provider.
+    /// Each `-APUITestStandInKey <account>` supplies a dummy credential during a headless UI-test launch.
     static func standInKey(for account: String) -> String? {
-        guard isActive, let i = arguments.firstIndex(of: "-APUITestStandInKey"), i + 1 < arguments.count,
-              arguments[i + 1] == account else { return nil }
+        guard isActive, zip(arguments, arguments.dropFirst()).contains(where: { flag, value in
+            flag == "-APUITestStandInKey" && value == account
+        }) else { return nil }
         return "ap-uitest-stand-in-key"
     }
 
