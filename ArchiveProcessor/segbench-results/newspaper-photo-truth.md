@@ -24,7 +24,13 @@ The number of prepared candidates kept local without screening was 19.
 The set: the first 20 of 20 screened newspapers with matched iPad camera originals and EXIF timestamps, in the hashed order (target 20). Columns by the screen: 1: 4, 2: 2, 3: 9, 4: 3, 6: 2. Vision OCR's sorter calls 2 of them newspaper.
 The selected pages had 16,077 Vision words. Before drafting, this projected 166–214 disputes and 34–42 owner minutes with 24 controls.
 
-Gateway spend accounted against the item cap: $0.1319.
+## The drafts and the sheet
+
+Drafters, blind: gemini3.7-flash-gw and gpt5.6-luna-gw, through the gateway. 19 pages drafted by both (1 missing). 17,131 words; 679 disputed spans covering 2,644 words; 0 pages with none; 24 agreed controls. Estimated owner time: about 124 minutes.
+The sheet compares words after omitting standalone separators ignored by the truth comparison. The original replies are stored unchanged.
+The gateway content filter stopped drafts on 1 of the missing pages.
+
+Gateway spend accounted against the item cap: $0.3308.
 
 ## Measurement card
 
