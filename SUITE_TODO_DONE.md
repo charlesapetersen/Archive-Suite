@@ -20373,3 +20373,23 @@ the same three lines and landing them separately would silently revert part of t
   issued no requests. Once ready, the button, menu and shortcut each processed a synthetic two-photo handoff.
   Nine focused VM tests passed. The windowless Apple Vision smoke wrote two searchable PDFs from scratch photos.
   <!-- /W40.fix-android-walkthrough-start-visible -->
+- [x] **W46.seg-general-gap-pilot — Resolve high-value training disagreements and measure marginal benefit** (lane: segbench) (uses: light) (blocked-on: W46.seg-general-train, W46.seg-general-eval-pilot) · §Colab month — general segmentation and local document processing · CLOSED 2026-12-01 (this commit).
+  Original scope — If human corrections could address errors remaining after the automatic screen, sample 200 disputed gaps across training collections, prioritizing the 915 gaps where a ruling can recover two complete windows. Keep uncertain cases unresolved, double-read a sample, record minutes and actual windows recovered. Compare the additional training against the best automatic version on development collections. Students 2–4 h, owner 15–30 min. If unwarranted record the reason and close this stage without a campaign.
+  Closed without a labeling campaign. Strict-all, the 2B model trained on complete windows with agreed boundaries,
+  grouped 676 of 1,063 resolved pages exactly against 607 for the shipped 2B. The paired collection interval for
+  the change was −2.33 to +9.52 percentage points. Lincoln and Lincoln II belong to one collection and account for
+  81 of strict-all’s 105 false splits. The earlier 200-correction Lincoln trial cut false splits from 41 to 10 on
+  the next box of that same collection and missed one additional catalogue start. It shows that targeted corrections
+  can help on similar material. Cross-collection benefit remains unmeasured. The planned sample prioritizes how many
+  training windows a ruling recovers. No evidence links those windows to the recurring errors in the screen.
+  [Matched Mac screen](ArchiveProcessor/segbench-results/seg-general-train.md),
+  [shared errors](ArchiveProcessor/segbench-results/seg-general-scale.md#what-the-2b-screen-leaves-to-fix),
+  [Lincoln trial](ArchiveProcessor/segbench-results/seg-adapt-lora.md).
+
+  The preliminary 100-gap review was untimed and had one reader, with seven uncertain boundaries. It supplies a
+  separate evaluation check. W46.seg-general-eval-ship can now compare frozen strict-all with the shipped 2B on
+  untouched collections and measure review time. Revisit training labels only if repeated errors across collections
+  point to a specific training-label gap that readers can resolve. Keep final evaluation collections out of that
+  training and use separate development collections to test the gain. No new judgments, recovered windows, training
+  run, review-time measurements, spend or cache were produced.
+  <!-- /W46.seg-general-gap-pilot -->
