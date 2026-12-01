@@ -452,14 +452,14 @@ def trim_loop(text: str) -> str | None:
     return ' '.join(w[:seen[g][1]]) if n >= LOOP_MIN else None
 
 
-def cmd_compare(_):
+def cmd_compare(_, *, read_draft=draft):
     la, lb, lc = labels()
     rows = load_pages()
     rng = random.Random(SEED)
     pages, missing, trimmed, no_c = [], [], [], []
     for r in rows:
-        da, db = draft(la, r), draft(lb, r)
-        dc = draft(lc, r) if lc else None
+        da, db = read_draft(la, r), read_draft(lb, r)
+        dc = read_draft(lc, r) if lc else None
         if not (da and db):
             missing.append(r['id'])
             continue

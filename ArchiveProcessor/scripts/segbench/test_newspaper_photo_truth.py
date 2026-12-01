@@ -85,6 +85,14 @@ class Wiring(unittest.TestCase):
         self.assertLessEqual(N.CAP, 7.0)
         self.assertEqual(G.image({'key': 'k'}), N.OUT / 'prep' / 'k.jpg')
 
+    def test_compare_removes_only_standalone_tokens_ignored_by_the_word_scorer(self):
+        raw = {'text': 'Head • [illegible] | “body,” ☐ body|word — End', 'kind': 'printed'}
+        with patch.object(G, 'draft', return_value=raw):
+            got = N.draft_for_comparison('reader', {'id': 'n001'})
+        self.assertEqual(got['text'], 'Head [illegible] “body,” body|word — End')
+        self.assertEqual(got['kind'], 'printed')
+        self.assertIn('☐', raw['text'])
+
 
 class Report(unittest.TestCase):
     def test_counts_only_and_pending_steps(self):

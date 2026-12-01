@@ -300,6 +300,19 @@ def cmd_select(a):
 
 # ---------------------------------------------------------------- the sheet: owner_set_grow's, with this set's fields
 
+def draft_for_comparison(label, r):
+    """Keep the raw reply and omit stand-alone separators ignored by the word scorer from the review."""
+    reply = G.draft(label, r)
+    if reply is None:
+        return None
+    tokens, keys = G.norm_tokens(reply['text'])
+    return {**reply, 'text': ' '.join(token for token, key in zip(tokens, keys) if key)}
+
+
+def cmd_compare(a):
+    G.cmd_compare(a, read_draft=draft_for_comparison)
+
+
 def cmd_sheet(a):
     base_build, kinds = G.build, sorter()
 
@@ -411,7 +424,9 @@ def report_lines() -> list[str]:
               f"Drafters, blind: {cmp['a']} and {cmp['b']}, through the gateway. {s['pages']} pages drafted by both "
               f"({s['missing']} missing). {s['words']:,} words; {s['disputes']:,} disputed spans covering "
               f"{s['disputed_words']:,} words; {s['pages_without_dispute']} pages with none; {s['controls']} agreed "
-              f"controls. Estimated owner time: about {s['owner_minutes']} minutes."]
+              f"controls. Estimated owner time: about {s['owner_minutes']} minutes.",
+              "The sheet compares words after omitting standalone separators ignored by the truth comparison. "
+              "The original replies are stored unchanged."]
     if (OUT / 'gateway' / 'calls.jsonl').exists():
         L += ['', f'Gateway spend accounted against the item cap: ${G.spent_usd():.4f}.']
     if rul:
@@ -449,7 +464,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     for name, fn in (('pool', cmd_pool), ('vision', cmd_vision), ('size', cmd_size),
-                     ('compare', G.cmd_compare), ('sheet', cmd_sheet),
+                     ('compare', cmd_compare), ('sheet', cmd_sheet),
                      ('models', G.cmd_models), ('report', cmd_report)):
         sub.add_parser(name).set_defaults(fn=fn)
     draw = sub.add_parser('draw')
