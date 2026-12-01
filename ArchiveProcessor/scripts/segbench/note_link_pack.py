@@ -103,6 +103,7 @@ def render(ref, checked, destination):
     stem = destination.with_suffix("")
     page = str(ref["pdf_page"])
     subprocess.run(["pdftoppm", "-f", page, "-l", page, "-r", str(DPI), "-cropbox",
+                    "-hide-annotations",
                     "-png", "-singlefile", str(pdf), str(stem)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     with destination.open("rb") as image:
@@ -132,35 +133,53 @@ def box_ok(box, frame):
             and 0 <= box[1] < box[3] <= frame[1])
 
 
-def validate_labels(labels, frames, checked, *, numeric_only=False):
+def contains(outer, inner):
+    return (outer[0] <= inner[0] < inner[2] <= outer[2]
+            and outer[1] <= inner[1] < inner[3] <= outer[3])
+
+
+def validate_labels(labels, frames, checked, *, numeric_only=False, require_review=True):
     counts = Counter()
     reviewed = set()
     seen_windows = set()
     sources = set()
-    allowed_label = {"source_box", "scope", "task", "status", "target",
+    allowed_label = {"source_box", "continuation_boxes", "scope", "task", "status", "target",
                      "reason", "independent_review"}
+    required_window = {"page", "complete", "markers", "layout", "annotator", "tasks"}
+    allowed_tasks = {"numbered_comparator"} if numeric_only else TASKS - {"numbered_comparator"}
     for window in labels:
-        if (set(window) != {"page", "complete", "markers", "layout", "annotator"}
+        if (set(window) - {"window_box"} != required_window
                 or window["complete"] is not True or not window["layout"].strip()
                 or not window["annotator"].strip()):
             raise ValueError("Training labels require complete source windows")
+        tasks = set(window["tasks"])
+        if not tasks or tasks - allowed_tasks or len(tasks) != len(window["tasks"]):
+            raise ValueError("Window must name its complete task scopes")
         page_source(window["page"], checked)
         key = page_key(window["page"])
-        if key not in frames or key in seen_windows:
-            raise ValueError("Missing or repeated labeled window")
-        seen_windows.add(key)
+        if key not in frames:
+            raise ValueError("Labeled window has no verified frame")
+        frame = frames[key]
+        box = window.get("window_box", [0, 0, *frame])
+        if not box_ok(box, frame):
+            raise ValueError("Labeled window falls outside its verified frame")
+        window_id = (key, tuple(box), tuple(sorted(tasks)))
+        if window_id in seen_windows:
+            raise ValueError("Repeated labeled window")
+        seen_windows.add(window_id)
         for marker in window["markers"]:
             task = marker["task"]
             status = marker["status"]
-            if (not set(marker) <= allowed_label or task not in TASKS
-                    or (task == "numbered_comparator") != numeric_only
+            parts = [marker["source_box"], *marker.get("continuation_boxes", [])]
+            if (not set(marker) <= allowed_label or task not in tasks
                     or not str(marker.get("scope", "")).strip()
-                    or not box_ok(marker["source_box"], frames[key])):
+                    or any(not box_ok(part, frame) or not contains(box, part) for part in parts)):
                 raise ValueError("Invalid marker label or source box")
-            instance = (key, tuple(marker["source_box"]))
-            if instance in sources:
-                raise ValueError("Each marker needs its own distinct source box")
-            sources.add(instance)
+            for part in parts:
+                instance = (key, tuple(part))
+                if instance in sources:
+                    raise ValueError("Each marker needs its own distinct source boxes")
+                sources.add(instance)
             if status == "link":
                 target = marker["target"]
                 if set(target) != {"page", "entry_box", "scope"}:
@@ -184,7 +203,7 @@ def validate_labels(labels, frames, checked, *, numeric_only=False):
             counts[task, status] += 1
     if not seen_windows:
         raise ValueError("No complete labeled windows")
-    if {task for task, _ in counts} - {task for task, _ in reviewed}:
+    if require_review and {task for task, _ in counts} - {task for task, _ in reviewed}:
         raise ValueError("Every exported task needs an independently checked sample")
     return counts
 
@@ -246,6 +265,7 @@ def build(directory, request, output, checked, *, training, inventories):
         manifest = {
             "version": SCHEMA, "dpi": DPI, "frames": files,
             "coordinates": "Rendered CropBox, intrinsic PDF rotation, pixel xyxy, top-left origin",
+            "pdf_annotations": "hidden",
             "split": "train" if training else "train_labeling_workspace",
             "renderer": subprocess.run(["pdftoppm", "-v"], capture_output=True, text=True,
                                        check=True).stderr.splitlines()[0],

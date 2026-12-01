@@ -76,7 +76,7 @@ class PrivatePackTests(unittest.TestCase):
         } for frame in manifest["frames"]]
         self.request["labels"] = [{
             "page": self.page, "complete": True, "layout": "two columns",
-            "annotator": "first annotator", "markers": [self.marker],
+            "annotator": "first annotator", "markers": [self.marker], "tasks": ["footnote"],
         }]
         export = self.directory / "export"
         build(self.directory, self.request, export, self.checked,
@@ -110,7 +110,7 @@ class PrivatePackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "independent review"):
             validate_labels([{
                 "page": self.page, "complete": True, "layout": "two columns",
-                "annotator": "first annotator", "markers": [self.marker],
+                "annotator": "first annotator", "markers": [self.marker], "tasks": ["footnote"],
             }], {("TRAIN001", 1): (250, 250)}, self.checked)
 
     def test_numeric_comparators_are_only_exportable_in_their_own_pack(self):
@@ -118,12 +118,32 @@ class PrivatePackTests(unittest.TestCase):
         windows = [{
             "page": self.page, "complete": True, "layout": "two columns",
             "annotator": "first annotator", "markers": [self.marker],
+            "tasks": ["numbered_comparator"],
         }]
         frames = {("TRAIN001", 1): (250, 250)}
-        with self.assertRaisesRegex(ValueError, "marker label"):
+        with self.assertRaisesRegex(ValueError, "task scopes"):
             validate_labels(windows, frames, self.checked)
         self.assertEqual(validate_labels(windows, frames, self.checked, numeric_only=True),
                          {("numbered_comparator", "link"): 1})
+
+    def test_wrapped_citation_and_negative_stay_inside_complete_window(self):
+        self.marker["task"] = "author_date"
+        self.marker["continuation_boxes"] = [[5, 25, 11, 32]]
+        windows = [{
+            "page": self.page, "complete": True, "layout": "two columns",
+            "annotator": "first annotator", "tasks": ["author_date"],
+            "window_box": [4, 5, 90, 40],
+            "markers": [self.marker, {
+                "task": "author_date", "scope": "left column", "status": "no_link",
+                "reason": "Sample size", "source_box": [40, 10, 70, 20],
+            }],
+        }]
+        frames = {("TRAIN001", 1): (250, 250)}
+        self.assertEqual(validate_labels(windows, frames, self.checked),
+                         {("author_date", "link"): 1, ("author_date", "no_link"): 1})
+        self.marker["continuation_boxes"][0][0] = 2
+        with self.assertRaisesRegex(ValueError, "source box"):
+            validate_labels(windows, frames, self.checked)
 
 
 if __name__ == "__main__":
