@@ -69,23 +69,50 @@ class Estimate(unittest.TestCase):
 
 
 class Cap(unittest.TestCase):
-    def test_stops_before_a_batch_that_could_pass_the_cap(self):
-        jobs = [{'id': f'j{i}', 'page': f'p{i}', 'image': b''} for i in range(8)]
-        tmp = Path(tempfile.mkdtemp())
-        calls = []
-        with mock.patch.object(X, 'CACHE', tmp), mock.patch.object(X, 'chosen', return_value={
-                'claude': {'model': 'claude-opus-5-5', 'price': [5.0, 25.0], 'label': 'x'}}), \
-                mock.patch.object(X, 'panel_jobs', return_value=('prompt', jobs)), \
-                mock.patch.object(G, 'spent', side_effect=lambda: X.CAP - 0.1 if calls else 0.0), \
-                mock.patch.object(G, 'run', side_effect=lambda s, js, p, c: calls.append([j[0] for j in js])):
-            with self.assertRaises(SystemExit) as e:
-                X.run('claude', '96')
-        self.assertEqual(calls, [['j0', 'j1', 'j2', 'j3']])
-        self.assertIn('j4', str(e.exception))
+    job = {'id': 'j0', 'image': b'fixture'}
 
-    def test_worst_case_counts_the_full_output_cap(self):
-        with mock.patch.object(G, 'PRICE', (5.0, 25.0)):
-            self.assertAlmostEqual(X.worst_case(), (4000 * 5 + G.MAX_TOKENS * 25) / 1e6)
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cache = Path(temp.name)
+        for module, name, value in ((X, 'CACHE', self.cache), (G, 'CACHE', self.cache),
+                                    (G, 'MODEL', X.PILOT_MODEL), (G, 'PRICE', X.PILOT_PRICE_CEILING)):
+            patch = mock.patch.object(module, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_stops_before_request_that_could_pass_cap(self):
+        with mock.patch.object(G, 'spent', return_value=X.CAP - 0.1), mock.patch.object(G, 'request') as request:
+            with self.assertRaisesRegex(SystemExit, 'cap'):
+                X.pilot_call('claude', '96', self.job, 'prompt')
+            request.assert_not_called()
+
+    def test_missing_usage_keeps_reservation_and_prevents_retry(self):
+        reply = mock.Mock(status_code=503, headers={})
+        reply.json.return_value = {}
+        with mock.patch.object(G, 'request', return_value=reply) as request:
+            with self.assertRaisesRegex(SystemExit, 'billing unconfirmed'):
+                X.pilot_call('claude', '96', self.job, 'prompt')
+            pending = json.loads((self.cache / 'pilot-pending.json').read_text())
+            self.assertAlmostEqual(pending['reservation'], 0.10192)
+            with self.assertRaisesRegex(SystemExit, 'unresolved'):
+                X.pilot_call('claude', '96', self.job, 'prompt')
+            request.assert_called_once()
+
+    def test_settled_request_is_reused_without_rebilling(self):
+        reply = mock.Mock(status_code=200, headers={'x-litellm-response-cost': '0.008'})
+        reply.json.return_value = {
+            'usage': {'prompt_tokens': 1200, 'completion_tokens': 700},
+            'model': X.PILOT_MODEL,
+            'choices': [{'finish_reason': 'stop', 'message': {'content': 'fixture reading'}}],
+        }
+        with mock.patch.object(G, 'request', return_value=reply) as request, mock.patch.object(
+                G, 'parsed', return_value={'text': 'fixture reading'}):
+            X.pilot_call('claude', '96', self.job, 'prompt')
+            X.pilot_call('claude', '96', self.job, 'prompt')
+            request.assert_called_once()
+        self.assertFalse((self.cache / 'pilot-pending.json').exists())
+        self.assertAlmostEqual(G.spent(), 0.0094)
 
 
 if __name__ == '__main__':

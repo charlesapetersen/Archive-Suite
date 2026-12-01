@@ -4,9 +4,9 @@
   python3 ocr_gateway_readers.py models                 # every gateway model, frozen; picks each family's reader
   python3 ocr_gateway_readers.py estimate               # projected cost per route and set, from cached token usage
   python3 ocr_gateway_readers.py prepare                # the 895's 455 non-reference images, rebuilt and checked
-  python3 ocr_gateway_readers.py probe ROUTE            # one page of the 96, to check the request and usage fields
-  python3 ocr_gateway_readers.py run ROUTE 96           # the owner's 96 (99 settled jobs), the cloud panel's images
-  python3 ocr_gateway_readers.py run ROUTE 895 [--sample N]   # the frozen public 895, or N a stratum, every stratum
+  python3 ocr_gateway_readers.py probe ROUTE            # first public pilot page, to check the request and billing
+  python3 ocr_gateway_readers.py run ROUTE 96           # 20 frozen owner pages, selected by kind
+  python3 ocr_gateway_readers.py run ROUTE 895          # 45 frozen public pages, three per stratum
   uv run --offline --with rapidfuzz --with 'sacrebleu==2.5.1' --with regex --with numpy \
       python ocr_gateway_readers.py report              # -> segbench-results/gateway-gpt-claude.{md,json}
 
@@ -28,10 +28,13 @@ from __future__ import annotations
 
 import argparse
 import collections
+import fcntl
 import hashlib
 import json
+import os
 import re
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -44,6 +47,11 @@ RESULTS = HERE.parents[1] / 'segbench-results'
 CAP = 7.00          # the item's total, both routes and both sets; the $7 rule without asking
 SETS = ('96', '895')
 SAMPLE = 10         # the 895 sample's pages a stratum (L9 has 15), when the whole set is over the cap
+PILOT_MODEL = 'claude-sonnet-5-5'
+PILOT_PRICE_CEILING = (2.00, 10.00)  # Anthropic list rates, twice the Stanford model metadata on Dec 1
+PILOT_PUBLIC_PER_STRATUM = 3
+PILOT_OWNER_BY_KIND = {'typewritten': 10, 'printed': 6, 'handwritten': 3, 'mixed': 1}
+PILOT_INPUT_ALLOWANCE = 10000
 
 # Each family's readers, strongest first: the first one the gateway lists is the route. $ per million tokens (input,
 # output incl. reasoning) are list prices, labelled estimates (the gateway publishes none; its per-call figure is
@@ -226,33 +234,97 @@ def reply_path(route, set_name, jid):
     return CACHE / route / set_name / (jid + '.json')
 
 
-def worst_case():
-    """A page's most: the panel's input at MAX_TOKENS output, at the route's price."""
-    return (4000 * G.PRICE[0] + G.MAX_TOKENS * G.PRICE[1]) / 1e6
+def pilot_jobs(set_name):
+    if set_name == '895':
+        prompt, jobs = public_jobs(PILOT_PUBLIC_PER_STRATUM)
+        counts = collections.Counter(job['stratum'] for job in jobs)
+        if len(counts) != 15 or set(counts.values()) != {PILOT_PUBLIC_PER_STRATUM}:
+            raise SystemExit('The public selection must have three pages in each of 15 strata.')
+        return prompt, jobs
+    import ocr_panel as panel
 
-
-def run(route, set_name, n=None, concurrency=4):
-    configure(route)
-    prompt, jobs = panel_jobs() if set_name == '96' else public_jobs(n)
-    todo = [j for j in jobs if not reply_path(route, set_name, j['id']).exists()]
-    need = worst_case() * concurrency
-    print(f'{route} {G.MODEL} on the {set_name}: {len(jobs)} jobs, {len(todo)} to read; '
-          f'${G.spent():.4f} spent of ${CAP}, a page at most ${worst_case():.3f}')
-    for k in range(0, len(todo), concurrency):
-        if G.spent() + need > CAP:
-            raise SystemExit(f'cap: ${G.spent():.4f} spent of ${CAP}; stopped before {todo[k]["id"]}')
-        G.run(f'{route}-{set_name}', [(j['id'], j['image'], reply_path(route, set_name, j['id']))
-                                      for j in todo[k:k + concurrency]], prompt, concurrency)
-
-
-def probe(route):
-    configure(route)
     prompt, jobs = panel_jobs()
-    j = jobs[0]
-    if G.spent() + worst_case() > CAP:
-        raise SystemExit('cap')
-    reply = G.call('probe-' + route, j['id'], j['image'], prompt, CACHE / route / 'probe' / (j['id'] + '.json'))
-    print(json.dumps(reply['meta'], indent=1)); print((reply.get('raw') or '')[:300])
+    kinds = {row['page']: row['kind'] for row in panel.rows() if row['page'] not in panel.AGREEMENT}
+    groups = collections.defaultdict(list)
+    for job in jobs:
+        if job['page'] in kinds:
+            groups[kinds[job['page']]].append(job)
+    if sum(map(len, groups.values())) != 96 or groups.keys() != PILOT_OWNER_BY_KIND.keys():
+        raise SystemExit('The owner selection must come from the 96 scored pages and cover all four kinds.')
+    keep = set()
+    for kind, count in PILOT_OWNER_BY_KIND.items():
+        ranked = sorted(groups[kind], key=lambda job: hashlib.sha256(
+            ('gateway-gpt-claude|' + job['id']).encode()).digest())
+        if len(ranked) < count:
+            raise SystemExit('The owner selection cannot fill its quota.')
+        keep.update(job['id'] for job in ranked[:count])
+    return prompt, [job for job in jobs if job['id'] in keep]
+
+
+def run(route, set_name, probe_only=False):
+    configure(route)
+    if G.MODEL != PILOT_MODEL or G.PRICE != PILOT_PRICE_CEILING:
+        raise SystemExit('The pilot requires the verified Sonnet 5.5 route and price ceiling.')
+    with (CACHE / 'pilot.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if any(row.get('ok') is False for row in G.ledger()):
+            raise SystemExit('An earlier paid request failed. Review its outcome before continuing.')
+        prompt, jobs = pilot_jobs(set_name)
+        for job in jobs[:1] if probe_only else jobs:
+            pilot_call(route, set_name, job, prompt)
+
+
+def pilot_call(route, set_name, job, prompt):
+    """A single paid attempt under the item lock. Stop on uncertainty and retain its reservation."""
+    body = G.body(job['image'], prompt)
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+    dest = reply_path(route, set_name, job['id'])
+    pending = CACHE / 'pilot-pending.json'
+    if pending.exists():
+        raise SystemExit('An earlier unresolved request still reserves spend. Reconcile it before continuing.')
+    if dest.exists():
+        meta = json.loads(dest.read_text())['meta']
+        if meta['request_sha256'] != digest or not meta.get('ok') or meta not in G.ledger():
+            raise SystemExit('Saved response does not match a successful pilot request.')
+        print(f'{set_name}: verified saved response', flush=True)
+        return
+    if any(row['set'] == f'{route}-{set_name}' and row['job'] == job['id'] for row in G.ledger()):
+        raise SystemExit('This page already has a billed attempt. Resolve it before another request.')
+    reservation = (PILOT_INPUT_ALLOWANCE * G.PRICE[0] + G.MAX_TOKENS * G.PRICE[1]) / 1e6
+    if G.spent() + reservation > CAP:
+        raise SystemExit('The next request would exceed the item cap.')
+    rec = {'set': f'{route}-{set_name}', 'job': job['id'], 'request_sha256': digest}
+    with pending.open('x') as journal:
+        json.dump({**rec, 'reservation': reservation}, journal)
+        journal.flush()
+        os.fsync(journal.fileno())
+    start = time.monotonic()
+    response = G.request('/chat/completions', body)
+    reply = response.json()
+    usage = reply.get('usage') or {}
+    price = G.gateway_cost(response)
+    if (not all(type(usage.get(key)) is int and 0 < usage[key] <= limit
+                for key, limit in (('prompt_tokens', PILOT_INPUT_ALLOWANCE),
+                                   ('completion_tokens', G.MAX_TOKENS)))
+            or price is None or not 0 < price <= reservation
+            or G.cost(usage) > reservation):
+        raise SystemExit(f'{set_name}: HTTP {response.status_code}, billing unconfirmed. Reservation retained.')
+    choice = (reply.get('choices') or [{}])[0]
+    raw = (choice.get('message') or {}).get('content')
+    rec.update(http=response.status_code, model=reply.get('model'), finish=choice.get('finish_reason'),
+               usage=usage, cost=G.cost(usage), gateway_cost=price, wall_s=round(time.monotonic() - start, 3))
+    rec['ok'] = (response.status_code == 200 and not reply.get('error') and rec['finish'] == 'stop'
+                 and rec['model'] == G.MODEL and isinstance(raw, str) and bool(G.parsed({'raw': raw})))
+    with (CACHE / 'calls.jsonl').open('a') as ledger:
+        ledger.write(json.dumps(rec) + '\n')
+        ledger.flush()
+        os.fsync(ledger.fileno())
+    dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    dest.write_text(json.dumps({'meta': rec, 'raw': raw}))
+    pending.unlink()
+    if not rec['ok']:
+        raise SystemExit(f'{set_name}: probe returned an invalid reading. Paid attempts stopped.')
+    print(f'{set_name}: verified paid response, billed ${price:.5f}, {rec["wall_s"]:.1f}s', flush=True)
 
 
 def reading(route, set_name, jid):
@@ -348,14 +420,14 @@ def main():
     ap.add_argument('command', choices=['models', 'estimate', 'prepare', 'probe', 'run', 'report'])
     ap.add_argument('route', nargs='?', choices=['claude'])
     ap.add_argument('set', nargs='?', choices=SETS)
-    ap.add_argument('--sample', type=int, help='895 only: this many pages a stratum')
     a = ap.parse_args()
     if a.command in ('probe', 'run') and not a.route:
         ap.error('a route is needed')
     if a.command == 'run' and not a.set:
         ap.error('a set is needed')
-    {'models': models, 'estimate': estimate, 'prepare': prepare, 'report': report, 'probe': lambda: probe(a.route),
-     'run': lambda: run(a.route, a.set, a.sample)}[a.command]()
+    {'models': models, 'estimate': estimate, 'prepare': prepare, 'report': report,
+     'probe': lambda: run(a.route, '895', probe_only=True),
+     'run': lambda: run(a.route, a.set)}[a.command]()
 
 
 if __name__ == '__main__':
