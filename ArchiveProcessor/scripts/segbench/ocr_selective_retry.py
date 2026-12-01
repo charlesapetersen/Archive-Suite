@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 from math import isfinite
@@ -23,6 +23,7 @@ import ocr_panel as panel
 import ocr_panel_score as score
 from ocr_logprob import token_features
 from ocr_mac_local import load_reading
+from ovisocr3_report import MAC_TIMING_PAGES
 from post_read_flag import vision_text
 
 HERE = Path(__file__).resolve().parent
@@ -72,6 +73,7 @@ class Page:
     kind: str
     reads: dict[str, Read]
     disagreement: float | None
+    identity: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,10 +94,10 @@ def reading(truth, text, seconds, confidence=None, stratum="S0"):
     return Read(norm, score.nes(reference, norm) if norm else 0., seconds, len(text.split()), confidence)
 
 
-def make_page(group, kind, reads):
+def make_page(group, kind, reads, identity=None):
     vision, lighton = reads.get(V), reads[L]
     disagreement = 1 - score.nes(vision.text, lighton.text) if vision and vision.ok and lighton.ok else None
-    return Page(group, kind, reads, disagreement)
+    return Page(group, kind, reads, disagreement, identity)
 
 
 def split_owner(pages):
@@ -150,8 +152,32 @@ def load_owner(mac):
             L: reading(truth, lighton, lighton_s, lp),
             O: reading(truth, ovis, ovis_s),
         }
-        pages.append(make_page(row["collection"], row["kind"], reads))
+        pages.append(make_page(row["collection"], row["kind"], reads, page))
     return pages
+
+
+def load_managed_probe(folder):
+    """Identify the extra managed read beyond the matched timing controls."""
+    pages = {path.stem for path in folder.glob("p[0-9][0-9][0-9].json")}
+    extra = pages - MAC_TIMING_PAGES
+    if not MAC_TIMING_PAGES <= pages or len(extra) != 1:
+        raise ValueError("Expected the timing controls and one managed cap probe")
+    page = extra.pop()
+    reply = json_file(folder / f"{page}.json")
+    if reply["finish"] != "stop" or not reply["text"].strip():
+        raise ValueError("Managed cap probe did not complete")
+    truth = (panel.TRUTH / "truth" / f"{page}.txt").read_text()
+    return page, reading(truth, reply["text"], reply["wall_s"])
+
+
+def replace_capped_attempt(pages, probe):
+    identity, managed = probe
+    selected = [p for p, choice in zip(pages, pilot_decisions(pages), strict=True)
+                if p.identity == identity and choice.retry is not None and not choice.retry.ok]
+    if len(selected) != 1 or not managed.ok or managed.seconds is None:
+        raise ValueError("Expected one completed managed replacement for a selected standalone failure")
+    target = selected[0]
+    return [replace(p, reads={**p.reads, O: managed}) if p is target else p for p in pages]
 
 
 def load_public(colab, farmshare_run):
@@ -296,7 +322,7 @@ def summarize(pages, arm, signal, cut=None, *, baseline="failure-only"):
         removed = []
     missing_time = sum(r.seconds is None for r in added + removed)
     factor = 1000 / (60 * len(pages))
-    return {
+    metrics = {
         "strict_nes_pct": round(100 * mean(r.nes for r in results), 3),
         "delta_vs_failure_only_points": round(100 * mean(deltas), 3),
         "cluster_95pct_interval": cluster_interval(pages, deltas),
@@ -319,6 +345,12 @@ def summarize(pages, arm, signal, cut=None, *, baseline="failure-only"):
         "retry_read_minutes_per_1000": round(factor * sum(r.seconds for r in retries), 1),
         "api_cost_usd_per_1000": 0,
     }
+    if signal == "capped-pilot":
+        metrics["accepted_lower_quality"] = sum(
+            d.retry is not None and d.retry.ok and d.result.nes < a.nes
+            for d, a in zip(out, first_reads, strict=True)
+        )
+    return metrics
 
 
 def panel_results(pages, arms, policies):
@@ -334,7 +366,7 @@ def panel_results(pages, arms, policies):
     }
 
 
-def report(owner, public):
+def report(owner, public, managed_probe):
     dev, holdout = split_owner(owner)
     base = {"first": None, "failure-only": None, "always-stronger": None}
     policies = {
@@ -361,10 +393,24 @@ def report(owner, public):
             "arms": arms,
         }
 
+    development = capped_panel(print_dev)
+    managed = replace_capped_attempt(print_dev, managed_probe)
+    probe_id, managed_read = managed_probe
+    probe_page = next(p for p in print_dev if p.identity == probe_id)
+    metrics = summarize(managed, vision_arm, "capped-pilot", baseline="first")
+    metrics["gain_vs_vision_points"] = metrics.pop("delta_vs_failure_only_points")
+    development["arms"]["managed-probe"] = metrics
+    development["managed_replacement"] = {
+        "page": probe_id,
+        "vision_nes_pct": round(100 * probe_page.reads[V].nes, 3),
+        "managed_nes_pct": round(100 * managed_read.nes, 3),
+        "standalone_attempt_seconds": round(probe_page.reads[O].seconds, 3),
+        "managed_attempt_seconds": round(managed_read.seconds, 3),
+    }
     return {
         "capped_vision_photo_pilot": {
             "limit_per_run": PILOT_LIMIT, "confidence_at_most": PILOT_CONFIDENCE,
-            "holdout": capped_panel(print_holdout), "development_in_panel_order": capped_panel(print_dev),
+            "holdout": capped_panel(print_holdout), "development_in_panel_order": development,
         },
         "fit_policy": {"optional_attempt_budget": FIT_SHARE, "thresholds": policies},
         "owner_development": panel_results(dev, ARMS, policies),
@@ -381,12 +427,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     artifacts = Path(os.environ.get("AGENT_STATE", Path.home() / ".local/state/archive-autonomous")) / "artifacts"
     parser.add_argument("--mac", type=Path, default=artifacts / "w46-ovis-mac/evidence")
+    parser.add_argument("--managed", type=Path, help="Saved Processor timing controls and cap probe (default: MAC/processor)")
     parser.add_argument("--colab", type=Path, default=artifacts / "colab-ocr-comparison-20261128")
     parser.add_argument("--farmshare", type=Path, default=Path.home() /
                         "Claude/Long term storage/FarmShare-open-sweep-20261019/outputs/"
                         "lightonocr3-4b/results/ocr/lightonocr3-4b")
     args = parser.parse_args()
-    print(json.dumps(report(load_owner(args.mac), load_public(args.colab, args.farmshare)), indent=2, allow_nan=False))
+    result = report(load_owner(args.mac), load_public(args.colab, args.farmshare),
+                    load_managed_probe(args.managed or args.mac / "processor"))
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

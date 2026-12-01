@@ -134,7 +134,8 @@ page choice remains available.
 | Holdout, five-photo pilot | 95.70% | 5 / 21 | 0 | 1 | 0 | 0 | 51.8 |
 | Holdout, always Ovis | 97.54% | 21 / 21 | — | 2 | 0 | 0 | 210.0 |
 | Development, Vision alone | 86.52% | 0 / 57 | — | 0 | 0 | 0 | 0 |
-| Development, five-photo pilot | 89.01% | 5 / 57 | 1 | 1 | 0 | 0 | 35.0 |
+| Development, five-photo pilot (standalone) | 89.01% | 5 / 57 | 1 | 1 | 0 | 0 | 35.0 |
+| Development, five-photo pilot (one managed replacement) | 88.32% | 5 / 57 | 0 | 1 | 0 | 0 | 20.7 |
 | Development, always Ovis | 92.87% | 57 / 57 | — | 7 | 0 | 1 | 217.8 |
 
 All five qualifying held-out photos fit within the cap, so their completion
@@ -143,6 +144,19 @@ pages. The frozen panel order uses the first five slots, skips the sixth and
 keeps Vision on the capped Ovis reply. Holdout gain was +3.68 points
 (+0.45 to +7.92 by collection). On development this order gained +2.49 points
 (0.00 to +6.04). Across the pictured cohorts the pilot incurred $0 in API costs.
+
+**Managed recovery sensitivity.** The saved Processor probe for p025 completed
+in 18.87 seconds. Its text scored 48.57% against the same adjudicated reference,
+versus 88.16% for Vision. The app would accept the completed text. Substituting
+this one reply and its time for the 67.74-second standalone capped attempt,
+with the same fit, order and five selected photos, lowers the development gain
+over Vision to +1.80 points (paired 95% interval −1.46 to +5.83). Estimated
+extra recognition time falls from 35.0 to 20.7 minutes per 1,000 photos.
+One accepted reread loses at least five points. Four still gain at least five,
+one crosses 90%, and zero initially good readings fall below 90%. All 57
+delivered pages have text. The other four attempts still use saved standalone
+replies and timings. The held-out replay used five complete standalone replies
+and has no managed replacement.
 
 ## Measurement card
 
@@ -172,5 +186,6 @@ Reproduce the [aggregate data](ocr-selective-retry.json) using
 from the repository root in the OCR panel Python environment
 (`ocr-panel-requirements.txt`). The harness takes optional paths for the
 private Mac evidence, Colab archive and FarmShare replies. It writes aggregate
-JSON to standard output. The saved inputs belong to earlier benchmark runs.
+JSON to standard output. The Processor probe and timing controls are read
+from `MAC/processor` by default. The saved inputs belong to earlier benchmark runs.
 This replay created no images, transcripts or model files.

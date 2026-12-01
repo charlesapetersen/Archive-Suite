@@ -1,5 +1,6 @@
 """Synthetic replay tests. Run with the segbench OCR panel dependencies."""
 import unittest
+from dataclasses import replace
 
 import ocr_selective_retry as replay
 
@@ -85,6 +86,22 @@ class SelectiveRetryTests(unittest.TestCase):
         self.assertFalse(dev_groups & held_groups)
         self.assertEqual((len(dev_groups), len(held_groups)), (22, 11))
         self.assertEqual(len(dev) + len(held), len(pages))
+
+    def test_managed_probe_replaces_selected_failure_and_its_time(self):
+        failed = replace(self.page(ovis="", confidence=0.9), identity="probe")
+        managed = replay.reading("abc def", "worse", 6)
+        pages = [failed]
+        replaced = replay.replace_capped_attempt(pages, ("probe", managed))
+        arm = replay.ARMS["vision-first"]
+        before = replay.summarize(pages, arm, "capped-pilot", baseline="first")
+        after = replay.summarize(replaced, arm, "capped-pilot", baseline="first")
+        self.assertEqual((before["retry_failed"], after["retry_failed"]), (1, 0))
+        self.assertEqual((before["retry_read_minutes_per_1000"], after["retry_read_minutes_per_1000"]),
+                         (333.3, 100.0))
+        self.assertEqual(after["accepted_lower_quality"], 1)
+        self.assertEqual(after["degraded_at_least_5_points"], 1)
+        with self.assertRaises(ValueError):
+            replay.replace_capped_attempt([self.page(confidence=0.9)] * 5 + pages, ("probe", managed))
 
 
 if __name__ == "__main__":

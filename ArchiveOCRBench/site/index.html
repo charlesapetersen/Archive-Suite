@@ -57576,6 +57576,7 @@ null,
 "unmeasured_read_times":0,
 "retry_read_minutes_per_1000":51.8,
 "api_cost_usd_per_1000":0,
+"accepted_lower_quality":0,
 "gain_vs_vision_points":3.681
 },
 "always-stronger":{
@@ -57652,6 +57653,7 @@ null,
 "unmeasured_read_times":0,
 "retry_read_minutes_per_1000":35.0,
 "api_cost_usd_per_1000":0,
+"accepted_lower_quality":0,
 "gain_vs_vision_points":2.494
 },
 "always-stronger":{
@@ -57676,7 +57678,38 @@ null,
 "retry_read_minutes_per_1000":0.0,
 "api_cost_usd_per_1000":0,
 "gain_vs_vision_points":6.351
+},
+"managed-probe":{
+"strict_nes_pct":88.316,
+"cluster_95pct_interval":[
+-1.464,
+5.831
+],
+"failed_pages":0,
+"retry_attempts":5,
+"retry_failed":0,
+"optional_attempts":5,
+"checker_calls":0,
+"initial_failures_recovered":0,
+"poor_to_good":1,
+"good_crossed_below_90":0,
+"good_degraded_at_least_5_points":0,
+"improved_at_least_5_points":4,
+"degraded_at_least_5_points":1,
+"extra_read_minutes_per_1000_vs_first":20.7,
+"unmeasured_read_times":0,
+"retry_read_minutes_per_1000":20.7,
+"api_cost_usd_per_1000":0,
+"accepted_lower_quality":1,
+"gain_vs_vision_points":1.8
 }
+},
+"managed_replacement":{
+"page":"p025",
+"vision_nes_pct":88.164,
+"managed_nes_pct":48.571,
+"standalone_attempt_seconds":67.74,
+"managed_attempt_seconds":18.874
 }
 }
 },
@@ -84786,6 +84819,15 @@ if (VPR) {
       rows.push([label + ', ' + panel.pages, reader, m.strict_nes_pct.toFixed(2) + '%', attempts, m.poor_to_good,
         m.good_degraded_at_least_5_points, m.failed_pages, m.extra_read_minutes_per_1000_vs_first.toFixed(1)]);
     }
+  }
+  const development = VPR.development_in_panel_order;
+  const managed = development.arms['managed-probe'];
+  if (managed) {
+    rows.push(['Development, ' + development.pages, 'Capped rereading with one managed replacement',
+      managed.strict_nes_pct.toFixed(2) + '%', managed.retry_attempts, managed.poor_to_good,
+      managed.good_degraded_at_least_5_points, managed.failed_pages, managed.extra_read_minutes_per_1000_vs_first.toFixed(1)]);
+    document.getElementById('dif-photo-retry-note').textContent +=
+      ` In development, the one saved managed recovery replaced a capped attempt and accepted text that scored lower than Vision. The gain over Vision was ${managed.gain_vs_vision_points.toFixed(2)} points (95% interval ${managed.cluster_95pct_interval.map(x => x.toFixed(2)).join(' to ')}), with ${managed.retry_failed} failed rereads and ${managed.degraded_at_least_5_points} reading losing at least five points. The other four attempts used standalone replies.`;
   }
   document.getElementById('dif-photo-retry-rows').innerHTML =
     rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('');

@@ -454,8 +454,6 @@ unknown ones. Every cluster item waits on `W46.cluster-waves`. Owner gates in th
 
 
 
-- [ ] **W46.p20-retry-recovery — Measure the managed Ovis recovery in the five-photo replay [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-4, baseline 6f506ccc. Use ocr_selective_retry.py and the saved p025 managed probe alongside the standalone development result. Account for accepted lower-quality text, rescues, losses, failures, paired uncertainty and replacement time. Keep the fixed fit and distinguish the held-out replay.
-
 - [ ] **W46.p20-newspaper-scope — Enforce the four-page scope in newspaper reference exports and scores [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-5, baseline 6f506ccc. In the newspaper fold and report, verify the requested pages, disputes, controls and exclusions before exporting scoreable text. Exercise partial answers and repeat exports on synthetic inputs. Report selected, drafted, reviewed and kept counts separately. This preparation can run before the private answers arrive.
 
 - [ ] **W46.p20-chinese-leader — Name the historical and current Chinese-print comparators in Settings [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-6, baseline 6f506ccc. In settings_routes.py and the reading-stage rule, identify the original Ling3/Gemini comparison and the newer MinerU N5 result. Distinguish the measured leader from offered routes and refresh generated consumers.
