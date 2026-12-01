@@ -431,6 +431,16 @@ def report_lines() -> list[str]:
               f"controls. Estimated owner time: about {s['owner_minutes']} minutes.",
               "The sheet compares words after omitting standalone separators ignored by the truth comparison. "
               "The original replies are stored unchanged."]
+        filtered = set()
+        for row in chosen:
+            if row['id'] not in cmp['missing']:
+                continue
+            for label in (cmp['a'], cmp['b']):
+                reply = G.draft_path(label, row)
+                if reply.exists() and json.loads(reply.read_text())['meta'].get('finish') == 'content_filter':
+                    filtered.add(row['id'])
+        if filtered:
+            L.append(f"The gateway content filter stopped drafts on {len(filtered)} of the missing pages.")
     if (OUT / 'gateway' / 'calls.jsonl').exists():
         L += ['', f'Gateway spend accounted against the item cap: ${G.spent_usd():.4f}.']
     if rul:
