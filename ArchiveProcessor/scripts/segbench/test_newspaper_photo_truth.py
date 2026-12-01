@@ -1,7 +1,10 @@
 """W46.newspaper-photo-truth offline tests: the hashed order and its caps, the screen's parse, the set's choice, the
 owner-time estimate, and that owner_set_grow runs on this item's cache. Synthetic data only; no corpus, no network.
 Run (from this directory): /usr/local/bin/python3 -m unittest test_newspaper_photo_truth"""
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -93,11 +96,26 @@ class Wiring(unittest.TestCase):
         self.assertEqual(got['kind'], 'printed')
         self.assertIn('☐', raw['text'])
 
+    def test_filtered_draft_is_preserved_without_resending_or_reviewing_it(self):
+        gateway = Mock()
+        gateway.spent.return_value = 0
+        row = {'id': 'n001'}
+        label = 'gpt5.6-luna-gw'
+        reply = {'meta': {'finish': 'content_filter'}, 'raw': None}
+        with tempfile.TemporaryDirectory() as root, patch.object(G, 'OUT', Path(root)):
+            path = G.draft_path(label, row)
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(reply))
+            with patch.object(G, 'gateway', return_value=gateway), patch.object(G, 'load_pages', return_value=[row]), \
+                    patch.object(G, 'draft_image_bytes', return_value=b'image'), patch('builtins.print'):
+                N.cmd_draft(SimpleNamespace(drafter='gpt-5.6-luna', limit=1, concurrency=1))
+            gateway.call.assert_not_called()
+            self.assertIsNone(N.draft_for_comparison(label, row))
+            self.assertEqual(json.loads(path.read_text()), reply)
+
 
 class Report(unittest.TestCase):
     def test_counts_only_and_pending_steps(self):
-        import json, tempfile
-        from pathlib import Path
         old = N.OUT
         with tempfile.TemporaryDirectory() as t:
             N.OUT = G.OUT = Path(t)

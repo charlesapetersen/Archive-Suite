@@ -302,7 +302,7 @@ def cmd_select(a):
 
 def draft_for_comparison(label, r):
     """Keep the raw reply and omit stand-alone separators ignored by the word scorer from the review."""
-    reply = G.draft(label, r)
+    reply = G.draft(label, r, complete_only=True)
     if reply is None:
         return None
     tokens, keys = G.norm_tokens(reply['text'])
@@ -311,6 +311,10 @@ def draft_for_comparison(label, r):
 
 def cmd_compare(a):
     G.cmd_compare(a, read_draft=draft_for_comparison)
+
+
+def cmd_draft(a):
+    G.cmd_draft(a, complete_only=True)
 
 
 def cmd_sheet(a):
@@ -482,7 +486,7 @@ def main():
     d.add_argument('--drafter', required=True, choices=sorted(G.DRAFTERS))
     d.add_argument('--limit', type=int)
     d.add_argument('--concurrency', type=int, choices=(1,), default=1)
-    d.set_defaults(fn=G.cmd_draft)
+    d.set_defaults(fn=cmd_draft)
     f = sub.add_parser('fold')
     f.add_argument('answers')
     f.set_defaults(fn=G.cmd_fold)

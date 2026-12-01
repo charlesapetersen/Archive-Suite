@@ -334,7 +334,7 @@ def draft_image_bytes(r) -> bytes:
     return b.getvalue()
 
 
-def cmd_draft(a):
+def cmd_draft(a, *, complete_only=False):
     G = gateway(a.drafter)
     label = DRAFTERS[a.drafter][0]
     rows = load_pages()[:a.limit] if a.limit else load_pages()
@@ -343,15 +343,26 @@ def cmd_draft(a):
     G.run(label, jobs, p, concurrency=a.concurrency)
     for r in rows:   # an unparsed reply is read once more (a cut-off reply is a failed attempt, as ocr_truth's were)
         d = draft_path(label, r)
-        if d.exists() and not parse(json.loads(d.read_text()).get('raw')):
+        if not d.exists():
+            continue
+        reply = json.loads(d.read_text())
+        if complete_only and reply['meta'].get('finish') == 'content_filter':
+            continue
+        if not parse(reply.get('raw')):
             d.rename(d.with_suffix('.unparsed.json'))
             G.call(label, r['id'] + ':retry', draft_image_bytes(r), p, d)
-    print(f'{label}: {sum(1 for r in rows if draft(label, r))}/{len(rows)} parsed; ${G.spent():.4f} spent in all')
+    complete = sum(1 for r in rows if draft(label, r, complete_only=complete_only))
+    print(f'{label}: {complete}/{len(rows)} parsed; ${G.spent():.4f} spent in all')
 
 
-def draft(label, r):
+def draft(label, r, *, complete_only=False):
     d = draft_path(label, r)
-    return parse(json.loads(d.read_text()).get('raw')) if d.exists() else None
+    if not d.exists():
+        return None
+    reply = json.loads(d.read_text())
+    if complete_only and reply['meta'].get('finish') != 'stop':
+        return None
+    return parse(reply.get('raw'))
 
 
 # ---------------------------------------------------------------- compare (pure parts first)
