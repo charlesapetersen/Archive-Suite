@@ -2,9 +2,9 @@
 # launch.sh — Archive Suite dispatcher.
 # Delegates to one app's own launch.sh (build-if-stale, relaunch-if-stale, then launch).
 #
-# Usage:  ./launch.sh reader        # Archive Reader
-#         ./launch.sh processor     # Archive Processor
-#         ./launch.sh notes         # Archive Notes
+# Usage:  ./launch.sh reader [--debug]
+#         ./launch.sh processor [--release]
+#         ./launch.sh notes [--release]
 # Run from anywhere; it cd's to its own directory = repo root.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -15,10 +15,10 @@ case "${1:-}" in
   notes|n|ArchiveNotes)          dir="ArchiveNotes" ;;
   *)
     echo "Archive Suite launcher"
-    echo "Usage: ./launch.sh reader|processor|notes"
-    echo "  reader     → Archive Reader    (find · read · triage)"
-    echo "  processor  → Archive Processor (capture · OCR · tag)"
-    echo "  notes      → Archive Notes     (write · link · extract)"
+    echo "Usage:"
+    echo "  ./launch.sh reader [--debug]        # defaults to Release"
+    echo "  ./launch.sh processor [--release]   # defaults to Debug"
+    echo "  ./launch.sh notes [--release]       # defaults to Debug"
     exit 2 ;;
 esac
 
@@ -27,4 +27,5 @@ if [ ! -x "./$dir/launch.sh" ]; then
   exit 1
 fi
 echo "→ Archive Suite: launching $dir …"
-exec "./$dir/launch.sh"
+shift
+exec "./$dir/launch.sh" "$@"

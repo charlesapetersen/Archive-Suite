@@ -150,13 +150,18 @@ the `.xcodeproj` is generated and gitignored — run `xcodegen generate` after c
 root:
 
 ```bash
-./launch.sh reader        # regenerate-if-stale, build, and run Archive Reader
-./launch.sh processor     # …or Archive Processor
-./launch.sh notes         # …or Archive Notes
+./launch.sh reader                 # Archive Reader (Release)
+./launch.sh processor              # Archive Processor (Debug)
+./launch.sh notes                  # Archive Notes (Debug)
+./launch.sh processor --release    # Archive Processor (Release)
+./launch.sh notes --release        # Archive Notes (Release)
 ```
 
 or per app: `cd ArchiveReader && ./bootstrap.sh && ./launch.sh`. See [CLAUDE.md](CLAUDE.md) for
 conventions and the release process.
+
+Before the first Processor Release build in a checkout, prepare its PDF compression tools using the first
+two commands below. Each launcher builds the selected app if needed and opens it.
 
 ### Verify the macOS release build
 
