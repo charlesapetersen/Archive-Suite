@@ -121,7 +121,9 @@ def cmd_pool(_):
           'folders')
 
 
-def cmd_draw(_):
+def cmd_draw(a):
+    if a.candidates < 1:
+        raise SystemExit('draw candidate count must be positive')
     if (OUT / 'pages.jsonl').exists():
         raise SystemExit(f'{OUT / "pages.jsonl"} exists: the draw is made once')
     pool = {r['path']: r['tags'] for r in G.load_jsonl(OUT / 'pool.jsonl')}
@@ -131,7 +133,7 @@ def cmd_draw(_):
     gen = capped(hashed_order(list(pool)))
     ok = None
     try:
-        while len(rows) < CANDIDATES:
+        while len(rows) < a.candidates:
             p = gen.send(ok) if ok is not None else next(gen)
             folder, name = os.path.split(p)
             rec = T.prepare(folder, name, pool[p], idx['originals'])
@@ -240,9 +242,16 @@ def screened(r):
 def cmd_screen(a):
     GW = G.gateway(SCREENER)
     rows = candidates()[:a.limit] if a.limit else candidates()
-    GW.run('screen', [(r['id'], G.draft_image_bytes(r), screen_path(r)) for r in rows], SCREEN_PROMPT,
-           concurrency=a.concurrency)
-    got = collections.Counter((screened(r) or {}).get('source', 'unparsed') for r in rows)
+    got = collections.Counter()
+    for r in rows:
+        reply = GW.call('screen', r['id'], G.draft_image_bytes(r), SCREEN_PROMPT, screen_path(r))
+        meta = reply['meta']
+        answer = parse_screen(reply.get('raw'))
+        if meta['http'] != 200 or meta['finish'] != 'stop' or not answer or answer['columns'] is None:
+            raise SystemExit(f"screen {r['id']}: incomplete reply (HTTP {meta['http']})")
+        if (meta.get('gateway_cost') or 0) > meta['cost'] + 0.000001:
+            raise SystemExit(f"screen {r['id']}: gateway charge exceeded the estimated price")
+        got[answer['source']] += 1
     print(dict(got), f'${GW.spent():.4f} spent in all')
 
 
@@ -287,7 +296,7 @@ def cmd_sheet(a):
             r = by_id[it['page']]
             s = r.get('screen') or {}
             it['fields'] += [('screened as', f"{s.get('source', '?').lower()}, {s.get('columns', '?')} columns "
-                                             f"(Gemini 3.7 Flash; a note can drop a page that is not a newspaper)"),
+                                             "(Gemini 3.7 Flash; use the page note to flag a misclassified page)"),
                              ('Vision OCR sorter', kinds.get(r['id'], 'not run'))]
         key['build'] = hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()[:12]
         return items, key
@@ -298,7 +307,14 @@ def cmd_sheet(a):
     finally:
         G.build = base_build
     f = OUT / 'sheet' / 'index.html'
-    f.write_text(f.read_text().replace('W46 owner set: disputed words', 'W46 photographed newspapers: disputed words'))
+    html = f.read_text()
+    html = html.replace('W46 owner set: disputed words', 'W46 photographed newspapers: disputed words')
+    html = html.replace('owner-set-grow-answers.json', 'newspaper-photo-truth-answers.json')
+    html = html.replace(
+        ' Below them, grey and dashed, are places where a third reader matched one\n'
+        'of the two exactly: those are settled 2 to 1 and only listed, with the reading they take; nothing to do unless one\n'
+        'is wrong, and then a note on it says so.', '')
+    f.write_text(html)
 
 
 # ---------------------------------------------------------------- the committed result: counts only
@@ -397,13 +413,16 @@ def cmd_report(_):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
-    for name, fn in (('pool', cmd_pool), ('draw', cmd_draw), ('vision', cmd_vision), ('size', cmd_size),
+    for name, fn in (('pool', cmd_pool), ('vision', cmd_vision), ('size', cmd_size),
                      ('select', cmd_select), ('compare', G.cmd_compare), ('sheet', cmd_sheet),
                      ('models', G.cmd_models), ('report', cmd_report)):
         sub.add_parser(name).set_defaults(fn=fn)
+    draw = sub.add_parser('draw')
+    draw.add_argument('--candidates', type=int, default=CANDIDATES)
+    draw.set_defaults(fn=cmd_draw)
     s = sub.add_parser('screen')
     s.add_argument('--limit', type=int)
-    s.add_argument('--concurrency', type=int, default=4)
+    s.add_argument('--concurrency', type=int, choices=(1,), default=1)
     s.set_defaults(fn=cmd_screen)
     d = sub.add_parser('draft')
     d.add_argument('--drafter', required=True, choices=sorted(G.DRAFTERS))

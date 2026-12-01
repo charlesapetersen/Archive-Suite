@@ -2,6 +2,8 @@
 owner-time estimate, and that owner_set_grow runs on this item's cache. Synthetic data only; no corpus, no network.
 Run (from this directory): /usr/local/bin/python3 -m unittest test_newspaper_photo_truth"""
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import newspaper_photo_truth as N
 import owner_set_grow as G
@@ -45,6 +47,19 @@ class Screen(unittest.TestCase):
                    'n3': {'source': 'NEWSPAPER'}, 'n4': None}
         photos = {'n0', 'n1', 'n2', 'n4'}
         self.assertEqual([r['id'] for r in N.choose(rows, screens, photos, target=2)], ['n2', 'n0'])
+
+    def test_screen_stops_before_sending_the_next_image_if_the_reply_fails(self):
+        gateway = Mock()
+        gateway.call.return_value = {
+            'meta': {'http': 422, 'finish': None, 'cost': 0},
+            'raw': None,
+        }
+        rows = [{'id': 'n001'}, {'id': 'n002'}]
+        with patch.object(N, 'candidates', return_value=rows), patch.object(G, 'gateway', return_value=gateway), \
+                patch.object(G, 'draft_image_bytes', return_value=b'image'):
+            with self.assertRaisesRegex(SystemExit, r'n001: incomplete reply \(HTTP 422\)'):
+                N.cmd_screen(SimpleNamespace(limit=None))
+        gateway.call.assert_called_once()
 
 
 class Size(unittest.TestCase):
