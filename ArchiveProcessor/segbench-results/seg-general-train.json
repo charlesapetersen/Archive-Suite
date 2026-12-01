@@ -1,0 +1,1293 @@
+{
+  "inputs": {
+    "Stanton": {
+      "pages": 250,
+      "source_sha256": "9bbbeef76cbd1eca0cf227f0fc0edb640bb65c676cfab4b98e1cef4216b4edb7",
+      "requests_sha256": "08d8d66ec8c5b1a60f95e7c3ce79af44651f3a8b8bb05e5c0d668de91a04e2fa"
+    },
+    "RG165": {
+      "pages": 113,
+      "source_sha256": "277a63c2dd97a833bad29beebe5b38c9641257b279ca2cf6adcf46b6ba512800",
+      "requests_sha256": "e6d253ef4a60e3b4600f496e6498a70d3d3a2282375cb44777ad7b5d3c22330d"
+    },
+    "Sasha": {
+      "pages": 180,
+      "source_sha256": "dd46d8d840f5341f9e695c4a593dfdb333d508341d12ce9270821704dd6a56eb",
+      "requests_sha256": "3857b8ba639e992da4f93e0627d41e68e9e0beaa133c14f44b2fde1e63d8130e"
+    },
+    "CREST": {
+      "pages": 128,
+      "source_sha256": "0ba22959fedf4c561961a2f88b77b88321dec20fbd4b57ab4f641ca600ed0a3c",
+      "requests_sha256": "207e3755ee85e38200e0bd1b6f846d6262a6bba92198acc7bdb8d845f6a0028b"
+    },
+    "Lincoln": {
+      "pages": 261,
+      "source_sha256": "d425fc0c903087528c079089affc4a839e1948756922192acce8a5982d77a2dc",
+      "requests_sha256": "7786fc269bc763451a5ac6fcb72a605054453287d613bec0823b6c3c81d7e339"
+    },
+    "Lincoln2": {
+      "pages": 257,
+      "source_sha256": "12b331ea5197a60a70386cce38f8744ec8e8d9c7ee3cd110e61f22db03331e35",
+      "requests_sha256": "1329465d3d1c4ecd292aaf484da3b3b6ef189dc06e62426be4c8e4bbf4985bb9"
+    }
+  },
+  "models": {
+    "shipped": {
+      "weights_sha256": "e4e00067fe029b179a7d184695b5871a2abbd26e3e879493fc2061b3682b4463",
+      "boxes": {
+        "Stanton": {
+          "pages": 250,
+          "known_gaps": 238,
+          "answered_gaps": 238,
+          "unanswered_gaps": 0,
+          "false_splits": 18,
+          "missed_starts": 3,
+          "failed_windows": 0,
+          "doc_pages": 243,
+          "resolved_doc_pages": 243,
+          "exact_doc_pages": 190,
+          "exact_resolved_doc_pages": 190,
+          "pages_in_exact_doc": 0.7818930041152263,
+          "pages_in_exact_doc_resolved": 0.7818930041152263
+        },
+        "RG165": {
+          "pages": 113,
+          "known_gaps": 75,
+          "answered_gaps": 75,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 0,
+          "failed_windows": 0,
+          "doc_pages": 87,
+          "resolved_doc_pages": 82,
+          "exact_doc_pages": 81,
+          "exact_resolved_doc_pages": 76,
+          "pages_in_exact_doc": 0.9310344827586207,
+          "pages_in_exact_doc_resolved": 0.926829268292683
+        },
+        "Sasha": {
+          "pages": 180,
+          "known_gaps": 175,
+          "answered_gaps": 175,
+          "unanswered_gaps": 0,
+          "false_splits": 13,
+          "missed_starts": 5,
+          "failed_windows": 0,
+          "doc_pages": 178,
+          "resolved_doc_pages": 174,
+          "exact_doc_pages": 69,
+          "exact_resolved_doc_pages": 65,
+          "pages_in_exact_doc": 0.38764044943820225,
+          "pages_in_exact_doc_resolved": 0.3735632183908046
+        },
+        "CREST": {
+          "pages": 128,
+          "known_gaps": 123,
+          "answered_gaps": 123,
+          "unanswered_gaps": 0,
+          "false_splits": 2,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 128,
+          "resolved_doc_pages": 101,
+          "exact_doc_pages": 104,
+          "exact_resolved_doc_pages": 92,
+          "pages_in_exact_doc": 0.8125,
+          "pages_in_exact_doc_resolved": 0.9108910891089109
+        },
+        "Lincoln": {
+          "pages": 261,
+          "known_gaps": 257,
+          "answered_gaps": 257,
+          "unanswered_gaps": 0,
+          "false_splits": 44,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 261,
+          "resolved_doc_pages": 251,
+          "exact_doc_pages": 92,
+          "exact_resolved_doc_pages": 82,
+          "pages_in_exact_doc": 0.3524904214559387,
+          "pages_in_exact_doc_resolved": 0.32669322709163345
+        },
+        "Lincoln2": {
+          "pages": 257,
+          "known_gaps": 244,
+          "answered_gaps": 244,
+          "unanswered_gaps": 0,
+          "false_splits": 38,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 257,
+          "resolved_doc_pages": 212,
+          "exact_doc_pages": 135,
+          "exact_resolved_doc_pages": 102,
+          "pages_in_exact_doc": 0.5252918287937743,
+          "pages_in_exact_doc_resolved": 0.4811320754716981
+        }
+      }
+    },
+    "strict-old": {
+      "weights_sha256": "45fc3cea05841a80414cae478cd7e78c3973a60d891a1b9a4af3c7b27b4cf6dc",
+      "boxes": {
+        "Stanton": {
+          "pages": 250,
+          "known_gaps": 238,
+          "answered_gaps": 238,
+          "unanswered_gaps": 0,
+          "false_splits": 13,
+          "missed_starts": 5,
+          "failed_windows": 0,
+          "doc_pages": 243,
+          "resolved_doc_pages": 243,
+          "exact_doc_pages": 187,
+          "exact_resolved_doc_pages": 187,
+          "pages_in_exact_doc": 0.7695473251028807,
+          "pages_in_exact_doc_resolved": 0.7695473251028807
+        },
+        "RG165": {
+          "pages": 113,
+          "known_gaps": 75,
+          "answered_gaps": 75,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 87,
+          "resolved_doc_pages": 82,
+          "exact_doc_pages": 77,
+          "exact_resolved_doc_pages": 72,
+          "pages_in_exact_doc": 0.8850574712643678,
+          "pages_in_exact_doc_resolved": 0.8780487804878049
+        },
+        "Sasha": {
+          "pages": 180,
+          "known_gaps": 175,
+          "answered_gaps": 175,
+          "unanswered_gaps": 0,
+          "false_splits": 12,
+          "missed_starts": 3,
+          "failed_windows": 0,
+          "doc_pages": 178,
+          "resolved_doc_pages": 174,
+          "exact_doc_pages": 63,
+          "exact_resolved_doc_pages": 59,
+          "pages_in_exact_doc": 0.3539325842696629,
+          "pages_in_exact_doc_resolved": 0.3390804597701149
+        },
+        "CREST": {
+          "pages": 128,
+          "known_gaps": 123,
+          "answered_gaps": 123,
+          "unanswered_gaps": 0,
+          "false_splits": 2,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 128,
+          "resolved_doc_pages": 101,
+          "exact_doc_pages": 105,
+          "exact_resolved_doc_pages": 93,
+          "pages_in_exact_doc": 0.8203125,
+          "pages_in_exact_doc_resolved": 0.9207920792079208
+        },
+        "Lincoln": {
+          "pages": 261,
+          "known_gaps": 257,
+          "answered_gaps": 257,
+          "unanswered_gaps": 0,
+          "false_splits": 46,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 261,
+          "resolved_doc_pages": 251,
+          "exact_doc_pages": 94,
+          "exact_resolved_doc_pages": 84,
+          "pages_in_exact_doc": 0.36015325670498083,
+          "pages_in_exact_doc_resolved": 0.3346613545816733
+        },
+        "Lincoln2": {
+          "pages": 257,
+          "known_gaps": 244,
+          "answered_gaps": 244,
+          "unanswered_gaps": 0,
+          "false_splits": 39,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 257,
+          "resolved_doc_pages": 212,
+          "exact_doc_pages": 127,
+          "exact_resolved_doc_pages": 98,
+          "pages_in_exact_doc": 0.49416342412451364,
+          "pages_in_exact_doc_resolved": 0.46226415094339623
+        }
+      }
+    },
+    "strict-all": {
+      "weights_sha256": "a8eb2e99c187e8fcd9407a249bbbb4c9c01f75b2fc0c58c0b8eaa75066669363",
+      "boxes": {
+        "Stanton": {
+          "pages": 250,
+          "known_gaps": 238,
+          "answered_gaps": 238,
+          "unanswered_gaps": 0,
+          "false_splits": 10,
+          "missed_starts": 3,
+          "failed_windows": 0,
+          "doc_pages": 243,
+          "resolved_doc_pages": 243,
+          "exact_doc_pages": 208,
+          "exact_resolved_doc_pages": 208,
+          "pages_in_exact_doc": 0.8559670781893004,
+          "pages_in_exact_doc_resolved": 0.8559670781893004
+        },
+        "RG165": {
+          "pages": 113,
+          "known_gaps": 75,
+          "answered_gaps": 75,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 0,
+          "failed_windows": 0,
+          "doc_pages": 87,
+          "resolved_doc_pages": 82,
+          "exact_doc_pages": 81,
+          "exact_resolved_doc_pages": 76,
+          "pages_in_exact_doc": 0.9310344827586207,
+          "pages_in_exact_doc_resolved": 0.926829268292683
+        },
+        "Sasha": {
+          "pages": 180,
+          "known_gaps": 175,
+          "answered_gaps": 175,
+          "unanswered_gaps": 0,
+          "false_splits": 12,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 178,
+          "resolved_doc_pages": 174,
+          "exact_doc_pages": 89,
+          "exact_resolved_doc_pages": 85,
+          "pages_in_exact_doc": 0.5,
+          "pages_in_exact_doc_resolved": 0.4885057471264368
+        },
+        "CREST": {
+          "pages": 128,
+          "known_gaps": 123,
+          "answered_gaps": 123,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 4,
+          "failed_windows": 0,
+          "doc_pages": 128,
+          "resolved_doc_pages": 101,
+          "exact_doc_pages": 87,
+          "exact_resolved_doc_pages": 81,
+          "pages_in_exact_doc": 0.6796875,
+          "pages_in_exact_doc_resolved": 0.801980198019802
+        },
+        "Lincoln": {
+          "pages": 261,
+          "known_gaps": 257,
+          "answered_gaps": 257,
+          "unanswered_gaps": 0,
+          "false_splits": 42,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 261,
+          "resolved_doc_pages": 251,
+          "exact_doc_pages": 120,
+          "exact_resolved_doc_pages": 110,
+          "pages_in_exact_doc": 0.45977011494252873,
+          "pages_in_exact_doc_resolved": 0.43824701195219123
+        },
+        "Lincoln2": {
+          "pages": 257,
+          "known_gaps": 244,
+          "answered_gaps": 244,
+          "unanswered_gaps": 0,
+          "false_splits": 39,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 257,
+          "resolved_doc_pages": 212,
+          "exact_doc_pages": 145,
+          "exact_resolved_doc_pages": 116,
+          "pages_in_exact_doc": 0.5642023346303502,
+          "pages_in_exact_doc_resolved": 0.5471698113207547
+        }
+      }
+    },
+    "masked-all": {
+      "weights_sha256": "8173aa5657340242ff6d8cd412dc5741b7c56a64b3586170ff72498492c11870",
+      "boxes": {
+        "Stanton": {
+          "pages": 250,
+          "known_gaps": 238,
+          "answered_gaps": 238,
+          "unanswered_gaps": 0,
+          "false_splits": 12,
+          "missed_starts": 8,
+          "failed_windows": 0,
+          "doc_pages": 243,
+          "resolved_doc_pages": 243,
+          "exact_doc_pages": 182,
+          "exact_resolved_doc_pages": 182,
+          "pages_in_exact_doc": 0.7489711934156379,
+          "pages_in_exact_doc_resolved": 0.7489711934156379
+        },
+        "RG165": {
+          "pages": 113,
+          "known_gaps": 75,
+          "answered_gaps": 75,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 87,
+          "resolved_doc_pages": 82,
+          "exact_doc_pages": 79,
+          "exact_resolved_doc_pages": 74,
+          "pages_in_exact_doc": 0.9080459770114943,
+          "pages_in_exact_doc_resolved": 0.9024390243902439
+        },
+        "Sasha": {
+          "pages": 180,
+          "known_gaps": 175,
+          "answered_gaps": 175,
+          "unanswered_gaps": 0,
+          "false_splits": 4,
+          "missed_starts": 11,
+          "failed_windows": 0,
+          "doc_pages": 178,
+          "resolved_doc_pages": 174,
+          "exact_doc_pages": 74,
+          "exact_resolved_doc_pages": 70,
+          "pages_in_exact_doc": 0.4157303370786517,
+          "pages_in_exact_doc_resolved": 0.40229885057471265
+        },
+        "CREST": {
+          "pages": 128,
+          "known_gaps": 123,
+          "answered_gaps": 123,
+          "unanswered_gaps": 0,
+          "false_splits": 1,
+          "missed_starts": 4,
+          "failed_windows": 0,
+          "doc_pages": 128,
+          "resolved_doc_pages": 101,
+          "exact_doc_pages": 90,
+          "exact_resolved_doc_pages": 78,
+          "pages_in_exact_doc": 0.703125,
+          "pages_in_exact_doc_resolved": 0.7722772277227723
+        },
+        "Lincoln": {
+          "pages": 261,
+          "known_gaps": 257,
+          "answered_gaps": 257,
+          "unanswered_gaps": 0,
+          "false_splits": 43,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 261,
+          "resolved_doc_pages": 251,
+          "exact_doc_pages": 98,
+          "exact_resolved_doc_pages": 88,
+          "pages_in_exact_doc": 0.37547892720306514,
+          "pages_in_exact_doc_resolved": 0.350597609561753
+        },
+        "Lincoln2": {
+          "pages": 257,
+          "known_gaps": 244,
+          "answered_gaps": 244,
+          "unanswered_gaps": 0,
+          "false_splits": 40,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 257,
+          "resolved_doc_pages": 212,
+          "exact_doc_pages": 131,
+          "exact_resolved_doc_pages": 102,
+          "pages_in_exact_doc": 0.5097276264591439,
+          "pages_in_exact_doc_resolved": 0.4811320754716981
+        }
+      }
+    },
+    "permissive-all": {
+      "weights_sha256": "e79c2d5eaf4efb2df33f2000443ea8fdbdbe9dfe59e576311d2bda7df45134b9",
+      "boxes": {
+        "Stanton": {
+          "pages": 250,
+          "known_gaps": 238,
+          "answered_gaps": 238,
+          "unanswered_gaps": 0,
+          "false_splits": 17,
+          "missed_starts": 2,
+          "failed_windows": 0,
+          "doc_pages": 243,
+          "resolved_doc_pages": 243,
+          "exact_doc_pages": 198,
+          "exact_resolved_doc_pages": 198,
+          "pages_in_exact_doc": 0.8148148148148148,
+          "pages_in_exact_doc_resolved": 0.8148148148148148
+        },
+        "RG165": {
+          "pages": 113,
+          "known_gaps": 75,
+          "answered_gaps": 75,
+          "unanswered_gaps": 0,
+          "false_splits": 2,
+          "missed_starts": 0,
+          "failed_windows": 0,
+          "doc_pages": 87,
+          "resolved_doc_pages": 82,
+          "exact_doc_pages": 74,
+          "exact_resolved_doc_pages": 69,
+          "pages_in_exact_doc": 0.8505747126436781,
+          "pages_in_exact_doc_resolved": 0.8414634146341463
+        },
+        "Sasha": {
+          "pages": 180,
+          "known_gaps": 175,
+          "answered_gaps": 175,
+          "unanswered_gaps": 0,
+          "false_splits": 18,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 178,
+          "resolved_doc_pages": 174,
+          "exact_doc_pages": 84,
+          "exact_resolved_doc_pages": 80,
+          "pages_in_exact_doc": 0.47191011235955055,
+          "pages_in_exact_doc_resolved": 0.45977011494252873
+        },
+        "CREST": {
+          "pages": 128,
+          "known_gaps": 123,
+          "answered_gaps": 123,
+          "unanswered_gaps": 0,
+          "false_splits": 2,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 128,
+          "resolved_doc_pages": 101,
+          "exact_doc_pages": 105,
+          "exact_resolved_doc_pages": 93,
+          "pages_in_exact_doc": 0.8203125,
+          "pages_in_exact_doc_resolved": 0.9207920792079208
+        },
+        "Lincoln": {
+          "pages": 261,
+          "known_gaps": 257,
+          "answered_gaps": 257,
+          "unanswered_gaps": 0,
+          "false_splits": 52,
+          "missed_starts": 1,
+          "failed_windows": 0,
+          "doc_pages": 261,
+          "resolved_doc_pages": 251,
+          "exact_doc_pages": 73,
+          "exact_resolved_doc_pages": 63,
+          "pages_in_exact_doc": 0.2796934865900383,
+          "pages_in_exact_doc_resolved": 0.250996015936255
+        },
+        "Lincoln2": {
+          "pages": 257,
+          "known_gaps": 244,
+          "answered_gaps": 244,
+          "unanswered_gaps": 0,
+          "false_splits": 49,
+          "missed_starts": 0,
+          "failed_windows": 0,
+          "doc_pages": 257,
+          "resolved_doc_pages": 212,
+          "exact_doc_pages": 106,
+          "exact_resolved_doc_pages": 84,
+          "pages_in_exact_doc": 0.41245136186770426,
+          "pages_in_exact_doc_resolved": 0.39622641509433965
+        }
+      }
+    }
+  },
+  "pairs": [
+    {
+      "first": "shipped",
+      "second": "strict-old",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 18,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 13,
+            "missed_starts": 5
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 2
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 3
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 44,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 46,
+            "missed_starts": 2
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 38,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 39,
+            "missed_starts": 1
+          }
+        }
+      }
+    },
+    {
+      "first": "shipped",
+      "second": "strict-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 18,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 10,
+            "missed_starts": 3
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 2
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 4
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 44,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 42,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 38,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 39,
+            "missed_starts": 1
+          }
+        }
+      }
+    },
+    {
+      "first": "shipped",
+      "second": "masked-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 18,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 8
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 1
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 4,
+            "missed_starts": 11
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 4
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 44,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 43,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 38,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 40,
+            "missed_starts": 2
+          }
+        }
+      }
+    },
+    {
+      "first": "shipped",
+      "second": "permissive-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 18,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 17,
+            "missed_starts": 2
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 18,
+            "missed_starts": 1
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 44,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 52,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 38,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 49,
+            "missed_starts": 0
+          }
+        }
+      }
+    },
+    {
+      "first": "strict-old",
+      "second": "strict-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 10,
+            "missed_starts": 3
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 2
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 4
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 46,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 42,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 39,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 39,
+            "missed_starts": 1
+          }
+        }
+      }
+    },
+    {
+      "first": "strict-old",
+      "second": "masked-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 8
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 1
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 4,
+            "missed_starts": 11
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 4
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 46,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 43,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 39,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 40,
+            "missed_starts": 2
+          }
+        }
+      }
+    },
+    {
+      "first": "strict-old",
+      "second": "permissive-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 13,
+            "missed_starts": 5
+          },
+          "second": {
+            "false_splits": 17,
+            "missed_starts": 2
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 18,
+            "missed_starts": 1
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 2,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 46,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 52,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 39,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 49,
+            "missed_starts": 0
+          }
+        }
+      }
+    },
+    {
+      "first": "strict-all",
+      "second": "masked-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 10,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 12,
+            "missed_starts": 8
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 1
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 4,
+            "missed_starts": 11
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 4
+          },
+          "second": {
+            "false_splits": 1,
+            "missed_starts": 4
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 42,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 43,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 39,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 40,
+            "missed_starts": 2
+          }
+        }
+      }
+    },
+    {
+      "first": "strict-all",
+      "second": "permissive-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 10,
+            "missed_starts": 3
+          },
+          "second": {
+            "false_splits": 17,
+            "missed_starts": 2
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 0
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 18,
+            "missed_starts": 1
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 4
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 42,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 52,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 39,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 49,
+            "missed_starts": 0
+          }
+        }
+      }
+    },
+    {
+      "first": "masked-all",
+      "second": "permissive-all",
+      "boxes": {
+        "Stanton": {
+          "known_gaps": 238,
+          "common_gaps": 238,
+          "first": {
+            "false_splits": 12,
+            "missed_starts": 8
+          },
+          "second": {
+            "false_splits": 17,
+            "missed_starts": 2
+          }
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "common_gaps": 75,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 0
+          }
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "common_gaps": 175,
+          "first": {
+            "false_splits": 4,
+            "missed_starts": 11
+          },
+          "second": {
+            "false_splits": 18,
+            "missed_starts": 1
+          }
+        },
+        "CREST": {
+          "known_gaps": 123,
+          "common_gaps": 123,
+          "first": {
+            "false_splits": 1,
+            "missed_starts": 4
+          },
+          "second": {
+            "false_splits": 2,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln": {
+          "known_gaps": 257,
+          "common_gaps": 257,
+          "first": {
+            "false_splits": 43,
+            "missed_starts": 1
+          },
+          "second": {
+            "false_splits": 52,
+            "missed_starts": 1
+          }
+        },
+        "Lincoln2": {
+          "known_gaps": 244,
+          "common_gaps": 244,
+          "first": {
+            "false_splits": 40,
+            "missed_starts": 2
+          },
+          "second": {
+            "false_splits": 49,
+            "missed_starts": 0
+          }
+        }
+      }
+    }
+  ]
+}

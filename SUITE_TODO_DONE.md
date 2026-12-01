@@ -20294,3 +20294,18 @@ the same three lines and landing them separately would silently revert part of t
   credentials. Configure requested only the client secret, and the Wi-Fi / USB listener started with Drive unavailable.
   [VM evidence](verification/evidence/processor/W40.fix-android-walkthrough-capture-keychain.md).
   <!-- /W40.fix-android-walkthrough-capture-keychain -->
+- [x] **W46.seg-general-train — Train general Mac candidates and screen them on existing independent boxes** (lane: segbench) (uses: light) (cluster: colab) (blocked-on: W46.seg-general-data) · §Colab month — general segmentation and local document processing · SHIPPED 2026-11-30 (this commit).
+  Original scope — Compare the shipped 2B against the same-size model trained on all agreed gaps and the
+  permissive complete-window recipe. Check the effect of the extra collections against the strict
+  whole-window baseline. Use the standing materials-access grant for the full corpus training pack on
+  private Colab. Keep Colab driving interactive, retain checkpoints and measure units. Screen on existing
+  independent human/public boxes, including false splits and missed starts. No new labels. Interactive
+  Colab handoff only.
+  All five 8-bit models answered all 1,112 known gaps on 1,189 pages. Strict-all led with 676/1,063
+  resolved pages grouped exactly against 607 for the shipped 2B, with 105 false splits and 11 missed
+  starts against 116 and 14. CREST regressed. Training used 142.13 included Colab units plus 2.56 for
+  setup and pilots. [Mac screen and measurement
+  card](ArchiveProcessor/segbench-results/seg-general-train.md). Cleared the generated local training
+  pack, conversion weights and scratch. Retained the final adapters, seal and receipts, Mac reply cache
+  and scores for checks and future comparison. The sealed pack and checkpoints remain in private Drive.
+  <!-- /W46.seg-general-train -->

@@ -35831,7 +35831,453 @@ true,
 },
 "note":"On held-out Sasha the shipped Mac 2B scores 89.7% on 175 known gaps (pages exact 37.4%), against the teacher's 67.4% and its bf16 source's 89.1%. The source's pages exact is 46.6%: similar gap accuracy can leave different long documents wrong, and these single runs do not rank quantizations. The Illustrated Review and SC0122 are trained-on diagnostics for the students, not evidence of generalization. SC0122's supported comparison is its owner-ruled disagreement gaps plus controls weighted to the agreed strata; document-exact scores there remain conditional on tag/teacher-drafted truth. Gemini 3.7 Flash scores 96.0% on held-out Sasha (pages exact 82.2%); paired against the Mac 2B it is 6.3 points ahead on gap accuracy (sign test p 0.019), and far ahead on whole documents. On the Illustrated Review it merges 40 article gaps, against the teacher's 21 and the students' 29-31; g1 asks for the full magazine issue, and its pages exact there is no test of reading ability (prompt g2, on the article-within-issue rule, merges 0 there: seg-magazine-rule.md). Across three offsets of Gemini 3.7 at the shipped route's 3.8-fitted rule and level, no-check exact pages range 86.8%\u201389.2% and checks per 100 pages 25.9\u201327.3; the shipped 3.8 route's own offset range is unmeasured."
 },
-"seg_general_train":null,
+"seg_general_train":{
+"pages":1189,
+"rows":[
+{
+"model":"Shipped 2B",
+"box":"Stanton",
+"known_gaps":238,
+"answered_gaps":238,
+"false_splits":18,
+"missed_starts":3,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.7818930041152263
+},
+{
+"model":"Shipped 2B",
+"box":"RG165",
+"known_gaps":75,
+"answered_gaps":75,
+"false_splits":1,
+"missed_starts":0,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.926829268292683
+},
+{
+"model":"Shipped 2B",
+"box":"Sasha",
+"known_gaps":175,
+"answered_gaps":175,
+"false_splits":13,
+"missed_starts":5,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.3735632183908046
+},
+{
+"model":"Shipped 2B",
+"box":"CREST",
+"known_gaps":123,
+"answered_gaps":123,
+"false_splits":2,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.9108910891089109
+},
+{
+"model":"Shipped 2B",
+"box":"Lincoln",
+"known_gaps":257,
+"answered_gaps":257,
+"false_splits":44,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.32669322709163345
+},
+{
+"model":"Shipped 2B",
+"box":"Lincoln2",
+"known_gaps":244,
+"answered_gaps":244,
+"false_splits":38,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.4811320754716981
+},
+{
+"model":"Whole agreement, original collections",
+"box":"Stanton",
+"known_gaps":238,
+"answered_gaps":238,
+"false_splits":13,
+"missed_starts":5,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.7695473251028807
+},
+{
+"model":"Whole agreement, original collections",
+"box":"RG165",
+"known_gaps":75,
+"answered_gaps":75,
+"false_splits":1,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.8780487804878049
+},
+{
+"model":"Whole agreement, original collections",
+"box":"Sasha",
+"known_gaps":175,
+"answered_gaps":175,
+"false_splits":12,
+"missed_starts":3,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.3390804597701149
+},
+{
+"model":"Whole agreement, original collections",
+"box":"CREST",
+"known_gaps":123,
+"answered_gaps":123,
+"false_splits":2,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.9207920792079208
+},
+{
+"model":"Whole agreement, original collections",
+"box":"Lincoln",
+"known_gaps":257,
+"answered_gaps":257,
+"false_splits":46,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.3346613545816733
+},
+{
+"model":"Whole agreement, original collections",
+"box":"Lincoln2",
+"known_gaps":244,
+"answered_gaps":244,
+"false_splits":39,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.46226415094339623
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"Stanton",
+"known_gaps":238,
+"answered_gaps":238,
+"false_splits":10,
+"missed_starts":3,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.8559670781893004
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"RG165",
+"known_gaps":75,
+"answered_gaps":75,
+"false_splits":1,
+"missed_starts":0,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.926829268292683
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"Sasha",
+"known_gaps":175,
+"answered_gaps":175,
+"false_splits":12,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.4885057471264368
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"CREST",
+"known_gaps":123,
+"answered_gaps":123,
+"false_splits":1,
+"missed_starts":4,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.801980198019802
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"Lincoln",
+"known_gaps":257,
+"answered_gaps":257,
+"false_splits":42,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.43824701195219123
+},
+{
+"model":"Whole agreement, expanded collections",
+"box":"Lincoln2",
+"known_gaps":244,
+"answered_gaps":244,
+"false_splits":39,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.5471698113207547
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"Stanton",
+"known_gaps":238,
+"answered_gaps":238,
+"false_splits":12,
+"missed_starts":8,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.7489711934156379
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"RG165",
+"known_gaps":75,
+"answered_gaps":75,
+"false_splits":1,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.9024390243902439
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"Sasha",
+"known_gaps":175,
+"answered_gaps":175,
+"false_splits":4,
+"missed_starts":11,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.40229885057471265
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"CREST",
+"known_gaps":123,
+"answered_gaps":123,
+"false_splits":1,
+"missed_starts":4,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.7722772277227723
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"Lincoln",
+"known_gaps":257,
+"answered_gaps":257,
+"false_splits":43,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.350597609561753
+},
+{
+"model":"Agreed gaps, expanded collections",
+"box":"Lincoln2",
+"known_gaps":244,
+"answered_gaps":244,
+"false_splits":40,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.4811320754716981
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"Stanton",
+"known_gaps":238,
+"answered_gaps":238,
+"false_splits":17,
+"missed_starts":2,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.8148148148148148
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"RG165",
+"known_gaps":75,
+"answered_gaps":75,
+"false_splits":2,
+"missed_starts":0,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.8414634146341463
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"Sasha",
+"known_gaps":175,
+"answered_gaps":175,
+"false_splits":18,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.45977011494252873
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"CREST",
+"known_gaps":123,
+"answered_gaps":123,
+"false_splits":2,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.9207920792079208
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"Lincoln",
+"known_gaps":257,
+"answered_gaps":257,
+"false_splits":52,
+"missed_starts":1,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.250996015936255
+},
+{
+"model":"Start-trust, expanded collections",
+"box":"Lincoln2",
+"known_gaps":244,
+"answered_gaps":244,
+"false_splits":49,
+"missed_starts":0,
+"failed_windows":0,
+"pages_in_exact_doc_resolved":0.39622641509433965
+}
+],
+"pairs":[
+{
+"first":"Shipped 2B",
+"second":"Whole agreement, original collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+116,
+113
+],
+"missed_starts":[
+14,
+14
+]
+},
+{
+"first":"Shipped 2B",
+"second":"Whole agreement, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+116,
+105
+],
+"missed_starts":[
+14,
+11
+]
+},
+{
+"first":"Shipped 2B",
+"second":"Agreed gaps, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+116,
+101
+],
+"missed_starts":[
+14,
+27
+]
+},
+{
+"first":"Shipped 2B",
+"second":"Start-trust, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+116,
+140
+],
+"missed_starts":[
+14,
+5
+]
+},
+{
+"first":"Whole agreement, original collections",
+"second":"Whole agreement, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+113,
+105
+],
+"missed_starts":[
+14,
+11
+]
+},
+{
+"first":"Whole agreement, original collections",
+"second":"Agreed gaps, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+113,
+101
+],
+"missed_starts":[
+14,
+27
+]
+},
+{
+"first":"Whole agreement, original collections",
+"second":"Start-trust, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+113,
+140
+],
+"missed_starts":[
+14,
+5
+]
+},
+{
+"first":"Whole agreement, expanded collections",
+"second":"Agreed gaps, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+105,
+101
+],
+"missed_starts":[
+11,
+27
+]
+},
+{
+"first":"Whole agreement, expanded collections",
+"second":"Start-trust, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+105,
+140
+],
+"missed_starts":[
+11,
+5
+]
+},
+{
+"first":"Agreed gaps, expanded collections",
+"second":"Start-trust, expanded collections",
+"common_gaps":1112,
+"known_gaps":1112,
+"false_splits":[
+101,
+140
+],
+"missed_starts":[
+27,
+5
+]
+}
+]
+},
 "seg_magazine_rule":{
 "source":"seg-magazine-rule.md",
 "review":{
