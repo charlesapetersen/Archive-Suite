@@ -20309,3 +20309,12 @@ the same three lines and landing them separately would silently revert part of t
   pack, conversion weights and scratch. Retained the final adapters, seal and receipts, Mac reply cache
   and scores for checks and future comparison. The sealed pack and checkpoints remain in private Drive.
   <!-- /W46.seg-general-train -->
+
+- [x] **W40.fix-android-walkthrough-capture-mode — Make the active Live Capture mode clear before shooting [S-M · S2]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-11-30 (this commit).
+  The first wired batch ran in Process live when the operator intended Stage for later, with the difference evident at Finish. Make the next mode visible and easy to set from Live Capture before the first photo. Clearly distinguish the active mode from a change that will apply to the next session. Verify neither staging nor switching the next mode starts an unintended model call. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  The mode picker now sits above the connection controls and shares the saved setting with Settings › Capture.
+  A running batch shows its own mode alongside a picker for the next session.
+  In the off-screen VM, two scratch photos remained staged across a switch to Process live for the next
+  batch. No live processing route or staging folder opened. Clear made the saved mode available for the
+  next batch while leaving processing idle.
+  <!-- /W40.fix-android-walkthrough-capture-mode -->

@@ -406,7 +406,9 @@ Photograph documents with a phone and stream them straight into the pipeline —
 
 **Backup folder.** Every photo received from the phone is also kept in a durable, easy-to-find folder — **`~/Pictures/Archive Processor Live Capture`** — until the run's output is fully written. A **Backup Folder** button in the Live Capture tab opens it in Finder, so if anything goes wrong you can recover and copy the original photos yourself (they can't be re-taken).
 
-**Two processing modes** (chosen in Settings):
+**Two processing modes.** Choose one at the top of Live Capture before shooting, or in Settings › Capture.
+After the Mac receives the first photo, **This session** shows the mode in use. The **Next session** picker
+sets the mode for the next batch.
 
 - **Stage for later** — captures collect in Live Capture; send them to Process Files for a normal batch run.
 - **Process live** — each segment is **OCR'd on arrival**, tagged (Mac subjects, or the LLM), turned into a **PDF + a renamed copy of the original image** (dual output), merged if multi-page, and staged — all while you keep shooting. At **Finish session** you confirm each collection's name (auto-suggested from the box label's OCR, **fuzzy-matched against existing output folders** so you can append to one). New files are numbered continuing an existing collection's sequence. Processing is durable and resumable: a mid-session crash reloads the staging manifest and never re-OCRs already-processed segments; failed-OCR segments can be retried.

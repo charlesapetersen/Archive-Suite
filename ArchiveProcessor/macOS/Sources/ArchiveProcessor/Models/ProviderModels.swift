@@ -960,9 +960,16 @@ struct SecondReader: Codable, Equatable {
 /// The two Live Capture processing modes (Settings `liveProcessingMode`). `rawValue` is the string
 /// persisted in UserDefaults — NEVER change "stage"/"live" without a migration. Single source of truth
 /// replacing the "stage"/"live" magic strings scattered across the views + stores.
-enum LiveProcessingMode: String {
+enum LiveProcessingMode: String, CaseIterable {
     case stage
     case live
+
+    var title: String {
+        switch self {
+        case .stage: "Stage for later"
+        case .live: "Process live"
+        }
+    }
 }
 
 // MARK: - Gateway Config

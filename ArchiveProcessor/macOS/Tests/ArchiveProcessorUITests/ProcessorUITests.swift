@@ -1518,6 +1518,80 @@ final class ProcessorUITests: XCTestCase {
                        "confirming must clear the session roster")
     }
 
+    func testLiveCaptureModeAppliesOnlyToNextSessionAfterFirstPhoto() throws {
+        let relay = scratchRoot.appendingPathComponent("mode-relay")
+        let backup = scratchRoot.appendingPathComponent("mode-backup")
+        relaunch(extra: ["-useAppleVision", "YES", "-visionUseLLMJudgment", "NO",
+                         "-useGateway", "NO", "-useLocalAgent", "NO", "-readContainerLabels", "NO"],
+                 environment: [
+                    "ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path,
+                    "LIVECAPTURE_AUTOSTART": "1",
+                    "LIVECAPTURE_TRANSPORT": "fileRelay",
+                    "LIVECAPTURE_RELAYDIR": relay.path
+                 ])
+        let picker = element("live.mode-picker")
+        let active = element("live.active-mode")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        XCTAssertTrue(picker.isHittable, "the mode must be visible without scrolling before shooting")
+        XCTAssertFalse(active.exists, "starting the receiver doesn't set the session's mode")
+
+        func selectMode(_ title: String) {
+            picker.click()
+            let option = app.menuItems[title]
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.click()
+            XCTAssertEqual(picker.value as? String, title)
+        }
+        selectMode("Process live")
+        selectMode("Stage for later")
+        attachScreenshot("live-capture-mode-before-shooting")
+
+        let relaySession = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: relay, includingPropertiesForKeys: nil)
+            .first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("_epoch.json").path) })
+        let epoch = try JSONDecoder().decode([String: String].self,
+                                             from: Data(contentsOf: relaySession.appendingPathComponent("_epoch.json")))
+        let token = try XCTUnwrap(epoch["token"])
+        let sessionEpoch = try XCTUnwrap(epoch["epoch"])
+        let image = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            return true
+        }
+        let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        let jpeg = try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:]))
+        // Send scratch photos through the real offline receiver. The sidecar commits each JPEG.
+        func sendPhoto(_ seq: Int) throws {
+            let stem = "mode-test__\(seq)"
+            try jpeg.write(to: relaySession.appendingPathComponent(stem + ".jpg"), options: .atomic)
+            let metadata = ["kind": "photo", "token": token, "epoch": sessionEpoch,
+                            "group": "mode-test", "seq": String(seq), "type": "document"]
+            try JSONEncoder().encode(metadata)
+                .write(to: relaySession.appendingPathComponent(stem + ".json"), options: .atomic)
+        }
+        try sendPhoto(0)
+        XCTAssertTrue(app.buttons["Process 1 →"].waitForExistence(timeout: 10))
+        XCTAssertEqual(renderedText(of: active), "This session: Stage for later")
+        XCTAssertEqual(picker.label, "Next session")
+        selectMode("Process live")
+        try sendPhoto(1)
+        XCTAssertTrue(app.buttons["Process 2 →"].waitForExistence(timeout: 10))
+        XCTAssertEqual(renderedText(of: active), "This session: Stage for later")
+        XCTAssertFalse(element("live.session-route").exists, "staging never activates a model route")
+        XCTAssertFalse(element("live.finish").exists)
+        let sessionFolder = backup.appendingPathComponent(sessionEpoch)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sessionFolder.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sessionFolder.appendingPathComponent("_processed").path),
+                       "neither capture nor the next-mode change starts the live processing pipeline")
+        attachScreenshot("live-capture-mode-next-session")
+
+        element("live.clear").click()
+        XCTAssertTrue(active.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(picker.label, "When capturing")
+        XCTAssertEqual(picker.value as? String, "Process live")
+        XCTAssertFalse(element("live.session-route").exists, "clearing into the saved mode doesn't activate processing")
+        selectMode("Stage for later")
+    }
+
     func testWiredStartWithDriveCredentialsUnavailable() {
         let backup = scratchRoot.appendingPathComponent("wired-start")
         relaunch(extra: ["-driveClientId", "test-client.apps.googleusercontent.com"],

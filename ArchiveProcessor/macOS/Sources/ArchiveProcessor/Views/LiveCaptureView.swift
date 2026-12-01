@@ -15,14 +15,14 @@ struct LiveCaptureView: View {
     /// Switch the app back to the Files tab after staging captured photos for processing.
     var onProcess: () -> Void
 
-    /// App-wide choice (Settings ⌘,): live streaming vs. staging for a later batch run.
-    @AppStorage(DefaultsKeys.liveProcessingMode) private var liveProcessingMode: String = LiveProcessingMode.stage.rawValue
+    /// Saved choice, shared with Settings › Capture. The receiver reads it when it takes the session snapshot.
+    @AppStorage(DefaultsKeys.liveProcessingMode) private var preferredMode: LiveProcessingMode = .stage
     /// Whether THIS session streams live: its own mode once it has one, the Settings choice only while it is
     /// undecided (W40.fix-processor-live-settings-per-run — a Settings change reaches the next session, not
     /// the running one, so the pane must not switch under it).
     private var sessionIsLive: Bool {
         session.processingMode == .undecided
-            ? liveProcessingMode == LiveProcessingMode.live.rawValue
+            ? preferredMode == .live
             : session.processingMode == .live
     }
     /// Where finalized live collections are written (shared with Process Files). Empty → Downloads.
@@ -204,7 +204,39 @@ struct LiveCaptureView: View {
         }
     }
 
-    // MARK: Left — connection / pairing
+    // MARK: Left — capture mode, connection and pairing
+
+    private var captureModeBox: some View {
+        let modeLocked = session.processingMode != .undecided
+        let pickerTitle = modeLocked ? "Next session" : "When capturing"
+        let explanation = sessionIsLive ? "Reads and tags photos as you shoot."
+                                        : "Photos wait here until you send them to Process Files."
+        return GroupBox("Capture mode") {
+            VStack(alignment: .leading, spacing: 6) {
+                if modeLocked {
+                    Text("This session: \(sessionIsLive ? LiveProcessingMode.live.title : LiveProcessingMode.stage.title)")
+                        .font(.callout.weight(.medium))
+                        .accessibilityIdentifier("live.active-mode")
+                    Text(explanation).font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Picker(pickerTitle, selection: $preferredMode) {
+                    ForEach(LiveProcessingMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityLabel(pickerTitle)
+                .accessibilityIdentifier("live.mode-picker")
+                if !modeLocked {
+                    Text(explanation).font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(6)
+        }
+    }
 
     private var controlPanel: some View {
         ScrollView {
@@ -224,6 +256,8 @@ struct LiveCaptureView: View {
                     .buttonStyle(.bordered)
                     .help("Open the Live Capture backup folder in Finder (~/Pictures/Archive Processor Live Capture). Every photo received from the phone is stored there until this run's output is fully written — so you can recover and copy the originals if anything fails.")
                 }
+
+                captureModeBox
 
                 if session.config?.keepPreservationCopies ?? SettingsLayerStore.shared.keepsPreservationCopies,
                    !session.photos.isEmpty {
@@ -314,13 +348,14 @@ struct LiveCaptureView: View {
                 // tag card sheet is up, SwiftUI invalidates THIS child directly (it subscribed to liveProc),
                 // so "N/M segments processed" and the per-row "OCR…/Tagging…/Staged" stay live behind the
                 // modal instead of freezing until the sheet is dismissed.
-                LiveProcessingBox(
-                    liveProc: liveProc,
-                    session: session,
-                    liveMode: sessionIsLive,
-                    expandedSegmentID: $expandedSegmentID,
-                    onAction: performSegmentAction)
-                    .disabled(liveProc.stagingRecoveryBlocked)
+                if sessionIsLive, session.config != nil || !liveProc.statuses.isEmpty {
+                    LiveProcessingBox(
+                        liveProc: liveProc,
+                        session: session,
+                        expandedSegmentID: $expandedSegmentID,
+                        onAction: performSegmentAction)
+                        .disabled(liveProc.stagingRecoveryBlocked)
+                }
 
                 // Same setting as the Process Files output folder (DefaultsKeys.outputDirectory, one source
                 // of truth for both panes). Relevant only in "Process live" mode, where segments finalize
@@ -986,7 +1021,6 @@ struct LiveCaptureView: View {
 private struct LiveProcessingBox: View {
     @ObservedObject var liveProc: LiveCaptureProcessor
     @ObservedObject var session: CaptureSession
-    let liveMode: Bool
     @Binding var expandedSegmentID: String?
     let onAction: (ItemAction, String) -> Void
 
@@ -1009,28 +1043,19 @@ private struct LiveProcessingBox: View {
     var body: some View {
         GroupBox("Processing") {
             VStack(alignment: .leading, spacing: 8) {
-                Label(liveMode ? "Process live" : "Stage for later",
-                      systemImage: liveMode ? "bolt.fill" : "tray.and.arrow.down")
-                    .font(.callout).fontWeight(.medium)
-                Text(liveMode ? "Each segment is OCR'd & tagged as you capture; finish the session to name collections."
-                              : "Captures collect here. Use Process to send them to Process Files.")
-                    .font(.caption).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Change in Settings (⌘,).").font(.caption2).foregroundStyle(.primary)
-
                 // W40.fix-processor-live-settings-per-run — the route is the session's snapshot, not Settings
                 // as they are now, so say which one this session uses and when a change takes effect.
-                if liveMode, let cfg = session.config {
+                if let cfg = session.config {
                     Text("This session: \(cfg.summary)").font(.caption2).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("live.session-route")
                     Text(liveProc.trainingWarning == nil
-                         ? "A Settings change applies after Finish or Clear."
-                         : "Use Check Settings again to apply changes while processing is paused.")
+                         ? "Processing settings apply after this session ends."
+                         : "Use Check Settings again to apply processing settings while paused.")
                         .font(.caption2).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if liveMode, !liveProc.statuses.isEmpty {
+                if !liveProc.statuses.isEmpty {
                     Divider()
                     // "Processed" = staged OR filed-with-a-warning (succeededNoText / W23.h5's
                     // succeededPlaceholderImage are warnings, not in-flight, so they count as done).

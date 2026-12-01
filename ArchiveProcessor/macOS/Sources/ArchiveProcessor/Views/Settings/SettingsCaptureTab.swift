@@ -5,7 +5,7 @@ import ArchiveCore
 /// optional Google Drive relay behind a disclosure. The label reader's download is in Settings › Models.
 struct SettingsCaptureTab: View {
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
-    @AppStorage(DefaultsKeys.liveProcessingMode) private var liveProcessingMode = LiveProcessingMode.stage.rawValue
+    @AppStorage(DefaultsKeys.liveProcessingMode) private var liveProcessingMode: LiveProcessingMode = .stage
     @AppStorage(DefaultsKeys.driveClientId) private var driveClientId = ""
     @ObservedObject private var gemma = ManagedGemma.shared
     @State private var driveClientSecret = ""
@@ -19,8 +19,9 @@ struct SettingsCaptureTab: View {
         Form {
             Section("Live Capture") {
                 Picker(selection: $liveProcessingMode) {
-                    Text("Stage for later").tag(LiveProcessingMode.stage.rawValue)
-                    Text("Process live").tag(LiveProcessingMode.live.rawValue)
+                    ForEach(LiveProcessingMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
                 } label: {
                     HelpLabel("When capturing", help: "Stage for later: captures collect in Live Capture; send them to Process Files for a normal batch run.\n\nProcess live: each captured segment is read, tagged and turned into a PDF as you shoot, with the Processing settings; you confirm collection names at the end.")
                 }
