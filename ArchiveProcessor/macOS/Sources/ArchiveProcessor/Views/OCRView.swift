@@ -822,6 +822,14 @@ struct OCRView: View {
     // MARK: - Control Panel
 
     private var controlPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            setupPanel
+            Divider()
+            runControls
+        }
+    }
+
+    private var setupPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Archive Processor")
@@ -1197,63 +1205,67 @@ struct OCRView: View {
                     }
                     .padding(4)
                 }
+            }
+        }
+    }
 
-                // Start button
-                Button(action: startProcessing) {
-                    Label("Start", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
+    // Keep the run action and its current blocker visible while setup and estimates scroll.
+    private var runControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: startProcessing) {
+                Label("Start", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .prominentButtonStyle()
+            .disabled(!canStartProcessing)
+            .accessibilityIdentifier("ap.ocr.start")
+
+            if let reason = startBlockedReason {
+                Label(reason, systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.ocr.startBlockedReason")
+                if !droppedFiles.isEmpty, visionTaggingUnavailable {
+                    Button("Use No tagging") { taggingModeRaw = TaggingMode.none.rawValue }
+                        .accessibilityIdentifier("ap.ocr.useNoTagging")
                 }
-                .prominentButtonStyle()
-                .disabled(!canStartProcessing)
-                .accessibilityIdentifier("ap.ocr.start")
-
-                if let reason = startBlockedReason {
-                    Label(reason, systemImage: "info.circle")
-                        .font(.caption).foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.ocr.startBlockedReason")
-                    if !droppedFiles.isEmpty, visionTaggingUnavailable {
-                        Button("Use No tagging") { taggingModeRaw = TaggingMode.none.rawValue }
-                            .accessibilityIdentifier("ap.ocr.useNoTagging")
-                    }
-                    if visionCollectionIDUnavailable {
-                        Button("Turn Off Collection ID") { enableCollectionSegmentation = false }
-                            .accessibilityIdentifier("ap.ocr.turnOffCollectionID")
-                    }
-                    if let model = selectedManagedReader,
-                       reason == managedReaderSetupIssue,
-                       currentGatewayConfig == nil,
-                       ManagedOCRModel.offered().contains(model) {
-                        switch managedOCR.state(model) {
-                        case .installing, .removing: EmptyView()
-                        default:
-                            Button("Download…") { confirmOCRDownload = true }
-                                .accessibilityIdentifier("ap.ocr.downloadReader")
-                                .confirmationDialog("Download \(model.model.name)?", isPresented: $confirmOCRDownload,
-                                                    titleVisibility: .visible) {
-                                    Button("Download") { managedOCR.download(model) }
-                                } message: {
-                                    Text(model.downloadNote)
-                                }
-                        }
-                    }
-                    if reason == systemReaderSetupIssue {
-                        Button("Check Again", action: refreshSystemReaderAvailability)
-                    } else if let issue = localSegmentationIssue, reason == "Segmentation: " + issue,
-                       LocalSegmenter.modelID() != LocalSegmenter.defaultModelID {
-                        Button("Check Again") {
-                            segmentationRoutes.localModelUnavailableReason =
-                                LocalSegmenter.refusal(modelID: LocalSegmenter.modelID())
-                        }
+                if visionCollectionIDUnavailable {
+                    Button("Turn Off Collection ID") { enableCollectionSegmentation = false }
+                        .accessibilityIdentifier("ap.ocr.turnOffCollectionID")
+                }
+                if let model = selectedManagedReader,
+                   reason == managedReaderSetupIssue,
+                   currentGatewayConfig == nil,
+                   ManagedOCRModel.offered().contains(model) {
+                    switch managedOCR.state(model) {
+                    case .installing, .removing: EmptyView()
+                    default:
+                        Button("Download…") { confirmOCRDownload = true }
+                            .accessibilityIdentifier("ap.ocr.downloadReader")
+                            .confirmationDialog("Download \(model.model.name)?", isPresented: $confirmOCRDownload,
+                                                titleVisibility: .visible) {
+                                Button("Download") { managedOCR.download(model) }
+                            } message: {
+                                Text(model.downloadNote)
+                            }
                     }
                 }
-
-                if processor.isProcessing || isInReviewMode {
-                    // W49.proc-stop-saves-inflight: in the OCR pass the first press waits for the pages being read.
-                    Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
+                if reason == systemReaderSetupIssue {
+                    Button("Check Again", action: refreshSystemReaderAvailability)
+                } else if let issue = localSegmentationIssue, reason == "Segmentation: " + issue,
+                   LocalSegmenter.modelID() != LocalSegmenter.defaultModelID {
+                    Button("Check Again") {
+                        segmentationRoutes.localModelUnavailableReason =
+                            LocalSegmenter.refusal(modelID: LocalSegmenter.modelID())
+                    }
                 }
+            }
+
+            if processor.isProcessing || isInReviewMode {
+                // W49.proc-stop-saves-inflight: in the OCR pass the first press waits for the pages being read.
+                Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

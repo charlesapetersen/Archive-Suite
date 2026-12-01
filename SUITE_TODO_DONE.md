@@ -20365,3 +20365,11 @@ the same three lines and landing them separately would silently revert part of t
   Six focused UI tests passed. The windowless Apple Vision smoke read two synthetic staged photos and
   wrote two searchable PDFs at no API cost.
   <!-- /W40.fix-android-walkthrough-vision-collection-id -->
+
+- [x] **W40.fix-android-walkthrough-start-visible — Make Start easy to find after handing off captured photos [S · S3]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-12-01 (this commit).
+  The operator could not find Start in Process Files after handoff. Keep the start action and any current blocking reason easy to see at normal and minimum window sizes without hunting in a scroll pane. Verify button, menu and shortcut still share the normal start guard. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  Start, its current blocking reason and the associated recovery controls now stay below the scrolling setup pane.
+  The off-screen handoff test checked the footer at normal and minimum window sizes. The blocked menu and shortcut
+  issued no requests. Once ready, the button, menu and shortcut each processed a synthetic two-photo handoff.
+  Nine focused VM tests passed. The windowless Apple Vision smoke wrote two searchable PDFs from scratch photos.
+  <!-- /W40.fix-android-walkthrough-start-visible -->

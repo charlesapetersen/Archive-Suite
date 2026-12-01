@@ -164,7 +164,6 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(missing.exists)
         XCTAssertFalse(app.staticTexts["OCR Failures"].exists)
         XCTAssertEqual(try calls().count, 0)
-        reveal(reason, in: app.scrollViews.firstMatch)
         shot("processor-missing-local-segmenter")
     }
 
@@ -192,7 +191,7 @@ final class MessageJourneyUITests: XCTestCase {
             XCTAssertTrue(download.exists, "the Start shortcut must stay blocked too")
 
             let slug = "missing-reader-\(mode.lowercased())"
-            reveal(download, in: app.scrollViews.firstMatch)
+            XCTAssertTrue(download.isHittable)
             shot("\(slug)-blocked")
             download.click()
             let confirm = app.buttons["Download"].firstMatch
@@ -220,7 +219,7 @@ final class MessageJourneyUITests: XCTestCase {
                       reason.debugDescription)
         XCTAssertFalse(element("ap.ocr.start").isEnabled)
         let recheck = app.buttons["Check Again"].firstMatch
-        reveal(recheck, in: app.scrollViews.firstMatch)
+        XCTAssertTrue(recheck.isHittable)
         recheck.click()
         XCTAssertFalse(element("ap.ocr.start").isEnabled, "the system reader still needs Apple Intelligence in the guest")
         shot("processor-system-reader-unavailable")
@@ -244,7 +243,7 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(action.waitForExistence(timeout: 10))
         XCTAssertFalse(start.isEnabled)
         XCTAssertTrue(text("Turn off Collection ID to process").exists)
-        reveal(action, in: app.scrollViews.firstMatch)
+        XCTAssertTrue(action.isHittable)
         shot("processor-vision-collection-id-blocked")
         action.click()
 
@@ -865,7 +864,7 @@ final class MessageJourneyUITests: XCTestCase {
     private func start() {
         let button = element("ap.ocr.start")
         XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isEnabled, app.debugDescription)
-        reveal(button, in: app.scrollViews.firstMatch)
+        XCTAssertTrue(button.isHittable)
         button.click()
     }
 

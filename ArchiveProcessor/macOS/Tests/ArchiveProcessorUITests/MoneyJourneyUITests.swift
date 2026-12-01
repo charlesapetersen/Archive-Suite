@@ -38,6 +38,31 @@ final class MoneyJourneyUITests: XCTestCase {
         XCTAssertTrue(recovery.waitForExistence(timeout: 10))
         XCTAssertFalse(start.isEnabled)
 
+        let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+        let reason = element("ap.ocr.startBlockedReason")
+        let typical = main.frame
+        if typical.width <= 900 || typical.height <= 740 {
+            let grown = LayoutGuard.dragCorner(of: main, to: CGPoint(x: typical.minX + 1000, y: typical.minY + 800))
+            XCTAssertGreaterThan(grown.width, 900)
+            XCTAssertGreaterThan(grown.height, 740)
+        }
+        assertStartControlsVisible(in: main, controls: [start, reason, recovery])
+        shot("processor-staged-start-blocked-normal")
+
+        let minimum = LayoutGuard.dragCorner(of: main, to: CGPoint(x: main.frame.minX + 40, y: main.frame.minY + 40))
+        XCTAssertEqual(minimum.width, 900, accuracy: 2)
+        XCTAssertLessThanOrEqual(minimum.height, 740)
+        XCTAssertGreaterThanOrEqual(minimum.height, 700)
+        assertStartControlsVisible(in: main, controls: [start, reason, recovery])
+        XCTAssertTrue(recovery.isHittable)
+        shot("processor-staged-start-blocked-minimum")
+
+        app.menuBars.menuItems["Start Processing"].click()
+        app.typeKey("r", modifierFlags: .command)
+        XCTAssertTrue(reason.exists)
+        XCTAssertFalse(start.isEnabled)
+        XCTAssertTrue(try requestRecords().isEmpty)
+
         app.showSettingsWindow()
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         scroll.scroll(byDeltaX: 0, deltaY: 9000)
@@ -62,8 +87,29 @@ final class MoneyJourneyUITests: XCTestCase {
         XCTAssertTrue(start.isEnabled)
         XCTAssertTrue(text(containing: "Apple Vision transcribes locally with no API key or network request.").exists)
         XCTAssertTrue(try requestRecords().isEmpty)
-        revealInCostPanel(start)
+        assertStartControlsVisible(in: main, controls: [start])
+        XCTAssertTrue(start.isHittable)
         shot("processor-fast-free-staged-photos-ready")
+    }
+
+    func testStagedPhotosStartFromProcessingMenuAndShortcut() throws {
+        for useShortcut in [false, true] {
+            try preparePhotos(count: 2)
+            launch(extra: ["-APUITestReceiveScratchPhotos"], staged: true)
+            try handOff()
+
+            let button = element("ap.ocr.start")
+            XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isEnabled)
+            XCTAssertTrue(button.isHittable)
+            if useShortcut {
+                app.typeKey("r", modifierFlags: .command)
+            } else {
+                app.menuBars.menuItems["Start Processing"].click()
+            }
+            waitForDone(count: 2)
+            XCTAssertEqual(try requestRecords().count, 2)
+            app.terminate()
+        }
     }
 
     func testStageForLaterKeepsTheBackupWithoutOfferingCompletedPhotos() throws {
@@ -161,7 +207,6 @@ final class MoneyJourneyUITests: XCTestCase {
         XCTAssertTrue(reason.waitForExistence(timeout: 10))
         XCTAssertTrue(renderedText(reason).contains("Segmentation: Gemini needs an API key."), reason.debugDescription)
         let button = element("ap.ocr.start")
-        revealInCostPanel(reason)
         XCTAssertFalse(button.isEnabled)
         app.typeKey("r", modifierFlags: .command)
         XCTAssertTrue(reason.exists)
@@ -452,8 +497,20 @@ final class MoneyJourneyUITests: XCTestCase {
     private func start() {
         let button = element("ap.ocr.start")
         XCTAssertTrue(button.waitForExistence(timeout: 10) && button.isEnabled, app.debugDescription)
-        revealInCostPanel(button)
+        XCTAssertTrue(button.isHittable)
         button.click()
+    }
+
+    private func assertStartControlsVisible(in window: XCUIElement, controls: [XCUIElement]) {
+        let setup = window.scrollViews.firstMatch
+        XCTAssertTrue(setup.exists)
+        for control in controls {
+            XCTAssertTrue(control.exists)
+            let frame = control.frame
+            XCTAssertFalse(frame.isEmpty, control.debugDescription)
+            XCTAssertTrue(window.frame.contains(frame), control.debugDescription)
+            XCTAssertGreaterThanOrEqual(frame.minY, setup.frame.maxY, control.debugDescription)
+        }
     }
 
     private func revealInCostPanel(_ control: XCUIElement) {
@@ -466,7 +523,7 @@ final class MoneyJourneyUITests: XCTestCase {
             let frame = control.frame
             return scroll.frame.insetBy(dx: 0, dy: 4).contains(CGPoint(x: frame.midX, y: frame.midY))
         }
-        // Accessibility reports a partially clipped Start as hittable. Its click is delivered to
+        // Accessibility can report a partially clipped control as hittable. Its click is delivered to
         // the center, so scroll far enough for that exact point to be inside the viewport.
         for _ in 0..<12 where !centerIsVisible() { scroll.scroll(byDeltaX: 0, deltaY: -140) }
         XCTAssertTrue(centerIsVisible(), control.debugDescription)

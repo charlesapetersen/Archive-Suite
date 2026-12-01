@@ -7,8 +7,14 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
 verified direct pairing and photo recovery and surfaced these follow-ups.
 
-- The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
 - PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
+## FIXED (2026-12-01) — Start was easy to miss after Live Capture handoff
+
+Process Files keeps **Start** at the bottom of the left pane while setup and estimates scroll above it.
+When a run is blocked, the reason and any associated recovery controls stay beside Start.
+The button, Processing menu and ⌘R use the same start checks.
+(accepted: fixed by W40.fix-android-walkthrough-start-visible)
 
 ## FIXED (2026-12-01) — Fast & Free left staged photos blocked at Start
 
