@@ -53,7 +53,7 @@ def inventory(directory):
     return document["works"]
 
 
-def register(directory, request, library, reserved):
+def register(directory, request, library, reserved, holdout_hashes):
     # Require an append of explicit reviewed records. Store the source identity
     # from the catalog and actual PDF, never from a user-entered file path.
     existing = inventory(directory)
@@ -84,6 +84,8 @@ def register(directory, request, library, reserved):
         new.append(record)
     if not new:
         raise ValueError("No registration candidates")
+    if holdout_hashes != {name: digest(directory / name) for name in HOLDOUTS}:
+        raise ValueError("Reserved inventory changed during registration")
     destination = directory / REGISTRY
     with tempfile.TemporaryDirectory(dir=directory) as tmp:
         staged = Path(tmp) / REGISTRY
@@ -130,7 +132,7 @@ def box_ok(box, frame):
             and 0 <= box[1] < box[3] <= frame[1])
 
 
-def validate_labels(labels, frames, checked):
+def validate_labels(labels, frames, checked, *, numeric_only=False):
     counts = Counter()
     reviewed = set()
     seen_windows = set()
@@ -151,6 +153,7 @@ def validate_labels(labels, frames, checked):
             task = marker["task"]
             status = marker["status"]
             if (not set(marker) <= allowed_label or task not in TASKS
+                    or (task == "numbered_comparator") != numeric_only
                     or not str(marker.get("scope", "")).strip()
                     or not box_ok(marker["source_box"], frames[key])):
                 raise ValueError("Invalid marker label or source box")
@@ -197,6 +200,9 @@ def build(directory, request, output, checked, *, training, inventories):
         raise ValueError("Unsupported page plan version")
     pages = clean_pages(request["pages"], checked)
     if training:
+        purpose = request.get("purpose", "note_and_author_date")
+        if purpose not in {"note_and_author_date", "numbered_comparator"}:
+            raise ValueError("Unknown pack purpose")
         # Do not render any page outside the actual supervised example set.
         # Validate all references before opening a PDF.
         used = set()
@@ -246,8 +252,10 @@ def build(directory, request, output, checked, *, training, inventories):
             "inventory_sha256": inventories,
         }
         if training:
-            counts = validate_labels(request["labels"], frames, checked)
+            counts = validate_labels(request["labels"], frames, checked,
+                                     numeric_only=purpose == "numbered_comparator")
             write_json(result / "labels.json", request["labels"])
+            manifest["purpose"] = purpose
             manifest["labels_sha256"] = digest(result / "labels.json")
             manifest["counts"] = {f"{task}.{status}": n for (task, status), n in counts.items()}
         write_json(result / "manifest.json", manifest)
@@ -280,8 +288,9 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX if args.command == "register" else fcntl.LOCK_SH)
             library = Library(args.database.resolve())
             if args.command == "register":
+                holdout_hashes = {name: digest(directory / name) for name in HOLDOUTS}
                 reserved = reserved_identities(directory, library)
-                register(directory, request, library, reserved)
+                register(directory, request, library, reserved, holdout_hashes)
             else:
                 inventories = inventory_hashes(directory)
                 reserved = reserved_identities(directory, library)

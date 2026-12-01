@@ -113,6 +113,18 @@ class PrivatePackTests(unittest.TestCase):
                 "annotator": "first annotator", "markers": [self.marker],
             }], {("TRAIN001", 1): (250, 250)}, self.checked)
 
+    def test_numeric_comparators_are_only_exportable_in_their_own_pack(self):
+        self.marker["task"] = "numbered_comparator"
+        windows = [{
+            "page": self.page, "complete": True, "layout": "two columns",
+            "annotator": "first annotator", "markers": [self.marker],
+        }]
+        frames = {("TRAIN001", 1): (250, 250)}
+        with self.assertRaisesRegex(ValueError, "marker label"):
+            validate_labels(windows, frames, self.checked)
+        self.assertEqual(validate_labels(windows, frames, self.checked, numeric_only=True),
+                         {("numbered_comparator", "link"): 1})
+
 
 if __name__ == "__main__":
     unittest.main()
