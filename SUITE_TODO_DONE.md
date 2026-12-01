@@ -20339,3 +20339,14 @@ the same three lines and landing them separately would silently revert part of t
   The card showed `Feb 1961` once, accepted a year alone, blocked a decade, and explained that it drops the day.
   After editing the date, the filed catalogue recorded `1961-03` and Q2.
   <!-- /W40.fix-android-walkthrough-segment-date -->
+
+- [x] **W40.fix-android-walkthrough-label-dialogs — Make Box and Folder label review easier and show upright previews [M · S3]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-12-01 (this commit).
+  Review both dialogs from the real Live Capture route. Apply the detected rotation to each preview before the operator checks the fields and provide a clear way to handle an unresolved orientation. Make the label easy to inspect and the suggested values and save action easy to understand. Cover both marker types and restart recovery of any saved review changes. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  Both cards use the detected clockwise correction and show a larger photo beside the suggested fields.
+  The turn buttons help inspect the preview. Review Rotation at Finish handles the filed page.
+  The off-screen VM test checked both marker types through the offline receiver, verified the rendered turn,
+  and restored the pending Folder card and both saved label numbers after restarts. The two originals matched
+  the incoming JPEGs byte for byte.
+  Processor unit, recovery, and manifest checks passed. The signed Android emulator also filed a synthetic
+  memo over Wi-Fi with its expected text and year, using Apple Vision.
+  <!-- /W40.fix-android-walkthrough-label-dialogs -->

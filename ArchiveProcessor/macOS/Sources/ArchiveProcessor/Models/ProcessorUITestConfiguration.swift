@@ -311,21 +311,30 @@ enum ProcessorUITestConfiguration {
     }
 
     /// The app owns the temporary executable so the runner's container cannot hide it from Process.
-    private static func claudeAuthFixture() -> URL? {
-        let method: String
-        if arguments.contains("-APUITestClaudeKey") {
-            method = "api_key"
-        } else if arguments.contains("-APUITestClaudePlan") {
-            method = "claude.ai"
+    private static func claudeFixture() -> URL? {
+        let script: String
+        if arguments.contains("-APUITestLiveCaptureLabelReader") {
+            script = #"""
+                #!/bin/sh
+                /bin/cat >/dev/null
+                printf '%s\n' '{"type":"result","result":"[rotate_90]\nBOX NO. 17\nFOLDER NO. 23"}'
+                """#
         } else {
-            return nil
+            let method: String
+            if arguments.contains("-APUITestClaudeKey") {
+                method = "api_key"
+            } else if arguments.contains("-APUITestClaudePlan") {
+                method = "claude.ai"
+            } else {
+                return nil
+            }
+            script = """
+                #!/bin/sh
+                [ "$1" = auth ] && [ "$2" = status ] || exit 1
+                printf '%s\\n' '{"loggedIn":true,"authMethod":"\(method)","apiProvider":"firstParty"}'
+                """
         }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ap-fake-claude-\(UUID().uuidString)")
-        let script = """
-            #!/bin/sh
-            [ "$1" = auth ] && [ "$2" = status ] || exit 1
-            printf '%s\\n' '{"loggedIn":true,"authMethod":"\(method)","apiProvider":"firstParty"}'
-            """
         do {
             try script.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
@@ -351,7 +360,7 @@ enum ProcessorUITestConfiguration {
         defaults.set(false, forKey: DefaultsKeys.gatewayLocalModel)
         defaults.set(arguments.contains("-APUITestLocalAgent"), forKey: DefaultsKeys.useLocalAgent)
         defaults.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
-        defaults.set(claudeAuthFixture()?.path ?? "", forKey: DefaultsKeys.localAgentBinaryPath)
+        defaults.set(claudeFixture()?.path ?? "", forKey: DefaultsKeys.localAgentBinaryPath)
         defaults.set("", forKey: DefaultsKeys.localAgentModel)
         if arguments.contains("-APUITestFreshReader") {   // a Mac that never chose a reader or tagging mode
             for key in [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway,

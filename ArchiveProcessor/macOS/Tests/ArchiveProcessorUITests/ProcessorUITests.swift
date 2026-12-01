@@ -1688,6 +1688,117 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(storedDate?["date"] as? String, "1961-03")
     }
 
+    func testLiveCaptureLabelReviewsShowUprightPreviewsAndRecoverSavedFields() throws {
+        let relay = scratchRoot.appendingPathComponent("label-relay")
+        let backup = scratchRoot.appendingPathComponent("label-backup")
+        let arguments = ["-liveProcessingMode", "live", "-APUITestLocalAgent", "-APUITestLiveCaptureLabelReader",
+                         "-useAppleVision", "NO", "-useGateway", "NO", "-readContainerLabels", "YES",
+                         "-taggingModeRaw", "none", "-rotationModeRaw", "off", "-macItemFields", "NO"]
+        let environment = ["ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path, "LIVECAPTURE_AUTOSTART": "1",
+                           "LIVECAPTURE_TRANSPORT": "fileRelay", "LIVECAPTURE_RELAYDIR": relay.path,
+                           "LIVECAPTURE_TESTOUT": outputDirectory.path]
+        relaunch(extra: arguments, environment: environment)
+
+        var epochFile: URL?
+        XCTAssertTrue(waitUntil(10) {
+            let sessions = try? FileManager.default.contentsOfDirectory(at: relay, includingPropertiesForKeys: nil)
+            epochFile = sessions?.map { $0.appendingPathComponent("_epoch.json") }
+                .first { FileManager.default.fileExists(atPath: $0.path) }
+            return epochFile != nil
+        })
+        let epochURL = try XCTUnwrap(epochFile)
+        let relaySession = epochURL.deletingLastPathComponent()
+        let epoch = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: epochURL))
+        let token = try XCTUnwrap(epoch["token"])
+        let sessionID = try XCTUnwrap(epoch["epoch"])
+        let sessionFolder = backup.appendingPathComponent(sessionID)
+
+        func sendMarker(_ type: String, number: String) throws -> Data {
+            let text = "\(type.uppercased()) NO. \(number)"
+            // This landscape original carries a sideways label. A clockwise preview turn puts its
+            // blue header above the text, which can be checked in the rendered screenshots.
+            let image = NSImage(size: NSSize(width: 340, height: 240), flipped: false) { rect in
+                NSColor.white.setFill()
+                rect.fill()
+                NSGraphicsContext.saveGraphicsState()
+                let transform = NSAffineTransform()
+                transform.translateX(by: 217, yBy: 22)
+                transform.rotate(byDegrees: 90)
+                transform.concat()
+                NSColor.systemBlue.setFill()
+                NSRect(x: 0, y: 130, width: 190, height: 25).fill()
+                (text as NSString).draw(at: NSPoint(x: 0, y: 88),
+                                        withAttributes: [.font: NSFont.boldSystemFont(ofSize: 24)])
+                NSGraphicsContext.restoreGraphicsState()
+                return true
+            }
+            let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+            let jpeg = try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:]))
+            try jpeg.write(to: relaySession.appendingPathComponent("\(type)-review__0.jpg"), options: .atomic)
+            let metadata = ["kind": "photo", "token": token, "epoch": sessionID, "group": "\(type)-review",
+                            "seq": "0", "type": type]
+            try JSONEncoder().encode(metadata)
+                .write(to: relaySession.appendingPathComponent("\(type)-review__0.json"), options: .atomic)
+            return jpeg
+        }
+
+        let preview = element("ap.container.preview")
+        func expectPreview(_ degrees: String) {
+            let expected = "Label photo, \(degrees)° clockwise"
+            if !waitUntil(10, { preview.exists && preview.label == expected }) {
+                attachScreenshot("live-capture-label-preview-unexpected")
+                XCTFail("Expected '\(expected)', saw '\(preview.exists ? preview.label : "no preview")'")
+            }
+        }
+        func save(_ button: XCUIElement, field: XCUIElement, value: String) {
+            field.click()
+            field.typeKey("a", modifierFlags: .command)
+            field.typeText(value)
+            button.click()
+            XCTAssertTrue(button.waitForNonExistence(timeout: 10))
+        }
+
+        let box = try sendMarker("box", number: "17")
+        let boxSave = app.buttons["Save Box Label"]
+        XCTAssertTrue(boxSave.waitForExistence(timeout: 30))
+        expectPreview("90")
+        let boxNumber = app.textFields["ap.container.container"]
+        XCTAssertEqual(boxNumber.value as? String, "Box 17")
+        XCTAssertTrue(app.buttons["Review Later"].exists)
+        attachScreenshot("live-capture-box-label-upright")
+        app.buttons["Turn Left"].click()
+        expectPreview("0")
+        attachScreenshot("live-capture-box-label-sideways")
+        app.buttons["Turn Right"].click()
+        expectPreview("90")
+        save(boxSave, field: boxNumber, value: "Box 18")
+
+        let folder = try sendMarker("folder", number: "23")
+        let folderSave = app.buttons["Save Folder Label"]
+        XCTAssertTrue(folderSave.waitForExistence(timeout: 30))
+        expectPreview("90")
+        relaunch(extra: arguments, environment: environment)
+        XCTAssertTrue(folderSave.waitForExistence(timeout: 20), "an unresolved label reopens after a restart")
+        expectPreview("90")
+        let folderNumber = app.textFields["ap.container.folder"]
+        XCTAssertEqual(folderNumber.value as? String, "23")
+        attachScreenshot("live-capture-folder-label-recovered")
+        save(folderSave, field: folderNumber, value: "24")
+
+        relaunch(extra: arguments, environment: environment)
+        XCTAssertTrue(element("live.finish").waitForExistence(timeout: 20))
+        XCTAssertFalse(boxSave.exists || folderSave.exists, "saved label cards stay resolved after a restart")
+        struct SavedValue: Decodable, Equatable { let value: String; let source: String }
+        struct SavedSession: Decodable { let containerFields: [String: [String: SavedValue]] }
+        let data = try Data(contentsOf: sessionFolder.appendingPathComponent("manifest.json"))
+        let fields = try JSONDecoder().decode(SavedSession.self, from: data).containerFields
+        XCTAssertEqual(fields["box-review"]?["container"], SavedValue(value: "Box 18", source: "user"))
+        XCTAssertEqual(fields["folder-review"]?["folder"], SavedValue(value: "24", source: "user"))
+        let originals = try FileManager.default.contentsOfDirectory(at: sessionFolder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "jpg" }.map { try Data(contentsOf: $0) }
+        XCTAssertEqual(Set(originals), Set([box, folder]))
+    }
+
     func testWiredStartWithDriveCredentialsUnavailable() {
         let backup = scratchRoot.appendingPathComponent("wired-start")
         relaunch(extra: ["-driveClientId", "test-client.apps.googleusercontent.com"],

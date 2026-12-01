@@ -645,11 +645,38 @@ final class LiveCaptureProcessor: ObservableObject {
             if try existingQuarantinedManifest(in: dir) != nil { return nil }
         } catch { return nil }
         guard fm.fileExists(atPath: url.path) else { return [] }
+        guard let manifest = Self.verifiedStagingManifest(at: url) else { return nil }
+        return Set(manifest.staged.map(\.groupId))
+    }
+
+    private static func verifiedStagingManifest(at url: URL) -> StagingManifest? {
         guard let data = try? Data(contentsOf: url),
               let manifest = try? JSONDecoder().decode(StagingManifest.self, from: data),
               manifest.schemaVersion == StagingManifest.currentSchemaVersion,
               manifest.hasValidFingerprint else { return nil }
-        return Set(manifest.staged.map(\.groupId))
+        return manifest
+    }
+
+    /// The same correction the label reader received. A relaunched session can still have a pending
+    /// label card when another page is unstaged and automatic recovery would start a new OCR call.
+    /// In that case read only the saved preview input, without activating processing.
+    func labelPreviewOrientation(for photo: CapturedPhoto) -> (degrees: Int, needsCheck: Bool) {
+        var segment = retained[photo.groupId]
+        if segment == nil, stagingDir == nil {
+            let directory = Self.stagingDir(for: session)
+            do {
+                if try existingQuarantinedManifest(in: directory) == nil {
+                    segment = Self.verifiedStagingManifest(at: directory.appendingPathComponent("staging-manifest.json"))?
+                        .retained.first { $0.groupId == photo.groupId }
+                }
+            } catch {
+                return (0, true)
+            }
+        }
+        guard let result = segment?.pages.first(where: { $0.sourceURL == photo.url })?.result else {
+            return (0, true)
+        }
+        return (result.rotationDegrees, result.rotationUnsure == true || result.text == nil)
     }
 
     /// Legacy flat staging parent used by pre-2026-07 builds (`Application Support/ArchiveProcessor/
