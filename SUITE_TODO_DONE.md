@@ -20400,3 +20400,12 @@ the same three lines and landing them separately would silently revert part of t
   The same inputs with intentionally unaligned readings exercised single-page searchable compression. Reversing variant order in the second comparison gave two fresh launches and four warm passes for each variant. Removing the second Vision read cut mean four-file generation from 78.2 to 69.1 s on fresh launches (12%), and from 78.4 to 69.6 s warm (11%). Filing took 0.05–0.07 s per batch. All four files in each pass kept their searchable text and filed with their records. The separate-text-page route still spent most of its time placing text.
   Verified by the deferred-output contract for stage order and cancellation, the text-layer contract and 22 PDF/A-2b checks, a two-photo offline staged handoff, and the 24-photo off-screen Process Files journey in Light and Dark.
   <!-- /W40.fix-android-walkthrough-pdf-progress -->
+
+- [x] **W46.gateway-gpt-claude-readers — Benchmark Claude OCR through the Stanford gateway [S-M]** · §Document processing review · SHIPPED 2026-12-01 (this commit).
+  Owner, November 29: move GPT OCR to W46.gpt-subscription-ocr and run a matched Claude pilot within $7 after the reset. The prior $85 projection covered both models on both entire sets.
+  The December 1 [scoped approval](OWNER_AUTHORIZATIONS.md#claude-ocr-matched-pilot) covered the exact private JPEGs and OCR prompt. Run 20 scored owner pages and 45 public pages through Sonnet 5.5. The matched comparators use the same pages.
+  Strict text similarity was 92.34% on owner pages (20/20 usable) and 68.13% on public pages (44/45). Gemini 3.7 Flash scored 99.51% and 75.32%. GPT-6.2 Sol scored 96.96% and 79.78%.
+  Paired intervals put Gemini ahead of Claude on the owner sample and GPT ahead on the public sample. See the [measurement card](ArchiveProcessor/segbench-results/gateway-gpt-claude.md) for the other gaps, intervals and sampling limits.
+  Stanford billed $0.559646 across 65 requests. The cap ledger accounted for $1.119292 at list rates. The public reply that omitted the OCR fields scored zero and was billed once.
+  Retained the private ledger, replies and route metadata for reproducibility. The prepared public JPEGs also serve the GPT benchmark. Git contains aggregate results only.
+  <!-- /W46.gateway-gpt-claude-readers -->

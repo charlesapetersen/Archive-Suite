@@ -45,6 +45,9 @@ Gateway (`https://aiapi-prod.stanford.edu/v1/chat/completions`). Keep reference 
 saved replies local. The $7 cap covers the entire pilot, including the public sample. This records
 the exact transfer covered by the walkthrough approval.
 
+Discharged on 2026-12-01. The 20 owner requests settled within the 65-request pilot's $0.559646 total
+charge. Git contains only [aggregate results](ArchiveProcessor/segbench-results/gateway-gpt-claude.md).
+
 ## How this file works
 
 - ~~**The hold-queue categories still stand in general.** This file is the ONLY place that narrows them, and it

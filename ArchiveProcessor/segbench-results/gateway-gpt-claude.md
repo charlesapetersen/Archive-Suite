@@ -2,6 +2,9 @@
 
 | Set | Reader | Answered / attempted | Strict NES | Answered NES |
 |---|---|---:|---:|---:|
+| Owner sample | Claude Sonnet 5.5 | 20 / 20 | 92.34% | 92.34% |
+| Owner sample | Gemini 3.7 Flash | 20 / 20 | 99.51% | 99.51% |
+| Owner sample | GPT-6.2 Sol (low) | 20 / 20 | 96.96% | 96.96% |
 | Public sample | Claude Sonnet 5.5 | 44 / 45 | 68.13% | 69.67% |
 | Public sample | Gemini 3.7 Flash | 44 / 45 | 75.32% | 77.03% |
 | Public sample | GPT-6.2 Sol (low) | 45 / 45 | 79.78% | 79.78% |
@@ -10,13 +13,14 @@
 
 | Set | Claude minus | Difference (points) | 95% interval |
 |---|---|---:|---:|
+| Owner sample | Gemini 3.7 Flash | -7.17 | -15.86 to -1.47 |
+| Owner sample | GPT-6.2 Sol (low) | -4.62 | -14.50 to +3.84 |
 | Public sample | Gemini 3.7 Flash | -7.20 | -15.99 to +1.38 |
 | Public sample | GPT-6.2 Sol (low) | -11.65 | -20.38 to -3.97 |
 
-Stanford billed $0.38398 across 45 paid requests. The item ledger accounts for $0.76795 at the higher of the list-rate estimate and the reported charge for each call. The first probe is included.
+Stanford billed $0.55965 across 65 paid requests. The item ledger accounts for $1.11929 at the higher of the list-rate estimate and the reported charge for each call. The first probe is included.
+Median Sonnet request time on the owner sample was 5.7 seconds.
 Median Sonnet request time on the public sample was 5.9 seconds.
-
-The owner sample is pending.
 
 ## Measurement card
 

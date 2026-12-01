@@ -81366,6 +81366,125 @@
  "claude_gateway_ocr": {
   "model": "claude-sonnet-5-5",
   "sets": {
+   "96": {
+    "claude": {
+     "attempted": 20,
+     "answered": 20,
+     "strict_nes": 0.9233813048773609,
+     "answered_nes": 0.9233813048773609,
+     "median_seconds": 5.651
+    },
+    "gemini": {
+     "attempted": 20,
+     "answered": 20,
+     "strict_nes": 0.9950565734475548,
+     "answered_nes": 0.9950565734475548
+    },
+    "gpt": {
+     "attempted": 20,
+     "answered": 20,
+     "strict_nes": 0.9695804897750602,
+     "answered_nes": 0.9695804897750602
+    },
+    "strict_differences": {
+     "gemini": {
+      "n": 20,
+      "delta": -0.07167526857019398,
+      "p": 0.0016998300169983002,
+      "lo": -0.1586058574643805,
+      "hi": -0.01470528492496494
+     },
+     "gpt": {
+      "n": 20,
+      "delta": -0.046199184897699336,
+      "p": 0.40115988401159886,
+      "lo": -0.14496532147782792,
+      "hi": 0.03839833325982984
+     }
+    },
+    "groups": {
+     "handwritten": {
+      "claude": {
+       "attempted": 3,
+       "answered": 3,
+       "strict_nes": 0.8938542871119932,
+       "answered_nes": 0.8938542871119932
+      },
+      "gemini": {
+       "attempted": 3,
+       "answered": 3,
+       "strict_nes": 0.9880501947308528,
+       "answered_nes": 0.9880501947308528
+      },
+      "gpt": {
+       "attempted": 3,
+       "answered": 3,
+       "strict_nes": 0.9896585582210016,
+       "answered_nes": 0.9896585582210016
+      }
+     },
+     "mixed": {
+      "claude": {
+       "attempted": 1,
+       "answered": 1,
+       "strict_nes": 0.914179104477612,
+       "answered_nes": 0.914179104477612
+      },
+      "gemini": {
+       "attempted": 1,
+       "answered": 1,
+       "strict_nes": 0.9888059701492538,
+       "answered_nes": 0.9888059701492538
+      },
+      "gpt": {
+       "attempted": 1,
+       "answered": 1,
+       "strict_nes": 0.9738805970149254,
+       "answered_nes": 0.9738805970149254
+      }
+     },
+     "printed": {
+      "claude": {
+       "attempted": 6,
+       "answered": 6,
+       "strict_nes": 0.9602655388265728,
+       "answered_nes": 0.9602655388265728
+      },
+      "gemini": {
+       "attempted": 6,
+       "answered": 6,
+       "strict_nes": 0.9958135951485503,
+       "answered_nes": 0.9958135951485503
+      },
+      "gpt": {
+       "attempted": 6,
+       "answered": 6,
+       "strict_nes": 0.9157545070258006,
+       "answered_nes": 0.9157545070258006
+      }
+     },
+     "typewritten": {
+      "claude": {
+       "attempted": 10,
+       "answered": 10,
+       "strict_nes": 0.9110290898774189,
+       "answered_nes": 0.9110290898774189
+      },
+      "gemini": {
+       "attempted": 10,
+       "answered": 10,
+       "strict_nes": 0.9973293343717984,
+       "answered_nes": 0.9973293343717984
+      },
+      "gpt": {
+       "attempted": 10,
+       "answered": 10,
+       "strict_nes": 0.995422648166847,
+       "answered_nes": 0.995422648166847
+      }
+     }
+    }
+   },
    "895": {
     "claude": {
      "attempted": 45,
@@ -81706,14 +81825,14 @@
     }
    }
   },
-  "owner_pending": true,
+  "owner_pending": false,
   "cost": {
-   "calls": 45,
-   "estimate": 0.767954,
-   "gateway_calls": 45,
-   "gateway": 0.383977,
+   "calls": 65,
+   "estimate": 1.119292,
+   "gateway_calls": 65,
+   "gateway": 0.559646,
    "gateway_over_estimate": 0.5,
-   "charged": 0.767954
+   "charged": 1.119292
   }
  }
 }
