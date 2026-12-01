@@ -2,7 +2,7 @@
 """Register, render and export private training windows for printed links."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 import fcntl
 import json
@@ -140,7 +140,8 @@ def contains(outer, inner):
 
 def validate_labels(labels, frames, checked, *, numeric_only=False, require_review=True):
     counts = Counter()
-    reviewed = set()
+    layouts = defaultdict(set)
+    reviewed = defaultdict(set)
     seen_windows = set()
     sources = set()
     allowed_label = {"source_box", "continuation_boxes", "scope", "task", "status", "target",
@@ -199,12 +200,14 @@ def validate_labels(labels, frames, checked, *, numeric_only=False, require_revi
                         or review["reviewer"] == window["annotator"]
                         or review["outcome"] not in {"agreed", "adjudicated"}):
                     raise ValueError("Invalid independent review record")
-                reviewed.add((task, window["layout"]))
+                reviewed[task].add(window["layout"])
+            layouts[task].add(window["layout"])
             counts[task, status] += 1
     if not seen_windows:
         raise ValueError("No complete labeled windows")
-    if require_review and {task for task, _ in counts} - {task for task, _ in reviewed}:
-        raise ValueError("Every exported task needs an independently checked sample")
+    if require_review and any(len(reviewed[task]) < min(2, len(covered))
+                              for task, covered in layouts.items()):
+        raise ValueError("Every exported task needs independently checked layout coverage")
     return counts
 
 

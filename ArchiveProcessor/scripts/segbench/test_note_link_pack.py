@@ -145,6 +145,22 @@ class PrivatePackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source box"):
             validate_labels(windows, frames, self.checked)
 
+    def test_independent_sample_covers_distinct_layouts(self):
+        second = {**self.marker, "source_box": [40, 40, 60, 60]}
+        second.pop("independent_review")
+        windows = [
+            {"page": self.page, "complete": True, "layout": "two columns",
+             "annotator": "first annotator", "tasks": ["footnote"], "markers": [self.marker]},
+            {"page": self.page, "complete": True, "layout": "margin",
+             "annotator": "first annotator", "tasks": ["footnote"], "markers": [second],
+             "window_box": [35, 35, 65, 65]},
+        ]
+        frames = {("TRAIN001", 1): (250, 250)}
+        with self.assertRaisesRegex(ValueError, "layout coverage"):
+            validate_labels(windows, frames, self.checked)
+        second["independent_review"] = {"reviewer": "second reviewer", "outcome": "agreed"}
+        self.assertEqual(validate_labels(windows, frames, self.checked), {("footnote", "link"): 2})
+
 
 if __name__ == "__main__":
     unittest.main()
