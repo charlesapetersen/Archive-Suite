@@ -85117,7 +85117,8 @@ if (claudeGateway) {
     }));
   document.getElementById('claude-gateway-rows').innerHTML = rows.join('');
   document.getElementById('claude-gateway-status').textContent =
-    'The readers used the same pages, with three pages from each of 15 public groups. ' +
+    'The 45 public pages reuse the GPT and Gemini replies from the 150-page study. ' +
+    (claudeGateway.owner_pending ? '' : 'The 20 owner photos come from a Vision-screened draw. Claude Opus 5.5 and Gemini 3.8 Flash drafted their reference, and the owner checked disputes and selected spans. ') +
     'Strict NES gives failed reads zero. Stanford billed $' + claudeGateway.cost.gateway.toFixed(2) +
     ' for the Claude run.' + (claudeGateway.owner_pending ? ' The owner sample is pending.' : '');
   document.getElementById('claude-gateway-ocr').hidden = false;

@@ -452,7 +452,6 @@ unknown ones. Every cluster item waits on `W46.cluster-waves`. Owner gates in th
   Latest pass: [pass 20, 2026-12-01](execution-plans/processing-review/measure-reviews/2026-12-01.md), through 6f506ccc. Twelve completed result items. Seven independently checked corrections. Review spend $0.
 
 
-- [ ] **W46.p20-sonnet-reference — Correct the reference and sample description for the Sonnet OCR pilot [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-2, baseline 6f506ccc. Update ocr_gateway_readers.py and its card with both drafter families, adjudication coverage, Vision selection, kind quotas and the 45 public pages shared with the 150-page GPT study. Preserve paired results, call counts and billing.
 
 - [ ] **W46.p20-scorable-photos — Compare readers on the 95 scorable photographs and 27 scorable prints [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-3, baseline 6f506ccc. Re-score the affected GPT, Ovis, OCRia and printed-panel owner comparisons without p081. Use matched versions, strict and both-answered pairs and paired intervals. Retain the historical all-attempt figures and costs. Check membership before changing smaller comparisons.
 
