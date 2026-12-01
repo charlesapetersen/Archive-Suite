@@ -33,7 +33,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
-DEFAULT_DEST = Path.home() / "Downloads" / "ArchiveSuite-Colab"
+DEFAULT_DEST = Path.home() / "Library" / "Application Support" / "Archive Suite" / "ArchiveSuite-Colab"
 DEFAULT_DRIVE_ROOT = "/content/drive/MyDrive/ArchiveSuite-Colab"
 DEFAULT_ARTIFACTS = Path.home() / ".local" / "state" / "archive-autonomous" / "artifacts"
 

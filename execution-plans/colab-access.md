@@ -10,8 +10,9 @@ Use the owner’s personal Google account for Colab and private Drive, as record
 
 - **No unattended engine session drives Colab.** The engine prepares a pack on the Mac (with the same size-and-necessity
   review in `execution-plans/items/<TAG>.md`, `plan-edit.sh hold TAG ...`, and `$0` dry-run checks). The owner's session
-  stages the pack into `~/Downloads/ArchiveSuite-Colab/packs/` (`colab_pack.py pack`), runs `run_pack.ipynb` on Colab,
-  downloads `results/<PACK_NAME>/`, and runs `colab_pack.py fetch` to release the item for engine scoring.
+  stages the pack, runs `run_pack.ipynb` on Colab, downloads `results/<PACK_NAME>/`, and runs `colab_pack.py fetch`
+  to release the item for engine scoring. Follow the [runner guide](../ArchiveProcessor/scripts/segbench/colab/README.md)
+  for the Mac staging folder and temporary upload handoffs.
 - **Exact comparability.** `datasets/public895/` and `datasets/truth99/` on Google Drive hold the exact SHA-256-verified
   JPEG bytes from `open-sweep-20261019` and `truth96-20261020`, and `run_pack.ipynb` invokes the same `family_run.py` /
   `boxes_run.py` runner with the same 3-page pilot gate, greedy decoding, context limits, and per-page resume-safe JSONL
