@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -540,6 +540,12 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Apple Vision language detection</h2><span class="meta">Paired readings on the Mac · $0</span></div>
     <div class="tbl"><table><thead><tr><th>Pages</th><th>n</th><th>English NES</th><th>Auto-detect NES</th><th>Δ NES points (95% interval)</th><th>Answered, English / Auto-detect</th></tr></thead><tbody id="vision-language-rows"></tbody></table></div>
     <p class="note" id="vision-language-note"></p>
+  </section>
+
+  <section class="panel" id="printed-pilot" hidden>
+    <div class="head"><h2>Printed OCR pilot</h2><span class="meta">Paired local readings · $0</span></div>
+    <div class="tbl"><table><thead><tr><th>Material</th><th>Reader</th><th>Answered</th><th>NES %</th><th>Missed / added per 100</th><th>Order error %</th><th>Matched blocks</th></tr></thead><tbody id="printed-pilot-rows"></tbody></table></div>
+    <p class="note">Failures score zero. The table keeps the 22-page public pilot and the 96 owner photographs separate. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-inkling-pilot" hidden>
@@ -2237,6 +2243,22 @@ const DATA = {
 "batch":null
 },
 {
+"id":"owner-tess-raw",
+"name":"Tesseract 5.5.3",
+"panel":"mac",
+"machine":"Mac CPU",
+"std":0.0,
+"batch":null
+},
+{
+"id":"owner-tess-contrast",
+"name":"Tesseract 5.5.3 \u00b7 contrast",
+"panel":"mac",
+"machine":"Mac CPU",
+"std":0.0,
+"batch":null
+},
+{
 "id":"deepseek-ocr-2",
 "name":"DeepSeek-OCR-2 (Colab)",
 "panel":"farmshare",
@@ -3080,6 +3102,16 @@ const DATA = {
 96,
 96
 ],
+"owner-tess-raw":[
+67.85,
+95,
+96
+],
+"owner-tess-contrast":[
+67.99,
+96,
+96
+],
 "deepseek-ocr-2":[
 83.02,
 95,
@@ -3745,6 +3777,16 @@ const DATA = {
 ],
 "gw-regions-tiles":[
 98.51,
+50,
+50
+],
+"owner-tess-raw":[
+78.77,
+50,
+50
+],
+"owner-tess-contrast":[
+78.97,
 50,
 50
 ],
@@ -4638,6 +4680,16 @@ const DATA = {
 28,
 28
 ],
+"owner-tess-raw":[
+79.35,
+28,
+28
+],
+"owner-tess-contrast":[
+78.43,
+28,
+28
+],
 "deepseek-ocr-2":[
 78.71,
 27,
@@ -5528,6 +5580,16 @@ const DATA = {
 16,
 16
 ],
+"owner-tess-raw":[
+19.71,
+16,
+16
+],
+"owner-tess-contrast":[
+20.37,
+16,
+16
+],
 "deepseek-ocr-2":[
 58.52,
 16,
@@ -6155,6 +6217,16 @@ const DATA = {
 13,
 13
 ],
+"owner-tess-raw":[
+81.44,
+13,
+13
+],
+"owner-tess-contrast":[
+75.08,
+13,
+13
+],
 "deepseek-ocr-2":[
 75.72,
 13,
@@ -6717,6 +6789,16 @@ const DATA = {
 12,
 12
 ],
+"owner-tess-raw":[
+72.83,
+12,
+12
+],
+"owner-tess-contrast":[
+72.58,
+12,
+12
+],
 "deepseek-ocr-2":[
 89.02,
 12,
@@ -7192,6 +7274,16 @@ const DATA = {
 "dots-ocr-sherlock":[
 69.32,
 3,
+4
+],
+"owner-tess-raw":[
+44.6,
+4,
+4
+],
+"owner-tess-contrast":[
+38.47,
+4,
 4
 ],
 "deepseek-ocr-2":[
@@ -14696,6 +14788,54 @@ false,
 0.0
 ],
 "public_pages":280
+},
+{
+"id":"owner-tess-raw",
+"name":"Tesseract 5.5.3",
+"pages":95,
+"answered":94,
+"nes_answered":68.63,
+"strict":67.9,
+"transport":0,
+"model":1,
+"cap":0,
+"refusal":0,
+"empty":1,
+"vs_baseline":{
+"n":93,
+"delta":-26.64,
+"lo":-32.78,
+"hi":-20.79
+},
+"p081":[
+true,
+62.4
+],
+"public_pages":0
+},
+{
+"id":"owner-tess-contrast",
+"name":"Tesseract 5.5.3 \u00b7 contrast",
+"pages":95,
+"answered":95,
+"nes_answered":68.05,
+"strict":68.05,
+"transport":0,
+"model":0,
+"cap":0,
+"refusal":0,
+"empty":0,
+"vs_baseline":{
+"n":94,
+"delta":-27.44,
+"lo":-33.93,
+"hi":-21.17
+},
+"p081":[
+true,
+62.4
+],
+"public_pages":0
 },
 {
 "id":"fastvlm-0.5b-bf16",
@@ -57667,6 +57807,1020 @@ null,
 },
 "summary":"Language detection improved the public score by 12.32 NES points, driven by Arabic manuscripts, Chinese print and Devanagari print. The owner set's two likely non-English pages tied. NES measures similarity to the reference text, with empty readings scored zero. Both arms used accurate recognition and identical images. The owner language labels came from screening the reference text."
 },
+"printed_pilot":{
+"rows":[
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"Vision English",
+"paired_to":"Vision English",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.8955457544296768,
+"nes":0.8955457544296768,
+"chrf":0.6993401962638566,
+"miss":0.46166529266281947,
+"add":0.5111294311624073,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"Vision automatic",
+"paired_to":"Vision English",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.8955457544296768,
+"nes":0.8955457544296768,
+"chrf":0.6993401962638566,
+"miss":0.46166529266281947,
+"add":0.5111294311624073,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"Vision selected language",
+"paired_to":"Vision automatic",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.8955457544296768,
+"nes":0.8955457544296768,
+"chrf":0.6993401962638566,
+"miss":0.46166529266281947,
+"add":0.5111294311624073,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"Tesseract",
+"paired_to":"Vision selected language",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.9243397108296089,
+"nes":0.9243397108296089,
+"chrf":0.7918049991560467,
+"miss":0.2868920032976092,
+"add":0.33388293487221765,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":0.028793956399932225,
+"p":0.032396760323967606,
+"lo":0.014964941279672331,
+"hi":0.042293231846195045
+}
+},
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.9232798441741754,
+"nes":0.9232798441741754,
+"chrf":0.7896628577139201,
+"miss":0.2885408079142622,
+"add":0.33553173948887055,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":-0.0010598666554335612,
+"p":0.5107489251074893,
+"lo":-0.00222996043500856,
+"hi":0.0
+}
+},
+{
+"group":"CY-print",
+"material":"Pre-reform Russian",
+"reader":"LightOnOCR-3 4B 8-bit",
+"paired_to":"Vision selected language",
+"n":6,
+"ok":6,
+"failed":0.0,
+"nes_answered":0.9634055721533054,
+"nes":0.9634055721533054,
+"chrf":0.9306683678466044,
+"miss":0.11788953009068426,
+"add":0.10222588623248145,
+"cost":0,
+"words":1213,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":6,
+"delta":0.0678598177236285,
+"p":0.032396760323967606,
+"lo":0.04316426858255884,
+"hi":0.08905692373524178
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"Vision English",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7787005797605645,
+"nes":0.7787005797605645,
+"chrf":0.6010678331471587,
+"miss":0.3157370517928287,
+"add":0.301792828685259,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"Vision automatic",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7771400556374138,
+"nes":0.7771400556374138,
+"chrf":0.6005324104960338,
+"miss":0.3147410358565737,
+"add":0.30278884462151395,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.0015605241231506362,
+"p":0.49495050494950504,
+"lo":-0.004640032995790189,
+"hi":0.0
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"Vision selected language",
+"paired_to":"Vision automatic",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7787005797605645,
+"nes":0.7787005797605645,
+"chrf":0.6010678331471587,
+"miss":0.3157370517928287,
+"add":0.301792828685259,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0015605241231506362,
+"p":0.49495050494950504,
+"lo":0.0,
+"hi":0.004640032995790189
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"Tesseract",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7666061889837372,
+"nes":0.7666061889837372,
+"chrf":0.6273802074982952,
+"miss":0.3286852589641434,
+"add":0.2729083665338645,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.012094390776827307,
+"p":1.0,
+"lo":-0.07425703004297535,
+"hi":0.03343662650127824
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.758513505700072,
+"nes":0.758513505700072,
+"chrf":0.6272380479936065,
+"miss":0.32270916334661354,
+"add":0.2689243027888446,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.008092683283665109,
+"p":0.7486251374862514,
+"lo":-0.0473574280362776,
+"hi":0.029295639808814944
+}
+},
+{
+"group":"L8",
+"material":"Historical German",
+"reader":"LightOnOCR-3 4B 8-bit",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.905807530709756,
+"nes":0.905807530709756,
+"chrf":0.7817509890887375,
+"miss":0.21713147410358566,
+"add":0.21314741035856574,
+"cost":0,
+"words":1004,
+"order_scored_pages":3,
+"order_matched_blocks":8,
+"order_reference_blocks":9,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.1271069509491914,
+"p":0.12038796120387961,
+"lo":0.03482838049473844,
+"hi":0.22328985342382243
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"Vision English",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.22114390765378414,
+"nes":0.22114390765378414,
+"chrf":0.31897954535124623,
+"miss":0.7389649366810629,
+"add":0.028109216016397043,
+"cost":0,
+"words":13661,
+"order_scored_pages":3,
+"order_matched_blocks":31,
+"order_reference_blocks":108,
+"order_mean_edit":0.07936507936507936,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"Vision automatic",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.24480477730201625,
+"nes":0.24480477730201625,
+"chrf":0.34503051226786885,
+"miss":0.7216894810043188,
+"add":0.031988873435326845,
+"cost":0,
+"words":13661,
+"order_scored_pages":4,
+"order_matched_blocks":38,
+"order_reference_blocks":108,
+"order_mean_edit":0.05434782608695652,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.023660869648232108,
+"p":1.0,
+"lo":-3.179717641071944e-05,
+"hi":0.07101440612110704
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"Vision selected language",
+"paired_to":"Vision automatic",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.22114390765378414,
+"nes":0.22114390765378414,
+"chrf":0.31897954535124623,
+"miss":0.7389649366810629,
+"add":0.028109216016397043,
+"cost":0,
+"words":13661,
+"order_scored_pages":3,
+"order_matched_blocks":31,
+"order_reference_blocks":108,
+"order_mean_edit":0.07936507936507936,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.023660869648232108,
+"p":1.0,
+"lo":-0.07101440612110704,
+"hi":3.179717641071944e-05
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"Tesseract",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.35408881841430767,
+"nes":0.35408881841430767,
+"chrf":0.5693039191405542,
+"miss":0.38262206280652955,
+"add":0.17055852426615914,
+"cost":0,
+"words":13661,
+"order_scored_pages":4,
+"order_matched_blocks":44,
+"order_reference_blocks":108,
+"order_mean_edit":0.4494047619047619,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.13294491076052353,
+"p":0.37446255374462556,
+"lo":-0.12899380539465252,
+"hi":0.3744140616134915
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.2801815862279433,
+"nes":0.2801815862279433,
+"chrf":0.5420113999969484,
+"miss":0.42273625649659613,
+"add":0.2144791742917795,
+"cost":0,
+"words":13661,
+"order_scored_pages":3,
+"order_matched_blocks":28,
+"order_reference_blocks":108,
+"order_mean_edit":0.4666666666666666,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.07390723218636433,
+"p":1.0,
+"lo":-0.3348061889617524,
+"hi":0.11193972859539078
+}
+},
+{
+"group":"L9",
+"material":"Scanned newspapers",
+"reader":"LightOnOCR-3 4B 8-bit",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":2,
+"failed":0.5,
+"nes_answered":0.9707172315014749,
+"nes":0.48535861575073747,
+"chrf":0.4849497047403071,
+"miss":0.6676670814728058,
+"add":0.0032940487519215285,
+"cost":0,
+"words":13661,
+"order_scored_pages":2,
+"order_matched_blocks":32,
+"order_reference_blocks":108,
+"order_mean_edit":0.0,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.26421470809695335,
+"p":0.4968503149685031,
+"lo":-0.22995048225152775,
+"hi":0.7583798984454344
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"Vision English",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.051364006087960046,
+"nes":0.051364006087960046,
+"chrf":0.02598363698071724,
+"miss":0.9920212765957447,
+"add":0.03368794326241135,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":16,
+"order_reference_blocks":27,
+"order_mean_edit":0.2857142857142857,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"Vision automatic",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.5269968545012336,
+"nes":0.5269968545012336,
+"chrf":0.6977500023870101,
+"miss":0.07358156028368794,
+"add":0.01935579196217494,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":26,
+"order_reference_blocks":27,
+"order_mean_edit":0.09090909090909091,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.4756328484132735,
+"p":0.12038796120387961,
+"lo":0.18423258419686597,
+"hi":0.7646910083688558
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"Vision selected language",
+"paired_to":"Vision automatic",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.5270069148406626,
+"nes":0.5270069148406626,
+"chrf":0.6978699032424185,
+"miss":0.0734338061465721,
+"add":0.01950354609929078,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":25,
+"order_reference_blocks":27,
+"order_mean_edit":0.09523809523809523,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":1.0060339429074361e-05,
+"p":1.0,
+"lo":0.0,
+"hi":3.0181018287223083e-05
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"Tesseract",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.3511961670559785,
+"nes":0.3511961670559785,
+"chrf":0.46171597633122774,
+"miss":0.46025413711583923,
+"add":0.1057919621749409,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":18,
+"order_reference_blocks":27,
+"order_mean_edit":0.32142857142857145,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.17581074778468414,
+"p":0.25047495250474955,
+"lo":-0.3550170538165883,
+"hi":-0.0024844782831081047
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.42688755723323096,
+"nes":0.42688755723323096,
+"chrf":0.42676650555854034,
+"miss":0.5846631205673759,
+"add":0.10047281323877069,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":16,
+"order_reference_blocks":27,
+"order_mean_edit":0.3333333333333333,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.07569139017725246,
+"p":0.7536246375362464,
+"lo":-0.05637145666294979,
+"hi":0.26282855268818933
+}
+},
+{
+"group":"N5",
+"material":"Chinese print",
+"reader":"LightOnOCR-3 4B 8-bit",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":3,
+"failed":0.25,
+"nes_answered":0.8401908856970853,
+"nes":0.630143164272814,
+"chrf":0.6998996532911521,
+"miss":0.09278959810874704,
+"add":0.01950354609929078,
+"cost":0,
+"words":6768,
+"order_scored_pages":2,
+"order_matched_blocks":25,
+"order_reference_blocks":27,
+"order_mean_edit":0.21428571428571427,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.10313624943215136,
+"p":0.8738126187381262,
+"lo":-0.14649421178542527,
+"hi":0.4667211460394991
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"Vision English",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.06743796333129404,
+"nes":0.06743796333129404,
+"chrf":0.00032385294815249653,
+"miss":1.0,
+"add":0.28677839851024206,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"Vision automatic",
+"paired_to":"Vision English",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7124309041795355,
+"nes":0.7124309041795355,
+"chrf":0.7953917438101221,
+"miss":0.19925512104283055,
+"add":0.29981378026070765,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.6449929408482414,
+"p":0.12038796120387961,
+"lo":0.5917403062684818,
+"hi":0.7201541110100814
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"Vision selected language",
+"paired_to":"Vision automatic",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7113726473406573,
+"nes":0.7113726473406573,
+"chrf":0.7944612594337468,
+"miss":0.19925512104283055,
+"add":0.3091247672253259,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.0010582568388781688,
+"p":0.25047495250474955,
+"lo":-0.0021117861992516196,
+"hi":0.00021927197179277824
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"Tesseract",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7060141329663641,
+"nes":0.7060141329663641,
+"chrf":0.7115779294170522,
+"miss":0.2905027932960894,
+"add":0.3891992551210428,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.005358514374293244,
+"p":1.0,
+"lo":-0.07282770204853278,
+"hi":0.0920986679279408
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.7078960712924818,
+"nes":0.7078960712924818,
+"chrf":0.7201802360015517,
+"miss":0.28305400372439476,
+"add":0.3891992551210428,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":0.0018819383261177436,
+"p":1.0,
+"lo":-0.05803311066468972,
+"hi":0.0593266630868875
+}
+},
+{
+"group":"N6",
+"material":"Devanagari print",
+"reader":"LightOnOCR-3 4B 8-bit",
+"paired_to":"Vision selected language",
+"n":4,
+"ok":4,
+"failed":0.0,
+"nes_answered":0.6764106109506868,
+"nes":0.6764106109506868,
+"chrf":0.7730745248307314,
+"miss":0.2346368715083799,
+"add":0.3202979515828678,
+"cost":0,
+"words":537,
+"order_scored_pages":0,
+"order_matched_blocks":0,
+"order_reference_blocks":0,
+"order_mean_edit":null,
+"paired_nes_vs_baseline":{
+"n":4,
+"delta":-0.03496203638997056,
+"p":0.12038796120387961,
+"lo":-0.0532027656119706,
+"hi":-0.019378778793431417
+}
+},
+{
+"group":"Owner 96",
+"material":"Owner 96",
+"reader":"Vision English (cached)",
+"paired_to":"Vision English (cached)",
+"n":96,
+"ok":96,
+"failed":0.0,
+"nes_answered":0.8307230502328481,
+"nes":0.8307230502328481,
+"chrf":0.8386521993318835,
+"miss":0.09817975730097346,
+"add":0.06300840112014935,
+"cost":0,
+"words":29996,
+"paired_nes_vs_baseline":{
+"n":96,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner print",
+"material":"Owner print",
+"reader":"Vision English (cached)",
+"paired_to":"Vision English (cached)",
+"n":28,
+"ok":28,
+"failed":0.0,
+"nes_answered":0.8053769217959875,
+"nes":0.8053769217959875,
+"chrf":0.8918325136954729,
+"miss":0.07104781605537433,
+"add":0.039859972949319755,
+"cost":0,
+"words":12569,
+"paired_nes_vs_baseline":{
+"n":28,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner 96",
+"material":"Owner 96",
+"reader":"Tesseract",
+"paired_to":"Vision English (cached)",
+"n":96,
+"ok":95,
+"failed":0.01041666666666663,
+"nes_answered":0.6856150926406707,
+"nes":0.678473268758997,
+"chrf":0.6745670900870898,
+"miss":0.22432991065475397,
+"add":0.107714361914922,
+"cost":0,
+"words":29996,
+"paired_nes_vs_baseline":{
+"n":96,
+"delta":-0.15224978147385124,
+"p":9.999000099990002e-05,
+"lo":-0.20144481645277798,
+"hi":-0.10504398891060816
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner print",
+"material":"Owner print",
+"reader":"Tesseract",
+"paired_to":"Vision English (cached)",
+"n":28,
+"ok":28,
+"failed":0.0,
+"nes_answered":0.7934740718638873,
+"nes":0.7934740718638873,
+"chrf":0.81508143308022,
+"miss":0.13795846924974142,
+"add":0.08043599331689076,
+"cost":0,
+"words":12569,
+"paired_nes_vs_baseline":{
+"n":28,
+"delta":-0.011902849932100088,
+"p":0.7876212378762124,
+"lo":-0.09175975609510885,
+"hi":0.07173244981812411
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner 96",
+"material":"Owner 96",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":96,
+"ok":96,
+"failed":0.0,
+"nes_answered":0.6798985795614306,
+"nes":0.6798985795614306,
+"chrf":0.6690667741360413,
+"miss":0.22783037738365117,
+"add":0.10764768635818109,
+"cost":0,
+"words":29996,
+"paired_nes_vs_baseline":{
+"n":96,
+"delta":0.0014253108024336475,
+"p":0.8895110488951105,
+"lo":-0.019858114750501355,
+"hi":0.021630087780678875
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner print",
+"material":"Owner print",
+"reader":"Tesseract with contrast",
+"paired_to":"Tesseract",
+"n":28,
+"ok":28,
+"failed":0.0,
+"nes_answered":0.7842829160084567,
+"nes":0.7842829160084567,
+"chrf":0.796221485226367,
+"miss":0.14281167952899992,
+"add":0.08568700771739995,
+"cost":0,
+"words":12569,
+"paired_nes_vs_baseline":{
+"n":28,
+"delta":-0.009191155855430658,
+"p":0.34436556344365565,
+"lo":-0.02700683457880725,
+"hi":0.0045679811560856475
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner 96",
+"material":"Owner 96",
+"reader":"LightOnOCR-3 4B 8-bit (cached)",
+"paired_to":"Vision English (cached)",
+"n":96,
+"ok":96,
+"failed":0.0,
+"nes_answered":0.891689383188356,
+"nes":0.891689383188356,
+"chrf":0.9137076002224463,
+"miss":0.0577743699159888,
+"add":0.050373383117749033,
+"cost":0,
+"words":29996,
+"paired_nes_vs_baseline":{
+"n":96,
+"delta":0.06096633295550772,
+"p":0.0045995400459954,
+"lo":0.019429934153092687,
+"hi":0.10351795760481432
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+},
+{
+"group":"Owner print",
+"material":"Owner print",
+"reader":"LightOnOCR-3 4B 8-bit (cached)",
+"paired_to":"Vision English (cached)",
+"n":28,
+"ok":28,
+"failed":0.0,
+"nes_answered":0.8798197930512167,
+"nes":0.8798197930512167,
+"chrf":0.902455689978057,
+"miss":0.06826318720661946,
+"add":0.05386267801734426,
+"cost":0,
+"words":12569,
+"paired_nes_vs_baseline":{
+"n":28,
+"delta":0.07444287125522916,
+"p":0.12348765123487651,
+"lo":-0.013365728770782011,
+"hi":0.16826687706558113
+},
+"order_mean_edit":null,
+"order_reference_blocks":null
+}
+]
+},
 "ppocrv6_hands":{
 "public":[
 {
@@ -82561,8 +83715,19 @@ const FREE_CLUSTER = 0.19;  // just right of the Mac routes in the free column, 
 const clusterName = r => r.cluster || 'Stanford FarmShare';
 const gpuText = r => r.hw.gpu_hours_per_100k == null ? 'per-arm throughput not measured' : Math.round(r.hw.gpu_hours_per_100k) + ' GPU-hours per 100,000 photos';
 const lflText = r => r.lfl ? (r.lfl.seconds < 1 ? r.lfl.seconds.toFixed(2) : r.lfl.seconds.toFixed(1)) + ' s a page like for like (the same ' + r.lfl.pages + ' owner pages for every Mac reader, load apart' + (r.lfl.earlier ? '; this reader\'s own earlier reading of them' : '') + ')' : null;
-const hwText = r => r.panel === 'mac' ? r.hw.seconds.toFixed(0) + ' s a page · ' + (r.hw.peak_gb == null ? 'OS model, no app memory' : r.hw.peak_gb.toFixed(1) + ' GB peak (' + r.hw.peak_max_gb.toFixed(1) + ' max)') + ' · ' + r.machine + (r.lfl ? ' · ' + lflText(r) : '')
-  : r.panel === 'farmshare' ? (r.hw.photos_per_hour == null ? gpuText(r) : Math.round(r.hw.photos_per_hour).toLocaleString() + ' photos an hour · ' + gpuText(r)) + ' · ' + r.machine + ' · ' + clusterName(r) : r.lfl ? lflText(r) : '—';
+function hwText(r) {
+  if (r.panel === 'mac') {
+    if (!r.hw) return r.machine;
+    const memory = r.hw.peak_gb == null ? 'OS model, no app memory'
+      : r.hw.peak_gb.toFixed(1) + ' GB peak (' + r.hw.peak_max_gb.toFixed(1) + ' max)';
+    return [r.hw.seconds.toFixed(0) + ' s a page', memory, r.machine, lflText(r)].filter(Boolean).join(' · ');
+  }
+  if (r.panel === 'farmshare') {
+    const speed = r.hw.photos_per_hour == null ? null : Math.round(r.hw.photos_per_hour).toLocaleString() + ' photos an hour';
+    return [speed, gpuText(r), r.machine, clusterName(r)].filter(Boolean).join(' · ');
+  }
+  return lflText(r) || '—';
+}
 const overallRank = DATA.charts[0].scores;
 const routes = DATA.routes.slice().sort((a, b) => overallRank[b.id][0] - overallRank[a.id][0]);
 routes.forEach((r, i) => r.num = i + 1);
@@ -83903,6 +85068,21 @@ if (VL) {
     ')</td><td>' + r.answered_english + ' / ' + r.answered_auto + '</td></tr>').join('');
   document.getElementById('vision-language-note').textContent = VL.summary;
   document.getElementById('vision-language-auto').hidden = false;
+}
+const printed = DATA.printed_pilot;
+if (printed) {
+  const percent = value => value == null ? '–' : (100 * value).toFixed(1);
+  const rows = printed.rows.map(row => {
+    const tr = document.createElement('tr');
+    for (const value of [row.material, row.reader, row.ok + '/' + row.n, percent(row.nes),
+      percent(row.miss) + ' / ' + percent(row.add), percent(row.order_mean_edit),
+      row.order_reference_blocks ? row.order_matched_blocks + '/' + row.order_reference_blocks : '–']) {
+      tr.insertCell().textContent = value;
+    }
+    return tr;
+  });
+  document.getElementById('printed-pilot-rows').replaceChildren(...rows);
+  document.getElementById('printed-pilot').hidden = false;
 }
 if (PB) {
   const p1 = v => v == null ? '–' : (100 * v).toFixed(1);

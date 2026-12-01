@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -542,6 +542,12 @@ footer p { font-size: 13px; }
     <p class="note" id="vision-language-note"></p>
   </section>
 
+  <section class="panel" id="printed-pilot" hidden>
+    <div class="head"><h2>Printed OCR pilot</h2><span class="meta">Paired local readings · $0</span></div>
+    <div class="tbl"><table><thead><tr><th>Material</th><th>Reader</th><th>Answered</th><th>NES %</th><th>Missed / added per 100</th><th>Order error %</th><th>Matched blocks</th></tr></thead><tbody id="printed-pilot-rows"></tbody></table></div>
+    <p class="note">Failures score zero. The table keeps the 22-page public pilot and the 96 owner photographs separate. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
+  </section>
+
   <section class="panel" id="public-inkling-pilot" hidden>
     <div class="head"><h2>Inkling 2 hosted pilot</h2><span class="meta">Six public pages · OpenRouter DeepInfra FP4</span></div>
     <div class="tbl"><table><thead><tr><th>Model</th><th>Answered</th><th>NES</th><th>NES, answered</th><th>Median request time</th><th>Billed</th></tr></thead><tbody id="public-inkling-rows"></tbody></table></div>
@@ -724,8 +730,19 @@ const FREE_CLUSTER = 0.19;  // just right of the Mac routes in the free column, 
 const clusterName = r => r.cluster || 'Stanford FarmShare';
 const gpuText = r => r.hw.gpu_hours_per_100k == null ? 'per-arm throughput not measured' : Math.round(r.hw.gpu_hours_per_100k) + ' GPU-hours per 100,000 photos';
 const lflText = r => r.lfl ? (r.lfl.seconds < 1 ? r.lfl.seconds.toFixed(2) : r.lfl.seconds.toFixed(1)) + ' s a page like for like (the same ' + r.lfl.pages + ' owner pages for every Mac reader, load apart' + (r.lfl.earlier ? '; this reader\'s own earlier reading of them' : '') + ')' : null;
-const hwText = r => r.panel === 'mac' ? r.hw.seconds.toFixed(0) + ' s a page · ' + (r.hw.peak_gb == null ? 'OS model, no app memory' : r.hw.peak_gb.toFixed(1) + ' GB peak (' + r.hw.peak_max_gb.toFixed(1) + ' max)') + ' · ' + r.machine + (r.lfl ? ' · ' + lflText(r) : '')
-  : r.panel === 'farmshare' ? (r.hw.photos_per_hour == null ? gpuText(r) : Math.round(r.hw.photos_per_hour).toLocaleString() + ' photos an hour · ' + gpuText(r)) + ' · ' + r.machine + ' · ' + clusterName(r) : r.lfl ? lflText(r) : '—';
+function hwText(r) {
+  if (r.panel === 'mac') {
+    if (!r.hw) return r.machine;
+    const memory = r.hw.peak_gb == null ? 'OS model, no app memory'
+      : r.hw.peak_gb.toFixed(1) + ' GB peak (' + r.hw.peak_max_gb.toFixed(1) + ' max)';
+    return [r.hw.seconds.toFixed(0) + ' s a page', memory, r.machine, lflText(r)].filter(Boolean).join(' · ');
+  }
+  if (r.panel === 'farmshare') {
+    const speed = r.hw.photos_per_hour == null ? null : Math.round(r.hw.photos_per_hour).toLocaleString() + ' photos an hour';
+    return [speed, gpuText(r), r.machine, clusterName(r)].filter(Boolean).join(' · ');
+  }
+  return lflText(r) || '—';
+}
 const overallRank = DATA.charts[0].scores;
 const routes = DATA.routes.slice().sort((a, b) => overallRank[b.id][0] - overallRank[a.id][0]);
 routes.forEach((r, i) => r.num = i + 1);
@@ -2066,6 +2083,21 @@ if (VL) {
     ')</td><td>' + r.answered_english + ' / ' + r.answered_auto + '</td></tr>').join('');
   document.getElementById('vision-language-note').textContent = VL.summary;
   document.getElementById('vision-language-auto').hidden = false;
+}
+const printed = DATA.printed_pilot;
+if (printed) {
+  const percent = value => value == null ? '–' : (100 * value).toFixed(1);
+  const rows = printed.rows.map(row => {
+    const tr = document.createElement('tr');
+    for (const value of [row.material, row.reader, row.ok + '/' + row.n, percent(row.nes),
+      percent(row.miss) + ' / ' + percent(row.add), percent(row.order_mean_edit),
+      row.order_reference_blocks ? row.order_matched_blocks + '/' + row.order_reference_blocks : '–']) {
+      tr.insertCell().textContent = value;
+    }
+    return tr;
+  });
+  document.getElementById('printed-pilot-rows').replaceChildren(...rows);
+  document.getElementById('printed-pilot').hidden = false;
 }
 if (PB) {
   const p1 = v => v == null ? '–' : (100 * v).toFixed(1);

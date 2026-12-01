@@ -119,6 +119,13 @@ The Apple Vision language-detection comparison in part 7 uses a paired table for
 for this experiment, with the remaining English public strata outside its scope.
 See [the measurement card](../ArchiveProcessor/segbench-results/vision-language-auto.md).
 
+The printed OCR pilot in part 7 keeps the 22 selected public pages and the 96 owner
+photographs in their own table. It includes six pre-reform Russian pages beyond the
+895 and reports text accuracy, missing words, failures and reading order by material.
+The two Tesseract readings of the 96 also appear on the accuracy charts, tag-subset
+charts and headline ranking. Part 5 keeps its original fitted routes.
+See [the measurement card](../ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md).
+
 The ChatGPT subscription panel compares GPT-6.2 Sol at low effort with Gemini 3.7 Flash on the 96 owner pages
 and a matched public sample of 150 pages, ten from each stratum. It shows answer counts, accuracy and Codex CLI
 time. The subscription run incurred $0 in additional charges and has no metered price for the price charts.

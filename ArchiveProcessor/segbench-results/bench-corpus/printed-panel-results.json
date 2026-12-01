@@ -1,0 +1,2448 @@
+{
+  "rows": [
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "Vision English",
+      "paired_to": "Vision English",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.8955457544296768,
+      "nes": 0.8955457544296768,
+      "chrf": 0.6993401962638566,
+      "miss": 0.46166529266281947,
+      "add": 0.5111294311624073,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "Vision automatic",
+      "paired_to": "Vision English",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.8955457544296768,
+      "nes": 0.8955457544296768,
+      "chrf": 0.6993401962638566,
+      "miss": 0.46166529266281947,
+      "add": 0.5111294311624073,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "Vision selected language",
+      "paired_to": "Vision automatic",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.8955457544296768,
+      "nes": 0.8955457544296768,
+      "chrf": 0.6993401962638566,
+      "miss": 0.46166529266281947,
+      "add": 0.5111294311624073,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "Tesseract",
+      "paired_to": "Vision selected language",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.9243397108296089,
+      "nes": 0.9243397108296089,
+      "chrf": 0.7918049991560467,
+      "miss": 0.2868920032976092,
+      "add": 0.33388293487221765,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": 0.028793956399932225,
+        "p": 0.032396760323967606,
+        "lo": 0.014964941279672331,
+        "hi": 0.042293231846195045
+      }
+    },
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.9232798441741754,
+      "nes": 0.9232798441741754,
+      "chrf": 0.7896628577139201,
+      "miss": 0.2885408079142622,
+      "add": 0.33553173948887055,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": -0.0010598666554335612,
+        "p": 0.5107489251074893,
+        "lo": -0.00222996043500856,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "CY-print",
+      "material": "Pre-reform Russian",
+      "reader": "LightOnOCR-3 4B 8-bit",
+      "paired_to": "Vision selected language",
+      "n": 6,
+      "ok": 6,
+      "failed": 0.0,
+      "nes_answered": 0.9634055721533054,
+      "nes": 0.9634055721533054,
+      "chrf": 0.9306683678466044,
+      "miss": 0.11788953009068426,
+      "add": 0.10222588623248145,
+      "cost": 0,
+      "words": 1213,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 6,
+        "delta": 0.0678598177236285,
+        "p": 0.032396760323967606,
+        "lo": 0.04316426858255884,
+        "hi": 0.08905692373524178
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "Vision English",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7787005797605645,
+      "nes": 0.7787005797605645,
+      "chrf": 0.6010678331471587,
+      "miss": 0.3157370517928287,
+      "add": 0.301792828685259,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "Vision automatic",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7771400556374138,
+      "nes": 0.7771400556374138,
+      "chrf": 0.6005324104960338,
+      "miss": 0.3147410358565737,
+      "add": 0.30278884462151395,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.0015605241231506362,
+        "p": 0.49495050494950504,
+        "lo": -0.004640032995790189,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "Vision selected language",
+      "paired_to": "Vision automatic",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7787005797605645,
+      "nes": 0.7787005797605645,
+      "chrf": 0.6010678331471587,
+      "miss": 0.3157370517928287,
+      "add": 0.301792828685259,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0015605241231506362,
+        "p": 0.49495050494950504,
+        "lo": 0.0,
+        "hi": 0.004640032995790189
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "Tesseract",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7666061889837372,
+      "nes": 0.7666061889837372,
+      "chrf": 0.6273802074982952,
+      "miss": 0.3286852589641434,
+      "add": 0.2729083665338645,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.012094390776827307,
+        "p": 1.0,
+        "lo": -0.07425703004297535,
+        "hi": 0.03343662650127824
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.758513505700072,
+      "nes": 0.758513505700072,
+      "chrf": 0.6272380479936065,
+      "miss": 0.32270916334661354,
+      "add": 0.2689243027888446,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.008092683283665109,
+        "p": 0.7486251374862514,
+        "lo": -0.0473574280362776,
+        "hi": 0.029295639808814944
+      }
+    },
+    {
+      "group": "L8",
+      "material": "Historical German",
+      "reader": "LightOnOCR-3 4B 8-bit",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.905807530709756,
+      "nes": 0.905807530709756,
+      "chrf": 0.7817509890887375,
+      "miss": 0.21713147410358566,
+      "add": 0.21314741035856574,
+      "cost": 0,
+      "words": 1004,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 8,
+      "order_reference_blocks": 9,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.1271069509491914,
+        "p": 0.12038796120387961,
+        "lo": 0.03482838049473844,
+        "hi": 0.22328985342382243
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "Vision English",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.22114390765378414,
+      "nes": 0.22114390765378414,
+      "chrf": 0.31897954535124623,
+      "miss": 0.7389649366810629,
+      "add": 0.028109216016397043,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 31,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.07936507936507936,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "Vision automatic",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.24480477730201625,
+      "nes": 0.24480477730201625,
+      "chrf": 0.34503051226786885,
+      "miss": 0.7216894810043188,
+      "add": 0.031988873435326845,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 4,
+      "order_matched_blocks": 38,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.05434782608695652,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.023660869648232108,
+        "p": 1.0,
+        "lo": -3.179717641071944e-05,
+        "hi": 0.07101440612110704
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "Vision selected language",
+      "paired_to": "Vision automatic",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.22114390765378414,
+      "nes": 0.22114390765378414,
+      "chrf": 0.31897954535124623,
+      "miss": 0.7389649366810629,
+      "add": 0.028109216016397043,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 31,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.07936507936507936,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.023660869648232108,
+        "p": 1.0,
+        "lo": -0.07101440612110704,
+        "hi": 3.179717641071944e-05
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "Tesseract",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.35408881841430767,
+      "nes": 0.35408881841430767,
+      "chrf": 0.5693039191405542,
+      "miss": 0.38262206280652955,
+      "add": 0.17055852426615914,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 4,
+      "order_matched_blocks": 44,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.4494047619047619,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.13294491076052353,
+        "p": 0.37446255374462556,
+        "lo": -0.12899380539465252,
+        "hi": 0.3744140616134915
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.2801815862279433,
+      "nes": 0.2801815862279433,
+      "chrf": 0.5420113999969484,
+      "miss": 0.42273625649659613,
+      "add": 0.2144791742917795,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 3,
+      "order_matched_blocks": 28,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.4666666666666666,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.07390723218636433,
+        "p": 1.0,
+        "lo": -0.3348061889617524,
+        "hi": 0.11193972859539078
+      }
+    },
+    {
+      "group": "L9",
+      "material": "Scanned newspapers",
+      "reader": "LightOnOCR-3 4B 8-bit",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 2,
+      "failed": 0.5,
+      "nes_answered": 0.9707172315014749,
+      "nes": 0.48535861575073747,
+      "chrf": 0.4849497047403071,
+      "miss": 0.6676670814728058,
+      "add": 0.0032940487519215285,
+      "cost": 0,
+      "words": 13661,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 32,
+      "order_reference_blocks": 108,
+      "order_mean_edit": 0.0,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.26421470809695335,
+        "p": 0.4968503149685031,
+        "lo": -0.22995048225152775,
+        "hi": 0.7583798984454344
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "Vision English",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.051364006087960046,
+      "nes": 0.051364006087960046,
+      "chrf": 0.02598363698071724,
+      "miss": 0.9920212765957447,
+      "add": 0.03368794326241135,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 16,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.2857142857142857,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "Vision automatic",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.5269968545012336,
+      "nes": 0.5269968545012336,
+      "chrf": 0.6977500023870101,
+      "miss": 0.07358156028368794,
+      "add": 0.01935579196217494,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 26,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.09090909090909091,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.4756328484132735,
+        "p": 0.12038796120387961,
+        "lo": 0.18423258419686597,
+        "hi": 0.7646910083688558
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "Vision selected language",
+      "paired_to": "Vision automatic",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.5270069148406626,
+      "nes": 0.5270069148406626,
+      "chrf": 0.6978699032424185,
+      "miss": 0.0734338061465721,
+      "add": 0.01950354609929078,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 25,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.09523809523809523,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 1.0060339429074361e-05,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 3.0181018287223083e-05
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "Tesseract",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.3511961670559785,
+      "nes": 0.3511961670559785,
+      "chrf": 0.46171597633122774,
+      "miss": 0.46025413711583923,
+      "add": 0.1057919621749409,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 18,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.32142857142857145,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.17581074778468414,
+        "p": 0.25047495250474955,
+        "lo": -0.3550170538165883,
+        "hi": -0.0024844782831081047
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.42688755723323096,
+      "nes": 0.42688755723323096,
+      "chrf": 0.42676650555854034,
+      "miss": 0.5846631205673759,
+      "add": 0.10047281323877069,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 16,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.3333333333333333,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.07569139017725246,
+        "p": 0.7536246375362464,
+        "lo": -0.05637145666294979,
+        "hi": 0.26282855268818933
+      }
+    },
+    {
+      "group": "N5",
+      "material": "Chinese print",
+      "reader": "LightOnOCR-3 4B 8-bit",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 3,
+      "failed": 0.25,
+      "nes_answered": 0.8401908856970853,
+      "nes": 0.630143164272814,
+      "chrf": 0.6998996532911521,
+      "miss": 0.09278959810874704,
+      "add": 0.01950354609929078,
+      "cost": 0,
+      "words": 6768,
+      "order_scored_pages": 2,
+      "order_matched_blocks": 25,
+      "order_reference_blocks": 27,
+      "order_mean_edit": 0.21428571428571427,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.10313624943215136,
+        "p": 0.8738126187381262,
+        "lo": -0.14649421178542527,
+        "hi": 0.4667211460394991
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "Vision English",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.06743796333129404,
+      "nes": 0.06743796333129404,
+      "chrf": 0.00032385294815249653,
+      "miss": 1.0,
+      "add": 0.28677839851024206,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "Vision automatic",
+      "paired_to": "Vision English",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7124309041795355,
+      "nes": 0.7124309041795355,
+      "chrf": 0.7953917438101221,
+      "miss": 0.19925512104283055,
+      "add": 0.29981378026070765,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.6449929408482414,
+        "p": 0.12038796120387961,
+        "lo": 0.5917403062684818,
+        "hi": 0.7201541110100814
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "Vision selected language",
+      "paired_to": "Vision automatic",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7113726473406573,
+      "nes": 0.7113726473406573,
+      "chrf": 0.7944612594337468,
+      "miss": 0.19925512104283055,
+      "add": 0.3091247672253259,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.0010582568388781688,
+        "p": 0.25047495250474955,
+        "lo": -0.0021117861992516196,
+        "hi": 0.00021927197179277824
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "Tesseract",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7060141329663641,
+      "nes": 0.7060141329663641,
+      "chrf": 0.7115779294170522,
+      "miss": 0.2905027932960894,
+      "add": 0.3891992551210428,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.005358514374293244,
+        "p": 1.0,
+        "lo": -0.07282770204853278,
+        "hi": 0.0920986679279408
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.7078960712924818,
+      "nes": 0.7078960712924818,
+      "chrf": 0.7201802360015517,
+      "miss": 0.28305400372439476,
+      "add": 0.3891992551210428,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": 0.0018819383261177436,
+        "p": 1.0,
+        "lo": -0.05803311066468972,
+        "hi": 0.0593266630868875
+      }
+    },
+    {
+      "group": "N6",
+      "material": "Devanagari print",
+      "reader": "LightOnOCR-3 4B 8-bit",
+      "paired_to": "Vision selected language",
+      "n": 4,
+      "ok": 4,
+      "failed": 0.0,
+      "nes_answered": 0.6764106109506868,
+      "nes": 0.6764106109506868,
+      "chrf": 0.7730745248307314,
+      "miss": 0.2346368715083799,
+      "add": 0.3202979515828678,
+      "cost": 0,
+      "words": 537,
+      "order_scored_pages": 0,
+      "order_matched_blocks": 0,
+      "order_reference_blocks": 0,
+      "order_mean_edit": null,
+      "paired_nes_vs_baseline": {
+        "n": 4,
+        "delta": -0.03496203638997056,
+        "p": 0.12038796120387961,
+        "lo": -0.0532027656119706,
+        "hi": -0.019378778793431417
+      }
+    },
+    {
+      "group": "Owner 96",
+      "material": "Owner 96",
+      "reader": "Vision English (cached)",
+      "paired_to": "Vision English (cached)",
+      "n": 96,
+      "ok": 96,
+      "failed": 0.0,
+      "nes_answered": 0.8307230502328481,
+      "nes": 0.8307230502328481,
+      "chrf": 0.8386521993318835,
+      "miss": 0.09817975730097346,
+      "add": 0.06300840112014935,
+      "cost": 0,
+      "words": 29996,
+      "paired_nes_vs_baseline": {
+        "n": 96,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner print",
+      "material": "Owner print",
+      "reader": "Vision English (cached)",
+      "paired_to": "Vision English (cached)",
+      "n": 28,
+      "ok": 28,
+      "failed": 0.0,
+      "nes_answered": 0.8053769217959875,
+      "nes": 0.8053769217959875,
+      "chrf": 0.8918325136954729,
+      "miss": 0.07104781605537433,
+      "add": 0.039859972949319755,
+      "cost": 0,
+      "words": 12569,
+      "paired_nes_vs_baseline": {
+        "n": 28,
+        "delta": 0.0,
+        "p": 1.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner 96",
+      "material": "Owner 96",
+      "reader": "Tesseract",
+      "paired_to": "Vision English (cached)",
+      "n": 96,
+      "ok": 95,
+      "failed": 0.01041666666666663,
+      "nes_answered": 0.6856150926406707,
+      "nes": 0.678473268758997,
+      "chrf": 0.6745670900870898,
+      "miss": 0.22432991065475397,
+      "add": 0.107714361914922,
+      "cost": 0,
+      "words": 29996,
+      "paired_nes_vs_baseline": {
+        "n": 96,
+        "delta": -0.15224978147385124,
+        "p": 9.999000099990002e-05,
+        "lo": -0.20144481645277798,
+        "hi": -0.10504398891060816
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner print",
+      "material": "Owner print",
+      "reader": "Tesseract",
+      "paired_to": "Vision English (cached)",
+      "n": 28,
+      "ok": 28,
+      "failed": 0.0,
+      "nes_answered": 0.7934740718638873,
+      "nes": 0.7934740718638873,
+      "chrf": 0.81508143308022,
+      "miss": 0.13795846924974142,
+      "add": 0.08043599331689076,
+      "cost": 0,
+      "words": 12569,
+      "paired_nes_vs_baseline": {
+        "n": 28,
+        "delta": -0.011902849932100088,
+        "p": 0.7876212378762124,
+        "lo": -0.09175975609510885,
+        "hi": 0.07173244981812411
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner 96",
+      "material": "Owner 96",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 96,
+      "ok": 96,
+      "failed": 0.0,
+      "nes_answered": 0.6798985795614306,
+      "nes": 0.6798985795614306,
+      "chrf": 0.6690667741360413,
+      "miss": 0.22783037738365117,
+      "add": 0.10764768635818109,
+      "cost": 0,
+      "words": 29996,
+      "paired_nes_vs_baseline": {
+        "n": 96,
+        "delta": 0.0014253108024336475,
+        "p": 0.8895110488951105,
+        "lo": -0.019858114750501355,
+        "hi": 0.021630087780678875
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner print",
+      "material": "Owner print",
+      "reader": "Tesseract with contrast",
+      "paired_to": "Tesseract",
+      "n": 28,
+      "ok": 28,
+      "failed": 0.0,
+      "nes_answered": 0.7842829160084567,
+      "nes": 0.7842829160084567,
+      "chrf": 0.796221485226367,
+      "miss": 0.14281167952899992,
+      "add": 0.08568700771739995,
+      "cost": 0,
+      "words": 12569,
+      "paired_nes_vs_baseline": {
+        "n": 28,
+        "delta": -0.009191155855430658,
+        "p": 0.34436556344365565,
+        "lo": -0.02700683457880725,
+        "hi": 0.0045679811560856475
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner 96",
+      "material": "Owner 96",
+      "reader": "LightOnOCR-3 4B 8-bit (cached)",
+      "paired_to": "Vision English (cached)",
+      "n": 96,
+      "ok": 96,
+      "failed": 0.0,
+      "nes_answered": 0.891689383188356,
+      "nes": 0.891689383188356,
+      "chrf": 0.9137076002224463,
+      "miss": 0.0577743699159888,
+      "add": 0.050373383117749033,
+      "cost": 0,
+      "words": 29996,
+      "paired_nes_vs_baseline": {
+        "n": 96,
+        "delta": 0.06096633295550772,
+        "p": 0.0045995400459954,
+        "lo": 0.019429934153092687,
+        "hi": 0.10351795760481432
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    },
+    {
+      "group": "Owner print",
+      "material": "Owner print",
+      "reader": "LightOnOCR-3 4B 8-bit (cached)",
+      "paired_to": "Vision English (cached)",
+      "n": 28,
+      "ok": 28,
+      "failed": 0.0,
+      "nes_answered": 0.8798197930512167,
+      "nes": 0.8798197930512167,
+      "chrf": 0.902455689978057,
+      "miss": 0.06826318720661946,
+      "add": 0.05386267801734426,
+      "cost": 0,
+      "words": 12569,
+      "paired_nes_vs_baseline": {
+        "n": 28,
+        "delta": 0.07444287125522916,
+        "p": 0.12348765123487651,
+        "lo": -0.013365728770782011,
+        "hi": 0.16826687706558113
+      },
+      "order_mean_edit": null,
+      "order_reference_blocks": null
+    }
+  ],
+  "owner_tesseract": {
+    "owner-tess-raw": {
+      "name": "Tesseract 5.5.3",
+      "groups": {
+        "overall": {
+          "n": 96,
+          "ok": 95,
+          "failed": 0.01041666666666663,
+          "nes_answered": 0.6856150926406707,
+          "nes": 0.678473268758997,
+          "chrf": 0.6745670900870898,
+          "miss": 0.22432991065475397,
+          "add": 0.107714361914922,
+          "cost": 0,
+          "words": 29996
+        },
+        "clippings": {
+          "n": 13,
+          "ok": 13,
+          "failed": 0.0,
+          "nes_answered": 0.8144299925955476,
+          "nes": 0.8144299925955476,
+          "chrf": 0.8205765928886747,
+          "miss": 0.15081476554705686,
+          "add": 0.13435317592284668,
+          "cost": 0,
+          "words": 6014
+        },
+        "tables": {
+          "n": 12,
+          "ok": 12,
+          "failed": 0.0,
+          "nes_answered": 0.7283366387167449,
+          "nes": 0.7283366387167449,
+          "chrf": 0.7642031281915341,
+          "miss": 0.11549925484351714,
+          "add": 0.05812220566318927,
+          "cost": 0,
+          "words": 2684
+        },
+        "table_form": {
+          "n": 4,
+          "ok": 4,
+          "failed": 0.0,
+          "nes_answered": 0.4459880976086895,
+          "nes": 0.4459880976086895,
+          "chrf": 0.5031441886339877,
+          "miss": 0.6853932584269663,
+          "add": 0.10486891385767791,
+          "cost": 0,
+          "words": 534
+        },
+        "printed": {
+          "n": 28,
+          "ok": 28,
+          "failed": 0.0,
+          "nes_answered": 0.7934740718638873,
+          "nes": 0.7934740718638873,
+          "chrf": 0.81508143308022,
+          "miss": 0.13795846924974142,
+          "add": 0.08043599331689076,
+          "cost": 0,
+          "words": 12569
+        },
+        "typewritten": {
+          "n": 50,
+          "ok": 50,
+          "failed": 0.0,
+          "nes_answered": 0.7876603501471849,
+          "nes": 0.7876603501471849,
+          "chrf": 0.7918610071125306,
+          "miss": 0.18936170212765957,
+          "add": 0.08996010638297873,
+          "cost": 0,
+          "words": 15040
+        },
+        "handwritten": {
+          "n": 16,
+          "ok": 16,
+          "failed": 0.0,
+          "nes_answered": 0.19711252603743626,
+          "nes": 0.19711252603743626,
+          "chrf": 0.1194435016590948,
+          "miss": 0.9219108865411116,
+          "add": 0.36242535599448783,
+          "cost": 0,
+          "words": 2177
+        }
+      },
+      "pages": [
+        {
+          "page": "p001",
+          "ok": true,
+          "nes": 0.6728708403835307,
+          "failure": ""
+        },
+        {
+          "page": "p002",
+          "ok": true,
+          "nes": 0.599078341013825,
+          "failure": ""
+        },
+        {
+          "page": "p003",
+          "ok": true,
+          "nes": 0.9432027346831449,
+          "failure": ""
+        },
+        {
+          "page": "p004",
+          "ok": true,
+          "nes": 0.7328727691421992,
+          "failure": ""
+        },
+        {
+          "page": "p005",
+          "ok": true,
+          "nes": 0.8784940102681118,
+          "failure": ""
+        },
+        {
+          "page": "p006",
+          "ok": true,
+          "nes": 0.9453376205787781,
+          "failure": ""
+        },
+        {
+          "page": "p007",
+          "ok": true,
+          "nes": 0.0292553191489362,
+          "failure": ""
+        },
+        {
+          "page": "p008",
+          "ok": true,
+          "nes": 0.804992657856094,
+          "failure": ""
+        },
+        {
+          "page": "p009",
+          "ok": true,
+          "nes": 0.3793418647166362,
+          "failure": ""
+        },
+        {
+          "page": "p010",
+          "ok": true,
+          "nes": 0.9112749112749112,
+          "failure": ""
+        },
+        {
+          "page": "p011",
+          "ok": true,
+          "nes": 0.6348547717842323,
+          "failure": ""
+        },
+        {
+          "page": "p012",
+          "ok": true,
+          "nes": 0.9659719268396427,
+          "failure": ""
+        },
+        {
+          "page": "p013",
+          "ok": true,
+          "nes": 0.629278350515464,
+          "failure": ""
+        },
+        {
+          "page": "p014",
+          "ok": true,
+          "nes": 0.9906621392190152,
+          "failure": ""
+        },
+        {
+          "page": "p015",
+          "ok": true,
+          "nes": 0.3248800548320767,
+          "failure": ""
+        },
+        {
+          "page": "p016",
+          "ok": true,
+          "nes": 0.9944567627494457,
+          "failure": ""
+        },
+        {
+          "page": "p017",
+          "ok": true,
+          "nes": 0.6240652617267165,
+          "failure": ""
+        },
+        {
+          "page": "p018",
+          "ok": true,
+          "nes": 0.16255319148936165,
+          "failure": ""
+        },
+        {
+          "page": "p019",
+          "ok": true,
+          "nes": 0.9620253164556962,
+          "failure": ""
+        },
+        {
+          "page": "p020",
+          "ok": true,
+          "nes": 0.5936870382807253,
+          "failure": ""
+        },
+        {
+          "page": "p021",
+          "ok": true,
+          "nes": 0.9990224828934506,
+          "failure": ""
+        },
+        {
+          "page": "p022",
+          "ok": true,
+          "nes": 0.178921568627451,
+          "failure": ""
+        },
+        {
+          "page": "p023",
+          "ok": true,
+          "nes": 0.8783977110157368,
+          "failure": ""
+        },
+        {
+          "page": "p024",
+          "ok": true,
+          "nes": 0.5946843853820598,
+          "failure": ""
+        },
+        {
+          "page": "p025",
+          "ok": true,
+          "nes": 0.6616915422885572,
+          "failure": ""
+        },
+        {
+          "page": "p026",
+          "ok": true,
+          "nes": 0.9717051377513031,
+          "failure": ""
+        },
+        {
+          "page": "p027",
+          "ok": true,
+          "nes": 0.8912198912198912,
+          "failure": ""
+        },
+        {
+          "page": "p028",
+          "ok": true,
+          "nes": 0.9404125286478228,
+          "failure": ""
+        },
+        {
+          "page": "p029",
+          "ok": true,
+          "nes": 0.9961453744493393,
+          "failure": ""
+        },
+        {
+          "page": "p030",
+          "ok": true,
+          "nes": 0.791692498450093,
+          "failure": ""
+        },
+        {
+          "page": "p031",
+          "ok": false,
+          "nes": 0.0,
+          "failure": "empty"
+        },
+        {
+          "page": "p032",
+          "ok": true,
+          "nes": 0.9681407513076558,
+          "failure": ""
+        },
+        {
+          "page": "p033",
+          "ok": true,
+          "nes": 0.9828797190517998,
+          "failure": ""
+        },
+        {
+          "page": "p034",
+          "ok": true,
+          "nes": 0.2716763005780347,
+          "failure": ""
+        },
+        {
+          "page": "p035",
+          "ok": true,
+          "nes": 0.06635891517599535,
+          "failure": ""
+        },
+        {
+          "page": "p036",
+          "ok": true,
+          "nes": 0.9485390318360227,
+          "failure": ""
+        },
+        {
+          "page": "p037",
+          "ok": true,
+          "nes": 0.6614420062695925,
+          "failure": ""
+        },
+        {
+          "page": "p039",
+          "ok": true,
+          "nes": 0.9971751412429378,
+          "failure": ""
+        },
+        {
+          "page": "p040",
+          "ok": true,
+          "nes": 0.11956521739130432,
+          "failure": ""
+        },
+        {
+          "page": "p041",
+          "ok": true,
+          "nes": 0.8794774546986937,
+          "failure": ""
+        },
+        {
+          "page": "p042",
+          "ok": true,
+          "nes": 0.9755030621172354,
+          "failure": ""
+        },
+        {
+          "page": "p043",
+          "ok": true,
+          "nes": 0.9646411179335168,
+          "failure": ""
+        },
+        {
+          "page": "p044",
+          "ok": true,
+          "nes": 0.9804216867469879,
+          "failure": ""
+        },
+        {
+          "page": "p045",
+          "ok": true,
+          "nes": 0.4863481228668942,
+          "failure": ""
+        },
+        {
+          "page": "p046",
+          "ok": true,
+          "nes": 0.1952662721893491,
+          "failure": ""
+        },
+        {
+          "page": "p047",
+          "ok": true,
+          "nes": 0.23307086614173234,
+          "failure": ""
+        },
+        {
+          "page": "p048",
+          "ok": true,
+          "nes": 0.2711538461538462,
+          "failure": ""
+        },
+        {
+          "page": "p049",
+          "ok": true,
+          "nes": 0.13229571984435795,
+          "failure": ""
+        },
+        {
+          "page": "p050",
+          "ok": true,
+          "nes": 0.16479099678456588,
+          "failure": ""
+        },
+        {
+          "page": "p051",
+          "ok": true,
+          "nes": 0.35477582846003897,
+          "failure": ""
+        },
+        {
+          "page": "p052",
+          "ok": true,
+          "nes": 0.2014475271411339,
+          "failure": ""
+        },
+        {
+          "page": "p053",
+          "ok": true,
+          "nes": 0.08138101109741058,
+          "failure": ""
+        },
+        {
+          "page": "p054",
+          "ok": true,
+          "nes": 0.016511867905056765,
+          "failure": ""
+        },
+        {
+          "page": "p055",
+          "ok": true,
+          "nes": 0.28761904761904766,
+          "failure": ""
+        },
+        {
+          "page": "p056",
+          "ok": true,
+          "nes": 0.07651715039577833,
+          "failure": ""
+        },
+        {
+          "page": "p057",
+          "ok": true,
+          "nes": 0.23350253807106602,
+          "failure": ""
+        },
+        {
+          "page": "p058",
+          "ok": true,
+          "nes": 0.9154995331465919,
+          "failure": ""
+        },
+        {
+          "page": "p059",
+          "ok": true,
+          "nes": 0.9101694915254237,
+          "failure": ""
+        },
+        {
+          "page": "p060",
+          "ok": true,
+          "nes": 0.8716323296354992,
+          "failure": ""
+        },
+        {
+          "page": "p061",
+          "ok": true,
+          "nes": 0.9945170814002531,
+          "failure": ""
+        },
+        {
+          "page": "p062",
+          "ok": true,
+          "nes": 0.4915730337078652,
+          "failure": ""
+        },
+        {
+          "page": "p063",
+          "ok": true,
+          "nes": 0.998918626655853,
+          "failure": ""
+        },
+        {
+          "page": "p064",
+          "ok": true,
+          "nes": 0.6799544419134396,
+          "failure": ""
+        },
+        {
+          "page": "p065",
+          "ok": true,
+          "nes": 0.7673716012084593,
+          "failure": ""
+        },
+        {
+          "page": "p066",
+          "ok": true,
+          "nes": 0.6205250596658711,
+          "failure": ""
+        },
+        {
+          "page": "p067",
+          "ok": true,
+          "nes": 0.907942238267148,
+          "failure": ""
+        },
+        {
+          "page": "p068",
+          "ok": true,
+          "nes": 0.9926301243666513,
+          "failure": ""
+        },
+        {
+          "page": "p069",
+          "ok": true,
+          "nes": 0.7608453837597331,
+          "failure": ""
+        },
+        {
+          "page": "p070",
+          "ok": true,
+          "nes": 0.9866071428571429,
+          "failure": ""
+        },
+        {
+          "page": "p071",
+          "ok": true,
+          "nes": 0.9802530083307621,
+          "failure": ""
+        },
+        {
+          "page": "p072",
+          "ok": true,
+          "nes": 0.984008369451502,
+          "failure": ""
+        },
+        {
+          "page": "p073",
+          "ok": true,
+          "nes": 0.948051948051948,
+          "failure": ""
+        },
+        {
+          "page": "p074",
+          "ok": true,
+          "nes": 0.5398843930635838,
+          "failure": ""
+        },
+        {
+          "page": "p075",
+          "ok": true,
+          "nes": 0.9655172413793104,
+          "failure": ""
+        },
+        {
+          "page": "p076",
+          "ok": true,
+          "nes": 0.9316534345875043,
+          "failure": ""
+        },
+        {
+          "page": "p077",
+          "ok": true,
+          "nes": 0.9410755148741419,
+          "failure": ""
+        },
+        {
+          "page": "p078",
+          "ok": true,
+          "nes": 0.9837623078251857,
+          "failure": ""
+        },
+        {
+          "page": "p079",
+          "ok": true,
+          "nes": 0.8217874140666315,
+          "failure": ""
+        },
+        {
+          "page": "p080",
+          "ok": true,
+          "nes": 0.30714635340186003,
+          "failure": ""
+        },
+        {
+          "page": "p081",
+          "ok": true,
+          "nes": 0.6239743132358188,
+          "failure": ""
+        },
+        {
+          "page": "p082",
+          "ok": true,
+          "nes": 0.4065934065934066,
+          "failure": ""
+        },
+        {
+          "page": "p083",
+          "ok": true,
+          "nes": 0.9468958440225757,
+          "failure": ""
+        },
+        {
+          "page": "p084",
+          "ok": true,
+          "nes": 0.9526942355889725,
+          "failure": ""
+        },
+        {
+          "page": "p085",
+          "ok": true,
+          "nes": 0.9821858449687049,
+          "failure": ""
+        },
+        {
+          "page": "p087",
+          "ok": true,
+          "nes": 0.7876267221211334,
+          "failure": ""
+        },
+        {
+          "page": "p088",
+          "ok": true,
+          "nes": 0.9786036036036037,
+          "failure": ""
+        },
+        {
+          "page": "p089",
+          "ok": true,
+          "nes": 0.9845662586482171,
+          "failure": ""
+        },
+        {
+          "page": "p090",
+          "ok": true,
+          "nes": 0.4538021259198691,
+          "failure": ""
+        },
+        {
+          "page": "p091",
+          "ok": true,
+          "nes": 0.9894194248507867,
+          "failure": ""
+        },
+        {
+          "page": "p092",
+          "ok": true,
+          "nes": 0.6073349633251834,
+          "failure": ""
+        },
+        {
+          "page": "p093",
+          "ok": true,
+          "nes": 0.8704536166734778,
+          "failure": ""
+        },
+        {
+          "page": "p095",
+          "ok": true,
+          "nes": 0.6184719535783365,
+          "failure": ""
+        },
+        {
+          "page": "p097",
+          "ok": true,
+          "nes": 0.5176795580110497,
+          "failure": ""
+        },
+        {
+          "page": "p098",
+          "ok": true,
+          "nes": 0.9343780607247796,
+          "failure": ""
+        },
+        {
+          "page": "p099",
+          "ok": true,
+          "nes": 0.6816939890710383,
+          "failure": ""
+        },
+        {
+          "page": "p100",
+          "ok": true,
+          "nes": 0.26218360408009067,
+          "failure": ""
+        }
+      ]
+    },
+    "owner-tess-contrast": {
+      "name": "Tesseract 5.5.3 · contrast",
+      "groups": {
+        "overall": {
+          "n": 96,
+          "ok": 96,
+          "failed": 0.0,
+          "nes_answered": 0.6798985795614306,
+          "nes": 0.6798985795614306,
+          "chrf": 0.6690667741360413,
+          "miss": 0.22783037738365117,
+          "add": 0.10764768635818109,
+          "cost": 0,
+          "words": 29996
+        },
+        "clippings": {
+          "n": 13,
+          "ok": 13,
+          "failed": 0.0,
+          "nes_answered": 0.7507884041252967,
+          "nes": 0.7507884041252967,
+          "chrf": 0.7381983503213001,
+          "miss": 0.1880611905553708,
+          "add": 0.12919853674758897,
+          "cost": 0,
+          "words": 6014
+        },
+        "tables": {
+          "n": 12,
+          "ok": 12,
+          "failed": 0.0,
+          "nes_answered": 0.725805548751448,
+          "nes": 0.725805548751448,
+          "chrf": 0.7681729982044786,
+          "miss": 0.11028315946348734,
+          "add": 0.07153502235469449,
+          "cost": 0,
+          "words": 2684
+        },
+        "table_form": {
+          "n": 4,
+          "ok": 4,
+          "failed": 0.0,
+          "nes_answered": 0.384676520929178,
+          "nes": 0.384676520929178,
+          "chrf": 0.4133614257363409,
+          "miss": 0.7528089887640449,
+          "add": 0.17415730337078653,
+          "cost": 0,
+          "words": 534
+        },
+        "printed": {
+          "n": 28,
+          "ok": 28,
+          "failed": 0.0,
+          "nes_answered": 0.7842829160084567,
+          "nes": 0.7842829160084567,
+          "chrf": 0.796221485226367,
+          "miss": 0.14281167952899992,
+          "add": 0.08568700771739995,
+          "cost": 0,
+          "words": 12569
+        },
+        "typewritten": {
+          "n": 50,
+          "ok": 50,
+          "failed": 0.0,
+          "nes_answered": 0.7896586223068378,
+          "nes": 0.7896586223068378,
+          "chrf": 0.7912305367554618,
+          "miss": 0.19195478723404255,
+          "add": 0.08849734042553191,
+          "cost": 0,
+          "words": 15040
+        },
+        "handwritten": {
+          "n": 16,
+          "ok": 16,
+          "failed": 0.0,
+          "nes_answered": 0.2037398379439147,
+          "nes": 0.2037398379439147,
+          "chrf": 0.11506125171254877,
+          "miss": 0.9265043638033992,
+          "add": 0.34175470831419386,
+          "cost": 0,
+          "words": 2177
+        }
+      },
+      "pages": [
+        {
+          "page": "p001",
+          "ok": true,
+          "nes": 0.5403271291596164,
+          "failure": ""
+        },
+        {
+          "page": "p002",
+          "ok": true,
+          "nes": 0.9930875576036866,
+          "failure": ""
+        },
+        {
+          "page": "p003",
+          "ok": true,
+          "nes": 0.9515916863983163,
+          "failure": ""
+        },
+        {
+          "page": "p004",
+          "ok": true,
+          "nes": 0.9546998867497168,
+          "failure": ""
+        },
+        {
+          "page": "p005",
+          "ok": true,
+          "nes": 0.8864803194523674,
+          "failure": ""
+        },
+        {
+          "page": "p006",
+          "ok": true,
+          "nes": 0.8686567164179104,
+          "failure": ""
+        },
+        {
+          "page": "p007",
+          "ok": true,
+          "nes": 0.02393617021276595,
+          "failure": ""
+        },
+        {
+          "page": "p008",
+          "ok": true,
+          "nes": 0.9183553597650513,
+          "failure": ""
+        },
+        {
+          "page": "p009",
+          "ok": true,
+          "nes": 0.34369287020109685,
+          "failure": ""
+        },
+        {
+          "page": "p010",
+          "ok": true,
+          "nes": 0.9112749112749112,
+          "failure": ""
+        },
+        {
+          "page": "p011",
+          "ok": true,
+          "nes": 0.5042301184433164,
+          "failure": ""
+        },
+        {
+          "page": "p012",
+          "ok": true,
+          "nes": 0.9834113143343258,
+          "failure": ""
+        },
+        {
+          "page": "p013",
+          "ok": true,
+          "nes": 0.6239175257731959,
+          "failure": ""
+        },
+        {
+          "page": "p014",
+          "ok": true,
+          "nes": 0.9906621392190152,
+          "failure": ""
+        },
+        {
+          "page": "p015",
+          "ok": true,
+          "nes": 0.38793694311172033,
+          "failure": ""
+        },
+        {
+          "page": "p016",
+          "ok": true,
+          "nes": 0.9944567627494457,
+          "failure": ""
+        },
+        {
+          "page": "p017",
+          "ok": true,
+          "nes": 0.38749150237933383,
+          "failure": ""
+        },
+        {
+          "page": "p018",
+          "ok": true,
+          "nes": 0.21276595744680848,
+          "failure": ""
+        },
+        {
+          "page": "p019",
+          "ok": true,
+          "nes": 0.9423347398030942,
+          "failure": ""
+        },
+        {
+          "page": "p020",
+          "ok": true,
+          "nes": 0.7783747481531229,
+          "failure": ""
+        },
+        {
+          "page": "p021",
+          "ok": true,
+          "nes": 0.9980459208597948,
+          "failure": ""
+        },
+        {
+          "page": "p022",
+          "ok": true,
+          "nes": 0.15073529411764708,
+          "failure": ""
+        },
+        {
+          "page": "p023",
+          "ok": true,
+          "nes": 0.9542203147353362,
+          "failure": ""
+        },
+        {
+          "page": "p024",
+          "ok": true,
+          "nes": 0.7818383167220376,
+          "failure": ""
+        },
+        {
+          "page": "p025",
+          "ok": true,
+          "nes": 0.8836633663366337,
+          "failure": ""
+        },
+        {
+          "page": "p026",
+          "ok": true,
+          "nes": 0.9936708860759493,
+          "failure": ""
+        },
+        {
+          "page": "p027",
+          "ok": true,
+          "nes": 0.882035466461064,
+          "failure": ""
+        },
+        {
+          "page": "p028",
+          "ok": true,
+          "nes": 0.9788401253918495,
+          "failure": ""
+        },
+        {
+          "page": "p029",
+          "ok": true,
+          "nes": 0.9961453744493393,
+          "failure": ""
+        },
+        {
+          "page": "p030",
+          "ok": true,
+          "nes": 0.8270303781773094,
+          "failure": ""
+        },
+        {
+          "page": "p031",
+          "ok": true,
+          "nes": 0.22388059701492535,
+          "failure": ""
+        },
+        {
+          "page": "p032",
+          "ok": true,
+          "nes": 0.973218555714969,
+          "failure": ""
+        },
+        {
+          "page": "p033",
+          "ok": true,
+          "nes": 0.9846356453028973,
+          "failure": ""
+        },
+        {
+          "page": "p034",
+          "ok": true,
+          "nes": 0.2947976878612717,
+          "failure": ""
+        },
+        {
+          "page": "p035",
+          "ok": true,
+          "nes": 0.022504327755337616,
+          "failure": ""
+        },
+        {
+          "page": "p036",
+          "ok": true,
+          "nes": 0.9337112952464021,
+          "failure": ""
+        },
+        {
+          "page": "p037",
+          "ok": true,
+          "nes": 0.6435736677115987,
+          "failure": ""
+        },
+        {
+          "page": "p039",
+          "ok": true,
+          "nes": 0.9966120835686053,
+          "failure": ""
+        },
+        {
+          "page": "p040",
+          "ok": true,
+          "nes": 0.036956521739130443,
+          "failure": ""
+        },
+        {
+          "page": "p041",
+          "ok": true,
+          "nes": 0.853771597134429,
+          "failure": ""
+        },
+        {
+          "page": "p042",
+          "ok": true,
+          "nes": 0.9757217847769029,
+          "failure": ""
+        },
+        {
+          "page": "p043",
+          "ok": true,
+          "nes": 0.960755197284684,
+          "failure": ""
+        },
+        {
+          "page": "p044",
+          "ok": true,
+          "nes": 0.980426599749059,
+          "failure": ""
+        },
+        {
+          "page": "p045",
+          "ok": true,
+          "nes": 0.4351535836177475,
+          "failure": ""
+        },
+        {
+          "page": "p046",
+          "ok": true,
+          "nes": 0.1932938856015779,
+          "failure": ""
+        },
+        {
+          "page": "p047",
+          "ok": true,
+          "nes": 0.13385826771653542,
+          "failure": ""
+        },
+        {
+          "page": "p048",
+          "ok": true,
+          "nes": 0.2727272727272727,
+          "failure": ""
+        },
+        {
+          "page": "p049",
+          "ok": true,
+          "nes": 0.16342412451361865,
+          "failure": ""
+        },
+        {
+          "page": "p050",
+          "ok": true,
+          "nes": 0.18971061093247588,
+          "failure": ""
+        },
+        {
+          "page": "p051",
+          "ok": true,
+          "nes": 0.2748538011695907,
+          "failure": ""
+        },
+        {
+          "page": "p052",
+          "ok": true,
+          "nes": 0.2291917973462002,
+          "failure": ""
+        },
+        {
+          "page": "p053",
+          "ok": true,
+          "nes": 0.1405672009864365,
+          "failure": ""
+        },
+        {
+          "page": "p054",
+          "ok": true,
+          "nes": 0.12487100103199178,
+          "failure": ""
+        },
+        {
+          "page": "p055",
+          "ok": true,
+          "nes": 0.3733333333333333,
+          "failure": ""
+        },
+        {
+          "page": "p056",
+          "ok": true,
+          "nes": 0.12928759894459108,
+          "failure": ""
+        },
+        {
+          "page": "p057",
+          "ok": true,
+          "nes": 0.015228426395939132,
+          "failure": ""
+        },
+        {
+          "page": "p058",
+          "ok": true,
+          "nes": 0.9178338001867413,
+          "failure": ""
+        },
+        {
+          "page": "p059",
+          "ok": true,
+          "nes": 0.8647746243739566,
+          "failure": ""
+        },
+        {
+          "page": "p060",
+          "ok": true,
+          "nes": 0.9113338473400154,
+          "failure": ""
+        },
+        {
+          "page": "p061",
+          "ok": true,
+          "nes": 0.9945240101095199,
+          "failure": ""
+        },
+        {
+          "page": "p062",
+          "ok": true,
+          "nes": 0.4750312109862672,
+          "failure": ""
+        },
+        {
+          "page": "p063",
+          "ok": true,
+          "nes": 0.998918626655853,
+          "failure": ""
+        },
+        {
+          "page": "p064",
+          "ok": true,
+          "nes": 0.5558086560364465,
+          "failure": ""
+        },
+        {
+          "page": "p065",
+          "ok": true,
+          "nes": 0.7331460674157304,
+          "failure": ""
+        },
+        {
+          "page": "p066",
+          "ok": true,
+          "nes": 0.5775656324582339,
+          "failure": ""
+        },
+        {
+          "page": "p067",
+          "ok": true,
+          "nes": 0.907942238267148,
+          "failure": ""
+        },
+        {
+          "page": "p068",
+          "ok": true,
+          "nes": 0.9912563276576162,
+          "failure": ""
+        },
+        {
+          "page": "p069",
+          "ok": true,
+          "nes": 0.7923875432525952,
+          "failure": ""
+        },
+        {
+          "page": "p070",
+          "ok": true,
+          "nes": 0.9846230158730159,
+          "failure": ""
+        },
+        {
+          "page": "p071",
+          "ok": true,
+          "nes": 0.9814871953100894,
+          "failure": ""
+        },
+        {
+          "page": "p072",
+          "ok": true,
+          "nes": 0.9805001488538255,
+          "failure": ""
+        },
+        {
+          "page": "p073",
+          "ok": true,
+          "nes": 0.948051948051948,
+          "failure": ""
+        },
+        {
+          "page": "p074",
+          "ok": true,
+          "nes": 0.5911368015414258,
+          "failure": ""
+        },
+        {
+          "page": "p075",
+          "ok": true,
+          "nes": 0.9655172413793104,
+          "failure": ""
+        },
+        {
+          "page": "p076",
+          "ok": true,
+          "nes": 0.9326889886089058,
+          "failure": ""
+        },
+        {
+          "page": "p077",
+          "ok": true,
+          "nes": 0.9296338672768879,
+          "failure": ""
+        },
+        {
+          "page": "p078",
+          "ok": true,
+          "nes": 0.9932793382733069,
+          "failure": ""
+        },
+        {
+          "page": "p079",
+          "ok": true,
+          "nes": 0.22527763088313058,
+          "failure": ""
+        },
+        {
+          "page": "p080",
+          "ok": true,
+          "nes": 0.28805677924620654,
+          "failure": ""
+        },
+        {
+          "page": "p081",
+          "ok": true,
+          "nes": 0.6239743132358188,
+          "failure": ""
+        },
+        {
+          "page": "p082",
+          "ok": true,
+          "nes": 0.2382352941176471,
+          "failure": ""
+        },
+        {
+          "page": "p083",
+          "ok": true,
+          "nes": 0.9354921613980982,
+          "failure": ""
+        },
+        {
+          "page": "p084",
+          "ok": true,
+          "nes": 0.956766917293233,
+          "failure": ""
+        },
+        {
+          "page": "p085",
+          "ok": true,
+          "nes": 0.9821858449687049,
+          "failure": ""
+        },
+        {
+          "page": "p087",
+          "ok": true,
+          "nes": 0.7730699246165844,
+          "failure": ""
+        },
+        {
+          "page": "p088",
+          "ok": true,
+          "nes": 0.9481981981981982,
+          "failure": ""
+        },
+        {
+          "page": "p089",
+          "ok": true,
+          "nes": 0.9882916444917509,
+          "failure": ""
+        },
+        {
+          "page": "p090",
+          "ok": true,
+          "nes": 0.5050422458435542,
+          "failure": ""
+        },
+        {
+          "page": "p091",
+          "ok": true,
+          "nes": 0.9899620184481823,
+          "failure": ""
+        },
+        {
+          "page": "p092",
+          "ok": true,
+          "nes": 0.5525672371638142,
+          "failure": ""
+        },
+        {
+          "page": "p093",
+          "ok": true,
+          "nes": 0.8978340825500613,
+          "failure": ""
+        },
+        {
+          "page": "p095",
+          "ok": true,
+          "nes": 0.6794003868471954,
+          "failure": ""
+        },
+        {
+          "page": "p097",
+          "ok": true,
+          "nes": 0.574585635359116,
+          "failure": ""
+        },
+        {
+          "page": "p098",
+          "ok": true,
+          "nes": 0.9265426052889324,
+          "failure": ""
+        },
+        {
+          "page": "p099",
+          "ok": true,
+          "nes": 0.6898907103825136,
+          "failure": ""
+        },
+        {
+          "page": "p100",
+          "ok": true,
+          "nes": 0.26747261050245563,
+          "failure": ""
+        }
+      ]
+    }
+  },
+  "cyrillic_character_counts": {
+    "Vision English": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "і": 31,
+        "ъ": 15
+      },
+      "extra_counts": {
+        "і": 58
+      }
+    },
+    "Vision automatic": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "і": 31,
+        "ъ": 15
+      },
+      "extra_counts": {
+        "і": 58
+      }
+    },
+    "Vision selected language": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "і": 31,
+        "ъ": 15
+      },
+      "extra_counts": {
+        "і": 58
+      }
+    },
+    "Tesseract": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "ъ": 321
+      },
+      "extra_counts": {}
+    },
+    "Tesseract with contrast": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "ъ": 321
+      },
+      "extra_counts": {}
+    },
+    "LightOnOCR-3 4B 8-bit": {
+      "reference": {
+        "ъ": 392,
+        "ѣ": 136,
+        "і": 31,
+        "ѳ": 1
+      },
+      "matched_counts": {
+        "ъ": 370,
+        "ѣ": 94,
+        "і": 30
+      },
+      "extra_counts": {
+        "ѣ": 3,
+        "і": 1
+      }
+    }
+  },
+  "manifest_sha256": "7b9ef6995329d800ca17086168e2a042dc15f33f553c4f85f6768bac8d248981",
+  "tesseract_model_sha256": {
+    "chi_sim": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+    "chi_tra": "529c5b5797d64b126065cd55f2bb4c7fd7b15790798091b1ff259941a829330b",
+    "deu": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "hin": "4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825",
+    "rus": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225"
+  },
+  "cost_usd": 0
+}

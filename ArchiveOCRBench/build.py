@@ -87,6 +87,7 @@ POSTCORRECT = RESULTS / "ocr-postcorrect.json"  # W46.ocr-postcorrect: postcorre
 LOGPROB = RESULTS / "ocr-logprob.json"  # W46.ocr-logprob: ocr_logprob.py report, log-probabilities as an error flag
 POSTREAD = RESULTS / "post-read-flag.json"  # W46.post-read-quality-flag: post_read_flag.py report, the read-poorly flag
 VISION_LANGUAGE_AUTO = RESULTS / "vision-language-auto.json"
+PRINTED_PILOT = RESULTS / "bench-corpus/printed-panel-results.json"
 SELECTIVE_RETRY = RESULTS / "ocr-selective-retry.json"
 POSTREAD_NEWS = RESULTS / "post-read-flag-newspaper.json"  # W49.proc-read-flag-newspaper: post_read_flag_newspaper.py
 POSTREAD_NEWS_WHOLE = RESULTS / "post-read-flag-newspaper-whole.json"  # W49.proc-read-flag-newspaper-whole
@@ -778,7 +779,7 @@ def bootstrap(d, rounds=10000, seed=0):
             "hi": round(100 * boots[int(.975 * rounds) - 1], 2)}
 
 
-def headline(routes, family_rerun):
+def headline(routes, family_rerun, printed_pilot=None):
     """Every whole-page route on the 96: NES on the pages it answered as the headline, its failures beside it, split
     into the provider's (transport) and the model's own (caps, refusals, empty answers); strict NES with failures as 0;
     the paired difference from Qwen3.6 27B on pages both answered; p081 apart; and whether it read the 895."""
@@ -786,6 +787,9 @@ def headline(routes, family_rerun):
         by = {}
         for r in csv.DictReader(f):
             by.setdefault(r["route"], {})[r["page"]] = (r["ok"] == "True", float(r["nes"]), r["failure"])
+    if printed_pilot:
+        for rid, route in printed_pilot["owner_tesseract"].items():
+            by[rid] = {p["page"]: (p["ok"], p["nes"], p["failure"]) for p in route["pages"]}
     with OCR_SCORERS_PAGES.open(newline="") as f:
         public = Counter((r["route"], r["family"]) for r in csv.DictReader(f) if r["set"] == "public895")
     with LOGPROB_PAGES.open(newline="") as f:
@@ -2068,6 +2072,16 @@ def main():
                 "resources": table_after(field_md, "## Mac timing and memory"),
             }
     tag_charts = tag_subset_charts(routes, extra, inputs, op, regions, regions_gw, layout_photo_data)
+    printed_pilot = json.loads(PRINTED_PILOT.read_text()) if PRINTED_PILOT.exists() else None
+    if printed_pilot:
+        for rid, route in printed_pilot["owner_tesseract"].items():
+            routes.append({"id": rid, "name": route["name"], "panel": "mac", "machine": "Mac CPU",
+                           "std": 0.0, "batch": None})
+            for chart in [*charts, *tag_charts]:
+                row = route["groups"][chart["key"]]
+                if row["n"] != chart["n"]:
+                    sys.exit(f"{rid}: wrong panel size for {chart['key']}")
+                chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
     for rid, model in family_rerun["models"].items():
         name, cluster, timing, timed_count = FAMILY_RUNS[rid]
         pages_per_hour = timed_count * 3600 / model["run"][timing]
@@ -2082,7 +2096,7 @@ def main():
                 sys.exit(f"{rid}: wrong panel size for {chart['key']}")
             chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()),
-             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes, family_rerun), "rerun_noise": rerun_noise(),
+             "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": headline(routes, family_rerun, printed_pilot), "rerun_noise": rerun_noise(),
              "regions_orderfree": regions_orderfree(), "public_segmentation": public_segmentation(),
              "kind_classifier": json.loads(KIND_CLASSIFIER.read_text()) if KIND_CLASSIFIER.exists() else None,
              "kind_atrium": json.loads(KIND_ATRIUM.read_text()) if KIND_ATRIUM.exists() else None,
@@ -2111,6 +2125,7 @@ def main():
              "ovis_mac_summary": ovis_mac_summary,
              "vision_photo_retry": json.loads(SELECTIVE_RETRY.read_text()).get("capped_vision_photo_pilot") if SELECTIVE_RETRY.exists() else None,
              "vision_language_auto": json.loads(VISION_LANGUAGE_AUTO.read_text()) if VISION_LANGUAGE_AUTO.exists() else None,
+             "printed_pilot": {"rows": printed_pilot["rows"]} if printed_pilot else None,
              "ppocrv6_hands": ppocrv6_hands(pub and pub["open_sweep"]),
              "hands_icl": {k: v for k, v in json.loads((RESULTS / "ocr-ppocrv6-hands-paid.json").read_text()).items()
                            if k in ("model", "groups", "comparisons", "cohorts", "charged", "complete", "verdict", "retained_allowance", "acknowledged_failures", "failure_reasons")}

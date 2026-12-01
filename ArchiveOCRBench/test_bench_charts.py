@@ -19,13 +19,13 @@ class BenchChartsTests(unittest.TestCase):
         self.assertEqual(by_key["tables"]["n"], 12)
         self.assertEqual(by_key["table_form"]["n"], 4)
 
-        # Clippings and tables include all 62 whole-page routes + 17 crop arms (12 open + 2 gateway + 3 layout-photo).
-        self.assertEqual(len(by_key["clippings"]["scores"]), 79)
-        self.assertEqual(len(by_key["tables"]["scores"]), 79)
-        # Table forms covers all 62 whole-page routes.
-        self.assertEqual(len(by_key["table_form"]["scores"]), 62)
+        # Clippings and tables include all 64 whole-page routes + 17 crop arms (12 open + 2 gateway + 3 layout-photo).
+        self.assertEqual(len(by_key["clippings"]["scores"]), 81)
+        self.assertEqual(len(by_key["tables"]["scores"]), 81)
+        # Table forms covers all 64 whole-page routes.
+        self.assertEqual(len(by_key["table_form"]["scores"]), 64)
         for chart in d["charts"] + d["tag_charts"]:
-            for route in ("deepseek-ocr-2", "mineru25-pro"):
+            for route in ("deepseek-ocr-2", "mineru25-pro", "owner-tess-raw", "owner-tess-contrast"):
                 self.assertEqual(chart["scores"][route][2], chart["n"])
 
         # Cross-check cloud panel scores against ocr-panel-cloud-groups.csv directly.
