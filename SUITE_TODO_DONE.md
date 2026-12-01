@@ -20331,3 +20331,11 @@ the same three lines and landing them separately would silently revert part of t
   Kept only aggregate results in the repository. No bench cache was created.
   [Scale assessment](ArchiveProcessor/segbench-results/seg-general-scale.md).
   <!-- /W46.seg-general-scale -->
+
+- [x] **W40.fix-android-walkthrough-segment-date — Show an editable date once on the Live Capture tag card [S · S3]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-12-01 (this commit).
+  Show a phone-entered month and year as Feb 1961 in the date field, matching the phone, and omit the duplicate valid-date echo. Keep support for year-only dates, editing, and useful validation messages. Verify that the stored date and quality still round-trip. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  The tag card shows the readable date in the field and keeps the validation messages below it.
+  In the off-screen VM, a synthetic segment arrived through the offline receiver with February 1961 and Q2.
+  The card showed `Feb 1961` once, accepted a year alone, blocked a decade, and explained that it drops the day.
+  After editing the date, the filed catalogue recorded `1961-03` and Q2.
+  <!-- /W40.fix-android-walkthrough-segment-date -->

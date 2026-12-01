@@ -7,12 +7,16 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
 verified direct pairing and photo recovery and surfaced these follow-ups.
 
-- The Mac document card showed a phone-entered month twice, as 1961-02 and Feb 1961. (queued: W40.fix-android-walkthrough-segment-date)
 - The Box and Folder review dialogs showed sideways previews and need a usability pass. (queued: W40.fix-android-walkthrough-label-dialogs)
 - Both handwritten markers arrived, but automatic reading did not fill their labels. (queued: W40.fix-android-walkthrough-label-reading)
 - Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. (queued: W40.fix-android-walkthrough-vision-collection-id)
 - The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
 - PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
+## FIXED (2026-12-01) — Live Capture showed the segment date twice
+
+- The editable Date field shows a phone-entered month and year as Feb 1961. It also accepts a year on its own
+  and still explains invalid entries and dropped days. (accepted: fixed by W40.fix-android-walkthrough-segment-date)
 
 ## FIXED (2026-11-30) — Capture mode was easy to miss before shooting
 

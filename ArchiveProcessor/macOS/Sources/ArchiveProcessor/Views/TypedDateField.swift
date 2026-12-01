@@ -9,12 +9,18 @@ import ArchiveCore
 ///
 /// `date` may also change from outside (an auto-date reply, the next segment): the field then shows the new value.
 struct TypedDateField: View {
+    enum Presentation {
+        case wireWithPreview
+        case displayInField
+    }
+
     let label: String
     @Binding var date: ArchiveDate?
     @Binding var unreadable: Bool
     /// Shown when `date` is nil but the stored strings are not empty (`TypedDateTags.rawText`).
     var fallbackText: String = ""
     var read: (String) -> DateFieldEntry.Reading = DateFieldEntry.archiveDate
+    var presentation: Presentation = .wireWithPreview
     var placeholder = "e.g. 1968, 1960s, March 1968, 12 March 1968"
     var width: CGFloat = 230
     var focusOnAppear = false
@@ -67,7 +73,7 @@ struct TypedDateField: View {
                     .font(.caption2).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("\(accessibilityID).dayWarning")
-            } else {
+            } else if presentation == .wireWithPreview {
                 Text("\(label): \(d.display)").font(.caption2).foregroundStyle(.primary)
                     .accessibilityIdentifier("\(accessibilityID).reads")
             }
@@ -78,7 +84,7 @@ struct TypedDateField: View {
 
     private func seed() {
         written = .some(date)
-        text = date?.wireValue ?? fallbackText
+        text = date.map { presentation == .displayInField ? $0.display : $0.wireValue } ?? fallbackText
         apply(text)
     }
 

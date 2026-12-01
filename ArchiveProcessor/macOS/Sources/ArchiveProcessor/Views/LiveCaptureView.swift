@@ -1159,6 +1159,7 @@ private struct SegmentTagCard: View {
             HStack(alignment: .top, spacing: 16) {
                 TypedDateField(label: "Date", date: $date, unreadable: $dateUnreadable,
                                fallbackText: dateFallback, read: TypedDateTags.liveCaptureReading,
+                               presentation: .displayInField,
                                placeholder: "e.g. 1968 or March 1968", width: 200,
                                accessibilityID: "ap.date.own")
                 QualityPicker(quality: $quality)

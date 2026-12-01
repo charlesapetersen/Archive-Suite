@@ -3,7 +3,7 @@ import XCTest
 
 // Processor has deliberately no corpus fixture. Every launch below receives an unguessable scratch
 // input/output pair, and `ARCHIVEPROC_HEADLESS=1` keeps KeychainHelper from opening, saving, or seeding
-// a credential. These are rendering/interaction checks only: none starts OCR or makes a network call.
+// a credential. Tests that process files use local fixtures and offline readers.
 @MainActor
 final class ProcessorUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -1590,6 +1590,102 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(picker.value as? String, "Process live")
         XCTAssertFalse(element("live.session-route").exists, "clearing into the saved mode doesn't activate processing")
         selectMode("Stage for later")
+    }
+
+    func testLiveCaptureTagCardShowsEditablePhoneDate() throws {
+        let relay = scratchRoot.appendingPathComponent("date-relay")
+        let backup = scratchRoot.appendingPathComponent("date-backup")
+        relaunch(extra: ["-liveProcessingMode", "live", "-useAppleVision", "YES", "-visionUseLLMJudgment", "NO",
+                         "-useGateway", "NO", "-useLocalAgent", "NO", "-taggingModeRaw", "none",
+                         "-rotationModeRaw", "off", "-reviewRotation", "NO", "-mergeDocuments", "NO"],
+                 environment: [
+                    "ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path,
+                    "LIVECAPTURE_AUTOSTART": "1",
+                    "LIVECAPTURE_TRANSPORT": "fileRelay",
+                    "LIVECAPTURE_RELAYDIR": relay.path,
+                    "LIVECAPTURE_TESTOUT": outputDirectory.path
+                 ])
+        var epochFile: URL?
+        XCTAssertTrue(waitUntil(10) {
+            let sessions = try? FileManager.default.contentsOfDirectory(at: relay, includingPropertiesForKeys: nil)
+            epochFile = sessions?.map { $0.appendingPathComponent("_epoch.json") }
+                .first { FileManager.default.fileExists(atPath: $0.path) }
+            return epochFile != nil
+        }, "the offline receiver must publish its epoch before the phone can send a segment")
+        let publishedEpoch = try XCTUnwrap(epochFile)
+        let relaySession = publishedEpoch.deletingLastPathComponent()
+        let epoch = try JSONDecoder().decode([String: String].self,
+                                             from: Data(contentsOf: publishedEpoch))
+        let credentials = ["token": try XCTUnwrap(epoch["token"]), "epoch": try XCTUnwrap(epoch["epoch"])]
+        func send(_ name: String, _ fields: [String: String]) throws {
+            try JSONEncoder().encode(credentials.merging(fields) { current, _ in current })
+                .write(to: relaySession.appendingPathComponent(name), options: .atomic)
+        }
+        let image = NSImage(size: NSSize(width: 160, height: 120), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            ("February 1961" as NSString).draw(at: NSPoint(x: 10, y: 50),
+                                               withAttributes: [.font: NSFont.systemFont(ofSize: 18)])
+            return true
+        }
+        let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        let jpeg = try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:]))
+        try jpeg.write(to: relaySession.appendingPathComponent("date-test__0.jpg"), options: .atomic)
+        try send("date-test__0.json", ["kind": "photo", "group": "date-test", "seq": "0", "type": "document"])
+        try send("date-test.segment.json", ["kind": "segment-complete", "group": "date-test", "seqs": "0",
+                                            "year": "1961", "month": "2", "quality": "Q2"])
+        let sender = UUID().uuidString.lowercased()
+        try send("_phone.\(sender).status.json", ["kind": "phone-status", "sender": sender, "pending": "0", "rev": "1"])
+
+        let date = app.textFields["ap.date.own"]
+        let save = app.buttons["Save ▸"]
+        XCTAssertTrue(waitUntil(15) { date.exists && date.value as? String == "Feb 1961" })
+        XCTAssertFalse(element("ap.date.own.reads").exists)
+        attachScreenshot("live-capture-phone-date")
+
+        func replaceDate(with text: String) {
+            date.click()
+            date.typeKey("a", modifierFlags: .command)
+            date.typeText(text)
+        }
+        replaceDate(with: "1960s")
+        XCTAssertTrue(element("ap.date.own.unreadable").exists)
+        XCTAssertFalse(save.isEnabled)
+        replaceDate(with: "12 Mar 1961")
+        XCTAssertTrue(renderedText(of: element("ap.date.own.dayWarning")).contains("the day is not kept"))
+        XCTAssertTrue(save.isEnabled)
+        replaceDate(with: "1961")
+        XCTAssertEqual(date.value as? String, "1961")
+        XCTAssertTrue(save.isEnabled)
+        XCTAssertFalse(element("ap.date.own.dayWarning").exists)
+        XCTAssertFalse(element("ap.date.own.reads").exists)
+        replaceDate(with: "Mar 1961")
+        save.click()
+
+        let finish = element("live.finish")
+        XCTAssertTrue(waitUntil(30) { finish.exists && finish.isEnabled && finish.label.contains("(1)") })
+        finish.click()
+        let finalize = app.buttons["Finalize & move files"]
+        XCTAssertTrue(finalize.waitForExistence(timeout: 10))
+        let name = app.textFields["Collection name"]
+        name.click()
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("Date card scratch")
+        finalize.click()
+
+        func companion() -> URL? {
+            let files = FileManager.default.enumerator(at: outputDirectory, includingPropertiesForKeys: nil)
+            return files?.compactMap { $0 as? URL }.first { $0.lastPathComponent.hasSuffix(".pdf.archivesuite.json") }
+        }
+        XCTAssertTrue(waitUntil(30) { companion() != nil })
+        let data = try Data(contentsOf: XCTUnwrap(companion()))
+        let record = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let fileFields = record["fileFields"] as? [String: Any]
+        XCTAssertEqual((fileFields?["quality"] as? [String: Any])?["value"] as? Int, 2)
+        let documents = record["documents"] as? [[String: Any]]
+        let fields = documents?.first?["fields"] as? [String: Any]
+        let storedDate = (fields?["documentDate"] as? [String: Any])?["value"] as? [String: Any]
+        XCTAssertEqual(storedDate?["date"] as? String, "1961-03")
     }
 
     func testWiredStartWithDriveCredentialsUnavailable() {
