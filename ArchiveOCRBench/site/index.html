@@ -246,6 +246,11 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Model</th><th>Box</th><th>Known gaps answered</th><th>False splits</th><th>Missed starts</th><th>Failed windows</th><th>Resolved pages in the exact document</th></tr></thead><tbody id="sgt-box-rows"></tbody></table></div>
     <h3>Paired errors on gaps both models answered</h3>
     <div class="tbl"><table><thead><tr><th>First model</th><th>Second model</th><th>Common gaps</th><th>False splits, first / second</th><th>Missed starts, first / second</th></tr></thead><tbody id="sgt-pair-rows"></tbody></table></div>
+    <div id="sgt-overlap" hidden>
+      <h3>Errors all five models made</h3>
+      <div class="tbl"><table><thead><tr><th>Box</th><th>Shared false splits</th><th>Shared missed starts</th></tr></thead><tbody id="sgt-overlap-rows"></tbody></table></div>
+      <p class="note">Counts use the same known gaps as the training screen. The <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/seg-general-scale.md">scale assessment</a> weighs this overlap against the cost and quality of earlier larger models.</p>
+    </div>
   </section>
 
   <header class="part" id="handwriting">
@@ -36275,6 +36280,38 @@ true,
 27,
 5
 ]
+}
+],
+"error_overlap":[
+{
+"box":"Stanton",
+"shared_false_splits":8,
+"shared_missed_starts":2
+},
+{
+"box":"RG165",
+"shared_false_splits":1,
+"shared_missed_starts":0
+},
+{
+"box":"Sasha",
+"shared_false_splits":2,
+"shared_missed_starts":1
+},
+{
+"box":"CREST",
+"shared_false_splits":1,
+"shared_missed_starts":1
+},
+{
+"box":"Lincoln",
+"shared_false_splits":32,
+"shared_missed_starts":0
+},
+{
+"box":"Lincoln II",
+"shared_false_splits":26,
+"shared_missed_starts":0
 }
 ]
 },
@@ -82521,6 +82558,12 @@ if (generalSeg) {
     r.first, r.second, r.common_gaps + ' / ' + r.known_gaps,
     r.false_splits.join(' / '), r.missed_starts.join(' / ')
   ]));
+  if (generalSeg.error_overlap.length) {
+    addRows('sgt-overlap-rows', generalSeg.error_overlap.map(r => [
+      r.box, r.shared_false_splits, r.shared_missed_starts
+    ]));
+    document.getElementById('sgt-overlap').hidden = false;
+  }
   document.getElementById('seg-general-train').hidden = false;
 }
 

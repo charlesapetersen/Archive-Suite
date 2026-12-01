@@ -644,7 +644,10 @@ def seg_general_train():
             "false_splits": [sum(row[arm]["false_splits"] for row in scores) for arm in ("first", "second")],
             "missed_starts": [sum(row[arm]["missed_starts"] for row in scores) for arm in ("first", "second")],
         })
-    return {"pages": sum(box["pages"] for box in boxes.values()), "rows": rows, "pairs": pairs}
+    overlap_path = RESULTS / "seg-general-scale.json"
+    overlap = json.loads(overlap_path.read_text())["boxes"] if overlap_path.exists() else []
+    return {"pages": sum(box["pages"] for box in boxes.values()), "rows": rows, "pairs": pairs,
+            "error_overlap": overlap}
 
 
 def seg_magazine_rule():

@@ -1,0 +1,10 @@
+{
+  "boxes": [
+    {"box": "Stanton", "shared_false_splits": 8, "shared_missed_starts": 2},
+    {"box": "RG165", "shared_false_splits": 1, "shared_missed_starts": 0},
+    {"box": "Sasha", "shared_false_splits": 2, "shared_missed_starts": 1},
+    {"box": "CREST", "shared_false_splits": 1, "shared_missed_starts": 1},
+    {"box": "Lincoln", "shared_false_splits": 32, "shared_missed_starts": 0},
+    {"box": "Lincoln II", "shared_false_splits": 26, "shared_missed_starts": 0}
+  ]
+}

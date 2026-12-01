@@ -91,6 +91,7 @@ The Mac training comparison (W46.seg-general-train) reads the completed aggregat
 `segbench-results/seg-general-train.json`. Its panel covers the shipped 8-bit 2B and four training recipes
 on the same six boxes, with coverage, false splits, missed starts, and exact grouping on resolved pages.
 The paired table counts each model's errors on the known gaps both models answered.
+The shared-error table reads the cached-reply replay counts from `segbench-results/seg-general-scale.json`.
 
 ## Completeness rule
 

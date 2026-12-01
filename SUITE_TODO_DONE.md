@@ -20318,3 +20318,16 @@ the same three lines and landing them separately would silently revert part of t
   batch. No live processing route or staging folder opened. Clear made the saved mode available for the
   next batch while leaving processing idle.
   <!-- /W40.fix-android-walkthrough-capture-mode -->
+
+- [x] **W46.seg-general-scale — Research larger segmenters for the Mac and clusters** (lane: segbench) (uses: light,machine) (cluster: colab) (blocked-on: W46.seg-general-train) · §Colab month — general segmentation and local document processing · SHIPPED 2026-12-01 (this commit).
+  Original scope — Once the 2B screen identifies the best training recipe, decide whether a matched 9B Colab
+  fine-tune is worth running. If supported, train one candidate and test the 4-bit version with Processor on the
+  18 GB M3 Pro. Assess whether a separate 27B-class fine-tune would earn its cost for users with a GPU cluster,
+  including bulk processing and a second pass on difficult boundaries.
+  Deferred both fine-tunes. The five-model cache replay found 70 shared false splits and four shared missed starts.
+  The Lincoln boxes contributed 81 of strict-all’s 105 false splits. The unadapted 27B processed about one-eleventh
+  as many pages per GPU-hour as the trained 2B on the matched TABME++ trial. The review records the evidence
+  that would justify a matched 9B pilot or a targeted 27B second pass. No GPU run or purchase was needed.
+  Kept only aggregate results in the repository. No bench cache was created.
+  [Scale assessment](ArchiveProcessor/segbench-results/seg-general-scale.md).
+  <!-- /W46.seg-general-scale -->
