@@ -409,6 +409,7 @@ def report():
     results['owner_pending'] = '96' not in results['sets']
 
     names = {'claude': 'Claude Sonnet 5.5', 'gemini': 'Gemini 3.7 Flash', 'gpt': 'GPT-6.2 Sol (low)'}
+    cohort_names = {'96': 'Owner sample', '895': 'Public sample'}
     lines = ['# Claude OCR through the Stanford AI API Gateway', '',
              '| Set | Reader | Answered / attempted | Strict NES | Answered NES |',
              '|---|---|---:|---:|---:|']
@@ -416,33 +417,36 @@ def report():
         for route, name in names.items():
             stats = data[route]
             answered = f"{stats['answered_nes']:.2%}" if stats['answered_nes'] is not None else '—'
-            lines.append(f"| {set_name} | {name} | {stats['answered']} / {stats['attempted']} | "
+            lines.append(f"| {cohort_names[set_name]} | {name} | {stats['answered']} / {stats['attempted']} | "
                          f"{stats['strict_nes']:.2%} | {answered} |")
     lines.extend(['', '## Paired strict NES differences', '',
                   '| Set | Claude minus | Difference (points) | 95% interval |',
                   '|---|---|---:|---:|'])
     for set_name, data in results['sets'].items():
         for route, interval in data['strict_differences'].items():
-            lines.append(f"| {set_name} | {names[route]} | {100 * interval['delta']:+.2f} | "
+            lines.append(f"| {cohort_names[set_name]} | {names[route]} | {100 * interval['delta']:+.2f} | "
                          f"{100 * interval['lo']:+.2f} to {100 * interval['hi']:+.2f} |")
     cost = results['cost']
     lines.extend(['', f"Stanford billed ${cost['gateway']:.5f} across {cost['gateway_calls']} paid requests. "
                   f"The item ledger accounts for ${cost['charged']:.5f} at the higher of the list-rate estimate "
                   'and the reported charge for each call. The first probe is included.'])
+    for set_name, data in results['sets'].items():
+        lines.append(f"Median Sonnet request time on the {cohort_names[set_name].lower()} was "
+                     f"{data['claude']['median_seconds']:.1f} seconds.")
     if results['owner_pending']:
-        lines.extend(['', 'The owner sample is pending approval to send the frozen owner JPEGs to Stanford.'])
+        lines.extend(['', 'The owner sample is pending.'])
     lines.extend(['', '## Measurement card', '',
-                  '- **Truth:** the public benchmark transcriptions are independent of these runs. The planned owner '
+                  '- **Truth.** The public benchmark transcriptions are independent of these runs. The owner '
                   'references were drafted by Claude Opus 5.5 and checked by the owner where the review sheet asked.',
-                  '- **Selection:** public pages are the first three by frozen job-ID hash in each of 15 strata. '
+                  '- **Selection.** Public pages are the first three by frozen job-ID hash in each of 15 strata. '
                   'The owner selection uses the same rule within writing kinds and excludes agreement-only pages.',
-                  '- **Comparison:** readers share the frozen JPEGs and OCR prompt. Claude and Gemini use low '
+                  '- **Comparison.** Readers share the frozen JPEGs and OCR prompt. Claude and Gemini request low '
                   'reasoning and an 8,192-token ceiling through Stanford. GPT uses low effort through Codex CLI, '
                   'which adds a transcription instruction. Strict NES scores failed reads as zero.',
-                  '- **Noise:** paired 95% bootstrap intervals resample the matched pages. One Claude reading per '
+                  '- **Noise.** Paired 95% bootstrap intervals resample the matched pages. One Claude request per '
                   'page. The 0.24-point Gemini full owner rerun spread is context for the owner panel.',
-                  '- **Scope:** results describe the sampled pages. Three pages per public stratum cannot establish '
-                  'a stratum ranking or an app default.'])
+                  '- **Scope.** Results describe the sampled pages. The public strata have three pages each and '
+                  'support a pilot-size comparison.'])
     (RESULTS / 'gateway-gpt-claude.json').write_text(json.dumps(results, indent=2, allow_nan=False) + '\n')
     (RESULTS / 'gateway-gpt-claude.md').write_text('\n'.join(lines) + '\n')
     print('\n'.join(lines))
