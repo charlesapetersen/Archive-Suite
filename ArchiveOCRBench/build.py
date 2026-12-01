@@ -2068,6 +2068,7 @@ def main():
             field_md = local_fields.read_text()
             container_labels["offline_fields"] = {
                 "labels": table_after(field_md, "## Eligible label fields"),
+                "box_reference": table_after(field_md, "### Box recovery by reference source"),
                 "correspondence": table_after(field_md, "## Correspondence fields"),
                 "resources": table_after(field_md, "## Mac timing and memory"),
             }

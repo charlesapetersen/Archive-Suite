@@ -20419,3 +20419,7 @@ the same three lines and landing them separately would silently revert part of t
   Recorded the result in [the print pilot report](ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md) and ArchiveOCRBench. $0 and no new transcription.
   Temporary downloads, images and replies are rebuildable. Retained aggregate and anonymous benchmark scores, the frozen manifest and existing shared caches.
   <!-- /W46.cyrillic-print -->
+
+- [x] **W46.p20-box-reference — Score box-number recovery by reference source** · §Processing review (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-1, baseline 6f506ccc. Use local_field_inputs_score.py and ct_read.py to separate owner-checked cells, reader agreements, rule-derived cells and prompt examples for eligible boxes. Show gains, wrong fills and abstentions against parser alone. Qualify the published four matches and precision interval. SHIPPED 2026-12-01 (this commit).
+  The parser left nine blanks on 16 owner-checked, non-example markers. Mac Qwen filled one correctly, with a 20.7%–100% Wilson interval across its one proposal. The other three Mac matches rely on Qwen-inclusive consensus, including one prompt example. AWQ matched on two owner-checked cells. Reused existing private inputs and created no bench cache.
+  <!-- /W46.p20-box-reference -->

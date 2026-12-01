@@ -680,6 +680,8 @@ footer p { font-size: 13px; }
       <summary>Offline label numbers and correspondence fields</summary>
       <p class="note">The label table counts numbers the app can keep on each marker type, from a held-out set of 135 photos. The correspondence table uses 138 letters and the 48 whose OCR exceeds 3,000 characters. Correspondence names match at up to two edits. A wrong proposal and a missed name can occur on the same document.</p>
       <div class="tbl"><table><thead><tr><th>Reader</th><th>Field</th><th>Correct / written</th><th>Wrong when written</th><th>Missed when written</th><th>Filled when blank / blank</th><th>Abstained</th></tr></thead><tbody id="offline-label-rows"></tbody></table></div>
+      <p class="note">On 67 box markers, the Mac fallback supplied four numbers matching the stored reference. The owner checked one. The other three match a reader consensus that included Qwen, and one was also a prompt example. The single owner-checked proposal gives a 95% precision interval of 20.7% to 100%.</p>
+      <div class="tbl"><table><thead><tr><th>Reference</th><th>Markers</th><th>Reference blanks</th><th>Parser right</th><th>Parser blanks</th><th>Mac combined right</th><th>Mac matches</th><th>Mac wrong fills</th><th>Mac abstentions</th><th>AWQ combined right</th><th>AWQ matches</th><th>AWQ wrong fills</th><th>AWQ abstentions</th></tr></thead><tbody id="offline-box-reference-rows"></tbody></table></div>
       <div class="tbl"><table><thead><tr><th>Reader and input</th><th>Documents</th><th>Field</th><th>Correct</th><th>Wrong</th><th>Missed</th><th>Abstained</th><th>Precision</th><th>F1</th></tr></thead><tbody id="offline-entity-rows"></tbody></table></div>
       <div class="tbl"><table><thead><tr><th>Mac input</th><th>Attempted</th><th>Parsed</th><th>Median s</th><th>p95 s</th><th>Peak MLX GiB</th><th>Peak process GiB</th><th>Processor open</th></tr></thead><tbody id="offline-resource-rows"></tbody></table></div>
       <p class="note">The photo and OCR routes use prompts suited to their inputs. The long-text test uses the same prompt with a larger excerpt. Source and measurement card <code>ArchiveProcessor/segbench-results/local-field-inputs.md</code>.</p>
@@ -2024,6 +2026,7 @@ if (labelResults) {
   }
   if (labelResults.offline_fields) {
     renderLabelRows('offline-label-rows', labelResults.offline_fields.labels);
+    renderLabelRows('offline-box-reference-rows', labelResults.offline_fields.box_reference);
     renderLabelRows('offline-entity-rows', labelResults.offline_fields.correspondence);
     renderLabelRows('offline-resource-rows', labelResults.offline_fields.resources);
     document.getElementById('offline-fields').hidden = false;

@@ -150,6 +150,43 @@ def box_fallback(truth, vision, candidate):
     return hybrid, proposals
 
 
+def box_reference_scores(truth, vision, hybrid):
+    """Compare the parser and fallback on the same markers, by reference source."""
+    groups = {}
+    for case, row in truth.items():
+        field = "container"
+        source = labels.cell_class(row, field)
+        if row["colour"] == "Purple" or source.startswith("out:"):
+            continue
+        if field in row["prompt_example"]:
+            source = "prompt_example"
+        counts = groups.setdefault(source, dict(markers=0, reference_blanks=0,
+                                                parser_right=0, parser_blanks=0,
+                                                hybrid_right=0, new_matches=0,
+                                                new_wrong_numbers=0, new_false_fills=0,
+                                                abstentions=0))
+        expected = row["fields"].get(field)
+        before = (vision[case] or {}).get(field)
+        after = hybrid[case].get(field)
+        before_right = labels.same(field, expected, before)
+        after_right = labels.same(field, expected, after)
+        counts["markers"] += 1
+        counts["reference_blanks"] += expected is None
+        counts["parser_right"] += before_right
+        counts["hybrid_right"] += after_right
+        if before is None:
+            counts["parser_blanks"] += 1
+            counts["abstentions"] += after is None
+            counts["new_matches"] += after is not None and after_right
+            counts["new_wrong_numbers"] += after is not None and expected is not None and not after_right
+            counts["new_false_fills"] += after is not None and expected is None
+    for counts in groups.values():
+        matches = counts["new_matches"]
+        proposals = counts["parser_blanks"] - counts["abstentions"]
+        counts["proposal_match_ci"] = labels.wilson(matches, proposals)
+    return groups
+
+
 def entity_scores(truth, preds, texts=None, cap=0, only_ids=None):
     ids = sorted(truth if only_ids is None else only_ids)
     rows = [{"truth": truth[case], "pred": preds.get(case) or {}, "text": ""}
@@ -277,6 +314,7 @@ def report(args):
                 scores[mode] = label_scores(labelled, predictions, vision)
                 hybrid, proposals = box_fallback(labelled, vision, predictions)
                 scores["parser-first-box"] = label_scores(labelled, hybrid)
+                scores["parser-first-box"]["by_reference"] = box_reference_scores(labelled, vision, hybrid)
                 scores["parser-first-box"]["new_proposals"] = label_scores(
                     labelled, proposals, vision).get("fallback/container")
                 scores["parser-first-box"]["paired_against_vision"] = labels.paired_gap(
