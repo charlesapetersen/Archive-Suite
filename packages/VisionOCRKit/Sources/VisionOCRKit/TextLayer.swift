@@ -43,7 +43,8 @@ public enum TextLayer {
     /// Synchronous and seconds a page: call it off the main thread.
     public static func visionLines(of image: CGImage) -> Lines? {
         assert(!Thread.isMainThread, "TextLayer.visionLines on the main thread")
-        guard let read = try? Recogniser.recognisePage(image, settings: EnginePageKind.settings) else { return nil }
+        guard let read = try? Recogniser.recognisePage(image, settings: EnginePageKind.settings,
+                                                       isCancelled: { Task.isCancelled }) else { return nil }
         return Lines(observations: read, placement: .visionOwn)
     }
 

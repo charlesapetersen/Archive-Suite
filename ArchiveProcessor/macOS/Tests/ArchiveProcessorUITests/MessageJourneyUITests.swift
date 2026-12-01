@@ -362,11 +362,14 @@ final class MessageJourneyUITests: XCTestCase {
 
             let started = Date()
             saveLabels.click()
-            let writing = text("Writing PDF ")
+            let writing = text("of \(names.count) · ")
             XCTAssertTrue(writing.waitForExistence(timeout: 30), "PDF progress should identify the file being written")
+            XCTAssertTrue(writing.isHittable, "PDF progress should appear above the scrolling file list")
             let snapshot = try writing.snapshot()
             let progress = [snapshot.label, snapshot.value as? String ?? ""].joined(separator: " ")
             XCTAssertTrue(progress.contains("of \(names.count) · "), progress)
+            XCTAssertTrue(["Preparing image for PDF ", "Building searchable text for PDF ", "Writing PDF "]
+                .contains { progress.contains($0) }, progress)
             XCTAssertTrue(names.contains { progress.contains("\($0).jpg") }, progress)
             shot("\(slug)-writing")
             waitForDone(succeeded: names.count)
@@ -388,7 +391,7 @@ final class MessageJourneyUITests: XCTestCase {
             }
 
             let inspect = app.buttons["Inspect review-letter.jpg"].firstMatch
-            reveal(inspect, in: app.scrollViews.firstMatch)
+            reveal(inspect, in: app.scrollViews.containing(.button, identifier: "ap.ocr.inspectFlaggedPage").firstMatch)
             inspect.click()
             let sheet = app.sheets.firstMatch
             XCTAssertTrue(sheet.staticTexts["Reading for review-letter"].waitForExistence(timeout: 10))

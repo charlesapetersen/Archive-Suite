@@ -2,12 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## OPEN (2026-11-30) — Android Live Capture walkthrough findings
+## FIXED (2026-12-01) — PDF writing after Live Capture gave little feedback within a file
 
-The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
-verified direct pairing and photo recovery and surfaced these follow-ups.
-
-- PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+Process Files names the photo and its position above the scrolling file list while preparing the
+image, building searchable text and writing the PDF. Filing has its own status. Stop interrupts
+Vision between recognition passes and keeps journaled readings for Resume. When single-page
+searchable output needs compression, it reuses the line positions already read from the image
+if the full reading uses a text layer without word positions. Timing and route details are in the
+[completed tracker](../SUITE_TODO_DONE.md). (W40.fix-android-walkthrough-pdf-progress)
 
 ## FIXED (2026-12-01) — Start was easy to miss after Live Capture handoff
 

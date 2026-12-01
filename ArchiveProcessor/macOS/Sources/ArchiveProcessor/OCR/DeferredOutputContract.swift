@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import ArchiveCore
+import Combine
 import Foundation
 import PDFKit
 
@@ -149,12 +150,20 @@ enum DeferredOutputContract {
 
         // 3. The one write.
         var writeMessages: [String] = []
+        var stages: [String] = []
+        let observation = p.$statusMessage.dropFirst().sink { stages.append($0) }
         OCRProcessor.deferredWritePassHook = { writeMessages.append($0.statusMessage) }
         await p.materializeDeferredOutputs()
         OCRProcessor.deferredWritePassHook = nil
+        observation.cancel()
         check("writing shows the current file and its position in the queue",
               writeMessages == ["Writing PDF 1 of 2 · p01.jpg", "Writing PDF 2 of 2 · p02.jpg"],
               writeMessages.joined(separator: " | "))
+        let expectedStages = ["PDF 1 of 2 · p01.jpg", "PDF 2 of 2 · p02.jpg"].flatMap { file in
+            ["Preparing image for \(file)", "Building searchable text for \(file)", "Writing \(file)"]
+        }
+        check("each remaining PDF shows its image, searchable text and file stages in order",
+              stages == expectedStages, stages.joined(separator: " | "))
         check("the outputs are written once the reviews are done", fm.fileExists(atPath: held[0].path)
               && fm.fileExists(atPath: held[1].path) && workingPDFs().count == 2, "\(workingPDFs())")
         check("nothing is left held and later writes go straight through",
@@ -295,6 +304,29 @@ enum DeferredOutputContract {
         check("a Stop before the write unmaps the outputs it held",
               c.outputURLMap[pages[0]] == nil && c.deferredOutputs.isEmpty && !c.defersOutputWrites
                 && !fm.fileExists(atPath: stopOut.path))
+
+        let stopPage = pages[0]
+        let stopReading = reading(0)
+        let duringWrite = await PDFGenerator.runWorker {
+            var sawLayer = false
+            var sawWrite = false
+            do {
+                _ = try PDFGenerator().generateOutput(imageURL: stopPage, result: stopReading, model: model,
+                                                      outputURL: stopOut) { stage in
+                    switch stage {
+                    case .buildingSearchableText:
+                        sawLayer = true
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    case .writingFile: sawWrite = true
+                    }
+                }
+                return false
+            } catch is CancellationError {
+                return sawLayer && !sawWrite
+            } catch { return false }
+        }
+        check("a Stop during searchable text placement cancels before writing the PDF",
+              duringWrite && !fm.fileExists(atPath: stopOut.path))
 
         // A retry's own converted page is deleted when the retry returns, so its output is written at once.
         let retryOut = root.appendingPathComponent("retry", isDirectory: true)

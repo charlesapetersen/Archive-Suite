@@ -1380,6 +1380,9 @@ struct OCRView: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .accessibilityIdentifier("ap.files.repeatNote")
             }
+            if processor.isProcessing {
+                runProgress
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if droppedFiles.isEmpty {
@@ -1426,7 +1429,7 @@ struct OCRView: View {
                         }
                     }
 
-                    // Progress and intake warnings remain together when the run finishes.
+                    // The finished run's summary and inspection actions can scroll with the file list.
                     runSummary
                 }
             }
@@ -1457,16 +1460,14 @@ struct OCRView: View {
 
     private var runSummary: some View {
         let warnings = showingPendingIntake ? treeIntakeWarnings : processor.treeIntakeWarnings
-        let showProgress = processor.isProcessing || (!processor.statusMessage.isEmpty && !isInReviewMode)
+        let showStatus = !processor.isProcessing && !processor.statusMessage.isEmpty && !isInReviewMode
         return Group {
-            if showProgress || !warnings.isEmpty {
+            if showStatus || !warnings.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    if showProgress {
-                        ProgressView(value: processor.progress)
-                        Text(processor.statusMessage)
-                        if processor.isProcessing { PlanPauseCaption() }
-                        if processor.didCompleteRun && !processor.isProcessing {
+                    if showStatus {
+                        runProgress
+                        if processor.didCompleteRun {
                             flaggedOCRWarning
                         }
                     }
@@ -1478,6 +1479,17 @@ struct OCRView: View {
                 .foregroundStyle(.primary)
             }
         }
+    }
+
+    private var runProgress: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ProgressView(value: processor.progress)
+            Text(processor.statusMessage)
+                .fixedSize(horizontal: false, vertical: true)
+            if processor.isProcessing { PlanPauseCaption() }
+        }
+        .font(.caption)
+        .foregroundStyle(.primary)
     }
 
     @ViewBuilder private var flaggedOCRWarning: some View {

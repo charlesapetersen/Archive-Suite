@@ -1906,7 +1906,8 @@ extension OCRProcessor {
     /// `tagWriteOK` is OPTIONAL on purpose: nil means no tag write was ATTEMPTED here (every mode but copy-source
     /// tags later, in the tagging phase). Recording those as successes would let a post-run `retryOne` — which
     /// regenerates the PDF and does not re-tag it — silently clear a real warning.
-    nonisolated static func writeOutput(_ r: OutputWriteRequest) -> OutputWriteOutcome {
+    nonisolated static func writeOutput(_ r: OutputWriteRequest,
+                                       onStage: (PDFGenerator.WriteStage) -> Void = { _ in }) -> OutputWriteOutcome {
         let originalFileName = r.source.lastPathComponent
         do {
             let output = try PDFGenerator().generateOutput(imageURL: r.imageURL, result: r.result, model: r.model,
@@ -1922,7 +1923,7 @@ extension OCRProcessor {
                                                           // `imageURL` may be a converted copy without its camera tags.
                                                           photographed: CompressedPage.isCameraPhoto(r.source),
                                                           catalogueIdentity: r.catalogueIdentity,
-                                                          linkPrintedNotes: r.linkPrintedNotes)
+                                                          linkPrintedNotes: r.linkPrintedNotes, onStage: onStage)
             var outcome = OutputWriteOutcome(success: true, imagePage: output.imagePage, layer: output.layer,
                                              formFallback: output.formFallback, compression: output.compression,
                                              compressedNote: output.compressedNote)

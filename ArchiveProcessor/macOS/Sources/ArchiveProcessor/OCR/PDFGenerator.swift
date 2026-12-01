@@ -38,6 +38,11 @@ struct PDFSourceDates: Sendable, Equatable {
 }
 
 struct PDFGenerator {
+    enum WriteStage: Sendable {
+        case buildingSearchableText
+        case writingFile
+    }
+
     /// PDFKit and the external tools run off the main actor. Stop must reach that worker and await its cleanup.
     static func runWorker<T: Sendable>(priority: TaskPriority = .userInitiated,
                                        _ operation: @escaping @Sendable () -> T) async -> T {
@@ -136,7 +141,8 @@ struct PDFGenerator {
                         sourceDates: PDFSourceDates? = nil, pageKind: OCRPageKind? = nil,
                         textLayer: TextLayerOptions? = .standard, sourceFormat: String? = nil,
                         photographed: Bool? = nil, catalogueIdentity: CataloguePDFIdentity? = nil,
-                        linkPrintedNotes: Bool = true, textPageNotice: String? = nil) throws -> Output {
+                        linkPrintedNotes: Bool = true, textPageNotice: String? = nil,
+                        onStage: (WriteStage) -> Void = { _ in }) throws -> Output {
         try Task.checkCancellation()
         let pdfDocument = PDFDocument()
         let outcome: ImagePageOutcome
@@ -148,13 +154,15 @@ struct PDFGenerator {
         var formFallback: String?
         var straightened: Double?
         // The searchable page's image and the lines its layer was written from, for its compression.
-        var searchable: (image: ImagePageData, lines: TextLayer.Lines?)?
+        var searchable: (image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?)?
         if let image = makeImagePageData(imageURL: imageURL, rotationDegrees: result.rotationDegrees, targetMB: pdfImageMB,
                                          straighten: textLayer?.straighten == true),
            let plain = PDFDocument(data: image.pdf)?.page(at: 0) {
             straightened = image.straightenedDegrees
             var page = plain
             if let textLayer {
+                try Task.checkCancellation()
+                onStage(.buildingSearchableText)
                 var layered: (page: PDFPage?, outcome: TextLayerOutcome)?
                 var placementKind = TextLayerRule.placementKind(kind, result: result)
                 if chosen == .searchable {
@@ -176,7 +184,7 @@ struct PDFGenerator {
                         if s.page != nil {
                             layered = (s.page, s.outcome)
                             form = .searchable
-                            searchable = (image, s.lines)
+                            searchable = (image, s.lines, s.ink)
                         } else { formFallback = s.outcome.reason }
                     }
                 }
@@ -200,6 +208,8 @@ struct PDFGenerator {
             layer = .textPage("the image could not be embedded")
         }
 
+        try Task.checkCancellation()
+        onStage(.writingFile)
         let header = headerBlock(result: result, model: model, originalFileName: originalFileName,
                                  gatewayDisplayName: gatewayDisplayName, localAgentDisplayName: localAgentDisplayName,
                                  localAgentModelName: localAgentModelName,
@@ -212,7 +222,7 @@ struct PDFGenerator {
         if form == .searchable {
             pageHeaders = [header.carried]
             if let searchable {
-                let written = writeCompressedSearchable(searchable.image, lines: searchable.lines,
+                let written = writeCompressedSearchable(searchable.image, lines: searchable.lines, ink: searchable.ink,
                                                         unplaced: layer.route == .unplaced, reading: result.text ?? "",
                                                         header: header.carried,
                                                         photographed: photographed ?? CompressedPage.isCameraPhoto(imageURL),
@@ -239,12 +249,12 @@ struct PDFGenerator {
     /// W42.int-s5-compress — the searchable page written to `url` as Vision OCR writes its own (`CompressedPage`: the
     /// image rebuilt as JBIG2 or MRC layers, no Quartz in the path) with `lines` as its layer, and finished as PDF/A-2b
     /// without a redraw (`SearchableArchival`). The page is the image's own area of the pair's letter page. An
-    /// `unplaced` layer's lines are not on the words, so the layering is told where they are by Vision's lines. `why`
+    /// unplaced layer's lines are not on the words, so `ink` supplies the positions Vision already read. `why`
     /// nil when written (with the engine's `note` on it, if any); otherwise why not, and nothing is written (the caller
     /// writes the page uncompressed). A `photographed` page keeps the photo's stroke weight in its stencil, as the
     /// engine's own camera route does. Off the main thread.
-    private func writeCompressedSearchable(_ image: ImagePageData, lines: TextLayer.Lines?, unplaced: Bool,
-                                           reading: String, header: String?, photographed: Bool,
+    private func writeCompressedSearchable(_ image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?,
+                                           unplaced: Bool, reading: String, header: String?, photographed: Bool,
                                            catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool,
                                            to url: URL) -> (why: String?, note: String?) {
         let missing = CompressedPage.missingTools
@@ -260,8 +270,10 @@ struct PDFGenerator {
         let budget = PDFChildBudget()
         var note: String?
         do {
+            try Task.checkCancellation()
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-            note = try CompressedPage.write(image: cg, lines: lines, ink: unplaced ? TextLayer.visionLines(of: cg) : nil,
+            let positions = unplaced ? (ink ?? TextLayer.visionLines(of: cg)) : nil
+            note = try CompressedPage.write(image: cg, lines: lines, ink: positions,
                                             pageSize: size, photographed: photographed, to: page, budget: budget).first
         } catch { return (error.localizedDescription, nil) }
         // The same test the uncompressed page passed: there is no text page, so the layer must lose nothing.
@@ -445,6 +457,7 @@ struct PDFGenerator {
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-layer-" + UUID().uuidString, isDirectory: true)
         defer { try? fm.removeItem(at: dir) }
         do {
+            try Task.checkCancellation()
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             let plainURL = dir.appendingPathComponent("image.pdf"), layeredURL = dir.appendingPathComponent("layered.pdf")
             try image.pdf.write(to: plainURL)
@@ -461,30 +474,36 @@ struct PDFGenerator {
     }
 
     /// Writes the reading on the image, using Vision's line positions when they can hold all the text.
-    /// If Vision misses words or lines, keep the full reading as a searchable, unplaced layer.
+    /// If Vision misses words or lines, keep the full reading as a searchable, unplaced layer and preserve the
+    /// original line positions for the compressor.
     private func searchableImagePage(_ image: ImagePageData, reading: String)
-        -> (page: PDFPage?, outcome: TextLayerOutcome, lines: TextLayer.Lines?) {
-        var why = "the reading did not align with Vision's lines"
+        -> (page: PDFPage?, outcome: TextLayerOutcome, lines: TextLayer.Lines?, ink: TextLayer.Lines?) {
+        var why = "Vision found no lines"
+        var ink: TextLayer.Lines?
         if Thread.isMainThread { why = "written on the main thread" }
-        else if let cg = image.decoded(), cg.width > 0, let vision = TextLayer.visionLines(of: cg), !vision.isEmpty {
-            let lines = TextLayer.aligned(vision, reading: reading, aspect: Double(cg.height) / Double(cg.width))
-            // The placed layer must hold every word because this form has no separate text page.
-            if lines.placement == .aligned {
-                if let written = writeLayer(image, lines: lines), written.unplaced == 0,
-                   OutputForm.holds(written.page.string ?? "", every: reading) {
-                    return (written.page, TextLayerOutcome(route: .visionLinesAligned, reason: nil,
-                                                           lines: lines.lines.count, unplaced: 0), lines)
+        else if let cg = image.decoded(), cg.width > 0 {
+            ink = TextLayer.visionLines(of: cg)
+            if let vision = ink, !vision.isEmpty {
+                why = "the reading did not align with Vision's lines"
+                let lines = TextLayer.aligned(vision, reading: reading, aspect: Double(cg.height) / Double(cg.width))
+                // The placed layer must hold every word because this form has no separate text page.
+                if lines.placement == .aligned {
+                    if let written = writeLayer(image, lines: lines), written.unplaced == 0,
+                       OutputForm.holds(written.page.string ?? "", every: reading) {
+                        return (written.page, TextLayerOutcome(route: .visionLinesAligned, reason: nil,
+                                                               lines: lines.lines.count, unplaced: 0), lines, nil)
+                    }
+                    why = "some of the reading's words are not on Vision's lines"
                 }
-                why = "some of the reading's words are not on Vision's lines"
             }
-        } else { why = "Vision found no lines" }
+        }
         let lines = OutputForm.unplacedLines(reading)
         let unplacedLayer = TextLayer.lines(lines)
         guard !lines.isEmpty, let written = writeLayer(image, lines: unplacedLayer) else {
-            return (nil, .textPage("the reading could not be written as a layer"), nil)
+            return (nil, .textPage("the reading could not be written as a layer"), nil, nil)
         }
         return (written.page, TextLayerOutcome(route: .unplaced, reason: why, lines: lines.count, unplaced: written.unplaced),
-                unplacedLayer)
+                unplacedLayer, ink)
     }
 
     /// W42.int-s5-hands — a handwritten page's layer from the hand placer: its lines when the page passes the gate
@@ -535,6 +554,7 @@ struct PDFGenerator {
 
     /// The image page with `lines` written over it as its invisible layer, read back into memory; nil on any failure.
     private func writeLayer(_ image: ImagePageData, lines: TextLayer.Lines) -> (page: PDFPage, unplaced: Int)? {
+        guard !Task.isCancelled else { return nil }
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-layer-" + UUID().uuidString, isDirectory: true)
         defer { try? fm.removeItem(at: dir) }

@@ -570,8 +570,22 @@ extension OCRProcessor {
                                                     rotationDegrees: current.rotationDegrees)
             }
             let request = updated
-            statusMessage = "Writing PDF \(index + 1) of \(work.count) · \(request.source.lastPathComponent)"
-            let written = await PDFGenerator.runWorker(priority: .utility) { Self.writeOutput(request) }
+            let file = "PDF \(index + 1) of \(work.count) · \(request.source.lastPathComponent)"
+            statusMessage = "Preparing image for \(file)"
+            // Deliver stages on the main actor in order, and wait for this writer even if Stop ends the stream.
+            let (stages, updates) = AsyncStream<PDFGenerator.WriteStage>.makeStream()
+            async let write = PDFGenerator.runWorker(priority: .utility) {
+                defer { updates.finish() }
+                return Self.writeOutput(request) { updates.yield($0) }
+            }
+            for await stage in stages {
+                guard !Task.isCancelled, deferredOutputs[request.outputURL]?.generation == held.generation else { break }
+                switch stage {
+                case .buildingSearchableText: statusMessage = "Building searchable text for \(file)"
+                case .writingFile: statusMessage = "Writing \(file)"
+                }
+            }
+            let written = await write
             // Stopped mid-write: a failed write leaves the reading in the journal for resume.
             if Task.isCancelled && !written.success { break }
 #if DEBUG
