@@ -349,10 +349,13 @@ Vision + parser route as scored, from the photo's text lines and its item type. 
 series and series title from it; repository, collection title, collection number, date and accession from a model's
 reading of the photo when there is one, else from the parser; the container from the model only where the parser
 reads none; and collection subtitle, box title, folder title and other marks from nobody, for the user to write. A
-folder label keeps only folder, folder title, date and other marks. Every value is source `label` with its `reader`
-until the user confirms it. In Live Capture the marker's card shows them (through §Showing a value) for correction
-and Save confirms them; at Finish each filed marker's run starts at its own PDF in the collection folder. Process
-Files writes them as proposals, for the Reader.
+folder label keeps only folder, folder title, date and other marks. In Live Capture, if the marker is still missing an
+identifier, the Processor also checks for an explicitly written box number or folder number or letter, first in
+Vision's text and then in the page OCR text. If the two readings give different identifiers, the field stays blank.
+The marker card shows these proposals (through §Showing a value) and
+prompts for manual entry when the identifier is missing. Every value is source `label` with its `reader` until
+the user confirms it with Save. At Finish each filed marker's run starts at its own PDF in the collection folder.
+Process Files writes label values as proposals for the Reader.
 
 **Backfill** (`ContainerBackfill`, W47.ct-backfill). Route A for material photographed before the apps: the Processor's
 Tools ▸ Read Box and Folder Labels takes a folder the user chooses and walks it as §Route B in Process Files reads a

@@ -24,6 +24,8 @@ enum LabelGemmaVerifyTestDriver {
         let type: String
         let style: String
         let imageOut: String?
+        /// When supplied, exercise the Live Capture identifier fallback with this page transcript.
+        let liveText: String?
     }
 
     static func runIfRequested() {
@@ -112,8 +114,9 @@ enum LabelGemmaVerifyTestDriver {
             // Each read looks for the server afresh, so one failure is not carried into the next label.
             await ContainerLabelGemma.forget()
             let start = Date()
-            let r = await ContainerLabelCapture.readLabel(type: type, text: "", photo: photo, rotation: entry.rotation,
-                                                          gateway: nil)
+            let r = await ContainerLabelCapture.readLabel(type: type, text: entry.liveText ?? "", photo: photo,
+                                                          rotation: entry.rotation, gateway: nil,
+                                                          liveMarker: entry.liveText != nil)
             let end = Date()
             var fields: [String: [String: String]] = [:]
             for (field, value) in r.fields.values {

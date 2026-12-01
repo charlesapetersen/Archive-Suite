@@ -1427,7 +1427,7 @@ final class LiveCaptureProcessor: ObservableObject {
             let r = await ContainerLabelCapture.readLabel(type: itemType, text: texts.first ?? "", photo: photo.url,
                                                           rotation: results.first?.rotationDegrees ?? 0,
                                                           gateway: config.textGateway,
-                                                          useModel: !deferGemma)
+                                                          useModel: !deferGemma, liveMarker: true)
             if r.gatewayCalled, clearGeneration == startedGeneration { labelCharges[groupId, default: 0] += r.dollars }
             guard clearGeneration == startedGeneration else { return }
             if deferGemma { deferredGemmaLabelGroups.insert(groupId) }
@@ -2782,7 +2782,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 let rotation = retainedSeg?.pages.first?.result.rotationDegrees ?? 0
                 let text = retainedSeg?.texts.first ?? ""
                 let r = await ContainerLabelCapture.readLabel(type: itemType, text: text, photo: photoURL,
-                                                              rotation: rotation, gateway: gateway, useModel: true)
+                                                              rotation: rotation, gateway: gateway, liveMarker: true)
                 guard self.clearGeneration == startedGeneration else { return }
                 if r.gatewayCalled { self.labelCharges[seg.groupId, default: 0] += r.dollars }
                 self.session.mergeDeferredLabelRead(groupId: seg.groupId, read: r.fields,

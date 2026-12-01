@@ -1103,9 +1103,13 @@ final class ProcessorUITests: XCTestCase {
         let fallback = element("ap.container.fallback")
         XCTAssertTrue(fallback.waitForExistence(timeout: 10))
         XCTAssertTrue(renderedText(of: fallback).contains("Apple Vision"))
-        XCTAssertTrue(app.sheets.firstMatch.buttons["Skip"].exists)
+        let missingNumber = element("ap.container.missingNumber")
+        XCTAssertTrue(missingNumber.exists)
+        XCTAssertTrue(renderedText(of: missingNumber).contains("enter it below"))
+        let reviewLater = app.buttons["Review Later"]
+        XCTAssertTrue(reviewLater.exists)
         attachScreenshot("processor-label-fallback")
-        app.sheets.firstMatch.buttons["Skip"].click()
+        reviewLater.click()
         XCTAssertFalse(fallback.exists)
     }
 
@@ -1773,7 +1777,7 @@ final class ProcessorUITests: XCTestCase {
         expectPreview("90")
         save(boxSave, field: boxNumber, value: "Box 18")
 
-        let folder = try sendMarker("folder", number: "23")
+        let folder = try sendMarker("folder", number: "A")
         let folderSave = app.buttons["Save Folder Label"]
         XCTAssertTrue(folderSave.waitForExistence(timeout: 30))
         expectPreview("90")
@@ -1781,7 +1785,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(folderSave.waitForExistence(timeout: 20), "an unresolved label reopens after a restart")
         expectPreview("90")
         let folderNumber = app.textFields["ap.container.folder"]
-        XCTAssertEqual(folderNumber.value as? String, "23")
+        XCTAssertEqual(folderNumber.value as? String, "A")
         attachScreenshot("live-capture-folder-label-recovered")
         save(folderSave, field: folderNumber, value: "24")
 

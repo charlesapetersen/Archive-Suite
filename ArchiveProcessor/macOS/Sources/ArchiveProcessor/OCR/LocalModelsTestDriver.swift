@@ -481,6 +481,81 @@ enum LocalModelsTestDriver {
         await labelCostChecks(wire: wire, image: image, remote: remote, answer: answer)
         await liveBatchedLabelChecks(wire: wire, image: image, local: onMac, remote: remote, answer: answer)
         await labelRotationChecks(in: image.deletingLastPathComponent())
+        await liveMarkerNumberChecks(wire: wire, remote: remote, in: image.deletingLastPathComponent(), reply: reply)
+    }
+
+    private static func liveMarkerNumberChecks(wire: Wire, remote: GatewayConfig, in directory: URL,
+                                               reply: (String, String) -> String) async {
+        func photo(_ text: String, font name: String, rotation: Int) -> URL? {
+            guard let context = CGContext(data: nil, width: 900, height: 460, bitsPerComponent: 8,
+                                          bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 900, height: 460))
+            let line = NSAttributedString(string: text, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName(name as CFString, 88, nil),
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+            ])
+            context.textPosition = CGPoint(x: 65, y: 185)
+            CTLineDraw(CTLineCreateWithAttributedString(line), context)
+            let path = directory.appendingPathComponent(UUID().uuidString + ".jpg")
+            guard let upright = context.makeImage(),
+                  let stored = ImageEncoding.rotate(upright, byDegreesClockwise: (360 - rotation) % 360),
+                  (try? ReOCRImageInputTestDriver.writeJPEG(stored, to: path)) != nil else { return nil }
+            return path
+        }
+
+        for font in ["Helvetica", "BradleyHandITCTT-Bold"] {
+            for rotation in [0, 90] {
+                guard let folder = photo("Test Folder A", font: font, rotation: rotation),
+                      let box = photo("Test Box 1", font: font, rotation: rotation) else {
+                    check("13 create scratch markers", false)
+                    return
+                }
+                for gateway in [nil, remote] {
+                    wire.reset(["remote-gateway": reply(#"{"date":"1961"}"#, "stop")])
+                    let f = await ContainerLabelCapture.readLabel(type: .folder, text: "", photo: folder,
+                        rotation: rotation, gateway: gateway, useModel: gateway != nil, liveMarker: true)
+                    let b = await ContainerLabelCapture.readLabel(type: .box, text: "", photo: box,
+                        rotation: rotation, gateway: gateway, useModel: gateway != nil, liveMarker: true)
+                    let route = gateway == nil ? "Vision only" : "gateway reply"
+                    check("13 \(font) at \(rotation)° with \(route) fills both marker identifiers",
+                          f.fields[.folder]?.value == "A" && b.fields[.container]?.value == "Box 1"
+                          && f.fields[.folder]?.reader == ContainerLabelReader.visionReader
+                          && b.fields[.container]?.reader == ContainerLabelReader.visionReader
+                          && (gateway == nil || (f.gatewayCalled && b.gatewayCalled)),
+                          "Vision transcribed ‘\(f.visionText)’ and ‘\(b.visionText)’")
+                }
+            }
+        }
+
+        guard let box = photo("Test Box", font: "Helvetica", rotation: 0) else {
+            check("13 create box with a missing number", false)
+            return
+        }
+        wire.reset(["remote-gateway": reply(#"{}"#, "stop")])
+        let recovered = await ContainerLabelCapture.readLabel(type: .box, text: "Test\n\nBox\n\n1", photo: box,
+            rotation: 0, gateway: remote, liveMarker: true)
+        check("13 explicit page text recovers the box number when Vision reads only its heading",
+              recovered.visionText.contains("Box") && recovered.fields[.container]?.value == "Box 1"
+              && recovered.fields[.container]?.reader == ContainerLabelCapture.ocrTextReader && recovered.fallback == .ocrText)
+        for transcript in ["Test Box I", "Page\n17", "Box 1\nBox 7", "Box 1-3"] {
+            let r = await ContainerLabelCapture.readLabel(type: .box, text: transcript, photo: box,
+                rotation: 0, gateway: nil, useModel: false, liveMarker: true)
+            check("13 no box number guessed from \(transcript.debugDescription)", r.fields[.container] == nil)
+        }
+        let folder = await ContainerLabelCapture.readLabel(type: .folder, text: "Test Foldr A", photo: box,
+            rotation: 0, gateway: nil, useModel: false, liveMarker: true)
+        check("13 a written folder letter survives the shortened keyword", folder.fields[.folder]?.value == "A")
+        guard let folderPhoto = photo("Test Folder H", font: "Helvetica", rotation: 90) else {
+            check("13 create conflicting folder photo", false)
+            return
+        }
+        let conflicting = await ContainerLabelCapture.readLabel(type: .folder, text: "Test Folder A",
+            photo: folderPhoto, rotation: 90, gateway: nil, useModel: false, liveMarker: true)
+        check("13 competing explicit folder letters leave the field blank",
+              conflicting.visionText.contains("Folder H") && conflicting.fields[.folder] == nil,
+              "Vision transcribed ‘\(conflicting.visionText)’")
     }
 
     /// A scratch label with both camera orientation and a separate clockwise correction from the run.

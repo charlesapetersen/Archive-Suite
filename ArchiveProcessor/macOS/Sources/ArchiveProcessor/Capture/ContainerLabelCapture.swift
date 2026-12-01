@@ -76,7 +76,7 @@ enum ContainerLabelCapture {
         var cardNote: String {
             switch self {
             case .vision: "No model supplied suggestions for this label. Apple Vision read the text and the app extracted fields from it. Check the suggestions carefully."
-            case .ocrText: "Apple Vision returned no text for this label. Suggestions came from the page’s OCR text. Check them carefully."
+            case .ocrText: "The app used the page’s OCR text for suggestions. Check them against the photo."
             case .unread: "The app could not read this label. Enter any details you can see in the photo."
             }
         }
@@ -121,7 +121,7 @@ enum ContainerLabelCapture {
     /// reads with Vision + parser alone: no gateway call and no local model.
     /// `modelUnavailable` records an explicit refusal of the label model by the gateway.
     static func readLabel(type: ItemType, text: String, photo: URL, rotation: Int, gateway: GatewayConfig?,
-                          useModel: Bool = true)
+                          useModel: Bool = true, liveMarker: Bool = false)
         async -> (fields: ContainerFieldSet, visionText: String, visionAnswered: Bool, gatewayCalled: Bool,
                   dollars: Double, modelAnswered: Bool, modelUnavailable: Bool, fallback: Fallback?) {
         let visionReader = PageReaders.visionReader(rotationDegrees: rotation)
@@ -153,16 +153,56 @@ enum ContainerLabelCapture {
                 model = ContainerLabelReader.modelFields(fromReply: raw)
             }
         }
-        let fields = ContainerLabelReader.proposals(lines: lines, type: type, model: model,
-                                                    modelReader: model == nil ? nil : modelReader,
-                                                    parserReader: parserReader, at: Date())
+        var fields = ContainerLabelReader.proposals(lines: lines, type: type, model: model,
+                                                     modelReader: model == nil ? nil : modelReader,
+                                                     parserReader: parserReader, at: Date())
+        let numberField: ContainerField = type == .box ? .container : .folder
+        if liveMarker, fields[numberField] == nil {
+            let visionNumber = explicitMarkerNumber(in: visionText, type: type, reader: ContainerLabelReader.visionReader)
+            let pageNumber = explicitMarkerNumber(in: text, type: type, reader: ocrTextReader)
+            // On a turned folder photo, Vision read H where the page reader read A. Leave the operator to settle it.
+            if visionNumber == nil || pageNumber == nil || visionNumber?.value == pageNumber?.value {
+                fields[numberField] = visionNumber ?? pageNumber
+            }
+        }
         let fallback: Fallback? = if useModel, !fields.values.values.contains(where: { $0.reader == modelReader }) {
-            visionText.isEmpty ? (text.isEmpty ? .unread : .ocrText) : .vision
+            if fields[numberField]?.reader == ocrTextReader || (visionText.isEmpty && !text.isEmpty) {
+                .ocrText
+            } else {
+                visionText.isEmpty ? .unread : .vision
+            }
         } else {
             nil
         }
         return (fields, visionText, vision != nil, gatewayCalled, dollars, !(model ?? [:]).isEmpty,
                 modelUnavailable, fallback)
+    }
+
+    // The companion's Box and Folder buttons give us the marker type. Recover a missing identifier
+    // only when that type is written beside it, including a line break inserted by OCR. A lone
+    // number could be a date or page number. A handwritten Box I might be a letter or a digit.
+    private static let boxMarkerNumber = try! NSRegularExpression(
+        pattern: #"\b((?i:box|carton))\b\s*(?:(?i:no\.?|number|#)\s*)?([0-9]+[A-Za-z]?)[ \t]*\.?[ \t]*$"#,
+        options: [.anchorsMatchLines])
+    private static let folderMarkerNumber = try! NSRegularExpression(
+        pattern: #"\b((?i:folder|foldr|fldr))\b\s*(?:(?i:no\.?|number|#)\s*)?([0-9]+[A-Za-z]?|[A-Z])[ \t]*\.?[ \t]*$"#,
+        options: [.anchorsMatchLines])
+
+    private static func explicitMarkerNumber(in text: String, type: ItemType, reader: String) -> ContainerValue? {
+        guard type != .folder || !ContainerPatterns.isNoFolderSheet(text) else { return nil }
+        let field: ContainerField = type == .box ? .container : .folder
+        let pattern = type == .box ? boxMarkerNumber : folderMarkerNumber
+        let matches = pattern.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        let values = Set(matches.compactMap { match -> String? in
+            guard let marker = Range(match.range(at: 1), in: text),
+                  let identifier = Range(match.range(at: 2), in: text) else { return nil }
+            let number = String(text[identifier])
+            if type == .folder, number.count == 1, number.first?.isLetter == true { return number }
+            let line = "\(type == .folder ? "Folder" : String(text[marker])) \(number)"
+            return ContainerLabelReader.proposals(lines: [line], type: type)[field]?.value
+        })
+        guard values.count == 1, let value = values.first else { return nil }
+        return ContainerValue(value, source: .label, reader: reader, at: Date())
     }
 
     /// The up-front estimate's line for label reads (W47.ct-label-cost), nil when the run will make no gateway call

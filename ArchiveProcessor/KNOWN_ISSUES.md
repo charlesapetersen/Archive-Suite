@@ -7,10 +7,18 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
 verified direct pairing and photo recovery and surfaced these follow-ups.
 
-- Both handwritten markers arrived, but automatic reading did not fill their labels. (queued: W40.fix-android-walkthrough-label-reading)
 - Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. (queued: W40.fix-android-walkthrough-vision-collection-id)
 - The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
 - PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
+## FIXED (2026-12-01) — Live Capture missed handwritten Box and Folder identifiers
+
+- On scratch copies of the walkthrough markers, Apple Vision read the handwritten box number as “I” and
+  the folder keyword as “Foldr.” Live Capture now accepts an explicit folder letter and checks existing
+  page OCR for an explicit identifier when the label reading leaves that field blank. The card explains
+  what to enter when it still has no suggestion. If those readings disagree, or the box is read only as “I,”
+  the operator enters the identifier by hand.
+  (accepted: fixed by W40.fix-android-walkthrough-label-reading)
 
 ## FIXED (2026-12-01) — Live Capture label previews appeared sideways
 

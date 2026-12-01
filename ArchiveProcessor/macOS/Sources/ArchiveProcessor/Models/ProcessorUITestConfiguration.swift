@@ -184,7 +184,7 @@ enum ProcessorUITestConfiguration {
 
     @MainActor static func receiveLabelFallback(in session: CaptureSession) {
         guard showsLabelFallback, KeychainHelper.isHeadlessTestMode, session.photos.isEmpty else { return }
-        let fields = ContainerLabelReader.proposals(lines: ["BOX NO. 17"], type: .box)
+        let fields = ContainerLabelReader.proposals(lines: ["Test Archives"], type: .box)
         let photo = session.ingest(jpeg: Data(), groupId: "scratch-label", seq: 1, type: .box,
                                    quality: nil, year: nil, month: nil, deviceName: "Scratch phone")
         if photo != nil {
@@ -317,7 +317,7 @@ enum ProcessorUITestConfiguration {
             script = #"""
                 #!/bin/sh
                 /bin/cat >/dev/null
-                printf '%s\n' '{"type":"result","result":"[rotate_90]\nBOX NO. 17\nFOLDER NO. 23"}'
+                printf '%s\n' '{"type":"result","result":"[rotate_90]\nBOX NO. 17\nFOLDER NO. A"}'
                 """#
         } else {
             let method: String

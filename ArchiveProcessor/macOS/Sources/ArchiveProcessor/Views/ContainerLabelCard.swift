@@ -38,13 +38,21 @@ struct ContainerLabelCard: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     let fallback = session.containerFallbacks[group.id]
+                    let missingNumber = shown[type == .box ? .container : .folder] == nil
                     Text(fallback == .unread
                          ? "The app could not read this label. Enter any details you can see."
-                         : read.isEmpty
-                         ? "No suggestions were found. Enter any details you can see."
-                         : "Check the suggested values against the photo and correct or fill in any fields.")
+                         : read.isEmpty ? "No suggestions were found."
+                         : "Check the suggested values against the photo.")
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
+                    if missingNumber {
+                        Text(type == .box
+                             ? "If the photo shows a box number, enter it below."
+                             : "If the photo shows a folder number or letter, enter it below.")
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.container.missingNumber")
+                    }
                     Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
                         ForEach(Self.fields(for: type), id: \.self) { field in
                             GridRow {
@@ -57,7 +65,7 @@ struct ContainerLabelCard: View {
                             }
                         }
                     }
-                    if let fallback, fallback != .unread {
+                    if let fallback, fallback != .unread, !read.isEmpty {
                         Label(fallback.cardNote, systemImage: "info.circle")
                             .font(.caption)
                             .fixedSize(horizontal: false, vertical: true)

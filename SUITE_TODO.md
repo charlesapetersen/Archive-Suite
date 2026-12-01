@@ -722,7 +722,6 @@ unfinished features — Processor `b3` and `d1`-`d4` on `W36.seg-decision`, the 
 ### Android Live Capture walkthrough follow-ups (2026-11-30)
 
 
-- [ ] **W40.fix-android-walkthrough-label-reading — Reproduce and improve missed handwritten Box and Folder labels [M · S3]** (lane: processor) (uses: build) — Both handwritten markers arrived, but automatic reading did not fill their labels. Compare upright and rotated synthetic equivalents with printed controls using the same local and configured label routes. Distinguish text recognition, numeric parsing and suggestion display. Fix the confirmed failure where possible and show a useful fallback when the label cannot be read. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
 
 - [ ] **W40.fix-android-walkthrough-vision-collection-id — Make Fast & Free ready to start for staged photos [S-M · S3]** (lane: processor) (uses: build,vm) — Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. Make the preset resolve the incompatibility for loose images and explain any change without enabling cloud judgment. Keep the explicit recovery action for manually selected combinations and cover folder-tree intake. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
 
