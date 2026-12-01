@@ -7,9 +7,16 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 The [physical-phone walkthrough](../verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30)
 verified direct pairing and photo recovery and surfaced these follow-ups.
 
-- Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. (queued: W40.fix-android-walkthrough-vision-collection-id)
 - The operator could not find Start in Process Files after handoff. (queued: W40.fix-android-walkthrough-start-visible)
 - PDF writing still felt slow after the earlier progress fix. (queued: W40.fix-android-walkthrough-pdf-progress)
+
+## FIXED (2026-12-01) — Fast & Free left staged photos blocked at Start
+
+Choosing **Fast & Free** now turns off the saved Collection ID option even when Apple Vision is
+already the reader. The preset explains that identifying collections from box labels needs cloud
+judgment and leaves that judgment off. Preserved folder trees still use their folder names.
+If you turn Collection ID back on by hand, **Turn Off Collection ID** is still available beside
+Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-collection-id)
 
 ## FIXED (2026-12-01) — Live Capture missed handwritten Box and Folder identifiers
 

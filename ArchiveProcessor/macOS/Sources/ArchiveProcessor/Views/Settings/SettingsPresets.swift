@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The four workflow presets of Settings › Processing (§5.1). A preset only fills choices that the rows below it show
-/// and can change: the reader (and with it batch mode and tagging where the reader cannot tag), or the cluster answer.
+/// The four workflow presets of Settings › Processing (§5.1). A preset only fills choices the rows below it show
+/// and can change, including which options can run with the chosen reader.
 /// None is stored: the highlighted card is the one the current choices match.
 enum WorkflowPreset: String, CaseIterable, Identifiable {
     case fastFree, localHD, cloud, cluster
@@ -38,7 +38,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     var caption: String {
         switch self {
         case .fastFree:
-            return "Apple Vision on typed and printed pages. Free, fast and completely offline; it transcribes only, so tagging is off unless a cloud model is chosen for the text."
+            return "Apple Vision reads typed and printed pages on this Mac for free. This preset turns off cloud judgment and tagging. It also turns off Collection ID from box labels, which needs cloud judgment. Folder-tree intake still uses the folder names."
         case .localHD:
             return "A reader the app downloads and runs on this Mac (Qwen3.5 9B or Qwen3-VL 8B) for harder pages and handwriting. Free and offline, one page at a time. Your own model server is in Settings › Advanced."
         case .cloud:
@@ -52,7 +52,11 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     @MainActor func matches(_ d: UserDefaults = .standard, cluster: Bool) -> Bool {
         let reader = ReaderChoice.current(d)
         switch self {
-        case .fastFree: return reader == .appleVision
+        case .fastFree:
+            return reader == .appleVision
+                && !d.bool(forKey: DefaultsKeys.visionUseLLMJudgment)
+                && TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw)) == .none
+                && !d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
             if case .managed(let model) = reader { return model.canBeDefaultReader }
             return reader == .gateway && d.bool(forKey: DefaultsKeys.gatewayLocalModel)
@@ -100,13 +104,12 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     /// Fill this preset's choices. `keyed` is the providers with a saved key. A preset already matched changes nothing.
     @MainActor func apply(_ d: UserDefaults = .standard, keyed: Set<LLMProvider>, scope: SettingsScopeModel) {
         if self != .cluster, matches(d, cluster: false) { return }
-        let tagging = TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw))
         switch self {
         case .fastFree:
             ReaderChoice.appleVision.apply(d)
-            d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)   // side effect: Vision alone transcribes
-            // Vision alone cannot tag, so Start would stay off: the preset says so in its caption.
-            if tagging != .none { d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw) }
+            d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
+            d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+            d.set(false, forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
             // A model still to download becomes the Reader too: the row starts its download first, and a run before it
             // finishes stops with "download it, or choose Apple Vision".
@@ -133,12 +136,15 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
 struct WorkflowPresetRow: View {
     let keyed: Set<LLMProvider>
     @EnvironmentObject private var scope: SettingsScopeModel
-    // Read so a change of reader redraws the highlight.
+    // Read so edits to the reader or the Fast & Free options redraw the highlight.
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
+    @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment = false
+    @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw = TaggingMode.automatic.rawValue
+    @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation = false
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     /// The model Local HD would download, while its confirmation is up.
@@ -146,7 +152,7 @@ struct WorkflowPresetRow: View {
 
     var body: some View {
         _ = (useAppleVision, useGateway, useLocalAgent, gatewayLocalModel, gatewayManagedModel, modelStore.selectedModelIDs,
-             managedOCR.states)
+             managedOCR.states, visionUseLLMJudgment, taggingModeRaw, enableCollectionSegmentation)
         let cluster = scope.store.resolver(for: nil).resolve(.cluster).value.bool ?? false
         let grayOffMac = ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)
         return VStack(alignment: .leading, spacing: 6) {
@@ -185,7 +191,7 @@ struct WorkflowPresetRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.settings.preset.caption")
             } else {
-                Text("Your reader matches no preset: it is set by hand below.")
+                Text("Your current choices match no workflow preset.")
                     .font(.caption2).foregroundStyle(.primary)
                     .accessibilityIdentifier("ap.settings.preset.caption")
             }

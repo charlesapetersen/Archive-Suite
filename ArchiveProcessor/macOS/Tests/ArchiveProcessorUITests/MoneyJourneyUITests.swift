@@ -16,6 +16,56 @@ final class MoneyJourneyUITests: XCTestCase {
 
     override func tearDown() async throws { app?.terminate() }
 
+    func testFastAndFreeUnblocksStagedPhotosWithAppleVisionAlreadySelected() throws {
+        try preparePhotos(count: 2)
+        launch(extra: ["-APUITestReceiveScratchPhotos"], staged: true, vision: true, collectionID: nil)
+        try handOff()
+
+        let settings = app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let scroll = settings.scrollViews.firstMatch
+        let judgment = element("ap.settings.visionUseLLMJudgment")
+        reveal(judgment, in: scroll)
+        if String(describing: judgment.value ?? "") == "1" { judgment.click() }
+        let identify = element("ap.settings.identifyCollections")
+        reveal(identify, in: scroll)
+        if String(describing: identify.value ?? "") != "1" { identify.click() }
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+
+        let start = element("ap.ocr.start")
+        let recovery = element("ap.ocr.turnOffCollectionID")
+        XCTAssertTrue(recovery.waitForExistence(timeout: 10))
+        XCTAssertFalse(start.isEnabled)
+
+        app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        scroll.scroll(byDeltaX: 0, deltaY: 9000)
+        reveal(judgment, in: scroll)
+        judgment.click()
+        XCTAssertEqual(String(describing: judgment.value ?? ""), "1")
+        scroll.scroll(byDeltaX: 0, deltaY: 9000)
+        let fast = settings.buttons["ap.settings.preset.fastFree"]
+        reveal(fast, in: scroll)
+        fast.click()
+        let explanation = text(containing: "turns off Collection ID from box labels, which needs cloud judgment")
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        shot("processor-fast-free-settings")
+        reveal(judgment, in: scroll)
+        XCTAssertEqual(String(describing: judgment.value ?? ""), "0")
+        reveal(identify, in: scroll)
+        XCTAssertEqual(String(describing: identify.value ?? ""), "0")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+
+        XCTAssertTrue(recovery.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertTrue(text(containing: "Apple Vision transcribes locally with no API key or network request.").exists)
+        XCTAssertTrue(try requestRecords().isEmpty)
+        revealInCostPanel(start)
+        shot("processor-fast-free-staged-photos-ready")
+    }
+
     func testStageForLaterKeepsTheBackupWithoutOfferingCompletedPhotos() throws {
         try preparePhotos(count: 2)
         launch(extra: ["-APUITestReceiveScratchPhotos"], staged: true)
@@ -342,20 +392,21 @@ final class MoneyJourneyUITests: XCTestCase {
     }
 
     private func launch(provider: String = "OpenAI", batch: Bool = false, tagging: String = "none",
-                        extra: [String] = [], staged: Bool = false, vision: Bool = false) {
+                        extra: [String] = [], staged: Bool = false, vision: Bool = false, collectionID: Bool? = false) {
         let out = root.appendingPathComponent("out").path
+        let collectionArguments = collectionID.map { ["-enableCollectionSegmentation", $0 ? "YES" : "NO"] } ?? []
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode", "-APUITestMoneyJourney", "-APUITestOutputDirectory", out, "-outputDirectory", out,
             "-selectedProvider", provider, "-selectedModelId_OpenAI", "gpt-5.4-mini",
             "-selectedModelId_Gemini", "gemini-3.8-flash", "-batchMode", batch ? "YES" : "NO",
-            "-taggingModeRaw", tagging, "-enableCollectionSegmentation", "NO",
+            "-taggingModeRaw", tagging,
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO",
             "-outputImageFile", "NO", "-mergeDocuments", "NO", "-sendPreviousImage", "NO",
             "-useInstitutionalComputeImport", "NO", "-skipAlreadyProcessed", "NO", "-preOCRedInput", "NO",
             "-useAppleVision", vision ? "YES" : "NO", "-useLocalAgent", "NO", "-useGateway", "NO",
             "-imageResolutionPercent", "100", "-standardImageSizeMB", "3",
             "-liveProcessingMode", "stageForLater"
-        ] + (staged ? [] : ["-APUITestInputImages", root.appendingPathComponent("in").path]) + extra)
+        ] + collectionArguments + (staged ? [] : ["-APUITestInputImages", root.appendingPathComponent("in").path]) + extra)
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",
             "ARCHIVEPROC_TEST_BACKUP_ROOT": root.appendingPathComponent("backup").path

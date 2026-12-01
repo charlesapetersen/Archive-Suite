@@ -55,7 +55,7 @@ struct SettingsProcessingTab: View {
                     WorkflowPresetRow(keyed: keyed)
                         .id(SettingsSearchDestination.presets)
                 } header: {
-                    HelpLabel("Workflow preset", help: "Each preset fills the reader and tagging below; change any row freely afterwards. The highlighted preset is the one your current choices match.")
+                    HelpLabel("Workflow preset", help: "A preset fills the choices below. You can change those choices afterwards. The highlighted preset matches your current choices.")
                 }
                 AdvancedInUseBanner(showAdvanced: showAdvanced).id(defaultsTick)
                 readingSection

@@ -255,22 +255,45 @@ final class MessageJourneyUITests: XCTestCase {
     }
 
     func testVisionFolderTreeCanStartWithCollectionIDEnabled() throws {
+        try assertVisionFolderTreeCanStart(applyingPreset: false)
+    }
+
+    func testFastAndFreeKeepsFolderTreeMapping() throws {
+        try assertVisionFolderTreeCanStart(applyingPreset: true)
+    }
+
+    private func assertVisionFolderTreeCanStart(applyingPreset: Bool) throws {
         try prepare()
         try makePhoto("in/Box 1/Folder 1/page.jpg")
         launch("vision-collection", loadPhotos: false,
                extra: visionArguments + ["-APUITestDroppedPath", root.appendingPathComponent("in").path],
-               collectionID: true)
+               collectionID: applyingPreset ? nil : true)
 
         let readFolders = app.buttons["Preserve Folder Tree"]
         XCTAssertTrue(readFolders.waitForExistence(timeout: 10))
         readFolders.click()
         XCTAssertTrue(element("ap.files.treeNote").waitForExistence(timeout: 10))
+        if applyingPreset {
+            let settings = app.showSettingsWindow()
+            XCTAssertTrue(app.showSettingsPanel("Processing"))
+            let scroll = settings.scrollViews.firstMatch
+            let identify = element("ap.settings.identifyCollections")
+            reveal(identify, in: scroll)
+            if String(describing: identify.value ?? "") != "1" { identify.click() }
+            scroll.scroll(byDeltaX: 0, deltaY: 9000)
+            let fast = settings.buttons["ap.settings.preset.fastFree"]
+            reveal(fast, in: scroll)
+            fast.click()
+            XCTAssertTrue(text("Folder-tree intake still uses the folder names.").waitForExistence(timeout: 5))
+            closeSettings(settings)
+            XCTAssertTrue(element("ap.files.treeNote").exists)
+        }
         XCTAssertFalse(element("ap.ocr.turnOffCollectionID").exists)
         assertVisionEstimateBeforeStart()
         start()
         XCTAssertTrue(element("ap.containerLevels.save").waitForExistence(timeout: 10),
                       "Start should advance to the folder-level mapping sheet before OCR.")
-        shot("processor-vision-folder-tree-start")
+        shot(applyingPreset ? "processor-fast-free-folder-tree-start" : "processor-vision-folder-tree-start")
     }
 
     func testNestedFolderJourneySavesLabelsWritesPDFsAndOpensFlaggedPage() throws {

@@ -20354,3 +20354,14 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W40.fix-android-walkthrough-label-reading — Reproduce and improve missed handwritten Box and Folder labels [M · S3]** · §W40 verification phase (lane: processor) (uses: build) — Both handwritten markers arrived, but automatic reading did not fill their labels. Compare upright and rotated synthetic equivalents with printed controls using the same local and configured label routes. Distinguish text recognition, numeric parsing and suggestion display. Fix the confirmed failure where possible and show a useful fallback when the label cannot be read. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30). SHIPPED 2026-12-01 (this commit).
   The same local Gemma route improved from 4/12 to 11/12 correct identifier suggestions, with no wrong fills. The panel used the two walkthrough label images from scratch PDFs and printed and handwriting-style controls, each upright and turned 90°. The saved Gemini page text supplied Box 1 at both turns. Vision supplied the upright Folder A, and the turned Folder stayed blank because the readings disagreed. All scratch input hashes matched. The no-wire Vision and gateway contracts passed for both types and turns. Two off-screen card tests, the Processor smoke and the synthetic Android round-trip passed.
   <!-- /W40.fix-android-walkthrough-label-reading -->
+
+- [x] **W40.fix-android-walkthrough-vision-collection-id — Make Fast & Free ready to start for staged photos [S-M · S3]** · §Android Live Capture walkthrough follow-ups (lane: processor) (uses: build,vm) · SHIPPED 2026-12-01 (this commit).
+  Fast & Free still required the operator to turn off Collection ID on the five-photo handoff. Make the preset resolve the incompatibility for loose images and explain any change without enabling cloud judgment. Keep the explicit recovery action for manually selected combinations and cover folder-tree intake. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  Fast & Free turns off the saved box-label Collection ID option even if Apple Vision is already selected.
+  Settings explains why that feature needs cloud judgment and how preserved folders still supply their names.
+  Choosing Collection ID by hand still shows the recovery action for loose images.
+  Off-screen tests handed two scratch photos from Live Capture to Process Files, verified that the preset
+  cleared both switches and enabled Start, and opened the folder-level mapping with a preserved tree.
+  Six focused UI tests passed. The windowless Apple Vision smoke read two synthetic staged photos and
+  wrote two searchable PDFs at no API cost.
+  <!-- /W40.fix-android-walkthrough-vision-collection-id -->
