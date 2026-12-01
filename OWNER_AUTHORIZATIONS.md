@@ -37,6 +37,14 @@ owner-gated on the grounds that it touches one of the de-gated categories.
 
 On 2026-11-29 the owner granted standing approval for all access to their Archive Suite materials short of online publication. This includes tagged and untagged collections, images, transcriptions, labels and working copies used in research, evaluation and training. Give materials privately to students and stage them in private Google Drive or Colab whenever the work calls for it, without asking for confirmation by collection, recipient, dataset or run. Online publication of the materials requires separate explicit approval.
 
+### Claude OCR matched pilot
+
+Owner approval, 2026-12-01, for `W46.gateway-gpt-claude-readers`. Send exactly the 20 frozen private
+owner benchmark JPEGs and the existing OCR prompt to Claude Sonnet 5.5 through Stanford’s AI API
+Gateway (`https://aiapi-prod.stanford.edu/v1/chat/completions`). Keep reference transcriptions and
+saved replies local. The $7 cap covers the entire pilot, including the public sample. This records
+the exact transfer covered by the walkthrough approval.
+
 ## How this file works
 
 - ~~**The hold-queue categories still stand in general.** This file is the ONLY place that narrows them, and it
