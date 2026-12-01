@@ -39,11 +39,12 @@ class Screen(unittest.TestCase):
         self.assertIsNone(N.parse_screen('It is a newspaper.'))
         self.assertIsNone(N.parse_screen(None))
 
-    def test_choose_takes_newspapers_in_draw_order_up_to_target(self):
+    def test_choose_takes_camera_original_newspapers_in_draw_order_up_to_target(self):
         rows = [{'id': f'n{i}', 'order': o} for i, o in enumerate([5, 1, 3, 2, 4])]
         screens = {'n0': {'source': 'NEWSPAPER'}, 'n1': {'source': 'MAGAZINE'}, 'n2': {'source': 'NEWSPAPER'},
                    'n3': {'source': 'NEWSPAPER'}, 'n4': None}
-        self.assertEqual([r['id'] for r in N.choose(rows, screens, target=2)], ['n3', 'n2'])
+        photos = {'n0', 'n1', 'n2', 'n4'}
+        self.assertEqual([r['id'] for r in N.choose(rows, screens, photos, target=2)], ['n2', 'n0'])
 
 
 class Size(unittest.TestCase):
@@ -92,14 +93,20 @@ class Report(unittest.TestCase):
                 for leak in ('Secret', 'Folder X', 'Private Name'):
                     self.assertNotIn(leak, out)
                 (N.OUT / 'screen').mkdir()
+                (N.OUT / 'prep').mkdir()
+                for r in rows[:2]:
+                    (N.OUT / 'prep' / f"{r['key']}.json").write_text(json.dumps({
+                        'source': 'original', 'camera': 'Apple iPad', 'taken': '2020:01:01 00:00:00'}))
+                (N.OUT / 'prep' / 'k3.json').write_text(json.dumps({'source': 'pdf image (no original)'}))
                 for r, a in zip(rows, ('SOURCE: NEWSPAPER\nCOLUMNS: 5', 'SOURCE: OTHER', 'SOURCE: NEWSPAPER')):
                     N.screen_path(r).write_text(json.dumps({'raw': a}))
-                chosen = N.choose(rows, {r['id']: N.screened(r) for r in rows})
+                photos = {r['id'] for r in rows if N.camera_original(r)}
+                chosen = N.choose(rows, {r['id']: N.screened(r) for r in rows}, photos)
                 (N.OUT / 'pages.jsonl').write_text(''.join(json.dumps({**r, 'screen': N.screened(r)}) + '\n'
                                                            for r in chosen))
                 out = '\n'.join(N.report_lines())
                 self.assertIn('2 newspaper, 1 other', out)
-                self.assertIn('the first 2 screened newspaper', out)
+                self.assertIn('the first 1 of 1 screened newspapers', out)
                 self.assertIn("sorter calls 1 of them newspaper", out)
             finally:
                 N.OUT = G.OUT = old

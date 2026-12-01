@@ -13,7 +13,7 @@ cache (its OUT is pointed here), so the two truth sets are made the same way.
                                                         # and Vision OCR's page sorter on each prepared image
   python3 newspaper_photo_truth.py size                 # the owner's minutes, estimated before any draft ($0)
   python3 newspaper_photo_truth.py screen               # one short gateway question a page: newspaper or not (paid)
-  python3 newspaper_photo_truth.py select               # the set: the first TARGET pages screened newspaper
+  python3 newspaper_photo_truth.py select               # the first TARGET newspaper pages with camera provenance
   python3 newspaper_photo_truth.py draft --drafter NAME # owner_set_grow's blind truth draft, on the set (paid, CAP)
   python3 newspaper_photo_truth.py compare | sheet | fold ANSWERS.json | report
 
@@ -27,8 +27,8 @@ THE DRAW RULE, written before the draw ran (seed SEED):
   * Images: ocr_truth.prepare, with the JPEG-originals rule (the original by exact name, else its pairs.tsv JPEG at
     MIN_CORR, else the PDF's image; each row says which).
   * Screen: Gemini 3.7 Flash through the gateway answers SCREEN_PROMPT (newspaper, magazine or other; columns) on the
-    upright page. A page is in the set when the answer is NEWSPAPER; the set is the first TARGET such pages in the
-    hashed order. The screener is a kind judgement, not a reading, and the measurement card names it; the owner's
+    upright page. The set is the first TARGET NEWSPAPER pages in the hashed order with matched iPad camera
+    originals supported by EXIF. The screener is a kind judgement, not a reading; the owner's
     sheet lists the screen's answer on every page, and a note can drop a page that is not a newspaper.
   * Vision OCR's page sorter (vision_kind/run.sh) is run on every candidate and recorded beside the screen, so its
     newspaper call can be checked against it. It does not select.
@@ -246,10 +246,20 @@ def cmd_screen(a):
     print(dict(got), f'${GW.spent():.4f} spent in all')
 
 
-def choose(rows: list[dict], screens: dict, target: int = TARGET) -> list[dict]:
-    """The first `target` rows in draw order whose screen says NEWSPAPER (rows keep their ids)."""
+def camera_original(r: dict) -> bool:
+    """Require the camera and capture timestamp recorded from the matched original in this frozen draw."""
+    prep = OUT / 'prep' / f"{r['key']}.json"
+    if not prep.exists():
+        return False
+    meta = json.loads(prep.read_text())
+    return (meta['source'] == 'original' and meta.get('camera') == 'Apple iPad'
+            and bool(meta.get('taken')) and meta.get('taken_from') != 'mtime')
+
+
+def choose(rows: list[dict], screens: dict, photo_ids: set[str], target: int = TARGET) -> list[dict]:
+    """Keep camera-original newspapers in draw order without renumbering rows."""
     return [r for r in sorted(rows, key=lambda r: r['order'])
-            if (screens.get(r['id']) or {}).get('source') == 'NEWSPAPER'][:target]
+            if r['id'] in photo_ids and (screens.get(r['id']) or {}).get('source') == 'NEWSPAPER'][:target]
 
 
 def cmd_select(_):
@@ -257,7 +267,8 @@ def cmd_select(_):
     screens = {r['id']: screened(r) for r in rows}
     if any(v is None for v in screens.values()):
         raise SystemExit(f"{sum(v is None for v in screens.values())} candidates are not screened yet")
-    chosen = choose(rows, screens)
+    photo_ids = {r['id'] for r in rows if camera_original(r)}
+    chosen = choose(rows, screens, photo_ids)
     (OUT / 'pages.jsonl').write_text(''.join(json.dumps({**r, 'screen': screens[r['id']]}, ensure_ascii=False)
                                              + '\n' for r in chosen))
     print(len(chosen), 'pages in the set of', len(rows), 'candidates;',
@@ -337,9 +348,12 @@ def report_lines() -> list[str]:
               f"{SCREENER} through the gateway, on the upright page: " + ', '.join(
                   f'{n} {k.lower()}' for k, n in got.most_common()) + '.']
         if chosen:
+            confirmed = sum((screens[r['id']] or {}).get('source') == 'NEWSPAPER' and camera_original(r)
+                            for r in cands)
             cols = collections.Counter((r['screen'] or {}).get('columns') for r in chosen)
             agree = sum(1 for r in chosen if kinds.get(r['id']) == 'newspaper')
-            L.append(f"The set: the first {len(chosen)} screened newspaper in the hashed order (target {TARGET}). "
+            L.append(f"The set: the first {len(chosen)} of {confirmed} screened newspapers with matched iPad "
+                     f"camera originals and EXIF timestamps, in the hashed order (target {TARGET}). "
                      'Columns by the screen: ' + ', '.join(f'{k}: {n}' for k, n in sorted(cols.items(), key=str)) +
                      f". Vision OCR's sorter calls {agree} of them newspaper.")
     if cmp:
@@ -361,10 +375,11 @@ def report_lines() -> list[str]:
     L += ['', '## Measurement card', '',
           '- **Truth:** ' + ('two gateway drafters of different families, blind; every disputed span and the controls '
                               'ruled by the owner on a blind sheet boxed from Apple Vision\'s word positions.' if rul else
-                              'not made yet: the screen, the drafts and the owner\'s sheet are pending.'),
+                              'not made yet: owner rulings are required after screening and drafting.'),
           '- **Selection:** the owner\'s Clippings tag and a salted hash order, capped by folder and collection; no '
-          f'tested route and no ABBYY text chose a page. The newspaper screen is a kind judgement by {SCREENER}, not a '
-          'reading; the sheet lists its answer and the owner can drop a page in a note.',
+          f'tested route and no ABBYY text chose a page. {SCREENER} classifies newspaper content, and EXIF on a '
+          'matched iPad original provides camera provenance. The sheet lists the content classification and '
+          'the owner can drop a page in a note.',
           '- **Comparison:** a route scored on this set is scored with the same scorer and settings as the 96 '
           '(`ocr_panel_score`) and reported beside them, never pooled. A drafter is scored only on owner-ruled spans.',
           f'- **Noise:** about {TARGET} pages: enough to see a route fail on newsprint columns, not to separate two '
