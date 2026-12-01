@@ -43,10 +43,24 @@ final class CaptureSession: ObservableObject {
     @Published private var phoneReports: [UUID: PhoneReport] = [:]
     private var savedRelayReports: [UUID: PhoneReport] = [:]
     private var relayDrainURL: URL { incomingFolder.appendingPathComponent("relay-drain.json") }
-    private(set) var hasSeenRelayTraffic = false
-    private(set) var relayScanExpected = false
+    private var hasSeenRelayTraffic = false
+    private var hasReceivedDirectStatus = false
+    private var relayWatcherUnavailable = false
+    private var relayScanFailed = 0
+    private var lastRelayPhotoScan = 0
+    private var relayScanExpected = false
     private(set) var relayScanStarted = 0
     private(set) var relayScanFinished = 0
+
+    func isWaitingForRelayScan(_ scan: Int) -> Bool {
+        guard relayScanExpected, relayScanFinished < max(scan, lastRelayPhotoScan) else { return false }
+        if hasSeenRelayTraffic { return true }
+        // A restored, drained relay history warrants a fresh check when Drive can be reached.
+        // A direct phone can finish offline when those saved zeros are the only relay evidence.
+        let relayUnavailable = relayWatcherUnavailable
+            || (relayScanFailed == relayScanStarted && relayScanFailed >= scan)
+        return !savedRelayReports.isEmpty && !(relayUnavailable && hasReceivedDirectStatus)
+    }
 
     var relayPhonePendingCount: Int {
         phoneReports.values.lazy.filter(\.holdsRelayDrain).map(\.status.pending).max() ?? 0
@@ -66,6 +80,7 @@ final class CaptureSession: ObservableObject {
     var phonePendingActive: Bool { phonePendingCount > 0 }
 
     func updatePhonePending(_ count: Int, status: PhoneQueueStatus? = nil) {
+        hasReceivedDirectStatus = true
         if let status {
             recordPhoneStatus(status, viaRelay: false)
         } else {
@@ -83,19 +98,29 @@ final class CaptureSession: ObservableObject {
         return relayScanStarted
     }
 
-    func endRelayScan(_ scan: Int, receivedPhoto: Bool, checkedPhoneStatus: Bool) {
-        hasSeenRelayTraffic = hasSeenRelayTraffic || receivedPhoto
+    func relayScanCouldNotListObjects(_ scan: Int) {
+        relayScanFailed = scan
+        if processingMode == .live { liveProcessor.phoneStatusChanged() }
+    }
+
+    func relayPhotoArriving(in scan: Int) {
+        hasSeenRelayTraffic = true
+        lastRelayPhotoScan = scan
+    }
+
+    func endRelayScan(_ scan: Int, checkedPhoneStatus: Bool) {
         guard checkedPhoneStatus else { return }
         relayScanFinished = scan
         if processingMode == .live, liveProcessor.pendingFinish { liveProcessor.phoneStatusChanged() }
     }
 
     func updateRelayPhonePending(_ status: PhoneQueueStatus) {
-        // An idle queue report can arrive even when all capture traffic used USB or Wi-Fi.
-        // Only a pending relay upload or a received relay photo makes Finish depend on another scan.
-        if status.pending > 0 { hasSeenRelayTraffic = true }
         let previous = relayPhonePendingCount
         recordPhoneStatus(status, viaRelay: true)
+        // A delayed positive superseded by a saved zero cannot bring historical activity back.
+        if status.pending > 0, phoneReports[status.sender]?.holdsRelayDrain == true {
+            hasSeenRelayTraffic = true
+        }
         let current = relayPhonePendingCount
         if headlessAutostart, previous != current {
             FileHandle.standardError.write(Data("LIVECAPTURE_RELAY_PENDING \(current)\n".utf8))
@@ -623,12 +648,13 @@ final class CaptureSession: ObservableObject {
     private func startCloudRelay(clientID: String, force: Bool = false) {
         guard !cloudRelayStarted else { return }
         let credentials = DriveAuth.RelayCredentials.read(clientID: clientID)
-        // Previously used cloud sessions still need a fresh drain check when the credentials are unavailable.
-        // A wired-only session gets no wait for Drive (see requestFinish).
         guard force || credentials != nil else {
-            relayScanExpected = hasSeenRelayTraffic && !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            relayWatcherUnavailable = true
+            relayScanExpected = (hasSeenRelayTraffic || !savedRelayReports.isEmpty)
+                && !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             return
         }
+        relayWatcherUnavailable = false
         // Retain the receiver's serial queue across Stop/Start so its previous scan can finish before another runs.
         if cloudRelay == nil {
             let auth = DriveAuth(clientId: credentials?.clientID ?? clientID,
@@ -708,8 +734,10 @@ final class CaptureSession: ObservableObject {
             savedRelayReports = reports
             phoneReports = reports
         }
-        hasSeenRelayTraffic = !savedRelayReports.isEmpty || ["relay-processed.json", "relay-processed-cloud.json"]
-            .contains { FileManager.default.fileExists(atPath: incomingFolder.appendingPathComponent($0).path) }
+        // A ledger without saved queue reports gives us no confirmation that the relay drained.
+        hasSeenRelayTraffic = savedRelayReports.values.contains(where: \.holdsRelayDrain)
+            || (savedRelayReports.isEmpty && ["relay-processed.json", "relay-processed-cloud.json"]
+                .contains { FileManager.default.fileExists(atPath: incomingFolder.appendingPathComponent($0).path) })
         if strandedSessionCount > 0 {
             let noun = strandedSessionCount == 1 ? "session has" : "sessions have"
             statusMessage = "Recovery: \(strandedSessionCount) prior \(noun) staged output in the Backup Folder."
@@ -785,7 +813,12 @@ final class CaptureSession: ObservableObject {
 #endif
 
     func relayReceiverDidStop() { relayRunning = false }
-    func relayReceiverDidFail(_ message: String) { relayRunning = false; statusMessage = "Relay error: \(message)" }
+    func relayReceiverDidFail(_ message: String) {
+        relayRunning = false
+        statusMessage = "Relay error: \(message)"
+        relayWatcherUnavailable = true
+        if processingMode == .live { liveProcessor.phoneStatusChanged() }
+    }
 
     /// Called by the server (already hopped to the main actor) when it binds/unbinds.
     func serverDidStart(port: UInt16) {

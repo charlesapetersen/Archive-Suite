@@ -21,6 +21,7 @@ echo "out: $OUT"
 source "$PWD/scripts/test-child.sh"
 processor_test_init
 ARCHIVEPROC_HEADLESS=1 \
+ARCHIVEPROC_TEST_BACKUP_ROOT="$OUT/backup" \
 FILERELAY_TESTMODE=1 \
 FILERELAY_RELAYROOT="$ROOT" \
 FILERELAY_TESTOUT="$OUT" \

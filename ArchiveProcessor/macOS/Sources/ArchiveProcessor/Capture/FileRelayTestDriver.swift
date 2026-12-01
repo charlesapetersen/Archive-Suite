@@ -283,7 +283,7 @@ enum FileRelayTestDriver {
             let noRelatch = session.phonePendingActive && session.relayPhonePendingCount == 0
             let reopened = CaptureSession()
             let loadedRelayState = reopened.sessionId == session.sessionId
-                && reopened.hasSeenRelayTraffic && !reopened.photos.isEmpty
+                && !reopened.photos.isEmpty
             let reopenedRelay = FileRelayReceiver(session: reopened, token: token, epoch: epoch,
                                                    store: LocalDirectoryStore(dir: d),
                                                    processedURL: d.appendingPathComponent("processed.json"))
@@ -293,11 +293,92 @@ enum FileRelayTestDriver {
             let unavailable = LocalDirectoryStore(dir: d.appendingPathComponent("missing", isDirectory: true))
             let unavailableRelay = FileRelayReceiver(session: reopened, token: token, epoch: epoch,
                                                        store: unavailable, processedURL: d.appendingPathComponent("other.json"))
+            let provider = LLMProvider.appleVision
+            let config = SessionProcessingConfig(
+                provider: provider, model: provider.models[0], thinkingLevel: .low, apiKey: "",
+                taggingMode: .automatic, rotationMode: .off, mergeDocuments: false,
+                outputDirectory: outDir, customOCRPrompt: "", imageScale: 1, tagVocabulary: [],
+                gateway: nil, outputImageFile: false, pdfImageMB: 2, exportedImageMB: 3, textColumns: 1)
+            reopened._recoveryTestBeginLive(config: config, stagingDir: caseDir("finish-drained"))
+            reopened.modelWiredReceiverWithDriveStartingForUITest()
+            let directGroup = "finish-direct"
+            let directPhoto = reopened.ingest(jpeg: Data("direct photo".utf8), groupId: directGroup,
+                                              seq: 0, type: .document, quality: nil, year: nil, month: nil,
+                                              deviceName: "Direct phone")
+            reopened.updatePhonePending(0, status: PhoneQueueStatus(sender: firstPhone, revision: 6, pending: 0))
+            let processor = reopened.liveProcessor
+            processor.requestFinish()
+            let heldBeforeResult = processor.finishWaitingForRelayScan
+                && !reopened.completedDocGroups.contains(directGroup)
             _ = await unavailableRelay.scanOnce()
             let failedScanSkipped = reopened.relayScanStarted > priorScan && reopened.relayScanFinished == priorScan
+            rec("finish-restored-drained-when-drive-is-unavailable",
+                directPhoto != nil && stayDrained && heldBeforeResult && failedScanSkipped
+                    && !processor.finishWaitingForRelayScan && reopened.completedDocGroups.contains(directGroup),
+                "restored=\(stayDrained) waitingBeforeFailure=\(heldBeforeResult) waitingAfterFailure=\(processor.finishWaitingForRelayScan) groupCompleted=\(reopened.completedDocGroups.contains(directGroup))")
+            processor.cancelPendingFinish()
             rec("relay-status-holds-across-transport-switch(S-038)",
                 cloudHeld && staleKeptHold && switchKeptHold && drained && noRelatch && stayDrained && failedScanSkipped,
                 "cloudHeld=\(cloudHeld) staleIgnored=\(staleKeptHold) switchHeld=\(switchKeptHold) drained=\(drained) noRelatch=\(noRelatch) loadedRelayState=\(loadedRelayState) stayDrained=\(stayDrained) failedScanSkipped=\(failedScanSkipped)")
+
+            // The previous failed scan cannot stand in for the new check. The relay may have recovered
+            // and already have a late page available at the next tap, even before a new status arrives.
+            let resumedGroup = "finish-relay-recovered"
+            let earlierPage = reopened.ingest(jpeg: Data("first page".utf8), groupId: resumedGroup,
+                                              seq: 0, type: .document, quality: nil, year: nil, month: nil,
+                                              deviceName: "Direct phone")
+            writePhoto(d, resumedGroup, 1, "document")
+            processor.requestFinish()
+            let waitedForNewScan = processor.finishWaitingForRelayScan
+                && !reopened.completedDocGroups.contains(resumedGroup)
+            let resumedScan = await reopenedRelay.scanOnce()
+            let completedAfterArrival = resumedScan.ingested.count == 1
+                && reopened.photos.filter { $0.groupId == resumedGroup }.count == 2
+                && reopened.completedDocGroups.contains(resumedGroup) && !processor.finishWaitingForRelayScan
+            rec("finish-scans-for-new-relay-photos-after-a-previous-outage",
+                earlierPage != nil && waitedForNewScan && completedAfterArrival,
+                "waitedForNewScan=\(waitedForNewScan) completedAfterArrival=\(completedAfterArrival)")
+            processor.cancelPendingFinish()
+
+            // A second phone's outstanding relay upload survives the same restart and failed scan.
+            // The still-open document must include its arriving second page when Finish completes it.
+            let relayGroup = "finish-relay"
+            let firstPage = reopened.ingest(jpeg: Data("first page".utf8), groupId: relayGroup,
+                                            seq: 0, type: .document, quality: nil, year: nil, month: nil,
+                                            deviceName: "Relay phone")
+            let pending = PhoneQueueStatus(sender: secondPhone, revision: 11, pending: 1)
+            reopened.updateRelayPhonePending(pending)
+            let pendingSession = CaptureSession()
+            pendingSession._recoveryTestBeginLive(config: config, stagingDir: caseDir("finish-pending"))
+            pendingSession.modelWiredReceiverWithDriveStartingForUITest()
+            pendingSession.updatePhonePending(0, status: PhoneQueueStatus(sender: firstPhone, revision: 7, pending: 0))
+            let pendingProcessor = pendingSession.liveProcessor
+            pendingProcessor.requestFinish()
+            let failedReceiver = FileRelayReceiver(session: pendingSession, token: token, epoch: epoch,
+                                                   store: unavailable, processedURL: d.appendingPathComponent("missing.json"))
+            _ = await failedReceiver.scanOnce()
+            let heldWithPending = pendingSession.relayPhonePendingCount == 1
+                && pendingProcessor.finishWaitingForRelayScan && !pendingSession.completedDocGroups.contains(relayGroup)
+
+            let arriving = caseDir("finish-arriving")
+            let receiver = FileRelayReceiver(session: pendingSession, token: token, epoch: epoch,
+                                             store: LocalDirectoryStore(dir: arriving),
+                                             processedURL: arriving.appendingPathComponent("processed.json"))
+            writePhoto(arriving, relayGroup, 1, "document")
+            let arrived = await receiver.scanOnce()
+            let heldAfterPhoto = arrived.ingested.count == 1
+                && pendingSession.photos.filter { $0.groupId == relayGroup }.count == 2
+                && !pendingSession.completedDocGroups.contains(relayGroup)
+            let zero = PhoneQueueStatus(sender: secondPhone, revision: 12, pending: 0)
+            try? RelayObjectFormat.encodePhoneStatus(token: token, epoch: epoch, status: zero)
+                .write(to: arriving.appendingPathComponent(RelayObjectFormat.phoneStatusName(sender: secondPhone)))
+            _ = await receiver.scanOnce()
+            let released = pendingSession.relayPhonePendingCount == 0 && !pendingProcessor.finishWaitingForRelayScan
+                && pendingSession.completedDocGroups.contains(relayGroup)
+            rec("finish-restored-pending-holds-until-new-relay-page-and-zero",
+                firstPage != nil && heldWithPending && heldAfterPhoto && released,
+                "heldAfterFailure=\(heldWithPending) heldAfterPhoto=\(heldAfterPhoto) releasedAfterZero=\(released)")
+            pendingProcessor.cancelPendingFinish()
         }
 
         // ── Case 11: the relay boundary admits only Q1...Q3; Q0 is Mac-internal and P is not an alias. ──

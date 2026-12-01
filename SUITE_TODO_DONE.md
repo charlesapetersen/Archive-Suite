@@ -20276,3 +20276,13 @@ the same three lines and landing them separately would silently revert part of t
   The owner completed one untimed review of all 100 boundaries and opted to skip the 20 independent repeat decisions. Across ten frozen runs of eleven scans, 52 boundaries continued the same document, 41 started a new document and seven were uncertain.
   Verified the returned rows against the frozen assignment and retained the ZIP and the decisions in the private pilot artifact, under `single-reader-review/pilot-result.json`. These decisions are preliminary. Reader agreement, dispute resolution and staff time were not measured. Exclude uncertain boundaries from accuracy denominators. Use a broader sample of independently held-out, unprocessed collections for the release comparison and measure staffing effort there. No archival inputs or individual judgments were committed.
   <!-- /W46.seg-general-eval-pilot -->
+
+- [x] **W40.fix-android-walkthrough-drive-finish — Let direct capture finish after old Drive uploads drained [M · S2 · Tier-2]** · §Android Live Capture walkthrough follow-ups · SHIPPED 2026-11-30 (this commit).
+  Finish waited for Drive after four Wi-Fi captures, although the saved relay reports were old and all drained. Reproduce with a restored session and unavailable Drive, retain the guard for genuinely pending or newly arriving relay photos, and cover both cases through Finish. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+  A restored session with drained Drive reports can finish after a direct phone checks in and Drive cannot be listed.
+  On scratch data the baseline held the direct group open after a failed scan. The fixed build passed all 16 relay
+  checks and the Live Capture recovery suite. The relay filing run included both image sheets even when the last
+  photo arrived after Finish. The old scan error could not stand in for a fresh check on the next attempt.
+  The signed Android build also paired over Wi-Fi on a headless emulator and filed a PDF with the expected
+  text and year using on-device Vision.
+  <!-- /W40.fix-android-walkthrough-drive-finish -->

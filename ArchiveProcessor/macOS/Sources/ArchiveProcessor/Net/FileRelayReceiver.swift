@@ -126,7 +126,12 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
         var report = ScanReport()
         let s = session
         let scan = await MainActor.run { s?.beginRelayScan() }
-        guard let names = try? store.listNames() else { return report }
+        guard let names = try? store.listNames() else {
+            await MainActor.run {
+                if let scan { s?.relayScanCouldNotListObjects(scan) }
+            }
+            return report
+        }
         let statusNames = names.filter { RelayObjectFormat.classify($0) == .phoneStatus }
         let statusObjects = statusNames.compactMap { name in store.readData(name).map { (name, $0) } }
         let checkedPhoneStatus = statusObjects.count == statusNames.count
@@ -193,9 +198,10 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
             let ctype = CaptureGroupType(rawValue: type) ?? .document
             let s = session
             let url = await MainActor.run { () -> URL? in
-                s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
-                          year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
-                          deviceName: meta["device"])
+                if let scan { s?.relayPhotoArriving(in: scan) }
+                return s?.ingest(jpeg: jpeg, groupId: group, seq: seq, type: ctype, quality: meta["quality"],
+                                 year: meta["year"].flatMap { Int($0) }, month: meta["month"].flatMap { Int($0) },
+                                 deviceName: meta["device"])
             }
             guard url != nil else { report.ingestFailedLeftForRetry.append(k); continue }   // invariant hinge
 
@@ -258,10 +264,9 @@ final class FileRelayReceiver: @unchecked Sendable, CaptureReceiver {
 
         // A valid zero releases the queue hold after the photo and segment passes. An older deferred
         // End Segment marker can still list a photo the operator removed from the phone queue.
-        let receivedPhoto = !report.ingested.isEmpty
         await MainActor.run {
             for status in statuses where status.pending == 0 { s?.updateRelayPhonePending(status) }
-            if let scan { s?.endRelayScan(scan, receivedPhoto: receivedPhoto, checkedPhoneStatus: checkedPhoneStatus) }
+            if let scan { s?.endRelayScan(scan, checkedPhoneStatus: checkedPhoneStatus) }
         }
 
         // A session-complete marker force-completes the whole session (completeAllOpenDocGroups → tag

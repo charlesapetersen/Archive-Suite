@@ -131,7 +131,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// off the rotation review / collection naming until every segment is staged, so none are missed.
     @Published private(set) var pendingFinish = false
     private var finishNeedsOpenGroupCompletion = false
-    private var finishAfterRelayScan: Int?
+    private var finishAfterRelayScan = 0
     @Published private(set) var finishWaitingForRelayScan = false
     /// Segments still being processed (OCR or tagging) **that can still resolve** — the count behind the
     /// pending-finish row's "(N left)" and the capture panel's "Processing…" spinner.
@@ -2398,11 +2398,9 @@ final class LiveCaptureProcessor: ObservableObject {
               !showFinalizeSheet, !showRotationReview, !isFinalizing else { return }   // a finish is already in progress
         // Completing an open relay group here could stage it before its last photo is received.
         finishNeedsOpenGroupCompletion = true
-        // A status may already be on the relay but still awaiting the next poll. Require a scan
-        // begun after the tap for sessions with relay traffic, without delaying direct-only Finish.
-        finishAfterRelayScan = session.hasSeenRelayTraffic && session.relayScanExpected
-            ? session.relayScanStarted + 1 : nil
-        if finishAfterRelayScan == nil, session.relayPhonePendingCount == 0,
+        // Keep the tap's scan boundary even if relay traffic first appears while Finish is pending.
+        finishAfterRelayScan = session.relayScanStarted + 1
+        if !session.isWaitingForRelayScan(finishAfterRelayScan), session.relayPhonePendingCount == 0,
            !completeOpenGroupsForFinish() { return }
         let wasPending = pendingFinish
         pendingFinish = true
@@ -2493,8 +2491,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// waits for processing to complete instead of dropping unstaged segments from the review.
     private func proceedToFinishIfReady() {
         guard !stagingManifestBlocked, pendingFinish else { return }
-        let waitingForScan = session.relayScanExpected
-            && finishAfterRelayScan.map { session.relayScanFinished < $0 } == true
+        let waitingForScan = session.isWaitingForRelayScan(finishAfterRelayScan)
         if finishWaitingForRelayScan != waitingForScan { finishWaitingForRelayScan = waitingForScan }
         guard !waitingForScan, session.relayPhonePendingCount == 0 else { return }
         if finishNeedsOpenGroupCompletion, !completeOpenGroupsForFinish() { return }

@@ -164,7 +164,7 @@ enum ProcessorUITestConfiguration {
             session.updateRelayPhonePending(PhoneQueueStatus(sender: sender, revision: 1, pending: 1))
         }
         session.updateRelayPhonePending(PhoneQueueStatus(sender: sender, revision: 2, pending: 0))
-        session.endRelayScan(scan, receivedPhoto: false, checkedPhoneStatus: true)
+        session.endRelayScan(scan, checkedPhoneStatus: true)
         session.relayReceiverDidFail("Scratch receiver unavailable")
         for seq in 1...2 {
             let image = NSImage(size: NSSize(width: 160, height: 200))
