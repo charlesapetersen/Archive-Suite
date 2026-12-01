@@ -95,9 +95,19 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th>Runs</th><th>Identical page texts</th><th>Failure flips</th><th>Page move, mean / max</th><th>Paired difference, strict</th><th>Paired difference, answered</th></tr></thead><tbody id="rerun-pairs"></tbody></table></div>
   </section>
 
+  <section class="panel" id="scorable-photos" aria-labelledby="scorable-photo-title">
+    <div class="head"><h2 id="scorable-photo-title">Matched OCR on 95 scorable photos and 27 prints</h2></div>
+    <p class="note">One photographed print had an uncorrectable reference. These comparisons exclude it for both readers. Strict NES gives a failed read zero. The both-answered columns compare only pages both readers completed. Gaps are reader minus comparator, in percentage points.</p>
+    <div class="tbl"><table><thead>
+      <tr><th scope="col" rowspan="2">Set</th><th scope="col" rowspan="2">Reader</th><th scope="col" rowspan="2">Comparator</th><th scope="colgroup" colspan="4">Strict</th><th scope="colgroup" colspan="4">Both answered</th></tr>
+      <tr><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th></tr>
+    </thead><tbody id="scorable-photo-rows"></tbody></table></div>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/ocr-scorable-photos.md">Measurement card and original studies</a></p>
+  </section>
+
   <section class="panel" id="gpt-subscription-ocr" aria-labelledby="gpt-subscription-title" hidden>
     <div class="head"><h2 id="gpt-subscription-title">GPT-6.2 Sol through the ChatGPT subscription</h2></div>
-    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges.</p>
+    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges. The table records the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
     <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th><th scope="col">Median CLI time</th></tr></thead><tbody id="gpt-subscription-rows"></tbody></table></div>
     <details>
       <summary>Public sample by group</summary>
@@ -115,6 +125,7 @@ footer p { font-size: 13px; }
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
     <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on the owner photographs and public pages</h2></div>
+    <p class="note">This table preserves the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
     <div class="tbl"><table><thead><tr><th scope="col">Test group</th><th scope="col">Colab complete / attempted</th><th scope="col">Colab Ovis strict NES %</th><th scope="col">Mac Ovis strict NES %</th><th scope="col">Comparator strict NES %</th></tr></thead><tbody id="ovis-full-rows"></tbody></table></div>
     <p class="note">Strict text similarity (NES) scores output-limit failures as zero. The owner comparison uses cached Apple Vision for print, typescript and forms, and Mac LightOnOCR-3 for handwriting and mixed pages, selected by their known kind. Forms overlap the other groups. The public comparators are LightOnOCR-3 on all 895 pages and PaddleOCR-VL 1.6 on the 15 newspapers. The OvisOCR3 run read 880 public pages whole and used the Processor crop plan on the newspapers. See the <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md">full comparison</a> for timing, paired differences and failures.</p>
     <p class="note" id="ovis-mac-timing" hidden></p>
@@ -545,7 +556,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="printed-pilot" hidden>
     <div class="head"><h2>Printed OCR pilot</h2><span class="meta">Paired local readings · $0</span></div>
     <div class="tbl"><table><thead><tr><th>Material</th><th>Reader</th><th>Answered</th><th>NES %</th><th>Missed / added per 100</th><th>Order error %</th><th>Matched blocks</th></tr></thead><tbody id="printed-pilot-rows"></tbody></table></div>
-    <p class="note">Failures score zero. The table keeps the 22-page public pilot and the 96 owner photographs separate. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
+    <p class="note">Failures score zero. The table records the 22-page public pilot and the original owner attempts. See <a href="#scorable-photos">matched accuracy on scorable photos</a>. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-inkling-pilot" hidden>
@@ -701,6 +712,11 @@ footer p { font-size: 13px; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 const DATA = __DATA__;
+const scorablePhotoRows = document.getElementById('scorable-photo-rows');
+for (const values of DATA.scorable_photos) {
+  const row = scorablePhotoRows.insertRow();
+  for (const value of values) row.insertCell().textContent = value;
+}
 document.getElementById('ovis-full-rows').innerHTML = DATA.ovis_full_comparison.map(([label, done, pages, ovis, mac, base]) =>
   '<tr><th scope="row">' + label + '</th><td>' + done + ' / ' + pages + '</td><td>' + ovis.toFixed(2) +
   '</td><td>' + (mac == null ? '—' : mac.toFixed(2)) + '</td><td>' + base.toFixed(2) + '</td></tr>').join('');

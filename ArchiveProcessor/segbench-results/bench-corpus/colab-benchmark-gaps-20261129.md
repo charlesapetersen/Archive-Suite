@@ -16,6 +16,8 @@ decision.
 
 ## Remaining comparisons
 
+The original attempt figures remain above. On the [95 scorable photos](../ocr-scorable-photos.md), OCRia scored 74.10% versus Vision at 83.61%, a paired difference of −9.51 points (95% interval −14.52 to −4.67). Both answered all 95.
+
 - **Scanned newspapers.** The [OvisOCR3 report](ovisocr3-full-20261129.md)
   already compares OvisOCR3, PaddleOCR-VL 1.6 and Apple Vision on Processor’s
   15-page L9 route. The DeepSeek-OCR-2 export covers 14 pages read with app

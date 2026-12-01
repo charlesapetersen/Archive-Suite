@@ -13,6 +13,8 @@ NES measures character edit similarity. Strict NES gives failed reads zero. Answ
 
 ## Matched differences
 
+The tables below preserve the original attempted panel. The [matched accuracy re-score](ocr-scorable-photos.md) uses the 95 scorable photos and 27 scorable prints, with failures and timing still counted here.
+
 The table subtracts Gemini’s score from GPT’s on the same pages. Differences and their paired 95% bootstrap intervals are in percentage points.
 
 | Test set | Strict pairs | Strict difference (95% interval) | Both answered | Answered difference (95% interval) |

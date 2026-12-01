@@ -453,7 +453,6 @@ unknown ones. Every cluster item waits on `W46.cluster-waves`. Owner gates in th
 
 
 
-- [ ] **W46.p20-scorable-photos — Compare readers on the 95 scorable photographs and 27 scorable prints [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-3, baseline 6f506ccc. Re-score the affected GPT, Ovis, OCRia and printed-panel owner comparisons without p081. Use matched versions, strict and both-answered pairs and paired intervals. Retain the historical all-attempt figures and costs. Check membership before changing smaller comparisons.
 
 - [ ] **W46.p20-retry-recovery — Measure the managed Ovis recovery in the five-photo replay [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-4, baseline 6f506ccc. Use ocr_selective_retry.py and the saved p025 managed probe alongside the standalone development result. Account for accepted lower-quality text, rescues, losses, failures, paired uncertainty and replacement time. Keep the fixed fit and distinguish the held-out replay.
 

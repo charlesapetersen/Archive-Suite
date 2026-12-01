@@ -51,6 +51,8 @@ The language setting already available in Processor accounts for the largest gai
 
 ## Owner photographs
 
+The table preserves the 96 and 28 attempt panels. Use the [95-photo and 27-print re-score](../ocr-scorable-photos.md) for matched accuracy comparisons among the owner controls.
+
 | Material | Reader | Answered | NES % | Missed / added per 100 | Paired NES points [95% interval] |
 | --- | --- | --- | --- | --- | --- |
 | Owner 96 | Vision English (cached) | 96/96 | 83.07 | 9.82 / 6.30 | — |

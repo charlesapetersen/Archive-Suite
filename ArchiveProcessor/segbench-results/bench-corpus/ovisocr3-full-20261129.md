@@ -25,6 +25,8 @@ photographs have no scored block-order coverage under the existing scorer.
 
 ## Paired owner results
 
+The [matched accuracy re-score](../ocr-scorable-photos.md) uses 95 scorable photographs and 27 scorable prints for both Ovis runs. The owner tables in this report preserve the original attempt panels.
+
 The local proxy reads print and typescript with Apple Vision and handwriting and
 mixed pages with Mac LightOnOCR-3 8-bit. It selects the reader by verified page
 kind and reuses the original cached replies. The live Processor's classifier and

@@ -95,9 +95,19 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th>Runs</th><th>Identical page texts</th><th>Failure flips</th><th>Page move, mean / max</th><th>Paired difference, strict</th><th>Paired difference, answered</th></tr></thead><tbody id="rerun-pairs"></tbody></table></div>
   </section>
 
+  <section class="panel" id="scorable-photos" aria-labelledby="scorable-photo-title">
+    <div class="head"><h2 id="scorable-photo-title">Matched OCR on 95 scorable photos and 27 prints</h2></div>
+    <p class="note">One photographed print had an uncorrectable reference. These comparisons exclude it for both readers. Strict NES gives a failed read zero. The both-answered columns compare only pages both readers completed. Gaps are reader minus comparator, in percentage points.</p>
+    <div class="tbl"><table><thead>
+      <tr><th scope="col" rowspan="2">Set</th><th scope="col" rowspan="2">Reader</th><th scope="col" rowspan="2">Comparator</th><th scope="colgroup" colspan="4">Strict</th><th scope="colgroup" colspan="4">Both answered</th></tr>
+      <tr><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th><th scope="col">Pairs</th><th scope="col">Reader NES</th><th scope="col">Comparator NES</th><th scope="col">Gap [95% interval]</th></tr>
+    </thead><tbody id="scorable-photo-rows"></tbody></table></div>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/ocr-scorable-photos.md">Measurement card and original studies</a></p>
+  </section>
+
   <section class="panel" id="gpt-subscription-ocr" aria-labelledby="gpt-subscription-title" hidden>
     <div class="head"><h2 id="gpt-subscription-title">GPT-6.2 Sol through the ChatGPT subscription</h2></div>
-    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges.</p>
+    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges. The table records the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
     <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th><th scope="col">Median CLI time</th></tr></thead><tbody id="gpt-subscription-rows"></tbody></table></div>
     <details>
       <summary>Public sample by group</summary>
@@ -115,6 +125,7 @@ footer p { font-size: 13px; }
 
   <section class="panel" id="owner-photo-pilot" aria-labelledby="owner-photo-pilot-title">
     <div class="head"><h2 id="owner-photo-pilot-title">OvisOCR3 on the owner photographs and public pages</h2></div>
+    <p class="note">This table preserves the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
     <div class="tbl"><table><thead><tr><th scope="col">Test group</th><th scope="col">Colab complete / attempted</th><th scope="col">Colab Ovis strict NES %</th><th scope="col">Mac Ovis strict NES %</th><th scope="col">Comparator strict NES %</th></tr></thead><tbody id="ovis-full-rows"></tbody></table></div>
     <p class="note">Strict text similarity (NES) scores output-limit failures as zero. The owner comparison uses cached Apple Vision for print, typescript and forms, and Mac LightOnOCR-3 for handwriting and mixed pages, selected by their known kind. Forms overlap the other groups. The public comparators are LightOnOCR-3 on all 895 pages and PaddleOCR-VL 1.6 on the 15 newspapers. The OvisOCR3 run read 880 public pages whole and used the Processor crop plan on the newspapers. See the <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/ovisocr3-full-20261129.md">full comparison</a> for timing, paired differences and failures.</p>
     <p class="note" id="ovis-mac-timing" hidden></p>
@@ -545,7 +556,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="printed-pilot" hidden>
     <div class="head"><h2>Printed OCR pilot</h2><span class="meta">Paired local readings · $0</span></div>
     <div class="tbl"><table><thead><tr><th>Material</th><th>Reader</th><th>Answered</th><th>NES %</th><th>Missed / added per 100</th><th>Order error %</th><th>Matched blocks</th></tr></thead><tbody id="printed-pilot-rows"></tbody></table></div>
-    <p class="note">Failures score zero. The table keeps the 22-page public pilot and the 96 owner photographs separate. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
+    <p class="note">Failures score zero. The table records the 22-page public pilot and the original owner attempts. See <a href="#scorable-photos">matched accuracy on scorable photos</a>. Reading order can be scored only on pages with enough matched blocks. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md">Paired intervals, reproducibility details and measurement card</a>.</p>
   </section>
 
   <section class="panel" id="public-inkling-pilot" hidden>
@@ -83275,6 +83286,294 @@ null,
 }
 }
 },
+"scorable_photos":[
+[
+"All scorable photos",
+"GPT-6.2 Sol (low)",
+"Gemini 3.7 Flash (gateway)",
+"95",
+"94.83%",
+"96.76%",
+"-1.93 [-4.58, -0.15]",
+"94",
+"95.84%",
+"96.73%",
+"-0.89 [-2.14, -0.05]"
+],
+[
+"All scorable photos",
+"Mac OvisOCR3 BF16",
+"Apple Vision",
+"95",
+"92.21%",
+"83.61%",
+"+8.60 [+4.56, +12.68]",
+"94",
+"93.19%",
+"83.56%",
+"+9.63 [+6.30, +13.41]"
+],
+[
+"All scorable photos",
+"Mac OvisOCR3 BF16",
+"Mac LightOnOCR-3 8-bit",
+"95",
+"92.21%",
+"89.15%",
+"+3.06 [+0.27, +6.07]",
+"94",
+"93.19%",
+"89.79%",
+"+3.40 [+0.66, +6.49]"
+],
+[
+"All scorable photos",
+"Mac OvisOCR3 BF16",
+"Mac Qwen3.5 9B 4-bit",
+"95",
+"92.21%",
+"91.95%",
+"+0.27 [-2.32, +3.30]",
+"93",
+"93.12%",
+"93.63%",
+"-0.51 [-2.40, +1.51]"
+],
+[
+"All scorable photos",
+"Colab OCRia-nano-1 CPU",
+"Apple Vision",
+"95",
+"74.10%",
+"83.61%",
+"-9.51 [-14.52, -4.67]",
+"95",
+"74.10%",
+"83.61%",
+"-9.51 [-14.52, -4.67]"
+],
+[
+"All scorable photos",
+"Tesseract 5.5.3",
+"Apple Vision",
+"95",
+"67.90%",
+"83.61%",
+"-15.71 [-20.45, -11.00]",
+"94",
+"68.63%",
+"83.60%",
+"-14.98 [-19.58, -10.35]"
+],
+[
+"All scorable photos",
+"Tesseract 5.5.3 with contrast",
+"Tesseract 5.5.3",
+"95",
+"68.05%",
+"67.90%",
+"+0.14 [-2.05, +2.16]",
+"94",
+"68.53%",
+"68.63%",
+"-0.09 [-2.22, +1.89]"
+],
+[
+"All scorable photos",
+"Mac LightOnOCR-3 8-bit",
+"Apple Vision",
+"95",
+"89.15%",
+"83.61%",
+"+5.54 [+1.45, +9.77]",
+"95",
+"89.15%",
+"83.61%",
+"+5.54 [+1.45, +9.77]"
+],
+[
+"All scorable photos",
+"Colab OvisOCR3 BF16",
+"Vision / LightOnOCR by verified kind",
+"95",
+"92.23%",
+"88.29%",
+"+3.93 [+0.39, +7.51]",
+"94",
+"93.21%",
+"88.30%",
+"+4.91 [+2.09, +8.22]"
+],
+[
+"All scorable photos",
+"Colab OvisOCR3 BF16",
+"Apple Vision",
+"95",
+"92.23%",
+"83.61%",
+"+8.61 [+4.55, +12.69]",
+"94",
+"93.21%",
+"83.56%",
+"+9.64 [+6.30, +13.41]"
+],
+[
+"All scorable photos",
+"Colab OvisOCR3 BF16",
+"Mac LightOnOCR-3 8-bit",
+"95",
+"92.23%",
+"89.15%",
+"+3.07 [+0.29, +6.06]",
+"94",
+"93.21%",
+"89.79%",
+"+3.42 [+0.68, +6.48]"
+],
+[
+"All scorable photos",
+"Colab OvisOCR3 BF16",
+"Mac Qwen3.5 9B 4-bit",
+"95",
+"92.23%",
+"91.95%",
+"+0.28 [-2.29, +3.30]",
+"93",
+"93.14%",
+"93.63%",
+"-0.50 [-2.36, +1.51]"
+],
+[
+"All scorable photos",
+"Colab OvisOCR3 BF16",
+"Gemini 3.7 Flash (gateway)",
+"95",
+"92.23%",
+"96.76%",
+"-4.54 [-7.56, -2.00]",
+"94",
+"93.21%",
+"96.73%",
+"-3.53 [-5.49, -1.58]"
+],
+[
+"Scorable print",
+"GPT-6.2 Sol (low)",
+"Gemini 3.7 Flash (gateway)",
+"27",
+"93.26%",
+"94.97%",
+"-1.71 [-5.50, +0.48]",
+"27",
+"93.26%",
+"94.97%",
+"-1.71 [-5.50, +0.48]"
+],
+[
+"Scorable print",
+"Mac OvisOCR3 BF16",
+"Apple Vision",
+"27",
+"92.25%",
+"82.34%",
+"+9.91 [+2.36, +18.65]",
+"27",
+"92.25%",
+"82.34%",
+"+9.91 [+2.36, +18.65]"
+],
+[
+"Scorable print",
+"Mac OvisOCR3 BF16",
+"Mac LightOnOCR-3 8-bit",
+"27",
+"92.25%",
+"87.88%",
+"+4.37 [-1.27, +10.56]",
+"27",
+"92.25%",
+"87.88%",
+"+4.37 [-1.27, +10.56]"
+],
+[
+"Scorable print",
+"Mac OvisOCR3 BF16",
+"Mac Qwen3.5 9B 4-bit",
+"27",
+"92.25%",
+"92.88%",
+"-0.63 [-5.51, +4.47]",
+"27",
+"92.25%",
+"92.88%",
+"-0.63 [-5.51, +4.47]"
+],
+[
+"Scorable print",
+"Colab OCRia-nano-1 CPU",
+"Apple Vision",
+"27",
+"61.84%",
+"82.34%",
+"-20.50 [-33.94, -7.24]",
+"27",
+"61.84%",
+"82.34%",
+"-20.50 [-33.94, -7.24]"
+],
+[
+"Scorable print",
+"Tesseract 5.5.3",
+"Apple Vision",
+"27",
+"79.98%",
+"82.34%",
+"-2.36 [-10.46, +6.01]",
+"27",
+"79.98%",
+"82.34%",
+"-2.36 [-10.46, +6.01]"
+],
+[
+"Scorable print",
+"Tesseract 5.5.3 with contrast",
+"Tesseract 5.5.3",
+"27",
+"79.02%",
+"79.98%",
+"-0.95 [-2.76, +0.48]",
+"27",
+"79.02%",
+"79.98%",
+"-0.95 [-2.76, +0.48]"
+],
+[
+"Scorable print",
+"Mac LightOnOCR-3 8-bit",
+"Apple Vision",
+"27",
+"87.88%",
+"82.34%",
+"+5.54 [-2.53, +14.43]",
+"27",
+"87.88%",
+"82.34%",
+"+5.54 [-2.53, +14.43]"
+],
+[
+"Scorable print",
+"Colab OvisOCR3 BF16",
+"Apple Vision",
+"27",
+"92.23%",
+"82.34%",
+"+9.89 [+2.36, +18.60]",
+"27",
+"92.23%",
+"82.34%",
+"+9.89 [+2.36, +18.60]"
+]
+],
 "claude_gateway_ocr":{
 "model":"claude-sonnet-5-5",
 "sets":{
@@ -83748,6 +84047,11 @@ null,
 }
 }
 };
+const scorablePhotoRows = document.getElementById('scorable-photo-rows');
+for (const values of DATA.scorable_photos) {
+  const row = scorablePhotoRows.insertRow();
+  for (const value of values) row.insertCell().textContent = value;
+}
 document.getElementById('ovis-full-rows').innerHTML = DATA.ovis_full_comparison.map(([label, done, pages, ovis, mac, base]) =>
   '<tr><th scope="row">' + label + '</th><td>' + done + ' / ' + pages + '</td><td>' + ovis.toFixed(2) +
   '</td><td>' + (mac == null ? '—' : mac.toFixed(2)) + '</td><td>' + base.toFixed(2) + '</td></tr>').join('');

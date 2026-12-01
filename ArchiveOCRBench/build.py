@@ -2142,6 +2142,7 @@ def main():
              "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect()}
     if GPT_SUBSCRIPTION_OCR.exists():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
+    built["scorable_photos"] = table_after((RESULTS / "ocr-scorable-photos.md").read_text(), "## Matched accuracy")
     if CLAUDE_GATEWAY_OCR.exists():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
