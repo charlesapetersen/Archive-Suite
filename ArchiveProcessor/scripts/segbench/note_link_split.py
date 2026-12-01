@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Whole-work split checks for the private Zotero note-link dataset."""
+
+from collections import defaultdict
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import re
+import sqlite3
+import unicodedata
+
+
+HOLDOUTS = (
+    "zotero-printed-note-holdouts.json",
+    "zotero-citation-holdouts.json",
+)
+REGISTRY = "zotero-note-link-split.json"
+ROLES = {"validation", "pilot_test", "final_joint_test"}
+
+ATTACHMENTS = """
+    SELECT a.key, a.libraryID, ia.path, ia.parentItemID, t.typeName
+    FROM itemAttachments ia
+    JOIN items a ON a.itemID = ia.itemID
+    LEFT JOIN items p ON p.itemID = ia.parentItemID
+    LEFT JOIN itemTypes t ON t.itemTypeID = p.itemTypeID
+    WHERE ia.contentType = 'application/pdf' AND ia.path LIKE 'storage:%'
+      AND NOT EXISTS (SELECT 1 FROM deletedItems d
+                      WHERE d.itemID IN (a.itemID, p.itemID))
+"""
+
+FIELDS = """
+    SELECT f.fieldName, v.value
+    FROM itemData d JOIN fields f ON f.fieldID = d.fieldID
+    JOIN itemDataValues v ON v.valueID = d.valueID
+    WHERE d.itemID = ?
+"""
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def digest(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def title_keys(value):
+    if not value:
+        return set()
+    keys = set()
+    for title in (value, re.split(r"[:：]", value, maxsplit=1)[0]):
+        folded = unicodedata.normalize("NFKD", title.casefold())
+        normalized = " ".join(re.findall(r"[^\W_]+", "".join(
+            c for c in folded if not unicodedata.combining(c)
+        )))
+        if normalized:
+            keys.add(normalized)
+            keys.add(normalized.removeprefix("the "))
+    return keys
+
+
+def doi_keys(value):
+    return set(re.findall(r"10\.\d{4,9}/[^\s<>;,]+", (value or "").casefold()))
+
+
+def isbn_keys(value):
+    keys = set()
+    for raw in re.split(r"[,;\s]+(?=\d{9}|97[89])", (value or "").upper()):
+        number = re.sub(r"[^0-9X]", "", raw)
+        if re.fullmatch(r"\d{9}[0-9X]", number):
+            stem = "978" + number[:9]
+            number = stem + str(-sum(int(d) * (1 + 2 * (i % 2))
+                                     for i, d in enumerate(stem)) % 10)
+        if re.fullmatch(r"\d{13}", number):
+            keys.add(number)
+    return keys
+
+
+def identities(row):
+    keys = {row["attachment_key"]}
+    for field in ("other_attachment_keys_for_work", "other_attachment_keys_in_same_work_family",
+                  "attachment_aliases"):
+        keys.update(row.get(field, []))
+    fields = {
+        "attachment": keys,
+        "sha256": {row["sha256"].lower()} if row.get("sha256") else set(),
+        "doi": doi_keys(row.get("doi")),
+        "isbn": isbn_keys(row.get("isbn")),
+        "title": set().union(*(title_keys(row.get(name)) for name in (
+            "title", "normalized_work_title", "parent_title", "normalized_parent_title",
+        ))),
+    }
+    return {(field, value) for field, values in fields.items() for value in values if value}
+
+
+class Library:
+    """Resolve attachment and parent metadata from the local Zotero catalog."""
+
+    def __init__(self, database):
+        self.storage = database.parent / "storage"
+        wal = database.with_name(database.name + "-wal")
+        self.attachments = defaultdict(list)
+        self.siblings = defaultdict(set)
+        self.metadata = {}
+        # Immutable SQLite avoids writing lock/journal files beside the owner's database.
+        # Refuse an uncheckpointed catalog rather than silently omitting its updates.
+        initial = database.stat()
+        if wal.exists() and wal.stat().st_size:
+            raise ValueError("Zotero catalog has uncheckpointed updates")
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+            for key, library, path, parent, kind in db.execute(ATTACHMENTS):
+                self.attachments[key].append((library, path, parent, kind))
+                self.siblings[parent].add(key)
+                if parent is not None and parent not in self.metadata:
+                    self.metadata[parent] = dict(db.execute(FIELDS, (parent,)))
+        if (database.stat().st_mtime_ns != initial.st_mtime_ns
+                or (wal.exists() and wal.stat().st_size)):
+            raise ValueError("Zotero catalog changed during inventory")
+
+    def resolve(self, key):
+        rows = self.attachments.get(key, [])
+        if len(rows) != 1 or not re.fullmatch(r"[A-Z0-9]{8}", key):
+            raise ValueError("Attachment identity is missing or ambiguous")
+        _, path, parent, kind = rows[0]
+        metadata = self.metadata.get(parent, {})
+        filename = path.removeprefix("storage:")
+        if Path(filename).name != filename:
+            raise ValueError("Unexpected Zotero storage path")
+        source = self.storage / key / filename
+        if not metadata.get("title"):
+            raise ValueError("Attachment lacks a bibliographic title")
+        parent_title = next((metadata[f] for f in ("bookTitle", "proceedingsTitle",
+                            "encyclopediaTitle", "dictionaryTitle") if metadata.get(f)), "")
+        if kind == "bookSection" and not parent_title:
+            raise ValueError("Book chapter lacks a parent volume title")
+        return source, {
+            "attachment_key": key,
+            "attachment_aliases": sorted(self.siblings[parent] - {key}),
+            "title": metadata["title"],
+            "parent_title": parent_title,
+            "doi": metadata.get("DOI", ""),
+            "isbn": metadata.get("ISBN", ""),
+            "kind": kind,
+        }
+
+
+def reserved_identities(directory, library):
+    reserved = set()
+    for name in HOLDOUTS:
+        rows = load(directory / name)["titles"]
+        if not rows or {row.get("role") for row in rows} != ROLES:
+            raise ValueError("Reserved inventory must cover validation and both test splits")
+        for row in rows:
+            if not row.get("sha256") or not (row.get("title") or row.get("normalized_work_title")):
+                raise ValueError("Reserved inventory has an incomplete identity")
+            reserved.update(identities(row))
+            # Metadata only. Do not open reserved PDFs even to refresh their stored hashes.
+            _, current = library.resolve(row["attachment_key"])
+            reserved.update(identities(current))
+            for field in ("other_attachment_keys_for_work",
+                          "other_attachment_keys_in_same_work_family"):
+                for alias in row.get(field, []):
+                    if alias in library.attachments:
+                        _, current = library.resolve(alias)
+                        reserved.update(identities(current))
+    return reserved
+
+
+def require_train(row, reserved):
+    if row.get("split") != "train" or not str(row.get("family_review", "")).strip():
+        raise ValueError("Source lacks train assignment and work-family review")
+    if not row.get("title") or not re.fullmatch(r"[a-f0-9]{64}", row.get("sha256", "")):
+        raise ValueError("Training source identity is incomplete")
+    matches = reserved & identities(row)
+    if matches:
+        fields = ", ".join(sorted({field for field, _ in matches}))
+        raise ValueError(f"Training source overlaps a reserved work ({fields})")
+
+
+def checked_sources(rows, library, reserved):
+    if not rows:
+        raise ValueError("No train sources registered")
+    checked = {}
+    for row in rows:
+        require_train(row, reserved)
+        key = row["attachment_key"]
+        if key in checked:
+            raise ValueError("Duplicate training attachment")
+        source, current = library.resolve(key)
+        # Check current catalog metadata before opening the PDF. Compare the bytes to
+        # the pinned digest, which was itself screened against the reserved inventory.
+        require_train({**row, **current}, reserved)
+        if digest(source) != row["sha256"]:
+            raise ValueError("Registered training attachment bytes have changed")
+        checked[key] = (source, row)
+    return checked
+
+
+def page_source(ref, checked):
+    """Resolve a page or derivative to its verified original, never to an input path."""
+    if set(ref) != {"attachment_key", "source_sha256", "pdf_page"}:
+        raise ValueError("Page reference must identify its registered original")
+    key = ref["attachment_key"]
+    if key not in checked:
+        raise ValueError("Page or derivative comes from an unregistered attachment")
+    source, row = checked[key]
+    if ref["source_sha256"] != row["sha256"]:
+        raise ValueError("Page or derivative does not match its original digest")
+    if type(ref["pdf_page"]) is not int or ref["pdf_page"] < 1:
+        raise ValueError("Expected a one-based physical PDF page")
+    return source
