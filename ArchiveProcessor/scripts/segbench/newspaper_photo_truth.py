@@ -24,6 +24,7 @@ THE DRAW RULE, written before the draw ran (seed SEED):
     hence the screen.
   * Order: sha256(SALT + the PDF's corpus path), ascending. Walking that order, a PDF is taken unless its folder
     already gave FOLDER_MAX or its collection (the top-level folder) COLLECTION_MAX; CANDIDATES are prepared.
+    An optional top-up exhausts those caps first, then makes one pass with the higher caps over unseen paths.
   * Images: ocr_truth.prepare, with the JPEG-originals rule (the original by exact name, else its pairs.tsv JPEG at
     MIN_CORR, else the PDF's image; each row says which).
   * Screen: Gemini 3.7 Flash through the gateway answers SCREEN_PROMPT (newspaper, magazine or other; columns) on the
@@ -65,6 +66,7 @@ VISION_KIND = HERE / 'vision_kind' / 'run.sh'
 SALT = 'W46.newspaper-photo-truth'
 SEED = 20261118
 FOLDER_MAX, COLLECTION_MAX = 3, 8
+TOPUP_CAPS = (4, 10)
 CANDIDATES = 60
 TARGET = 20                                # L9's size (15) and some; the owner's minutes decide the final count
 SCREENER = 'gemini-3.7-flash'
@@ -90,18 +92,24 @@ def hashed_order(paths: list[str]) -> list[str]:
     return sorted(paths, key=lambda p: sh256(SALT + p))
 
 
-def capped(order, folder_max=FOLDER_MAX, collection_max=COLLECTION_MAX):
+def capped(order, folder_max=FOLDER_MAX, collection_max=COLLECTION_MAX, topup=None):
     """Yield paths in order, skipping one whose folder or collection is already at its cap (the cap counts taken
     paths; the caller stops when it has enough, and tells the generator a path failed with .send(False))."""
     nf, nc = collections.Counter(), collections.Counter()
-    for p in order:
-        f, c = os.path.dirname(p), collection(p)
-        if nf[f] >= folder_max or nc[c] >= collection_max:
-            continue
-        ok = yield p
-        if ok is not False:
-            nf[f] += 1
-            nc[c] += 1
+    tried = set()
+    caps = [(folder_max, collection_max)]
+    if topup is not None:
+        caps.append(topup)
+    for folder_max, collection_max in caps:
+        for p in order:
+            f, c = os.path.dirname(p), collection(p)
+            if p in tried or nf[f] >= folder_max or nc[c] >= collection_max:
+                continue
+            tried.add(p)
+            ok = yield p
+            if ok is not False:
+                nf[f] += 1
+                nc[c] += 1
 
 
 def cmd_pool(_):
@@ -130,7 +138,8 @@ def cmd_draw(a):
     idx = T.load_index()
     truth_cache, T.CACHE = T.CACHE, OUT          # ocr_truth.prepare writes under OUT/prep
     rows, failed = [], []
-    gen = capped(hashed_order(list(pool)))
+    topup = TOPUP_CAPS if a.top_up else None
+    gen = capped(hashed_order(list(pool)), topup=topup)
     ok = None
     try:
         while len(rows) < a.candidates:
@@ -153,6 +162,7 @@ def cmd_draw(a):
     (OUT / 'draw.json').write_text(json.dumps({
         'salt': SALT, 'seed': SEED, 'pool': len(pool), 'candidates': len(rows), 'failed': failed,
         'folder_max': FOLDER_MAX, 'collection_max': COLLECTION_MAX,
+        'topup_caps': topup,
         'collections': collections.Counter(collection(r['folder']) for r in rows),
         'sources': collections.Counter(r['source'].split(' (')[0] for r in rows)}, indent=1))
     # owner_set_grow's vision step reads pages.jsonl: the candidates stand in until `select` writes the set
@@ -339,17 +349,25 @@ def report_lines() -> list[str]:
          'so the staged route on photographed newspapers (W46.layout-photo-newspapers) has nothing to be scored on. '
          'Built by `scripts/segbench/newspaper_photo_truth.py`, which runs `owner_set_grow.py`\'s drafting, sheet and '
          'fold; images, drafts and the sheet stay in the bench cache, since the pages are the owner\'s.', '',
+         'The earlier 2,000-page draw had 12 pages flagged as newspaper by the sorter. All 12 had the saved photo '
+         'flag. The independent saved kind labels were 10 printed, one typewritten and one handwritten. The '
+         'original pilot images are in backup and their PDF map is missing, so this draw uses the Clippings pool.',
+         '',
          '## The draw', '',
          f"- Pool: {d['pool']:,} corpus PDFs carrying the owner's Finder tag Clippings, outside the numbered workflow "
          'folders and not tagged Red or Purple.',
-         f"- Order: sha256 of a fixed salt and the corpus path; at most {d['folder_max']} a folder and "
-         f"{d['collection_max']} a collection. {d['candidates']} candidates from {len(d['collections'])} collections; "
+         f"- Order: sha256 of a fixed salt and the corpus path. Initial caps were {d['folder_max']} per folder and "
+         f"{d['collection_max']} per collection. {d['candidates']} candidates from {len(d['collections'])} collections; "
          f"{len(d['failed'])} passed over as unreadable. Images: " + ', '.join(f'{n} {k}' for k, n in src.most_common())
          + '.',
          f"- Apple Vision words a candidate: median {words[len(words) // 2]}, range {words[0]:,}-{words[-1]:,}."]
     if kinds:
         L.append("- Vision OCR's page sorter (recorded, does not select): " + ', '.join(
             f'{n} {k}' for k, n in collections.Counter(kinds.get(r['id'], 'not run') for r in cands).most_common()) + '.')
+    if d.get('topup_caps'):
+        fcap, ccap = d['topup_caps']
+        L.append(f"- The top-up kept the original candidates in order, exhausted the original caps, then "
+                 f"added unseen paths up to {fcap} per folder and {ccap} per collection across the full draw.")
     if size:
         p20, a20 = size['at_printed_rate'][str(TARGET)], size['at_all_rate'][str(TARGET)]
         L += ['', '## The owner\'s time, sized before any draft', '',
@@ -360,12 +378,13 @@ def report_lines() -> list[str]:
               're-sized from the drafts before the sheet is offered.']
     if any(screens.values()):
         got = collections.Counter((v or {}).get('source', 'not screened') for v in screens.values())
+        confirmed = sum((screens[r['id']] or {}).get('source') == 'NEWSPAPER' and camera_original(r)
+                        for r in cands)
         L += ['', '## The screen and the set', '',
-              f"{SCREENER} through the gateway, on the upright page: " + ', '.join(
-                  f'{n} {k.lower()}' for k, n in got.most_common()) + '.']
+              f"{SCREENER} through the gateway returned " + ', '.join(
+                  f'{n} {k.lower()}' for k, n in got.most_common()) + '.',
+              f'{confirmed} newspaper classifications have matched iPad camera originals with EXIF timestamps.']
         if chosen:
-            confirmed = sum((screens[r['id']] or {}).get('source') == 'NEWSPAPER' and camera_original(r)
-                            for r in cands)
             cols = collections.Counter((r['screen'] or {}).get('columns') for r in chosen)
             agree = sum(1 for r in chosen if kinds.get(r['id']) == 'newspaper')
             L.append(f"The set: the first {len(chosen)} of {confirmed} screened newspapers with matched iPad "
@@ -379,6 +398,8 @@ def report_lines() -> list[str]:
               f"({s['missing']} missing). {s['words']:,} words; {s['disputes']:,} disputed spans covering "
               f"{s['disputed_words']:,} words; {s['pages_without_dispute']} pages with none; {s['controls']} agreed "
               f"controls. Estimated owner time: about {s['owner_minutes']} minutes."]
+    if (OUT / 'gateway' / 'calls.jsonl').exists():
+        L += ['', f'Gateway spend accounted against the item cap: ${G.spent_usd():.4f}.']
     if rul:
         tot = collections.Counter()
         for r in rul['pages'].values():
@@ -419,6 +440,7 @@ def main():
         sub.add_parser(name).set_defaults(fn=fn)
     draw = sub.add_parser('draw')
     draw.add_argument('--candidates', type=int, default=CANDIDATES)
+    draw.add_argument('--top-up', action='store_true', help='allow higher caps after the original capped draw')
     draw.set_defaults(fn=cmd_draw)
     s = sub.add_parser('screen')
     s.add_argument('--limit', type=int)
@@ -427,7 +449,7 @@ def main():
     d = sub.add_parser('draft')
     d.add_argument('--drafter', required=True, choices=sorted(G.DRAFTERS))
     d.add_argument('--limit', type=int)
-    d.add_argument('--concurrency', type=int, default=4)
+    d.add_argument('--concurrency', type=int, choices=(1,), default=1)
     d.set_defaults(fn=G.cmd_draft)
     f = sub.add_parser('fold')
     f.add_argument('answers')

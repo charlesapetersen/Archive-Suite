@@ -32,6 +32,11 @@ class Draw(unittest.TestCase):
     def test_collection_is_the_top_level_folder(self):
         self.assertEqual(N.collection('Hoover Institute/Zschau/IMG 1.pdf'), 'Hoover Institute')
 
+    def test_topup_preserves_original_draw_and_counts_it_against_the_higher_caps(self):
+        order = ['A/x/1.pdf', 'A/x/2.pdf', 'A/x/3.pdf', 'A/y/1.pdf', 'A/z/1.pdf', 'B/x/1.pdf']
+        self.assertEqual(list(N.capped(order, 1, 2, topup=(2, 3))),
+                         ['A/x/1.pdf', 'A/y/1.pdf', 'B/x/1.pdf', 'A/x/2.pdf'])
+
 
 class Screen(unittest.TestCase):
     def test_parse(self):
