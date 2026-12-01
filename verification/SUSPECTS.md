@@ -1666,4 +1666,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Raised:** 2026-11-30 · [physical Android walkthrough](sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
 - **Observation:** The filed catalogue held Q2 and February 1961 from the phone and listed automatic subjects. The proposed walkthrough subject was absent. Entry and Save were unobserved, so this alone does not establish a defect.
 - **Would confirm or clear it:** Save a unique subject on the visible Mac card and check the filed catalogue after Finish in Automatic mode. Compare with No tagging and Skip controls. Confirm a reproducible failure with a separate session before filing a fix.
-- **Status:** `open` — scratch verification queued as `W40.android-walkthrough-subject-verify`.
+- **Status:** `cleared` — Save survived Finish in both modes. Skip discarded the entered subject and kept phone metadata. This used synthetic LAN intake and a loopback reader in the Mac VM. [Filed records](evidence/processor/W40.android-walkthrough-subject-verify.md#filed-results-with-separate-card-arrivals).
+
+### S-076 · The next queued Live Capture card can keep the previous segment's values
+
+- **Raised:** 2026-12-01 · Codex (gpt-6.2-sol), off-screen scratch run at `7a23d4a2`.
+- **Observation:** Two completed document segments had distinct dates and quality ratings in the session manifest. After Save durably recorded the first segment's subject and it reached staging, the visible card held that subject, date and rating while the second segment remained unresolved. The card still showed the first date after 120 seconds. [Queued-card evidence](evidence/processor/W40.android-walkthrough-subject-verify.md#when-both-cards-were-already-queued).
+- **Would confirm or clear it:** Independently send two distinct completed segments before saving the first card. Check the second card's preview, subject, date and quality against the second segment. If it retains the first values, verify where a subsequent Save writes by checking the manifest and both filed catalogue records. Compare against a run where the second segment arrives after the first card closes.
+- **Status:** `open` — independent verification queued as `W40.live-capture-queued-card-verify`.

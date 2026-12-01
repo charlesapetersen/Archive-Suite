@@ -721,7 +721,7 @@ unfinished features — Processor `b3` and `d1`-`d4` on `W36.seg-decision`, the 
 
 
 
-- [ ] **W40.android-walkthrough-subject-verify — Verify saved Mac subjects survive automatic Live Capture filing [S]** (lane: processor) (uses: build,vm) — The filed document kept Q2 and February 1961, but the suggested test subject did not appear. Entry and Save were not observed, so this is a verification item. Enter and save a unique subject through the Mac card, finish to scratch in Automatic mode and compare with No tagging and Skip controls. If reproduced, obtain the independent check required by phase rule 5a before filing a fix. [Walkthrough evidence](verification/sessions/processor-1-returned.md#part-2--android-live-capture-2026-11-30).
+- [ ] **W40.live-capture-queued-card-verify — Verify the next queued Live Capture card opens with its own values [S]** (lane: processor) (uses: build,vm) (agent: claude) — Independently check S-076 using two distinct completed scratch segments queued before the first Save. Compare the visible next card and its persisted result with the same segments arriving separately. [Observed scratch run](verification/evidence/processor/W40.android-walkthrough-subject-verify.md#when-both-cards-were-already-queued).
 
 ## Archive Suite 1.0 release readiness — W50.rc (owner, 2026-11-28)
 
