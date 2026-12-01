@@ -268,11 +268,17 @@ def run(route, set_name, probe_only=False):
         raise SystemExit('The pilot requires the verified Sonnet 5.5 route and price ceiling.')
     with (CACHE / 'pilot.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if any(row.get('ok') is False for row in G.ledger()):
-            raise SystemExit('An earlier paid request failed. Review its outcome before continuing.')
+        if any(not model_outcome(row) for row in G.ledger()):
+            raise SystemExit('An earlier request has an unresolved provider failure.')
         prompt, jobs = pilot_jobs(set_name)
         for job in jobs[:1] if probe_only else jobs:
             pilot_call(route, set_name, job, prompt)
+
+
+def model_outcome(meta):
+    """A billed reading or model failure from the intended OCR route."""
+    return (meta['http'] == 200 and not meta.get('provider_error') and meta['model'] == PILOT_MODEL
+            and meta['finish'] in ('stop', 'length', 'content_filter', 'refusal'))
 
 
 def pilot_call(route, set_name, job, prompt):
@@ -285,9 +291,10 @@ def pilot_call(route, set_name, job, prompt):
         raise SystemExit('An earlier unresolved request still reserves spend. Reconcile it before continuing.')
     if dest.exists():
         meta = json.loads(dest.read_text())['meta']
-        if meta['request_sha256'] != digest or not meta.get('ok') or meta not in G.ledger():
-            raise SystemExit('Saved response does not match a successful pilot request.')
-        print(f'{set_name}: verified saved response', flush=True)
+        if meta['request_sha256'] != digest or not model_outcome(meta) or meta not in G.ledger():
+            raise SystemExit('Saved response does not match a settled pilot request.')
+        label = 'response' if meta['ok'] else 'failed reading'
+        print(f'{set_name}: verified saved {label}', flush=True)
         return
     if any(row['set'] == f'{route}-{set_name}' and row['job'] == job['id'] for row in G.ledger()):
         raise SystemExit('This page already has a billed attempt. Resolve it before another request.')
@@ -314,9 +321,9 @@ def pilot_call(route, set_name, job, prompt):
     raw = (choice.get('message') or {}).get('content')
     reading = G.parsed({'raw': raw}) if isinstance(raw, str) else None
     rec.update(http=response.status_code, model=reply.get('model'), finish=choice.get('finish_reason'),
-               usage=usage, cost=G.cost(usage), gateway_cost=price, wall_s=round(time.monotonic() - start, 3))
-    rec['ok'] = (response.status_code == 200 and not reply.get('error') and rec['finish'] == 'stop'
-                 and rec['model'] == G.MODEL and bool(reading and reading['text'].strip()))
+               provider_error=bool(reply.get('error')), usage=usage, cost=G.cost(usage), gateway_cost=price,
+               wall_s=round(time.monotonic() - start, 3))
+    rec['ok'] = model_outcome(rec) and rec['finish'] == 'stop' and bool(reading and reading['text'].strip())
     with (CACHE / 'calls.jsonl').open('a') as ledger:
         ledger.write(json.dumps(rec) + '\n')
         ledger.flush()
@@ -324,9 +331,10 @@ def pilot_call(route, set_name, job, prompt):
     dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     dest.write_text(json.dumps({'meta': rec, 'raw': raw}))
     pending.unlink()
-    if not rec['ok']:
-        raise SystemExit(f'{set_name}: probe returned an invalid reading. Paid attempts stopped.')
-    print(f'{set_name}: verified paid response, billed ${price:.5f}, {rec["wall_s"]:.1f}s', flush=True)
+    if not model_outcome(rec):
+        raise SystemExit(f'{set_name}: unexpected provider response. Paid attempts stopped.')
+    label = 'response' if rec['ok'] else 'failed reading'
+    print(f'{set_name}: verified paid {label}, billed ${price:.5f}, {rec["wall_s"]:.1f}s', flush=True)
 
 
 def report():
@@ -340,8 +348,8 @@ def report():
     G.MODEL = GEMINI_MODEL
     model = chosen()['claude']['model']
     ledger = G.ledger()
-    if (CACHE / 'pilot-pending.json').exists() or any(not row.get('ok') for row in ledger):
-        raise SystemExit('Resolve failed or unaccounted paid attempts before reporting.')
+    if (CACHE / 'pilot-pending.json').exists() or any(not model_outcome(row) for row in ledger):
+        raise SystemExit('Resolve provider failures or unaccounted paid attempts before reporting.')
     public_truth = public_reference()
     results = {'model': model, 'sets': {}, 'owner_pending': True, 'cost': G.billed(ledger)}
     for set_name in SETS:
@@ -381,7 +389,7 @@ def report():
             groups[group].append(len(durations))
             durations.append(claude['meta']['wall_s'])
             for route, reply in replies.items():
-                reading = G.parsed(reply)
+                reading = None if route == 'claude' and not claude['meta']['ok'] else G.parsed(reply)
                 metrics[route].append(score.score(truth, reading['text'], job.get('stratum', 'S0'))['nes']
                                       if reading else None)
         claude_stats = gpt.summary(metrics['claude'])

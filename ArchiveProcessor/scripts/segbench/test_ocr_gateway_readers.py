@@ -100,19 +100,27 @@ class Cap(unittest.TestCase):
             request.assert_called_once()
 
     def test_settled_request_is_reused_without_rebilling(self):
+        for parsed in ({'text': 'fixture reading'}, None):
+            with self.subTest(parsed=parsed):
+                self.check_settled_request(parsed)
+
+    def check_settled_request(self, parsed):
         reply = mock.Mock(status_code=200, headers={'x-litellm-response-cost': '0.008'})
         reply.json.return_value = {
             'usage': {'prompt_tokens': 1200, 'completion_tokens': 700},
             'model': X.PILOT_MODEL,
             'choices': [{'finish_reason': 'stop', 'message': {'content': 'fixture reading'}}],
         }
+        job = {**self.job, 'id': 'good' if parsed else 'bad'}
+        before = G.spent()
         with mock.patch.object(G, 'request', return_value=reply) as request, mock.patch.object(
-                G, 'parsed', return_value={'text': 'fixture reading'}):
-            X.pilot_call('claude', '96', self.job, 'prompt')
-            X.pilot_call('claude', '96', self.job, 'prompt')
+                G, 'parsed', return_value=parsed):
+            X.pilot_call('claude', '96', job, 'prompt')
+            X.pilot_call('claude', '96', job, 'prompt')
             request.assert_called_once()
         self.assertFalse((self.cache / 'pilot-pending.json').exists())
-        self.assertAlmostEqual(G.spent(), 0.0094)
+        self.assertAlmostEqual(G.spent() - before, 0.0094)
+        self.assertEqual(G.ledger()[-1]['ok'], bool(parsed))
 
 
 if __name__ == '__main__':
