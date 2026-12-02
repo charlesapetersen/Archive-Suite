@@ -645,8 +645,9 @@ def cmd_sheet(_):
 SHEET_HTML = r"""<!doctype html><meta charset="utf-8"><title>W46 owner set: disputed words</title>
 <style>body{font:15px -apple-system,sans-serif;margin:0;display:flex;height:100vh}
 #side{width:440px;padding:12px;overflow:auto;border-right:1px solid #ccc;box-sizing:border-box}
-#main{flex:1;position:relative;overflow:auto;background:#333;display:flex;align-items:center;justify-content:center}
-#wrap{position:relative;transition:transform .1s}#wrap img{display:block;max-height:92vh;max-width:none;background:#fff}
+#main{flex:1;position:relative;overflow:auto;background:#333;display:flex;user-select:none;-webkit-user-select:none}#main.drag{cursor:grabbing}
+#stage{position:relative;margin:auto;flex:none}#wrap{position:absolute;transform-origin:center}
+#wrap img{display:block;width:100%;height:100%;background:#fff;-webkit-user-drag:none;user-select:none}
 .bx{position:absolute;border:3px solid #f0a;background:rgba(255,0,170,.08)}.bx.cur{border-color:#0af}
 .bx.ls{border:2px dashed #999;background:none}.bx.ls.cur{border-color:#0af}.pl.ls{border-style:dashed;color:#444}
 .k{display:inline-block;border:1px solid #888;border-radius:4px;padding:1px 6px;margin:2px;cursor:pointer}
@@ -663,7 +664,9 @@ of the two exactly: those are settled 2 to 1 and only listed, with the reading t
 is wrong, and then a note on it says so. The box on the image marks roughly where each place is; with no box, the
 place says how far through the page's text it falls. Keys: <b>1</b>/<b>2</b> pick, <b>t</b> type, <b>e</b> can't tell,
 <b>y</b>/<b>n</b> on an agreed place, <b>↓</b>/<b>↑</b> next/previous place, <b>←</b>/<b>→</b> page, <b>r</b> turn the page.
-Keys do nothing while you type in a box. __TURNED__ pages were turned upright before the sheet was built (a clear
+Zoom: <b>+</b>/<b>−</b> in and out, <b>z</b> zoom to the current place, <b>0</b> the whole page; pinch or ⌘-scroll zooms
+where the pointer is, a double-click zooms in there, and dragging the image moves it. While zoomed, the image follows
+the current place. Keys do nothing while you type in a box. __TURNED__ pages were turned upright before the sheet was built (a clear
 text score only); turn any page that is still not upright, and its boxes turn with it. __TOPUP__ pages are new to
 you and ask one more thing first: does the page have text? Every other field listed under a page goes in as listed;
 a note can correct it, or say the page should be dropped (not English, not one page, anything).</small></p>
@@ -672,8 +675,10 @@ a note can correct it, or say the page should be dropped (not English, not one p
 <p>Note on this page (optional)<br><textarea id="note" rows="3"></textarea></p>
 <p><span class="k" id="prev">← page</span><span class="k" id="next">page →</span><span class="k" id="rot">r turn</span>
 <span class="k" id="todo">next unanswered</span><span class="k" id="exp">Export</span></p>
+<p><span class="k" id="zout">− zoom</span><span class="k" id="zin">+ zoom</span><span class="k" id="zplace">z zoom to place</span>
+<span class="k" id="zfit">0 whole page</span> <small id="zl">100%</small></p>
 <p>Note on the whole sheet (optional)<br><textarea id="snote" rows="2"></textarea></p></div>
-<div id="main"><div id="wrap"><img id="im"></div></div>
+<div id="main"><div id="stage"><div id="wrap"><img id="im"></div></div></div>
 <script>
 const items=__ITEMS__;const BUILD='__BUILD__';const KEY='w46-owner-set-grow-'+BUILD;
 let A=JSON.parse(localStorage.getItem(KEY)||'{}');A._build=BUILD;A._notes=A._notes||{};A._turns=A._turns||{};
@@ -684,7 +689,21 @@ function ans(p,id){return (A[p]||{})[id]}
 function setAns(p,id,v){A[p]=A[p]||{};A[p][id]=v;save();}
 function done(it){return (!it.ask_text||ans(it.page,'_text'))&&it.places.every(x=>x.kind=='listed'||ans(it.page,x.id)!=null)}
 function turn(it){return ((it.turn||0)+(A._turns[it.page]||0))%360}
-function show(){const it=items[pi];$('im').src=it.img;$('wrap').style.transform='rotate('+turn(it)+'deg)';
+let Z=1;
+function layout(){const im=$('im'),m=$('main'),t=turn(items[pi]);if(!im.naturalWidth)return;
+ const nw=im.naturalWidth,nh=im.naturalHeight,side=t%180!=0,W0=side?nh:nw,H0=side?nw:nh;
+ const s=Math.min((m.clientWidth-16)/W0,(m.clientHeight-16)/H0)*Z,w=nw*s,h=nh*s,st=$('stage'),wr=$('wrap');
+ st.style.width=(W0*s)+'px';st.style.height=(H0*s)+'px';wr.style.width=w+'px';wr.style.height=h+'px';
+ wr.style.left=((W0*s-w)/2)+'px';wr.style.top=((H0*s-h)/2)+'px';wr.style.transform='rotate('+t+'deg)';
+ $('zl').textContent=Math.round(Z*100)+'%';}
+function follow(){if(Z<=1)return;const b=document.querySelector('.bx.cur');if(b)b.scrollIntoView({block:'center',inline:'center'});}
+function zoomTo(z,cx,cy){const m=$('main'),st=$('stage');z=Math.max(1,Math.min(10,z));
+ if(cx==null){const mr=m.getBoundingClientRect();cx=mr.left+m.clientWidth/2;cy=mr.top+m.clientHeight/2;}
+ const r=st.getBoundingClientRect(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;Z=z;layout();
+ const r2=st.getBoundingClientRect();m.scrollLeft+=r2.left+fx*r2.width-cx;m.scrollTop+=r2.top+fy*r2.height-cy;}
+function zoomPlace(){if(!document.querySelector('.bx.cur'))return;Z=Math.max(Z,3);layout();follow();}
+function show(){const it=items[pi],im=$('im');
+ if(im.dataset.src!=it.img){im.dataset.src=it.img;im.src=it.img;}else layout();
  $('pos').textContent='page '+(pi+1)+' of '+items.length+' ('+it.page+')'+(done(it)?' ✓':'');
  $('bar').style.width=(100*items.filter(done).length/items.length)+'%';
  $('ask').innerHTML=it.ask_text?'<p><b>Does this page have text?</b> '+['1 no text','2 a few words','3 a page of text']
@@ -704,7 +723,7 @@ function show(){const it=items[pi];$('im').src=it.img;$('wrap').style.transform=
   if(a&&a.startsWith('='))h+='<br><small>typed: </small><span class="opt">'+esc(a.slice(1))+'</span>';
   h+='<br><input type="text" placeholder="note on this place (optional)" data-n="'+i+'" value="'+esc(A._notes[it.page+'/'+x.id]||'')+'">';
   d.innerHTML=h;$('places').appendChild(d);});
- $('note').value=A._notes[it.page]||'';$('snote').value=A._notes._sheet||'';drawBoxes();}
+ $('note').value=A._notes[it.page]||'';$('snote').value=A._notes._sheet||'';drawBoxes();follow();}
 function drawBoxes(){const it=items[pi];document.querySelectorAll('.bx').forEach(b=>b.remove());
  it.places.forEach((x,i)=>{if(!x.box)return;const b=document.createElement('div');b.className='bx'+(x.kind=='listed'?' ls':'')+(i==cur?' cur':'');
   b.style.left=(100*x.box[0])+'%';b.style.top=(100*x.box[1])+'%';b.style.width=(100*x.box[2])+'%';b.style.height=(100*x.box[3])+'%';
@@ -726,10 +745,21 @@ $('exp').onclick=()=>{const b=new Blob([JSON.stringify(A,null,1)],{type:'applica
 document.addEventListener('keydown',e=>{if(['TEXTAREA','INPUT'].includes(e.target.tagName))return;const it=items[pi];
  const x=it.places[cur];if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1);
  else if(e.key=='ArrowDown'){cur=Math.min(cur+1,it.places.length-1);show();}else if(e.key=='ArrowUp'){cur=Math.max(cur-1,0);show();}
- else if(e.key=='r')$('rot').click();else if(!x||x.kind=='listed')return;
+ else if(e.key=='r')$('rot').click();else if(e.key=='+'||e.key=='=')zoomTo(Z*1.5);else if(e.key=='-'||e.key=='_')zoomTo(Z/1.5);
+ else if(e.key=='0')zoomTo(1);else if(e.key=='z')zoomPlace();else if(!x||x.kind=='listed')return;
  else if(x.kind=='dispute'&&['1','2'].includes(e.key))pick(cur,e.key);else if(x.kind=='dispute'&&e.key=='e')pick(cur,'either');
  else if(e.key=='t'||(x.kind=='control'&&e.key=='n'))pick(cur,'t');else if(x.kind=='control'&&e.key=='y')pick(cur,'y');
  else return;e.preventDefault();});
+$('im').onload=()=>{layout();follow();};window.addEventListener('resize',layout);
+$('zin').onclick=()=>zoomTo(Z*1.5);$('zout').onclick=()=>zoomTo(Z/1.5);$('zfit').onclick=()=>zoomTo(1);$('zplace').onclick=zoomPlace;
+{const m=$('main');let gz=1,dr=null;
+ m.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoomTo(Z*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY);},{passive:false});
+ m.addEventListener('gesturestart',e=>{e.preventDefault();gz=Z;});
+ m.addEventListener('gesturechange',e=>{e.preventDefault();zoomTo(gz*e.scale,e.clientX,e.clientY);});
+ m.addEventListener('dblclick',e=>{e.preventDefault();zoomTo(Z>=8?1:Z*2,e.clientX,e.clientY);});
+ m.addEventListener('mousedown',e=>{if(e.button)return;dr={x:e.clientX,y:e.clientY,l:m.scrollLeft,t:m.scrollTop};m.classList.add('drag');});
+ window.addEventListener('mousemove',e=>{if(!dr)return;m.scrollLeft=dr.l-(e.clientX-dr.x);m.scrollTop=dr.t-(e.clientY-dr.y);});
+ window.addEventListener('mouseup',()=>{dr=null;m.classList.remove('drag');});}
 show();
 </script>"""
 
