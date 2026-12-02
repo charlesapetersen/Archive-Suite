@@ -53,6 +53,17 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("no deployment", led["a"]["reason"])
         self.assertFalse(list((M.STORE / "replies").iterdir()))
 
+    def test_openrouter_provider_refusal_is_released_only_for_glm(self):
+        self._failed("d", 405, {"message": "Provider returned error", "code": 405, "metadata": {"raw": "<html>"}})
+        M.cmd_release_budget(SimpleNamespace())
+        self.assertEqual(self._ledger()["d"]["event"], "retry-approved")
+        self.assertIn("pinned provider", self._ledger()["d"]["reason"])
+        self._failed("e", 405, {"message": "Provider returned error", "code": 405})
+        with (M.STORE / "calls.jsonl").open("a") as f:   # the same refusal on a Luna (gateway) route stays held
+            f.write(json.dumps({**self._ledger()["e"], "route": "luna-c1"}) + "\n")
+        with self.assertRaisesRegex(RuntimeError, "unrecognized 405"):
+            M.cmd_release_budget(SimpleNamespace())
+
     def test_other_400_keeps_its_reservation(self):
         self._failed("c", 400, {"type": "invalid_request_error", "message": "image too large"})
         with self.assertRaisesRegex(RuntimeError, "unrecognized 400"):

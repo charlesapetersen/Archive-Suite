@@ -351,8 +351,9 @@ def call(route, col, a, b, whole=False):
         return
     rows = records()
     attempts = sum(r.get('request_sha256') == key and r['event'] == 'reserve' for r in rows)
-    retry = attempts == 1 and any(r.get('request_sha256') == key and r['event'] == 'retry-approved'
-                                  for r in effective_records())
+    # A resend only when every earlier attempt was explicitly released (one retry-approved per attempt).
+    approvals = sum(r.get('request_sha256') == key and r['event'] == 'retry-approved' for r in effective_records())
+    retry = attempts >= 1 and approvals == attempts
     if attempts and not retry:
         raise RuntimeError('request was already sent without a cached reply; inspect ledger before retry')
     bound = covering_window_bound(col) if whole and route == 'gemini' else None

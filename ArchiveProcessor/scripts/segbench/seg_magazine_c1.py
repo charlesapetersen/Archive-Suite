@@ -107,6 +107,19 @@ def openrouter_key():
     if r.returncode != 0 or not r.stdout.strip():
         sys.exit("no OpenRouter key in the Keychain (com.archiveprocessor.app / OpenRouter)")
     R._key = r.stdout.strip()
+
+
+def provider_up(floor=90):
+    """Stop before any GLM send while the pinned Z.AI endpoint is degraded (a free GET): on 2026-12-01 its 30-minute
+    uptime was 13% and every request came back HTTP 405 from its front end, no usage, no charge."""
+    import requests
+    import method_openrouter as R
+    eps = requests.get(f"{R.API}/models/{OR_MODEL}/endpoints", headers={"Authorization": f"Bearer {R._key}"},
+                       timeout=60).json()["data"]["endpoints"]
+    z = [e for e in eps if e["provider_name"] == "Z.AI" and e.get("quantization") == "fp8"]
+    up = z[0].get("uptime_last_30m") if z else None
+    if up is None or up < floor:
+        sys.exit(f"OpenRouter's Z.AI fp8 endpoint for {OR_MODEL} is not up (30-minute uptime {up}); no GLM call made")
 OUTPUT_CAP = {"luna": 16384, "glm": 32768}
 VERSIONS = ("c1", "c3")
 ARMS = tuple(f"{m}-{v}" for m in MODELS for v in VERSIONS)
@@ -212,6 +225,7 @@ def cmd_collect(a):
             SB.gateway_key()
         if any(arm.startswith("glm") for arm, *_ in todo):
             openrouter_key()
+            provider_up()
         print(f"{len(todo)} windows to send, item spent ${S.spent():.4f} of ${CAP:.2f}", flush=True)
         invalid = []
         for arm, col, lo, hi in todo:
@@ -243,22 +257,27 @@ def cmd_release_budget(_a):
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         n = 0
         for r in S.effective_records():
-            if r["event"] != "settle" or r.get("valid") or r.get("http") not in (400, 422) or r.get("usage"):
+            if (r["event"] != "settle" or r.get("valid") or r.get("http") not in (400, 405, 422, 502, 503)
+                    or r.get("usage")):
                 continue
             src = STORE / "replies" / f"{r['request_sha256']}.json"
             hit = json.loads(src.read_text())
             err = hit["response"].get("error") or {}
+            provider = (r["route"].startswith("glm") and r["http"] in (405, 502, 503) and not hit["response"].get("usage")
+                        and err.get("message") == "Provider returned error" and err.get("code") == r["http"])
             if hit["request"]["id"] != r["id"] or not (
                     (r["http"] == 422 and err.get("type") == "budget_exceeded") or
                     (r["http"] == 400 and err.get("type") == "invalid_request_error"
-                     and "Invalid model name" in (err.get("message") or ""))):
+                     and "Invalid model name" in (err.get("message") or "")) or provider):
                 raise RuntimeError(f"{r['id']}: unrecognized {r['http']}; keep the reservation")
             archive = STORE / "failed-replies" / f"{r['id']}.json"
             archive.parent.mkdir(parents=True, exist_ok=True)
             if archive.exists():
                 raise RuntimeError("archive already exists; inspect without replacing it")
             src.rename(archive)
-            why = ("gateway key budget exceeded" if r["http"] == 422 else "gateway has no deployment for the model")
+            why = ("gateway key budget exceeded" if r["http"] == 422 else
+                   "OpenRouter's pinned provider refused the request" if provider else
+                   "gateway has no deployment for the model")
             S.append({**r, "event": "retry-approved", "charge": 0, "failure_archive": str(archive.relative_to(STORE)),
                       "reason": f"{why} before inference; no tokens, no charge; one resend"})
             n += 1
