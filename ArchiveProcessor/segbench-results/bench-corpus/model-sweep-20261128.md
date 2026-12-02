@@ -64,7 +64,10 @@ Stanford's [release notes](https://uit.stanford.edu/service/aiplayground/release
 3.1 Flash-Lite API access on Oct 30. Its [November notice](https://uit.stanford.edu/news/stanford-ai-tools-november-2026-platform-updates)
 reconfirms both and the earlier notes list Gemini 3.7 Flash and 3.1 Flash Image. The project's November 5
 authenticated list did not see the two additions. A Nov 28 metadata-only request with the project key returned
-HTTP 422, so no account-specific IDs were recovered. Recheck after the reset before selecting models. No Gemini 4 model was confirmed by the Stanford notices. Stanford's
+HTTP 422. After the reset on December 1, the same project's authenticated catalogue returned HTTP 200
+and 32 entries, including five Gemini models through 3.7 Flash. It listed neither 3.8 Flash nor 3.1
+Flash-Lite for this account. The three frozen Gemini comparisons are deferred. The catalogue check
+made no inference calls. No Gemini 4 model was confirmed by the Stanford notices. Stanford's
 [FAQ](https://uit.stanford.edu/service/ai-api-gateway/faqs) describes access per key and Gemini safety retention.
 The institutional rate card needs Stanford sign-in. Public provider rates are estimates for relay planning.
 See the measured [Hydrogen owner-set benchmark](../../../ArchiveOCRBench/README.md) and its
