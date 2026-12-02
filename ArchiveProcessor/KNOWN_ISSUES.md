@@ -1030,11 +1030,11 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
   scoring boxes (`segbench-results/seg-magazine-c3-refit.md`). The ChatGPT voter (gpt-6.1-sol through Codex on the
   ChatGPT plan) and the Claude-and-ChatGPT approach still show their c1 level and figures, and their cards say so:
   the plan-route rule keeps bench arms off the ChatGPT plan and the gateway does not serve gpt-6.1-sol.
-  (asked: W47.wh-seg-magazine-c3-chatgpt-owner-ok)
+  (queued: W47.wh-seg-magazine-c3-chatgpt)
 - The Mac 2B sends c3 but was trained on c1 requests whose labels keep a whole magazine as one document
   (`train_seg.py` `PROMPT_ID = "c1"`). On the development boxes c3 left it where c1 had it (90.3% of pages exact
   held out on both), so the new rule 10 changes little for the 2B; teaching it the article rule means relabelling
-  the training windows and retraining on a cluster. (asked: W47.wh-seg-kit-c3-owner-ok)
+  the training windows and retraining on a cluster. (queued: W47.wh-seg-kit-c3)
 
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 
