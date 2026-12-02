@@ -1617,7 +1617,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Start keeps the selected ChatGPT connection in `activeChatGPTWindowRoute`. The pending run and paid-batch records do not carry it. After a relaunch with the account preference changed to API Key, a remaining window may use the key even though the run began on the Codex subscription.
 - **Evidence and limits:** Already answered windows can bypass transport entirely. An API-key route requires a configured key. Neither condition distinguishes the routes for an unanswered window with both connections available.
 - **Would confirm or clear it:** Start on the subscription with two windows, save one, relaunch after changing Accounts, then resume. Capture which stand-in transport receives the remaining window and whether the operator must approve a billing change. Check the paid-batch continuation as well. Use only stub credentials, a fake CLI and intercepted requests. Clear if the original route persists or the switch needs an explicit decision.
-- **Status:** `open` — scratch verification queued as `W49.proc-s069-verify`.
+- **Status:** `reproduced` — by Claude (`W49.proc-s069-verify`, 2026-12-01); independent Codex check queued as `W49.proc-s069-check`.
+- **History:**
+  - 2026-11-30 W49.proc-arch-review (Codex GPT-6.2 Astra) — raised from source reading.
+  - 2026-12-01 W49.proc-s069-verify (Claude Opus 5.5, `836d33d0`) — reproduced through the real `resumeBatch` and `resumeRun` with a stand-in Codex CLI, intercepted HTTP and in-memory preferences: with one window saved and Accounts still on Codex, the two remaining windows went to Codex; after switching Accounts to API Key, neither path called Codex and both stopped asking for an OpenAI key or sign-in, with no billing question. Keeping the Start route in the processor kept them on Codex. With a saved key the code routes them to the billed API; the harness cannot supply a stand-in key, so that request was not observed. [Evidence and patch](evidence/processor/W49.proc-s069-verify.md).
 
 ### S-070 · Typing an existing Live Capture collection name may change how its dates are read
 
