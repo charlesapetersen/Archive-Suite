@@ -206,17 +206,46 @@ enum PrintedNoteLinks {
         a.minY != b.minY ? a.minY < b.minY : a.minX < b.minX
     }
 
-    static func find(in pages: [Page], complete: Bool) -> [Link] {
+    /// `unread` names the scan pages whose evidence is missing. An incomplete read links no endnotes,
+    /// and the backmatter it can still see withholds the lower-page matches a complete read would refuse.
+    static func find(in pages: [Page], unread: Set<Int> = []) -> [Link] {
         let ordered = pages.sorted { $0.index < $1.index }
-        let notes = complete ? endnotes(in: ordered) : nil
+        let notes = unread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: unread)
         let body = ordered.prefix { $0.index < (notes?.startsAtPage ?? Int.max) }
         let local = body.flatMap { page in
             footnotes(in: page).compactMap { marker, note -> Link? in
-                guard notes?.labelsByBodyPage[page.index]?.contains(marker.label) != true else { return nil }
+                guard notes?.unknownBackmatter != true,
+                      notes?.labelsByBodyPage[page.index]?.contains(marker.label) != true else { return nil }
                 return link(marker, page, note, page)
             }
         }
         return local + (notes?.links ?? [])
+    }
+
+    /// The complete read's opener rule, applied to the pages that were read. Chapter scopes cannot be trusted
+    /// across a gap, so every visible backmatter number competes with every body page, and an unread page
+    /// inside the backmatter could hold any number.
+    private static func competingNotes(in pages: [Page], unread: Set<Int>) -> Endnotes? {
+        let all = Set(pages.map(\.index)).union(unread).sorted()
+        let first = max(1, all.count / 2)
+        guard all.count > first else { return nil }
+        let openers = pages.filter { page in
+            page.index >= all[first] && page.lines.indices.filter {
+                let line = page.lines[$0]
+                return (0.08...0.55).contains(line.box.minY) &&
+                    ["notes", "endnotes"].contains(titleKey(line.text)) && isolated($0, in: page.lines)
+            }.count == 1
+        }
+        // Two visible openers make the complete read abstain too. With none visible, an unread page in the
+        // second half could still be the opener; that case keeps lower-page links (W49.proc-fix-s074).
+        guard openers.count == 1, let start = openers.first?.index else { return nil }
+        var result = Endnotes(startsAtPage: start)
+        result.unknownBackmatter = unread.contains { $0 >= start }
+        let labels = Set(pages.filter { $0.index >= start }.flatMap { page in
+            page.lines.compactMap { anchor($0, in: page, allowRaised: false)?.label }
+        })
+        for page in pages where page.index < start { result.labelsByBodyPage[page.index] = labels }
+        return result
     }
 
     private static func footnotes(in page: Page) -> [(Site, Site)] {
@@ -272,6 +301,7 @@ enum PrintedNoteLinks {
         let startsAtPage: Int
         var links: [Link] = []
         var labelsByBodyPage: [Int: Set<Label>] = [:]
+        var unknownBackmatter = false
     }
 
     private static func endnotes(in pages: [Page]) -> Endnotes? {

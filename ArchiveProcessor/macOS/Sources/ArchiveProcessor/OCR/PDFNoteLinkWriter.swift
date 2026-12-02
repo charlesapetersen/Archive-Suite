@@ -58,19 +58,19 @@ enum PDFNoteLinkWriter {
         guard CompressedPage.qpdf != nil, let doc = PDFDocument(url: base), let ref = doc.documentRef else { return base }
         do {
             var evidence: [PrintedNoteLinks.Page] = []
-            var complete = true
+            var unread: Set<Int> = []
             for (index, role) in PDFPageRole.roles(of: doc).enumerated() where role != .text {
                 try budget.check()
-                guard let scan = ref.page(at: index + 1) else { complete = false; continue }
+                guard let scan = ref.page(at: index + 1) else { unread.insert(index); continue }
                 do {
                     let read = try autoreleasepool { try PrintedNoteLinks.read(scan, index: index) }
-                    if let read { evidence.append(read) } else { complete = false }
+                    if let read { evidence.append(read) } else { unread.insert(index) }
                 } catch {
                     try Task.checkCancellation()
-                    complete = false
+                    unread.insert(index)
                 }
             }
-            let links = PrintedNoteLinks.find(in: evidence, complete: complete)
+            let links = PrintedNoteLinks.find(in: evidence, unread: unread)
             return try append(links, to: base, budget: budget)
         } catch {
             try Task.checkCancellation()
