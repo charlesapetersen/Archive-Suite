@@ -14,3 +14,11 @@ values, and previews. Use the dedicated disclosure stage when it is available to
 
 See the [execution plan](../execution-plans/personal-repository-migration-kit.md) for the staged migration
 workflow and the owner decisions for 1.1.
+
+A dry run applies a version 1 [mapping](migration-spec.schema.json) to the local inventory. Each
+field carries an imported origin, rule ID, mapping digest, and literal evidence. Joins use a
+relative path, filename, stem, or a named accession capture from the source filename. A key
+must identify one source item and exactly one row. The dry run lists missing keys, duplicate
+keys and unmatched rows, and leaves the affected fields unset. A mapping can choose PDF
+wrapping or Processor staging for naturally ordered image folders. Both choices are projected
+without writing a derived archive.

@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Personal Repository Migration Mapping",
+  "description": "Shape of a declarative mapping. The migration engine also validates cross-references, parser options and safe paths.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "sourceProfile",
+    "fieldRules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "sourceProfile": {
+      "type": "object",
+      "required": [
+        "roots"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "roots": {
+          "enum": [
+            [
+              "primary"
+            ],
+            [
+              "primary",
+              "originals"
+            ]
+          ]
+        },
+        "sidecars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sidecar"
+          }
+        }
+      }
+    },
+    "pairing": {
+      "type": "object",
+      "required": [],
+      "additionalProperties": false,
+      "properties": {
+        "sidecarJoins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/join"
+          }
+        },
+        "originals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/original"
+          }
+        },
+        "imageGrouping": {
+          "$ref": "#/$defs/imageGrouping"
+        }
+      }
+    },
+    "containers": {
+      "type": "object",
+      "required": [
+        "folderRules"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "folderRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/folderRule"
+          }
+        }
+      }
+    },
+    "fieldRules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fieldRule"
+      }
+    },
+    "folderLayout": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "preserve-relative-paths",
+            "template"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "template"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "template"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "template"
+          ]
+        }
+      }
+    },
+    "unmappedPolicy": {
+      "type": "object",
+      "required": [],
+      "additionalProperties": false,
+      "properties": {
+        "sidecarColumns": {
+          "const": "report-and-skip"
+        },
+        "finderTags": {
+          "enum": [
+            "report-and-skip",
+            "subjects"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sidecar": {
+      "type": "object",
+      "required": [
+        "id",
+        "format",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?!policy-)[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
+        "format": {
+          "enum": [
+            "csv",
+            "tsv",
+            "json",
+            "jsonld"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "encoding": {
+          "const": "utf-8"
+        }
+      }
+    },
+    "join": {
+      "type": "object",
+      "required": [
+        "sidecar",
+        "column",
+        "matchBy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sidecar": {
+          "type": "string",
+          "pattern": "^(?!policy-)[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
+        "column": {
+          "type": "string",
+          "minLength": 1
+        },
+        "matchBy": {
+          "enum": [
+            "path",
+            "filename",
+            "stem",
+            "accession"
+          ]
+        },
+        "onMultiple": {
+          "const": "review"
+        },
+        "sourceRegex": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "matchBy": {
+            "const": "accession"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "sourceRegex"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "sourceRegex"
+          ]
+        }
+      }
+    },
+    "original": {
+      "type": "object",
+      "required": [
+        "tier",
+        "originalsRoot"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "enum": [
+            "mirrored",
+            "stem"
+          ]
+        },
+        "originalsRoot": {
+          "const": "originals"
+        }
+      }
+    },
+    "imageGrouping": {
+      "type": "object",
+      "required": [
+        "mode",
+        "sortBy",
+        "importMode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "folder-as-document"
+        },
+        "sortBy": {
+          "const": "natural-filename"
+        },
+        "importMode": {
+          "enum": [
+            "wrap-image-pdf",
+            "stage-for-processor"
+          ]
+        }
+      }
+    },
+    "folderRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "depth",
+        "field"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?!policy-)[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "field": {
+          "enum": [
+            "repository",
+            "place",
+            "collectionTitle",
+            "collectionSubtitle",
+            "collectionNumber",
+            "accession",
+            "series",
+            "seriesTitle",
+            "box",
+            "container",
+            "boxTitle",
+            "folder",
+            "folderTitle",
+            "date",
+            "other"
+          ]
+        },
+        "regex": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fieldRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?!policy-)[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "enum": [
+            "title",
+            "publication",
+            "documentKind",
+            "itemType",
+            "documentDate",
+            "publicationDate",
+            "sentWith",
+            "byline",
+            "senders",
+            "recipients",
+            "sendingPlaces",
+            "recipientPlaces",
+            "subjects",
+            "readState",
+            "colour",
+            "quality",
+            "flagged",
+            "ocrPoor",
+            "ocrFailed"
+          ]
+        },
+        "parser": {
+          "enum": [
+            "literal",
+            "regex-named-groups",
+            "iso-or-decade",
+            "year-only",
+            "month-year",
+            "split-list",
+            "value-map",
+            "document-tags-grammar",
+            "finder-colour-map",
+            "xmp-dc-field"
+          ]
+        },
+        "split": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "map": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "regex": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

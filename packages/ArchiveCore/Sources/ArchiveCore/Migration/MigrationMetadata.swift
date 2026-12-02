@@ -161,20 +161,28 @@ enum MigrationMetadata {
 
     private static func table(_ data: Data, format: String, path: String) throws -> MigrationInventory.Table {
         if format == "json" || format == "jsonld" {
-            let object = try JSONSerialization.jsonObject(with: data)
-            let container = object as? [String: Any]
-            guard let rows = (object as? [[String: Any]]) ?? (container?["@graph"] as? [[String: Any]])
-                ?? (container?["items"] as? [[String: Any]]) else { throw badMetadata }
-            let columns = Set(rows.flatMap(\.keys)).sorted()
-            let converted = try rows.map { row in
-                try row.compactMapValues { value -> String? in
-                    if value is NSNull { return nil }
-                    if let string = value as? String { return string }
-                    let json = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
-                    return String(decoding: json, as: UTF8.self)
-                }
+            try CatalogueJSON.check(data, maximumBytes: MigrationInventory.metadataLimit)
+            let array: Data
+            if data.first(where: { ![9, 10, 13, 32].contains($0) }) == 91 {
+                array = data
+            } else {
+                let object = try CatalogueJSON.Object(data)
+                guard let wrapped = object["@graph"] ?? object["items"] else { throw badMetadata }
+                array = wrapped
             }
-            return .init(path: path, columns: columns, rows: converted, profiles: [:])
+            let decoder = JSONDecoder()
+            var columns: Set<String> = []
+            let converted = try CatalogueJSON.entries(in: array).map { row in
+                let object = try CatalogueJSON.Object(row)
+                columns.formUnion(object.keys)
+                var cells: [String: String] = [:]
+                for key in object.keys {
+                    guard let raw = object[key], raw != Data("null".utf8) else { continue }
+                    cells[key] = raw.first == 34 ? try decoder.decode(String.self, from: raw) : String(decoding: raw, as: UTF8.self)
+                }
+                return cells
+            }
+            return .init(path: path, columns: columns.sorted(), rows: converted, profiles: [:])
         }
         guard var string = String(data: data, encoding: .utf8) else { throw badMetadata }
         if string.unicodeScalars.first == "\u{FEFF}" { string.unicodeScalars.removeFirst() }
