@@ -81,9 +81,11 @@ public struct CataloguePairFiler: Sendable {
     public func filePair(operationID: UUID, at occurrence: CatalogueAssociation.Occurrence,
                          record: CatalogueRecord, preparedPDF: URL? = nil,
                          destination: Destination? = nil,
+                         expectedPDFSHA256: Data? = nil,
                          verifyPreservation: ((Int32) throws -> Void)? = nil) throws -> Receipt {
         try run(operationID: operationID, at: occurrence, initialRecord: record,
                 preparedPDF: preparedPDF, destination: destination,
+                expectedPDFSHA256: expectedPDFSHA256,
                 verifyPreservation: verifyPreservation)
     }
 
@@ -91,7 +93,7 @@ public struct CataloguePairFiler: Sendable {
     /// changed or obstructed files withhold a receipt and keep every available artifact in place.
     public func recoverPair(operationID: UUID, at occurrence: CatalogueAssociation.Occurrence) throws -> Receipt {
         try run(operationID: operationID, at: occurrence, initialRecord: nil, preparedPDF: nil, destination: nil,
-                verifyPreservation: nil)
+                expectedPDFSHA256: nil, verifyPreservation: nil)
     }
 
     private typealias Directory = CatalogueReadDirectory
@@ -162,6 +164,7 @@ public struct CataloguePairFiler: Sendable {
 
     private func run(operationID: UUID, at occurrence: CatalogueAssociation.Occurrence,
                      initialRecord: CatalogueRecord?, preparedPDF: URL?, destination: Destination?,
+                     expectedPDFSHA256: Data?,
                      verifyPreservation: ((Int32) throws -> Void)?) throws -> Receipt {
         if let initialRecord, (initialRecord.preservationManifestSHA256 != nil) != (verifyPreservation != nil) {
             throw Failure.operationMismatch
@@ -190,11 +193,12 @@ public struct CataloguePairFiler: Sendable {
                     journalName = scope.pendingJournal
                     if pending == nil {
                         guard let initialRecord else { throw Failure.journalMissing }
-                        try prepare(initialRecord, preparedPDF: preparedPDF, in: scope)
+                        try prepare(initialRecord, preparedPDF: preparedPDF, expectedPDFSHA256: expectedPDFSHA256, in: scope)
                     }
                 }
                 let (journal, stamp) = try readJournal(journalName, in: scope)
                 guard (journal.requiresPreservation == true) == (verifyPreservation != nil),
+                      expectedPDFSHA256.map({ $0 == journal.pdf.digest }) ?? true,
                       initialRecord.map({ Self.digest($0.originalJSON) == journal.companion.digest }) ?? true else {
                     throw Failure.operationMismatch
                 }
@@ -206,15 +210,17 @@ public struct CataloguePairFiler: Sendable {
         }
     }
 
-    private func prepare(_ record: CatalogueRecord, preparedPDF: URL?, in scope: Scope) throws {
+    private func prepare(_ record: CatalogueRecord, preparedPDF: URL?, expectedPDFSHA256: Data?, in scope: Scope) throws {
         let paths = scope.paths
         for name in [paths.finalPDF, paths.finalCompanion] {
             guard try version(name, in: scope) == nil else { throw Failure.occupied(name) }
         }
         let copied = try preparedPDF.flatMap { source in
-            try version(paths.pendingPDF, in: scope) == nil ? copyPreparedPDF(source, record: record, in: scope) : nil
+            try version(paths.pendingPDF, in: scope) == nil
+                ? copyPreparedPDF(source, record: record, expectedPDFSHA256: expectedPDFSHA256, in: scope) : nil
         }
         let pdf = try verifiedPDF(paths.pendingPDF, record: record, flush: true, in: scope).member
+        guard expectedPDFSHA256.map({ $0 == pdf.digest }) ?? true else { throw Failure.changed(paths.pendingPDF) }
         if let copied {
             guard pdf == copied else { throw Failure.changed(paths.pendingPDF) }
         } else if let preparedPDF {
@@ -244,7 +250,7 @@ public struct CataloguePairFiler: Sendable {
 
     /// Populate the reserved PDF name from a read-only working copy under the destination directory lock.
     /// A crash during the copy leaves a unique incomplete file, before any reserved or final name is claimed.
-    private func copyPreparedPDF(_ source: URL, record: CatalogueRecord,
+    private func copyPreparedPDF(_ source: URL, record: CatalogueRecord, expectedPDFSHA256: Data?,
                                  in scope: Scope) throws -> Member {
         let name = ".archivesuite-pdf-copy-" + UUID().uuidString.lowercased()
         let parent = scope.parent.descriptor
@@ -259,6 +265,7 @@ public struct CataloguePairFiler: Sendable {
         var made = stat()
         guard fstat(output, &made) == 0, made.st_size == size else { throw Failure.changed(name) }
         let verified = try verifiedPDF(name, record: record, flush: true, in: scope)
+        guard expectedPDFSHA256.map({ $0 == verified.member.digest }) ?? true else { throw Failure.changed(name) }
         try reader.validateScope(root: scope.root, parent: scope.parent)
         guard verified.version == Directory.FileVersion(made), try version(name, in: scope) == verified.version else {
             throw Failure.changed(name)

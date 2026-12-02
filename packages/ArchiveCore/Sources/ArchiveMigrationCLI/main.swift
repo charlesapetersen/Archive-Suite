@@ -14,6 +14,8 @@ Usage
   migrate-archive.sh review STATE
   migrate-archive.sh decide STATE --reason CODE[,CODE...] --action accept|skip|review
   migrate-archive.sh decide STATE --answers migration-decisions.json
+  migrate-archive.sh import STATE DESTINATION
+  migrate-archive.sh verify STATE DESTINATION
 
 STATE is an existing private directory outside the source and originals directories.
 ROUTE is local:MODEL (LM Studio) or openai:gpt-6-luna.
@@ -100,6 +102,9 @@ func run(_ args: [String]) async throws {
             let reason = args[2] == "--reason" ? args[3] : args[5]
             try state.decide(action: action, reasons: reason.components(separatedBy: ","))
             print("Decisions applied. Open the refreshed review-sheet.html for further edits.")
+        case ("import", 3), ("verify", 3):
+            try state.runImport(args[0] == "import" ? .apply : .verify, destination: args[2])
+            print("Verified the derived archive. Read verify-report.md in the state directory.")
         default:
             throw MigrationCLIError(usage)
         }

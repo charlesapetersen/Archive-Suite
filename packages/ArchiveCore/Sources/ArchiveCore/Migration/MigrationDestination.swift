@@ -7,6 +7,7 @@ final class MigrationDestination {
     let url: URL
     let identity: CatalogueReadDirectory.Identity
     private let descriptor: Int32
+    private let lock: Int32
 
     init(_ argument: String, state: String, inventory: MigrationInventory, create: Bool) throws {
         let requested = URL(fileURLWithPath: argument).standardizedFileURL
@@ -22,9 +23,17 @@ final class MigrationDestination {
         let attached = protected.compactMap { try? MigrationFiles.canonicalDirectory($0) }
         try MigrationFiles.requirePathDisjoint([root.path] + inputs)
         for path in protected + attached { try MigrationFiles.requirePathDisjoint([root.path, path]) }
+        let stateIdentity = try MigrationFiles.reader.withRoot(URL(fileURLWithPath: state, isDirectory: true)) {
+            CatalogueReadDirectory.Identity($0.info)
+        }
+        let claim = ".archivesuite-migration-" + MigrationFiles.digest(try MigrationFiles.json(stateIdentity)) + ".lock"
 
         var opened: Int32 = -1
-        defer { if opened >= 0 { close(opened) } }
+        var locked: Int32 = -1
+        defer {
+            if opened >= 0 { close(opened) }
+            if locked >= 0 { close(locked) }
+        }
         identity = try MigrationFiles.reader.withRoot(URL(fileURLWithPath: parent, isDirectory: true)) { parent in
             try MigrationFiles.requireOutside(parent.path, protected: inputs + attached)
             try Self.requireLocal(parent.descriptor)
@@ -37,15 +46,39 @@ final class MigrationDestination {
             }
             try MigrationFiles.requireDisjoint([root.path] + inputs)
             for path in attached { try MigrationFiles.requireDisjoint([root.path, path]) }
-            if create, fsync(parent.descriptor) != 0 { throw Self.io("flush derived archive name") }
+            if create {
+                let names = try MigrationFiles.entries(in: opened)
+                guard names.isEmpty || names == [claim] else {
+                    throw MigrationError.invalid("The derived archive must be new or empty before the first import.")
+                }
+                locked = openat(opened, claim, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+            } else {
+                locked = openat(opened, claim, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+            }
+            var lockInfo = stat()
+            guard locked >= 0, fstat(locked, &lockInfo) == 0, MigrationFiles.kind(lockInfo) == S_IFREG,
+                  lockInfo.st_uid == geteuid(), lockInfo.st_nlink == 1, lockInfo.st_size == 0,
+                  lockInfo.st_mode & 0o077 == 0, flock(locked, LOCK_EX | LOCK_NB) == 0 else {
+                throw MigrationError.invalid("The derived archive belongs to another migration or is already locked.")
+            }
+            if create, fsync(opened) != 0 || fsync(parent.descriptor) != 0 {
+                throw Self.io("flush derived archive claim")
+            }
+            // CataloguePairFiler may need to flock the archive root itself for a top-level PDF.
+            guard flock(opened, LOCK_UN) == 0 else { throw Self.io("release derived archive directory lock") }
             return .init(info)
         }
         descriptor = opened
         opened = -1
+        lock = locked
+        locked = -1
         url = root
     }
 
-    deinit { close(descriptor) }
+    deinit {
+        close(lock)
+        close(descriptor)
+    }
 
     func withDirectory<T>(_ components: [String] = [], create: Bool = false,
                           _ body: (CatalogueReadDirectory.Entry) throws -> T) throws -> T {

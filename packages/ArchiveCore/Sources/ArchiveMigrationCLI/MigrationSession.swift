@@ -1,6 +1,7 @@
 import ArchiveCore
 import Darwin
 import Foundation
+import VisionOCRKit
 
 /// The only writer for inventory and dry run. An open, locked directory anchors all state I/O.
 final class MigrationSession {
@@ -160,6 +161,41 @@ final class MigrationSession {
         try publishReview(result, snapshot: snapshot)
     }
 
+    func runImport(_ command: MigrationImport.Command, destination: String) throws {
+        let (inventory, mapping, manifest, snapshot) = try inputs()
+        let state = MigrationImport.State(path: path, read: { try self.read($0, optional: true) },
+            save: { try self.publish([($0, $1)], inventory: snapshot) },
+            removePrepared: { name in
+                try self.validate(snapshot)
+                if try self.inspect(name) != nil {
+                    guard unlinkat(self.descriptor, name, 0) == 0, fsync(self.descriptor) == 0 else {
+                        throw MigrationCLIError("Cannot retire the prepared working PDF.")
+                    }
+                }
+            })
+        let report = try MigrationImport.run(command, inventory: inventory, mapping: mapping, manifest: manifest,
+                                              destination: destination, state: state) { bytes, identity in
+            guard let qpdf = CompressedPage.qpdf else { throw MigrationCLIError("Install qpdf to prepare a reading PDF.") }
+            var budget: PDFChildBudget?
+            let prepared = try CataloguePDFCopy.addingIdentity(to: bytes, identity: identity) { arguments, pages in
+                let active = budget ?? PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pages))
+                budget = active
+                let process = Process()
+                process.executableURL = qpdf
+                process.arguments = arguments
+                let (stdout, stderr) = try active.capture(process)
+                guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+                    let details = String(decoding: stderr.prefix(300), as: UTF8.self)
+                    throw MigrationCLIError("qpdf could not copy the PDF (exit \(process.terminationStatus)). \(details)")
+                }
+                return stdout
+            }
+            try budget?.check()
+            return prepared
+        }
+        try publish([("verify-report.md", report)], inventory: snapshot)
+    }
+
     private func inputs() throws -> (Data, Data, Data, MigrationInventory) {
         let inventory = try required(Self.inventoryName)
         let snapshot = try validated(inventory)
@@ -290,6 +326,7 @@ final class MigrationSession {
                 throw MigrationCLIError("Cannot publish \(name).")
             }
         }
+        guard fsync(descriptor) == 0 else { throw MigrationCLIError("Cannot flush the state directory.") }
     }
 }
 

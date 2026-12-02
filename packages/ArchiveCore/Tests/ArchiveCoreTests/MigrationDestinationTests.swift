@@ -35,8 +35,10 @@ final class MigrationDestinationTests: XCTestCase {
             XCTAssertEqual(try MigrationFiles.entries(in: folder.descriptor), [])
         }
         try output.withDirectory { folder in
-            XCTAssertEqual(try MigrationFiles.entries(in: folder.descriptor), ["Box 12"])
-            XCTAssertEqual(try MigrationFiles.entries(in: folder.descriptor), ["Box 12"])
+            let names = try MigrationFiles.entries(in: folder.descriptor)
+            XCTAssertEqual(names.count, 2)
+            XCTAssertTrue(names.contains("Box 12"))
+            XCTAssertEqual(try MigrationFiles.entries(in: folder.descriptor), names)
         }
         try fm.createSymbolicLink(at: root.appendingPathComponent("Trap"), withDestinationURL: source)
         XCTAssertThrowsError(try output.withDirectory(["Trap", "Derived"], create: true) { _ in })

@@ -64,6 +64,22 @@ The sheet embeds up to six first-page samples. It uses PDF page rotation and ima
 metadata when rendering them. Use **Turn preview** for a scan whose content is sideways or upside
 down. Samples support inspection and the preview turn is temporary.
 
+## File and verify an approved PDF migration
+
+Install `qpdf` and pick a new or empty local folder for the derived archive. The source, originals,
+state and destination must be separate directory trees.
+
+```sh
+"$tool" import "$state" "$HOME/Documents/Derived archive"
+"$tool" verify "$state" "$HOME/Documents/Derived archive"
+```
+
+`import` files accepted PDF entries, stores the approved fields with their evidence and preserves
+any matched original. It runs the independent read-back check and saves `verify-report.md` in
+state. `verify` repeats the check without filing. After an interruption, run the same `import`
+command with the same state and destination. If the source or reviewed decisions have changed,
+start a new migration.
+
 ## Request optional model suggestions
 
 The offline starter works without an API key or model. To ask for suggestions, first prepare a

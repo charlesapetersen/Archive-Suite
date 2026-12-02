@@ -15,9 +15,9 @@ if [ ! -x "$bin" ]; then
     echo "Migration command is not built. Run $0 build first." >&2
     exit 1
 fi
-if [ "${1:-}" = inventory ]; then
-    exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@"
-fi
+case "${1:-}" in
+    inventory|import|verify) exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@" ;;
+esac
 if [ "${1:-}" = propose-mapping ]; then
     previous=
     for argument in "$@"; do

@@ -24,8 +24,9 @@ public enum MigrationArtifacts {
             } else {
                 // The private inventory contains canonical paths. A detached source remains a
                 // valid preview input, while a reattached source is also checked by identity.
-                guard locations.allSatisfy({ $0.hasPrefix("/") && !$0.utf8.contains(0) &&
-                    URL(fileURLWithPath: $0).standardizedFileURL.path == $0 }) else {
+                guard locations.allSatisfy({
+                    $0.hasPrefix("/") && MigrationFiles.relativePath(String($0.dropFirst()))
+                }) else {
                     throw MigrationError.invalid("The inventory contains a non-canonical source path.")
                 }
                 try MigrationFiles.requirePathDisjoint([state] + locations)
@@ -112,7 +113,7 @@ public enum MigrationArtifacts {
         entry.decision = decision
     }
 
-    private static func checkedManifest(inventory: Data, mapping: Data, manifest: Data) throws -> MigrationManifest {
+    static func checkedManifest(inventory: Data, mapping: Data, manifest: Data) throws -> MigrationManifest {
         let snapshot = try decodeInventory(inventory)
         let inventorySHA = MigrationFiles.digest(inventory)
         let specSHA = MigrationFiles.digest(mapping)

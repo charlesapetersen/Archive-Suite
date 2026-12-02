@@ -10,10 +10,13 @@ let package = Package(
         .library(name: "ArchiveCoreUI", targets: ["ArchiveCoreUI"]),
         .executable(name: "archive-migration", targets: ["ArchiveMigrationCLI"]),
     ],
+    dependencies: [.package(path: "../VisionOCRKit")],
     targets: [
         .target(name: "ArchiveCore"),
         .target(name: "ArchiveCoreUI", dependencies: ["ArchiveCore"]),
-        .executableTarget(name: "ArchiveMigrationCLI", dependencies: ["ArchiveCore"]),
+        .executableTarget(name: "ArchiveMigrationCLI", dependencies: [
+            "ArchiveCore", .product(name: "VisionOCRKit", package: "VisionOCRKit"),
+        ]),
         .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore"]),
         .testTarget(name: "ArchiveCoreUITests", dependencies: ["ArchiveCore", "ArchiveCoreUI"]),
     ]
