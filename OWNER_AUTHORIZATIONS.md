@@ -48,6 +48,15 @@ the exact transfer covered by the walkthrough approval.
 Discharged on 2026-12-01. The 20 owner requests settled within the 65-request pilot's $0.559646 total
 charge. Git contains only [aggregate results](ArchiveProcessor/segbench-results/gateway-gpt-claude.md).
 
+### Illustrated Review magazine benchmark
+
+Owner approval, 2026-12-01, for `W47.wh-seg-magazine`. Send JPEG thumbnails and Apple Vision text
+from exactly the 147 frozen Stanford Illustrated Review photos to GPT 5.6 Luna and GLM 5.3 Flash
+through Stanford's AI API Gateway (`https://aiapi-prod.stanford.edu/v1/chat/completions`). The
+approval covers the 200 fixed requests, including the two-request pilot, under a $3 total item
+cap. Keep the scoring labels and saved raw replies local. Follow the request identity, budget and
+execution checks in the [run notes](execution-plans/items/W47.wh-seg-magazine.md).
+
 ## How this file works
 
 - ~~**The hold-queue categories still stand in general.** This file is the ONLY place that narrows them, and it
