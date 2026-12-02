@@ -7,6 +7,21 @@ final class MigrationSession {
     static let inventoryName = "inventory.json"
     static let specName = "migration-spec.json"
     static let manifestName = "migration-manifest.json"
+    private static let disclosureName = "llm-disclosure-state.json"
+    private static let payloadName = "llm-payload.json"
+    private static let previewName = "llm-disclosure-preview.md"
+    private static let rationaleName = "mapping-rationale.md"
+    private static let proposalName = "migration-proposal.json"
+
+    private struct DisclosureState: Codable {
+        let inventorySHA256: String
+        let payloadSHA256: String
+        let route: String
+        let tier: Int
+        let redactions: Int
+        var used: Bool
+    }
+
     private let path: String
     private let descriptor: Int32
 
@@ -54,6 +69,68 @@ final class MigrationSession {
         let snapshot = try validated(required(Self.inventoryName))
         let mapping = try MigrationSpec.starter(snapshot, imageMode: imageMode)
         try publish([("migration-starter.json", mapping)], inventory: snapshot)
+    }
+
+    func prepareDisclosure(route: MappingRoute, tier: Int, paths: [String], rows: [MigrationDisclosure.RowSelection],
+                           excerpts: [String], redactions: [String]) throws {
+        let inventory = try required(Self.inventoryName)
+        let snapshot = try validated(inventory)
+        let projection = try MigrationDisclosure.prepare(snapshot, tier: tier, paths: paths, rows: rows,
+                                                          excerpts: excerpts, redactions: redactions)
+        let payload = try route.requestBody(data: projection.json, approvalID: UUID())
+        let record = DisclosureState(inventorySHA256: MappingProposer.digest(inventory),
+                                     payloadSHA256: MappingProposer.digest(payload), route: route.name,
+                                     tier: tier, redactions: projection.redactions, used: false)
+        try publish([(Self.previewName, route.preview(payload: payload, tier: tier, redactions: projection.redactions)),
+                     (Self.payloadName, payload), (Self.disclosureName, try JSONEncoder().encode(record))],
+                    inventory: snapshot)
+    }
+
+    func propose(route: MappingRoute, confirmation: String, cap: String) async throws {
+        let approval = try withoutDownloads {
+            var record = try JSONDecoder().decode(DisclosureState.self, from: required(Self.disclosureName))
+            let payload = try required(Self.payloadName, limit: 48 * 1024)
+            let preview = try required(Self.previewName, limit: 64 * 1024)
+            let inventory = try required(Self.inventoryName)
+            guard !record.used, record.route == route.name,
+                  record.inventorySHA256 == MappingProposer.digest(inventory),
+                  confirmation == record.payloadSHA256, confirmation == MappingProposer.digest(payload),
+                  preview == route.preview(payload: payload, tier: record.tier, redactions: record.redactions) else {
+                throw MigrationCLIError("The disclosure, route or inventory changed, or approval was used. Prepare and inspect a fresh preview.")
+            }
+            let key = try route.authorize(cap: cap, environment: ProcessInfo.processInfo.environment)
+            let snapshot = try validated(inventory)
+            // Refuse an unsafe output before spending or disclosing anything.
+            _ = try inspect(Self.proposalName)
+            _ = try inspect(Self.rationaleName)
+            record.used = true
+            try publish([(Self.disclosureName, try JSONEncoder().encode(record))], inventory: snapshot)
+            return (payload: payload, key: key, snapshot: snapshot)
+        }
+
+        let reply = try await MappingProposer.send(route: route, payload: approval.payload, key: approval.key)
+        try withoutDownloads {
+            let mapping = try reply.mapping()
+            let proposed: Data
+            do { proposed = try MigrationDisclosure.bindProposal(mapping, to: approval.snapshot) }
+            catch { throw MigrationCLIError("The response did not satisfy the migration mapping rules. No proposal was saved.") }
+            let rationale = try MigrationDisclosure.rationale(proposed)
+            let usage = reply.usage.map { "Reported tokens: \($0.prompt_tokens) input, \($0.completion_tokens) output." }
+                ?? "The server did not report token usage."
+            let summary = """
+                # Migration mapping proposal
+
+                Route: \(route.name)
+                Disclosure SHA-256: \(confirmation)
+                \(usage)
+
+                Inspect the suggestions and edit migration-proposal.json before running a dry run.
+
+                \(rationale)
+                """
+            try publish([(Self.rationaleName, Data(summary.utf8)), (Self.proposalName, proposed)],
+                        inventory: approval.snapshot)
+        }
     }
 
     func dryRun(_ mappingPath: String) throws {
@@ -125,7 +202,7 @@ final class MigrationSession {
         return info
     }
 
-    private func read(_ name: String, optional: Bool = false) throws -> Data? {
+    private func read(_ name: String, optional: Bool = false, limit: Int = 512 * 1024 * 1024) throws -> Data? {
         guard let before = try inspect(name) else {
             if optional { return nil }
             throw MigrationCLIError("Missing \(name). Run the preceding migration command first.")
@@ -133,15 +210,15 @@ final class MigrationSession {
         let file = openat(descriptor, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         guard file >= 0 else { throw MigrationCLIError("Cannot open state file \(name).") }
         defer { close(file) }
-        let bytes = try Self.readFile(file, before: before, name: name, limit: 512 * 1024 * 1024)
+        let bytes = try Self.readFile(file, before: before, name: name, limit: limit)
         guard let after = try inspect(name), Self.sameVersion(before, after) else {
             throw MigrationCLIError("State file \(name) changed while it was read.")
         }
         return bytes
     }
 
-    private func required(_ name: String) throws -> Data {
-        guard let data = try read(name) else { throw MigrationCLIError("Missing \(name).") }
+    private func required(_ name: String, limit: Int = 512 * 1024 * 1024) throws -> Data {
+        guard let data = try read(name, limit: limit) else { throw MigrationCLIError("Missing \(name).") }
         return data
     }
 

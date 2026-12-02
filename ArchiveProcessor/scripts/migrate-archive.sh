@@ -18,4 +18,13 @@ fi
 if [ "${1:-}" = inventory ]; then
     exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@"
 fi
+if [ "${1:-}" = propose-mapping ]; then
+    previous=
+    for argument in "$@"; do
+        if [ "$previous" = --route ] && [[ "$argument" = local:* ]]; then
+            exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@"
+        fi
+        previous="$argument"
+    done
+fi
 exec "$bin" "$@"

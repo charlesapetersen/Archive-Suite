@@ -10,7 +10,7 @@ TSV, JSON, and JSON-LD exports. JSON tables may be an array of objects or use an
 array. Spreadsheet workbooks can be exported to CSV or TSV. Metadata parsers read files up to 128 MiB.
 The first six usable page samples are small PNG previews. Image-only folders are potential documents,
 with numeric filename ordering. The inventory is private local data, including actual paths, metadata
-values, and previews. Use the dedicated disclosure stage when it is available to prepare any model input.
+values, and previews. Use the disclosure stage below to prepare model input.
 
 See the [execution plan](../execution-plans/personal-repository-migration-kit.md) for the staged migration
 workflow and the owner decisions for 1.1.
@@ -63,6 +63,56 @@ digest matches the current review. The commands write the snapshot, reports and 
 The sheet embeds up to six first-page samples. It uses PDF page rotation and image orientation
 metadata when rendering them. Use **Turn preview** for a scan whose content is sideways or upside
 down. Samples support inspection and the preview turn is temporary.
+
+## Request optional model suggestions
+
+The offline starter works without an API key or model. To ask for suggestions, first prepare a
+disclosure in Terminal. This step generates the preview without contacting the model.
+
+```sh
+state="$HOME/Documents/Migration state"
+route=local:MODEL
+"$tool" prepare-disclosure "$state" --route "$route"
+```
+
+Use the model identifier from LM Studio with its local server on port 1234. The preview shows
+the exact endpoint and the full JSON request. For cloud suggestions, use `--route openai:gpt-6-luna`
+and supply your own API key in the `ARCHIVE_MIGRATION_OPENAI_KEY` environment variable when you
+confirm. The standard cloud request currently requires a per-request cap of at least $0.30.
+The ceiling uses the provider's full input context limit, long-context rates and a 4,096-token
+output limit. The preview shows the exact request size, a rough token estimate and the ceiling.
+The server can report exact token counts after the request. [OpenAI rates](https://developers.openai.com/api/docs/models/gpt-6-luna).
+
+- **Tier 0 (default)** includes file counts, generalized names, table and column aliases, ordinary
+  column headings, aggregate join counts, and recognized Finder vocabulary seen on at least three
+  files. It excludes actual filenames and paths, row values, images, and document text. The preview
+  uses up to 16 export tables with up to 64 columns each.
+- **Tier 1** adds up to 20 explicitly selected samples across `--sample-path RELATIVE_PATH` and
+  `--sample-row RELATIVE_TABLE_PATH ROW`. The first data row is row 1. Flags may repeat. The
+  JSON shows each selected row with its table and column aliases.
+- **Tier 2** adds up to ten explicit `--excerpt RELATIVE_PATH` selections, each up to 500
+  characters after redaction. Excerpts come from inventoried UTF-8 text or Markdown files up
+  to 64 KiB. The kit checks their bytes against the inventory before reading them into the preview.
+  It never sends image bytes, PDF pages, or embedded thumbnails.
+
+Use repeatable `--redact 'REGEX'` options at any tier to mask spans in headings or selected samples.
+The request body is limited to 48 KiB. Read `llm-disclosure-preview.md` and `llm-payload.json` in state. When ready, copy the displayed
+payload SHA-256 and confirm the same route. Use a zero-dollar cap for LM Studio.
+
+```sh
+"$tool" propose-mapping "$state" --route "$route" --confirm-disclosure "$digest" --max-usd 0
+"$tool" dry-run "$state" "$state/migration-proposal.json"
+```
+
+Set `digest` to the 64-character value from the preview. Prepare a fresh disclosure for every
+request, including a retry after a timeout or refusal. The proposal command saves a separate
+`migration-proposal.json` and `mapping-rationale.md`. Review or edit the mapping before passing it
+to `dry-run`. Add an explicit image grouping mode by editing the mapping if needed. The dry run
+uses the same offline evaluator as the starter or a hand-written mapping.
+
+To verify the workflow on synthetic files after building, run
+`python3 ArchiveProcessor/scripts/test-migration-mapping.py` from the repository root. The test uses a
+stub on loopback port 1234, which must be free, and consumes no API credits.
 
 ## Mapping reference
 

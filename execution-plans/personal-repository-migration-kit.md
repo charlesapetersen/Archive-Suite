@@ -49,9 +49,9 @@ Every invariant from owner call 31, `SPEC/adoption.md`, and the Reader Core Dire
 3. **Explicit pre-flight data disclosure before any language model runs.** Before any local or cloud model
    receives a single byte, the kit generates a human-readable **Disclosure Preview** (`llm-disclosure-preview.md`)
    plus the exact byte-for-byte payload (`llm-payload.json`) and its SHA-256 digest:
-   - Names the exact route (on-Mac local model at `$0` vs a cloud provider on the user's key), exact token count,
-     and hard upper-bound dollar cost (using `SPEC/adoption.md`'s cost-cap contract: refuse unlisted prices and
-     require an explicit `--max-usd` cap at least equal to the worst-case estimate).
+   - Names the exact route (on-Mac local model at `$0` vs a cloud provider on the user's key), exact request
+     size, an offline token estimate, and hard upper-bound dollar cost. The `SPEC/adoption.md` cost-cap
+     contract refuses unlisted prices and requires an explicit `--max-usd` at least equal to the worst-case estimate.
    - Shows the **exact disclosure tier** selected by the user (defaulting to the narrowest tier):
      - **Tier 0 (Structure only — default):** file extension counts, directory-depth & folder-name shape
        histograms, filename token templates (with digits/names generalized, e.g. `YYYY-MM-DD_<TEXT>_<NNN>.pdf`),
@@ -66,7 +66,7 @@ Every invariant from owner call 31, `SPEC/adoption.md`, and the Reader Core Dire
    - Requires explicit confirmation pinned to the exact approved payload digest
      (`--confirm-disclosure <sha256>` in CLI, or an inspected scrollable preview + confirm button in GUI) so no
      silent prompt expansion or unreviewed sample can ever leave the machine.
-   - Offers a **zero-LLM mode** (`--offline-template`) that emits a commented starter `migration-spec.json`
+   - Offers a **zero-LLM mode** (`--offline-template`) that emits an annotated `migration-starter.json`
      purely from deterministic heuristics for repositories with strict no-AI agreements.
 4. **Provenance on every imported field.** Every field written to `*.archivesuite.json` carries
    `origin: "imported"` (never `"user"`), with `evidence` citing the rule ID in `migration-spec.json`, the
@@ -85,7 +85,7 @@ a single-writer lock (mirroring `SPEC/adoption.md`):
 | Stage | Command / Mode | Network / Cost | Inputs | Outputs in `state/` |
 |---|---|---|---|---|
 | 1. Inventory | `inventory` | Offline · `$0` | Source tree(s), optional sidecars/originals | `inventory.json`, `inventory-report.md` |
-| 2. Disclose & Propose | `prepare-disclosure` → `propose-mapping` | Offline preview; opt-in local (`$0`) or cloud LLM (capped) | `inventory.json`, disclosure tier, redactions | `llm-disclosure-preview.md`, `llm-payload.json`, `migration-spec.json`, `mapping-rationale.md` |
+| 2. Disclose & Propose | `prepare-disclosure` → `propose-mapping` | Offline preview; opt-in local (`$0`) or cloud LLM (capped) | `inventory.json`, disclosure tier, redactions | `llm-disclosure-preview.md`, `llm-payload.json`, `migration-proposal.json`, `mapping-rationale.md` |
 | 3. Dry-Run & Review | `dry-run` / `review` / `decide` | Offline · `$0` | `inventory.json`, `migration-spec.json` | `migration-manifest.json`, `review-sheet.html`, `dry-run-report.md` |
 | 4. Import | `import` | Offline · `$0` | `migration-manifest.json`, read-only source | Derived archive copy (`*.pdf`, `*.archivesuite.json`, `Preservation/`), `migration-ledger.json` |
 | 5. Verify | `verify` | Offline · `$0` | Derived archive, `migration-manifest.json`, source | `verify-report.md` (exit nonzero on any mismatch) |
@@ -111,18 +111,22 @@ Read-only scan producing `inventory.json` and human-readable `inventory-report.m
 
 ### Stage 2 — Disclosure Preview & Mapping Proposal (`prepare-disclosure` → `propose-mapping`)
 
-1. `prepare-disclosure --tier 0|1|2 [--redact <pattern> ...] [--samples N]` builds:
+1. `prepare-disclosure STATE --route ROUTE` defaults to Tier 0. For higher tiers use the explicit
+   sample selections in the [migration guide](../SPEC/migration-kit.md#request-optional-model-suggestions). It builds:
    - `llm-payload.json`: the exact JSON sent to the model;
    - `llm-disclosure-preview.md`: plain-language breakdown of every key in `llm-payload.json`, count of
      redacted spans, exact model route, token estimate, worst-case dollar cost, and the payload SHA-256.
 2. The user inspects `llm-disclosure-preview.md` (and `llm-payload.json` if desired).
-3. `propose-mapping --confirm-disclosure <sha256> --route <local|provider:model> --max-usd <cap>` verifies
+3. `propose-mapping STATE --route ROUTE --confirm-disclosure SHA256 --max-usd CAP` verifies
    the SHA-256 matches `llm-payload.json` byte-for-byte, enforces the cost cap, and requests structured JSON
-   conforming to `migration-spec.schema.json`.
+   conforming to `migration-spec.schema.json`. The named route and preview must still match, and each approval
+   is usable once. The provider can report exact token usage only after the approved request.
 4. Every proposed rule in `migration-spec.json` carries a plain-language `rationale`, `confidence`
    (`high`/`medium`/`low`), and `questions` for the user (e.g., *"Folder level 2 looks like Box numbers in 84%
    of folders and topic names in 16% — confirm which folders are Boxes vs Topics"*).
-5. `propose-mapping --offline-template` skips the model entirely and generates a starter `migration-spec.json`
+   The CLI saves these suggestions to `migration-proposal.json` separately from the mapping already used by
+   a dry run. Both starter and proposed mappings use the same version 1 schema.
+5. `propose-mapping --offline-template` skips the model entirely and generates `migration-starter.json`
    using deterministic heuristics (existing `DocumentTags` grammar + obvious ISO-date filename patterns + direct
    sidecar column-name matches).
 
@@ -261,11 +265,9 @@ Each phase is a bounded, testable 1.1 queue item.
 1. **Phase 1 (`W49.migration-kit-inventory`) — Shipped 2026-12-01.** The [migration guide](../SPEC/migration-kit.md)
    records the local inventory, mapping contract, CLI and browser review. Phase 2 consumes the inventory. Phase 3
    consumes the reviewed manifest and its pinned inventory and mapping.
-2. **Phase 2 (`W49.migration-kit-mapping`) — Disclosure gate & LLM mapping proposer (`S-M`):** Implement `prepare-disclosure` (Tiers 0/1/2,
-   redaction patterns, token/cost estimation, payload SHA-256 pinning) and `propose-mapping` (supporting
-   on-Mac local model at `$0`, user cloud API key with hard cap, and `--offline-template`), plus unit tests
-   proving unconfirmed or tampered payload digests and over-cap estimates are always refused with zero network
-   calls.
+2. **Phase 2 (`W49.migration-kit-mapping`) — Shipped 2026-12-01.** The [migration guide](../SPEC/migration-kit.md)
+   records the offline starter, three disclosure tiers, and the one-request confirmation and spending cap for
+   local and cloud suggestions. The scratch CLI proof inspects the actual bytes sent to a loopback server.
 3. **Phase 3 (`W49.migration-kit-import`) — Journaled importer, verification & containers (`M` · Tier-2):** Wire Stage 4 (`import`) onto
    `CataloguePairFiler` + `SearchableArchival.catalogueCopy` + `Preservation/` (including `wrap-image-pdf`
    and `stage-for-processor` for image-only folders), Stage 5 (`verify`), and Stage 6 (`containers`), with

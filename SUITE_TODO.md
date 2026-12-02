@@ -869,8 +869,6 @@ One UI-free Swift executable (`archivesuite`) built directly on `packages/Archiv
 ## Additional 1.1 release work (owner, 2026-11-30)
 
 
-- [ ] **W49.migration-kit-mapping — Add offline mapping and optional model suggestions [M]** (lane: processor) (uses: build) (blocked-on: W49.migration-kit-inventory) — Implement the offline starter mapping and the approved disclosure and proposal flow. Verify that missing confirmation, a changed disclosure payload or an exceeded spending limit prevents the model call. Keep deterministic execution independent of the proposer. [Migration plan](execution-plans/personal-repository-migration-kit.md).
-
 - [ ] **W49.migration-kit-import — File and verify migration output in a separate archive copy [M · Tier-2]** (lane: suite) (uses: build) (blocked-on: W49.migration-kit-inventory) — Apply approved mappings offline. Reuse the catalogue filer and Preservation format, record field provenance, and produce verified container records and a receipt. Prove source immutability, retry and interruption recovery, and both image-only workflows on scratch archives. [Migration plan](execution-plans/personal-repository-migration-kit.md).
 
 - [ ] **W49.migration-kit-verify — Verify the complete migration kit and document the supported entry point [S-M]** (lane: suite) (uses: build) (blocked-on: W49.migration-kit-mapping, W49.migration-kit-import) — Exercise the end-to-end kit on synthetic examples modeled on Zotero and Tropy exports and spreadsheet-backed photo archives. Document the supported interface, source formats, recovery and review steps. [Migration plan](execution-plans/personal-repository-migration-kit.md).

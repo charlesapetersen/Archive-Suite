@@ -31,9 +31,10 @@ extension MigrationSpec {
             }
         }
 
-        let date = "(?<date>[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])"
-        for suffix in ["", "[_ -].+"] {
-            let regex = "^" + date + suffix + "$"
+        let month = "[0-9][0-9][0-9][0-9]-[0-9][0-9]"
+        let day = month + "-[0-9][0-9]"
+        for (date, suffix) in [(day, ""), (day, "[_ -].+"), (month, ""), (month, "[_ ].+")] {
+            let regex = "^(?<date>" + date + ")" + suffix + "$"
             let pattern = try MigrationPattern(regex)
             if documents.contains(where: {
                 pattern.value(MigrationInventory.stem($0.path)).flatMap(ArchiveDate.parse(wireValue:)) != nil
