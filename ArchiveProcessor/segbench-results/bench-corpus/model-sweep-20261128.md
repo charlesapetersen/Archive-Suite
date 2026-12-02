@@ -49,7 +49,7 @@ or price changes. The free Inkling endpoint's published logging policy makes it 
 | Gemini 4 Argon | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints), catalogued Oct 13, $2/$10 introductory | Review current rate before any public sample. |
 | Gemini 4 Carbon | [OpenRouter listing](https://openrouter.ai/google/gemini-4-carbon), $2/$10 introductory, [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) | Recheck after the November promotion. Keep behind the cheaper Hydrogen screen. |
 | Gemini 3.8 Flash | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints), Google AI Studio, `google/gemini-3.8-flash-20260902`, $0.75/$3.75 promo | Existing comparator; Stanford announces it now. |
-| Gemini 3.1 Flash-Lite | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-3.1-flash-lite/endpoints), $0.25/$1.50 | A04 text candidate after Stanford reset. |
+| Gemini 3.1 Flash-Lite | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/google/gemini-3.1-flash-lite/endpoints), $0.25/$1.50 | Ran A04's whole-stream text cell through OpenRouter on 2026-12-01: boundary F1 0.860 against the paper's 0.863. [Report](../seg-tabme-a04.md). |
 | GPT-6 Astra | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/openai/gpt-6-astra/endpoints), `openai/gpt-6-astra-20260903`, OpenAI flex $5/$25 | Image-input upper bound for hard order errors if cheaper routes leave a specific gap; check against previous paid panel first. |
 | Claude Fable 5.2 | [OpenRouter endpoints](https://openrouter.ai/api/v1/models/anthropic/claude-fable-5.2/endpoints), November | Review price before use; prioritize lower-priced arms. |
 | Mistral Large 4 | [First-party model and API card](https://docs.mistral.ai/models/mistral-large-4) | Already in the October owner panel as mistral-large-4-0. Use that row for this revision instead of repeating inference. |
@@ -66,7 +66,7 @@ reconfirms both and the earlier notes list Gemini 3.7 Flash and 3.1 Flash Image.
 authenticated list did not see the two additions. A Nov 28 metadata-only request with the project key returned
 HTTP 422. After the reset on December 1, the same project's authenticated catalogue returned HTTP 200
 and 32 entries, including five Gemini models through 3.7 Flash. It listed neither 3.8 Flash nor 3.1
-Flash-Lite for this account. The three frozen Gemini comparisons are deferred. The catalogue check
+Flash-Lite for this account. The public A04 comparison then ran through OpenRouter ([report](../seg-tabme-a04.md)). Dating and rotation send owner pages, so they wait for the owner's call on that route (`W46.model-sweep-owner-gemini`). The catalogue check
 made no inference calls. No Gemini 4 model was confirmed by the Stanford notices. Stanford's
 [FAQ](https://uit.stanford.edu/service/ai-api-gateway/faqs) describes access per key and Gemini safety retention.
 The institutional rate card needs Stanford sign-in. Public provider rates are estimates for relay planning.

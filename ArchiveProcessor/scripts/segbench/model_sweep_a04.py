@@ -9,7 +9,7 @@
   $PY model_sweep_a04.py score                # no calls -> segbench-results/seg-tabme-a04.{json,md}
 
 WHY THIS ROUTE. The December 1 Stanford relay catalogue lists no Gemini 3.1 Flash-Lite for this account
-(items/W46.model-sweep.md), and the owner's rule is to use other supported routes for a model the relay lacks and
+(bench-corpus/model-sweep-20261128.md), and the owner's rule is to use other supported routes for a model the relay lacks and
 never to ask the relay for it (root CLAUDE.md, 2026-11-28). TABME++ is public, so OpenRouter is in scope. One
 provider is pinned for the whole run (Google Vertex, global, zero data retention, no fallbacks, data collection
 denied), and the provider and model each reply names are checked. The run began on Vertex's standard tier and
