@@ -9,7 +9,8 @@
 OCRia-1 is a Qwen3.5-4B fine-tune for document parsing (custom OCRia-1 licence on AI Pubs Open RAIL-M: research,
 teaching and personal use free; benchmark use permitted). The route is the publisher's own Mac route, its Q8_0 GGUF
 and f16 vision projector (llamaindex/OCRia-1-GGUF at REVISION, the files Ollama's Modelfile names), served by
-Homebrew llama.cpp's llama-server on 127.0.0.1, one page at a time. Settings follow the card: its prompt.txt
+Homebrew llama.cpp's llama-server on 127.0.0.1, one page at a time (1.1.0 or later: 0.5.0 cannot load the GGUF's
+fused `ssm_beta_alpha` tensors). Settings follow the card: its prompt.txt
 unchanged as the system message (the card warns other prompts change the output format), the page image alone as
 the user message, temperature 0, context 32,768; thinking off, as for every reader on this bench. Two deviations,
 both the bench's: the frozen 2,400 px JPEG q90 inputs every route reads (the card asks ~4.1 MP; a 2,400 x 1,800
@@ -51,6 +52,9 @@ OUT = {'owner96': P.CACHE / 'local' / KEY,          # where ocr_rescore.owner_so
 PILOT = HERE / 'colab/model-sweep-pilot/pilot-public.json'
 RESULTS = HERE.parents[1] / 'segbench-results'
 REPORT_MD, REPORT_JSON = RESULTS / 'ocr-ocria1.md', RESULTS / 'ocr-ocria1.json'
+GROUPS = RESULTS / 'ocr-ocria1-groups.csv'     # per-kind aggregates over the 96, read by ArchiveOCRBench/build.py
+FOOTPRINT = ITEM / 'footprint.tsv'             # epoch, pid, `footprint -p` of llama-server every 5 s during collect
+SPEED = f'## Speed and memory: {KEY}'
 
 
 def prompt():
@@ -106,7 +110,7 @@ def start_server(log):
     port = free_port()
     cmd = [SERVER, '-m', str(SNAP / 'OCRia-1-Q8_0.gguf'), '--mmproj', str(SNAP / 'mmproj-OCRia-1-f16.gguf'),
            '--host', '127.0.0.1', '--port', str(port), '-c', str(CTX), '-np', '1', '-ngl', '99', '--temp', '0',
-           '--no-webui', '--jinja', '--chat-template-kwargs', '{"enable_thinking": false}']
+           '--no-ui', '--jinja', '--reasoning', 'off']
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     t0 = time.time()
     while time.time() - t0 < 300:
@@ -287,8 +291,95 @@ def report():
                 md.append(f"| {name} | {p['n']} | {pct(p['mine'])} | {pct(p['theirs'])} | "
                           f"{100 * p['delta']:+.2f} [{100 * p['lo']:+.2f}, {100 * p['hi']:+.2f}] |")
         md.append('')
+    if owner:
+        md += speed_memory()
+        md += groups()
+    from ocr_card import card, TRUTH_96, NOISE_96
+    md += card(TRUTH_96 + ' The six public pages are scored against their own public ground truth, as in the sweep.',
+               "All 96 accuracy pages (the three agreement-only letters excluded, as on the panel), one reading each, and "
+               "the sweep's six precommitted public pilot pages (`model-sweep-20261128.md`); none chosen by a route's "
+               'reading or by ABBYY text.',
+               'The same frozen 2,400 px JPEG q90 inputs, 8,192-token cap and temperature 0 as the compared routes, one '
+               "scorer (`ocr_rescore.py`), failed or cut-off readings empty on both sides. The prompt is the card's own "
+               '(it warns other prompts change the output format), not the panel prompt, so the gap mixes model and '
+               'prompt. Speed and memory are one Apple M3 Pro with 18 GB, one page at a time, other sessions\' work '
+               'possible beside it.',
+               f'n = {len(owner)} pages, paired on the same pages. ' + NOISE_96 + ' The six are a screen: n = 6 settles '
+               'nothing alone.',
+               'One quantisation (the publisher\'s Q8_0) in one runtime (llama.cpp) on this Mac. Not run on the 895 '
+               'public pages: a Mac-local screen; the 895 would be a cluster run if the 96 promote it. Markup '
+               '(HTML tables, page-furniture tags) is scored as written.')
     REPORT_MD.write_text('\n'.join(md) + '\n')
     print('report ->', REPORT_MD)
+
+
+def owner_readings():
+    """The 96 accuracy pages with this route's reading, scored as ocr_mac_local.hw_pairs scores a Mac route."""
+    import ocr_panel_score as S
+    kinds = {r['page']: r['kind'] for r in P.rows()}
+    rows = []
+    for j in owner_jobs():
+        if j['page'] in P.AGREEMENT:
+            continue
+        meta, parsed = reading(OUT['owner96'] / (j['id'] + '.json'))
+        if not meta:
+            continue
+        truth = (P.TRUTH / 'truth' / (j['page'] + '.txt')).read_text()
+        rows.append({'page': j['page'], 'kind': kinds[j['page']], 'meta': meta,
+                     'local': {**S.score(truth, parsed['text'] if parsed else ''), 'ok': bool(parsed)}})
+    return rows
+
+
+def groups():
+    """ocr_mac_local.write_groups's rows for this route: every page over the 96, then each kind."""
+    import csv
+    import ocr_panel_score as S
+    done = owner_readings()
+    with GROUPS.open('w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['model', 'attribute', 'value', 'n', 'ok', 'nes', 'chrf', 'miss', 'add', 'words'])
+        for attr, value, rr in [('all', 'accuracy-96', done)] + [
+                ('kind', k, [p for p in done if p['kind'] == k]) for k in sorted({p['kind'] for p in done})]:
+            a = S.aggregate([{**r['local'], 'cost': 0} for r in rr])
+            w.writerow([KEY, attr, value, a['n'], a['ok']] + [repr(a[k]) for k in ('nes', 'chrf', 'miss', 'add')] + [a['words']])
+    return [f'Per-kind aggregates: [`{GROUPS.name}`]({GROUPS.name}).', '']
+
+
+def speed_memory():
+    """Seconds a page and memory over every owner original read (agreement-only letters included, as timed).
+    Memory per page is the largest `footprint -p` sample of llama-server inside the page's request, plus the weights
+    file sizes: Metal maps the GGUFs from disk, and footprint counts only the dirty memory, not those clean pages."""
+    metas = [reading(OUT['owner96'] / (j['id'] + '.json'))[0] for j in owner_jobs()]
+    metas = [m for m in metas if m]
+    weights_gb = sum((SNAP / n).stat().st_size for n in WEIGHTS) / 1e9
+    samples = []
+    if FOOTPRINT.exists():
+        for line in FOOTPRINT.read_text().splitlines():
+            t, _pid, *mb = line.split('\t')
+            if mb and mb[0]:
+                v, unit = mb[0].split()
+                samples.append((float(t), float(v) / (1 if unit == 'GB' else 1000)))
+    peaks = []
+    for m in metas:
+        got = [gb for t, gb in samples if m['t'] - m['wall_s'] - 5 <= t <= m['t']]
+        if got:
+            peaks.append(max(got) + weights_gb)
+    walls = sorted(m['wall_s'] for m in metas)
+    p90 = lambda xs: xs[min(len(xs) - 1, int(0.9 * len(xs)))]
+    tps = [m['gen_tps'] for m in metas if m.get('gen_tps')]
+    rows = [f'{SPEED}', '',
+            f'{len(metas)} of the 99 originals read, one at a time, one server load per collect invocation '
+            f"({statistics.median(m['load_s'] for m in metas):.1f} s median recorded load time). Memory: the largest "
+            f'5-second `footprint` sample of llama-server during each page, plus the {weights_gb:.2f} GB of weights it '
+            f'maps from disk; {len(peaks)} pages had a sample.', '',
+            '| measure | median | 90th percentile | max |', '|---|---:|---:|---:|',
+            f'| seconds a page (prompt + generation) | {statistics.median(walls):.1f} | {p90(walls):.1f} | {walls[-1]:.1f} |',
+            f'| generation tokens/s | {statistics.median(tps):.1f} | – | – |']
+    if peaks:
+        peaks.sort()
+        rows.append(f'| peak memory, GB (footprint + mapped weights) | {statistics.median(peaks):.2f} | '
+                    f'{p90(peaks):.2f} | {peaks[-1]:.2f} |')
+    return rows + ['']
 
 
 def main():

@@ -289,8 +289,13 @@ def agreement_pages():
 
 def mac_route(spec, kinds):
     """A Mac-local route: scores from the groups CSV, speed and memory from its report's table (ocr-mac-local.md unless
-    the route names its own report and speed heading, as the W41.mac-local-hw models do in ocr-mac-local-hw.md)."""
-    with MAC_CSV.open(newline="") as f:
+    the route names its own report and speed heading, as the W41.mac-local-hw models do in ocr-mac-local-hw.md). A route
+    read outside ocr_mac_local.py names its own groups CSV and memory row too (W46.eval-new-models: OCRia-1 in llama.cpp,
+    whose memory is the server's footprint plus its mapped weights, not an MLX peak)."""
+    groups = RESULTS / spec.get("groups", MAC_CSV.name)
+    if not groups.exists():
+        return None
+    with groups.open(newline="") as f:
         rows = {(r["attribute"], r["value"]): r for r in csv.DictReader(f) if r["model"] == spec["key"]}
     if not rows:
         return None  # registered before its results landed (W46.ocr-new-open-boxes's granite-docling): not drawn yet
@@ -298,7 +303,7 @@ def mac_route(spec, kinds):
     md = RESULTS / spec.get("report", MAC_MD.name)
     speed = {c[0]: c for c in table_after(md.read_text(), spec.get("speed", "## Speed and memory"))}
     page_s = float(speed["seconds a page (prompt + generation)"][1])
-    peak = speed["MLX peak memory, GB"]
+    peak = speed[spec.get("peak_row", "MLX peak memory, GB")]
     return ({"overall": sc(rows[("all", "accuracy-96")]), **{k: sc(rows[("kind", k)]) for k in kinds}},
             {"seconds": page_s, "peak_gb": float(peak[1]), "peak_max_gb": float(peak[3])})
 
