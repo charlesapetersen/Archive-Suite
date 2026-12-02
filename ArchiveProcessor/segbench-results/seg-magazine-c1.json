@@ -1,0 +1,165 @@
+{
+ "tag": "W47.wh-seg-magazine",
+ "review": {
+  "luna-c1": {
+   "known gaps": 146,
+   "right": 101,
+   "gap accuracy": 0.6917808219178082,
+   "false splits": 2,
+   "false merges": 43,
+   "pages exact": 0.20408163265306123,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "luna-c3": {
+   "known gaps": 146,
+   "right": 139,
+   "gap accuracy": 0.952054794520548,
+   "false splits": 5,
+   "false merges": 2,
+   "pages exact": 0.8775510204081632,
+   "resolved pages": 147,
+   "failed windows": 0
+  }
+ },
+ "paired": {
+  "luna": {
+   "pair": "luna c3 vs c1",
+   "scope": "IllustratedReview",
+   "gaps": 146,
+   "only first right": 41,
+   "only second right": 3,
+   "difference points": 26.027397260273972,
+   "sign test p": 1.6183321349672042e-09
+  }
+ },
+ "earlier": {
+  "gemini-g1": {
+   "known gaps": 146,
+   "right": 104,
+   "gap accuracy": 0.7123287671232876,
+   "false splits": 2,
+   "false merges": 40,
+   "pages exact": 0.25170068027210885,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "gemini-g2": {
+   "known gaps": 146,
+   "right": 137,
+   "gap accuracy": 0.9383561643835616,
+   "false splits": 9,
+   "false merges": 0,
+   "pages exact": 0.8367346938775511,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "mac-2b": {
+   "route": "mac-2b",
+   "box": "IllustratedReview",
+   "split": "trained-on",
+   "known gaps": 146,
+   "unsure": 0,
+   "right": 106,
+   "gap accuracy": 0.726027397260274,
+   "false splits": 9,
+   "false merges": 31,
+   "pages exact": 0.42857142857142855,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "teacher": {
+   "route": "teacher",
+   "box": "IllustratedReview",
+   "split": "not fine-tuned",
+   "known gaps": 146,
+   "unsure": 0,
+   "right": 114,
+   "gap accuracy": 0.7808219178082192,
+   "false splits": 11,
+   "false merges": 21,
+   "pages exact": 0.5306122448979592,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "fs-2b": {
+   "route": "fs-2b",
+   "box": "IllustratedReview",
+   "split": "trained-on",
+   "known gaps": 146,
+   "unsure": 0,
+   "right": 107,
+   "gap accuracy": 0.7328767123287672,
+   "false splits": 9,
+   "false merges": 30,
+   "pages exact": 0.3945578231292517,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "fs-4b": {
+   "route": "fs-4b",
+   "box": "IllustratedReview",
+   "split": "trained-on",
+   "known gaps": 146,
+   "unsure": 0,
+   "right": 105,
+   "gap accuracy": 0.7191780821917808,
+   "false splits": 12,
+   "false merges": 29,
+   "pages exact": 0.36054421768707484,
+   "resolved pages": 147,
+   "failed windows": 0
+  }
+ },
+ "gateway": {
+  "calls": 100,
+  "spent_usd": 0.496344,
+  "billed": {
+   "calls": 100,
+   "estimate": 0.496344,
+   "gateway_calls": 100,
+   "gateway": 0.248172,
+   "gateway_over_estimate": 0.5,
+   "charged": 0.496344
+  },
+  "billed_note": "the gateway's own figure $0.2482 on 100 of 100 calls, 0.50 times the estimate on them",
+  "retained_usd": 0.0,
+  "by_arm": {
+   "luna-c1": {
+    "calls": 50,
+    "charged_usd": 0.24491600000000002,
+    "input_tokens": 1062718,
+    "output_tokens": 26977,
+    "invalid": 0
+   },
+   "luna-c3": {
+    "calls": 50,
+    "charged_usd": 0.251428,
+    "input_tokens": 1067318,
+    "output_tokens": 31637,
+    "invalid": 0
+   },
+   "glm-c1": {
+    "calls": 0,
+    "charged_usd": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "invalid": 0
+   },
+   "glm-c3": {
+    "calls": 0,
+    "charged_usd": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "invalid": 0
+   }
+  }
+ },
+ "unserved": {
+  "glm": {
+   "windows": 100,
+   "reason": "2026-12-01: the gateway lists `GLM 5.3 Flash` in /v1/models, but /v1/model/info has no GLM deployment and /v1/chat/completions refuses the name (HTTP 400 `Invalid model name`, before inference, no charge); its 100 windows wait for the gateway to serve it again"
+  }
+ },
+ "c3_rule10": "10. A magazine or newsletter issue is split by article. Its cover or contents page (masthead, issue\n   date, table of contents) is one document; each article or editorial inside the issue starts a new one,\n   and a later page of the same article continues it. An advertisement photographed between two pages of\n   one article is part of that article: continue. Only where the articles cannot be told apart in photo\n   order (one article's pages interleaved with another's) is the whole issue one document, cover to end.\n"
+}

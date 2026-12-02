@@ -255,6 +255,11 @@ footer p { font-size: 13px; }
       <div class="tbl"><table><thead><tr><th>Figure</th><th>g1 (full magazine, what the app sends)</th><th>g2 (article within issue)</th></tr></thead><tbody id="sbs-mag-rows"></tbody></table></div>
       <p class="note" id="sbs-mag-note"></p>
     </div>
+    <div id="sbs-magazine-c1" hidden>
+      <h3>The other voters' prompt on the article-within-issue rule: c3 against c1 (gateway)</h3>
+      <div class="tbl"><table><thead><tr><th>Model, prompt</th><th>Gap accuracy</th><th>False merges</th><th>False splits</th><th>Pages in an exact document</th></tr></thead><tbody id="sbs-c1-rows"></tbody></table></div>
+      <p class="note" id="sbs-c1-note"></p>
+    </div>
     <p class="note" id="sbs-note"></p>
   </section>
 
@@ -1211,6 +1216,25 @@ if (sbs) {
       'voter still sends g1, so the app\'s figures above are g1\'s. g2 costs $' + mag.usd_per_1000_pages.toFixed(2) +
       ' per 1,000 pages. Source: ' + mag.source + '.';
     document.getElementById('sbs-magazine').hidden = false;
+  }
+  const c1 = DATA.seg_magazine_c1;
+  if (c1) {
+    const label = {luna: 'GPT 5.6 Luna', glm: 'GLM 5.3 Flash'};
+    const models = Object.keys(c1.paired);
+    document.getElementById('sbs-c1-rows').innerHTML = models.flatMap(m => ['c1', 'c3'].map(v => {
+      const r = c1.review[m + '-' + v];
+      return '<tr><td>' + label[m] + ', ' + v + '</td><td>' + p1(r['gap accuracy']) + '</td><td>' + r['false merges'] +
+        '</td><td>' + r['false splits'] + '</td><td>' + p1(r['pages exact']) + '</td></tr>';
+    })).join('') + Object.keys(c1.unserved).map(m => '<tr><td>' + label[m] + ', c1 and c3</td><td colspan="4">not run: ' +
+      'the gateway did not serve the model</td></tr>').join('');
+    document.getElementById('sbs-c1-note').textContent = 'c1 is the window prompt of the app\'s ChatGPT, GLM and ' +
+      'local 2B voters, which still carries the full-magazine rule 10; c3 changes only rule 10, to the article-within-issue ' +
+      'rule g2 uses. Same Illustrated Review windows, images, Vision text and settings. ' + models.map(m => label[m] +
+      ': c3 right on ' + c1.paired[m]['only first right'] + ' gaps c1 gets wrong, wrong on ' + c1.paired[m]['only second right'] +
+      ' it gets right (sign test p ' + c1.paired[m]['sign test p'].toPrecision(2) + ').').join(' ') + ' Single runs. The box ' +
+      'informed the rule\'s wording, so it is not held out; the app\'s ChatGPT voter is another GPT model. ' +
+      Object.values(c1.unserved).map(u => u.reason + '.').join(' ') + ' Source: ' + c1.source + '.';
+    document.getElementById('sbs-magazine-c1').hidden = false;
   }
   document.getElementById('sbs-note').textContent = sbs.note + ' Source: ' + sbs.source + '.';
   document.getElementById('seg-boxes-score').hidden = false;

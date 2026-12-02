@@ -664,6 +664,17 @@ def seg_magazine_rule():
             "usd_per_1000_pages": d["gateway_g2"]["usd_per_1000_pages"]}
 
 
+def seg_magazine_c1():
+    """W47.wh-seg-magazine: c1 (the ChatGPT, GLM and 2B voters' window prompt) against c3 (rule 10 on the
+    article-within-issue rule) on the magazine box, through the gateway; models it could not serve are named."""
+    path = RESULTS / "seg-magazine-c1.json"
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text())
+    return {"source": path.with_suffix(".md").name, "review": d["review"], "paired": d["paired"],
+            "unserved": d.get("unserved", {}), "spent_usd": d["gateway"]["spent_usd"]}
+
+
 def public_segmentation():
     """Separate public/easier boxes; their labels and scores never enter owner-box fitting."""
     root = RESULTS / "public-segmentation"
@@ -2116,6 +2127,7 @@ def main():
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
              "seg_general_train": seg_general_train(),
              "seg_magazine_rule": seg_magazine_rule(),
+             "seg_magazine_c1": seg_magazine_c1(),
              "public": pub, "ocr_scorers": ocr_scorers(), "container_labels": container_labels,
              "family_rerun": {"deepseek_public": family_rerun["models"]["deepseek-ocr-2"]["public"],
                               "newspapers": family_rerun["newspapers"]},
