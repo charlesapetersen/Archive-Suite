@@ -39,3 +39,11 @@ Every image in `datasets/` is SHA-256-verified byte-for-byte against the frozen 
      "$HOME/Library/Application Support/Archive Suite/ArchiveSuite-Colab/results/<PACK_NAME>" <ITEM_TAG>
    ```
    This copies results with `--ignore-existing` semantics (never overwriting frozen inputs) and releases `<ITEM_TAG>` in `.maintenance/AUTONOMOUS_PLAN.md` so the engine scores it automatically.
+
+## Hosted Gemini on the Ultra plan (`gemini_ultra_pack.py`, `run_gemini_ultra.ipynb`)
+
+For W46.model-sweep-owner-gemini (owner, 2026-12-02): frozen OpenAI-form request bodies sent to Gemini 3.8 Flash
+through Colab's built-in `google.colab.ai`, with no API key and no money. A CPU runtime is enough. `gemini_ultra_pack.py pack`
+stages the pack, the notebook probes the offered models (it stops rather than pick another model), runs a 2+2 pilot
+and then the rest, resume-safe, and `gemini_ultra_pack.py fetch <results>` verifies every reply against the frozen
+request identities before it releases the item. Steps: `execution-plans/items/W46.model-sweep-owner-gemini.md`.
