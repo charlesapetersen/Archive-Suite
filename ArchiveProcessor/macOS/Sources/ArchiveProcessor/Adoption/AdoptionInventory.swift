@@ -102,11 +102,17 @@ enum AdoptionInventory {
                               colours: AdoptionManifest.ColourPreset) -> AdoptionManifest.Entry {
         var review: [AdoptionManifest.Reason] = []
         var pageCount: Int?
+        var sourceSHA256: Data?
         if file.isDataless {
             review.append(.pdfOffline)
         } else {
+            sourceSHA256 = CorpusWalker.withDatalessMaterializationDisabled {
+                try? AdoptionConversion.digest(of: file.url)
+            }
             switch inspect(file.url) {
-            case .pages(let count): pageCount = count
+            case .pages(let count):
+                pageCount = count
+                if sourceSHA256 == nil { review.append(.pdfUnreadable) }
             case .catalogued(let count): pageCount = count; review.append(.alreadyCatalogued)
             case .ineligible(let count): pageCount = count; review.append(.pdfIneligible)
             case .unreadable: review.append(.pdfUnreadable)
@@ -131,7 +137,8 @@ enum AdoptionInventory {
                 review.append(.originalOffline)
             }
         }
-        return .init(path: path, byteCount: file.fingerprint?.size ?? size(of: file.url), pageCount: pageCount,
+        return .init(path: path, byteCount: file.fingerprint?.size ?? size(of: file.url),
+                     sourceSHA256: sourceSHA256, pageCount: pageCount,
                      tags: file.tagNames, labelNumber: file.labelNumber, proposal: proposal, original: original,
                      review: review, decision: review.isEmpty ? .accept : .review,
                      keepOriginal: original.state == .matched && !review.contains(.originalOffline)

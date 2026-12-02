@@ -292,6 +292,7 @@ enum AdoptionTestDriver {
         check("6 a file changed after the inventory is refused", !changedOK && changedText.contains("FAILED Box 2/Dates.pdf")
               && !fm.fileExists(atPath: dest.appendingPathComponent("Box 2/Dates.pdf").path), changedText)
         _ = try? CoordinatedTagWriter.write(dates) { tags, label in (tags.filter { $0 != "Added later" }, label) }
+        await changedPDF(base)
 
         // 7. Labels.
         let reader: AdoptionLabels.Reader = { type, photo in
@@ -333,6 +334,43 @@ enum AdoptionTestDriver {
                   (error as? AdoptionError).map { if case .destinationNotEmpty = $0 { true } else { false } } ?? false, "\(error)")
         }
         await classifier(base)
+    }
+
+    private static func changedPDF(_ base: URL) async {
+        let source = base.appendingPathComponent("byte-source", isDirectory: true)
+        let state = base.appendingPathComponent("byte-state", isDirectory: true)
+        let destination = base.appendingPathComponent("byte-derived", isDirectory: true)
+        let url = source.appendingPathComponent("Letter.pdf")
+        let env = ["ARCHIVE_ADOPT_STATE": state.path, "ARCHIVE_ADOPT_SOURCE": source.path,
+                   "ARCHIVE_ADOPT_COLOURS": "none", "ARCHIVE_ADOPT_DEST": destination.path]
+        do {
+            try pdf(url)
+            let pdfBytes = try Data(contentsOf: url)
+            // A trailing PDF comment lets us change one byte in place without invalidating the document or its tags.
+            let before = pdfBytes + Data("\n% Letter A\n".utf8)
+            let after = pdfBytes + Data("\n% Letter B\n".utf8)
+            try before.write(to: url)
+            let tagsBefore = String(describing: TagReading.read(url))
+            let (inventory, inventoried) = await AdoptionCommand.run(step: "inventory", env: env)
+            guard inventoried else { check("6 byte fixture inventories", false, inventory); return }
+            try after.write(to: url)
+            check("6 the edited PDF retains its size, pages and Finder tags",
+                  before.count == after.count && PDFDocument(url: url)?.pageCount == 1
+                    && String(describing: TagReading.read(url)) == tagsBefore)
+            let (refused, refusedOK) = await AdoptionCommand.run(step: "convert", env: env)
+            check("6 an equal-length edit is refused and files nothing",
+                  !refusedOK && refused.contains("changed since the inventory; inventory it again")
+                    && (try? FileManager.default.contentsOfDirectory(atPath: destination.path)) == [], refused)
+
+            try before.write(to: url)
+            let (converted, convertedOK) = await AdoptionCommand.run(step: "convert", env: env)
+            check("6 restoring the inventoried bytes allows conversion", convertedOK && converted.contains("verified: 1"),
+                  converted)
+            try after.write(to: url)
+            let (verified, verifiedOK) = await AdoptionCommand.run(step: "verify", env: env)
+            check("6 verification compares current bytes with the inventory",
+                  !verifiedOK && verified.contains("the source PDF's bytes changed since inventory"), verified)
+        } catch { check("6 byte fixture", false, "\(error)") }
     }
 
     private static func classifier(_ base: URL) async {

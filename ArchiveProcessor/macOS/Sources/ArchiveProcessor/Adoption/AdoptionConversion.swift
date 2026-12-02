@@ -128,7 +128,8 @@ enum AdoptionConversion {
                 try? fm.removeItem(at: prepared)
                 outcomes.append(.init(path: entry.path, state: .converted, keptOriginal: item.preservation != nil))
             } catch {
-                outcomes.append(.init(path: entry.path, state: .failed(String(describing: error)), keptOriginal: false))
+                let reason = (error as? AdoptionError)?.localizedDescription ?? String(describing: error)
+                outcomes.append(.init(path: entry.path, state: .failed(reason), keptOriginal: false))
             }
         }
         return outcomes
@@ -139,9 +140,14 @@ enum AdoptionConversion {
                                 work: URL, ledger: inout AdoptionLedger, state: URL) async throws -> AdoptionLedger.Item {
         // A frozen filing is finished as it was frozen: its prepared copy came from the verified source, and the
         // filer's journal may already hold the pair. A later change to the source shows up in verification.
-        if let item = ledger.items[entry.path] { return item }
+        if let item = ledger.items[entry.path] {
+            guard item.sourceSHA256 == entry.sourceSHA256 else {
+                throw AdoptionError.ledgerMismatch("\(entry.path) was prepared from a different inventory")
+            }
+            return item
+        }
         let url = source.appendingPathComponent(entry.path)
-        try requireUnchanged(entry, at: url)
+        let sourceDigest = try requireUnchanged(entry, at: url)
         guard let pageCount = entry.pageCount, pageCount > 0 else { throw PDFError.sourceUnreadable(url) }
 
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
@@ -163,8 +169,13 @@ enum AdoptionConversion {
                                                   preservationManifestSHA256: preservation?.manifest.digest()).encoded()
             .checking(date: entry.proposal.documentDate?.checked == true, sentWith: entry.proposal.sentWith?.checked == true)
 
-        let sourceDigest = try digest(of: url)
-        let bytes = try await PDFGenerator.runWorker { try SearchableArchival.catalogueCopy(of: url, identity: identity) }
+        let bytes = try await PDFGenerator.runWorker {
+            let original = try Data(contentsOf: url)
+            guard Data(SHA256.hash(data: original)) == sourceDigest else {
+                throw AdoptionError.ledgerMismatch("\(entry.path) changed while it was copied; inventory it again")
+            }
+            return try SearchableArchival.catalogueCopy(of: original, identity: identity)
+        }
         guard try digest(of: url) == sourceDigest else {
             throw AdoptionError.ledgerMismatch("\(entry.path) changed while it was copied")
         }
@@ -183,14 +194,16 @@ enum AdoptionConversion {
         return item
     }
 
-    /// The tags and size the manifest was reviewed against are still the file's: a changed file needs a new inventory.
-    private static func requireUnchanged(_ entry: AdoptionManifest.Entry, at url: URL) throws {
+    /// The file must still have the inventoried bytes and Finder metadata.
+    private static func requireUnchanged(_ entry: AdoptionManifest.Entry, at url: URL) throws -> Data {
         var info = stat()
         guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, Int64(info.st_size) == entry.byteCount,
               case .success(let names, let label) = TagReading.read(url), names == entry.tags,
-              label == entry.labelNumber else {
+              label == entry.labelNumber, let expected = entry.sourceSHA256,
+              (try? digest(of: url)) == expected else {
             throw AdoptionError.ledgerMismatch("\(entry.path) changed since the inventory; inventory it again")
         }
+        return expected
     }
 
     static func digest(of url: URL) throws -> Data {

@@ -32,7 +32,10 @@ enum SearchableArchival {
     static var isAvailable: Bool { CompressedPage.qpdf != nil }
 
     static func catalogueCopy(of source: URL, identity: CataloguePDFIdentity) throws -> Data {
-        let original = try Data(contentsOf: source)
+        try catalogueCopy(of: Data(contentsOf: source), identity: identity)
+    }
+
+    static func catalogueCopy(of original: Data, identity: CataloguePDFIdentity) throws -> Data {
         try ReOCRIncrementalWriter.eligibility(of: original).get()
         return try withCatalogueRunner { try CataloguePDFCopy.addingIdentity(to: original, identity: identity, run: $0) }
     }

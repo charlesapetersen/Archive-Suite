@@ -21,7 +21,8 @@ The real corpus check compares folders by device and inode as well as by path, s
 folder is refused too.
 
 1. **Inventory**, read-only. It walks every PDF under the source, tagged or not, and records its path, size, page
-   count, verbatim Finder tags and colour label. It never asks a cloud provider to download a file. It writes
+   count, verbatim Finder tags and colour label, and the SHA-256 fingerprint of its bytes when readable.
+   Conversion requires that fingerprint. It never asks a cloud provider to download a file. It writes
    `adoption-manifest.json` and `inventory-report.md`, and never overwrites a manifest already in the state folder.
 2. **Classify**, optional (W49.proc-backfill-classify-optin, owner calls 21 and 31). For an archive whose box and
    folder photos carry no tag or colour, it reads each one-page file the inventory gave no item type, not yet
@@ -48,7 +49,8 @@ folder is refused too.
    colour changed since the inventory is refused for a new inventory.
 5. **Verify** reports every accepted entry that did not land, then re-reads the derived archive through `CatalogueReader`. For each converted entry it checks that the
    pair reads, the companion is the one filed, the page count matches, every proposed fact reads back, a preserved
-   original matches its source image, and the source's bytes and tags are unchanged. Convert runs it too.
+   original matches its source image, and both the filing and current source match the inventory fingerprint.
+   It also checks that the source's tags and colour are unchanged. Convert runs it too.
 6. **Labels**, optional. It reads each converted Box or Folder file's label from its matched original (Vision on
    this Mac, $0) and proposes the derived directory's container runs through the shared backfill engine. It writes
    `.archivesuite/containers.json` in the derived archive only, and only when asked to apply. A folder whose files

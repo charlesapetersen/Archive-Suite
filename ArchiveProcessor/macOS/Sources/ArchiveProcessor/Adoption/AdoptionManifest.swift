@@ -105,6 +105,8 @@ struct AdoptionManifest: Codable, Equatable, Sendable {
         /// Root-relative path of the PDF in the source tree; the derived archive keeps it.
         var path: String
         var byteCount: Int64
+        /// Digest of the PDF read during inventory, absent when its bytes could not be read.
+        var sourceSHA256: Data? = nil
         var pageCount: Int?
         var tags: [String]
         var labelNumber: Int?

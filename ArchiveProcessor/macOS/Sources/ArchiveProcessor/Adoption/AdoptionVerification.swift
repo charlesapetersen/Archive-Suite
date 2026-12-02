@@ -46,8 +46,13 @@ enum AdoptionVerification {
                 continue
             }
             let sourceURL = source.appendingPathComponent(path)
-            if (try? AdoptionConversion.digest(of: sourceURL)) != item.sourceSHA256 {
-                problems.append("the source PDF's bytes changed")
+            if let expected = entry.sourceSHA256 {
+                if item.sourceSHA256 != expected { problems.append("the filed PDF used a different inventory hash") }
+                if (try? AdoptionConversion.digest(of: sourceURL)) != expected {
+                    problems.append("the source PDF's bytes changed since inventory")
+                }
+            } else {
+                problems.append("the inventory has no source PDF hash; inventory it again")
             }
             if case .success(let names, let label) = TagReading.read(sourceURL), names == entry.tags,
                label == entry.labelNumber {} else { problems.append("the source PDF's tags changed") }
