@@ -1,0 +1,9 @@
+{
+ "tag": "W47.wh-seg-magazine-c3-refit",
+ "date": "2026-12-02",
+ "rule": "min",
+ "levels": {
+  "glm5.3-flash-c3": 0.9,
+  "seg-2b-8bit-c3": 0.995
+ }
+}
