@@ -78,7 +78,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## A resumed run could switch its ChatGPT document breaks to the billed API (2026-12-01)
 
-- Fixed by W49.proc-fix-s069. Resume restores the connection saved at Start for ordinary, paid-batch and mixed-PDF runs. If the saved subscription stops and Accounts is set to API Key, the operator can explicitly approve billed requests for this resume. Older journals without a recorded connection ask before using the OpenAI API. Saved window answers are reused. [Independent reproduction](../verification/evidence/processor/W49.proc-s069-check.md).
+- Fixed by W49.proc-fix-s069. Resume restores the connection saved at Start for ordinary, paid-batch and mixed-PDF runs. If the saved subscription stops and Accounts is set to API Key, the operator can explicitly approve billed requests for this resume. Older journals without a recorded connection ask before using the OpenAI API. Saved window answers are reused. [Independent reproduction](../verification/evidence/processor/W49.proc-s069-check.md) (accepted: fixed by W49.proc-fix-s069).
 
 ## Typing an existing Live Capture collection's name skipped its date order (2026-12-01)
 
