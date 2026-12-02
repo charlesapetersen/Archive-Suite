@@ -74,6 +74,7 @@ state="$HOME/Documents/Migration state"
 derived="$HOME/Documents/Derived archive"
 "$tool" import "$state" "$derived"
 "$tool" verify "$state" "$derived"
+"$tool" containers "$state" "$derived"
 ```
 
 For PDFs, `import` files accepted entries, stores the approved fields with their evidence and preserves
@@ -82,6 +83,16 @@ state. `verify` repeats the check without filing. After an interruption, run the
 command with the same state and destination. If the source or reviewed decisions have changed,
 start a new migration.
 
+To browse the filed PDFs and their approved fields in Reader, choose the derived folder and
+enable **Use Catalogue Companions for This Folder**.
+
+`containers` rechecks the filed material, writes the approved folder mappings as
+`.archivesuite/containers.json` beside the corresponding groups of PDFs, and verifies the records
+from disk. It leaves differing existing container files in place. The receipt in
+`migration-receipt.md` records the verified counts, the mapping and review digests, any recorded
+disclosure digest, and the items skipped or still waiting for review. Subsequent `verify` runs
+check those container records too.
+
 For image-only groups, choose a mapping mode before review.
 
 - **Wrap as PDF** makes a reading PDF with one image per page in the order shown in the review.
@@ -89,11 +100,13 @@ For image-only groups, choose a mapping mode before review.
   every original file byte for byte in `Preservation`. The wrapper refuses multi-frame or
   unreadable images and images over 100 megapixels.
 - **Stage for Processor** keeps the group's numbered original images and `migration-intake.json`
-  under `DERIVED/.archivesuite/processor-intake/`. Choose a staged group folder in Processor's
-  **Process Files** workflow to run OCR. The sidecar supplies the approved metadata, evidence,
-  page order and source checksums for the handoff. Migration does not start OCR.
+  under `DERIVED/.archivesuite/processor-intake/`. In Processor's **Process Files** file picker,
+  use **Go to Folder** (Shift-Command-G) to find a staged group and run OCR. Use the sidecar to
+  refer to the approved metadata, evidence, page order and source checksums during that handoff.
+  Migration does not start OCR or apply the JSON fields in Processor.
 
 For an archive with only staged images, `qpdf` is unnecessary.
+The offline scratch proof is `python3 ArchiveProcessor/scripts/test-migration-import.py` after building.
 
 ## Request optional model suggestions
 

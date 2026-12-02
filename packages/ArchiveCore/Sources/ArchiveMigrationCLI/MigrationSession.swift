@@ -54,6 +54,7 @@ final class MigrationSession {
     deinit { close(descriptor) }
 
     func scan(source: String, originals: String?) throws {
+        try requireOpenReview()
         try MigrationArtifacts.validateState(path, source: source, originals: originals)
         let value = try MigrationInventory.scan(source: source, originals: originals)
         if let prior = try read(Self.inventoryName, optional: true) {
@@ -135,6 +136,7 @@ final class MigrationSession {
     }
 
     func dryRun(_ mappingPath: String) throws {
+        try requireOpenReview()
         let inventory = try required(Self.inventoryName)
         let mapping = try Self.readOutside(mappingPath, limit: 4 * 1024 * 1024)
         let snapshot = try validated(inventory)
@@ -148,6 +150,7 @@ final class MigrationSession {
     }
 
     func decide(action: String, reasons: [String]) throws {
+        try requireOpenReview()
         let (inventory, mapping, manifest, snapshot) = try inputs()
         let result = try MigrationArtifacts.decide(inventory: inventory, mapping: mapping, manifest: manifest,
                                                    action: action, reasons: reasons)
@@ -155,6 +158,7 @@ final class MigrationSession {
     }
 
     func apply(_ answersPath: String) throws {
+        try requireOpenReview()
         let (inventory, mapping, manifest, snapshot) = try inputs()
         let answers = try Self.readOutside(answersPath, limit: 32 * 1024 * 1024)
         let result = try MigrationArtifacts.apply(inventory: inventory, mapping: mapping, manifest: manifest, decisions: answers)
@@ -173,27 +177,57 @@ final class MigrationSession {
                     }
                 }
             })
-        let report = try MigrationImport.run(command, inventory: inventory, mapping: mapping, manifest: manifest,
-                                              destination: destination, state: state) { bytes, identity in
-            guard let qpdf = CompressedPage.qpdf else { throw MigrationCLIError("Install qpdf to prepare a reading PDF.") }
-            var budget: PDFChildBudget?
-            let prepared = try CataloguePDFCopy.addingIdentity(to: bytes, identity: identity) { arguments, pages in
-                let active = budget ?? PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pages))
-                budget = active
-                let process = Process()
-                process.executableURL = qpdf
-                process.arguments = arguments
-                let (stdout, stderr) = try active.capture(process)
-                guard process.terminationReason == .exit, process.terminationStatus == 0 else {
-                    let details = String(decoding: stderr.prefix(300), as: UTF8.self)
-                    throw MigrationCLIError("qpdf could not copy the PDF (exit \(process.terminationStatus)). \(details)")
-                }
-                return stdout
-            }
-            try budget?.check()
-            return prepared
+        // Replace any earlier positive report before checking mutable roots again.
+        let verifyName = "verify-report.md"
+        try publish([(verifyName, Data("# Migration verification\n\nVerification is pending.\n".utf8))], inventory: snapshot)
+        let result: MigrationImport.Result
+        do {
+            result = try MigrationImport.run(command, inventory: inventory, mapping: mapping, manifest: manifest,
+                                             destination: destination, state: state,
+                                             disclosureSHA256: command == .containers ? confirmedDisclosureSHA() : nil,
+                                             preparePDF: Self.prepareReadingPDF)
+        } catch {
+            try? publish([(verifyName, Data("# Migration verification\n\nVerification failed. See the command output.\n".utf8))],
+                         inventory: snapshot)
+            throw error
         }
-        try publish([("verify-report.md", report)], inventory: snapshot)
+        var files = [(verifyName, result.verification)]
+        if let receipt = result.receipt { files.append((MigrationImport.receiptName, receipt)) }
+        try publish(files, inventory: snapshot)
+    }
+
+    private func confirmedDisclosureSHA() throws -> String? {
+        guard let recorded = try read(Self.disclosureName, optional: true, limit: 4096),
+              let state = try? JSONDecoder().decode(DisclosureState.self, from: recorded), state.used,
+              let payload = try read(Self.payloadName, optional: true, limit: 48 * 1024),
+              MappingProposer.digest(payload) == state.payloadSHA256 else { return nil }
+        return state.payloadSHA256
+    }
+
+    private static func prepareReadingPDF(_ bytes: Data, identity: CataloguePDFIdentity) throws -> Data {
+        guard let qpdf = CompressedPage.qpdf else { throw MigrationCLIError("Install qpdf to prepare a reading PDF.") }
+        var budget: PDFChildBudget?
+        let prepared = try CataloguePDFCopy.addingIdentity(to: bytes, identity: identity) { arguments, pages in
+            let active = budget ?? PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pages))
+            budget = active
+            let process = Process()
+            process.executableURL = qpdf
+            process.arguments = arguments
+            let (stdout, stderr) = try active.capture(process)
+            guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+                let details = String(decoding: stderr.prefix(300), as: UTF8.self)
+                throw MigrationCLIError("qpdf could not copy the PDF (exit \(process.terminationStatus)). \(details)")
+            }
+            return stdout
+        }
+        try budget?.check()
+        return prepared
+    }
+
+    private func requireOpenReview() throws {
+        guard try inspect(MigrationImport.ledgerName) == nil else {
+            throw MigrationCLIError("Filing has begun. Start a new state and derived archive to change the inventory or review.")
+        }
     }
 
     private func inputs() throws -> (Data, Data, Data, MigrationInventory) {

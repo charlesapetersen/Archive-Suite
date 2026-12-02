@@ -8,6 +8,7 @@ final class MigrationDestination {
     let identity: CatalogueReadDirectory.Identity
     private let descriptor: Int32
     private let lock: Int32
+    private let lockPath: String
 
     init(_ argument: String, state: String, inventory: MigrationInventory, create: Bool) throws {
         let requested = URL(fileURLWithPath: argument).standardizedFileURL
@@ -51,8 +52,12 @@ final class MigrationDestination {
                 guard names.isEmpty || names == [claim] else {
                     throw MigrationError.invalid("The derived archive must be new or empty before the first import.")
                 }
-                locked = openat(opened, claim, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
-            } else {
+                if names.isEmpty {
+                    locked = openat(opened, claim, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+                    guard locked >= 0 else { throw Self.io("claim derived archive") }
+                }
+            }
+            if locked < 0 {
                 locked = openat(opened, claim, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
             }
             var lockInfo = stat()
@@ -72,6 +77,7 @@ final class MigrationDestination {
         opened = -1
         lock = locked
         locked = -1
+        lockPath = root.path + "/" + claim
         url = root
     }
 
@@ -83,11 +89,14 @@ final class MigrationDestination {
     func withDirectory<T>(_ components: [String] = [], create: Bool = false,
                           _ body: (CatalogueReadDirectory.Entry) throws -> T) throws -> T {
         let info = try Self.checkedDirectory(descriptor, path: url.path)
-        guard identity == .init(info) else { throw MigrationError.invalid("The derived archive moved.") }
+        guard identity == .init(info), CatalogueReadDirectory.hasPath(lock, lockPath) else {
+            throw MigrationError.invalid("The derived archive or its migration claim moved.")
+        }
         let root = CatalogueReadDirectory.Entry(descriptor: descriptor, path: url.path, info: info)
         let value = try Self.withDirectory(components[...], in: root, create: create, body)
-        guard identity == .init(try Self.checkedDirectory(descriptor, path: url.path)) else {
-            throw MigrationError.invalid("The derived archive moved.")
+        guard identity == .init(try Self.checkedDirectory(descriptor, path: url.path)),
+              CatalogueReadDirectory.hasPath(lock, lockPath) else {
+            throw MigrationError.invalid("The derived archive or its migration claim moved.")
         }
         return value
     }

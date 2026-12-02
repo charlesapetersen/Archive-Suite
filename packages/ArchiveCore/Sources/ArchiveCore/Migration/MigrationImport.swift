@@ -3,7 +3,14 @@ import Foundation
 
 /// Executes a frozen review into one derived archive, without model access.
 public enum MigrationImport {
-    public enum Command { case apply, verify }
+    public enum Command { case apply, verify, containers }
+
+    public struct Result {
+        public let verification: Data
+        public let receipt: Data?
+    }
+
+    public static let receiptName = "migration-receipt.md"
 
     /// The caller holds a private state directory lock throughout the run.
     public struct State {
@@ -84,10 +91,11 @@ public enum MigrationImport {
         let rootInstanceID: UUID
     }
 
-    private static let ledgerName = "migration-ledger.json"
+    public static let ledgerName = "migration-ledger.json"
 
     public static func run(_ command: Command, inventory: Data, mapping: Data, manifest: Data, destination: String,
-                           state: State, preparePDF: (Data, CataloguePDFIdentity) throws -> Data) throws -> Data {
+                           state: State, disclosureSHA256: String? = nil,
+                           preparePDF: (Data, CataloguePDFIdentity) throws -> Data) throws -> Result {
         try MigrationFiles.reader.withoutDownload {
             let source = try MigrationArtifacts.decodeInventory(inventory)
             let approved = try MigrationArtifacts.checkedManifest(inventory: inventory, mapping: mapping, manifest: manifest)
@@ -103,7 +111,7 @@ public enum MigrationImport {
             if let prior, prior.schemaVersion != 1 || prior.manifestSHA256 != digest {
                 throw MigrationError.invalid("The review changed after filing began. Start a new migration state and derived archive.")
             }
-            if command == .verify, prior == nil { throw MigrationError.invalid("Run import before verify.") }
+            if command != .apply, prior == nil { throw MigrationError.invalid("Run import before verification or containers.") }
             let output = try MigrationDestination(destination, state: state.path, inventory: source,
                                                   create: command == .apply && prior == nil)
             let ledger = try bind(prior, to: output, digest: digest, state: state)
@@ -148,7 +156,7 @@ public enum MigrationImport {
                 try MigrationIntake.run(entry, inputs: primary(entry), output: output,
                                         reviewSHA256: digest, apply: command == .apply)
             }
-            let snapshot = reader.discover()
+            let snapshot = try output.withDirectory { _ in reader.discover() }
             let wanted = Set(pairs.compactMap(\.target).map { Data($0.utf8) })
             guard snapshot.inventory.isComplete, snapshot.rootIdentity == output.identity,
                   Set(snapshot.inventory.relativePDFPaths.map({ Data($0.utf8) })) == wanted else {
@@ -166,20 +174,27 @@ public enum MigrationImport {
                 try MigrationPair.verify(record, pdfSHA256: pair.pdfSHA256, preservation: pair.preservation,
                                          reader: reader, occurrence: occurrence, snapshot: snapshot)
             }
-            if command == .apply {
-                try source.requireUnchangedSources()
+            var containerCount: Int?
+            if try command == .containers || state.read(receiptName) != nil {
+                containerCount = try MigrationContainers.check(pairs, output: output, apply: command == .containers)
             }
-            let report = """
+            if command != .verify { try source.requireUnchangedSources() }
+            try output.withDirectory { _ in }
+            var report = """
                 # Migration verification
 
                 Verified \(pairs.count) accepted PDF pairs, their recorded Preservation originals and
                 \(staging.count) Processor intake groups.
                 The source census, available byte digests and recorded metadata match the inventory.
-                Review SHA-256: \(digest)
-                Mapping SHA-256: \(approved.specSHA256)
+                Review SHA-256 `\(digest)`
+                Mapping SHA-256 `\(approved.specSHA256)`
 
                 """
-            return Data(report.utf8)
+            if let containerCount { report += "\nVerified \(containerCount) container files.\n" }
+            let receipt = command == .containers ? MigrationReports.receipt(
+                approved, reviewSHA256: digest, disclosureSHA256: disclosureSHA256, pdfs: pairs.count,
+                intake: staging.count, containers: containerCount ?? 0) : nil
+            return Result(verification: Data(report.utf8), receipt: receipt.map { Data($0.utf8) })
         }
     }
 
@@ -248,8 +263,10 @@ public enum MigrationImport {
                 }
             }
         }
-        _ = try filer.filePair(operationID: pair.operationID, at: occurrence, record: record, preparedPDF: working,
-                               destination: pair.destination, expectedPDFSHA256: pair.pdfSHA256, verifyPreservation: copy)
+        try output.withDirectory { _ in
+            _ = try filer.filePair(operationID: pair.operationID, at: occurrence, record: record, preparedPDF: working,
+                                   destination: pair.destination, expectedPDFSHA256: pair.pdfSHA256, verifyPreservation: copy)
+        }
         if working != nil { try state.removePrepared(prepared) }
     }
 }

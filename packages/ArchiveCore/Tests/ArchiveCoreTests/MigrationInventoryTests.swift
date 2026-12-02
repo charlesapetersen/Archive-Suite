@@ -83,5 +83,20 @@ final class MigrationInventoryTests: XCTestCase {
             .write(to: source.appendingPathComponent("records.csv"))
         XCTAssertThrowsError(try inventory.requireUnchangedSources())
         XCTAssertThrowsError(try MigrationInventory.scan(source: source.path, originals: box.path))
+
+        let malformed = Data("invalid Finder metadata".utf8)
+        XCTAssertEqual(malformed.withUnsafeBytes {
+            setxattr(pdf.path, finderTagsXattrName, $0.baseAddress, $0.count, 0, 0)
+        }, 0)
+        let unrelated = "com.example.fixture"
+        XCTAssertEqual(Data("x".utf8).withUnsafeBytes {
+            setxattr(pdf.path, unrelated, $0.baseAddress, $0.count, 0, 0)
+        }, 0)
+        let partial = try MigrationInventory.scan(source: source.path, originals: originals.path)
+        XCTAssertNoThrow(try partial.requireUnchangedSources())
+        XCTAssertEqual(Data("y".utf8).withUnsafeBytes {
+            setxattr(pdf.path, unrelated, $0.baseAddress, $0.count, 0, 0)
+        }, 0)
+        XCTAssertThrowsError(try partial.requireUnchangedSources())
     }
 }

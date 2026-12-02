@@ -16,7 +16,7 @@ if [ ! -x "$bin" ]; then
     exit 1
 fi
 case "${1:-}" in
-    inventory|import|verify) exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@" ;;
+    inventory|import|verify|containers) exec python3 "$root/ops/autonomous/heavy-run.py" run -- "$bin" "$@" ;;
 esac
 if [ "${1:-}" = propose-mapping ]; then
     previous=

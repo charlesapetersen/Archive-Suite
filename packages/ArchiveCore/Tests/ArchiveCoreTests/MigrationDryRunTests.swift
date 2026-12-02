@@ -101,6 +101,21 @@ final class MigrationDryRunTests: XCTestCase {
         XCTAssertTrue(result.entries.allSatisfy { !$0.canAccept && $0.issues.contains { $0.code == "target-path-collision" } })
     }
 
+    func testPDFNameMustLeaveSpaceForItsCompanionSuffix() throws {
+        let spec = try MigrationSpec.decode(Data(#"""
+        {"schemaVersion":1,"sourceProfile":{"roots":["primary"]},"fieldRules":[]}
+        """#.utf8))
+        let path = String(repeating: "a", count: 250) + ".pdf"
+        let file = MigrationInventory.File(root: "primary", path: path, format: "pdf", bytes: 5,
+            isDirectory: false, sha256: "fixture", pages: 1)
+        let inventory = MigrationInventory(schemaVersion: 1, primary: "/primary", originals: nil, files: [file],
+            tables: [], formats: [:], directoryDepths: [:], folderShapes: [:], filenameTemplates: [:], imageFolders: [:])
+        let result = try MigrationDryRun.run(inventory, spec: spec, inventorySHA: "inventory", specSHA: "mapping")
+        let entry = try XCTUnwrap(result.entries.first)
+        XCTAssertFalse(entry.canAccept)
+        XCTAssertEqual(entry.issues.first?.code, "target-path-invalid")
+    }
+
     func testReviewEscapesSourceTextAndBindsDecisionsToTheCurrentManifest() throws {
         let inventory = try MigrationFiles.json(fixture())
         let mapping = Data(spec.utf8)

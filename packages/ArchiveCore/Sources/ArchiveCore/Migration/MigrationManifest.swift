@@ -411,8 +411,10 @@ enum MigrationDryRun {
             path = item.key.isEmpty ? item.filename : item.key
         }
         if !stage && (path as NSString).pathExtension.lowercased() != "pdf" { path += ".pdf" }
+        let companionName = CatalogueRecord.companionFilename(forPDFFilename: (path as NSString).lastPathComponent)
         guard MigrationFiles.relativePath(path), path.utf8.count <= 900,
-              path.components(separatedBy: "/").allSatisfy(validComponent) else {
+              path.components(separatedBy: "/").allSatisfy(validComponent),
+              stage || validComponent(companionName) else {
             entry.warn("target-path-invalid", "Unsafe output path: \(path)", blocking: true)
             return nil
         }

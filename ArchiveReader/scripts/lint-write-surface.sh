@@ -185,7 +185,7 @@ ALLOW=(
   # ── rule 4 (raw POSIX write) ────────────────────────────────────────────────────────────────────
   # MigrationDestination creates only a disjoint derived root or a folder under its pinned descriptor.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}if mkdirat(parent, name, 0o700) != 0, errno != EEXIST { throw io(\"create derived folder\") }"
-  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}locked = openat(opened, claim, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}locked = openat(opened, claim, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)"
   # The source input is read-only. The Preservation publisher supplies the exclusive incoming descriptor.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationImport.swift${SEP}guard fcopyfile(input.descriptor, output, nil, copyfile_flags_t(COPYFILE_DATA)) == 0 else {"
   # Processor staging publishes from checked descriptors in the derived root only. Existing

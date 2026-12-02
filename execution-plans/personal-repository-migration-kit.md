@@ -268,10 +268,8 @@ Each phase is a bounded, testable 1.1 queue item.
 2. **Phase 2 (`W49.migration-kit-mapping`) — Shipped 2026-12-01.** The [migration guide](../SPEC/migration-kit.md)
    records the offline starter, three disclosure tiers, and the one-request confirmation and spending cap for
    local and cloud suggestions. The scratch CLI proof inspects the actual bytes sent to a loopback server.
-3. **Phase 3 (`W49.migration-kit-import`) — Journaled importer, verification & containers (`M` · Tier-2):** Wire Stage 4 (`import`) onto
-   `CataloguePairFiler` + `SearchableArchival.catalogueCopy` + `Preservation/` (including `wrap-image-pdf`
-   and `stage-for-processor` for image-only folders), Stage 5 (`verify`), and Stage 6 (`containers`), with
-   crash-recovery and source-immutability tests matching `scripts/test-adoption.sh`.
+3. **Phase 3 (`W49.migration-kit-import`) — Shipped 2026-12-01.** The [migration guide](../SPEC/migration-kit.md)
+   documents the verified CLI, including both image routes, journal recovery, container records and the receipt.
 4. **Phase 4 (`W49.migration-kit-verify`) — End-to-end verification & documentation (`S`):** Run the kit end-to-end on synthetic exports modeled
    after Zotero, Tropy, and spreadsheet-backed photo archives, document the command-line entry point and browser review,
    and exercise both image-only routes, including the handoff to Processor and interruption recovery.

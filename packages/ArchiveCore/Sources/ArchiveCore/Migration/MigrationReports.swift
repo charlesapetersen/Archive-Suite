@@ -118,6 +118,37 @@ enum MigrationReports {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    static func receipt(_ manifest: MigrationManifest, reviewSHA256: String, disclosureSHA256: String?,
+                        pdfs: Int, intake: Int, containers: Int) -> String {
+        let skipped = manifest.entries.filter { $0.decision == .skip }
+        let pending = manifest.entries.filter { $0.decision == .review }
+        var lines = [
+            "# Migration receipt", "",
+            "Verified at \(Date().ISO8601Format())", "",
+            "- \(pdfs) catalogue PDF pairs and \(intake) Processor intake groups",
+            "- \(containers) container files",
+            "- \(skipped.count) skipped and \(pending.count) still waiting for review",
+            "- Inventory SHA-256 `\(manifest.inventorySHA256)`",
+            "- Mapping SHA-256 `\(manifest.specSHA256)`",
+            "- Review SHA-256 `\(reviewSHA256)`",
+        ]
+        if let disclosureSHA256 {
+            lines.append("- Most recent confirmed disclosure payload SHA-256 `\(disclosureSHA256)`")
+        } else {
+            lines.append("- No confirmed disclosure payload is recorded for this state.")
+        }
+        lines += ["", "## Approved mapping rules", ""]
+        for rule in manifest.rules { lines.append("- \(md(rule.id)) · \(md(rule.instruction))") }
+        lines += ["", "## Items left out", ""]
+        for entry in skipped + pending {
+            let reasons = entry.issues.map(\.code).joined(separator: ", ")
+            lines.append("- \(md(label(entry))) · \(entry.decision.rawValue)\(reasons.isEmpty ? "" : " · \(md(reasons))")")
+        }
+        lines += ["", "Verification passed for the files, original image bytes and container records.",
+                  "The source census, available byte digests and recorded metadata match the inventory.", ""]
+        return lines.joined(separator: "\n")
+    }
+
     static func unassignedMetadata(_ manifest: MigrationManifest, inventory: MigrationInventory) -> [MigrationManifest.Observation] {
         let assigned = Set(manifest.entries.flatMap(\.sourcePaths))
         let represented = Set(manifest.entries.flatMap { entry in

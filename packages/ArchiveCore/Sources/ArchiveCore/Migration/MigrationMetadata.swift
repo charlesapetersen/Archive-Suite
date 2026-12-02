@@ -11,6 +11,7 @@ enum MigrationMetadata {
         guard length > 0 else { return }
         var names = [CChar](repeating: 0, count: length)
         guard flistxattr(descriptor, &names, length, 0) == length else { throw badMetadata }
+        var finderTags: Data?
         for segment in names.split(separator: 0) {
             guard let name = String(bytes: segment.map(UInt8.init(bitPattern:)), encoding: .utf8) else {
                 throw badMetadata
@@ -24,17 +25,20 @@ enum MigrationMetadata {
             }
             file.xattrs[name] = MigrationFiles.digest(value)
             if name == finderTagsXattrName {
-                guard let raw = try PropertyListSerialization.propertyList(from: value, format: nil) as? [String] else {
-                    throw badMetadata
-                }
-                file.finderTags = raw.map { tag in
-                    guard let separator = tag.lastIndex(of: "\n"), tag[tag.index(after: separator)...].count == 1,
-                          let label = Int(tag[tag.index(after: separator)...]), (0...7).contains(label) else { return tag }
-                    return String(tag[..<separator])
-                }
+                finderTags = value
             } else if name == "com.apple.FinderInfo", value.count >= 10 {
                 let label = Int((value[9] & 0x0E) >> 1)
                 file.finderColour = FinderLabel(labelNumber: label)?.tokenName.lowercased()
+            }
+        }
+        if let finderTags {
+            guard let raw = try PropertyListSerialization.propertyList(from: finderTags, format: nil) as? [String] else {
+                throw badMetadata
+            }
+            file.finderTags = raw.map { tag in
+                guard let separator = tag.lastIndex(of: "\n"), tag[tag.index(after: separator)...].count == 1,
+                      let label = Int(tag[tag.index(after: separator)...]), (0...7).contains(label) else { return tag }
+                return String(tag[..<separator])
             }
         }
     }

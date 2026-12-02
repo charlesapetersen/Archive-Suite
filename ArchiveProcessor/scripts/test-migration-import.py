@@ -36,14 +36,18 @@ def run(state, command, *args, error=None):
         assert result.returncode != 0 and error in result.stderr, (command, result.stdout, result.stderr)
 
 
-def review(state, source, mapping, originals=None):
+def review(state, source, mapping, originals=None, skip=()):
     run(state, "inventory", source, *([originals] if originals else []))
     spec = state / "test-mapping.json"
     spec.write_text(json.dumps(mapping))
     run(state, "dry-run", spec)
     manifest = state / "migration-manifest.json"
-    approved = {entry["id"]: "accept" for entry in json.loads(manifest.read_bytes())["entries"]
-                if not any(issue["blocking"] for issue in entry["issues"])}
+    approved = {}
+    for entry in json.loads(manifest.read_bytes())["entries"]:
+        if entry["sourceKey"] in skip:
+            approved[entry["id"]] = "skip"
+        elif not any(issue["blocking"] for issue in entry["issues"]):
+            approved[entry["id"]] = "accept"
     answers = state / "test-answers.json"
     answers.write_text(json.dumps({
         "schemaVersion": 1, "manifestSHA256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
@@ -58,6 +62,11 @@ def pdf_import(scratch):
         folder.mkdir(mode=0o700)
     scan = source / "Scan.pdf"
     scan.write_bytes(blank_pdf())
+    nested = source / "County Records" / "Box 6"
+    nested.mkdir(parents=True)
+    (nested / "A_Mapped.pdf").write_bytes(blank_pdf())
+    (source / "B_Plain.pdf").write_bytes(blank_pdf())
+    (source / "Leave out.pdf").write_bytes(blank_pdf())
     subprocess.run(["xattr", "-w", "com.example.fixture", "before", scan], check=True)
     (originals / "Scan.png").write_bytes(IMAGE)
     (source / "records.csv").write_text("filename,title,date\nScan.pdf,A / title,1964-03-02\n")
@@ -74,10 +83,17 @@ def pdf_import(scratch):
             {"id": "title", "from": "sidecar:table.title", "to": "title"},
             {"id": "date", "from": "sidecar:table.date", "to": "documentDate", "parser": "iso-or-decade"},
         ],
+        "containers": {"folderRules": [
+            {"id": "repository-from-path", "depth": 1, "field": "repository"},
+            {"id": "box-from-path", "depth": 2, "field": "container"},
+        ]},
+        "folderLayout": {"mode": "template", "template": "{name}"},
     }
-    review(state, source, mapping, originals)
+    review(state, source, mapping, originals, skip=("Leave out.pdf",))
     before = snapshot(source), snapshot(originals)
 
+    run(state, "containers", output, error="Run import")
+    assert not output.exists()
     subprocess.run(["xattr", "-w", "com.example.fixture", "edited", scan], check=True)
     run(state, "import", output, error="changed")
     assert not output.exists()
@@ -102,13 +118,42 @@ def pdf_import(scratch):
     assert preserved.read_bytes() == IMAGE
 
     # Restore the exact on-disk shape after the PDF publish and before the companion publish.
-    receipt = next(output.glob(".archivesuite-pair-*.receipt"))
+    receipts = output.glob(".archivesuite-pair-*.receipt")
+    receipt = next(path for path in receipts if b'"pdfRelativePath":"Scan.pdf"' in path.read_bytes())
     companion.rename(receipt.with_suffix(".json.pending"))
     receipt.rename(receipt.with_suffix(".journal"))
     run(state, "import", output)
     run(state, "verify", output)
     assert snapshot(output) == frozen
     assert (snapshot(source), snapshot(originals)) == before
+    assert not (output / "Leave out.pdf").exists()
+    run(state, "dry-run", state / "test-mapping.json", error="Filing has begun")
+
+    container = output / ".archivesuite" / "containers.json"
+    container.parent.mkdir()
+    container.write_text("preexisting")
+    run(state, "containers", output, error="Container records differ")
+    assert container.read_text() == "preexisting"
+    assert not (state / "migration-receipt.md").exists()
+    container.unlink()
+
+    run(state, "containers", output)
+    field_runs = json.loads(container.read_bytes())["runs"]
+    assert [row["start"] for row in field_runs] == ["A_Mapped.pdf", "A_Mapped.pdf", "B_Plain.pdf"]
+    assert field_runs[0]["fields"]["repository"]["value"] == "County Records"
+    assert field_runs[1]["fields"]["container"]["value"] == "Box 6"
+    assert not field_runs[2].get("fields")
+    receipt = (state / "migration-receipt.md").read_text()
+    assert "3 catalogue PDF pairs" in receipt and "1 container files" in receipt
+    assert "Leave out.pdf · skip" in receipt and "repository-from-path" in receipt
+    original_container = container.read_bytes()
+    run(state, "containers", output)
+    assert container.read_bytes() == original_container
+    run(state, "verify", output)
+    container.write_text("modified")
+    run(state, "verify", output, error="Container records differ")
+    assert "Verification failed" in (state / "verify-report.md").read_text()
+    container.write_bytes(original_container)
     preserved.write_bytes(b"modified")
     run(state, "verify", output, error="preservation")
 
@@ -121,13 +166,22 @@ def png(width, colour):
             + chunk(b"IDAT", zlib.compress((b"\x00" + colour * width) * 2)) + chunk(b"IEND", b""))
 
 
+def sideways_tiff():
+    # A 5 × 2 grayscale TIFF whose orientation explicitly turns it 90 degrees clockwise.
+    tags = [(256, 4, 5), (257, 4, 2), (258, 3, 8), (259, 3, 1), (262, 3, 1),
+            (273, 4, 8 + 2 + 12 * 10 + 4), (274, 3, 6), (277, 3, 1), (278, 4, 2), (279, 4, 10)]
+    return (b"II" + struct.pack("<HIH", 42, 8, len(tags))
+            + b"".join(struct.pack("<HHII", tag, kind, 1, value) for tag, kind, value in tags)
+            + struct.pack("<I", 0) + bytes(range(30, 130, 10)))
+
+
 def images_import(scratch, mode):
     state, source, output = (scratch / name for name in ("state", "source", "derived"))
     album = source / "Album"
     album.mkdir(parents=True)
     state.mkdir(mode=0o700)
-    first, second = png(3, b"\x30\x60\x90"), png(5, b"\x90\x60\x30")
-    (album / "page10.png").write_bytes(second)
+    first, second = png(3, b"\x30\x60\x90"), sideways_tiff()
+    (album / "page10.tif").write_bytes(second)
     (album / "page2.png").write_bytes(first)
     mapping = {
         "schemaVersion": 1,
@@ -147,30 +201,31 @@ def images_import(scratch, mode):
         assert subprocess.check_output(["qpdf", "--show-npages", pdf]).strip() == b"2"
         graph = json.loads(subprocess.check_output(["qpdf", "--json", "--json-key=pages", "--json-key=qpdf", pdf]))
         boxes = [graph["qpdf"][1]["obj:" + page["object"]]["value"]["/MediaBox"] for page in graph["pages"]]
-        assert boxes == [[0, 0, 3, 2], [0, 0, 5, 2]]
+        assert boxes == [[0, 0, 3, 2], [0, 0, 2, 5]]
         record = json.loads((output / "Album.pdf.archivesuite.json").read_bytes())
         assert record["ocrPending"] and [page["role"] for page in record["pages"]] == ["image", "image"]
         assert record["documents"][0]["fields"]["title"]["value"] == "Album"
         folder = (output / "Preservation").joinpath(record["documents"][0]["id"].lower(), record["fileID"].lower())
         assert (folder / "source-1.png").read_bytes() == first
-        assert (folder / "source-2.png").read_bytes() == second
+        assert (folder / "source-2.tiff").read_bytes() == second
     else:
         group = output / ".archivesuite" / "processor-intake" / "Album"
         metadata = json.loads((group / "migration-intake.json").read_bytes())
-        assert [page["sourcePath"] for page in metadata["pages"]] == ["Album/page2.png", "Album/page10.png"]
+        assert [page["sourcePath"] for page in metadata["pages"]] == ["Album/page2.png", "Album/page10.tif"]
         assert metadata["documentFields"]["title"]["value"] == "Album"
         assert (group / "000001.png").read_bytes() == first
-        assert (group / "000002.png").read_bytes() == second
+        assert (group / "000002.tiff").read_bytes() == second
         assert not list(output.rglob("*.pdf"))
         # Recreate the ready-to-publish staging directory left by an interruption.
         group.rename(group.with_name(".migration-intake-" + metadata["entryID"]))
 
     run(state, "import", output)
     run(state, "verify", output)
+    run(state, "containers", output)
     assert snapshot(output) == derived
     assert snapshot(source) == before
     if mode == "stage-for-processor":
-        (group / "000002.png").write_bytes(first)
+        (group / "000002.tiff").write_bytes(first)
         run(state, "verify", output, error="intake image differs")
 
 
@@ -180,4 +235,4 @@ if __name__ == "__main__":
     for mode in ("wrap-image-pdf", "stage-for-processor"):
         with tempfile.TemporaryDirectory(prefix="migration-image-proof-") as folder:
             images_import(Path(folder), mode)
-    print("Offline PDF filing, image wrapping and Processor staging passed.")
+    print("Offline PDF filing, image wrapping, Processor staging, containers and receipt passed.")
