@@ -154,6 +154,11 @@ struct LiveCaptureView: View {
                     SegmentTagCard(group: group, session: session)
                 }
             }
+            // W40.live-capture-queued-card-fix (S-076): when a card is saved while the next is queued, the sheet
+            // stays up and SwiftUI would update the card in place, keeping the previous group's `@State` fields
+            // (set in `onAppear`) for Save to write onto the new segment. Keying by the group gives each card
+            // fresh state and a fresh `onAppear`.
+            .id(group.id)
             .safeAreaInset(edge: .top) { LiveTrainingNotice(liveProc: liveProc) }
             .interactiveDismissDisabled(true)
         }

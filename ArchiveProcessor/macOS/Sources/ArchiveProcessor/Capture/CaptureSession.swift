@@ -1196,20 +1196,24 @@ final class CaptureSession: ObservableObject {
         return true
     }
 
-    /// Photos grouped as the phone marked them, in capture order.
+    /// Photos grouped as the phone marked them, in capture order. Groups whose smallest seq ties keep the order
+    /// their first photo arrived in (W40.live-capture-queued-card-fix), not the Dictionary's per-launch order, so
+    /// the tag cards always come up in the same order.
     var groups: [CaptureGroup] {
         var byId: [String: CaptureGroup] = [:]
-        for p in photos {
+        var arrival: [String: Int] = [:]
+        for (i, p) in photos.enumerated() {
             if var g = byId[p.groupId] {
                 g.photos.append(p)
                 byId[p.groupId] = g
             } else {
                 byId[p.groupId] = CaptureGroup(id: p.groupId, type: p.type, photos: [p])
+                arrival[p.groupId] = i
             }
         }
         return byId.values
             .map { var g = $0; g.photos.sort { $0.seq < $1.seq }; return g }
-            .sorted { $0.order < $1.order }
+            .sorted { ($0.order, arrival[$0.id] ?? .max) < ($1.order, arrival[$1.id] ?? .max) }
     }
 
     // MARK: - Mac-side tagging (auto-advancing card)

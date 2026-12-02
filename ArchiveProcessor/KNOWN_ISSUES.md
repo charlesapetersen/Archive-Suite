@@ -74,7 +74,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## The next queued Live Capture card keeps the previous card's values (2026-12-02)
 
-- When a second document segment is already complete when the operator saves the first tag card, the next card shows the second segment's pages but keeps the first card's subjects, date and quality. Saving it unchanged files the second document with the first document's values. A segment that arrives after the first card has closed is not affected. Confirmed independently by Codex and Claude. [Scratch runs](../verification/evidence/processor/W40.live-capture-queued-card-verify.md) (queued: W40.live-capture-queued-card-fix).
+- When a second document segment is already complete when the operator saves the first tag card, the next card shows the second segment's pages but keeps the first card's subjects, date and quality. Saving it unchanged files the second document with the first document's values. A segment that arrives after the first card has closed is not affected. Confirmed independently by Codex and Claude. [Scratch runs](../verification/evidence/processor/W40.live-capture-queued-card-verify.md) Fixed: the card is keyed by its group, so each queued card opens with its own segment's values, and groups whose first seq ties keep arrival order. (accepted: fixed by W40.live-capture-queued-card-fix)
 
 ## A remote gateway marked local passes as a reader on this Mac (2026-12-01)
 

@@ -719,7 +719,6 @@ unfinished features — Processor `b3` and `d1`-`d4` on `W36.seg-decision`, the 
 
 
 
-- [ ] **W40.live-capture-queued-card-fix — Open each queued Live Capture card with its own segment's values [S · Tier-2]** (lane: processor) (uses: build,vm) — S-076, confirmed by Codex and Claude (`W40.live-capture-queued-card-verify`). When card 1 is saved while card 2 is queued, `.sheet(item:)` in `LiveCaptureView` updates `SegmentTagCard` in place and its subject, date and quality `@State` set in `onAppear` keeps card 1's values, which Save then writes onto segment 2. Reset the card's fields for each group (for example, key the card by `group.id`) and check `ContainerLabelCard`, which uses the same sheet. The reproducing test is `LiveCaptureQueuedCardUITests` (`PROCESSOR_JOURNEY=queuedcard ops/gui/vm-gui-runner.sh processor xcuitest`); it must pass. [Evidence](verification/evidence/processor/W40.live-capture-queued-card-verify.md).
 
 ## Archive Suite 1.0 release readiness — W50.rc (owner, 2026-11-28)
 
