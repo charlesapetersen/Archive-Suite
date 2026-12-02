@@ -86,7 +86,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
 
-- In a synthetic book with both foot-of-page entries and chapter endnotes numbered 2 and 3, the complete output left the references unlinked. When the note scanner could not read the intervening page, the saved PDF linked both references to the entries at the foot of the first page. Independent reproduction is queued. [Scratch books and exact destinations](../verification/evidence/processor/W49.proc-s074-verify.md) (queued: W49.proc-s074-check).
+- In a synthetic book with both foot-of-page entries and chapter endnotes numbered 2 and 3, the complete output left the references unlinked. When the note scanner could not read the intervening page, the saved PDF linked both references to the entries at the foot of the first page. Claude independently confirmed it on fresh books. [Scratch books and exact destinations](../verification/evidence/processor/W49.proc-s074-verify.md) · [independent check](../verification/evidence/processor/W49.proc-s074-check.md) (queued: W49.proc-fix-s074).
 
 ## FIXED (W49.proc-fix-s067) — Adoption could verify a PDF changed after inventory
 

@@ -3,6 +3,8 @@
 For every link annotation it prints the source page, the marker rectangle, the text the rectangle covers on the
 source page, the destination page and point, and the first text line at or below that point on the destination
 page. Run on a folder containing complete.pdf, endnotes-only.pdf, local-only.pdf and incomplete.pdf.
+The scan pages carry no text layer, so the two text fields come back empty there; W49.proc-s074-check-ocr.swift
+reads the extracted scan images instead.
 """
 
 import hashlib
