@@ -412,12 +412,15 @@ def item_paired(a, b, frows, skip):
 
 # --- the report -------------------------------------------------------------------------------------------------
 
-def build(selected=None, *, report_date=None, lead=False):
+def build(selected=None, *, report_date=None, lead=False, out_name=None):
     found = {arm: arm_spec(arm) for arm in (selected or arms(lead))}
     if not found:
         sys.exit("no unified replies in the bench cache")
     ds = M.docs()
     panel = None
+    if lead and selected:
+        # The historical arms always join a lead score as comparators.
+        found.update({arm: arm_spec(arm) for arm in arms() if arm not in found})
     if lead:
         # Every arm, the comparators included, on the documents every lead arm answered (a prefix of the lead order).
         answered = [{d["id"] for d in ds if (M.CACHE / "replies" / arm / f"{d['id']}.json").exists()}
@@ -575,7 +578,7 @@ def build(selected=None, *, report_date=None, lead=False):
     if lead:
         o["lead"] = True
         o["lead_usage"] = lead_usage(found, ds)
-    out = RESULTS_LEAD if lead else RESULTS
+    out = (RESULTS_LEAD[:-3] + (f"-{out_name}" if out_name else "") + ".md") if lead else RESULTS
     json.dump(o, open(out[:-3] + ".json", "w"), indent=1, sort_keys=True, default=str)
     open(out, "w").write(lead_report(o) if lead else report(o))
     print(out)
@@ -1051,5 +1054,6 @@ if __name__ == "__main__":
     parser.add_argument("--report-date", help="retain the original measurement date when rescoring a stored run")
     parser.add_argument("--lead", action="store_true",
                         help="score every arm on the lead arms' common panel into metadata-unified-lead.md")
+    parser.add_argument("--name", help="with --lead: write metadata-unified-lead-<name>.md")
     args = parser.parse_args()
-    build(args.arm, report_date=args.report_date, lead=args.lead)
+    build(args.arm, report_date=args.report_date, lead=args.lead, out_name=args.name)
