@@ -33,6 +33,8 @@
 #                  run it through ArchiveProcessor/scripts/journey-review-dialogs.sh).
 #                PROCESSOR_JOURNEY=namesestimate (W49.proc-s044-check: rank names in the Advisor sheet,
 #                  compare the Cost Estimate and count the independent loopback stand-in gateway requests; $0).
+#                PROCESSOR_JOURNEY=queuedcard (W40.live-capture-queued-card-verify: two Live Capture segments
+#                  posted over loopback before the first Save, then the same two arriving separately; $0).
 #                VISUAL_REVIEW=1 (W40.e10/e11 screenshot tour; pair with ONLY_TESTING=<App>UITests/VisualReviewUITests).
 #                TRANSIENT_VIDEO=1 (W40.e13: record the guest screen across the run; scan with transient-frames.py).
 #                VM_KEEP=1 (W40.vm-macos27-runtime (4)): leave the guest booted for the next call, for a run of
@@ -308,8 +310,15 @@ elif [ "${PROCESSOR_JOURNEY:-}" = "namesestimate" ]; then
   if [ -n "${ONLY_TESTING:-}" ] && [ "$ONLY_TESTING" != "$CORRUPT_TEST_SELECTOR" ]; then
     die "namesestimate runs only $CORRUPT_TEST_SELECTOR"
   fi
+elif [ "${PROCESSOR_JOURNEY:-}" = "queuedcard" ]; then
+  [ "$APP" = processor ] && [ "$LANE" = xcuitest ] || die "queuedcard needs processor xcuitest."
+  [ -z "$CORRUPT_TEST_SELECTOR" ] || die "queuedcard cannot use a corrupt fixture."
+  CORRUPT_TEST_SELECTOR="ArchiveProcessorUITests/LiveCaptureQueuedCardUITests"
+  if [ -n "${ONLY_TESTING:-}" ] && [ "$ONLY_TESTING" != "$CORRUPT_TEST_SELECTOR" ]; then
+    die "queuedcard runs only $CORRUPT_TEST_SELECTOR"
+  fi
 elif [ -n "${PROCESSOR_JOURNEY:-}" ]; then
-  die "unknown PROCESSOR_JOURNEY '$PROCESSOR_JOURNEY' (use: livecapture, bulkocr, reviews, namesestimate)"
+  die "unknown PROCESSOR_JOURNEY '$PROCESSOR_JOURNEY' (use: livecapture, bulkocr, reviews, namesestimate, queuedcard)"
 fi
 ONLY_TESTING="${ONLY_TESTING:-${CORRUPT_TEST_SELECTOR:-$(archive_app_field "$APP" tests)}}"
 TEST_ARGS="$(archive_xcode_test_args "$ONLY_TESTING")" \
@@ -722,6 +731,7 @@ run_xcuitest() {
     S044_GW_PID=$!
     TEST_ENV="TEST_RUNNER_S044_GATEWAY=1"
   fi
+  [ "${PROCESSOR_JOURNEY:-}" = queuedcard ] && TEST_ENV="TEST_RUNNER_S076_QUEUED=1"
   rm -f "$APP_ART"/sampler-*.tsv "$APP_ART"/chunk*.log
   if [ "$VM_SPLIT" -gt 0 ]; then
     run_split

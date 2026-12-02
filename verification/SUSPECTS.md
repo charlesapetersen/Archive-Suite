@@ -1691,7 +1691,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Raised:** 2026-12-01 · Codex (gpt-6.2-sol), off-screen scratch run at `7a23d4a2`.
 - **Observation:** Two completed document segments had distinct dates and quality ratings in the session manifest. After Save durably recorded the first segment's subject and it reached staging, the visible card held that subject, date and rating while the second segment remained unresolved. The card still showed the first date after 120 seconds. [Queued-card evidence](evidence/processor/W40.android-walkthrough-subject-verify.md#when-both-cards-were-already-queued).
 - **Would confirm or clear it:** Independently send two distinct completed segments before saving the first card. Check the second card's preview, subject, date and quality against the second segment. If it retains the first values, verify where a subsequent Save writes by checking the manifest and both filed catalogue records. Compare against a run where the second segment arrives after the first card closes.
-- **Status:** `open` — independent verification queued as `W40.live-capture-queued-card-verify`.
+- **Status:** `confirmed` — fix queued as `W40.live-capture-queued-card-fix`.
+  - 2026-12-02 W40.live-capture-queued-card-verify (Claude Opus 5.5, `5c4b216f0`) — independently confirmed off-screen in the VM, twice. With both segments queued, card 2 showed segment 2's page with card 1's subject, Feb 1961 and Q2; an unedited Save wrote them onto segment 2 in the manifest and its filed catalogue record. Sent separately, card 2 showed Mar 1962 and Q1 and filed them. Cause: the sheet updates `SegmentTagCard` in place and its fields are set only in `onAppear`. [Independent evidence](evidence/processor/W40.live-capture-queued-card-verify.md).
 
 ### S-077 · Find Flagged Files may drop the unreadable-folder count when nothing is flagged
 

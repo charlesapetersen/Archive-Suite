@@ -72,6 +72,10 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
   and Drive is unavailable. An outstanding relay upload still keeps its group open until the scan and
   the phone's newer zero confirm the drain. (accepted: fixed by W40.fix-android-walkthrough-drive-finish)
 
+## The next queued Live Capture card keeps the previous card's values (2026-12-02)
+
+- When a second document segment is already complete when the operator saves the first tag card, the next card shows the second segment's pages but keeps the first card's subjects, date and quality. Saving it unchanged files the second document with the first document's values. A segment that arrives after the first card has closed is not affected. Confirmed independently by Codex and Claude. [Scratch runs](../verification/evidence/processor/W40.live-capture-queued-card-verify.md) (queued: W40.live-capture-queued-card-fix).
+
 ## A remote gateway marked local passes as a reader on this Mac (2026-12-01)
 
 - With Keep pages on this Mac on, a custom gateway whose URL names another host but whose local-model option is ticked is offered and selectable under "This Mac — free, offline", and the Processing tab shows its on-Mac lock message. Only Settings › Advanced warns that the URL is not on this Mac; a run would send the pages to that host. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s068-verify.md) (queued: W49.proc-s068-check).
