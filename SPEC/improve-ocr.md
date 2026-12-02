@@ -87,7 +87,10 @@ format it cannot read) stays unseen and is looked at again when the library chan
 Improve OCR accepts readable, unsigned, unencrypted PDFs. The candidate keeps a byte-for-byte original prefix
 when the file uses a cross-reference table. Files ending in a cross-reference stream use a full save with the pinned
 PDFium because its incremental revision after a stream does not open in Quartz. Both save modes check kept page object
-graphs and rendering, and verify the new text. Publication keeps the path, the Finder tags as a multiset, label, other
+graphs and rendering, and verify the new text. A kept stream is compared by its bytes as stored, read through each
+file's own cross-reference data without decoding, so a recompressed or re-encoded image fails even when it decodes to
+the same pixels; a stream that cannot be read that way exactly is compared as Quartz decodes it
+(W49.preservation-check-raw-streams). Publication keeps the path, the Finder tags as a multiset, label, other
 extended attributes, resource fork, ACL, mode, flags, and creation, modification and date-added times. The inode and
 change time change. A verified copy of the replaced file stays available in Processor history until the person removes it.
 
