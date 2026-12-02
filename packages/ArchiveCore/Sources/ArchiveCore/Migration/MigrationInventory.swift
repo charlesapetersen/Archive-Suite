@@ -5,7 +5,7 @@ import Foundation
 import ImageIO
 
 public struct MigrationInventory: Codable {
-    public struct File: Codable {
+    public struct File: Codable, Equatable {
         public let root: String
         public let path: String
         public let format: String
@@ -67,6 +67,31 @@ public struct MigrationInventory: Codable {
             try scanner.scanRoot(primary, alias: "primary")
             if let originals { try scanner.scanRoot(originals, alias: "originals") }
             return summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+        }
+    }
+
+    /// Recheck the complete census, including sidecars and files outside the approved selection.
+    /// Preview thumbnails are a presentation detail and do not participate in source verification.
+    func requireUnchangedSources() throws {
+        try MigrationFiles.reader.withoutDownload {
+            var scanner = Scanner(makeThumbnails: false)
+            for (alias, path) in [("primary", Optional(primary)), ("originals", originals)] {
+                guard let path else { continue }
+                guard try MigrationFiles.canonicalDirectory(path) == path else {
+                    throw MigrationError.invalid("The \(alias) source directory moved. Run a fresh inventory.")
+                }
+                try scanner.scanRoot(path, alias: alias)
+            }
+            let expected = files.map { file in
+                var copy = file
+                copy.thumbnail = nil
+                return copy
+            }
+            let observed = Self.summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+            guard observed.files == expected, observed.imageFolders == imageFolders,
+                  try MigrationFiles.json(observed.tables) == MigrationFiles.json(tables) else {
+                throw MigrationError.invalid("The source census, bytes, or metadata changed. Run a fresh inventory and review.")
+            }
         }
     }
 
@@ -134,6 +159,7 @@ public struct MigrationInventory: Codable {
         var files: [File] = []
         var tables: [Table] = []
         var thumbnails = 0
+        var makeThumbnails = true
 
         mutating func scanRoot(_ path: String, alias: String) throws {
             try MigrationFiles.reader.withRoot(URL(fileURLWithPath: path, isDirectory: true)) { root in
@@ -211,7 +237,7 @@ public struct MigrationInventory: Codable {
                     file.metadataIssue = "metadata-size-limit"
                     if file.format == "pdf" || images.contains(file.format) { file.issue = "source-inspection-limit" }
                 } else if parse {
-                    table = try MigrationMetadata.inspect(buffer, file: &file, thumbnail: thumbnails < 6)
+                    table = try MigrationMetadata.inspect(buffer, file: &file, thumbnail: makeThumbnails && thumbnails < 6)
                 }
             } catch {
                 if file.sha256 == nil { file.issue = "source-unreadable" }

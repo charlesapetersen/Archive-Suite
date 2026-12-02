@@ -72,6 +72,16 @@ final class MigrationInventoryTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: outside), Data("key\nprivate\n".utf8))
         XCTAssertEqual(try MigrationFiles.json(inventory), try MigrationFiles.json(
             MigrationInventory.scan(source: source.path, originals: originals.path)))
+        XCTAssertNoThrow(try inventory.requireUnchangedSources())
+        XCTAssertEqual(removexattr(pdf.path, finderTagsXattrName, 0), 0)
+        XCTAssertThrowsError(try inventory.requireUnchangedSources())
+        XCTAssertEqual(tags.withUnsafeBytes {
+            setxattr(pdf.path, finderTagsXattrName, $0.baseAddress, $0.count, 0, 0)
+        }, 0)
+        XCTAssertNoThrow(try inventory.requireUnchangedSources())
+        try Data(csv.replacingOccurrences(of: "draft", with: "proof").utf8)
+            .write(to: source.appendingPathComponent("records.csv"))
+        XCTAssertThrowsError(try inventory.requireUnchangedSources())
         XCTAssertThrowsError(try MigrationInventory.scan(source: source.path, originals: box.path))
     }
 }
