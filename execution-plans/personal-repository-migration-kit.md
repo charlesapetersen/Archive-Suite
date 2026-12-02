@@ -258,11 +258,9 @@ language.
 
 Each phase is a bounded, testable 1.1 queue item.
 
-1. **Phase 1 (`W49.migration-kit-inventory`) — Spec & deterministic engine (`M` · Tier-2):** Define `SPEC/migration-spec.schema.json`,
-   implement Stage 1 (`inventory`: filesystem, Finder tags, PDF XMP, EXIF/IPTC/XMP sidecars, CSV/TSV/JSON
-   sidecars), the allow-listed rule evaluator, Stage 3 (`dry-run` + `decide` + HTML/MD review sheet), and
-   self-tests on 4 synthetic fixture archives (nested-folder PDFs, CSV-joined scans, image-only document
-   folders, and Finder-tag/XMP hybrid).
+1. **Phase 1 (`W49.migration-kit-inventory`) — Shipped 2026-12-01.** The [migration guide](../SPEC/migration-kit.md)
+   records the local inventory, mapping contract, CLI and browser review. Phase 2 consumes the inventory. Phase 3
+   consumes the reviewed manifest and its pinned inventory and mapping.
 2. **Phase 2 (`W49.migration-kit-mapping`) — Disclosure gate & LLM mapping proposer (`S-M`):** Implement `prepare-disclosure` (Tiers 0/1/2,
    redaction patterns, token/cost estimation, payload SHA-256 pinning) and `propose-mapping` (supporting
    on-Mac local model at `$0`, user cloud API key with hard cap, and `--offline-template`), plus unit tests

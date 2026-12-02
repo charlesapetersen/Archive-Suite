@@ -55,6 +55,7 @@ public struct MigrationInventory: Codable {
     static let images: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
     static let tableFormats: Set<String> = ["csv", "tsv", "json", "jsonld"]
     static let metadataFormats: Set<String> = ["pdf", "xmp", "xml"]
+    static let censusFormats = images.union(tableFormats).union(metadataFormats).union(["md", "txt", "xlsx", "yaml", "yml", "bib"])
     static let metadataLimit = 128 * 1024 * 1024
 
     public static func scan(source: String, originals: String? = nil) throws -> MigrationInventory {
@@ -81,6 +82,10 @@ public struct MigrationInventory: Codable {
             "path": Set(documents.map(\.path)),
             "filename": Set(documents.map { ($0.path as NSString).lastPathComponent }),
             "stem": Set(documents.map { stem($0.path) }),
+            "accession": Set(documents.flatMap { file in
+                stem(file.path).split { !$0.isLetter && !$0.isNumber }
+                    .filter { $0.contains(where: \.isNumber) }.map(String.init)
+            }),
         ]
         let profiled = tables.map { MigrationMetadata.profile($0, joins: joins) }
         for file in files {
@@ -89,10 +94,11 @@ public struct MigrationInventory: Codable {
                 folders[shape((file.path as NSString).lastPathComponent), default: 0] += 1
                 continue
             }
-            formats[file.format, default: Format()].count += 1
-            formats[file.format, default: Format()].bytes += file.bytes
+            let category = file.format.isEmpty || censusFormats.contains(file.format) ? file.format : "other"
+            formats[category, default: Format()].count += 1
+            formats[category, default: Format()].bytes += file.bytes
             templates[shape((file.path as NSString).deletingPathExtension.components(separatedBy: "/").last ?? file.path)
-                      + (file.format.isEmpty ? "" : "." + file.format), default: 0] += 1
+                      + (category.isEmpty ? "" : "." + category), default: 0] += 1
             guard file.root == "primary" else { continue }
             let folder = (file.path as NSString).deletingLastPathComponent
             if file.format == "pdf" { pdfFolders.insert(folder) }
@@ -141,7 +147,7 @@ public struct MigrationInventory: Codable {
                 let format = (name as NSString).pathExtension.lowercased()
                 guard let info = MigrationFiles.statAt(directory.descriptor, name) else {
                     files.append(File(root: alias, path: path, format: format, bytes: 0,
-                                      isDirectory: false, issue: "source-unreadable"))
+                                      isDirectory: false, issue: "source-stat-unavailable"))
                     continue
                 }
                 let kind = MigrationFiles.kind(info)
@@ -166,7 +172,7 @@ public struct MigrationInventory: Codable {
                                 guard MigrationFiles.unchanged(info, child.info) else {
                                     throw MigrationError.invalid("Source changed during inventory.")
                                 }
-                                inspect(child.descriptor, file: &file, before: child.info)
+                                autoreleasepool { inspect(child.descriptor, file: &file, before: child.info) }
                             }
                         }
                     } catch {
@@ -188,14 +194,19 @@ public struct MigrationInventory: Codable {
                 || images.contains(file.format) || tableFormats.contains(file.format))
             var buffer = Data()
             var hasher = SHA256()
+            var bytes: Int64 = 0
             var table: Table?
             do {
                 while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+                    bytes += Int64(chunk.count)
+                    guard bytes <= file.bytes else { throw MigrationError.invalid("File grew during inventory.") }
                     hasher.update(data: chunk)
                     if parse && file.bytes <= metadataLimit { buffer.append(chunk) }
                 }
+                guard bytes == file.bytes else { throw MigrationError.invalid("Incomplete file read.") }
                 file.sha256 = MigrationFiles.hex(hasher.finalize())
-                try MigrationMetadata.attributes(descriptor, file: &file)
+                do { try MigrationMetadata.attributes(descriptor, file: &file) }
+                catch { file.metadataIssue = "metadata-unreadable" }
                 if parse && file.bytes > metadataLimit {
                     file.metadataIssue = "metadata-size-limit"
                     if file.format == "pdf" || images.contains(file.format) { file.issue = "source-inspection-limit" }

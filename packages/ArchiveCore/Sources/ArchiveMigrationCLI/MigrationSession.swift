@@ -1,0 +1,217 @@
+import ArchiveCore
+import Darwin
+import Foundation
+
+/// The only writer for inventory and dry run. An open, locked directory anchors all state I/O.
+final class MigrationSession {
+    static let inventoryName = "inventory.json"
+    static let specName = "migration-spec.json"
+    static let manifestName = "migration-manifest.json"
+    private let path: String
+    private let descriptor: Int32
+
+    init(_ path: String) throws {
+        guard let resolved = realpath(path, nil) else {
+            throw MigrationCLIError("Create a separate state directory with mkdir -m 700 before starting.")
+        }
+        let canonical = String(cString: resolved)
+        free(resolved)
+        let descriptor = open(canonical, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
+        guard descriptor >= 0 else { throw MigrationCLIError("Cannot open the state directory.") }
+        do {
+            var info = stat()
+            guard fstat(descriptor, &info) == 0, info.st_uid == geteuid(),
+                  info.st_mode & 0o077 == 0, info.st_flags & UInt32(SF_DATALESS) == 0 else {
+                throw MigrationCLIError("Choose a locally available state directory owned by you with mode 700.")
+            }
+            guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+                throw MigrationCLIError("Another migration command holds this state directory.")
+            }
+        } catch {
+            close(descriptor)
+            throw error
+        }
+        self.path = canonical
+        self.descriptor = descriptor
+    }
+
+    deinit { close(descriptor) }
+
+    func scan(source: String, originals: String?) throws {
+        try MigrationArtifacts.validateState(path, source: source, originals: originals)
+        let value = try MigrationInventory.scan(source: source, originals: originals)
+        if let prior = try read(Self.inventoryName, optional: true) {
+            let old = try MigrationArtifacts.decodeInventory(prior)
+            guard old.primary == value.primary, old.originals == value.originals else {
+                throw MigrationCLIError("This state directory is for a different source. Create a new state directory.")
+            }
+        }
+        let artifacts = try MigrationArtifacts.inventory(value)
+        try publish([("inventory-report.md", artifacts.report), (Self.inventoryName, artifacts.json)], inventory: value)
+    }
+
+    func dryRun(_ mappingPath: String) throws {
+        let inventory = try required(Self.inventoryName)
+        let mapping = try Self.readOutside(mappingPath, limit: 4 * 1024 * 1024)
+        let snapshot = try validated(inventory)
+        let result = try MigrationArtifacts.dryRun(inventory: inventory, mapping: mapping)
+        try publishReview(result, snapshot: snapshot, mapping: mapping)
+    }
+
+    func review() throws {
+        let (inventory, mapping, manifest, snapshot) = try inputs()
+        try publishReview(MigrationArtifacts.review(inventory: inventory, mapping: mapping, manifest: manifest), snapshot: snapshot)
+    }
+
+    func decide(action: String, reasons: [String]) throws {
+        let (inventory, mapping, manifest, snapshot) = try inputs()
+        let result = try MigrationArtifacts.decide(inventory: inventory, mapping: mapping, manifest: manifest,
+                                                   action: action, reasons: reasons)
+        try publishReview(result, snapshot: snapshot)
+    }
+
+    func apply(_ answersPath: String) throws {
+        let (inventory, mapping, manifest, snapshot) = try inputs()
+        let answers = try Self.readOutside(answersPath, limit: 32 * 1024 * 1024)
+        let result = try MigrationArtifacts.apply(inventory: inventory, mapping: mapping, manifest: manifest, decisions: answers)
+        try publishReview(result, snapshot: snapshot)
+    }
+
+    private func inputs() throws -> (Data, Data, Data, MigrationInventory) {
+        let inventory = try required(Self.inventoryName)
+        let snapshot = try validated(inventory)
+        return (inventory, try required(Self.specName), try required(Self.manifestName), snapshot)
+    }
+
+    private func validated(_ inventory: Data) throws -> MigrationInventory {
+        let snapshot = try MigrationArtifacts.decodeInventory(inventory)
+        try validate(snapshot)
+        return snapshot
+    }
+
+    private func validate(_ inventory: MigrationInventory) throws {
+        try MigrationArtifacts.validateState(path, source: inventory.primary, originals: inventory.originals, requireSource: false)
+        var held = stat()
+        var current = stat()
+        guard fstat(descriptor, &held) == 0, lstat(path, &current) == 0,
+              held.st_dev == current.st_dev, held.st_ino == current.st_ino,
+              held.st_uid == geteuid(), held.st_mode & 0o077 == 0 else {
+            throw MigrationCLIError("The state directory changed during this command.")
+        }
+    }
+
+    private func publishReview(_ result: MigrationArtifacts.Review, snapshot: MigrationInventory, mapping: Data? = nil) throws {
+        var files = [("dry-run-report.md", result.report), ("review-sheet.html", result.sheet)]
+        if let mapping { files.append((Self.specName, mapping)) }
+        files.append((Self.manifestName, result.manifest))
+        try publish(files, inventory: snapshot)
+    }
+
+    private func inspect(_ name: String) throws -> stat? {
+        var info = stat()
+        if fstatat(descriptor, name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
+            if errno == ENOENT { return nil }
+            throw MigrationCLIError("Cannot inspect state file \(name).")
+        }
+        guard Self.regular(info), info.st_uid == geteuid() else {
+            throw MigrationCLIError("State file \(name) must be a regular file you own with one hard link.")
+        }
+        return info
+    }
+
+    private func read(_ name: String, optional: Bool = false) throws -> Data? {
+        guard let before = try inspect(name) else {
+            if optional { return nil }
+            throw MigrationCLIError("Missing \(name). Run the preceding migration command first.")
+        }
+        let file = openat(descriptor, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard file >= 0 else { throw MigrationCLIError("Cannot open state file \(name).") }
+        defer { close(file) }
+        let bytes = try Self.readFile(file, before: before, name: name, limit: 512 * 1024 * 1024)
+        guard let after = try inspect(name), Self.sameVersion(before, after) else {
+            throw MigrationCLIError("State file \(name) changed while it was read.")
+        }
+        return bytes
+    }
+
+    private func required(_ name: String) throws -> Data {
+        guard let data = try read(name) else { throw MigrationCLIError("Missing \(name).") }
+        return data
+    }
+
+    private static func readOutside(_ path: String, limit: Int) throws -> Data {
+        var info = stat()
+        guard lstat(path, &info) == 0, regular(info) else { throw MigrationCLIError("Input must be a locally available regular file: \(path)") }
+        let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard descriptor >= 0 else { throw MigrationCLIError("Cannot open \(path).") }
+        defer { close(descriptor) }
+        return try readFile(descriptor, before: info, name: path, limit: limit)
+    }
+
+    private static func readFile(_ file: Int32, before: stat, name: String, limit: Int) throws -> Data {
+        var opened = stat()
+        guard fstat(file, &opened) == 0, regular(opened), sameVersion(before, opened),
+              opened.st_size >= 0, opened.st_size <= limit else {
+            throw MigrationCLIError("Input changed or exceeds the file size limit: \(name)")
+        }
+        let handle = FileHandle(fileDescriptor: file, closeOnDealloc: false)
+        var bytes = Data()
+        while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+            guard chunk.count <= limit - bytes.count else { throw MigrationCLIError("Input exceeds the file size limit: \(name)") }
+            bytes.append(chunk)
+        }
+        var after = stat()
+        guard fstat(file, &after) == 0, sameVersion(before, after), bytes.count == after.st_size else {
+            throw MigrationCLIError("Input changed while it was read: \(name)")
+        }
+        return bytes
+    }
+
+    private static func regular(_ info: stat) -> Bool {
+        info.st_mode & S_IFMT == S_IFREG && info.st_nlink == 1 && info.st_flags & UInt32(SF_DATALESS) == 0
+    }
+
+    private static func sameVersion(_ lhs: stat, _ rhs: stat) -> Bool {
+        lhs.st_dev == rhs.st_dev && lhs.st_ino == rhs.st_ino && lhs.st_size == rhs.st_size &&
+            lhs.st_mode == rhs.st_mode && lhs.st_flags == rhs.st_flags && lhs.st_nlink == rhs.st_nlink &&
+            lhs.st_ctimespec.tv_sec == rhs.st_ctimespec.tv_sec && lhs.st_ctimespec.tv_nsec == rhs.st_ctimespec.tv_nsec &&
+            lhs.st_mtimespec.tv_sec == rhs.st_mtimespec.tv_sec && lhs.st_mtimespec.tv_nsec == rhs.st_mtimespec.tv_nsec
+    }
+
+    private func publish(_ outputs: [(String, Data)], inventory: MigrationInventory) throws {
+        try validate(inventory)
+        for (name, data) in outputs {
+            _ = try inspect(name)
+            guard data.count <= 512 * 1024 * 1024 else {
+                throw MigrationCLIError("Output exceeds the state file size limit: \(name)")
+            }
+        }
+        var staged: [(String, String)] = []
+        defer {
+            for (temporary, _) in staged { _ = unlinkat(descriptor, temporary, 0) }
+        }
+        for (name, data) in outputs {
+            let temporary = ".migration-" + UUID().uuidString
+            let file = openat(descriptor, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            guard file >= 0 else { throw MigrationCLIError("Cannot stage \(name).") }
+            staged.append((temporary, name))
+            defer { close(file) }
+            try FileHandle(fileDescriptor: file, closeOnDealloc: false).write(contentsOf: data)
+            guard fsync(file) == 0 else { throw MigrationCLIError("Cannot sync \(name).") }
+        }
+        // Write the inventory or manifest last. Any interrupted sheet or spec update fails the digest checks.
+        for (temporary, name) in staged {
+            try validate(inventory)
+            _ = try inspect(name)
+            guard renameat(descriptor, temporary, descriptor, name) == 0 else {
+                throw MigrationCLIError("Cannot publish \(name).")
+            }
+        }
+    }
+}
+
+struct MigrationCLIError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}

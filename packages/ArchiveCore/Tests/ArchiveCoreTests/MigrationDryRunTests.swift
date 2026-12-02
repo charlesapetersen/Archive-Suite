@@ -86,6 +86,56 @@ final class MigrationDryRunTests: XCTestCase {
         XCTAssertTrue(manifest.entries.allSatisfy { !$0.canAccept && $0.issues.contains { $0.code == "target-path-collision" } })
     }
 
+    func testCaseOnlyOutputPathsCollide() throws {
+        let spec = try MigrationSpec.decode(Data(#"""
+        {"schemaVersion":1,"sourceProfile":{"roots":["primary"]},"fieldRules":[]}
+        """#.utf8))
+        let entries = ["Box/A.pdf", "box/a.PDF"].map { path in
+            MigrationInventory.File(root: "primary", path: path, format: "pdf", bytes: 5,
+                isDirectory: false, sha256: "fixture", pages: 1)
+        }
+        let inventory = MigrationInventory(schemaVersion: 1, primary: "/primary", originals: nil, files: entries,
+            tables: [], formats: [:], directoryDepths: [:], folderShapes: [:], filenameTemplates: [:], imageFolders: [:])
+        let result = try MigrationDryRun.run(inventory, spec: spec, inventorySHA: "inventory", specSHA: "mapping")
+        XCTAssertEqual(result.entries.count, 2)
+        XCTAssertTrue(result.entries.allSatisfy { !$0.canAccept && $0.issues.contains { $0.code == "target-path-collision" } })
+    }
+
+    func testReviewEscapesSourceTextAndBindsDecisionsToTheCurrentManifest() throws {
+        let inventory = try MigrationFiles.json(fixture())
+        let mapping = Data(spec.utf8)
+        let review = try MigrationArtifacts.dryRun(inventory: inventory, mapping: mapping)
+        let manifest = try JSONDecoder().decode(MigrationManifest.self, from: review.manifest)
+        let entry = try XCTUnwrap(manifest.entries.first { $0.sourceKey == "Box 3/Memo.pdf" })
+        let note = "</textarea><script>alert(1)</script>"
+        let answers = try JSONSerialization.data(withJSONObject: [
+            "schemaVersion": 1, "manifestSHA256": MigrationFiles.digest(review.manifest),
+            "decisions": [entry.id: "accept"], "_notes": [entry.id: note],
+        ])
+        let applied = try MigrationArtifacts.apply(inventory: inventory, mapping: mapping, manifest: review.manifest,
+                                                   decisions: answers)
+        let edited = try JSONDecoder().decode(MigrationManifest.self, from: applied.manifest)
+        XCTAssertEqual(edited.entries.first { $0.id == entry.id }?.decision, .accept)
+        XCTAssertEqual(edited.entries.first { $0.id == entry.id }?.note, note)
+        let html = String(decoding: applied.sheet, as: UTF8.self)
+        XCTAssertTrue(html.contains("&lt;/textarea&gt;&lt;script&gt;"))
+        XCTAssertFalse(html.contains("<script>alert(1)</script>"))
+        XCTAssertTrue(html.contains("connect-src") || html.contains("default-src 'none'"))
+        XCTAssertThrowsError(try MigrationArtifacts.apply(inventory: inventory, mapping: mapping,
+            manifest: applied.manifest, decisions: answers))
+        XCTAssertThrowsError(try MigrationArtifacts.review(inventory: inventory, mapping: mapping + Data([10]),
+            manifest: applied.manifest))
+        var tampered = edited
+        tampered.entries[0].target = "tampered.pdf"
+        XCTAssertThrowsError(try MigrationArtifacts.review(inventory: inventory, mapping: mapping,
+            manifest: MigrationFiles.json(tampered)))
+        let bulk = try MigrationArtifacts.decide(inventory: inventory, mapping: mapping, manifest: applied.manifest,
+                                                action: "skip", reasons: ["join-ambiguous"])
+        let bulkManifest = try JSONDecoder().decode(MigrationManifest.self, from: bulk.manifest)
+        XCTAssertEqual(bulkManifest.entries.filter { $0.decision == .skip }.count, 3)
+        XCTAssertEqual(bulkManifest.entries.first { $0.id == entry.id }?.decision, .accept)
+    }
+
     private func fixture() -> MigrationInventory {
         func file(_ path: String, _ format: String = "pdf", root: String = "primary") -> MigrationInventory.File {
             .init(root: root, path: path, format: format, bytes: 5, isDirectory: false, sha256: "fixture", pages: 1)

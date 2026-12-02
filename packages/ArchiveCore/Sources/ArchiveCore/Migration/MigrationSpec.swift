@@ -163,7 +163,8 @@ public struct MigrationSpec: Codable {
                   (rule.map?.isEmpty == false) == [.map, .colour].contains(rule.operation),
                   rule.map?.isEmpty != true else { throw MigrationError.invalid("Invalid field rule: \(rule.id)") }
             if let regex = rule.regex { _ = try MigrationPattern(regex) }
-            if rule.operation == .tags && rule.from != "finder-tags" ||
+            let grammarFields = ["documentDate", "sentWith", "itemType", "quality", "readState", "subjects", "ocrPoor"]
+            if rule.operation == .tags && (rule.from != "finder-tags" || !grammarFields.contains(rule.to)) ||
                 rule.operation == .colour && rule.from != "finder-colour" ||
                 rule.operation == .xmp && Self.metadataSelector(rule.from)?.1.hasPrefix("xmp.") != true {
                 throw MigrationError.invalid("Parser and input do not match in rule \(rule.id).")

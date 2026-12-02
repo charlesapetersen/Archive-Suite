@@ -88,7 +88,15 @@ struct MigrationManifest: Codable {
     let inventoryIssues: [Issue]
     let unusedColumns: [String: [String]]
     let orphans: [Observation]
-    let ruleIDs: [String]
+    struct RuleSummary: Codable {
+        let id: String
+        let instruction: String
+        let rationale: String?
+        let confidence: String?
+        let questions: [String]
+    }
+
+    let rules: [RuleSummary]
 }
 
 enum MigrationDryRun {
@@ -166,7 +174,7 @@ enum MigrationDryRun {
             .mirrored: Dictionary(grouping: originalFiles, by: { originalKey($0.path, tier: .mirrored) }),
             .stem: Dictionary(grouping: originalFiles, by: { originalKey($0.path, tier: .stem) }),
         ]
-        let unreadableSubtree: (MigrationInventory.File) -> Bool = { $0.isDirectory && $0.issue != nil }
+        let unreadableSubtree: (MigrationInventory.File) -> Bool = { ($0.isDirectory && $0.issue != nil) || $0.issue == "source-stat-unavailable" }
         let incomplete = primary.contains(where: unreadableSubtree)
         let originalsIncomplete = inventory.files.contains { $0.root == "originals" && unreadableSubtree($0) }
         let folderPatterns = try spec.folderRules.map { try $0.regex.map(MigrationPattern.init) }
@@ -219,10 +227,20 @@ enum MigrationDryRun {
                 .init(code: $0, detail: "\(file.root)/\(file.path)", blocking: false)
             }
         }
-        let policyIDs = spec.unmappedPolicy?.finderTags == "subjects" ? ["policy-finder-subjects"] : []
+        let fieldRules = spec.fieldRules.map { rule in
+            MigrationManifest.RuleSummary(id: rule.id, instruction: "\(rule.from) → \(rule.to) using \(rule.operation.rawValue)",
+                rationale: rule.rationale, confidence: rule.confidence, questions: rule.questions ?? [])
+        }
+        let containerRules = spec.folderRules.map { rule in
+            MigrationManifest.RuleSummary(id: rule.id, instruction: "Folder level \(rule.depth) → \(rule.field)",
+                rationale: rule.rationale, confidence: rule.confidence, questions: rule.questions ?? [])
+        }
+        let policies: [MigrationManifest.RuleSummary] = spec.unmappedPolicy?.finderTags == "subjects"
+            ? [.init(id: "policy-finder-subjects", instruction: "Remaining Finder tags → subjects", rationale: nil,
+                     confidence: nil, questions: [])] : []
         return .init(schemaVersion: 1, inventorySHA256: inventorySHA, specSHA256: specSHA, entries: entries,
                      inventoryIssues: inventoryIssues, unusedColumns: unused, orphans: orphans,
-                     ruleIDs: spec.fieldRules.map(\.id) + spec.folderRules.map(\.id) + policyIDs)
+                     rules: fieldRules + containerRules + policies)
     }
 
     private static func index<T>(_ values: [T], key: KeyPath<T, String>) throws -> [String: T] {
@@ -408,7 +426,7 @@ enum MigrationDryRun {
             !component.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     }
 
-    private static func originalKey(_ path: String, tier: MigrationSpec.PairingTier) -> String {
+    static func originalKey(_ path: String, tier: MigrationSpec.PairingTier) -> String {
         JPEGPartnerIndex.pairingKey(tier == .mirrored ? (path as NSString).deletingPathExtension : MigrationInventory.stem(path))
     }
 
@@ -450,18 +468,22 @@ enum MigrationDryRun {
         }
     }
 
+    private static func destinationKey(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+    }
+
     private static func flagCollisions(_ entries: inout [MigrationManifest.Entry]) {
         var paths: [String: [Int]] = [:]
         for index in entries.indices {
             guard let path = entries[index].target else { continue }
             let stage = entries[index].mode == MigrationSpec.ImageMode.stage.rawValue
-            let key = (stage ? "staging/" : "archive/") + JPEGPartnerIndex.pairingKey(path)
+            let key = (stage ? "staging/" : "archive/") + destinationKey(path)
             paths[key, default: []].append(index)
             if !stage {
                 let name = CatalogueRecord.companionFilename(forPDFFilename: (path as NSString).lastPathComponent)
                 let parent = (path as NSString).deletingLastPathComponent
                 let companion = parent.isEmpty ? name : parent + "/" + name
-                paths["archive/" + JPEGPartnerIndex.pairingKey(companion), default: []].append(index)
+                paths["archive/" + destinationKey(companion), default: []].append(index)
             }
         }
         var conflicts: Set<Int> = []

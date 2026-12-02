@@ -22,7 +22,21 @@ enum MigrationFiles {
         return canonical
     }
 
+    static func requirePathDisjoint(_ paths: [String]) throws {
+        for index in paths.indices {
+            let path = paths[index].lowercased()
+            let prefix = path == "/" ? path : path + "/"
+            for other in paths.indices where other != index {
+                let candidate = paths[other].lowercased()
+                guard candidate != path, !candidate.hasPrefix(prefix) else {
+                    throw MigrationError.invalid("Source, originals, and state must be separate directory trees.")
+                }
+            }
+        }
+    }
+
     static func requireDisjoint(_ paths: [String]) throws {
+        try requirePathDisjoint(paths)
         let identities = try paths.map { path in
             var result: [String] = []
             var current = path
@@ -36,10 +50,7 @@ enum MigrationFiles {
         }
         for index in paths.indices {
             for other in paths.indices where other != index {
-                let prefix = paths[index] == "/" ? "/" : paths[index] + "/"
-                if paths[index].lowercased() == paths[other].lowercased()
-                    || paths[other].lowercased().hasPrefix(prefix.lowercased())
-                    || identities[other].contains(identities[index][0]) {
+                if identities[other].contains(identities[index][0]) {
                     throw MigrationError.invalid("Source, originals, and state must be separate directory trees.")
                 }
             }
@@ -70,7 +81,7 @@ enum MigrationFiles {
     }
 
     static func relativePath(_ path: String) -> Bool {
-        !path.contains("\\") && !path.utf8.contains(0) &&
+        !path.isEmpty && !path.contains("\\") && !path.utf8.contains(0) &&
         path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 

@@ -8,10 +8,12 @@ let package = Package(
         // The suite's shared AppKit/SwiftUI controls (the tag-entry field). Kept out of ArchiveCore,
         // which stays UI-free so the Processor and every non-UI caller link no app framework (W9.c3).
         .library(name: "ArchiveCoreUI", targets: ["ArchiveCoreUI"]),
+        .executable(name: "archive-migration", targets: ["ArchiveMigrationCLI"]),
     ],
     targets: [
         .target(name: "ArchiveCore"),
         .target(name: "ArchiveCoreUI", dependencies: ["ArchiveCore"]),
+        .executableTarget(name: "ArchiveMigrationCLI", dependencies: ["ArchiveCore"]),
         .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore"]),
         .testTarget(name: "ArchiveCoreUITests", dependencies: ["ArchiveCore", "ArchiveCoreUI"]),
     ]
