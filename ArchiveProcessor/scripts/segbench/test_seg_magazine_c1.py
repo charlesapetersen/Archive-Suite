@@ -61,5 +61,42 @@ class ReleaseTest(unittest.TestCase):
         self.assertTrue((M.STORE / "replies" / "cccc.json").exists())
 
 
+class OpenRouterTest(unittest.TestCase):
+    """W47.wh-seg-magazine-glm: a frozen GLM body reaches OpenRouter changed only in the provider's names."""
+    FROZEN = {"model": "GLM 5.3 Flash", "temperature": 0, "max_tokens": 32768,
+              "messages": [{"role": "user", "content": [{"type": "text", "text": "Page 1:"}]}],
+              "response_format": {"type": "json_object"}, "reasoning_effort": "low"}
+
+    def test_body_keeps_everything_but_the_provider_names(self):
+        out = M.openrouter_body(self.FROZEN)
+        for k in ("temperature", "max_tokens", "messages", "response_format"):
+            self.assertEqual(out[k], self.FROZEN[k])
+        self.assertEqual(out["model"], "z-ai/glm-5.3-flash")
+        self.assertEqual(out["reasoning"], {"effort": "low", "exclude": True})
+        self.assertNotIn("reasoning_effort", out)
+        self.assertEqual(out["provider"], {"order": ["z-ai"], "allow_fallbacks": False, "quantizations": ["fp8"]})
+        with self.assertRaises(AssertionError):
+            M.openrouter_body({**self.FROZEN, "model": "gpt-5.6-luna"})
+
+    def test_transport_routes_glm_to_openrouter_and_luna_to_the_gateway(self):
+        from unittest import mock
+        import method_openrouter as R
+        gw = mock.Mock()
+        t = M.Transport(gw)
+        resp = mock.Mock(url=R.API + "/chat/completions")
+        resp.json.return_value = {"usage": {"cost": 0.0012}}
+        with mock.patch("requests.post", return_value=resp) as post, mock.patch.object(R, "_key", "k"):
+            self.assertIs(t.request("/chat/completions", self.FROZEN), resp)
+            self.assertEqual(post.call_args.args[0], R.API + "/chat/completions")
+            self.assertEqual(post.call_args.kwargs["json"]["model"], "z-ai/glm-5.3-flash")
+        self.assertEqual(t.gateway_cost(resp), 0.0012)
+        luna = {**self.FROZEN, "model": "gpt-5.6-luna"}
+        t.request("/chat/completions", luna)
+        gw.request.assert_called_once_with("/chat/completions", luna, 300)
+        other = mock.Mock(url="https://aiapi-prod.stanford.edu/v1/chat/completions")
+        t.gateway_cost(other)
+        gw.gateway_cost.assert_called_once_with(other)
+
+
 if __name__ == "__main__":
     unittest.main()

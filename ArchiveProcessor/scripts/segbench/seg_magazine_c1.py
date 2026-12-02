@@ -45,7 +45,68 @@ CAP = 3.00
 RESULTS = SB.RESULTS
 REVIEW = "IllustratedReview"
 MODELS = {"luna": "gpt-5.6-luna", "glm": "GLM 5.3 Flash"}
-PRICES = {"luna": (0.20, 1.20), "glm": (0.15, 0.50)}   # list USD per M in/out (ct_read.py; seg_lincoln_gateway.py)
+# List USD per M in/out: Luna the gateway's (ct_read.py); GLM OpenRouter's z-ai fp8 (method_openrouter.CHEAP), the
+# route it runs on (W47.wh-seg-magazine-glm). A charge is never below OpenRouter's own usage.cost.
+PRICES = {"luna": (0.20, 1.20), "glm": (0.06, 0.20)}
+# W47.wh-seg-magazine-glm (owner, 2026-12-01 walkthrough): the gateway has no GLM 5.3 Flash deployment, so the frozen
+# GLM bodies go to OpenRouter's GLM 5.3 Flash on the personal key, the app's GLM route (z-ai, fp8, no fallback). The
+# request identity stays the frozen gateway body's digest; `openrouter_body` changes only what OpenRouter names
+# differently: the model id, reasoning effort in OpenRouter's field (low, as frozen; the reasoning text excluded),
+# the provider pin, and usage.include for OpenRouter's own cost. Images, prompt, temperature, output cap and JSON
+# mode are byte-identical.
+OR_MODEL = "z-ai/glm-5.3-flash"
+OR_PROVIDER = {"order": ["z-ai"], "allow_fallbacks": False, "quantizations": ["fp8"]}
+
+
+def openrouter_body(body):
+    assert body["model"] == MODELS["glm"] and body["reasoning_effort"] == "low", "not a frozen GLM body"
+    out = {k: v for k, v in body.items() if k != "reasoning_effort"}
+    return {**out, "model": OR_MODEL, "reasoning": {"effort": "low", "exclude": True}, "provider": OR_PROVIDER,
+            "usage": {"include": True}}
+
+
+class Transport:
+    """Stands in for gateway_gemini inside seg_lincoln_gateway.call: a frozen GLM body goes to OpenRouter, anything
+    else to the gateway unchanged. `gateway_cost` returns OpenRouter's usage.cost for an OpenRouter reply, so the
+    ledger's `gateway_cost` field is the provider's own figure on either route."""
+
+    def __init__(self, gw):
+        self.gw = gw
+
+    def __getattr__(self, name):
+        return getattr(self.gw, name)
+
+    def request(self, path, body=None, timeout=300):
+        if body is None or body.get("model") != MODELS["glm"]:
+            return self.gw.request(path, body, timeout)
+        import requests
+        import method_openrouter as R
+        return requests.post(R.API + path, json=openrouter_body(body), timeout=timeout,
+                             headers={"Authorization": f"Bearer {R.api_key()}", "Content-Type": "application/json"})
+
+    def gateway_cost(self, response):
+        import method_openrouter as R
+        if not str(getattr(response, "url", "")).startswith(R.API):
+            return self.gw.gateway_cost(response)
+        try:
+            v = response.json().get("usage", {}).get("cost")
+            return round(float(v), 8) if v is not None else None
+        except (ValueError, TypeError, AttributeError):
+            return None
+
+
+def openrouter_key():
+    """The personal OpenRouter key with a deadline (a locked Keychain must stop the run, as SB.gateway_key does)."""
+    import subprocess
+    import method_openrouter as R
+    try:
+        r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "com.archiveprocessor.app",
+                            "-a", "OpenRouter", "-w"], capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired:
+        sys.exit("the Keychain did not answer in 20 s (locked?): no OpenRouter call made")
+    if r.returncode != 0 or not r.stdout.strip():
+        sys.exit("no OpenRouter key in the Keychain (com.archiveprocessor.app / OpenRouter)")
+    R._key = r.stdout.strip()
 OUTPUT_CAP = {"luna": 16384, "glm": 32768}
 VERSIONS = ("c1", "c3")
 ARMS = tuple(f"{m}-{v}" for m in MODELS for v in VERSIONS)
@@ -94,15 +155,16 @@ def request(arm, col, a, b, whole=False):
 def gateway():
     """seg_lincoln_gateway with this item's request builder, models, prices, store and cap; restored after."""
     import seg_lincoln_gateway as S
-    prev = (S.request, S.MODELS, S.PRICES, S.STORE, S.CAP)
+    prev = (S.request, S.MODELS, S.PRICES, S.STORE, S.CAP, S.GW)
     S.request = request
     S.MODELS = {**S.MODELS, **{a: MODELS[a.split("-")[0]] for a in ARMS}}
     S.PRICES = {**S.PRICES, **{a: PRICES[a.split("-")[0]] for a in ARMS}}
     S.STORE, S.CAP = STORE, CAP
+    S.GW = Transport(prev[5])
     try:
         yield S
     finally:
-        S.request, S.MODELS, S.PRICES, S.STORE, S.CAP = prev
+        S.request, S.MODELS, S.PRICES, S.STORE, S.CAP, S.GW = prev
 
 
 def answer(arm, col, a, b):
@@ -146,7 +208,10 @@ def cmd_collect(a):
         SB.check_reservations(S)
         SB.check_prior_failures(S)
         todo = [j for j in jobs() if answer(*j) is None][: a.limit or None]
-        SB.gateway_key()
+        if any(arm.startswith("luna") for arm, *_ in todo):
+            SB.gateway_key()
+        if any(arm.startswith("glm") for arm, *_ in todo):
+            openrouter_key()
         print(f"{len(todo)} windows to send, item spent ${S.spent():.4f} of ${CAP:.2f}", flush=True)
         invalid = []
         for arm, col, lo, hi in todo:
