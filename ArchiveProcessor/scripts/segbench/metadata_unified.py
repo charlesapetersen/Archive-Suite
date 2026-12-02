@@ -78,6 +78,7 @@ CLUSTER = "unified-qwen3.6-27b"
 TEXT_CAP = 16000
 HISTORICAL_WINDOW = "vision-pages-head-16000"
 CLOUD_WINDOW = "cloud-head-6000-tail-2000-v1"
+LEAD_WINDOW = "lead-cloud-place-v1"     # W49.proc-metadata-consolidate-lead: lead_prompt on the cloud window
 OMISSION = "\n\n[... middle of document omitted ...]\n\n"
 NEAR_CHARS = 600
 PREV_CHARS = 1500
@@ -213,13 +214,45 @@ def cloud_text(text):
 def own_text(d, window=HISTORICAL_WINDOW):
     if window == HISTORICAL_WINDOW:
         return IR.doc_text(d)[:TEXT_CAP]
-    if window == CLOUD_WINDOW:
+    if window in (CLOUD_WINDOW, LEAD_WINDOW):
         return cloud_text(IR.doc_text(d, marks=False))
     raise ValueError(f"unknown metadata text window: {window}")
 
 
+def lead_prompt(text, neighbours, rule_dates, *, day_first):
+    """Render both arms from one immutable reader snapshot and the collection's date setting."""
+    order = "day before month" if day_first else "month before day"
+    template = PROMPT.replace(
+        "The document's OCR text (id \"self\"), with page marks:",
+        "The document's OCR text (id \"self\"). When shortened, the omission marker separates two excerpts. "
+        "Quote each piece of text evidence from its own excerpt. Read the page images too if they are attached.",
+    ).replace(
+        "a region, state, province or country",
+        "the state or corresponding province, or the country if no state or province is written",
+    ).replace(
+        "An all-numeric date (day, month and year in figures) is read by the conventions "
+        "the document itself shows (its language, its place, its other dates); when they do not settle which part is the "
+        "month, give the year alone, with month and day null.",
+        f"For an ambiguous all-numeric date, this collection reads {order}. "
+        "If only one number can be the month, use that number as the month.",
+    ).replace(
+        "Use only these texts, not general knowledge.",
+        "If attached images supply a value absent from the OCR, leave its OCR quote null. "
+        "Use only the supplied evidence, not general knowledge.",
+    )
+    if order not in template or "if they are attached" not in template or "if no state or province" not in template:
+        raise ValueError("The historical prompt changed. Recheck the lead request instructions.")
+    return template.format(
+        text=cloud_text(text), near=near_block(neighbours), rule_dates=rule_dates,
+        kinds=", ".join(f'"{kind}"' for kind in KINDS),
+    )
+
+
 def prompt(d, window=HISTORICAL_WINDOW):
     ns = neighbours(d)
+    if window == LEAD_WINDOW:
+        # This corpus's collection reads all-numeric dates month first (the app's default order).
+        return lead_prompt(IR.doc_text(d, marks=False), ns, rule_dates(ns), day_first=False)
     template = PROMPT
     if window == CLOUD_WINDOW:
         template = ("[Cloud metadata request: 6000-character head and 2000-character tail when shortened.]\n"

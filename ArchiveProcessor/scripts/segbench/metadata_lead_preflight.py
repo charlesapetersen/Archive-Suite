@@ -17,33 +17,7 @@ def digest(data):
     return M.sha(json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
 
 
-def lead_prompt(text, neighbours, rule_dates, *, day_first):
-    """Render both arms from one immutable reader snapshot and the collection's date setting."""
-    order = "day before month" if day_first else "month before day"
-    template = M.PROMPT.replace(
-        "The document's OCR text (id \"self\"), with page marks:",
-        "The document's OCR text (id \"self\"). When shortened, the omission marker separates two excerpts. "
-        "Quote each piece of text evidence from its own excerpt. Read the page images too if they are attached.",
-    ).replace(
-        "a region, state, province or country",
-        "the state or corresponding province, or the country if no state or province is written",
-    ).replace(
-        "An all-numeric date (day, month and year in figures) is read by the conventions "
-        "the document itself shows (its language, its place, its other dates); when they do not settle which part is the "
-        "month, give the year alone, with month and day null.",
-        f"For an ambiguous all-numeric date, this collection reads {order}. "
-        "If only one number can be the month, use that number as the month.",
-    ).replace(
-        "Use only these texts, not general knowledge.",
-        "If attached images supply a value absent from the OCR, leave its OCR quote null. "
-        "Use only the supplied evidence, not general knowledge.",
-    )
-    if order not in template or "if they are attached" not in template or "if no state or province" not in template:
-        raise ValueError("The historical prompt changed. Recheck the lead request instructions.")
-    return template.format(
-        text=M.cloud_text(text), near=M.near_block(neighbours), rule_dates=rule_dates,
-        kinds=", ".join(f'"{kind}"' for kind in M.KINDS),
-    )
+lead_prompt = M.lead_prompt
 
 
 def support(row, entity):

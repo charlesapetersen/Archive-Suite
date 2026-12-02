@@ -72,6 +72,13 @@ ARM_NAMES = {
     "unified-gemini3.8-flash": ("Gemini 3.8 Flash, unified call (AI Studio, thinking low)", "gemini", M.HISTORICAL_WINDOW),
     "unified-qwen3.6-27b": ("Qwen3.6 27B FP8, unified call (Sherlock, thinking off)", "qwen", M.HISTORICAL_WINDOW),
 }
+# W49.proc-metadata-consolidate-lead: the revised lead request on the same Vision text, subscription routes, effort low
+LEAD_MODELS = {"fable-5.1": ("Claude Fable 5.1", "claude"), "gpt-6.2-astra": ("GPT-6.2 Astra", "gpt"),
+               "haiku-4.5": ("Claude Haiku 4.5", "claude"), "gpt-6.1-terra": ("GPT-6.1 Terra", "gpt")}
+for _slug, (_label, _family) in LEAD_MODELS.items():
+    for _media, _words in (("text", "text only"), ("image", "text and 1,600 px page images")):
+        ARM_NAMES[f"lead-{_slug}-{_media}"] = (f"{_label}, lead request, {_words}", _family, M.LEAD_WINDOW)
+RESULTS_LEAD = os.path.join(HERE, "..", "..", "segbench-results", "metadata-unified-lead.md")
 ITEM_ROUTE_FAMILIES = {"draft-gemini": "gemini", "tagging": "gemini"}
 ITEM_REFERENCE = dict.fromkeys(IFS.FIELDS, {
     "gemini": "drafter and adjudicator (Gemini 3.7 Flash)", "gpt": "drafter (GPT 5.6 Luna)",
@@ -90,10 +97,12 @@ CUES = (("enclos", "enclose / enclosure"), ("attach", "attach"), ("herewith", "h
 
 # --- replies ----------------------------------------------------------------------------------------------------
 
-def arms():
+def arms(lead=False):
+    """The historical report's arms, or with lead=True those and every lead arm in the cache."""
     root = M.CACHE / "replies"
-    return sorted(x for x in os.listdir(root) if os.path.isdir(root / x) and not x.startswith("pilot-")) \
+    found = sorted(x for x in os.listdir(root) if os.path.isdir(root / x) and not x.startswith("pilot-")) \
         if root.is_dir() else []
+    return [x for x in found if lead or not x.startswith("lead-")]
 
 
 def arm_spec(arm):
@@ -403,11 +412,20 @@ def item_paired(a, b, frows, skip):
 
 # --- the report -------------------------------------------------------------------------------------------------
 
-def build(selected=None, *, report_date=None):
-    found = {arm: arm_spec(arm) for arm in (selected or arms())}
+def build(selected=None, *, report_date=None, lead=False):
+    found = {arm: arm_spec(arm) for arm in (selected or arms(lead))}
     if not found:
         sys.exit("no unified replies in the bench cache")
     ds = M.docs()
+    panel = None
+    if lead:
+        # Every arm, the comparators included, on the documents every lead arm answered (a prefix of the lead order).
+        answered = [{d["id"] for d in ds if (M.CACHE / "replies" / arm / f"{d['id']}.json").exists()}
+                    for arm in found if arm.startswith("lead-")]
+        if not answered:
+            sys.exit("no lead arms in the bench cache")
+        panel = set.intersection(*answered)
+        ds = [d for d in ds if d["id"] in panel]
     by_id = {d["id"]: d for d in ds}
     U = {}
     for arm, (name, family, window) in found.items():
@@ -418,11 +436,13 @@ def build(selected=None, *, report_date=None):
                   "name": name, "family": family, "window": window}
 
     # entities, the 138
-    truth = {r["id"]: r for r in ET.load_truth()}
+    truth = {r["id"]: r for r in ET.load_truth() if panel is None or r["id"] in panel}
     baseline_rows = list(P.rows())
     E8.validate_replies(ENTITY_WINDOWS, baseline_rows)
     entity_texts = {d["id"]: P.vision_text(d) for _, d in baseline_rows}
     baselines = {key: P.preds(key, E8.CACHE) for key in ENTITY_WINDOWS}
+    if panel is not None:
+        baselines = {key: ({i: v for i, v in pr.items() if i in truth}, bad) for key, (pr, bad) in baselines.items()}
     tag_ent = {i: tagging_entities(i) for i in truth if i in by_id}
     tag_ent = {i: v for i, v in tag_ent.items() if v is not None}
 
@@ -465,6 +485,8 @@ def build(selected=None, *, report_date=None):
     rows, docs, key, answers, fixes = IFS.load()
     frows, chk = IFS.fold(rows, key, answers, fixes)
     controls, open_controls = IFS.truth_error(rows, key, chk)
+    if panel is not None:
+        frows = [t for t in frows if t["id"] in panel]
     reference_error = {**IFS.error_summary(controls), "open": open_controls}
     skip = {x["doc"] for x in json.load(open(IFS.RETRUTH_JSON, encoding="utf-8"))["counts"]["sideways"]}
     P_all = IFS.predictions(rows, docs)
@@ -544,14 +566,113 @@ def build(selected=None, *, report_date=None):
                              "spent_usd": MG.spent() if arm == MG.ARM else None,
                              "key_spent_usd": MG.key_spent() if arm == MG.ARM else None}
 
-    o = {"item": "W49.proc-metadata-consolidate", "date": report_date or datetime.date.today().isoformat(),
+    o = {"item": "W49.proc-metadata-consolidate-lead" if lead else "W49.proc-metadata-consolidate",
+         "date": report_date or datetime.date.today().isoformat(),
          "arms": {arm: {"name": a["name"], "answered": len(a["preds"]), "unparsed": a["unparsed"], "window": a["window"]} for arm, a in U.items()},
          "docs": len(ds), "parts": dict(collections.Counter(d["part"] for d in ds)), "entities": ent, "item_fields": item,
          "dates": dates, "enclosure": encl, "subject_tags": subj, "cost": cost,
          "price": {"usd_per_million": list(MG.price()), "note": "Gemini 3.8 Flash list price to 31 Dec 2026, a ceiling for the 3.7 calls"}}
-    json.dump(o, open(RESULTS[:-3] + ".json", "w"), indent=1, sort_keys=True, default=str)
-    open(RESULTS, "w").write(report(o))
-    print(RESULTS)
+    if lead:
+        o["lead"] = True
+        o["lead_usage"] = lead_usage(found, ds)
+    out = RESULTS_LEAD if lead else RESULTS
+    json.dump(o, open(out[:-3] + ".json", "w"), indent=1, sort_keys=True, default=str)
+    open(out, "w").write(lead_report(o) if lead else report(o))
+    print(out)
+
+
+def lead_usage(found, ds):
+    """Per lead arm: wall time and token use from the saved replies (subscription routes: no money billed)."""
+    out = {}
+    for arm in found:
+        if not arm.startswith("lead-"):
+            continue
+        rs = [json.loads((M.CACHE / "replies" / arm / f"{d['id']}.json").read_text(encoding="utf-8"))["meta"] for d in ds]
+        us = [r.get("usage") or {} for r in rs]
+        num = lambda k: [u[k] for u in us if isinstance(u.get(k), (int, float))]  # noqa: E731
+        out[arm] = {"n": len(rs), "wall_mean": statistics.mean(r["wall_s"] for r in rs),
+                    "wall_median": statistics.median(r["wall_s"] for r in rs),
+                    "output_tokens_mean": statistics.mean(num("output_tokens")) if num("output_tokens") else None,
+                    "input_tokens_mean": statistics.mean(num("input_tokens")) if num("input_tokens") else None,
+                    "list_usd_mean": statistics.mean(num("list_cost_usd_not_billed")) if num("list_cost_usd_not_billed") else None,
+                    "images_mean": statistics.mean(len(r.get("images") or []) for r in rs),
+                    "returned": sorted({m for r in rs for m in (r.get("returned_models") or [])})}
+    return out
+
+
+def lead_report(o):
+    """report(o) on the lead panel, with the lead header, usage, unmeasured arms and measurement card."""
+    body = report(o)
+    start = body.index("## Arms")
+    cut = body.index("## App-matched comparisons")
+    body = body[start:cut]
+    for historical in ("Pass 19 rescored cached proposals.", "For the original Gemini run,"):
+        i = body.index(historical)
+        body = body[:i] + body[body.index("\n\n", i) + 2:]
+    n = o["docs"]
+    L = [f"# The unified metadata call on top-end and cost-efficient models (W49.proc-metadata-consolidate-lead, "
+         f"{o['date']})", "",
+         "Generated by `scripts/segbench/metadata_unified_score.py --lead`; replies collected by "
+         "`metadata_unified_lead.py` (method in its header). Every arm, the historical Gemini 3.8 Flash and Qwen3.6 "
+         f"27B arms and the app's separate calls included, is scored on the same {n} documents "
+         f"({', '.join(f'{v} {k}' for k, v in sorted(o['parts'].items()))}): the prefix of the frozen lead order "
+         "(the three pilot documents, then a seeded stratified draw made before any lead reply) that every lead "
+         "arm answered. The lead arms send `metadata_unified.LEAD_WINDOW`, the revised request (city then state, "
+         "province or country; month-first numeric dates; the cloud 6,000-character head and 2,000-character "
+         "tail), on the same Apple Vision text and neighbours as the historical arms, which keep their original "
+         "request. Figures are counts and shares; texts and replies stay in the bench cache.", "",
+         "Models were chosen on merit before any call (owner, 2026-12-02; [item record]"
+         "(../../execution-plans/items/W49.proc-metadata-consolidate-lead.md#models-chosen-on-merit-2026-12-02-written-before-any-call)): "
+         "Claude Fable 5.1 and GPT-6.2 Astra as the top end, Claude Haiku 4.5 and GPT-6.1 Terra as the "
+         "cost-efficient tier beside the measured Gemini 3.8 Flash.", "", body]
+    L.append("## Route, usage and latency")
+    L.append("")
+    L.append("All lead arms ran on the Claude and ChatGPT subscriptions (a one-item exception to the plan-route rule, "
+             "owner 2026-12-02): $0 of real money. Claude's list-price figure is the CLI's estimate of what the same "
+             "tokens would cost on the API, not a bill. Codex input tokens include its own agent instructions "
+             "(about 18,000 a call), so they are not the request's size.")
+    L.append("")
+    L.append("| arm | replies | returned model | images per document | input tokens mean | output tokens mean | "
+             "API list price per 1,000 documents (estimate) | wall s mean / median |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    for arm, u in o["lead_usage"].items():
+        lp = f"${1000 * u['list_usd_mean']:.0f}" if u["list_usd_mean"] is not None else "not reported"
+        it = f"{u['input_tokens_mean']:.0f}" if u["input_tokens_mean"] is not None else "-"
+        ot = f"{u['output_tokens_mean']:.0f}" if u["output_tokens_mean"] is not None else "-"
+        L.append(f"| {o['arms'][arm]['name']} | {u['n']} | {', '.join(u['returned'])} | {u['images_mean']:.1f} | "
+                 f"{it} | {ot} | {lp} | {u['wall_mean']:.1f} / {u['wall_median']:.1f} |")
+    L.append("")
+    L.append("Claude input tokens are what the CLI reports after its prompt cache, so they understate the request. "
+             "Historical Gemini 3.8 Flash at list price: $3.44 per 1,000 documents (metadata-unified.md).")
+    L.append("")
+    L.append("## Not measured here")
+    L.append("")
+    L.append("- Gemini 3.x Pro and the revised request on Gemini 3.8 Flash: both need OpenRouter (real money, and a "
+             "network route the engine session could not reach).")
+    L.append("- Model-read OCR. Every arm reads Apple Vision text; the cloud-reader and Mac-reader comparisons on "
+             "the same reader's Stage 04 output, with EntityRunPolicy and ItemFieldPolicy applied, are missing.")
+    L.append("- The paired dating-image test under a VLM reader (the trigger on that reader's own text, the trace held "
+             "fixed, images on and off). The 122-document study stays a diagnostic (date-image.md).")
+    L.append("- Final dates after the trace and propagation: the date rows compare the call's own year with the "
+             "Finder tag.")
+    L.append("")
+    L.append("## Measurement card")
+    L.append("")
+    L.append("- **Truth.** As in metadata-unified.md: GPT 5.6 Luna and Claude Sonnet 5 drafted the entity fields (Sonnet "
+             "adjudicated), Gemini 3.7 Flash and GPT 5.6 Luna the item fields (Gemini adjudicated), with the owner's "
+             "checks and four sheets folded in; dates against the owner's Finder tags. Claude and GPT lead arms are "
+             "relatives of those drafters, marked per field in the reference-relationship columns. Owner-checked "
+             "rows are the only evidence that clears the fill rule.")
+    L.append("- **Selection.** The 299 item-field documents; this panel is the frozen lead order's prefix (seeded hash "
+             "within each part, drawn before any lead reply). Never by a tested route or ABBYY text.")
+    L.append("- **Comparison.** Identical Vision text and neighbours for every arm. The lead arms share one request and "
+             "one effort (low); the image arms add the same JPEGs. The historical arms used the earlier request "
+             "and their own settings, and the app's separate calls their own inputs and models.")
+    L.append("- **Noise.** Each lead arm ran once. Entity pairs carry document-bootstrap intervals with the entity "
+             "call's rerun as the floor; item pairs the exact sign test. A gap inside the rerun floor is a tie.")
+    L.append("- **Scope.** One reader (Apple Vision), one owner panel, subscription routes whose server-side settings "
+             "are the providers'. It does not settle the app-matched comparison on model OCR or the dating image pass.")
+    return "\n".join(L) + "\n"
 
 
 def pct(k, n):
@@ -928,5 +1049,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arm", action="append", help="score this cached arm; repeat to select several")
     parser.add_argument("--report-date", help="retain the original measurement date when rescoring a stored run")
+    parser.add_argument("--lead", action="store_true",
+                        help="score every arm on the lead arms' common panel into metadata-unified-lead.md")
     args = parser.parse_args()
-    build(args.arm, report_date=args.report_date)
+    build(args.arm, report_date=args.report_date, lead=args.lead)
