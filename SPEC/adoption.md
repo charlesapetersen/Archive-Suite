@@ -75,10 +75,10 @@ the manifest.
 
 | Fact | Rule |
 |---|---|
-| Item type (`box`, `folder`) | An explicit `Box` or `Folder` tag (`tag`), else the colour preset (`colour:red-box-purple-folder`). The preset `none` reads no colour as a type. The optional classifier proposes one for an untyped file (`classifier:<route>`, quoting the Vision text). |
+| Item type (`box`, `folder`) | An explicit `Box` or `Folder` tag (`tag`), else the colour preset (`colour:red-box-purple-folder`), else a bare text tag spelling one of the preset's colours exactly as Finder does, `Red` or `Purple`, when no Finder label gives the type (`colour-word:red-box-purple-folder`; owner, 2026-12-01). Only adoption reads such a word as a type; the shared tag grammar keeps it a subject. The preset `none` reads no colour as a type. The optional classifier proposes one for an untyped file (`classifier:<route>`, quoting the Vision text). |
 | Colour | The Finder label, always kept as display metadata (`finder-label`), even when it also gave the type. |
 | Date, Sent with | The date tags (`date-tags`, `sent-with-tag`) with their uncertainty. A Year supersedes a Decade. |
-| Subjects | Every other tag, verbatim. A date-like or unrecognised spelling stays a subject. |
+| Subjects | Every other tag, verbatim. A date-like or unrecognised spelling stays a subject. A colour word that agrees with the proposed type is not also a subject; the entry's raw tags keep it. A word that lost a conflict, or proposed nothing, stays a subject. |
 | Read state, Quality, OCR Poor | Their tags. |
 | Original | `mirrored` (the same relative path in the originals tree) or `stem` (the only original with the file's name), from `JPEGPartnerIndex`. |
 
@@ -86,7 +86,7 @@ the manifest.
 
 | Code | Meaning | Convertible once accepted |
 |---|---|---|
-| `type-conflict` | A Box or Folder tag disagrees with the colour reading or with another type tag; the tag the grammar reads is proposed. | yes |
+| `type-conflict` | A Box or Folder tag disagrees with the colour reading, a colour word or another type tag; the tag the grammar reads is proposed, else the colour. A colour word against the colour reading also waits, the colour proposed. `Red` and `Purple` words together, with nothing else to decide, propose no type. | yes |
 | `date-ambiguous` | More than one token for one date facet. | yes |
 | `date-incomplete` | A date token gave no date or only part of one: a Month with no Year, a Day with no Month, an impossible day, or Date Uncertain with no date. | yes |
 | `quality-conflict` | More than one Quality tag. | yes |
@@ -107,8 +107,9 @@ the manifest.
 
 `W49.storage-pilot` ran the tool on representative scratch copies with the rest of the catalogue rollout
 (`ops/verify/storage-pilot.sh`, rerunnable at $0). The
-owner then reviews that pilot (`W49.corpus-adoption-owner-review`), including which old spellings the tag grammar
-reads as subjects and whether a label photo without an original may be read from its PDF.
+owner reviewed that pilot (`W49.corpus-adoption-owner-review`, 2026-12-01): the bare `Red` and `Purple` text
+tags are read as Box and Folder (above), and a label photo without an original is read from its PDF's first page
+(`labels STATE apply raster-fallback`).
 A general folder-map or
 filename rule beyond the two pairing tiers above is not included. The historical bench's number, folder and image
 tiers (`segbench/corpus_pairs.py`) remain evidence for review. Retiring the apps' legacy paths waits until the owner

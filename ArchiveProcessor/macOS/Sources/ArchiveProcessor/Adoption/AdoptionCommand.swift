@@ -218,7 +218,8 @@ enum AdoptionReport {
         lines.append("- originals matched: \(matched.count) (mirrored \(matched.filter { $0.original.rule == "mirrored" }.count), "
                      + "by name \(matched.filter { $0.original.rule == "stem" }.count))")
         let typed = manifest.entries.compactMap(\.proposal.itemType)
-        lines.append("- Box/Folder: \(typed.count) (from colour \(typed.filter { $0.rule.hasPrefix("colour") }.count))")
+        lines.append("- Box/Folder: \(typed.count) (from colour \(typed.filter { $0.rule.hasPrefix("colour:") }.count), "
+                     + "from a colour word \(typed.filter { $0.rule.hasPrefix("colour-word:") }.count))")
         lines += ["", "## Waiting for review, by reason", ""]
         for reason in AdoptionManifest.Reason.allCases {
             let count = manifest.entries.filter { $0.review.contains(reason) }.count

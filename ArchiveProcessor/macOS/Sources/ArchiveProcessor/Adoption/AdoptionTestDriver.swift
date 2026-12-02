@@ -128,6 +128,9 @@ enum AdoptionTestDriver {
             try jpeg(jpegs.appendingPathComponent("Box 3/Year and decade.jpg"))
             try pdf(main.appendingPathComponent("Box 3/Day only.pdf"), tags: ["1957", "Day 12"])
             try pdf(main.appendingPathComponent("Box 3/Two types.pdf"), tags: ["Box", "Folder"])
+            // A bare `Red` text tag with no Finder label, as on three pilot files (owner, 2026-12-01: read as Box).
+            try pdf(main.appendingPathComponent("Box 3/Red word.pdf"), tags: ["Red", "Speeches"])
+            try jpeg(jpegs.appendingPathComponent("Box 3/Red word.jpg"))
             let locked = PDFDocument()
             locked.insert(PDFPage(), at: 0)
             guard let protected = locked.dataRepresentation(options: [PDFDocumentWriteOption.userPasswordOption: "",
@@ -150,7 +153,7 @@ enum AdoptionTestDriver {
             check("1 manifest written", false); return
         }
         check("1 the originals tree beside Archival Photos is used", manifest.originalsRoot?.hasSuffix("Archival Photos JPEGS") == true)
-        check("1 every PDF is listed, tagged or not", manifest.entries.count == 15, "\(manifest.entries.map(\.path))")
+        check("1 every PDF is listed, tagged or not", manifest.entries.count == 16, "\(manifest.entries.map(\.path))")
         check("1 the walk was complete", manifest.complete)
         let letter = entry(manifest, "Box 1/Letter.pdf")
         check("1 a clean entry is accepted with its mirrored original",
@@ -189,6 +192,51 @@ enum AdoptionTestDriver {
               entry(manifest, "Box 3/Day only.pdf")?.review.contains(.dateIncomplete) == true)
         check("1 a Box and a Folder tag together wait as a type conflict",
               entry(manifest, "Box 3/Two types.pdf")?.review.contains(.typeConflict) == true)
+        let redWord = entry(manifest, "Box 3/Red word.pdf")
+        check("1 a bare Red text tag becomes Box by the colour-word rule and is not also a subject (owner, 2026-12-01)",
+              redWord?.proposal.itemType?.value == "box"
+                && redWord?.proposal.itemType?.rule == "colour-word:red-box-purple-folder"
+                && redWord?.proposal.itemType?.evidence == "text tag Red" && redWord?.proposal.colour == nil
+                && redWord?.proposal.subjects == ["Speeches"] && redWord?.tags.contains("Red") == true
+                && redWord?.decision == .accept, "\(String(describing: redWord))")
+        func words(_ raw: [String], label: Int? = nil,
+                   preset: AdoptionManifest.ColourPreset = .redBoxPurpleFolder) -> (AdoptionManifest.Proposal, [AdoptionManifest.Reason]) {
+            var review: [AdoptionManifest.Reason] = []
+            let proposal = AdoptionInventory.proposal(from: DocumentTags.parse(raw: raw, labelNumber: label, colours: preset.colours),
+                                                      colours: preset, review: &review)
+            return (proposal, review)
+        }
+        let purple = words(["Purple"])
+        check("1 a bare Purple text tag becomes Folder",
+              purple.0.itemType?.value == "folder" && purple.0.itemType?.evidence == "text tag Purple"
+                && purple.0.subjects.isEmpty && purple.1.isEmpty, "\(purple)")
+        let agree = words(["Red", "Box"])
+        check("1 a colour word that agrees with a Box tag is no conflict and no subject",
+              agree.0.itemType?.value == "box" && agree.0.itemType?.rule == "tag" && agree.1.isEmpty && agree.0.subjects.isEmpty,
+              "\(agree)")
+        let againstTag = words(["Purple", "Box"])
+        check("1 a colour word against a Box tag waits as a type conflict and stays a subject",
+              againstTag.0.itemType?.value == "box" && againstTag.1 == [.typeConflict] && againstTag.0.subjects == ["Purple"], "\(againstTag)")
+        let againstLabel = words(["Red", "Purple"], label: FinderLabel.purple.rawValue)
+        check("1 a colour word against the Finder colour waits as a type conflict, the colour proposing",
+              againstLabel.0.itemType?.value == "folder" && againstLabel.0.itemType?.rule == "colour:red-box-purple-folder"
+                && againstLabel.1 == [.typeConflict] && againstLabel.0.subjects == ["Red"], "\(againstLabel)")
+        let otherLabel = words(["Red"], label: FinderLabel.green.rawValue)
+        check("1 a colour word beside a Finder colour the preset gives no type still proposes the type",
+              otherLabel.0.itemType?.rule == "colour-word:red-box-purple-folder" && otherLabel.0.colour?.value == "green"
+                && otherLabel.0.subjects.isEmpty && otherLabel.1.isEmpty, "\(otherLabel)")
+        let ownLabel = words(["Red"], label: FinderLabel.red.rawValue)
+        check("1 the word Finder writes for the file's own label is still read as the colour",
+              ownLabel.0.itemType?.rule == "colour:red-box-purple-folder" && ownLabel.1.isEmpty, "\(ownLabel)")
+        let both = words(["Red", "Purple"])
+        check("1 Red and Purple words together propose no type, wait as a type conflict and stay subjects",
+              both.0.itemType == nil && both.1 == [.typeConflict] && both.0.subjects == ["Red", "Purple"], "\(both)")
+        let spelled = words(["red", "RED", "Red Scare"])
+        check("1 only Finder's exact spelling is a colour word",
+              spelled.0.itemType == nil && spelled.0.subjects == ["red", "RED", "Red Scare"] && spelled.1.isEmpty, "\(spelled)")
+        let off = words(["Red", "Purple"], preset: .none)
+        check("1 without the colour preset the words stay subjects",
+              off.0.itemType == nil && off.0.subjects == ["Red", "Purple"] && off.1.isEmpty, "\(off)")
         check("1 an encrypted PDF waits and cannot be accepted in bulk",
               entry(manifest, "Box 2/Protected.pdf")?.review.contains(.pdfUnreadable) == true)
         check("1 the inventory changes nothing in the source", snapshot(base.appendingPathComponent("tree")) == sourceBefore)
