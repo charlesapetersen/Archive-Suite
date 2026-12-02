@@ -44,6 +44,7 @@ REPO, REVISION = 'llamaindex/OCRia-1-GGUF', '95798d024f7142f49de8ac9806cf7610b1d
 SNAP = model_store.snapshot(REPO, REVISION)
 WEIGHTS = {'OCRia-1-Q8_0.gguf': '559d048ff7051ee6c9a6358e55637e0a1d882a0ded1b86e805665e4e3dfa0420',
            'mmproj-OCRia-1-f16.gguf': '14ce448b6433c9261a749899c511ebe30b3945cbd8f6a5da27113a66bc0b1205'}
+WEIGHT_BYTES = 5157830528 + 672423040        # the two files' sizes, so the report runs after the weights are moved
 SERVER = '/opt/homebrew/bin/llama-server'
 CTX, MAX_TOKENS = 32768, 8192
 ITEM = P.CACHE.parent / 'W46.eval-new-models'
@@ -54,6 +55,7 @@ RESULTS = HERE.parents[1] / 'segbench-results'
 REPORT_MD, REPORT_JSON = RESULTS / 'ocr-ocria1.md', RESULTS / 'ocr-ocria1.json'
 GROUPS = RESULTS / 'ocr-ocria1-groups.csv'     # per-kind aggregates over the 96, read by ArchiveOCRBench/build.py
 FOOTPRINT = ITEM / 'footprint.tsv'             # epoch, pid, `footprint -p` of llama-server every 5 s during collect
+# (from the --cache-ram 0 restart on; the samples taken with the RAM prompt cache on are footprint-cache-on.tsv)
 SPEED = f'## Speed and memory: {KEY}'
 
 
@@ -110,7 +112,10 @@ def start_server(log):
     port = free_port()
     cmd = [SERVER, '-m', str(SNAP / 'OCRia-1-Q8_0.gguf'), '--mmproj', str(SNAP / 'mmproj-OCRia-1-f16.gguf'),
            '--host', '127.0.0.1', '--port', str(port), '-c', str(CTX), '-np', '1', '-ngl', '99', '--temp', '0',
-           '--no-ui', '--jinja', '--reasoning', 'off']
+           '--no-ui', '--jinja', '--reasoning', 'off',
+           # No RAM prompt cache: its default 8 GiB kept ~320 MiB a page, and 32 pages in the heavy lock stopped the
+           # job at 10.8 GB. Pages share nothing but the system prompt, which the slot's own KV still reuses.
+           '--cache-ram', '0']
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     t0 = time.time()
     while time.time() - t0 < 300:
@@ -264,7 +269,8 @@ def report():
     pct = lambda x: '—' if x is None else f'{100 * x:.2f}'
     md = ['# OCRia-1 on this Mac (W46.eval-new-models)', '',
           f'LlamaIndex\'s OCRia-1 (a Qwen3.5-4B document-parsing fine-tune; open weights 2026-11-24) read through the '
-          f'publisher\'s Q8_0 GGUF and f16 vision projector (`{REPO}` at `{REVISION[:12]}`) in Homebrew llama.cpp, '
+          f'publisher\'s Q8_0 GGUF and f16 vision projector (`{REPO}` at `{REVISION[:12]}`) in Homebrew llama.cpp '
+          f'{runtime()}, '
           f'the card\'s prompt as the system message, temperature 0, thinking off, an {MAX_TOKENS:,}-token cap. '
           'No money. Script: `scripts/segbench/ocr_ocria1.py`; per-page aggregates: `ocr-ocria1.json`.', '']
     if pilot:
@@ -291,6 +297,11 @@ def report():
                 md.append(f"| {name} | {p['n']} | {pct(p['mine'])} | {pct(p['theirs'])} | "
                           f"{100 * p['delta']:+.2f} [{100 * p['lo']:+.2f}, {100 * p['hi']:+.2f}] |")
         md.append('')
+        lion, base = pairs.get('lightonocr-3-4b-mlx8'), pairs.get('qwen3.5-4b')
+        if lion and base and lion['delta'] < 0 and base['hi'] < 0:
+            md += ['**Verdict: not promoted.** It does not beat the Mac reader the app already offers at this size '
+                   '(LightOnOCR-3 4B) and it is below its own base, Qwen3.5-4B, on the same pages, so the 895-page '
+                   'public run that a promoted route gets is not made.', '']
     if owner:
         md += speed_memory()
         md += groups()
@@ -308,9 +319,19 @@ def report():
                'nothing alone.',
                'One quantisation (the publisher\'s Q8_0) in one runtime (llama.cpp) on this Mac. Not run on the 895 '
                'public pages: a Mac-local screen; the 895 would be a cluster run if the 96 promote it. Markup '
-               '(HTML tables, page-furniture tags) is scored as written.')
+               '(HTML tables, page-furniture tags) is scored as written. The sweep inventory asks for a check of '
+               "OCRia-1's training data against the Library of Congress and Internet Archive pages before full public "
+               'scoring; it was not made, so the six public figures may be flattered. The owner\'s 96 are private '
+               'and cannot have been trained on.')
     REPORT_MD.write_text('\n'.join(md) + '\n')
     print('report ->', REPORT_MD)
+
+
+def runtime():
+    """The llama-server version the saved readings record (one version across them, or each named)."""
+    seen = sorted({reading(f)[0].get('runtime', '?').removeprefix('version: ') for d in OUT.values() if d.exists()
+                   for f in d.glob('*.json') if not f.name.endswith('.raw.json')})
+    return ' and '.join(seen) or '(no readings)'
 
 
 def owner_readings():
@@ -351,7 +372,7 @@ def speed_memory():
     file sizes: Metal maps the GGUFs from disk, and footprint counts only the dirty memory, not those clean pages."""
     metas = [reading(OUT['owner96'] / (j['id'] + '.json'))[0] for j in owner_jobs()]
     metas = [m for m in metas if m]
-    weights_gb = sum((SNAP / n).stat().st_size for n in WEIGHTS) / 1e9
+    weights_gb = WEIGHT_BYTES / 1e9
     samples = []
     if FOOTPRINT.exists():
         for line in FOOTPRINT.read_text().splitlines():
@@ -371,10 +392,19 @@ def speed_memory():
             f'{len(metas)} of the 99 originals read, one at a time, one server load per collect invocation '
             f"({statistics.median(m['load_s'] for m in metas):.1f} s median recorded load time). Memory: the largest "
             f'5-second `footprint` sample of llama-server during each page, plus the {weights_gb:.2f} GB of weights it '
-            f'maps from disk; {len(peaks)} pages had a sample.', '',
+            f'maps from disk; {len(peaks)} pages had a sample (those read after llama-server\'s RAM prompt cache was '
+            'turned off; with it on, the first 32 pages climbed to 9.8 GB of footprint and the heavy lock stopped '
+            'the job).', '',
             '| measure | median | 90th percentile | max |', '|---|---:|---:|---:|',
             f'| seconds a page (prompt + generation) | {statistics.median(walls):.1f} | {p90(walls):.1f} | {walls[-1]:.1f} |',
             f'| generation tokens/s | {statistics.median(tps):.1f} | – | – |']
+    slow = [m for m in metas if m['wall_s'] > 5 * statistics.median(walls)]
+    if slow:
+        took = ', '.join(f"{m['wall_s']:.0f} s" for m in slow)
+        rows[2] += (f' {len(slow)} pages took over five times the median ({took}), their prompt or generation '
+                    'rate a small fraction of every other page\'s, most likely because another heavy job was sharing '
+                    'the GPU (the Mac had 17% of its memory free during one of them); the max reflects that, not the '
+                    'model.')
     if peaks:
         peaks.sort()
         rows.append(f'| peak memory, GB (footprint + mapped weights) | {statistics.median(peaks):.2f} | '
