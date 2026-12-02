@@ -192,7 +192,7 @@ enum TextLayerTestDriver {
             let sentinel = Data("previous output".utf8)
             try sentinel.write(to: merged, options: .withoutOverwriting)
             let missing = dir.appendingPathComponent("missing.pdf")
-            let badMerge: Void? = try? PDFGenerator().mergeDocumentPDFs(sourcePDFs: [layered, missing], outputURL: merged)
+            let badMerge: [Int]? = try? PDFGenerator().mergeDocumentPDFs(sourcePDFs: [layered, missing], outputURL: merged)
             check("6 unreadable later source leaves the previous output intact",
                   badMerge == nil && (try? Data(contentsOf: merged)) == sentinel)
 
@@ -201,7 +201,7 @@ enum TextLayerTestDriver {
             try fm.createDirectory(at: occupied, withIntermediateDirectories: false)
             let marker = occupied.appendingPathComponent("keep")
             try sentinel.write(to: marker, options: .withoutOverwriting)
-            let refused: Void? = try? PDFGenerator().mergeDocumentPDFs(sourcePDFs: [layered], outputURL: occupied)
+            let refused: [Int]? = try? PDFGenerator().mergeDocumentPDFs(sourcePDFs: [layered], outputURL: occupied)
             let siblings = try fm.contentsOfDirectory(atPath: dir.path)
             check("6 refused publication keeps the destination and removes the staging directory",
                   refused == nil && (try? Data(contentsOf: marker)) == sentinel
@@ -360,7 +360,7 @@ enum TextLayerTestDriver {
                 verify(url, identity: identity, roles: roles)
             }
             let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
-            try await PDFGenerator.runWorker {
+            _ = try await PDFGenerator.runWorker {
                 try PDFGenerator().mergeDocumentPDFs(sourcePDFs: [pair, searchable], outputURL: merged, catalogueIdentity: identity)
             }
             verify(merged, identity: identity, roles: [.image, .text, .searchable])

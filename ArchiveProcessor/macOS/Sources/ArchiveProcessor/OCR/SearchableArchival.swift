@@ -61,16 +61,19 @@ enum SearchableArchival {
     }
 
     /// `sources`' pages in order as one PDF/A-2b file at `url`, written atomically. `pageHeaders`: one entry per page
-    /// of the result (`PDFHeaderCarrier`), nil for a pair's page.
+    /// of the result (`PDFHeaderCarrier`), nil for a pair's page. Returns the scan pages the note-link pass could not read.
+    @discardableResult
     static func write(_ sources: [URL], pageHeaders: [String?], to url: URL, budget: PDFChildBudget,
-                      catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws {
+                      catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws -> [Int] {
         let dir = try PDFGenerator.stagingDirectory(in: url.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: dir) }
         let candidate = try prepare(sources, pageHeaders: pageHeaders, in: dir, budget: budget,
                                     catalogueIdentity: catalogueIdentity)
         try budget.check()
-        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget) : candidate
-        try PDFGenerator.installArchival(output, at: url)
+        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget)
+            : (url: candidate, unreadPages: [])
+        try PDFGenerator.installArchival(output.url, at: url)
+        return output.unreadPages
     }
 
     /// The bounded header-edit API still returns bytes.

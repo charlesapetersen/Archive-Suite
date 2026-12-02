@@ -53,29 +53,34 @@ enum PDFNoteLinkWriter {
     }
 
     /// Detection is optional on any one scan. On a patch failure, return the original staged candidate.
-    /// Cancellation still stops publication of the PDF itself.
-    static func linkedCandidate(_ base: URL, budget: PDFChildBudget) throws -> URL {
-        guard CompressedPage.qpdf != nil, let doc = PDFDocument(url: base), let ref = doc.documentRef else { return base }
+    /// Cancellation still stops publication of the PDF itself. `unreadPages` are the 1-based page numbers of the scans
+    /// that could not be read, so the run can tell the user its note links may be incomplete (W49.proc-s074-unseen-opener).
+    /// `read` is the scan reader; a check passes one that fails a chosen page.
+    static func linkedCandidate(_ base: URL, budget: PDFChildBudget,
+                                read: (CGPDFPage, Int) throws -> PrintedNoteLinks.Page? = { try PrintedNoteLinks.read($0, index: $1) })
+        throws -> (url: URL, unreadPages: [Int]) {
+        guard CompressedPage.qpdf != nil, let doc = PDFDocument(url: base), let ref = doc.documentRef else { return (base, []) }
+        var unread: Set<Int> = []
+        func unreadPages() -> [Int] { unread.sorted().map { $0 + 1 } }
         do {
             var evidence: [PrintedNoteLinks.Page] = []
-            var unread: Set<Int> = []
             for (index, role) in PDFPageRole.roles(of: doc).enumerated() where role != .text {
                 try budget.check()
                 guard let scan = ref.page(at: index + 1) else { unread.insert(index); continue }
                 do {
-                    let read = try autoreleasepool { try PrintedNoteLinks.read(scan, index: index) }
-                    if let read { evidence.append(read) } else { unread.insert(index) }
+                    let page = try autoreleasepool { try read(scan, index) }
+                    if let page { evidence.append(page) } else { unread.insert(index) }
                 } catch {
                     try Task.checkCancellation()
                     unread.insert(index)
                 }
             }
             let links = PrintedNoteLinks.find(in: evidence, unread: unread)
-            return try append(links, to: base, budget: budget)
+            return (try append(links, to: base, budget: budget), unreadPages())
         } catch {
             try Task.checkCancellation()
             NSLog("ArchiveProcessor: kept the PDF without new note links (%@)", error.localizedDescription)
-            return base
+            return (base, unreadPages())
         }
     }
 

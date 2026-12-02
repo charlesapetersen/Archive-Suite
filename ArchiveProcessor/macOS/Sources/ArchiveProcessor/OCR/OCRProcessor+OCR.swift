@@ -496,7 +496,8 @@ extension OCRProcessor {
             // partially scan-less PDF and the operator has to be told.
             let layerOptions = textLayerOptions
             let identity = catalogueWriteIdentity(for: outputURL)
-            let assembly: (ok: Bool, anyPlaceholder: Bool, layerNotes: [String]) = await PDFGenerator.runWorker(priority: .utility) {
+            let assembly: (ok: Bool, anyPlaceholder: Bool, layerNotes: [String], unreadScans: [Int])
+                = await PDFGenerator.runWorker(priority: .utility) {
                 let gen = PDFGenerator()
                 let fm = FileManager.default
                 var perPagePDFs: [URL] = []
@@ -519,12 +520,13 @@ extension OCRProcessor {
                         }
                         perPagePDFs.append(tmp)
                     }
-                    try gen.mergeDocumentPDFs(sourcePDFs: perPagePDFs, outputURL: outputURL, catalogueIdentity: identity)
-                    return (true, anyPlaceholder, layerNotes)
+                    let unread = try gen.mergeDocumentPDFs(sourcePDFs: perPagePDFs, outputURL: outputURL,
+                                                           catalogueIdentity: identity)
+                    return (true, anyPlaceholder, layerNotes, unread)
                 } catch {
                     os_log(.error, "multi-page re-OCR PDF write failed for %{public}@: %{public}@",
                            originalName, error.localizedDescription)
-                    return (false, false, [])
+                    return (false, false, [], [])
                 }
             }
             let ok = assembly.ok
@@ -540,6 +542,7 @@ extension OCRProcessor {
                 // set on a confirmed write — never a phantom entry pointing at a nonexistent file.
                 outputURLMap[pdfURL] = outputURL
                 recordImagePage(assembly.anyPlaceholder ? .placeholder : .embedded, forSource: pdfURL)
+                recordUnreadScans(assembly.unreadScans, forSource: pdfURL)   // W49.proc-s074-unseen-opener
                 let combinedText = pageResults.compactMap { $0.text }.joined(separator: "\n\n")
                 jobs[index].result = OCRResult(
                     text: combinedText.isEmpty ? nil : combinedText,
@@ -1927,7 +1930,8 @@ extension OCRProcessor {
                                                           linkPrintedNotes: r.linkPrintedNotes, onStage: onStage)
             var outcome = OutputWriteOutcome(success: true, imagePage: output.imagePage, layer: output.layer,
                                              formFallback: output.formFallback, compression: output.compression,
-                                             compressedNote: output.compressedNote)
+                                             compressedNote: output.compressedNote,
+                                             unreadScanPages: output.unreadScanPages)
             if r.copySourceTags, let sourceTags = try? MacOSTagger.readTags(from: r.source), !sourceTags.isEmpty {
                 // Copy-source pass-through (verbatim, label untouched) — see the note at the
                 // sibling pre-OCRed site. `copySourceTags` implies `.copySource`.
@@ -1961,6 +1965,7 @@ extension OCRProcessor {
                 recordTagWrite(succeeded: tagWriteOK, forSource: sourceURL)
             }
             if let imagePage = written.imagePage { recordImagePage(imagePage, forSource: sourceURL) }
+            recordUnreadScans(written.unreadScanPages, forSource: sourceURL)
             if let layer = written.layer {
                 recordTextLayer(layer, formFallback: written.formFallback, compression: written.compression,
                                 compressedNote: written.compressedNote, forSource: sourceURL)

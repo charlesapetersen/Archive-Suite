@@ -65,6 +65,8 @@ struct OutputWriteOutcome: Sendable {
     var formFallback: String?
     var compression: String?
     var compressedNote: String?
+    /// The output's scan pages the note-link pass could not read (`PDFGenerator.Output.unreadScanPages`).
+    var unreadScanPages: [Int] = []
 }
 
 /// W49.proc-unified-pipeline-2 — an output held back until the reviews are done, and the last Finder-tag write a

@@ -205,6 +205,13 @@ extension OCRProcessor {
                                                         name: source.lastPathComponent,
                                                         present: outcome.isPlaceholder)
     }
+    /// Record (or clear) the scan pages of one input's output that the note-link pass could not read. A later write
+    /// of the same output replaces the entry, so a regen that reads every page clears it.
+    func recordUnreadScans(_ pages: [Int], forSource source: URL) {
+        let name = source.lastPathComponent
+        unreadScanOutputs.removeAll { $0.name == name }
+        if !pages.isEmpty { unreadScanOutputs.append((name, pages)) }
+    }
     /// Insert-once / remove semantics for the two warning records, order-preserving. Pure + `static`
     /// so the headless driver can prove the self-healing without standing up a processor.
     /// Two inputs with the SAME basename from different folders collapse to one entry — deliberate:
@@ -229,6 +236,7 @@ extension OCRProcessor {
         placeholderOutputs.removeAll { gone.contains($0) }
         textPageOnlyOutputs.removeAll { gone.contains($0.name) }
         searchableFormNotes.removeAll { gone.contains($0.name) }
+        unreadScanOutputs.removeAll { gone.contains($0.name) }
         let goneSources = Set(sources.map(\.standardizedFileURL))
         taggingCallFailures.removeAll { goneSources.contains($0.source.standardizedFileURL) }
     }
@@ -238,6 +246,7 @@ extension OCRProcessor {
         placeholderOutputs = []
         textPageOnlyOutputs = []
         searchableFormNotes = []
+        unreadScanOutputs = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
     }
@@ -283,6 +292,21 @@ extension OCRProcessor {
                     + " touched; re-run \(n == 1 ? "it" : "them") to get the image into the archive."
         }
         return suffix
+    }
+    /// W49.proc-s074-unseen-opener — the end-of-run notice for outputs with a scan page the note-link pass could not
+    /// read, or "" when every page was read. The text, search layer and image are written as usual; only the clickable
+    /// note links depend on that read, so a link there may be missing or go to the wrong note.
+    nonisolated static func unreadScanSuffix(_ outputs: [(name: String, pages: [Int])]) -> String {
+        guard !outputs.isEmpty else { return "" }
+        let n = outputs.count
+        let named = outputs.prefix(3).map { output in
+            let pages = output.pages.prefix(5).map(String.init).joined(separator: ", ")
+            let more = output.pages.count > 5 ? " +\(output.pages.count - 5) more" : ""
+            return "\(output.name): PDF page\(output.pages.count == 1 ? "" : "s") \(pages)\(more)"
+        }.joined(separator: "; ") + (n > 3 ? "; +\(n - 3) more" : "")
+        return " ⚠️ A scan page could not be processed for note links in \(n) output PDF\(n == 1 ? "" : "s")"
+            + " (\(named)) — the note links in \(n == 1 ? "that document" : "those documents") may be incomplete"
+            + " or go to the wrong note. Re-run \(n == 1 ? "it" : "them") to try again."
     }
     /// W49.proc-fix-s042 — the end-of-run tagging count: documents whose call failed are named, not counted as tagged.
     nonisolated static func taggedSegmentsSuffix(segments: Int, failures: [(name: String, reason: String)]) -> String {
@@ -1410,6 +1434,7 @@ extension OCRProcessor {
                         recordImagePage(output.imagePage, forSource: source)
                         recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
+                        recordUnreadScans(output.unreadScanPages, forSource: source)
                     } catch is CancellationError {
                         return false
                     } catch {
@@ -2458,7 +2483,7 @@ extension OCRProcessor {
                 let candidate = staging.appendingPathComponent("merged.pdf")
                 // A merged document is a file of its own: its own identity, in the one write (W49.proc-identity-at-write).
                 let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"))
-                try await PDFGenerator.runWorker(priority: .utility) {
+                let unreadScans = try await PDFGenerator.runWorker(priority: .utility) {
                     try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate, catalogueIdentity: identity)
                 }
                 guard !Task.isCancelled, segment.pdfURLs.compactMap({ outputURLMap[$0] }) == sourcePDFs,
@@ -2524,6 +2549,11 @@ extension OCRProcessor {
                         recordTagWrite(succeeded: true, forSource: pageSource)
                     }
                 }
+
+                // W49.proc-s074-unseen-opener — the merged file's own note-link read replaces its pages' (their files are
+                // gone, and their page numbers were theirs), named by its first page's input.
+                for contribution in mergeInputs { recordUnreadScans([], forSource: contribution.intake) }
+                recordUnreadScans(unreadScans, forSource: segment.pdfURLs[0])
 
                 // Only constituents that actually reached the merge have a page in the result.
                 if catalogueRun != nil { catalogueMergeInputs[mergedURL] = mergeInputs }

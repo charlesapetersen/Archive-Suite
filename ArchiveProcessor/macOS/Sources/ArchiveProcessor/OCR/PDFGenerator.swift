@@ -92,6 +92,9 @@ struct PDFGenerator {
         /// What the compressor said of a compressed page, for the run log (ink outside the words stored finer or
         /// coarser, `CompressedPage`); nil otherwise.
         var compressedNote: String? = nil
+        /// W49.proc-s074-unseen-opener: 1-based pages whose scan the note-link pass could not read, so its links may be
+        /// incomplete or wrong; empty when every scan was read or no links were asked for.
+        var unreadScanPages: [Int] = []
 
         var layerLogNotes: [String] {
             let noLayer = layer.route == .textPage
@@ -231,7 +234,7 @@ struct PDFGenerator {
                 compression = written.why
                 if written.why == nil {
                     return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
-                                  compressedNote: written.note)
+                                  compressedNote: written.note, unreadScanPages: written.unreadPages)
                 }
             }
         } else {
@@ -240,10 +243,11 @@ struct PDFGenerator {
         }
 
         try Task.checkCancellation()
-        try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
-                               linkPrintedNotes: linkPrintedNotes && !outcome.isPlaceholder)
+        let unread = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,
+                                            catalogueIdentity: catalogueIdentity,
+                                            linkPrintedNotes: linkPrintedNotes && !outcome.isPlaceholder)
         return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
-                      formFallback: formFallback, compression: compression)
+                      formFallback: formFallback, compression: compression, unreadScanPages: unread)
     }
 
     /// W42.int-s5-compress — the searchable page written to `url` as Vision OCR writes its own (`CompressedPage`: the
@@ -256,12 +260,12 @@ struct PDFGenerator {
     private func writeCompressedSearchable(_ image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?,
                                            unplaced: Bool, reading: String, header: String?, photographed: Bool,
                                            catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool,
-                                           to url: URL) -> (why: String?, note: String?) {
+                                           to url: URL) -> (why: String?, note: String?, unreadPages: [Int]) {
         let missing = CompressedPage.missingTools
-        guard missing.isEmpty else { return (missing.joined(separator: " and ") + " not found", nil) }
-        guard let lines else { return ("the layer's lines were not kept", nil) }
-        guard !Thread.isMainThread else { return ("written on the main thread", nil) }
-        guard let cg = image.decoded(), cg.width > 0 else { return ("the image could not be decoded", nil) }
+        guard missing.isEmpty else { return (missing.joined(separator: " and ") + " not found", nil, []) }
+        guard let lines else { return ("the layer's lines were not kept", nil, []) }
+        guard !Thread.isMainThread else { return ("written on the main thread", nil, []) }
+        guard let cg = image.decoded(), cg.width > 0 else { return ("the image could not be decoded", nil, []) }
         let size = CGSize(width: 612 * image.frame.width, height: 792 * image.frame.height)
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-compressed-" + UUID().uuidString, isDirectory: true)
@@ -275,23 +279,23 @@ struct PDFGenerator {
             let positions = unplaced ? (ink ?? TextLayer.visionLines(of: cg)) : nil
             note = try CompressedPage.write(image: cg, lines: lines, ink: positions,
                                             pageSize: size, photographed: photographed, to: page, budget: budget).first
-        } catch { return (error.localizedDescription, nil) }
+        } catch { return (error.localizedDescription, nil, []) }
         // The same test the uncompressed page passed: there is no text page, so the layer must lose nothing.
         guard let doc = PDFDocument(url: page), doc.pageCount == 1, let made = doc.page(at: 0),
               OutputForm.holds(made.string ?? "", every: reading) else {
-            return ("the compressed page does not hold every word of the reading", nil)
+            return ("the compressed page does not hold every word of the reading", nil, [])
         }
         let box = made.bounds(for: .mediaBox)
         guard abs(box.width - size.width) < 0.5, abs(box.height - size.height) < 0.5 else {
-            return ("the compressed page is not the image's size", nil)
+            return ("the compressed page is not the image's size", nil, [])
         }
         do {
-            try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,
-                                         catalogueIdentity: catalogueIdentity, linkPrintedNotes: linkPrintedNotes)
+            let unread = try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,
+                                                      catalogueIdentity: catalogueIdentity, linkPrintedNotes: linkPrintedNotes)
+            return (nil, note, unread)
         } catch {
-            return (error.localizedDescription, nil)
+            return (error.localizedDescription, nil, [])
         }
-        return (nil, note)
     }
 
     // MARK: - PDF/A output (W42.int-s5)
@@ -304,10 +308,12 @@ struct PDFGenerator {
     /// Written atomically, as PDFKit's write replaced the file: a regenerated output never stands half-written, and it
     /// does not keep the old file's Finder tags (the regenerations re-apply them).
     /// `pageHeaders`: one entry per page for a file with searchable pages (`PDFHeaderCarrier`), nil for pairs only.
+    /// Returns the scan pages the note-link pass could not read (`PDFNoteLinkWriter.linkedCandidate`).
+    @discardableResult
     static func writeArchival(_ document: PDFDocument, to url: URL, pageHeaders: [String?]? = nil,
-                              catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws {
+                              catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws -> [Int] {
         let count = document.pageCount
-        try writeQuartz(to: url, pageCount: count, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
+        return try writeQuartz(to: url, pageCount: count, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
                         linkPrintedNotes: linkPrintedNotes) { context in
             for index in 0..<count {
                 try Task.checkCancellation()
@@ -345,9 +351,10 @@ struct PDFGenerator {
         guard result == 0 else { throw PDFError.writeFailed }
     }
 
+    @discardableResult
     private static func writeQuartz(to url: URL, pageCount: Int, pageHeaders: [String?]?,
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,
-                                    draw: (CGContext) throws -> Void) throws {
+                                    draw: (CGContext) throws -> Void) throws -> [Int] {
         guard pageCount > 0, pageHeaders == nil || pageHeaders?.count == pageCount else { throw PDFError.writeFailed }
         let dir = try stagingDirectory(in: url.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -357,8 +364,10 @@ struct PDFGenerator {
                                                       expectedPages: pageCount, pageHeaders: pageHeaders,
                                                       catalogueIdentity: catalogueIdentity)
         let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
-        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget) : candidate
-        try installArchival(output, at: url)
+        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget)
+            : (url: candidate, unreadPages: [])
+        try installArchival(output.url, at: url)
+        return output.unreadPages
     }
 
     // Close and release the file-backed context before the repair opens the file.
@@ -1089,7 +1098,9 @@ struct PDFGenerator {
     /// merged file's XMP carries in its place (`PDFHeaderCarrier`), so a document may mix the two forms.
     /// Throws `PDFError.sourceUnreadable` if any source PDF cannot be loaded (fail-loud
     /// to prevent silent page-drop in this no-undo path).
-    func mergeDocumentPDFs(sourcePDFs: [URL], outputURL: URL, catalogueIdentity: CataloguePDFIdentity? = nil) throws {
+    /// Returns the merged file's scan pages the note-link pass could not read.
+    @discardableResult
+    func mergeDocumentPDFs(sourcePDFs: [URL], outputURL: URL, catalogueIdentity: CataloguePDFIdentity? = nil) throws -> [Int] {
         try Task.checkCancellation()
         let (sources, pageHeaders) = try Self.mergeMetadata(sourcePDFs)
         let pageCount = sources.reduce(0) { $0 + $1.count }
@@ -1098,18 +1109,18 @@ struct PDFGenerator {
         if pageHeaders != nil || mustKeepAnnotations {
             do {
                 let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
-                try SearchableArchival.write(sourcePDFs, pageHeaders: pageHeaders ?? Array(repeating: nil, count: pageCount),
-                                             to: outputURL, budget: budget, catalogueIdentity: catalogueIdentity,
-                                             linkPrintedNotes: true)
-                return
+                return try SearchableArchival.write(sourcePDFs,
+                                                    pageHeaders: pageHeaders ?? Array(repeating: nil, count: pageCount),
+                                                    to: outputURL, budget: budget, catalogueIdentity: catalogueIdentity,
+                                                    linkPrintedNotes: true)
             } catch {
                 try Task.checkCancellation()
                 if mustKeepAnnotations { throw error }
                 NSLog("ArchiveProcessor: merge through qpdf failed (%@); merging through Quartz", "\(error)")
             }
         }
-        try Self.writeQuartz(to: outputURL, pageCount: pageCount, pageHeaders: pageHeaders,
-                             catalogueIdentity: catalogueIdentity, linkPrintedNotes: true) { context in
+        return try Self.writeQuartz(to: outputURL, pageCount: pageCount, pageHeaders: pageHeaders,
+                                    catalogueIdentity: catalogueIdentity, linkPrintedNotes: true) { context in
             for source in sources {
                 try Task.checkCancellation()
                 try autoreleasepool {

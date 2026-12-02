@@ -428,7 +428,7 @@ enum DateRouteTestDriver {
             check("4 a page whose text is not the run's is left alone", true)
         } else { check("4 a page whose text is not the run's is left alone", false) }
         let two = tmp.appendingPathComponent("two.pdf")
-        try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, pdf], outputURL: two)
+        _ = try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, pdf], outputURL: two)
         if case .skipped = gen.classificationRewrite(of: Data("%PDF-1.4\n%%EOF\n".utf8), sourceName: "scan_001.jpg", classification: "Box", body: text, textColumns: 1) {
             check("4 an unreadable file is left alone", true)
         } else { check("4 an unreadable file is left alone", false) }
@@ -517,7 +517,7 @@ enum DateRouteTestDriver {
                               originalFileName: secondImage.lastPathComponent, pageKind: .typewritten,
                               textLayer: .init(searchableFor: ["jpeg/typewritten"]))
         let merged = tmp.appendingPathComponent("mixed.pdf")
-        try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPDF], outputURL: merged)
+        _ = try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPDF], outputURL: merged)
         _ = try? MacOSTagger.applyTags(["1957"], to: merged, appColor: nil, colorIsAuthoritative: false, stampUnread: false)
         var secondJob = OCRJob(sourceURL: secondImage)
         secondJob.classification = .documentContinuation
@@ -549,7 +549,7 @@ enum DateRouteTestDriver {
         _ = try? gen.generate(imageURL: secondImage, result: secondResult, model: model, outputURL: secondPair,
                               originalFileName: secondImage.lastPathComponent, pageKind: .typewritten)
         let mergedPairs = tmp.appendingPathComponent("pairs.pdf")
-        try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPair], outputURL: mergedPairs)
+        _ = try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPair], outputURL: mergedPairs)
         p.outputURLMap = [image: mergedPairs, secondImage: mergedPairs]
         p.updateClassification(at: 1, to: .folderLabel)
         let afterPairs = PDFHeaderParser.extract(mergedPairs)
@@ -573,7 +573,7 @@ enum DateRouteTestDriver {
               && p.statusMessage.contains("merged PDF's classification header could not be updated"))
         let filed = tmp.appendingPathComponent("filed.pdf")
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
-        try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPDF], outputURL: filed, catalogueIdentity: identity)
+        _ = try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPDF], outputURL: filed, catalogueIdentity: identity)
         let filedBefore = try? Data(contentsOf: filed)
         p.outputURLMap = [image: filed, secondImage: filed]
         p.updateClassification(at: 1, to: .documentStart)

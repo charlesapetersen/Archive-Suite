@@ -487,6 +487,7 @@ extension OCRProcessor {
         // scan. Both are silent failures otherwise: the file is there and looks processed, but tag search will not
         // find it / the scan is missing.
         statusMessage += Self.outputWarningSuffix(untagged: untaggedOutputs, placeholders: placeholderOutputs)
+        statusMessage += Self.unreadScanSuffix(unreadScanOutputs)   // W49.proc-s074-unseen-opener
         statusMessage += treeFallbackSuffix   // W47.ct-processor-intake
         statusMessage += catalogueFilingWarning
         if let note = containerLabelSpendNote { statusMessage += " " + note }   // W47.ct-label-cost

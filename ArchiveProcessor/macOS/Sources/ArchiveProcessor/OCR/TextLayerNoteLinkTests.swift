@@ -84,6 +84,26 @@ extension TextLayerTestDriver {
             } else {
                 check("a pair's revised class keeps the footnote link", false, "\(reclassified)")
             }
+            // W49.proc-s074-unseen-opener: the links stay, and the run names a scan the note-link pass could not read.
+            let book = try generated([source, source, source])
+            let complete = try PDFNoteLinkWriter.linkedCandidate(stagingCopy(book), budget: PDFChildBudget())
+            let incomplete = try PDFNoteLinkWriter.linkedCandidate(stagingCopy(book), budget: PDFChildBudget()) { scan, index in
+                if index == 2 { throw CocoaError(.fileReadCorruptFile) }
+                return try PrintedNoteLinks.read(scan, index: index)
+            }
+            check("S-074 notice: a complete read reports no unread page, an incomplete one names its PDF page",
+                  complete.unreadPages.isEmpty && incomplete.unreadPages == [3])
+            let notice = OCRProcessor.unreadScanSuffix([("memo.jpg", incomplete.unreadPages)])
+            check("S-074 notice: the run summary names the failed page and says the links may be wrong",
+                  notice.contains("memo.jpg: PDF page 3") && notice.contains("may be incomplete or go to the wrong note")
+                      && OCRProcessor.unreadScanSuffix([]).isEmpty)
+            let recorder = OCRProcessor()
+            let input = URL(fileURLWithPath: "/tmp/memo.jpg")
+            recorder.recordUnreadScans(incomplete.unreadPages, forSource: input)
+            let recorded = recorder.unreadScanOutputs.map(\.pages) == [[3]]
+            recorder.recordUnreadScans(complete.unreadPages, forSource: input)
+            check("S-074 notice: a later complete write of the same output clears it",
+                  recorded && recorder.unreadScanOutputs.isEmpty)
             if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
                 let dir = URL(fileURLWithPath: keep)
                 try FileManager.default.copyItem(at: linked, to: dir.appendingPathComponent("note-links.pdf"))
@@ -154,7 +174,7 @@ extension TextLayerTestDriver {
               Notes.find(in: [ambiguous, back], unread: [2]).isEmpty)
         check("S-074 an unread page still refuses endnotes",
               Notes.find(in: [chapter1, back], unread: [2]).isEmpty)
-        check("S-074 with no visible notes opener, an unread second-half page keeps lower-page links (owner question)",
+        check("S-074 with no visible notes opener, an unread second-half page keeps lower-page links (owner, 2026-12-02)",
               Notes.find(in: [ambiguous, tail], unread: [2]).count == 2)
         let bare = page(4, Array(group1.lines.prefix(2)))
         check("S-074 an unread backmatter page could hold any number",

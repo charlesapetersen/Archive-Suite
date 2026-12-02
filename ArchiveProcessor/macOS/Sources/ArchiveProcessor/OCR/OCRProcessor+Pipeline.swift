@@ -2417,10 +2417,12 @@ extension OCRProcessor {
                 let layerOptions = textLayerOptions
                 let identities = Dictionary(toGenerate.compactMap { g in catalogueWriteIdentity(for: g.outputURL).map { (g.outputURL, $0) } },
                                             uniquingKeysWith: { first, _ in first })
-                let regen: (failed: Set<URL>, placeholders: Set<URL>) = await PDFGenerator.runWorker(priority: .utility) { [toGenerate] in
+                let regen: (failed: Set<URL>, placeholders: Set<URL>, unreadScans: [URL: [Int]])
+                    = await PDFGenerator.runWorker(priority: .utility) { [toGenerate] in
                     let gen = PDFGenerator()
                     var failed = Set<URL>()
                     var placeholders = Set<URL>()
+                    var unreadScans: [URL: [Int]] = [:]   // W49.proc-s074-unseen-opener
                     for g in toGenerate {
                         guard !Task.isCancelled else { break }
                         do {
@@ -2431,18 +2433,22 @@ extension OCRProcessor {
                                               localAgentModelName: localAgentModelName,
                                               pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions,
                                               sourceFormat: OutputForm.format(ofExtension: (g.fileName as NSString).pathExtension),
-                                              catalogueIdentity: identities[g.outputURL]).imagePage
-                            if outcome.isPlaceholder { placeholders.insert(g.outputURL) }
+                                              catalogueIdentity: identities[g.outputURL])
+                            if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
+                            unreadScans[g.outputURL] = outcome.unreadScanPages
                         } catch {
                             failed.insert(g.outputURL)
                         }
                     }
-                    return (failed, placeholders)
+                    return (failed, placeholders, unreadScans)
                 }
                 guard !Task.isCancelled else { return }
                 failedRegenURLs = regen.failed
                 for r in restores where regen.placeholders.contains(r.outputURL) {
                     recordImagePage(.placeholder, forSource: r.sourceURL)
+                }
+                for r in restores {
+                    if let pages = regen.unreadScans[r.outputURL] { recordUnreadScans(pages, forSource: r.sourceURL) }
                 }
             }
             // Apply the (cheap) state updates back on the main actor.
@@ -4294,6 +4300,15 @@ extension OCRProcessor {
             lines.append("Input files whose output PDF holds a PLACEHOLDER image page, not the scan"
                        + " (the source image was not touched):")
             for name in placeholderOutputs { lines.append("  \u{2022} \(name)") }
+        }
+        if !unreadScanOutputs.isEmpty {   // W49.proc-s074-unseen-opener
+            lines.append("")
+            lines.append("Output PDFs with scan pages that could not be processed for note links"
+                       + " (their note links may be incomplete or go to the wrong note):")
+            for entry in unreadScanOutputs {
+                lines.append("  \u{2022} \(entry.name): PDF page\(entry.pages.count == 1 ? "" : "s") "
+                           + entry.pages.map(String.init).joined(separator: ", "))
+            }
         }
         let rotationRows = jobs.compactMap { job -> String? in
             guard job.status == .succeeded, let result = job.result else { return nil }

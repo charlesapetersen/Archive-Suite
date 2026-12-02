@@ -27,7 +27,7 @@ extension LiveCaptureRecoveryTestDriver {
             let catalogue = ProcessorCatalogueRecord(
                 identity: identity, sourcePages: [.init(roles: ["image"])],
                 document: .init(id: UUID(), ownerFileID: identity.fileID, fields: .init()), fileFields: .init())
-            try? PDFGenerator.writeArchival(document, to: pdf, catalogueIdentity: identity)
+            _ = try? PDFGenerator.writeArchival(document, to: pdf, catalogueIdentity: identity)
             return LiveCaptureProcessor.StagedSegment(
                 groupId: gid, type: CaptureGroupType.document.rawValue, collectionKey: gid, order: 0,
                 pdfURLs: [pdf], imageURLs: [], boxLabelText: nil, pagesComplete: true,
