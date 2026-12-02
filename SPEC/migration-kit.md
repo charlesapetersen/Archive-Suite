@@ -64,21 +64,36 @@ The sheet embeds up to six first-page samples. It uses PDF page rotation and ima
 metadata when rendering them. Use **Turn preview** for a scan whose content is sideways or upside
 down. Samples support inspection and the preview turn is temporary.
 
-## File and verify an approved PDF migration
+## File and verify an approved migration
 
 Install `qpdf` and pick a new or empty local folder for the derived archive. The source, originals,
 state and destination must be separate directory trees.
 
 ```sh
-"$tool" import "$state" "$HOME/Documents/Derived archive"
-"$tool" verify "$state" "$HOME/Documents/Derived archive"
+state="$HOME/Documents/Migration state"
+derived="$HOME/Documents/Derived archive"
+"$tool" import "$state" "$derived"
+"$tool" verify "$state" "$derived"
 ```
 
-`import` files accepted PDF entries, stores the approved fields with their evidence and preserves
+For PDFs, `import` files accepted entries, stores the approved fields with their evidence and preserves
 any matched original. It runs the independent read-back check and saves `verify-report.md` in
 state. `verify` repeats the check without filing. After an interruption, run the same `import`
 command with the same state and destination. If the source or reviewed decisions have changed,
 start a new migration.
+
+For image-only groups, choose a mapping mode before review.
+
+- **Wrap as PDF** makes a reading PDF with one image per page in the order shown in the review.
+  It uses the image's full resolution and orientation, records that OCR is pending, and keeps
+  every original file byte for byte in `Preservation`. The wrapper refuses multi-frame or
+  unreadable images and images over 100 megapixels.
+- **Stage for Processor** keeps the group's numbered original images and `migration-intake.json`
+  under `DERIVED/.archivesuite/processor-intake/`. Choose a staged group folder in Processor's
+  **Process Files** workflow to run OCR. The sidecar supplies the approved metadata, evidence,
+  page order and source checksums for the handoff. Migration does not start OCR.
+
+For an archive with only staged images, `qpdf` is unnecessary.
 
 ## Request optional model suggestions
 

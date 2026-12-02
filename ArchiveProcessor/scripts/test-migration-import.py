@@ -5,8 +5,10 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import struct
 import subprocess
 import tempfile
+import zlib
 
 
 FIXTURES = runpy.run_path(str(Path(__file__).with_name("test-migration-mapping.py")))
@@ -111,7 +113,71 @@ def pdf_import(scratch):
     run(state, "verify", output, error="preservation")
 
 
+def png(width, colour):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, 2, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress((b"\x00" + colour * width) * 2)) + chunk(b"IEND", b""))
+
+
+def images_import(scratch, mode):
+    state, source, output = (scratch / name for name in ("state", "source", "derived"))
+    album = source / "Album"
+    album.mkdir(parents=True)
+    state.mkdir(mode=0o700)
+    first, second = png(3, b"\x30\x60\x90"), png(5, b"\x90\x60\x30")
+    (album / "page10.png").write_bytes(second)
+    (album / "page2.png").write_bytes(first)
+    mapping = {
+        "schemaVersion": 1,
+        "sourceProfile": {"roots": ["primary"]},
+        "pairing": {"imageGrouping": {
+            "mode": "folder-as-document", "sortBy": "natural-filename", "importMode": mode,
+        }},
+        "fieldRules": [{"id": "album-title", "from": "folder:1", "to": "title"}],
+    }
+    review(state, source, mapping)
+    before = snapshot(source)
+    run(state, "import", output)
+    derived = snapshot(output)
+
+    if mode == "wrap-image-pdf":
+        pdf = output / "Album.pdf"
+        assert subprocess.check_output(["qpdf", "--show-npages", pdf]).strip() == b"2"
+        graph = json.loads(subprocess.check_output(["qpdf", "--json", "--json-key=pages", "--json-key=qpdf", pdf]))
+        boxes = [graph["qpdf"][1]["obj:" + page["object"]]["value"]["/MediaBox"] for page in graph["pages"]]
+        assert boxes == [[0, 0, 3, 2], [0, 0, 5, 2]]
+        record = json.loads((output / "Album.pdf.archivesuite.json").read_bytes())
+        assert record["ocrPending"] and [page["role"] for page in record["pages"]] == ["image", "image"]
+        assert record["documents"][0]["fields"]["title"]["value"] == "Album"
+        folder = (output / "Preservation").joinpath(record["documents"][0]["id"].lower(), record["fileID"].lower())
+        assert (folder / "source-1.png").read_bytes() == first
+        assert (folder / "source-2.png").read_bytes() == second
+    else:
+        group = output / ".archivesuite" / "processor-intake" / "Album"
+        metadata = json.loads((group / "migration-intake.json").read_bytes())
+        assert [page["sourcePath"] for page in metadata["pages"]] == ["Album/page2.png", "Album/page10.png"]
+        assert metadata["documentFields"]["title"]["value"] == "Album"
+        assert (group / "000001.png").read_bytes() == first
+        assert (group / "000002.png").read_bytes() == second
+        assert not list(output.rglob("*.pdf"))
+        # Recreate the ready-to-publish staging directory left by an interruption.
+        group.rename(group.with_name(".migration-intake-" + metadata["entryID"]))
+
+    run(state, "import", output)
+    run(state, "verify", output)
+    assert snapshot(output) == derived
+    assert snapshot(source) == before
+    if mode == "stage-for-processor":
+        (group / "000002.png").write_bytes(first)
+        run(state, "verify", output, error="intake image differs")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="migration-import-proof-") as folder:
         pdf_import(Path(folder))
-    print("Offline migration PDF filing and verification passed.")
+    for mode in ("wrap-image-pdf", "stage-for-processor"):
+        with tempfile.TemporaryDirectory(prefix="migration-image-proof-") as folder:
+            images_import(Path(folder), mode)
+    print("Offline PDF filing, image wrapping and Processor staging passed.")

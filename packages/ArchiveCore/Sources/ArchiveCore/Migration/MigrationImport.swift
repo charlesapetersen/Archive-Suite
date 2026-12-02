@@ -93,9 +93,8 @@ public enum MigrationImport {
             let approved = try MigrationArtifacts.checkedManifest(inventory: inventory, mapping: mapping, manifest: manifest)
             let accepted = approved.entries.filter { $0.decision == .accept }
             guard !accepted.isEmpty else { throw MigrationError.invalid("Accept at least one item in the current review first.") }
-            guard accepted.allSatisfy({ $0.mode == "pdf" }) else {
-                throw MigrationError.invalid("This import currently requires accepted PDF entries.")
-            }
+            let pairs = accepted.filter { $0.mode != MigrationSpec.ImageMode.stage.rawValue }
+            let staging = accepted.filter { $0.mode == MigrationSpec.ImageMode.stage.rawValue }
             try MigrationArtifacts.validateState(state.path, source: source.primary, originals: source.originals)
             try source.requireUnchangedSources()
 
@@ -121,34 +120,43 @@ public enum MigrationImport {
                 }
                 return Input(root: directory, file: file[0])
             }
-            func inputs(_ entry: MigrationManifest.Entry) throws -> (Input, [Input], Int) {
-                guard let path = entry.sourcePaths.first, entry.sourcePaths.count == 1 else {
-                    throw MigrationError.invalid("An approved PDF entry has no unique source.")
+            func primary(_ entry: MigrationManifest.Entry) throws -> [Input] {
+                try entry.sourcePaths.map { try input($0, root: "primary") }
+            }
+            func pairInputs(_ entry: MigrationManifest.Entry) throws -> (primary: [Input], kept: [Input], pages: Int) {
+                let files = try primary(entry)
+                if entry.mode == MigrationSpec.ImageMode.wrap.rawValue, !files.isEmpty,
+                   files.allSatisfy({ $0.file.pages == 1 }) {
+                    return (files, files, files.count)
                 }
-                let originalPDF = try input(path, root: "primary")
-                guard let pages = originalPDF.file.pages, pages > 0 else {
-                    throw MigrationError.invalid("An approved PDF entry has no verified page count.")
+                guard entry.mode == "pdf", files.count == 1, let pages = files[0].file.pages, pages > 0 else {
+                    throw MigrationError.invalid("An approved entry has no verified page count.")
                 }
-                return (originalPDF, try entry.originals.map { try input($0, root: "originals") }, pages)
+                return (files, try entry.originals.map { try input($0, root: "originals") }, pages)
             }
 
             if command == .apply {
-                for entry in accepted {
+                for entry in pairs {
                     try Task.checkCancellation()
-                    let (pdf, kept, pages) = try inputs(entry)
-                    try file(entry, input: pdf, kept: kept, pages: pages, state: state, output: output,
+                    let (inputs, kept, pages) = try pairInputs(entry)
+                    try file(entry, inputs: inputs, kept: kept, pages: pages, state: state, output: output,
                              filer: filer, rootID: ledger.rootInstanceID, preparePDF: preparePDF)
                 }
             }
+            for entry in staging {
+                try Task.checkCancellation()
+                try MigrationIntake.run(entry, inputs: primary(entry), output: output,
+                                        reviewSHA256: digest, apply: command == .apply)
+            }
             let snapshot = reader.discover()
-            let wanted = Set(accepted.compactMap(\.target).map { Data($0.utf8) })
+            let wanted = Set(pairs.compactMap(\.target).map { Data($0.utf8) })
             guard snapshot.inventory.isComplete, snapshot.rootIdentity == output.identity,
                   Set(snapshot.inventory.relativePDFPaths.map({ Data($0.utf8) })) == wanted else {
                 throw MigrationError.invalid("The derived archive PDF paths differ from the accepted review.")
             }
-            for entry in accepted {
+            for entry in pairs {
                 try Task.checkCancellation()
-                let (_, kept, pages) = try inputs(entry)
+                let (_, kept, pages) = try pairInputs(entry)
                 guard let pair = try frozenPair(entry, state: state) else {
                     throw MigrationError.invalid("The filing ledger is missing an accepted entry.")
                 }
@@ -164,8 +172,9 @@ public enum MigrationImport {
             let report = """
                 # Migration verification
 
-                Verified \(accepted.count) accepted PDF pairs and their recorded Preservation originals.
-                Source bytes and recorded metadata match the inventory.
+                Verified \(pairs.count) accepted PDF pairs, their recorded Preservation originals and
+                \(staging.count) Processor intake groups.
+                The source census, available byte digests and recorded metadata match the inventory.
                 Review SHA-256: \(digest)
                 Mapping SHA-256: \(approved.specSHA256)
 
@@ -201,7 +210,7 @@ public enum MigrationImport {
         try state.read(pairName(entry)).map { try JSONDecoder().decode(MigrationPair.self, from: $0) }
     }
 
-    private static func file(_ entry: MigrationManifest.Entry, input: Input, kept: [Input], pages: Int,
+    private static func file(_ entry: MigrationManifest.Entry, inputs: [Input], kept: [Input], pages: Int,
                              state: State, output: MigrationDestination, filer: CataloguePairFiler, rootID: UUID,
                              preparePDF: (Data, CataloguePDFIdentity) throws -> Data) throws {
         let occurrence = try occurrence(for: entry, rootID: rootID)
@@ -211,7 +220,8 @@ public enum MigrationImport {
             pair = existing
         } else {
             let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
-            let bytes = try preparePDF(input.bytes(), identity)
+            let readingPDF = try entry.mode == "pdf" ? inputs[0].bytes() : MigrationImagePDF.wrap(inputs)
+            let bytes = try preparePDF(readingPDF, identity)
             let (record, preservation) = try MigrationPair.makeRecord(for: entry, identity: identity, pageCount: pages, kept: kept)
             try output.withDirectory(Array(occurrence.relativePath.components(separatedBy: "/").dropLast()), create: true) { _ in }
             pair = MigrationPair(operationID: UUID(), destination: try filer.destination(at: occurrence),

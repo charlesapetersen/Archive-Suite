@@ -422,6 +422,7 @@ enum MigrationDryRun {
     private static func validComponent(_ component: String) -> Bool {
         !component.isEmpty && component != "." && component != ".." && component.utf8.count <= 255 &&
             ![".archivesuite", "preservation", ".git"].contains(component.lowercased()) &&
+            !component.lowercased().hasPrefix(MigrationIntake.pendingPrefix) &&
             !component.contains("/") && !component.contains("\\") &&
             !component.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     }

@@ -188,6 +188,12 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}locked = openat(opened, claim, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)"
   # The source input is read-only. The Preservation publisher supplies the exclusive incoming descriptor.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationImport.swift${SEP}guard fcopyfile(input.descriptor, output, nil, copyfile_flags_t(COPYFILE_DATA)) == 0 else {"
+  # Processor staging publishes from checked descriptors in the derived root only. Existing
+  # page, metadata and group names are verified and never replaced.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationIntake.swift${SEP}renameatx_np(folder.descriptor, pending, folder.descriptor, name, UInt32(RENAME_EXCL)) == 0,"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationIntake.swift${SEP}let descriptor = openat(parent.descriptor, temporary, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationIntake.swift${SEP}if CatalogueReadDirectory.hasPath(descriptor, temporaryPath) { _ = unlinkat(parent.descriptor, temporary, 0) }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationIntake.swift${SEP}renameatx_np(parent.descriptor, temporary, folder.descriptor, name, UInt32(RENAME_EXCL)) == 0,"
   # PreservationFiler borrows the catalogue pair lock and writes only its reserved originals
   # tree. Incoming files are exclusive and names are claimed without replacing existing data.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}if mkdirat(parent, pending, 0o700) != 0, errno != EEXIST { throw Self.ioError() }"

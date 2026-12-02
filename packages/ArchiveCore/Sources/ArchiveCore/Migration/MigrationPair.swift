@@ -81,8 +81,11 @@ struct MigrationPair: Codable {
 
     func record(for entry: MigrationManifest.Entry, pageCount: Int) throws -> CatalogueRecord {
         let record = try CatalogueRecord(json: companion)
+        let imageOnly = entry.mode == MigrationSpec.ImageMode.wrap.rawValue
         guard record.pages.count == pageCount,
+              record.pages.allSatisfy({ $0.role == (imageOnly ? "image" : "page") }),
               let raw = try JSONSerialization.jsonObject(with: companion) as? [String: Any],
+              (raw["ocrPending"] as? Bool) == (imageOnly ? true : nil),
               let documents = raw["documents"] as? [[String: Any]], documents.count == 1,
               try Self.agrees(documents[0]["fields"], with: entry.documentFields),
               try Self.agrees(raw["fileFields"], with: entry.fileFields) else {
@@ -126,7 +129,8 @@ struct MigrationPair: Codable {
             let source = preservation.sources[index]
             guard source.fingerprint.byteCount == input.file.bytes,
                   MigrationFiles.hex(source.fingerprint.sha256) == input.file.sha256,
-                  preservation.pages[index].sourceIndex == index, preservation.pages[index].originalPageIndex == 0 else {
+                  preservation.pages[index].sourceIndex == index, preservation.pages[index].originalPageIndex == 0,
+                  preservation.pages[index].id == record.pages[index].sourcePageID else {
                 throw PreservationCopy.Failure.unverified
             }
         }
