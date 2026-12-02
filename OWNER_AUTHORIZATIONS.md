@@ -62,6 +62,15 @@ no GLM 5.3 Flash deployment, so send the same 100 frozen GLM requests (the same 
 text, request digests rechecked) to GLM 5.3 Flash through OpenRouter on the personal OpenRouter key,
 about $0.30, inside the same $3 item cap. Keep the scoring labels and saved raw replies local.
 
+### November model-sweep Gemini comparisons
+
+Owner approval, 2026-12-02 walkthrough (07:36 report), for `W46.model-sweep-owner-gemini`. Send the
+179 frozen dating image requests and the 61 held-out rotation escalations (owner pages) to Gemini 3.8
+Flash through the owner's Google AI Ultra subscription on the owner's personal Google account, for example
+Colab under the Ultra plan. Not OpenRouter and no API key: no money is spent. This is an owner
+exception to the project's plan-route rule for this item only. Keep the scoring labels and saved
+replies local, and record the model revision that answered.
+
 ## How this file works
 
 - ~~**The hold-queue categories still stand in general.** This file is the ONLY place that narrows them, and it
