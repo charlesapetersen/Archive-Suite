@@ -1,3 +1,4 @@
+import ArchiveCore
 import CoreGraphics
 import Foundation
 import ImageIO

@@ -31,92 +31,30 @@ enum SearchableArchival {
     /// Whether this Mac can write it.
     static var isAvailable: Bool { CompressedPage.qpdf != nil }
 
-    /// Prepare a new derivative of a pre-OCRed PDF. Only the catalogue identity is added. The
-    /// selected input stays untouched, and the candidate must preserve every active page and its
-    /// rendering, document information, catalog and existing XMP before it can become a working PDF.
     static func catalogueCopy(of source: URL, identity: CataloguePDFIdentity) throws -> Data {
-        try withCatalogueMetadata(Data(contentsOf: source), identity: identity,
-                                  unreadable: PDFError.sourceUnreadable(source)) { existing in
-            let packet = existing ?? Data("""
-                <x:xmpmeta xmlns:x="adobe:ns:meta/">
-                <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-                </rdf:RDF></x:xmpmeta>
-                """.utf8)
-            guard let xmp = identity.adding(to: packet) else {
-                throw Failure.check("the source metadata could not safely carry a new identity")
-            }
-            return xmp
-        }
+        let original = try Data(contentsOf: source)
+        try ReOCRIncrementalWriter.eligibility(of: original).get()
+        return try withCatalogueRunner { try CataloguePDFCopy.addingIdentity(to: original, identity: identity, run: $0) }
     }
 
-    /// Improve OCR's verified candidate as the file's next content generation (W49.proc-item-fields-rerun): the same
-    /// pages and the same metadata with `identity` in place of `old`, checked the same way as `catalogueCopy`. A full
-    /// qpdf save, so the candidate no longer keeps the original's bytes as a prefix; Processor history keeps those.
     static func nextGeneration(of candidate: Data, replacing old: CataloguePDFIdentity,
                                with identity: CataloguePDFIdentity) throws -> Data {
-        try withCatalogueMetadata(candidate, identity: identity,
-                                  unreadable: Failure.check("the revised PDF could not be read")) { existing in
-            guard let existing, let xmp = identity.replacing(old, in: existing) else {
-                throw Failure.check("the revised PDF's metadata could not safely carry its new content generation")
-            }
-            return xmp
+        try ReOCRIncrementalWriter.eligibility(of: candidate).get()
+        return try withCatalogueRunner {
+            try CataloguePDFCopy.replacingIdentity(in: candidate, replacing: old, with: identity, run: $0)
         }
     }
 
-    /// `original` with its catalog's XMP replaced by what `metadata` makes of the existing packet (nil: none), as a
-    /// full qpdf save that keeps every stream as it is; refused unless the preservation check finds only that change
-    /// and the result reads back `identity`.
-    private static func withCatalogueMetadata(_ original: Data, identity: CataloguePDFIdentity, unreadable: Error,
-                                              metadata: (Data?) throws -> Data) throws -> Data {
+    private static func withCatalogueRunner(_ body: (CataloguePDFCopy.Run) throws -> Data) throws -> Data {
         guard let qpdf = CompressedPage.qpdf else { throw Failure.noQPDF }
-        try ReOCRIncrementalWriter.eligibility(of: original).get()
-        guard let originalDoc = ReOCRPreservationCheck.document(original), originalDoc.numberOfPages > 0,
-              let catalog = originalDoc.catalog else { throw unreadable }
-        var existing: Data?
-        if CGPDFDictionaryGetObject(catalog, "Metadata", nil) {
-            guard let packet = ReOCRPreservationCheck.metadata(of: originalDoc, requireKnownStreamKeys: true) else {
-                throw Failure.check("the source metadata could not be read")
-            }
-            existing = packet
+        var budget: PDFChildBudget?
+        let bytes = try body { arguments, pages in
+            let active = budget ?? PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pages))
+            budget = active
+            return try run(qpdf, arguments, budget: active, allowWarnings: false)
         }
-        let xmp = try metadata(existing)
-
-        let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(originalDoc.numberOfPages))
-        let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent("ap-catalogue-copy-" + UUID().uuidString, isDirectory: true)
-        try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        defer { try? fm.removeItem(at: dir) }
-        let input = dir.appendingPathComponent("original.pdf")
-        let patch = dir.appendingPathComponent("catalogue.json")
-        let output = dir.appendingPathComponent("derivative.pdf")
-        try original.write(to: input, options: .withoutOverwriting)
-        let shape = try jsonShape(qpdf, input, budget: budget, allowWarnings: false)
-        var newCatalog = shape.catalog
-        let metadataObject = "\(shape.maxObject + 1) 0 R"
-        newCatalog["/Metadata"] = metadataObject
-        let update: [String: Any] = ["qpdf": [
-            ["jsonversion": 2, "pushedinheritedpageresources": false, "calledgetallpages": false,
-             "maxobjectid": shape.maxObject + 1],
-            [
-                "obj:\(shape.root)": ["value": newCatalog],
-                "obj:\(metadataObject)": ["stream": [
-                    "dict": ["/Type": "/Metadata", "/Subtype": "/XML"],
-                    "data": xmp.base64EncodedString()
-                ]]
-            ]
-        ]]
-        try JSONSerialization.data(withJSONObject: update, options: .withoutEscapingSlashes).write(to: patch)
-        try run(qpdf, [input.path, "--update-from-json=" + patch.path, "--stream-data=preserve",
-                       "--newline-before-endstream", output.path], budget: budget, allowWarnings: false)
-        let candidate = try Data(contentsOf: output)
-        let problems = ReOCRPreservationCheck.problems(original: original, candidate: candidate, replacing: [],
-                                                       requiresOriginalPrefix: false, catalogueMetadata: xmp)
-        guard problems.isEmpty, let written = ReOCRPreservationCheck.document(candidate),
-              CataloguePDFIdentity.identity(in: written) == identity else {
-            throw Failure.check(problems.first ?? "the copied catalogue identity could not be verified")
-        }
-        try budget.check()
-        return candidate
+        try budget?.check()
+        return bytes
     }
 
     /// `sources`' pages in order as one PDF/A-2b file at `url`, written atomically. `pageHeaders`: one entry per page

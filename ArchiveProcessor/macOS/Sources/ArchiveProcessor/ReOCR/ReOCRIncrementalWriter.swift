@@ -1,3 +1,4 @@
+import ArchiveCore
 import CoreGraphics
 import CPDFium
 import Foundation
@@ -56,7 +57,7 @@ enum ReOCRIncrementalWriter {
     static func candidate(original: Data, replacements: [Int: Data], layers: [Int: ReOCRLayer]) throws
         -> (bytes: Data, layerPages: Set<Int>) {
         guard !replacements.isEmpty || !layers.isEmpty else { throw Failure.noReplacements }
-        if isSignedOrCertified(original) { throw Failure.signed }
+        if CataloguePDFCopy.isSignedOrCertified(original) { throw Failure.signed }
         let rewrite = endsInCrossReferenceStream(original)
         let flags = rewrite ? FPDF_NO_INCREMENTAL : FPDF_INCREMENTAL
         let revised = try PDFium.serialized { try revise(original, replacements, layers, flags: flags) }
@@ -80,7 +81,7 @@ enum ReOCRIncrementalWriter {
 
     /// Check before offering a file for OCR, and again when building its candidate.
     static func eligibility(of original: Data) -> Result<Void, Failure> {
-        if isSignedOrCertified(original) { return .failure(.signed) }
+        if CataloguePDFCopy.isSignedOrCertified(original) { return .failure(.signed) }
         return PDFium.serialized {
             original.withUnsafeBytes { raw in
                 switch openOriginal(raw) {
@@ -91,44 +92,6 @@ enum ReOCRIncrementalWriter {
                 }
             }
         }
-    }
-
-    /// PDFium's signature enumeration misses fields nested under another form field. Quartz can also see
-    /// certification and usage-rights signatures stored in the catalog.
-    private static func isSignedOrCertified(_ data: Data) -> Bool {
-        guard let doc = ReOCRPreservationCheck.document(data) else { return false }
-        defer { withExtendedLifetime(doc) {} }
-        guard let catalog = doc.catalog else { return false }
-        var perms: CGPDFDictionaryRef?
-        if CGPDFDictionaryGetDictionary(catalog, "Perms", &perms), let perms {
-            for key in ["DocMDP", "UR", "UR3"] {
-                var value: CGPDFObjectRef?
-                if CGPDFDictionaryGetObject(perms, key, &value) { return true }
-            }
-        }
-        var form: CGPDFDictionaryRef?
-        guard CGPDFDictionaryGetDictionary(catalog, "AcroForm", &form), let form else { return false }
-        var fields: CGPDFArrayRef?
-        guard CGPDFDictionaryGetArray(form, "Fields", &fields), let fields else { return false }
-        var visited = Set<CGPDFDictionaryRef>()
-        var pending = [(fields, false)]
-        while let (fields, inheritedSignatureType) = pending.popLast() {
-            for index in 0..<CGPDFArrayGetCount(fields) {
-                var field: CGPDFDictionaryRef?
-                guard CGPDFArrayGetDictionary(fields, index, &field), let field,
-                      visited.insert(field).inserted else { continue }
-                var type: UnsafePointer<CChar>?
-                let signatureType = CGPDFDictionaryGetName(field, "FT", &type)
-                    ? type.map { String(cString: $0) == "Sig" } ?? false : inheritedSignatureType
-                var value: CGPDFDictionaryRef?
-                if signatureType && CGPDFDictionaryGetDictionary(field, "V", &value) { return true }
-                var children: CGPDFArrayRef?
-                if CGPDFDictionaryGetArray(field, "Kids", &children), let children {
-                    pending.append((children, signatureType))
-                }
-            }
-        }
-        return false
     }
 
     /// Whether the file's last cross-reference section is a stream (PDF 1.5) rather than an `xref` table. The pinned

@@ -18,8 +18,8 @@ import Foundation
 ///
 /// The pages being replaced are checked by the caller against the new text. Empty `problems` means the candidate
 /// may go to review; any problem stops publication.
-enum ReOCRPreservationCheck {
-    static func problems(original: Data, candidate: Data, replacing: Set<Int>, editingLayers: Set<Int> = [],
+public enum ReOCRPreservationCheck {
+    public static func problems(original: Data, candidate: Data, replacing: Set<Int>, editingLayers: Set<Int> = [],
                          requiresOriginalPrefix: Bool = true, catalogueMetadata: Data? = nil) -> [String] {
         var out: [String] = []
         if requiresOriginalPrefix && (candidate.count <= original.count || candidate.prefix(original.count) != original) {
@@ -117,7 +117,7 @@ enum ReOCRPreservationCheck {
     /// Whether `got` is the page `want`, moved: the same graph apart from the page-tree link, the same effective
     /// inheritable attributes wherever they are held, the same boxes, rotation and pixels. For a replaced page, which
     /// comes from another document; nil when it is the same.
-    static func samePage(_ want: CGPDFPage, _ got: CGPDFPage, path: String) -> String? {
+    public static func samePage(_ want: CGPDFPage, _ got: CGPDFPage, path: String) -> String? {
         guard let da = want.dictionary, let db = got.dictionary else { return "\(path): cannot be read" }
         var compare = GraphCompare()
         if let diff = compare.dictionaries(da, db, path: path, skip: Set(GraphCompare.inheritable)) { return diff }
@@ -133,7 +133,7 @@ enum ReOCRPreservationCheck {
 
     /// The only allowed change is an append to the annotation arrays of the named pages. Compare the
     /// complete active graph and each array's old prefix, including destinations reached through it.
-    static func appendedNoteLinkProblems(original: CGPDFDocument, candidate: CGPDFDocument,
+    public static func appendedNoteLinkProblems(original: CGPDFDocument, candidate: CGPDFDocument,
                                          additions: [Int: Int]) -> String? {
         let count = original.numberOfPages
         guard count == candidate.numberOfPages, let before = original.catalog, let after = candidate.catalog else {
@@ -183,12 +183,12 @@ enum ReOCRPreservationCheck {
     /// depending on the byte after it: `636.05]` and `636.05 ]` differ in the last bits, and qpdf writes arrays with
     /// spaces, so an unchanged box in a real archive PDF read as changed (W49.storage-pilot: 15 of 55). Values that
     /// agree to one part in 10^9 are that number; any edit a writer makes changes far more, and pixels are still compared.
-    static func sameReal(_ x: CGFloat, _ y: CGFloat) -> Bool {
+    public static func sameReal(_ x: CGFloat, _ y: CGFloat) -> Bool {
         guard x.isFinite, y.isFinite else { return x == y }   // an infinite bound would accept any number
         return x == y || abs(x - y) <= 1e-9 * max(1, abs(x), abs(y))
     }
 
-    static func sameRect(_ a: CGRect, _ b: CGRect) -> Bool {
+    public static func sameRect(_ a: CGRect, _ b: CGRect) -> Bool {
         sameReal(a.origin.x, b.origin.x) && sameReal(a.origin.y, b.origin.y)
             && sameReal(a.width, b.width) && sameReal(a.height, b.height)
     }
@@ -196,7 +196,7 @@ enum ReOCRPreservationCheck {
     /// The one value a revision may give the information dictionary's `/Producer` (see `problems`).
     static let editorProducer = "PDFium"
 
-    static func metadata(of document: CGPDFDocument, requireKnownStreamKeys: Bool = false) -> Data? {
+    public static func metadata(of document: CGPDFDocument, requireKnownStreamKeys: Bool = false) -> Data? {
         var stream: CGPDFStreamRef?
         guard let catalog = document.catalog,
               CGPDFDictionaryGetStream(catalog, "Metadata", &stream), let stream else { return nil }
@@ -216,15 +216,15 @@ enum ReOCRPreservationCheck {
         return Data(bytes: p, count: CGPDFStringGetLength(s))
     }
 
-    static func document(_ data: Data) -> CGPDFDocument? {
+    public static func document(_ data: Data) -> CGPDFDocument? {
         guard let provider = CGDataProvider(data: data as CFData) else { return nil }
         return CGPDFDocument(provider)
     }
 
     /// The page drawn into an RGBA bitmap at up to 600 px on its long side; nil when it cannot be drawn.
-    static func render(_ page: CGPDFPage) -> Data? { render(page, box: .cropBox) }
+    public static func render(_ page: CGPDFPage) -> Data? { render(page, box: .cropBox) }
 
-    static func render(_ page: CGPDFPage, box: CGPDFBox) -> Data? {
+    public static func render(_ page: CGPDFPage, box: CGPDFBox) -> Data? {
         let rect = page.getBoxRect(box)
         guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else { return nil }
         let size = page.rotationAngle % 180 == 0 ? rect.size : CGSize(width: rect.height, height: rect.width)

@@ -1,3 +1,4 @@
+import ArchiveCore
 #if DEBUG // a test driver, compiled out of Release
 import CoreGraphics
 import Foundation

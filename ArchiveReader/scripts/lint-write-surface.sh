@@ -128,6 +128,12 @@ ALLOW=(
   "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Thumbnails/PDFThumbnailer.swift${SEP}try data.write(to: fileURL, options: .atomic)"
   "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/Thumbnails/PDFThumbnailer.swift${SEP}try? FileManager.default.removeItem(at: url)"
 
+  # CataloguePDFCopy: both writes and cleanup stay inside a new private UUID scratch directory
+  # under the system temporary directory. The producer provides bytes, never an output path.
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/PDF/CataloguePDFCopy.swift${SEP}defer { try? fm.removeItem(at: dir) }"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/PDF/CataloguePDFCopy.swift${SEP}try original.write(to: input, options: .withoutOverwriting)"
+  "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCore/PDF/CataloguePDFCopy.swift${SEP}try patchBytes.write(to: patch, options: .withoutOverwriting)"
+
   # TagVocabulary: its own JSON cache of subject tag NAMES, at a URL the owning app injects (each app
   # keeps its own — the Reader is sandboxed, the Processor is not) and which is redirected to a scratch
   # directory under any self-test driver. The path is never a corpus path: nothing derives it from a
