@@ -14,7 +14,8 @@ enum VisionPhotoRetryContract {
               KeychainHelper.isHeadlessTestMode else { return }
         didRun = true
         Task {
-            let failures = await run()
+            let failures = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_MODE"] == "overlap"
+                ? await VisionPhotoRetryOverlapContract.run() : await run()
             let report = failures.isEmpty ? "ALL PASS\n" : failures.joined(separator: "\n") + "\n"
             if let output = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_OUT"] {
                 try? Data(report.utf8).write(to: URL(fileURLWithPath: output), options: .atomic)
