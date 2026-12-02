@@ -36096,6 +36096,26 @@
     "pages exact": 0.8775510204081632,
     "resolved pages": 147,
     "failed windows": 0
+   },
+   "glm-c1": {
+    "known gaps": 146,
+    "right": 98,
+    "gap accuracy": 0.6712328767123288,
+    "false splits": 2,
+    "false merges": 46,
+    "pages exact": 0.17687074829931973,
+    "resolved pages": 147,
+    "failed windows": 0
+   },
+   "glm-c3": {
+    "known gaps": 146,
+    "right": 136,
+    "gap accuracy": 0.9315068493150684,
+    "false splits": 7,
+    "false merges": 3,
+    "pages exact": 0.8367346938775511,
+    "resolved pages": 147,
+    "failed windows": 0
    }
   },
   "paired": {
@@ -36107,15 +36127,19 @@
     "only second right": 3,
     "difference points": 26.027397260273972,
     "sign test p": 1.6183321349672042e-09
-   }
-  },
-  "unserved": {
+   },
    "glm": {
-    "windows": 100,
-    "reason": "2026-12-01: the gateway lists `GLM 5.3 Flash` in /v1/models, but /v1/model/info has no GLM deployment and /v1/chat/completions refuses the name (HTTP 400 `Invalid model name`, before inference, no charge); its 100 windows wait for the gateway to serve it again"
+    "pair": "glm c3 vs c1",
+    "scope": "IllustratedReview",
+    "gaps": 146,
+    "only first right": 43,
+    "only second right": 5,
+    "difference points": 26.027397260273972,
+    "sign test p": 1.3680484300948592e-08
    }
   },
-  "spent_usd": 0.496344
+  "unserved": {},
+  "spent_usd": 0.8657594200000001
  },
  "public": {
   "rows": [

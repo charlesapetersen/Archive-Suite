@@ -20,6 +20,26 @@
    "pages exact": 0.8775510204081632,
    "resolved pages": 147,
    "failed windows": 0
+  },
+  "glm-c1": {
+   "known gaps": 146,
+   "right": 98,
+   "gap accuracy": 0.6712328767123288,
+   "false splits": 2,
+   "false merges": 46,
+   "pages exact": 0.17687074829931973,
+   "resolved pages": 147,
+   "failed windows": 0
+  },
+  "glm-c3": {
+   "known gaps": 146,
+   "right": 136,
+   "gap accuracy": 0.9315068493150684,
+   "false splits": 7,
+   "false merges": 3,
+   "pages exact": 0.8367346938775511,
+   "resolved pages": 147,
+   "failed windows": 0
   }
  },
  "paired": {
@@ -31,6 +51,15 @@
    "only second right": 3,
    "difference points": 26.027397260273972,
    "sign test p": 1.6183321349672042e-09
+  },
+  "glm": {
+   "pair": "glm c3 vs c1",
+   "scope": "IllustratedReview",
+   "gaps": 146,
+   "only first right": 43,
+   "only second right": 5,
+   "difference points": 26.027397260273972,
+   "sign test p": 1.3680484300948592e-08
   }
  },
  "earlier": {
@@ -112,17 +141,17 @@
   }
  },
  "gateway": {
-  "calls": 100,
-  "spent_usd": 0.496344,
+  "calls": 200,
+  "spent_usd": 0.8657594200000001,
   "billed": {
-   "calls": 100,
-   "estimate": 0.496344,
-   "gateway_calls": 100,
-   "gateway": 0.248172,
-   "gateway_over_estimate": 0.5,
-   "charged": 0.496344
+   "calls": 200,
+   "estimate": 0.644589,
+   "gateway_calls": 200,
+   "gateway": 0.617587,
+   "gateway_over_estimate": 0.9581,
+   "charged": 0.865759
   },
-  "billed_note": "the gateway's own figure $0.2482 on 100 of 100 calls, 0.50 times the estimate on them",
+  "billed_note": "the gateway's own figure $0.6176 on 200 of 200 calls, 0.96 times the estimate on them",
   "retained_usd": 0.0,
   "by_arm": {
    "luna-c1": {
@@ -140,26 +169,21 @@
     "invalid": 0
    },
    "glm-c1": {
-    "calls": 0,
-    "charged_usd": 0,
-    "input_tokens": 0,
-    "output_tokens": 0,
+    "calls": 50,
+    "charged_usd": 0.1837625,
+    "input_tokens": 1140730,
+    "output_tokens": 25306,
     "invalid": 0
    },
    "glm-c3": {
-    "calls": 0,
-    "charged_usd": 0,
-    "input_tokens": 0,
-    "output_tokens": 0,
+    "calls": 50,
+    "charged_usd": 0.18565292,
+    "input_tokens": 1145230,
+    "output_tokens": 30133,
     "invalid": 0
    }
   }
  },
- "unserved": {
-  "glm": {
-   "windows": 100,
-   "reason": "2026-12-01: the gateway lists `GLM 5.3 Flash` in /v1/models, but /v1/model/info has no GLM deployment and /v1/chat/completions refuses the name (HTTP 400 `Invalid model name`, before inference, no charge); its 100 windows wait for the gateway to serve it again"
-  }
- },
+ "unserved": {},
  "c3_rule10": "10. A magazine or newsletter issue is split by article. Its cover or contents page (masthead, issue\n   date, table of contents) is one document; each article or editorial inside the issue starts a new one,\n   and a later page of the same article continues it. An advertisement photographed between two pages of\n   one article is part of that article: continue. Only where the articles cannot be told apart in photo\n   order (one article's pages interleaved with another's) is the whole issue one document, cover to end.\n"
 }

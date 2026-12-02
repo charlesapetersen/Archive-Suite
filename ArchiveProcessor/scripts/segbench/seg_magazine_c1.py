@@ -1,7 +1,7 @@
 """W47.wh-seg-magazine: prompt c1, with and without the article-within-issue rule, on the magazine box.
 
   python3 seg_magazine_c1.py plan                  # windows, cached answers and the cost bound (no calls)
-  python3 seg_magazine_c1.py collect --workers 1   # the uncached windows through the Stanford gateway (paid, capped)
+  python3 seg_magazine_c1.py collect --workers 1   # the uncached windows: Luna via the Stanford gateway, GLM via OpenRouter (paid, capped)
   python3 seg_magazine_c1.py release-budget        # free a send the gateway refused for its monthly budget (no charge)
   python3 seg_magazine_c1.py score              # segbench-results/seg-magazine-c1.{md,json}; no call
 
@@ -335,10 +335,9 @@ def cost():
                 "retained_usd": S.spent() - sum(r["charge"] for r in calls), "by_arm": by}
 
 
-# Models the gateway could not serve, with the reason; scored without them (owner call 13 still asks the owner).
-UNSERVED = {"glm": "2026-12-01: the gateway lists `GLM 5.3 Flash` in /v1/models, but /v1/model/info has no GLM "
-                   "deployment and /v1/chat/completions refuses the name (HTTP 400 `Invalid model name`, before "
-                   "inference, no charge); its 100 windows wait for the gateway to serve it again"}
+# Models no route could serve, with the reason; scored without them (owner call 13 still asks the owner). GLM was
+# here until W47.wh-seg-magazine-glm ran its 100 windows on OpenRouter (the gateway has no GLM deployment).
+UNSERVED: dict[str, str] = {}
 
 
 def cmd_score(_a):
@@ -384,7 +383,9 @@ def render(out) -> str:
          "Owner, 2026-11-19 (call 15): c1, the prompt of the ChatGPT, GLM and local 2B voters, still carries g1's "
          "full-magazine rule 10, so its `magazine` figure ranks nothing. c3 is c1 with rule 10 rewritten to the "
          "owner's article-within-issue rule (`magazine_rule.RULE10_G2`, the rewrite that made g2 from g1); nothing "
-         "else changes. Both prompts through the Stanford gateway, on its two models in the c1 voters' families.", "",
+         "else changes. Both prompts on the two models in the c1 voters' families: GPT 5.6 Luna through the Stanford "
+         "gateway, GLM 5.3 Flash through OpenRouter pinned to Z.AI fp8 (the app's GLM route; the gateway has no GLM "
+         "deployment, W47.wh-seg-magazine-glm), from the same frozen request bodies.", "",
          "## Stanford Illustrated Review (the owner's article rulings)", "", head]
     for m in pr:
         for v in VERSIONS:
@@ -405,25 +406,25 @@ def render(out) -> str:
             L.append(_row(n, e[k]))
     for m, u in out.get("unserved", {}).items():
         L += ["", f"{LABEL[m]} not scored: {u['reason']}."]
-    L += ["", "## Gateway", ""]
+    L += ["", "## Cost (gateway for Luna, OpenRouter for GLM)", ""]
     for arm, b in gw["by_arm"].items():
         L.append(f"- {arm}: {b['calls']} settled calls, ${b['charged_usd']:.4f}, {b['input_tokens']:,} input and "
                  f"{b['output_tokens']:,} output tokens, {b['invalid']} invalid")
     L += [f"- Item: ${gw['spent_usd']:.4f} counted of the ${CAP:.2f} cap (retained for unsettled requests "
-          f"${gw['retained_usd']:.4f}); {gw['billed_note']}", ""]
+          f"${gw['retained_usd']:.4f}); {gw['billed_note']} (for GLM, OpenRouter's usage.cost)", ""]
     L += ["## Measurement card", "",
           "- **Truth.** The owner's blind article rulings on the Illustrated Review (W46.seg-boxes-sir-article, "
           "locked; `seg_boxes.py verify sir`), the same truth as seg-magazine-rule.md. No tested route drafted it.",
           "- **Selection.** The box holding magazine issues, all 147 photos in 50 fixed windows (7 pages, stride 3); "
           "chosen by box, never by a route's answers or ABBYY text. The request bodies were frozen and hashed before "
           "any answer (execution-plans/items history, W47.wh-seg-magazine-prep).",
-          "- **Comparison.** One model, gateway, 1600 px thumbnails, Apple Vision text, windows, settings (temperature "
+          "- **Comparison.** One model, route, 1600 px thumbnails, Apple Vision text, windows, settings (temperature "
           "0, low reasoning, JSON mode) and scorer per pair; only rule 10 differs between c1 and c3. The Gemini and "
           "student rows are earlier runs on the same box and truth, not the same model.",
           "- **Noise.** Single runs. Gap decisions are paired, with an exact sign test on the discordant gaps; the "
           "1.4-3.2-point rerun floor (seg-boxes-score.md) is in pages exact, so a pages-exact gap inside it is a tie.",
-          "- **Scope.** GPT 5.6 Luna on the gateway, not the app's ChatGPT voter (gpt-6.1-sol through Codex) nor its "
-          "GLM voter (OpenRouter); the GLM pair is unmeasured (above). The Illustrated Review informed the g2 rewrite "
+          "- **Scope.** GPT 5.6 Luna on the gateway, not the app's ChatGPT voter (gpt-6.1-sol through Codex); GLM 5.3 "
+          "Flash on the app's own OpenRouter route (Z.AI fp8, no fallback). The Illustrated Review informed the g2 rewrite "
           "that c3 copies, so this box is not held out for the rule. One magazine and one alumni-magazine layout. "
           "The students trained on all 147 photos; no held-out magazine box exists (W47.wh-seg-magazine notes, "
           "\"The students\").", ""]
