@@ -185,6 +185,14 @@ ALLOW=(
   # ── rule 4 (raw POSIX write) ────────────────────────────────────────────────────────────────────
   # MigrationDestination creates only a disjoint derived root or a folder under its pinned descriptor.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}if mkdirat(parent, name, 0o700) != 0, errno != EEXIST { throw io(\"create derived folder\") }"
+  # PreservationFiler borrows the catalogue pair lock and writes only its reserved originals
+  # tree. Incoming files are exclusive and names are claimed without replacing existing data.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}if mkdirat(parent, pending, 0o700) != 0, errno != EEXIST { throw Self.ioError() }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}renameatx_np(parent, pending, parent, final, UInt32(RENAME_EXCL)) == 0 else { throw Self.ioError() }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}if sameEntry(fd, named: temporary, in: parent) { _ = unlinkat(parent, temporary, 0) }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}renameatx_np(parent, temporary, folder, name, UInt32(RENAME_EXCL)) == 0,"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}if create, mkdirat(parent, name, 0o755) != 0, errno != EEXIST { throw ioError() }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Preservation/PreservationFiler.swift${SEP}let fd = openat(parent, name, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)"
   # The audit ledger's append handle (already audited above as the ledger's own file).
   # Manual review checkpoints share one app-local directory descriptor for locking, staging and publication.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}let output = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
