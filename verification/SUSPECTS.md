@@ -1003,7 +1003,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** `scripts/test-filerelay.sh`-style session with an ended segment whose last page has not yet
   arrived: press Finish and count pages filed.
 - **Would clear it:** Finish holds until the page lands.
-- **Status:** `reproduced` — independently confirmed. Fix queued as `W49.proc-fix-s038`. [Independent evidence](evidence/processor/W49.relay-suspects-check.md).
+- **Status:** `fixed` — shipped in `W49.proc-fix-s038` (`d62696ba`, 2026-11-23). [Independent evidence](evidence/processor/W49.relay-suspects-check.md).
 - **History:**
   - 2026-10-21 W40.b3 — raised.
   - 2026-11-20 owner, Backlog sheet (call 28) — queued as `W49.relay-suspects` under phase rule 5a.
@@ -1024,7 +1024,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `P-50`.
 - **Would confirm it:** in a driver, hand off twice and count the files Process Files receives.
 - **Would clear it:** the second hand-off is empty or refused.
-- **Status:** `reproduced` — independently confirmed; fix queued as `W49.proc-fix-s039`. [VM evidence](evidence/processor/W49.proc-suspects-money-check.md).
+- **Status:** `fixed` — shipped in `W49.proc-fix-s039` (`388c4aea`, 2026-11-23). [VM evidence](evidence/processor/W49.proc-suspects-money-check.md).
 - **History:**
   - 2026-10-21 W40.b3 — raised.
   - 2026-11-20 owner, Backlog sheet (call 28) — queued as `W49.proc-suspects-money` under phase rule 5a.
@@ -1256,7 +1256,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Would confirm it:** in the VM, add the same scratch photo twice through the real window and count the rows (or
   the run's outputs).
 - **Would clear it:** one row, or a de-duplication before the run starts.
-- **Status:** `reproduced` — independently confirmed by `W49.proc-s048-check`; fix queued as `W49.proc-fix-s048`.
+- **Status:** `fixed` — shipped in `W49.proc-fix-s048` (`4da10f8f`, 2026-11-24).
   [Scratch evidence](evidence/processor/W49.proc-s048-verify.md).
 - **History:**
   - 2026-11-20 W49.proc-suspects-filing — raised.

@@ -30,6 +30,10 @@ AGENT_REPO="$REPO" AGENT_STATE="$STATE" AUTONOMOUS_PLAN="$PLAN" /usr/bin/python3
 echo "--- measurement review cadence (warn-only)"
 AGENT_REPO="$REPO" AGENT_STATE="$STATE" AUTONOMOUS_PLAN="$PLAN" /usr/bin/python3 "$AGENT_DIR/measure-review.py" upkeep \
   || echo "upkeep: the measurement review cadence failed; it runs again at the next upkeep"
+# W49.proc-arch-review & W46.eval-new-models: tick recurring gates automatically on commit/time cadence (owner, 2026-12-02).
+echo "--- architecture review & eval-new-models cadence (warn-only)"
+AGENT_REPO="$REPO" AGENT_STATE="$STATE" AUTONOMOUS_PLAN="$PLAN" /usr/bin/python3 "$AGENT_DIR/arch-review.py" upkeep \
+  || echo "upkeep: the arch-review/eval cadence failed; it runs again at the next upkeep"
 # W40.cache-budget: at most every 6 hours, the bench cache's size per folder against its budget, into
 # $STATE/cache-budget.txt. It measures and reports only; it never deletes. Never fails upkeep.
 if [ -f "$SCRIPTS/cache-budget.py" ]; then

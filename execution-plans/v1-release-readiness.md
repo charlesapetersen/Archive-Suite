@@ -29,40 +29,32 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
   1. Add a repeatable signed Release APK script (`release/build-android-apk.sh`) that reads release keystore credentials from environment variables / Keychain (never committed), stamps `versionName` / `versionCode` matching the suite release (starting `1.0.0`), and produces `/tmp/ArchiveCapture-<ver>.apk` plus a documented keystore backup procedure so future releases upgrade in place without uninstalling.
   2. Verify R8/ProGuard keep rules and Release APK behavior (QR scan, LAN, USB, Drive relay, Compose UI, crash-free queue persistence) by installing and running the Release APK through `ArchiveProcessor/scripts/e2e-phone-mac.sh` on the emulator.
 
-- **`W50.rc-ios-release-prep` [S-M]** (`lane: processor`, `uses: build`):
-  1. Prepare `ArchiveCaptureiOS` for Apple Developer Program + TestFlight distribution while keeping `ArchiveCaptureiOS/project.yml` unsigned (`CODE_SIGN_IDENTITY: "-"`) so the `ios-build` health gate stays green.
-  2. Add `release/build-ios-archive.sh` (accepting `DEVELOPMENT_TEAM`, bundle ID, version `1.0.0`, build number, and export method via env) to produce a signed `.xcarchive` / `.ipa` ready for `xcrun altool` / Xcode Organizer TestFlight upload.
-  3. Audit App Store Connect / TestFlight prerequisites: Info.plist usage strings (`NSCameraUsageDescription`, `NSLocalNetworkUsageDescription`, `NSBonjourServices`), `ITSAppUsesNonExemptEncryption`, full app icon set via `release/make-app-icons.swift ios`, and clean Release compilation (`-configuration Release -destination 'generic/platform=iOS'`).
+- **`W50.rc-ios-release-prep`** — Complete. `release/build-ios-archive.sh`, App Store Connect / TestFlight metadata, usage descriptions, and icon set are in place while keeping `ArchiveCaptureiOS/project.yml` unsigned for the `ios-build` gate. See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md).
 
 - **`W50.rc-update-check`** — Complete. Help ▸ Check for Updates… checks public GitHub releases on demand in all three Mac apps.
   Stable builds look for stable releases. Preview builds can also find published betas and RCs.
   The signed 1.0.0-rc.1 builds reached GitHub from the headless VM under their production entitlements,
   including App Sandbox for Reader and Notes. See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
-- **`W50.rc-local-seg-gate` [XS]** (`lane: processor`, `uses: build`):
-  1. Verify whether `charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit` is live on Hugging Face (`W41.app-local-seg-publish`).
-  2. Until those weights are published, ensure fresh 1.0 users cannot select a guaranteed-to-fail local 2B segmentation download: gate/hide the unpublished download route cleanly (or show a clear "not yet published" status and steer to working routes) with a unit test, and remove the gate automatically or via a one-line flip once `W41.app-local-seg-publish` completes.
+- **`W50.rc-local-seg-gate`** — Complete. Unpublished local 2B segmentation weights are cleanly gated until `W41.app-local-seg-publish` ships. See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md).
 
-- **`W50.rc-onboarding-sample`** — The [Quick Start](../docs/QUICK_START.md) uses the
+- **`W50.rc-onboarding-sample`** — Complete. The [Quick Start](../docs/QUICK_START.md) uses the
   [sample ZIP](../docs/sample-mini-archive.zip), which contains five Library of Congress scans and credits.
   Use that ZIP for the clean-machine smoke and release kit. The cold-start audit is recorded in
   [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md).
 
-### Group 2 — Post-1.1 convergence & verification (blocked on finite 1.0/1.1 code items)
+### Group 2 — Post-1.1 convergence & verification (updated 2026-12-02 Neon review)
 
-Owner update, 2026-11-30. The Intel compression helpers (`W49.proc-intel-compression`) and clickable output PDF
-footnotes and endnotes (`W49.proc-footnote-links-build`) are in the 1.1 build scope. Include both in the
-documentation and clean-machine verification. The separate Release app architecture requirements remain governed
-by `W50.rc-arch-and-notices`.
-The Personal Repository Migration Kit also moves into 1.1. Include its documented entry point and
-verified migration example in the release checks after `W49.migration-kit-verify`.
-
-All four items below wait on the finite 1.0/Dec-1/1.1 code-changing items (`W49.proc-remove-segment-json`, `W49.visionocrkit-drop-legacy-source`, `W49.proc-metadata-unified-apply`, `W40.reader-prose-more`, `W49.reader-fuzzy-search`, `W49.notes-editor-constructs`, `W49.proc-review-undo`, `W49.proc-resume-later-steps`, `W49.visionocrkit-swift6-cleanup`, plus `W49.proc-read-flag-newspaper-app` and `W49.proc-read-flag-newspaper-whole-app` for full re-verification).
+Owner updates (2026-11-30 and **2026-12-02**):
+- **Done (11/14):** `W49.proc-remove-segment-json`, `W49.visionocrkit-drop-legacy-source`, `W40.reader-prose-more`, `W49.reader-fuzzy-search`, `W49.notes-editor-constructs`, `W49.proc-review-undo`, `W49.proc-resume-later-steps`, `W49.visionocrkit-swift6-cleanup`, `W49.proc-intel-compression`, `W49.proc-footnote-links-build`, and `W49.migration-kit-verify` are all complete.
+- **Remaining in 1.0 RC scope:** `W49.proc-metadata-unified-apply` (unblocked once `W49.proc-metadata-consolidate-lead` completes on Claude + partial GPT; full GPT coverage split to `W49.proc-metadata-consolidate-lead-gpt` on Sat 2026-12-05), `W46.model-sweep-owner-gemini` (Gemini 3.8 Flash owner-page dating & rotation benchmarks on the owner's Google AI Ultra subscription), and `W50.rc-android-release` (final 1-page Drive smoke after owner release-key sign-in).
+- **Decoupled to next release (owner, 2026-12-02):** `W46.newspaper-photo-truth`, `W49.proc-read-flag-newspaper-app`, and `W49.proc-read-flag-newspaper-whole-app` no longer block `W50.rc-reverify`.
+- **Cross-family pre-RC review (owner, 2026-12-02, Decision 3):** Pair two different model families for the pre-RC delta architecture review (`W49.proc-arch-review`) and `W50.rc-reverify` sign-off; require a failing test or cross-family refute-check for every finding.
 
 - **`W50.rc-docs-sync` [S-M]** (`lane: docs,suite`, `uses: light`):
   - Sweep root `README.md`, `ArchiveProcessor/README.md`, `ArchiveReader/README.md`, `ArchiveNotes/README.md`, `ArchiveCapture/README.md`, `ArchiveCaptureiOS/README.md`, and in-app Help / first-launch copy so there are zero contradictions with the shipped 1.0 apps:
     - Remove obsolete Finder-tag writing/mirroring claims (`W49.storage-finder-drop-mirror`) and clearly explain catalogue-native `.archivesuite.json` companions + one-way legacy Finder-tag adoption.
-    - Update Processor README for the redesigned 5-tab Settings, app-managed local MLX models, searchable + 2-page PDFs, and unified metadata.
+    - Update Processor README for the current 7-tab Settings with search, app-managed local MLX models, searchable + 2-page PDFs, unified metadata, and `W46.model-sweep-owner-gemini` Gemini 3.8 Flash figures.
     - Remove stale "in active development ahead of user testing" disclaimers, state Apple Silicon (M1+) & macOS 14+ clearly, document notarized DMG + Android APK + iPhone TestFlight installation, and link to `docs/QUICK_START.md`.
 
 - **`W50.rc-clean-vm-smoke` [M · Tier-2]** (`lane: suite`, `uses: build,vm`):
@@ -74,9 +66,9 @@ All four items below wait on the finite 1.0/Dec-1/1.1 code-changing items (`W49.
   - Record evidence under `verification/evidence/core/W50.rc-clean-vm-smoke.md`; file `W40.fix-*` for any failure.
 
 - **`W50.rc-reverify` [M-L · Tier-2]** (`lane: suite`, `uses: build,vm`):
-  - Post-1.1 release-candidate verification pass (superseding Nov 26's `W40.h2`, run at RC HEAD by an independent verifier):
+  - Post-1.1 release-candidate verification pass (superseding Nov 26's `W40.h2`, run at RC HEAD with cross-family review sign-off):
     - Re-run every journey (`d1`–`d11`, Android Release APK E2E, iOS simulator E2E), full VM UI suites, layout/visual/accessibility sweeps (`e9`–`e13`), TSan/ASan (`e1`), and crash/leak harvest (`e2`).
-    - Reconcile all four feature ledgers (`verification/reader.md`, `notes.md`, `processor.md`, `capture.md`): re-verify and clear the 8 stale `broken` rows (`R-12`, `R-13`, `R-16`, `P-17`, `P-23`, `P-39`, `P-48`, `P-50`), move every `fixed-pending-recheck` row to `works` (or file `W40.fix-*`), and audit remaining `unproven` rows so every 1.0 promise has current evidence or an explicit disposition (`unverifiable-here` / `dropped`).
+    - Reconcile all four feature ledgers (`verification/reader.md`, `notes.md`, `processor.md`, `capture.md`): re-verify and clear the 7 stale `broken` rows (`R-12`, `R-13`, `R-16`, `P-17`, `P-23`, `P-39`, `P-48`), move every `fixed-pending-recheck` row to `works` (or file `W40.fix-*`), and audit remaining `unproven` rows so every 1.0 promise has current evidence or an explicit disposition (`unverifiable-here` / `dropped`).
   - Record evidence under `verification/evidence/core/W50.rc-reverify.md`.
 
 - **`W50.rc-release-kit` [S]** (`lane: suite,docs`, `uses: light`):
@@ -88,10 +80,10 @@ All four items below wait on the finite 1.0/Dec-1/1.1 code-changing items (`W49.
 
 ---
 
-## Owner milestones (`## HOLD QUEUE`)
+## Owner milestones (`## HOLD QUEUE`, updated 2026-12-02)
 
-- **`W40.g-sessions`** — finish `verification/sessions/processor-1.md` (ready 2026-11-28) and any follow-up fixes.
-- **`W40.i4`** — finish `verification/sessions/iphone-1.md` Part B on a real iPhone.
-- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — blocked on `W40.h2`, `W49.proc-pdfium-notices`, `W40.g-sessions`, `W40.i4`, and `W50.rc-release-kit`. Owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts notarized `1.0.0-beta.1` DMG + signed Android APK + TestFlight iOS build, and installs them in `/Applications` for dogfooding.
-- **`W40.h4` (Owner Acceptance + Closed Beta Pass — OWNER)** — blocked on `W40.h3`. Owner completes acceptance pass with the reconciled ledgers, runs the 3–5 person Closed Beta (`1.0.0-beta.1` → `1.0.0-rc.N`), confirms zero open `S1`/`S2` defects, and publishes Public `1.0.0`.
+- **`W40.g-sessions`** — **CLOSED (2026-12-02, Decision 4):** Reader, Notes, and both parts of `processor-1` were returned and all 20 follow-ups shipped; remaining Mac re-checks fold into `1.0.0-beta.1` dogfooding.
+- **`W40.h3` (Tier-3 Release Candidate — OWNER)** — blocked on `W40.h2`, `W49.proc-pdfium-notices`, and `W50.rc-release-kit`. Owner enrolls in Apple Developer Program (Developer ID + notarytool profile + App Store Connect/TestFlight), cuts notarized `1.0.0-beta.1` DMG + signed Android APK + TestFlight iOS build, and installs them in `/Applications` for dogfooding.
+- **`W40.i4` (Real-iPhone Part B on TestFlight — OWNER)** — moved after `W40.h3` (blocks `W40.h4`) so Wi-Fi + Drive relay are verified directly on the TestFlight `1.0.0-beta.1` build.
+- **`W40.h4` (Owner Acceptance + Closed Beta Pass — OWNER)** — blocked on `W40.h3` and `W40.i4`. Owner completes acceptance pass with the reconciled ledgers, runs the 3–5 person Closed Beta (`1.0.0-beta.1` → `1.0.0-rc.N`), confirms zero open `S1`/`S2` defects, and publishes Public `1.0.0`.
 - **`W42.int-s7-standalone` (OWNER)** — blocked on `W40.h4`. Retires standalone Vision OCR once Archive Suite `1.0.0` is live.

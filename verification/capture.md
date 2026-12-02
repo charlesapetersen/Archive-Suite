@@ -121,7 +121,7 @@ Written by `W40.b4`, 2026-10-21.
   §Epoch, §Never-lose invariant, A5). The Mac side of the same features is the Processor ledger's
   ([`processor.md`](processor.md) P-43 to P-52).
 - **Sources read at:** `e14c5adc`; code traced at the same commit.
-- **Count:** `unproven 27 · works 2` (works: C-02, on `W40.a3`'s emulator round trip; C-43, the cable, on the owner's iPhone in session iphone-1, 2026-10-31).
+- **Count:** `unproven 23 · works 6` (synced 2026-12-02; works: C-02, C-06, C-09, C-11, C-13, C-43).
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first (`77bdc91c`), from
 the guides alone. The parity comparison above had already been written from the code by `W40.i2`, so the code was

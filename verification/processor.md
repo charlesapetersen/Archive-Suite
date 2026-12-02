@@ -8,7 +8,7 @@ Format and statuses: [`README.md`](README.md). Written by `W40.b3`, 2026-10-21.
   checklist §2.0-2.14, Tier 2D driver list), `ArchiveProcessor/LIVE_CAPTURE_ANDROID_TEST.md` (Runs A-C, Mac side
   only), and `SPEC/tag-format.md` (§Invariants 3, 5, 6, 7 and §2-page PDF structure).
 - **Sources read at:** `8a03097c`; code traced at the same commit.
-- **Count:** `unproven 32 · works 13 · broken 5 · unverifiable-here 1 · verified 2` (2026-11-26, after `W40.h2` re-checked the `fixed-pending-recheck` rows at HEAD: works: P-03, P-14, P-19, P-27, P-32, P-33, P-34, P-37, P-38, P-40, P-45, P-47, P-53; broken: P-17, P-23, P-39, P-48, P-50; unverifiable-here: P-10; verified: P-25, P-26). P-25 and P-26 read `verified`, which is not a README status (left for their owner item).
+- **Count:** `unproven 30 · works 16 · broken 4 · unverifiable-here 1 · verified 2` (synced 2026-12-02: works adds P-43, P-49, P-50; broken: P-17, P-23, P-39, P-48 — all 4 have shipped fixes awaiting `W50.rc-reverify`; unverifiable-here: P-10; verified: P-25, P-26). P-25 and P-26 read `verified`, which is not a README status (left for their owner item).
 
 **Order of work (rule 3).** The *Promise* and *Promised in* of every row were committed first, before any
 implementation file was opened (`d3db14f3`). The rest was traced afterwards by four read-only passes, and every

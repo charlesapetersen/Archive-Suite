@@ -157,6 +157,9 @@ def queue():
                 d.setdefault("reason", "waits for " + ", ".join(unmet))
         elif HOLD_MARK.search(text):
             d["status"], d["reason"] = "hold", "held for the owner ([hold] or needs: owner)"
+        elif not date_reached(text):
+            dates = sorted(NOT_BEFORE.findall(text))
+            d["status"], d["reason"] = "blocked", "not before %s" % dates[-1]
         else:
             ok, why = cluster_offer(tag, text)
             if ok:
