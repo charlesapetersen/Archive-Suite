@@ -9,9 +9,9 @@ Offline and $0: every reply it scores is already in the bench cache. It reads th
 
 The arms (metadata_unified.PROMPT, the frozen pack's prompt, on the Vision text of the 299 with three neighbours'
 openings and the rule dates): every `replies/<arm>/` folder of the metadata-unified cache other than the Mac pilot's,
-each reply checked against the prompt as it now renders (a reply to a changed prompt is refused). As of 2026-11-24:
-`unified-gemini3.8-flash` (metadata_unified_gemini.py: AI Studio, personal key, thinking low) and, once the owner's
-Sherlock session returns it, `unified-qwen3.6-27b` (metadata_unified.py collect).
+each reply checked against the prompt as it now renders (a reply to a changed prompt is refused):
+`unified-gemini3.8-flash` (metadata_unified_gemini.py: AI Studio, personal key, thinking low) and
+`unified-qwen3.6-27b` (metadata_unified.py collect: Sherlock, vLLM, thinking off).
 
 The baselines, the app's separate calls as the bench cache already holds them on the same documents' Vision text:
 - tagging: item_fields_retruth's `tagging` replies, the app's tagging prompt of 2026-11-05 on the first 3,000
@@ -874,11 +874,11 @@ def report(o):
     L.append("- The longer entity window improved sender proposals on Vision text (ent-8k-paired.md). The historical "
              "unified text arm's comparison with the earlier 3k baseline cannot establish parity with the 8k cap "
              "or the eligible fills delivered on cloud-model or Mac-model OCR.")
-    L.append("- Preliminary tagger and unified year counts agree in total, with changes in both directions. "
-             "Final traced dates remain unmeasured on these documents.")
-    L.append("- The text-only arm lost to the image item-field call on paired owner checks for title, byline "
-             "and publication date. Enclosure rows measure proposals and citation support. The historical cost "
-             "projections combine different samples and call settings.")
+    L.append("- The date rows compare preliminary years against Finder tags, before the app's trace and "
+             "propagation. The paired counts show which documents change.")
+    L.append("- The owner-checked pairs compare historical unified text proposals with the separate image "
+             "item-field call. These requests use different media and models. Enclosure rows measure proposals "
+             "and citation support. The historical cost projections combine different samples and call settings.")
     L.append("")
     L.append("## The image pass under a VLM reader")
     L.append("")
@@ -912,14 +912,15 @@ def report(o):
              "item-field call the page images and 16,000 characters) and its own model and thinking setting (3.7 on "
              "the gateway for tagging and item fields, 3.8 on AI Studio for the entity call and the unified call; "
              "the unified call at thinking low, the tagging and entity calls with no thinking setting, the item-field "
-             "call at low). The gateway's 3.7 ties 3.8 on OCR (gateway_gemini's report) and the key answers 3.7 by "
-             "the 3.8 model; still, this is one provider's family, and the lead models wait for the gateway.")
+             "call at low). The Sherlock unified arm used Qwen3.6 27B FP8 on vLLM at temperature zero with thinking "
+             "off. Its settings and historical request are distinct from the revised lead pilot.")
     L.append("- **Noise.** Entity and item-field pairs carry document-bootstrap intervals or the exact sign test; the "
-             "entity call's rerun gives its floor. The historical unified Gemini arm ran once. A confidence interval spanning zero leaves the ordering uncertain.")
-    L.append("- **Scope.** One text route (Apple Vision), one set, one Gemini model at one thinking setting; the "
-             "dating trace was not run on this set, so the date comparison is against the tagging call's year, the "
-             "app's year before the dating call. Nothing here measures the lead cloud models or a user's own "
-             "collection; the Sherlock arm, when collected, adds the open model.")
+             "entity call's rerun gives its floor. Each historical unified arm ran once. A confidence interval "
+             "spanning zero leaves the ordering uncertain.")
+    L.append("- **Scope.** One OCR source (Apple Vision) and one owner benchmark panel. The date comparison "
+             "uses the year before the app's trace and propagation. The [lead trial record]"
+             "(../../execution-plans/items/W49.proc-metadata-consolidate-lead.md) tracks the revised requests, "
+             "model OCR and paired dating-image test.")
     return "\n".join(L) + "\n"
 
 
