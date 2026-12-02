@@ -41,16 +41,16 @@ answer before moving to the next.** It is a conversation he steers. That is the 
    through the holds hook. For the detail of each entry, read `## Daemon Report` in
    `.maintenance/AUTONOMOUS_PLAN.md` (newest-first). It is the **input** to the walkthrough, never the output. Stop
    at the newest `### ✅ … walkthrough` heading — everything below it is already settled. The full cross-project
-   procedure (a full account of the work first, read from the commit bodies, usage as a share of the weekly window, `walkthrough --mark`
-   when the owner opts in to recording) is in `~/Claude/CLAUDE.md`, section "The walkthrough".
+   procedure (a full account of the work first, read from the commit bodies, usage as a share of the weekly window, recording the calls and
+   `walkthrough --mark` without asking, owner 2026-12-02) is in `~/Claude/CLAUDE.md`, section "The walkthrough".
 2. Add anything from the current session that genuinely needs his call.
 3. Say up front how many open decisions there are ("three, walking them one at a time").
 4. For **each**, in its own message: what was decided/asked before, what changed since, what is actually at
    stake, then the question with concrete options — and a recommendation when you have one. **Then stop and
    wait.** Use `AskUserQuestion` so the options are pickable.
 5. After the last one: a compact table of his calls, plus the "worth knowing, no decision" leftovers.
-6. **Only then** ask whether to record the outcomes in the plan. Recording is a separate, opt-in step.
-   An answered owner gate is recorded in the plan with
+6. **Then record the outcomes in the plan without asking** (owner, 2026-12-02: "I don't need to be asked"),
+   unless the owner said not to in this walkthrough, and say in one line what was recorded. An answered owner gate is recorded in the plan with
    `ops/autonomous/plan-edit.sh .maintenance/AUTONOMOUS_PLAN.md approve <GATE> '<the answer>'`; ticking the gate
    is what unblocks the work. Editing only `SUITE_TODO.md` leaves the gate open and the item waiting, and the
    holds hook then marks the gate `HALF-RECORDED` (W41.seg-cheap-more, 2026-10-13). Close the walked entries with
