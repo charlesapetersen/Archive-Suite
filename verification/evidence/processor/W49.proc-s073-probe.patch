@@ -1,0 +1,226 @@
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/ProcessingHistory.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/ProcessingHistory.swift
+index 9759d945b..7ed1a8367 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/ProcessingHistory.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/ProcessingHistory.swift
+@@ -341,6 +341,10 @@ extension RunHistorySnapshot {
+ /// Durable, bounded log of completed Process-Files runs (JSON in UserDefaults; never the corpus).
+ final class ProcessingHistoryStore: ObservableObject, @unchecked Sendable {
+     static let shared = ProcessingHistoryStore()
++#if DEBUG
++    /// A scratch store a headless contract installs so its finished runs never reach the operator's history.
++    nonisolated(unsafe) static var testOverride: ProcessingHistoryStore?
++#endif
+ 
+     /// Most-recent run first.
+     @Published private(set) var runs: [ProcessingRun] = []
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift
+index 0eb2e36c3..a1036b3e0 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift
+@@ -1018,6 +1018,13 @@ extension OCRProcessor {
+             rotationUnsure: jobs.filter { $0.result?.rotationUnsure == true }.count,
+             readPoorly: FlaggedOCRPage.pages(in: jobs).count,
+             layouts: jobs.compactMap { $0.result?.newspaperLayout })
++#if DEBUG
++        if let scratch = ProcessingHistoryStore.testOverride {
++            scratch.record(run)
++            activeRunHistory = nil
++            return
++        }
++#endif
+         ProcessingHistoryStore.shared.record(run)
+         activeRunHistory = nil
+     }
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetryContract.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetryContract.swift
+index 2878e09af..d6a0f2fbd 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetryContract.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetryContract.swift
+@@ -14,8 +14,12 @@ enum VisionPhotoRetryContract {
+               KeychainHelper.isHeadlessTestMode else { return }
+         didRun = true
+         Task {
+-            let failures = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_MODE"] == "overlap"
+-                ? await VisionPhotoRetryOverlapContract.run() : await run()
++            let failures: [String]
++            switch ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_MODE"] {
++            case "overlap": failures = await VisionPhotoRetryOverlapContract.run()
++            case "summary": failures = await VisionPhotoRetrySummaryProbe.run()
++            default: failures = await run()
++            }
+             let report = failures.isEmpty ? "ALL PASS\n" : failures.joined(separator: "\n") + "\n"
+             if let output = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_OUT"] {
+                 try? Data(report.utf8).write(to: URL(fileURLWithPath: output), options: .atomic)
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetrySummaryProbe.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetrySummaryProbe.swift
+new file mode 100644
+index 000000000..a1c6ee347
+--- /dev/null
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetrySummaryProbe.swift
+@@ -0,0 +1,134 @@
++#if DEBUG
++import AppKit
++import Foundation
++
++/// S-073 (W49.proc-s073-verify): two fresh Process Files runs over the same scratch photographs, the pilot off and
++/// the pilot on with a stand-in Ovis worker that answers every image with empty text. Reports what each finished
++/// run leaves in its summary line and its history record, so the two can be compared.
++@MainActor
++enum VisionPhotoRetrySummaryProbe {
++    static func run() async -> [String] {
++        let manifest = OCRProcessor.pendingRunURL
++        guard let state = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_STATE"],
++              manifest.deletingLastPathComponent().standardizedFileURL == URL(fileURLWithPath: state).standardizedFileURL
++        else { return ["Expected the scratch journal"] }
++        let root = manifest.deletingLastPathComponent().deletingLastPathComponent()
++        let input = root.appendingPathComponent("input")
++        let modelRoot = root.appendingPathComponent("runtime")
++        let worker = root.appendingPathComponent("worker.py")
++        let model = LLMModel.appleVisionModels[0]
++        let pages = (0..<3).map { input.appendingPathComponent("photo-\($0).jpg") }
++        var readers = PageReaderPlan.empty
++        let ownChoice = PageKindRouting.Choice(provider: .appleVision, modelID: model.id, reason: .same)
++        for page in pages {
++            readers.pages[PageReaderPlan.key(page)] = .init(
++                kind: PageKind(kind: .typewritten, confidence: 0.94, photographed: true), choice: ownChoice)
++        }
++
++        // The managed worker's stub, except that a page image gets an empty reply.
++        let emptyReply = LocalModelSupervisorContract.stub.replacingOccurrences(
++            of: #"content = "Dear Sir, the stub read this page." if images else"#,
++            with: #"content = "" if images else"#)
++        guard emptyReply != LocalModelSupervisorContract.stub else { return ["Could not derive the failing worker"] }
++        do {
++            for directory in [input, modelRoot.appendingPathComponent("uv-aarch64-apple-darwin")] {
++                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++            }
++            let image = NSImage(size: NSSize(width: 64, height: 64))
++            image.lockFocus()
++            NSColor.white.setFill()
++            NSRect(x: 0, y: 0, width: 64, height: 64).fill()
++            image.unlockFocus()
++            guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
++                  let jpeg = rep.representation(using: .jpeg, properties: [:]) else { return ["Could not create JPEG"] }
++            for page in pages { try jpeg.write(to: page) }
++            try Data(emptyReply.utf8).write(to: worker)
++            let uv = modelRoot.appendingPathComponent("uv-aarch64-apple-darwin/uv")
++            try Data("#!/bin/sh\nexit 0\n".utf8).write(to: uv)
++            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: uv.path)
++        } catch { return ["Could not prepare scratch fixtures: \(error)"] }
++
++        let supervisor = LocalModelSupervisor.forTest(root: modelRoot, interpreter: URL(fileURLWithPath: "/usr/bin/python3"),
++                                                      script: worker)
++        defer { supervisor.stopAll() }
++        do { try await supervisor.install(ManagedOCRModel.ovisOCR3.model) { _ in } }
++        catch { return ["Could not install stand-in Ovis worker: \(error)"] }
++        guard let gateway = GatewayConfig.managed(.ovisOCR3, root: modelRoot) else { return ["Missing stand-in Ovis gateway"] }
++        let suite = "archive-s073-probe-\(UUID().uuidString)"
++        guard let scratchDefaults = UserDefaults(suiteName: suite) else { return ["Could not open scratch history"] }
++        LocalModelSupervisor.testOverride = supervisor
++        PageKindRouting.managedGatewayOverride = { $0 == .ovisOCR3 ? gateway : nil }
++        ProcessingHistoryStore.testOverride = ProcessingHistoryStore(defaults: scratchDefaults)
++        // The switch is set in the volatile argument domain, so the operator's saved preference is never written.
++        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
++        defer {
++            PageKindRouting.managedGatewayOverride = nil
++            LocalModelSupervisor.testOverride = nil
++            ProcessingHistoryStore.testOverride = nil
++            scratchDefaults.removePersistentDomain(forName: suite)
++            UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
++        }
++        func attempts() -> Int {
++            let log = modelRoot.appendingPathComponent("chat.jsonl")
++            return ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").count
++        }
++
++        var lines: [String] = []
++        var summaries: [Bool: String] = [:]
++        var records: [Bool: ProcessingRun] = [:]
++        var texts: [Bool: [String?]] = [:]
++        for enabled in [false, true] {
++            var pilot = arguments
++            pilot[DefaultsKeys.visionPhotoRetry] = enabled
++            UserDefaults.standard.setVolatileDomain(pilot, forName: UserDefaults.argumentDomain)
++            let output = root.appendingPathComponent(enabled ? "output-on" : "output-off")
++            try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
++            let processor = OCRProcessor()
++            processor.taggingMode = .none
++            processor.rotationMode = .off
++            processor.pageReaders = readers
++            let before = attempts()
++            await processor.startProcessing(
++                files: pages, provider: .appleVision, model: model, thinkingLevel: nil, apiKey: "",
++                outputDirectory: output, batchMode: false, enableTagging: false, reviewFreshDocumentSegmentation: false,
++                segmentationContext: SegmentationContext(previousTextCharCount: 0))
++            let label = enabled ? "PILOT ON (empty Ovis reply)" : "PILOT OFF"
++            summaries[enabled] = processor.statusMessage
++            records[enabled] = ProcessingHistoryStore.testOverride?.runs.first
++            texts[enabled] = processor.jobs.map { $0.result?.text }
++            lines.append("\(label): Ovis requests \(attempts() - before)")
++            lines.append("\(label): status \(processor.statusMessage)")
++            lines.append("\(label): jobs " + processor.jobs.map {
++                "\($0.status) text=\($0.result?.text ?? "nil") reader=\($0.result?.pageReader?.reason.rawValue ?? "nil")"
++                    + " error=\($0.result?.errorMessage ?? "nil") readPoorly=\($0.result?.readPoorly != nil)"
++            }.joined(separator: " | "))
++            if let record = records[enabled] {
++                lines.append("\(label): history files=\(record.fileCount) ok=\(record.succeeded) failed=\(record.failed)"
++                    + " mode=\(record.modeLabel) cost=\(record.cost) kindRouted=\(record.kindRoutedPages.map(String.init) ?? "nil")"
++                    + " secondReader=\(record.secondReaderPages.map(String.init) ?? "nil")"
++                    + " readPoorly=\(record.readPoorlyPages.map(String.init) ?? "nil")")
++            } else {
++                lines.append("\(label): no history record")
++            }
++        }
++        func comparable(_ run: ProcessingRun?) -> ProcessingRun? {
++            guard var run else { return nil }
++            run.id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
++            run.date = .distantPast
++            return run
++        }
++        let sameSummary = summaries[false] == summaries[true]
++        let sameHistory = comparable(records[false]) == comparable(records[true]) && records[true] != nil
++        let sameText = texts[false] == texts[true]
++        lines.append("SUMMARY IDENTICAL: \(sameSummary)")
++        lines.append("HISTORY IDENTICAL (id and date aside): \(sameHistory)")
++        lines.append("PAGE TEXT IDENTICAL: \(sameText)")
++        let report = lines.joined(separator: "\n")
++        NSLog("%@", report)
++        if let out = ProcessInfo.processInfo.environment["VISION_PHOTO_RETRY_TEST_OUT"] {
++            try? Data((report + "\n").utf8).write(to: URL(fileURLWithPath: out + ".detail"), options: .atomic)
++        }
++        return []
++    }
++}
++#endif
+diff --git a/ArchiveProcessor/scripts/test-vision-photo-retry-summary.sh b/ArchiveProcessor/scripts/test-vision-photo-retry-summary.sh
+new file mode 100755
+index 000000000..9b80d2484
+--- /dev/null
++++ b/ArchiveProcessor/scripts/test-vision-photo-retry-summary.sh
+@@ -0,0 +1,28 @@
++#!/bin/bash
++# S-073 probe: finished-run summary and history with the photo pilot off, and on with an empty Ovis reply.
++. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"
++set -euo pipefail
++cd "$(dirname "$0")/.."
++source "$PWD/scripts/test-report-wait.sh"
++
++bin="${ARCHIVEPROC_TEST_BINARY:-$PWD/macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor}"
++[ -x "$bin" ] || { echo "ArchiveProcessor is not built" >&2; exit 1; }
++
++work=$(mktemp -d)
++source "$PWD/scripts/test-child.sh"
++processor_test_init "$work"
++run="$work/summary"
++mkdir "$run"
++report="$run/result.txt"
++log="$run/app.log"
++
++ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$run/backup" VISION_PHOTO_RETRY_TEST_MODE=summary \
++    VISION_PHOTO_RETRY_TEST=1 VISION_PHOTO_RETRY_TEST_STATE="$run/state" VISION_PHOTO_RETRY_TEST_OUT="$report" \
++    processor_test_start pid "$bin" -visionUseLLMJudgment NO \
++        -visionLanguages en-US -visionFastRecognition NO -visionMinimumConfidence 0 -visionCustomVocabulary "" \
++    >"$log" 2>&1
++
++wait_for_test_report "$report" "$log" "$pid" "Vision photo retry summary" "VISION_PHOTO_RETRY" 180
++cat "$report.detail" 2>/dev/null || true
++cat "$report"
++grep -q '^ALL PASS$' "$report"
