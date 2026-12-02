@@ -82,7 +82,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## Typing an existing Live Capture collection's name skips its date order (2026-12-01)
 
-- Finishing a month-first Live session into an existing day-first collection by selecting it files an unpinned `6/2/61` as February 1961. Typing the same collection's exact name under New files into the same folder as June 1961, while the run record and the Reader still say day-first. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s070-verify.md) (queued: W49.proc-s070-check).
+- Finishing a month-first Live session into an existing day-first collection produces different dates for unpinned 6/2/61 entries. Selecting the folder files February 1961 and February 6, 1961. Typing the same name under New files June 1961 and June 2, 1961 into the existing folder while its run record and the Reader still say day-first. [Independent scratch check](../verification/evidence/processor/W49.proc-s070-check.md) (queued: W49.proc-fix-s070).
 
 ## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
 
