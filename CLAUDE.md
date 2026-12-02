@@ -234,6 +234,9 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   **Owner exception, 2026-11-29, extended 2026-11-30:** The GPT OCR items `W46.gpt-subscription-ocr`,
   `W46.gpt-subscription-ocr-full` and `W46.gpt-6-luna-subscription-ocr` use the ChatGPT subscription through
   signed-in Codex CLI. The companion Claude benchmark and other gateway items keep their existing routes.
+  **Owner exception, 2026-12-01 walkthrough:** the note-link labels (`W49.note-link-train-seed` and the truth it
+  produces) are established by a Claude session on the subscription reading the private Zotero pages, with the owner
+  settling only low-confidence links. Other reading of pages as data keeps the rules here.
 - ⛔ **A coding session's subagents are not readers either (owner, 2026-10-30).** The plan's usage is for building
   the app. Reading corpus pages or texts as data (truth drafts, labels, rulings, page-by-page readings) goes to the
   gateway (Gemini 3.7 Flash first) or an open model, never to Claude subagents in the session. No Claude arm is added

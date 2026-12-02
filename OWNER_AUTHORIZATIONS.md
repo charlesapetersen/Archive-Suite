@@ -57,6 +57,11 @@ approval covers the 200 fixed requests, including the two-request pilot, under a
 cap. Keep the scoring labels and saved raw replies local. Follow the request identity, budget and
 execution checks in the [run notes](execution-plans/items/W47.wh-seg-magazine.md).
 
+Owner approval, 2026-12-01 walkthrough (21:51 report), for `W47.wh-seg-magazine-glm`. The gateway has
+no GLM 5.3 Flash deployment, so send the same 100 frozen GLM requests (the same thumbnails and Vision
+text, request digests rechecked) to GLM 5.3 Flash through OpenRouter on the personal OpenRouter key,
+about $0.30, inside the same $3 item cap. Keep the scoring labels and saved raw replies local.
+
 ## How this file works
 
 - ~~**The hold-queue categories still stand in general.** This file is the ONLY place that narrows them, and it
