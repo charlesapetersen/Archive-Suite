@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-01) — Processor release-driver and tag-vocabulary gate failures
+
+The Improve OCR preservation driver's Swift imports are inside its debug guard. The tag-vocabulary
+harness caches only the sources of the ArchiveCore target declared in `Package.swift`. Its cache proof
+checks that a sibling target cannot enter that build or change its cache key. (accepted: fixed by gate-fix)
+
 ## FIXED (2026-12-01) — PDF writing after Live Capture gave little feedback within a file
 
 Process Files names the photo and its position above the scrolling file list while preparing the

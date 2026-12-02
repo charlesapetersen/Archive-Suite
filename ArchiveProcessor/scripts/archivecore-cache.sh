@@ -3,7 +3,7 @@
 #
 # Usage: DIR="$(bash scripts/archivecore-cache.sh SUITE_ROOT [swiftc flags…])"
 #   Prints a directory holding ArchiveCore.swiftmodule and libArchiveCore.a, built from SUITE_ROOT's
-#   packages/ArchiveCore/Sources with `swiftc -swift-version 6 <flags> -emit-module -emit-library -static`.
+#   packages/ArchiveCore/Sources/ArchiveCore with `swiftc -swift-version 6 <flags> -emit-module -emit-library -static`.
 #   Diagnostics go to stderr; exit 1 if the build fails (the compiler's first lines are printed).
 #
 # WHY (efficiency plan round 2, 2026-10-07): test-tag-vocabulary.sh rebuilt ArchiveCore with -O on every run,
@@ -24,7 +24,8 @@
 set -uo pipefail
 SUITE="${1:?usage: archivecore-cache.sh SUITE_ROOT [swiftc flags…]}"; shift
 FLAGS=("$@")
-SRCROOT="$SUITE/packages/ArchiveCore/Sources"
+# Match the ArchiveCore target in Package.swift. Sibling targets import ArchiveCore as a separate module.
+SRCROOT="$SUITE/packages/ArchiveCore/Sources/ArchiveCore"
 
 SOURCES=()
 while IFS= read -r -d '' f; do SOURCES+=("$f"); done \
