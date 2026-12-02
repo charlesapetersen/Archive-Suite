@@ -66,6 +66,10 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
   and Drive is unavailable. An outstanding relay upload still keeps its group open until the scan and
   the phone's newer zero confirm the drain. (accepted: fixed by W40.fix-android-walkthrough-drive-finish)
 
+## Typing an existing Live Capture collection's name skips its date order (2026-12-01)
+
+- Finishing a month-first Live session into an existing day-first collection by selecting it files an unpinned `6/2/61` as February 1961. Typing the same collection's exact name under New files into the same folder as June 1961, while the run record and the Reader still say day-first. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s070-verify.md) (queued: W49.proc-s070-check).
+
 ## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
 
 - In a synthetic book with both foot-of-page entries and chapter endnotes numbered 2 and 3, the complete output left the references unlinked. When the note scanner could not read the intervening page, the saved PDF linked both references to the entries at the foot of the first page. Independent reproduction is queued. [Scratch books and exact destinations](../verification/evidence/processor/W49.proc-s074-verify.md) (queued: W49.proc-s074-check).

@@ -1626,7 +1626,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Selecting an existing folder sets `MovePlan.appending`. Typing its name under New can resolve to the same folder without that flag. Numbering accounts for collisions on either path, while re-dating consults the collection's date order only with the flag. The saved run settings can therefore describe a different order from the filed date.
 - **Evidence and limits:** The existing test covers selecting the folder. Pinned filings and unambiguous, manually confirmed dates do not establish this difference.
 - **Would confirm or clear it:** Use equivalent scratch collections with day-first settings and a month-first session. Stage an unpinned, order-dependent `6/2/61`. Compare the filed dates and saved settings when selecting the folder and when typing its exact name. Clear if both file February 6 or the typed choice cannot resolve to that destination.
-- **Status:** `open` — scratch verification queued as `W49.proc-s070-verify`.
+- **Status:** `reproduced` — by Claude (`W49.proc-s070-verify`, 2026-12-01); independent Codex check queued as `W49.proc-s070-check`.
+- **History:**
+  - 2026-11-30 W49.proc-arch-review (Codex GPT-6.2 Astra) — raised from source reading.
+  - 2026-12-01 W49.proc-s070-verify (Claude Opus 5.5, `011361fa`) — reproduced through the date-route driver's real Live pipeline: selecting the day-first "British Files" filed `1961-02` / `1961-02-06`; typing `British Files` under New filed into the same folder as `1961-06` / `1961-06-02`, with the run record still `numericDatesDayFirst: true`. [Evidence and patch](evidence/processor/W49.proc-s070-verify.md).
 
 ### S-071 · Two local readers may receive work at once on mixed Vision runs
 

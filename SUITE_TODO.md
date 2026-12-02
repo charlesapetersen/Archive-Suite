@@ -528,7 +528,7 @@ Every `W46.settings-*` item has shipped; their entries are in `SUITE_TODO_DONE.m
 
 - [ ] **W49.proc-s069-verify — Verify S-069 — resuming document breaks may switch subscription work to a billed API key [S]** (lane: processor) (uses: build) (agent: claude) — Follow phase rule 5a on scratch data. Use recorded transports and no live key.
 
-- [ ] **W49.proc-s070-verify — Verify S-070 — typing an existing Live Capture collection name may change how its dates are read [S]** (lane: processor) (uses: build) (agent: claude) — Follow phase rule 5a on scratch data. The suspect record gives the confirming and clearing checks.
+- [ ] **W49.proc-s070-check — Independently verify S-070: a typed existing collection name files with the session's date order [S]** (lane: processor) (uses: build) (agent: codex) — Phase rule 5a(4). Claude Opus 5.5 reproduced S-070 at `011361fa` (`W49.proc-s070-verify`): in a month-first Live session, selecting a day-first "British Files" filed an unpinned `6/2/61` as `1961-02` / `1961-02-06`, while typing `British Files` under New filed into the same folder as `1961-06` / `1961-06-02` with the run record still day-first. Repeat it independently (the stored patch adds the typed case to `DateRouteTestDriver`; or write your own), record both models, and file a fix only on confirmation. [Evidence and patch](verification/evidence/processor/W49.proc-s070-verify.md).
 
 - [ ] **W49.proc-s071-verify — Verify S-071 — two local readers may receive work at once on mixed Vision runs [S]** (lane: processor) (uses: build,machine) (agent: claude) — Follow phase rule 5a on scratch data. Use stand-ins first. No combined memory peak has been measured.
 

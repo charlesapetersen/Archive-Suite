@@ -1,0 +1,75 @@
+diff --git a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Tagging/DateRouteTestDriver.swift b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Tagging/DateRouteTestDriver.swift
+index 44a910cba..70f699df7 100644
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Tagging/DateRouteTestDriver.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Tagging/DateRouteTestDriver.swift
+@@ -1669,6 +1669,70 @@ enum DateRouteTestDriver {
+         check("6 Live chosen-collection: Finish re-dates folder (1961-02) and text (1961-02-06) before filing, with 0 API calls",
+               filedOK && callsAfterFinalize == callsBeforeFinalize && filedDates == ["1961-02", "1961-02-06"],
+               "filedOK=\(filedOK) calls=\(callsAfterFinalize - callsBeforeFinalize) dates=\(filedDates)")
++        // S070-REPRO (temporary, W49.proc-s070-verify): the same staging, but the name typed under New.
++        do {
++            let tStore = SettingsLayerStore(directory: tmp.appendingPathComponent("typed-store", isDirectory: true))
++            let tRoot = tmp.appendingPathComponent("typed-out", isDirectory: true)
++            let tExisting = tRoot.appendingPathComponent("British Files", isDirectory: true)
++            let tStaging = tmp.appendingPathComponent("APStaging-typed", isDirectory: true)
++            try? fm.createDirectory(at: tExisting, withIntermediateDirectories: true)
++            try? fm.createDirectory(at: tStaging, withIntermediateDirectories: true)
++            tStore.updateCollection(in: tExisting) {
++                $0.collection.set(.numericDatesDayFirst, .bool(true), source: .setByUser(Date()))
++            }
++            var tCfg = cfg
++            tCfg.outputDirectory = tRoot
++            let tSession = CaptureSession()
++            tSession._recoveryTestBeginLive(config: tCfg, stagingDir: tStaging)
++            tSession.liveProcessor._entityTestSetSettings([SettingsKey.numericDatesDayFirst.rawValue: ResolvedSetting(value: .bool(false), layer: .general)])
++            tSession.liveProcessor._testFinalizeTasks = []
++            tSession.liveProcessor.adoptSettingsSnapshot(tCfg)
++            func tCapture(_ gid: String, _ type: CaptureGroupType, _ text: String) async -> Bool {
++                seq += 1
++                let page = tmp.appendingPathComponent("typed-\(gid).jpg")
++                writeJPEG(page, width: 400 + seq)
++                LiveCaptureProcessor._recoveryTestOCRStub = OCRResult(text: text, classification: nil, errorMessage: nil, errorCode: nil)
++                _ = tSession.ingest(jpeg: (try? Data(contentsOf: page)) ?? Data(), groupId: gid, seq: seq, type: type,
++                                    quality: nil, year: nil, month: nil, deviceName: "TestPhone")
++                if type == .document { tSession.liveProcessor.segmentResolved(groupId: gid) }
++                await tSession.liveProcessor._testAwaitFinalizes()
++                let ok = tSession.liveProcessor.staged.contains { $0.groupId == gid }
++                LiveCaptureProcessor._recoveryTestOCRStub = nil
++                return ok
++            }
++            let tF = await tCapture("TF1", .folder, "FOLDER 6/2/61")
++            let tSaved = tSession.applyContainerFields(groupId: "TF1", fields: ContainerFieldSet([.date: ContainerValue("6/2/61", source: .user)]))
++            let tD1 = await tCapture("TD1", .document, "DOCC Undated note in folder")
++            let tD2 = await tCapture("TD2", .document, "DOCN London\n6/2/61\nDear Sir:")
++            let pre1 = tSession.liveProcessor._datingTestRetained("TD1"), pre2 = tSession.liveProcessor._datingTestRetained("TD2")
++            setenv("LIVECAPTURE_TESTOUT", tRoot.path, 1)
++            tSession.liveProcessor.beginFinalize()
++            let drafts = tSession.liveProcessor.drafts
++            lines.append("S070 beginFinalize drafts: " + drafts.map { "id=\($0.id) name=\($0.finalName) chosen=\(String(describing: $0.chosenExisting?.lastPathComponent)) existing=\($0.existingFolders.map(\.lastPathComponent))" }.joined(separator: " | "))
++            let tDraft = LiveCaptureProcessor.CollectionDraft(
++                id: "__unfiled__", finalName: "British Files", existingFolders: [tExisting],
++                suggestedFolders: [tExisting], chosenExisting: nil, segmentCount: 3, photoCount: 3)
++            let callsBefore = wire.lock.withLock { wire.trace.count + wire.images.count + wire.itemFields + wire.tagging }
++            tSession.liveProcessor.finalize([tDraft], settingsStore: tStore)
++            let tFiled = await settle { !tSession.liveProcessor.isFinalizing && tSession.liveProcessor.staged.isEmpty }
++            let callsAfter = wire.lock.withLock { wire.trace.count + wire.images.count + wire.itemFields + wire.tagging }
++            let entries = ((try? fm.contentsOfDirectory(at: tRoot, includingPropertiesForKeys: nil)) ?? []).map(\.lastPathComponent).sorted()
++            let comps = ((try? fm.contentsOfDirectory(at: tExisting, includingPropertiesForKeys: nil)) ?? [])
++                .filter { $0.lastPathComponent.hasSuffix(".archivesuite.json") }.sorted { $0.lastPathComponent < $1.lastPathComponent }
++            let tDates = comps.compactMap { url -> String? in
++                guard let data = try? Data(contentsOf: url), let rec = try? CatalogueRecord(json: data),
++                      case .value(let dv)? = rec.documents.first?.fields?.documentDate?.current else { return nil }
++                return dv.date.wireValue
++            }
++            let runs = ((try? fm.contentsOfDirectory(at: tExisting.appendingPathComponent(".archivesuite/runs"), includingPropertiesForKeys: nil)) ?? [])
++            let runText = runs.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n---\n")
++            let readerOrder = CollectionSettingsRecord.numericDatesDayFirst(directory: tExisting, within: tRoot)
++            lines.append("S070 typed: staged=\(tF && tSaved && tD1 && tD2) pre=\(String(describing: pre1?.month))/\(String(describing: pre1?.day)),\(String(describing: pre2?.month))/\(String(describing: pre2?.day)) filed=\(tFiled) calls=\(callsAfter - callsBefore) rootEntries=\(entries) companions=\(comps.map(\.lastPathComponent)) dates=\(tDates) readerDayFirst=\(readerOrder)")
++            lines.append("S070 typed run records (\(runs.count)):\n" + runText)
++            let cRuns = ((try? fm.contentsOfDirectory(at: chosenExisting.appendingPathComponent(".archivesuite/runs"), includingPropertiesForKeys: nil)) ?? [])
++            lines.append("S070 chosen run records (\(cRuns.count)):\n" + cRuns.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n---\n"))
++            setenv("LIVECAPTURE_TESTOUT", chosenRoot.path, 1)
++        }
+ 
+         let newSubfolder = chosenRoot.appendingPathComponent("New Subfolder", isDirectory: true)
+         try? fm.createDirectory(at: newSubfolder, withIntermediateDirectories: true)
