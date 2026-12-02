@@ -46,8 +46,13 @@ def c3(voter: str) -> str:
 
 
 def apply(opts: dict) -> dict:
+    # W47.wh-seg-magazine-c3-refit: a row refit on c3 has c3 figures, so it gets no note.
+    refit = set(opts.get("c3_refit", {}).get("rows", ()))
     for ap in opts["approaches"]:
         moved = [c3(v) for v in ap["voters"]]
+        if ap["id"] in refit:
+            ap["voters"] = moved
+            continue
         if any(v.split(" (")[0] in VOTERS for v in moved):
             if ap.get("figures_note") not in (None, FIGURES_NOTE):
                 raise SystemExit(f"{ap['id']} already carries a figures note: {ap['figures_note']}")

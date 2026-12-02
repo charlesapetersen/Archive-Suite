@@ -362,6 +362,19 @@ def run_price(op, preset, tp, price=None):
     return openrouter_price(op, preset, pt, ct)
 
 
+def refit_c1(row_id):
+    """W47.wh-seg-magazine-c3-refit: the c1 test figures a row refit on c3 replaced (options.json `replaces`), in the
+    bench's units, or None for a row not refit. The older reports (cheap-models.md, seg-students.md,
+    seg-adapt-curve-owner.json) are c1 runs and are checked against these, as Gemini's g1 reports are."""
+    row = next(a for a in json.loads((RESULTS / "options.json").read_text())["approaches"] if a["id"] == row_id)
+    r = row.get("replaces")
+    if not r or r.get("prompt") != "c1":
+        return None
+    t = r["test"]
+    return {"nocheck": round(100 * t["pages_exact_no_review"], 1), "after": round(100 * t["pages_exact_after_review"], 1),
+            "checks": round(t["flagged_per_100_pages"], 1), "unflagged": t["unflagged_errors"]}
+
+
 def segmentation(op):
     """Test-box figures (Stanton and RG 165, 363 pages) for every segmentation approach, each at the flag
     level frozen on the development boxes for the 98% bar: options.md's five, then cheap-models.md's finalists."""
@@ -374,7 +387,11 @@ def segmentation(op):
         # The corpus-trained 2B the app runs on the user's Mac (W41.app-local-seg): free, so in the table and off the
         # price chart, as the FarmShare rows are.
         if "on this Mac" in c[0]:
-            row.update(name=c[0] + " (scored at full precision on FarmShare)", std=None, batch=None, mac=True)
+            # W47.wh-seg-magazine-c3-refit: refit on c3 with the shipped 8-bit build on this Mac.
+            where = " (prompt c3, 8-bit on this Mac)" if refit_c1("local") else " (scored at full precision on FarmShare)"
+            row.update(name=c[0] + where, std=None, batch=None, mac=True)
+        if c[0].startswith("GLM") and refit_c1("glm"):
+            row.update(name=c[0] + " (prompt c3)")
         # W46.seg-text-tier-app: the app's text-only Gemini 3.8 tier, its level and figures Gemini 3.7 Flash's (gateway).
         if c[0].startswith("Gemini only, text alone"):
             row.update(name=c[0] + " (3.8 sends it; figures are Gemini 3.7 Flash's, gateway)")
@@ -409,7 +426,8 @@ def segmentation(op):
         # from there, and the two files must agree.
         shipped = next((a for a in seg if a["name"].startswith(c[0] + " only")), None)
         if shipped:
-            if any(row[k] != shipped[k] for k in row):
+            c1 = refit_c1("glm") if c[0].startswith("GLM") else None
+            if any(row[k] != (c1 or shipped)[k] for k in row):
                 sys.exit(f"cheap-models.md's {c[0]} row at 98% no longer matches options.md: {row}")
             # options.json has no batch price for it (the app has no OpenRouter batch route); the bench measured one
             if shipped["batch"] is None:
@@ -437,7 +455,7 @@ def segmentation(op):
                 continue
             # The 2B the app offers is options.md's on-this-Mac approach: shown once, from there, and the two agree.
             if md == STUDENTS_MD and shipped_mac and c[0] == "Qwen3.5 2B, fine-tuned":
-                if any(row[k] != shipped_mac[k] for k in row):
+                if any(row[k] != (refit_c1("local") or shipped_mac)[k] for k in row):
                     sys.exit(f"{md.name}'s 2B row at 98% no longer matches options.md: {row}")
                 continue
             seg.append({"name": c[0] + suffix, **row, "std": teacher_usd if md == TEACHER_MD else None, "batch": None,
@@ -448,7 +466,8 @@ def segmentation(op):
     if adapt.exists():
         fz = json.loads(adapt.read_text())["frozen"]
         r2 = fz["2B"]
-        if shipped_mac and (round(r2["nocheck"], 1), round(r2["checks"], 1)) != (shipped_mac["nocheck"], shipped_mac["checks"]):
+        mac_c1 = refit_c1("local") or shipped_mac
+        if shipped_mac and (round(r2["nocheck"], 1), round(r2["checks"], 1)) != (mac_c1["nocheck"], mac_c1["checks"]):
             sys.exit(f"seg-adapt-curve-owner.json's 2B row no longer matches options.md: {r2}")
         for k, label in (("doc-split-v1, zero-shot", "doc-split-v1 zero-shot (open, Mac CPU; not in the app)"),
                          ("doc-split-v1, dev refit", "doc-split-v1 refit on the development boxes (open, Mac CPU; not in the app)")):

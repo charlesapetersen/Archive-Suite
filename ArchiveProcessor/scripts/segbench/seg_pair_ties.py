@@ -49,7 +49,8 @@ GATEWAY = "gemini3.7-flash-gateway"
 # The recorded rerun floor, points of pages exact a box: the top of SEG-10's 1.4-3.2 between byte-identical vLLM reruns
 # (the 2B on Stanton 75.3, 76.1, 78.6: seg-window-modality.md; seg-kit-gate.md §Reading). Measured on the 2B and the
 # teacher; the 4B is the same family on the same server and carries it too. The Mac 2B row's test-box answers are the
-# FarmShare bf16 run (method_openrouter.LOCAL_SEG_KEY), so its floor is the bf16 run's.
+# shipped 8-bit build's c3 answers on this Mac (W47.wh-seg-magazine-c3-refit); its floor is still the bf16 run's, the
+# only rerun recorded for the 2B.
 # The picks that move when the settings table reads `tie_floor`: test-settings-solver and test-settings-sheet on a
 # scratch table regenerated that way (2026-11-18, W46.p16-seg-tie-floor; 9 and 6 checks fail, the rest are the pair
 # checks themselves). test-segmentation-chooser and test-settings-routes pass. Nothing is changed until the owner answers.
@@ -79,18 +80,18 @@ def route_labels():
     rescore.no_network()
     import ensemble as E
     import options as O
-    import method_openrouter as R
     import seg_magazine_rule_app as G2
     import seg_text_tier_app as T
     import seg_boxes_score as B
     cols = {n: data.load(n, with_exif=False) for n in data.TEST}
     opts = {a["id"]: a for a in json.loads(O.OUT_JSON.read_text())["approaches"]}
     standard = {n: E.Box(data.load(n, with_exif=False), "CGO") for n in data.TEST}
-    _, other = R.five_box([f"X:{R.GLM_KEY}", f"X:{R.LOCAL_SEG_KEY}"])
+    import seg_magazine_c3_refit as C3   # W47.wh-seg-magazine-c3-refit: GLM's and the Mac 2B's rows are their c3 answers
     failed = Counter()
     sets = {"claude": (standard, ("C",)), "openai": (standard, ("O",)),
             "mix": (standard, tuple(O.frozen_openai()["approaches"]["mix"]["voters"])),
-            "glm": (other, (f"X:{R.GLM_KEY}",)), "local": (other, (f"X:{R.LOCAL_SEG_KEY}",)),
+            "glm": ({n: C3.box(n, C3.GLM) for n in data.TEST}, ("V",)),
+            "local": ({n: C3.box(n, C3.LOCAL) for n in data.TEST}, ("V",)),
             "gemini": ({n: G2.g2_box(n) for n in data.TEST}, ("G",)),
             "gemini-text": ({n: T.box(n, failed) for n in data.TEST}, ("G",))}
 
@@ -260,12 +261,11 @@ def render(out) -> str:
          "| route | exact pages | pages exact | rerun floor |", "|---|---:|---:|---:|"]
     for k, v in sorted(r.items(), key=lambda kv: -kv[1]["exact_pages"]):
         fl = out["rerun_floor"].get(k)
-        L.append(f"| {k}{' (test-box answers: the FarmShare bf16 run)' if k == 'seg-qwen3.5-2b-8bit' else ''} | "
+        L.append(f"| {k}{' (prompt c3, 8-bit on this Mac)' if k == 'seg-qwen3.5-2b-8bit' else ''} | "
                  f"{v['exact_pages']} | {v['pct']:.1f}% | {fl if fl else 'none recorded'} |")
-    L += ["", "The two 2B rows are the same answers: the Mac row's test-box figure is the full-precision FarmShare run "
-          "(`method_openrouter.py` `LOCAL_SEG_KEY = \"fs-seg-2b\"`; the Mac's 8-bit build matched it on the development "
-          "boxes, 90.3% against 90.5%, seg-students.md §On the Mac). Their identical figures say nothing about rerun "
-          "noise."]
+    L += ["", "The two 2B rows are different answers since W47.wh-seg-magazine-c3-refit: the Mac row is the shipped "
+          "8-bit build sending c3 on this Mac (seg-magazine-c3-refit.md), the cluster row the full-precision FarmShare "
+          "run on c1. Two changes at once (prompt and precision), so their difference is not rerun noise."]
     L += ["", "## Every pair, a minus b, in points of pages exact", "",
           "The last two columns are for reference only: gap accuracy's paired form, McNemar's exact sign test, applied "
           "to the documents exactly right in one route and not the other (unweighted by pages). It does not decide.", "",

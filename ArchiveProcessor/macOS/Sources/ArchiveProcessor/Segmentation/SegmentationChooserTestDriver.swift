@@ -105,12 +105,15 @@ enum SegmentationChooserTestDriver {
               "\(String(describing: text.apiDollars)) against \(String(describing: gemini.apiDollars))")
         check("2 gemini-text names the model its figures were measured on",
               text.notes.count == 1 && text.notes[0].contains("Gemini 3.7 Flash"), "\(text.notes)")
-        // W47.wh-seg-magazine-c3-apply: the voters now on c3 say their figures are from the earlier instructions.
-        for id in [SegmentationApproach.openai, .mix, .glm] {
+        // W47.wh-seg-magazine-c3-apply: the voters now on c3 say their figures are from the earlier instructions,
+        // until refit on c3 (W47.wh-seg-magazine-c3-refit refit GLM and the 2B; ChatGPT waits for the owner).
+        for id in [SegmentationApproach.openai, .mix] {
             let r = row(id, 1000)
             check("2 \(id.rawValue) says its figures were measured with the earlier magazine rule",
                   r.notes.first?.contains("earlier instructions") == true, "\(r.notes)")
         }
+        check("2 glm, refit on c3, carries no earlier-instructions note",
+              !row(.glm, 1000).notes.contains { $0.contains("earlier instructions") }, "\(row(.glm, 1000).notes)")
         // W46.seg-text-tier-default: the chooser says why the text alone is picked and what the images buy.
         let textNote = SegmentationRow.geminiTierNote(.geminiText, options: options) ?? ""
         let imageNote = SegmentationRow.geminiTierNote(.gemini, options: options) ?? ""
@@ -286,21 +289,21 @@ enum SegmentationChooserTestDriver {
         eq("7 local offers no key", local.missingKeys, [])
         eq("7 local no checking is the file's", local.rightWithNoChecking,
            localFig?.pagesExactNoReview.map { "about \(SegmentationRow.percent($0)) of pages" })
-        eq("7 local no checking", local.rightWithNoChecking, "about 79% of pages")
+        eq("7 local no checking (c3, W47.wh-seg-magazine-c3-refit)", local.rightWithNoChecking, "about 83% of pages")
         eq("7 local after checking", local.rightAfterChecking, "about 99% of pages")
         eq("7 local cost", local.costLines, ["none: it runs on this Mac"])
         eq("7 local adds no dollars", local.apiDollars, 0)
         eq("7 local cost pane", local.costSummary, CostEstimate.money(0))
-        // W47.wh-seg-magazine-c3-apply: the file's figures note first (measured on c1; the voter sends c3).
-        check("7 local notes: the c1 figures, the Mac figures, recommended at 18 GB, zero-shot, the manuscript warning, its doubts no guide",
-              local.notes.count == 6 && local.notes[0].contains("earlier instructions")
-              && local.notes[1].contains("4.4 GB") && local.notes[1].contains("6 s a page")
-              && local.notes[2].contains("recommended") && local.notes[3].contains("one owner's archives")
-              && local.notes[3].contains("not a forecast") && local.notes[4].contains("35.6%")
-              && local.notes[5].contains("no guide") && !local.notes[5].contains("disagree"),
+        // W47.wh-seg-magazine-c3-refit: refit on c3, so no earlier-instructions note leads any more.
+        check("7 local notes: the Mac figures, recommended at 18 GB, zero-shot, the manuscript warning, its doubts no guide",
+              local.notes.count == 5
+              && local.notes[0].contains("4.4 GB") && local.notes[0].contains("6 s a page")
+              && local.notes[1].contains("recommended") && local.notes[2].contains("one owner's archives")
+              && local.notes[2].contains("not a forecast") && local.notes[3].contains("35.6%")
+              && local.notes[4].contains("no guide") && !local.notes[4].contains("disagree"),
               "\(local.notes)")
         check("7 local with a Gemini key: an online model recommended, and checking against it offered",
-              row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18)).notes[5].contains("disagree"))
+              row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18)).notes[4].contains("disagree"))
 
         // 7b. The 2B checked against Gemini (W46.seg-review-rule): Gemini's cost, only disagreements to check.
         let paired = row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18, localPartner: .gemini))
@@ -319,8 +322,8 @@ enum SegmentationChooserTestDriver {
               pairedNoKey.unavailableReason?.contains("second model") == true && pairedNoKey.missingKeys == [.gemini]
               && pairedNoKey.apiDollars == nil, "\(pairedNoKey.unavailableReason ?? "nil")")
         check("7 local at 8 GB: unmeasured, not recommended",
-              row(.local, 1000, SegmentationRoutes(memoryGB: 8)).notes[2].contains("not been measured"))
-        check("7 local at 64 GB: ample", row(.local, 1000, SegmentationRoutes(memoryGB: 64)).notes[2].contains("ample"))
+              row(.local, 1000, SegmentationRoutes(memoryGB: 8)).notes[1].contains("not been measured"))
+        check("7 local at 64 GB: ample", row(.local, 1000, SegmentationRoutes(memoryGB: 64)).notes[1].contains("ample"))
         eq("7 other rows carry no notes", row(.claude, 1000).notes, [])
         let pricedLocal = mutateBundled { approaches in
             guard let i = approaches.firstIndex(where: { $0["id"] as? String == "local" }),
@@ -375,6 +378,8 @@ enum SegmentationChooserTestDriver {
         // a lower API list price ($14.51 vs $16.93 per 1,000 pages; an unverified `claude` CLI is not counted), so
         // with an OpenAI key and no Gemini key the solver picks ChatGPT. Without an OpenAI key or ChatGPT plan, it
         // never picks ChatGPT: Anthropic + OpenRouter picks Claude (88.9%, beating GLM by 6.15 points).
+        // The solver ranks on the settings table, which keeps GLM's c1 figures until W47.wh-seg-c3-settings; on c3
+        // (88.0%) GLM would tie Claude and win on price.
         // Gemini alone still picks text, which ties the image window at about half the price.
         check("6 no Gemini key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGemini, defaults: d))

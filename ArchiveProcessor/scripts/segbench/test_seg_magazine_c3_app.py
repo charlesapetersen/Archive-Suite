@@ -21,7 +21,7 @@ def test_options_json_is_applied():
 
 def test_only_rows_with_a_moved_voter_get_the_note():
     noted = {ap["id"] for ap in _opts()["approaches"] if ap.get("figures_note") == MC3.FIGURES_NOTE}
-    assert noted == {"openai", "mix", "glm", "local"}
+    assert noted == {"openai", "mix"}   # glm and local were refit on c3 (W47.wh-seg-magazine-c3-refit)
 
 
 def test_from_c1():
@@ -36,7 +36,7 @@ def test_from_c1():
 
 def test_another_note_is_not_overwritten():
     opts = _opts()
-    ap = next(a for a in opts["approaches"] if a["id"] == "glm")
+    ap = next(a for a in opts["approaches"] if a["id"] == "openai")
     ap["figures_note"] = "something else"
     try:
         MC3.apply(opts)

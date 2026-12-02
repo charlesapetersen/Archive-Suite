@@ -15,8 +15,8 @@ Denominators: 'per 100 pages', 'per 500 pages' and 'per 1,000 pages' count every
 | Gemini only | 87.4% | 25.3 | 100.0% | 0.0 (0) | $3.61 / $1.81 |
 | ChatGPT only | 90.2% | 79.1 | 100.0% | 0.0 (0) | $14.51 / $7.25 |
 | Claude and ChatGPT together | 90.2% | 10.2 | 98.5% | 1.4 (1) | $31.44 / $15.72 |
-| GLM-5.3 Flash only (budget) | 82.8% | 33.1 | 96.9% | 4.1 (3) | $1.16 / none |
-| Corpus-trained Qwen3.5 2B on this Mac (no key) | 79.4% | 78.8 | 98.8% | 1.4 (1) | $0.000 / none |
+| GLM-5.3 Flash only (budget) | 88.0% | 23.4 | 98.5% | 1.4 (1) | $1.17 / none |
+| Corpus-trained Qwen3.5 2B on this Mac (no key) | 82.8% | 80.4 | 98.8% | 1.4 (1) | $0.000 / none |
 | Gemini only, text alone (budget) | 87.7% | 29.2 | 98.5% | 1.4 (1) | $1.68 / $0.842 |
 
 ### Truth support and unknown-gap bounds
@@ -32,8 +32,8 @@ The bounds below use **all document pages**. The upper is conditional on each ro
 | Gemini only | 86.1%–87.6% | 98.5%–100.0% |
 | ChatGPT only | 88.8%–90.3% | 98.5%–100.0% |
 | Claude and ChatGPT together | 88.8%–90.3% | 97.0%–98.5% |
-| GLM-5.3 Flash only (budget) | 81.5%–83.0% | 95.5%–97.0% |
-| Corpus-trained Qwen3.5 2B on this Mac (no key) | 78.2%–79.7% | 97.3%–98.8% |
+| GLM-5.3 Flash only (budget) | 86.7%–88.2% | 97.0%–98.5% |
+| Corpus-trained Qwen3.5 2B on this Mac (no key) | 81.5%–83.0% | 97.3%–98.8% |
 | Gemini only, text alone (budget) | 86.4%–87.9% | 97.0%–98.5% |
 
 
@@ -47,8 +47,8 @@ Gemini only is labelled: the app's voter is Gemini 3.8 Flash sending g2, and thi
 | Gemini only | min, <= 0.965 | 91.9% | 10.2 | 98.6% | 2.7 |
 | ChatGPT only | min, <= 0.990 | 91.3% | 79.1 | 100.0% | 0.0 |
 | Claude and ChatGPT together | min, <= 0.850 | 91.1% | 5.8 | 99.0% | 1.8 |
-| GLM-5.3 Flash only (budget) | min, <= 0.925 | 90.2% | 17.1 | 97.3% | 2.7 |
-| Corpus-trained Qwen3.5 2B on this Mac (no key) | min, <= 0.995 | 90.5% | 73.3 | 100.0% | 0.0 |
+| GLM-5.3 Flash only (budget) | min, <= 0.900 | 92.9% | 11.4 | 98.1% | 3.6 |
+| Corpus-trained Qwen3.5 2B on this Mac (no key) | min, <= 0.995 | 90.3% | 74.6 | 100.0% | 0.0 |
 | Gemini only, text alone (budget) | min, <= 0.950 | 89.4% | 11.8 | 99.0% | 1.8 |
 
 ## By test box
@@ -63,10 +63,10 @@ Gemini only is labelled: the app's voter is Gemini 3.8 Flash sending g2, and thi
 | ChatGPT only | RG165 | 113 | 92.7% | 66 | 58.4 | 100.0% | 0 |
 | Claude and ChatGPT together | Stanton | 250 | 89.3% | 32 | 12.8 | 97.9% | 1 |
 | Claude and ChatGPT together | RG165 | 113 | 92.7% | 5 | 4.4 | 100.0% | 0 |
-| GLM-5.3 Flash only (budget) | Stanton | 250 | 78.2% | 93 | 37.2 | 95.9% | 3 |
-| GLM-5.3 Flash only (budget) | RG165 | 113 | 96.3% | 27 | 23.9 | 100.0% | 0 |
-| Corpus-trained Qwen3.5 2B on this Mac (no key) | Stanton | 250 | 74.9% | 213 | 85.2 | 98.4% | 1 |
-| Corpus-trained Qwen3.5 2B on this Mac (no key) | RG165 | 113 | 92.7% | 73 | 64.6 | 100.0% | 0 |
+| GLM-5.3 Flash only (budget) | Stanton | 250 | 86.4% | 72 | 28.8 | 97.9% | 1 |
+| GLM-5.3 Flash only (budget) | RG165 | 113 | 92.7% | 13 | 11.5 | 100.0% | 0 |
+| Corpus-trained Qwen3.5 2B on this Mac (no key) | Stanton | 250 | 79.4% | 221 | 88.4 | 98.4% | 1 |
+| Corpus-trained Qwen3.5 2B on this Mac (no key) | RG165 | 113 | 92.7% | 71 | 62.8 | 100.0% | 0 |
 | Gemini only, text alone (budget) | Stanton | 250 | 86.0% | 85 | 34.0 | 97.9% | 1 |
 | Gemini only, text alone (budget) | RG165 | 113 | 92.7% | 21 | 18.6 | 100.0% | 0 |
 
@@ -79,8 +79,8 @@ Measured over every box collected (all five), not tuned on anything. Gemini: the
 | claude-sonnet-5-5 | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 7,724k | 148k | $16.93 | $8.47 | 2.0, 10.0 (2026-10-11) |
 | gemini-3.8-flash/low | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 3,942k | 174k | $3.61 | $1.81 | 0.75, 3.75 (2026-10-05) |
 | gpt-6.1-sol/low | Dean, Herrnstein, RG165, Stanton | 259 | 12,213k | 91k | $14.51 | $7.25 | 2.0, 10.0 (2026-10-11) |
-| z-ai/glm-5.3-flash/minimal | Dean, Deaver, Herrnstein, RG165, Stanton | 313 | 7,227k | 149k | $1.16 | — | 0.15, 0.5 (2026-10-13) |
-| seg-qwen3.5-2b-8bit/off | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 3,315k | 130k | $0.000 | — | runs on this Mac; no provider is paid |
+| z-ai/glm-5.3-flash/minimal | Dean, Deaver, Herrnstein, RG165, Stanton | 323 | 7,284k | 153k | $1.17 | — | 0.15, 0.5 (2026-10-13) |
+| seg-qwen3.5-2b-8bit/off | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 3,346k | 130k | $0.000 | — | runs on this Mac; no provider is paid |
 
 Gemini 3.8 Flash is at its introductory price to 31 Dec 2026; at the later $1.50 / $7.50 the Gemini figure becomes $7.22 list, $3.61 batch.
 
@@ -92,7 +92,7 @@ ChatGPT through `codex exec` (the ChatGPT subscription; no money): Codex reporte
 
 - Manual asks about every gap between two document pages (87 per 100 pages on these boxes) and costs nothing; it is the floor the others are measured against.
 - On the test boxes the fewest checks were Claude only's (10.2 per 100 pages, 1 unflagged errors), and the fewest unflagged errors Gemini only's (0, at 25.3 checks per 100 pages; ChatGPT only ties it at 79.1). The trade-off is the level: a higher one flags more and leaves less.
-- Every count here is small (Claude only 1 on the test boxes, 2 held out on the development boxes, Gemini only 0 on the test boxes, 3 held out on the development boxes, ChatGPT only 0 on the test boxes, 0 held out on the development boxes, Claude and ChatGPT together 1 on the test boxes, 2 held out on the development boxes, GLM-5.3 Flash only (budget) 3 on the test boxes, 3 held out on the development boxes, Corpus-trained Qwen3.5 2B on this Mac (no key) 1 on the test boxes, 0 held out on the development boxes, Gemini only, text alone (budget) 1 on the test boxes, 2 held out on the development boxes), so a difference of one or two errors is within noise, and a zero on 363 pages is not a promise of zero. The figures shown to a user should be the rounded test figures, labelled as measured on two locked boxes (363 pages) of one archive.
+- Every count here is small (Claude only 1 on the test boxes, 2 held out on the development boxes, Gemini only 0 on the test boxes, 3 held out on the development boxes, ChatGPT only 0 on the test boxes, 0 held out on the development boxes, Claude and ChatGPT together 1 on the test boxes, 2 held out on the development boxes, GLM-5.3 Flash only (budget) 1 on the test boxes, 4 held out on the development boxes, Corpus-trained Qwen3.5 2B on this Mac (no key) 1 on the test boxes, 0 held out on the development boxes, Gemini only, text alone (budget) 1 on the test boxes, 2 held out on the development boxes), so a difference of one or two errors is within noise, and a zero on 363 pages is not a promise of zero. The figures shown to a user should be the rounded test figures, labelled as measured on two locked boxes (363 pages) of one archive.
 - The models make the same mistakes more often than different ones (on Dean, Claude and Gemini took the same decision on every gap), which is why combining them adds little over Claude alone.
 
 ## Measurement card

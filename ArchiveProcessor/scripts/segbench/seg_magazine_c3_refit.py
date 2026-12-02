@@ -215,6 +215,14 @@ def test_figures(key, level):
         return {"test": O.figures(E.pooled(per)), "test_by_box": {r["name"]: O.figures(r) for r in per}}
 
 
+def failed_windows(recs):
+    """Windows whose last attempt did not parse: each votes 0.5 "new" on its gaps (method_local.neutral)."""
+    last = {}
+    for r in recs:
+        last[(r["collection"], tuple(r["window"]))] = r
+    return sum(r.get("event") != "ok" for r in last.values())
+
+
 def tokens(recs, pages):
     return (1000 * sum(r.get("prompt_tokens") or 0 for r in recs) / pages,
             1000 * sum(r.get("gen_tokens") or 0 for r in recs) / pages)
@@ -296,9 +304,10 @@ def cmd_score(_a):
                             n: O.figures(E.evaluate(box(n, GLM_C1), ("V",), lvl)) for n in have}
                     v["c1_same_route"]["c3_same_boxes"] = {n: v["test"]["test_by_box"][n] for n in have}
             v["openrouter"] = {"calls": len(recs), "spent_usd": sum(r.get("cost") or 0 for r in recs),
-                               "invalid": sum(r.get("event") != "ok" for r in recs)}
+                               "invalid": sum(r.get("event") != "ok" for r in recs),
+                               "failed_windows": failed_windows(recs)}
         else:
-            v["mac"] = {"calls": len(recs), "failed": sum(r.get("event") != "ok" for r in recs),
+            v["mac"] = {"calls": len(recs), "failed": failed_windows(recs),
                         "seconds_per_window": sum(r["wall_s"] for r in recs) / max(1, len(recs)),
                         "peak_gb": max((r.get("peak_gb") or 0) for r in recs)}
         out["voters"][row_id] = v
@@ -363,18 +372,39 @@ def render(out) -> str:
         if "openrouter" in v:
             o = v["openrouter"]
             L += [f"OpenRouter: {o['calls']} logged calls, ${o['spent_usd']:.4f} of the ${CAP:.2f} cap (OpenRouter's "
-                  f"own usage.cost), {o['invalid']} unparsed attempts.", ""]
+                  f"own usage.cost), {o['invalid']} unparsed attempts, {o['failed_windows']} windows unparsed after the retry "
+                  "(each votes 0.5 on its gaps).", ""]
         else:
             m = v["mac"]
-            L += [f"Mac: {m['calls']} logged attempts, {m['failed']} failed, {m['seconds_per_window']:.0f} s a window, "
+            L += [f"Mac: {m['calls']} logged attempts, {m['failed']} windows failed, {m['seconds_per_window']:.0f} s a window, "
                   f"peak {m['peak_gb']:.1f} GB, $0.", ""]
     import options as O
     L += O.support_note({f"{r} c3": v["test"]["test"] for r, v in out["voters"].items()})
+    # The settings table (settings-routes.json, from 13-stage-rules/07-segmentation.md) keeps the c1 rows until its
+    # paired ties can be rebuilt (W47.wh-seg-c3-settings): seg_pair_ties.py needs every route's RG165 answers, and
+    # RG165's requests changed when its thumbnails were rebuilt. Its figures are cited from here, in its own format.
+    L += ["", "## The settings table's figures (c1, until W47.wh-seg-c3-settings)", "",
+          "The Settings sheet's route table still ranks these two routes on their c1 test-box figures: its paired "
+          "ties (seg-pair-ties.json) need every route's RG165 answers, which no longer match RG165's rebuilt "
+          "thumbnails. W47.wh-seg-c3-settings moves it to c3.", "",
+          "| route | pages exact, no checking | checks per 100 pages | after checking | unflagged per 500 (count) | "
+          "list $ / batch $ |", "|---|---:|---:|---:|---:|---:|"]
+    for row_id, v in out["voters"].items():
+        t = v["c1_row"]["test"]
+        name = ("GLM-5.3 Flash only (budget), z-ai/glm-5.3-flash/minimal" if row_id == "glm" else
+                "Corpus-trained Qwen3.5 2B on this Mac (no key), seg-qwen3.5-2b-8bit/off")
+        cost = "$1.16 / none" if row_id == "glm" else "$0.000"
+        L.append(f"| {name}, c1 | {_p(t['pages_exact_no_review'])} | {t['flagged_per_100_pages']:.1f} | "
+                 f"{_p(t['pages_exact_after_review'])} | {t['unflagged_errors_per_500_pages']:.1f} "
+                 f"({t['unflagged_errors']}) | {cost} |")
     L += ["", "## The training kit", "",
           "The 2B was fine-tuned on c1 requests (`institutional-compute/train_seg.py` `PROMPT_ID = \"c1\"`, the packs' "
-          "prompt), and the app's manifest check still requires c1. Moving the kit to c3 means new packs and a "
-          "retrained 2B. The figures above say what sending c3 to the c1-trained model does; see the DONE entry of "
-          "W47.wh-seg-magazine-c3-refit for the call on the kit.", ""]
+          "prompt), and the app's manifest check still requires c1. On the development boxes c3 left the c1-trained "
+          "build where c1 had it (the same 8-bit build, held out, table above), so the model barely reads the changed "
+          "rule. Its training labels are the teacher's c1 answers, which keep a whole magazine as one document, so "
+          "moving `PROMPT_ID` to c3 alone would teach it nothing: the kit moves to c3 only with the training windows "
+          "relabelled under the article rule and the 2B retrained on a cluster. That is the owner's call "
+          "(W47.wh-seg-kit-c3-owner-ok); until then the kit and the manifest check stay on c1.", ""]
     L += seg_card.card(
         truth="The owner's development boxes (Dean, Deaver, Herrnstein) for the level and the test boxes (Stanton with "
               "the owner's newsletter rulings on the article rule, RG165, with his 2026-11-13 fixes), truth photo "

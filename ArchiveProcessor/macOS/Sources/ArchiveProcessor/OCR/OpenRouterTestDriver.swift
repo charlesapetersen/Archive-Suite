@@ -587,17 +587,17 @@ enum OpenRouterTestDriver {
         eq("6 options.json has no problems", options.problems(), [])
         guard let spec = try? options.spec(for: .glm) else { check("6 the glm approach resolves", false); return }
         eq("6 glm's one voter", spec.voters.map(\.modelID), ["z-ai/glm-5.3-flash"])
-        eq("6 glm's level is the one fitted at the 98% bar", spec.level, 0.925)
+        eq("6 glm's level is the one fitted on c3 at the 98% bar", spec.level, 0.9)
         let voter = spec.voters[0]
         eq("6 glm voter goes by OpenRouter at minimal, prompt c3", [voter.provider.rawValue, voter.thinkingLevel ?? "", voter.prompt.rawValue],
            ["openrouter", "minimal", "c3"])
         let test = options.approach(.glm)?.figures?.test
-        eq("6 glm test figures (cheap-models.md's 98% row)", [test?.pagesExactNoReview.map { ($0 * 1000).rounded() / 10 },
+        eq("6 glm test figures (seg-magazine-c3-refit.md, c3)", [test?.pagesExactNoReview.map { ($0 * 1000).rounded() / 10 },
                                                              test.map { ($0.flaggedPer100Pages * 10).rounded() / 10 },
                                                              test.map { ($0.pagesExactAfterReview * 1000).rounded() / 10 }],
-           [82.8, 33.1, 96.9])  // rescored on the owner's corrections, W46.seg-truth-owner-fixes
+           [88.0, 23.4, 98.5])  // refit on c3, W47.wh-seg-magazine-c3-refit (c1: 82.8, 33.1, 96.9)
         let cost = options.approach(.glm)?.cost?.total
-        check("6 glm costs $1.16 per 1,000 pages, no batch", cost.map { abs($0.listUSDPer1000Pages - 1.16) < 0.005 } == true
+        check("6 glm costs $1.17 per 1,000 pages, no batch", cost.map { abs($0.listUSDPer1000Pages - 1.17) < 0.005 } == true
               && cost?.batchUSDPer1000Pages == nil, String(describing: cost))
         let r = WindowRequest(voter: voter, prompt: "PROMPT", images: [Data([1, 2]), Data([3, 4])], pageNumbers: [5, 6])
         guard let request = try? APIWindowTransport.request(r, key: "test-key"),

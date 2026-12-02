@@ -1023,13 +1023,21 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
 - **Time:** at output the engine's Vision pass runs once more per print page (seconds a page), and straightening reads
   the line angle with one more Vision pass at 1,600 px on every page, Live Capture included (accepted: the measured cost of the layer and of straightening).
 
-## ⚠️ LIMITATION (W47.wh-seg-magazine-c3-apply, 2026-12-02): the ChatGPT, GLM and Mac 2B segmentation figures are from the earlier magazine rule
+## ⚠️ LIMITATION (W47.wh-seg-magazine-c3-apply, 2026-12-02; narrowed by W47.wh-seg-magazine-c3-refit): the ChatGPT segmentation figures are from the earlier magazine rule
 
-- Since the owner's 2026-12-01 call, the ChatGPT, GLM-5.3 Flash and Mac 2B window voters send prompt c3, which splits a
-  magazine or newsletter issue by article. Their flag levels and the figures the chooser shows are still their c1
-  answers, from when the prompt kept a whole magazine as one document; each card says so. c3 is measured only on the
-  Illustrated Review (Luna and GLM-5.3 Flash), not on gpt-6.1-sol or the 2B, which was trained on c1 requests
-  (`segbench-results/seg-magazine-c1.md`). (queued: W47.wh-seg-magazine-c3-refit)
+- Since the owner's 2026-12-01 call the ChatGPT, GLM-5.3 Flash and Mac 2B window voters send prompt c3, which splits a
+  magazine or newsletter issue by article. GLM's and the 2B's levels and figures are now their c3 answers on the five
+  scoring boxes (`segbench-results/seg-magazine-c3-refit.md`). The ChatGPT voter (gpt-6.1-sol through Codex on the
+  ChatGPT plan) and the Claude-and-ChatGPT approach still show their c1 level and figures, and their cards say so:
+  the plan-route rule keeps bench arms off the ChatGPT plan and the gateway does not serve gpt-6.1-sol.
+  (asked: W47.wh-seg-magazine-c3-chatgpt-owner-ok)
+- The Mac 2B sends c3 but was trained on c1 requests whose labels keep a whole magazine as one document
+  (`train_seg.py` `PROMPT_ID = "c1"`). On the development boxes c3 left it where c1 had it (90.3% of pages exact
+  held out on both), so the new rule 10 changes little for the 2B; teaching it the article rule means relabelling
+  the training windows and retraining on a cluster. (asked: W47.wh-seg-kit-c3-owner-ok)
+- The Settings sheet's route table, which the solver and the chooser's first pick rank on, still holds GLM's and the
+  2B's c1 figures: its paired ties need every route's RG165 answers, which no longer match RG165's rebuilt thumbnails.
+  On c3 GLM would tie Claude and Gemini text alone and win on price. (queued: W47.wh-seg-c3-settings)
 
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 
