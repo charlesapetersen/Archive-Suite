@@ -159,6 +159,47 @@ The 895 public pages provide evidence against promoting OvisOCR3 to general
 batch OCR. Photographed newspapers belong to their own reference and layout
 comparison. [Processor handbook](../../REFERENCE.md#local-model-benchmarks).
 
+## Measurement card
+
+- **Truth.** The owner-photo reference combines Claude Opus 5.5 and Gemini 3.8 Flash
+  drafts. The owner resolved disagreements, spot-checked agreed text blind and reviewed
+  disputes on the handwriting panel with typed controls. Some agreed text remains
+  unchecked. The Gemini 3.7 Flash comparator shares a reference drafter's family,
+  so shared mistakes can favor it. The public references are the source datasets'
+  frozen transcriptions, including NewsBench for the newspaper arm. Their transcription
+  conventions vary by source. [Owner truth record](../ocr-truth.md) ·
+  [Handwriting review](../ocr-hands-rescore.md) · [Public corpus record](README.md)
+- **Selection.** The parent owner draw used seed 41, one page per document, stratified
+  by date and kind. Apple Vision 26.6 read the candidates. The draw replaced 19 pages
+  with fewer than 20 Vision words, including four tagged handwritten, so the photo
+  results apply to pages that passed a Vision screen. The full public set uses the
+  frozen seeded draw across 15 strata. Its Vision sanity checks flagged possible
+  image/reference problems for review, and the later Ovis results played no part in
+  choosing pages. [Owner draw](../ocr-truth.md#the-draw) ·
+  [Public sampling and exclusions](README.md#what-is-frozen)
+- **Comparison.** The Colab and Mac whole-photo runs each attempted the same 96 images,
+  with different reply limits and runtimes. The later paired accuracy comparison uses
+  95 photos, including 27 prints, after excluding one uncorrectable print reference
+  from every route. The 895 public attempts comprise 880 whole pages and 15 newspaper
+  pages. The two BF16 newspaper arms used the same crop plan of 948 images, including
+  55 outside-line cuts, with 14 region-assembled pages and one planned whole-page
+  fallback. Vision's attempted crop route fell back on 14 pages. The strict score
+  counts capped pages as zero, and order scoring has no coverage on the owner photos.
+  [Paired scorable-photo scores](../ocr-scorable-photos.md)
+- **Noise.** The original score intervals resample matched pages with 1,600 draws.
+  The owner-panel rerun reference is 0.49 NES points, derived from repeated Gemini
+  reads. No same-settings Ovis rerun established its own floor on either full set.
+  The Mac–Colab comparison and the eight-page token-budget replay changed settings.
+  Intervals spanning zero leave the lead unresolved, including Ovis versus Paddle
+  on the 15 newspaper pages. Two mixed photos and four form or table photos give
+  descriptive results. [Historical rerun measurements](../ocr-rerun-noise.md)
+- **Scope.** These measurements cover the screened photographs and the frozen public
+  scans, with a separate crop comparison on public newspapers. They leave performance
+  on photographed newspapers, on photos that fail the Vision screen and on live
+  automatic routing open. The effect of the saved managed retry reply was measured
+  in a separate replay.
+  [Selective rereading and retry replay](../ocr-selective-retry.md)
+
 ## Measurement record
 
 The private source is the November 29 comparison under the project's benchmark

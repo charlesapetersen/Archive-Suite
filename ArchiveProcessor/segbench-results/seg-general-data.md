@@ -50,6 +50,39 @@ Either match disqualifies the entire window, including pages that would only be 
 Full counts and input fingerprints are in [seg-general-data.json](seg-general-data.json). That file carries aggregates
 and digests. The private recipe uses existing local source references.
 
+## Measurement card
+
+- **Truth.** The targets for each gap between adjacent pages come from the frozen W41
+  catalogue tags and Qwen3.5 27B teacher judgments. The agree rule keeps gaps where both
+  sources agree. Start-trust also accepts confident teacher calls for new document
+  starts under the frozen rule. The owner independently judged the historical blind
+  audit sample. The recipe counts measure coverage of these rules. [Owner label audit](label-clean.md#measurement-card)
+- **Selection.** The build uses the frozen 16,443 windows and 48,748 distinct gaps.
+  An unsuccessful teacher window cannot enter a recipe. The strict recipes require
+  agreement at every gap, while masked-all keeps agreed gaps in partially agreed
+  windows. The expanded arms draw from the former holdout as training data. The
+  leakage screen excluded 118 windows by exact JPEG hash or known collection alias,
+  checking every page including context. Re-encoded or cropped copies and unknown
+  aliases can escape that screen. [Leakage screen](#leakage-screen)
+- **Comparison.** The four recipes share the frozen window geometry, image preparation
+  and rules for constructing targets. Distinct gaps count once, while labeled
+  occurrences count repeated exposure in overlapping windows. The recipe builder
+  can reconstruct historical ABBYY-bearing prompts for provenance. The later
+  training comparison used image-only inputs for the four candidate recipes and
+  scored all candidates and the shipped 2B on the same six boxes.
+  [Training comparison](seg-general-train.md)
+- **Noise.** In the historical owner audit, 74 of 80 gaps had a clear ruling and
+  49 of those carried an agree label. Estimated error among kept labels was 5.3%
+  for agree (95% interval 0–12.4%) and 9.5% for start-trust (3.9–16.4%). The intervals
+  come from a stratified bootstrap of those rulings. They describe historical label
+  noise and leave uncertainty about each rebuilt recipe's error rate. The frozen
+  recipe counts have no model rerun or paired accuracy estimate.
+  [Audit sample and estimates](label-clean.md)
+- **Scope.** This report establishes which training targets are available and which
+  known overlaps were screened. Boundary accuracy, exact document grouping and
+  uncertainty across the six evaluation boxes are measured in the separate
+  [matched training screen](seg-general-train.md#matched-mac-screen).
+
 ## Reproduce and rehearse
 
 Run locally from the suite root. Requires Python 3.11+ and the existing W41 cache, teacher ledger and frozen
