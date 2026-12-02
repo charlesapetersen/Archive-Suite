@@ -183,6 +183,8 @@ ALLOW=(
   "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCoreUI/Support/AppDiagnostics.swift${SEP}try data.write(to: destination, options: .atomic)"
 
   # ── rule 4 (raw POSIX write) ────────────────────────────────────────────────────────────────────
+  # MigrationDestination creates only a disjoint derived root or a folder under its pinned descriptor.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}if mkdirat(parent, name, 0o700) != 0, errno != EEXIST { throw io(\"create derived folder\") }"
   # The audit ledger's append handle (already audited above as the ledger's own file).
   # Manual review checkpoints share one app-local directory descriptor for locking, staging and publication.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}let output = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"

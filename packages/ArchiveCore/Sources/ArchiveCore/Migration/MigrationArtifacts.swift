@@ -33,15 +33,10 @@ public enum MigrationArtifacts {
                 try MigrationFiles.requireDisjoint([state] + attached)
             }
 
-            let cloudDrive = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Desktop/Google Drive", isDirectory: true)
-            for name in ["Archival Photos", "Archival Photos JPEGS"] {
-                let protected = cloudDrive.appendingPathComponent(name, isDirectory: true).path
+            for protected in MigrationFiles.protectedArchivePaths {
+                try MigrationFiles.requirePathDisjoint([state, protected])
                 if let canonical = try? MigrationFiles.canonicalDirectory(protected) {
                     try MigrationFiles.requireDisjoint([state, canonical])
-                } else if state.lowercased() == protected.lowercased() ||
-                    state.lowercased().hasPrefix(protected.lowercased() + "/") {
-                    throw MigrationError.invalid("Migration state cannot be placed in the protected archive.")
                 }
             }
         }

@@ -11,6 +11,12 @@ enum MigrationError: LocalizedError {
 }
 
 enum MigrationFiles {
+    static var protectedArchivePaths: [String] {
+        let drive = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Desktop/Google Drive", isDirectory: true)
+        return ["Archival Photos", "Archival Photos JPEGS"].map { drive.appendingPathComponent($0).path }
+    }
+
     static func canonicalDirectory(_ path: String) throws -> String {
         guard let resolved = realpath(path, nil) else { throw MigrationError.invalid("Cannot resolve directory: \(path)") }
         defer { free(resolved) }
@@ -29,29 +35,38 @@ enum MigrationFiles {
             for other in paths.indices where other != index {
                 let candidate = paths[other].lowercased()
                 guard candidate != path, !candidate.hasPrefix(prefix) else {
-                    throw MigrationError.invalid("Source, originals, and state must be separate directory trees.")
+                    throw MigrationError.invalid("Source, originals, state and destination must be separate directory trees.")
                 }
             }
         }
     }
 
+    private static func ancestorIdentities(_ path: String) throws -> [String] {
+        var result: [String] = []
+        var current = path
+        while true {
+            var info = stat()
+            guard stat(current, &info) == 0 else { throw MigrationError.invalid("Cannot inspect \(current)") }
+            result.append("\(info.st_dev):\(info.st_ino)")
+            if current == "/" { return result }
+            current = (current as NSString).deletingLastPathComponent
+        }
+    }
+
+    static func requireOutside(_ parent: String, protected roots: [String]) throws {
+        let ancestors = Set(try ancestorIdentities(parent))
+        for root in roots where try ancestors.contains(ancestorIdentities(root)[0]) {
+            throw MigrationError.invalid("The output parent is inside a source, state, or protected directory.")
+        }
+    }
+
     static func requireDisjoint(_ paths: [String]) throws {
         try requirePathDisjoint(paths)
-        let identities = try paths.map { path in
-            var result: [String] = []
-            var current = path
-            while true {
-                var info = stat()
-                guard stat(current, &info) == 0 else { throw MigrationError.invalid("Cannot inspect \(current)") }
-                result.append("\(info.st_dev):\(info.st_ino)")
-                if current == "/" { return result }
-                current = (current as NSString).deletingLastPathComponent
-            }
-        }
+        let identities = try paths.map(ancestorIdentities)
         for index in paths.indices {
             for other in paths.indices where other != index {
                 if identities[other].contains(identities[index][0]) {
-                    throw MigrationError.invalid("Source, originals, and state must be separate directory trees.")
+                    throw MigrationError.invalid("Source, originals, state and destination must be separate directory trees.")
                 }
             }
         }
@@ -91,7 +106,7 @@ enum MigrationFiles {
     }
 
     static func entries(in descriptor: Int32) throws -> [String] {
-        let copy = dup(descriptor)
+        let copy = openat(descriptor, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard copy >= 0 else { throw MigrationError.invalid("Cannot read directory.") }
         guard let directory = fdopendir(copy) else {
             close(copy)
