@@ -105,6 +105,12 @@ enum SegmentationChooserTestDriver {
               "\(String(describing: text.apiDollars)) against \(String(describing: gemini.apiDollars))")
         check("2 gemini-text names the model its figures were measured on",
               text.notes.count == 1 && text.notes[0].contains("Gemini 3.7 Flash"), "\(text.notes)")
+        // W47.wh-seg-magazine-c3-apply: the voters now on c3 say their figures are from the earlier instructions.
+        for id in [SegmentationApproach.openai, .mix, .glm] {
+            let r = row(id, 1000)
+            check("2 \(id.rawValue) says its figures were measured with the earlier magazine rule",
+                  r.notes.first?.contains("earlier instructions") == true, "\(r.notes)")
+        }
         // W46.seg-text-tier-default: the chooser says why the text alone is picked and what the images buy.
         let textNote = SegmentationRow.geminiTierNote(.geminiText, options: options) ?? ""
         let imageNote = SegmentationRow.geminiTierNote(.gemini, options: options) ?? ""
@@ -285,14 +291,16 @@ enum SegmentationChooserTestDriver {
         eq("7 local cost", local.costLines, ["none: it runs on this Mac"])
         eq("7 local adds no dollars", local.apiDollars, 0)
         eq("7 local cost pane", local.costSummary, CostEstimate.money(0))
-        check("7 local notes: the Mac figures, recommended at 18 GB, zero-shot, the manuscript warning, its doubts no guide",
-              local.notes.count == 5 && local.notes[0].contains("4.4 GB") && local.notes[0].contains("6 s a page")
-              && local.notes[1].contains("recommended") && local.notes[2].contains("one owner's archives")
-              && local.notes[2].contains("not a forecast") && local.notes[3].contains("35.6%")
-              && local.notes[4].contains("no guide") && !local.notes[4].contains("disagree"),
+        // W47.wh-seg-magazine-c3-apply: the file's figures note first (measured on c1; the voter sends c3).
+        check("7 local notes: the c1 figures, the Mac figures, recommended at 18 GB, zero-shot, the manuscript warning, its doubts no guide",
+              local.notes.count == 6 && local.notes[0].contains("earlier instructions")
+              && local.notes[1].contains("4.4 GB") && local.notes[1].contains("6 s a page")
+              && local.notes[2].contains("recommended") && local.notes[3].contains("one owner's archives")
+              && local.notes[3].contains("not a forecast") && local.notes[4].contains("35.6%")
+              && local.notes[5].contains("no guide") && !local.notes[5].contains("disagree"),
               "\(local.notes)")
         check("7 local with a Gemini key: an online model recommended, and checking against it offered",
-              row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18)).notes[4].contains("disagree"))
+              row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18)).notes[5].contains("disagree"))
 
         // 7b. The 2B checked against Gemini (W46.seg-review-rule): Gemini's cost, only disagreements to check.
         let paired = row(.local, 1000, SegmentationRoutes(hasGeminiKey: true, memoryGB: 18, localPartner: .gemini))
@@ -311,8 +319,8 @@ enum SegmentationChooserTestDriver {
               pairedNoKey.unavailableReason?.contains("second model") == true && pairedNoKey.missingKeys == [.gemini]
               && pairedNoKey.apiDollars == nil, "\(pairedNoKey.unavailableReason ?? "nil")")
         check("7 local at 8 GB: unmeasured, not recommended",
-              row(.local, 1000, SegmentationRoutes(memoryGB: 8)).notes[1].contains("not been measured"))
-        check("7 local at 64 GB: ample", row(.local, 1000, SegmentationRoutes(memoryGB: 64)).notes[1].contains("ample"))
+              row(.local, 1000, SegmentationRoutes(memoryGB: 8)).notes[2].contains("not been measured"))
+        check("7 local at 64 GB: ample", row(.local, 1000, SegmentationRoutes(memoryGB: 64)).notes[2].contains("ample"))
         eq("7 other rows carry no notes", row(.claude, 1000).notes, [])
         let pricedLocal = mutateBundled { approaches in
             guard let i = approaches.firstIndex(where: { $0["id"] as? String == "local" }),

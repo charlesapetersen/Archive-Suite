@@ -22,11 +22,18 @@ import Foundation
 /// commands. The app's API route attaches them inline, so the text stands as measured (`W36.seg-opt-siwc` owns the
 /// route).
 ///
+/// c3 is c1 with rule 10 on the article-within-issue rule, the rewrite that made g2 from g1 (`seg_magazine_c1.py`
+/// `prompt_text`; W47.wh-seg-magazine-c3-apply, owner's call 2026-12-01). The ChatGPT, GLM and local 2B voters send
+/// it. It is measured only on the Illustrated Review, a magazine box that informed the rule, on GPT 5.6 Luna through the
+/// gateway and GLM-5.3 Flash on the app's OpenRouter route (`segbench-results/seg-magazine-c1.md`); not on gpt-6.1-sol
+/// or the 2B (trained on c1). The three voters' levels and figures are still their c1 answers. It is built
+/// from c1 here, so the two cannot drift; the engine test compares it with the bench's rendering.
+///
 /// g2t is g2 for a window sent without its images (W46.seg-text-tier-app): `seg_window_gateway.py` `request` for an
 /// arm ending `-t`, which drops the images and their "Page n:" parts and replaces g2's one paragraph about the images.
 /// It is built from g2 here, so the two cannot drift; the engine test compares it with the bench's rendering.
 enum WindowPromptID: String, Sendable {
-    case w1, g2, c1, g2t
+    case w1, g2, c1, g2t, c3
 
     var template: String {
         switch self {
@@ -34,6 +41,7 @@ enum WindowPromptID: String, Sendable {
         case .g2: return WindowPromptTemplates.g2
         case .c1: return WindowPromptTemplates.c1
         case .g2t: return WindowPromptTemplates.g2t
+        case .c3: return WindowPromptTemplates.c3
         }
     }
 }
@@ -54,6 +62,24 @@ enum WindowPromptTemplates {
 
     /// g2 with its image paragraph replaced; the paragraph occurs once in g2 (the engine test checks it).
     static let g2t = g2.replacingOccurrences(of: imageParagraph, with: textParagraph)
+
+    /// `magazine_rule.py` `RULE10_G1` and `RULE10_G2`, verbatim: rule 10 of c1 (and g1), and of g2.
+    static let rule10FullMagazine = """
+        10. A full magazine is ONE document, cover to end; its articles are not separate clippings.
+
+        """
+    static let rule10ArticleWithinIssue = """
+        10. A magazine or newsletter issue is split by article. Its cover or contents page (masthead, issue
+           date, table of contents) is one document; each article or editorial inside the issue starts a new one,
+           and a later page of the same article continues it. An advertisement photographed between two pages of
+           one article is part of that article: continue. Only where the articles cannot be told apart in photo
+           order (one article's pages interleaved with another's) is the whole issue one document, cover to end.
+
+        """
+
+    /// c1 with rule 10 replaced; the full-magazine rule occurs once in c1 and the new one once in g2 (the engine test
+    /// checks both).
+    static let c3 = c1.replacingOccurrences(of: rule10FullMagazine, with: rule10ArticleWithinIssue)
 
     static let w1 = #"""
 You are helping an archivist split a stream of page photographs into documents.

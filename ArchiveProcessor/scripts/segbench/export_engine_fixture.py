@@ -22,12 +22,16 @@ import method_gemini as G
 import method_window as W
 import method_window_cues as MWC
 import seg_magazine_rule_app as MRA
+import seg_magazine_c3_app as MC3
+from magazine_rule import RULE10_G1, RULE10_G2
 from score import PHOTO
 
 # W46.seg-magazine-rule-app: the app's Gemini voter sends g2, and its recorded answers are Gemini 3.7 Flash's g2
 # answers through the Stanford gateway (the gateway does not serve 3.8; MRA.EVIDENCE says so in the fixture).
 VOTER_JUDGE = {"C": W.judge_window, "G": MRA.answer, "O": O.OPENAI_JUDGE}
-VOTER_NAMES = {**O.VOTER_NAMES, "G": MRA.VOTER}
+# W47.wh-seg-magazine-c3-apply: the app's ChatGPT voter sends c3; its recorded answers are still its c1 answers, as
+# options.json's figures are (seg_magazine_c3_app.py).
+VOTER_NAMES = {**O.VOTER_NAMES, "G": MRA.VOTER, "O": MC3.c3(O.VOTER_NAMES["O"])}
 
 
 def reply(j: dict, index: dict[int, int]) -> str:
@@ -39,7 +43,7 @@ def reply(j: dict, index: dict[int, int]) -> str:
 
 class _Synthetic:
     """A seven-page window with made-up text (one blank page, one past the truncation length), so the fixture
-    carries each prompt (w1, g2 and the Codex route's c1) exactly as the bench renders it and nothing from the archive."""
+    carries each prompt (w1, g2, the Codex route's c1 and c3, and g2t) exactly as the bench renders it and nothing from the archive."""
     name = "synthetic"
 
     def __init__(self):
@@ -57,12 +61,17 @@ def prompts() -> dict:
     t = "\n".join(f"--- page {n} ---\n{W.page_text(col, i)}" for n, i in zip(nums, range(7)))
     gaps = ", ".join(f"[{x}, {x + 1}]" for x in nums[:-1])
     files = "\n".join(f"- {W.fname(n)}  (page {n})" for n in nums)
+    c1 = MWC.prompt_template("codex").format(k=7, files=files, texts=t, gaps=gaps, max_text=W.MAX_TEXT,
+                                             pages=", ".join(str(n) for n in nums))
+    if c1.count(RULE10_G1) != 1:
+        raise SystemExit("rule 10 is not unique in c1")
     return {"texts": texts,
             "w1": W.PROMPT.format(k=7, files=files, texts=t, gaps=gaps, max_text=W.MAX_TEXT),
             "g2": G.PROMPTS["g2"].format(k=7, texts=t, gaps=gaps, max_text=W.MAX_TEXT,
                                   pages=", ".join(str(n) for n in nums)),
-            "c1": MWC.prompt_template("codex").format(k=7, files=files, texts=t, gaps=gaps, max_text=W.MAX_TEXT,
-                                                      pages=", ".join(str(n) for n in nums)),
+            "c1": c1,
+            # W47.wh-seg-magazine-c3-apply: c1 with g2's rule 10, as seg_magazine_c1.prompt_text builds it.
+            "c3": c1.replace(RULE10_G1, RULE10_G2),
             # W46.seg-text-tier-app: g2 with its image paragraph replaced, as seg_window_gateway.request builds it.
             "g2t": _text_only(G.PROMPTS["g2"].format(k=7, texts=t, gaps=gaps, max_text=W.MAX_TEXT,
                                                      pages=", ".join(str(n) for n in nums)), nums)}

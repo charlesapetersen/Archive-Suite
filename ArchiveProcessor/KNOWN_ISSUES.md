@@ -1023,6 +1023,14 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
 - **Time:** at output the engine's Vision pass runs once more per print page (seconds a page), and straightening reads
   the line angle with one more Vision pass at 1,600 px on every page, Live Capture included (accepted: the measured cost of the layer and of straightening).
 
+## ⚠️ LIMITATION (W47.wh-seg-magazine-c3-apply, 2026-12-02): the ChatGPT, GLM and Mac 2B segmentation figures are from the earlier magazine rule
+
+- Since the owner's 2026-12-01 call, the ChatGPT, GLM-5.3 Flash and Mac 2B window voters send prompt c3, which splits a
+  magazine or newsletter issue by article. Their flag levels and the figures the chooser shows are still their c1
+  answers, from when the prompt kept a whole magazine as one document; each card says so. c3 is measured only on the
+  Illustrated Review (Luna and GLM-5.3 Flash), not on gpt-6.1-sol or the 2B, which was trained on c1 requests
+  (`segbench-results/seg-magazine-c1.md`). (queued: W47.wh-seg-magazine-c3-refit)
+
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 
 When Gemini is the only key, the solver now picks Gemini 3.8 Flash on the windows' OCR text alone (`gemini-text`), which

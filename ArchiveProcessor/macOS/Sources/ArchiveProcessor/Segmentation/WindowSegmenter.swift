@@ -97,7 +97,7 @@ enum WindowPromptRenderer {
             values["pages"] = nums.map(String.init).joined(separator: ", ")
             values["a"] = nums.first.map(String.init) ?? ""
             values["b"] = nums.last.map(String.init) ?? ""
-        case .c1:
+        case .c1, .c3:
             values["files"] = nums.map { "- \(fileName($0))  (page \($0))" }.joined(separator: "\n")
             values["pages"] = nums.map(String.init).joined(separator: ", ")
         }

@@ -589,8 +589,8 @@ enum OpenRouterTestDriver {
         eq("6 glm's one voter", spec.voters.map(\.modelID), ["z-ai/glm-5.3-flash"])
         eq("6 glm's level is the one fitted at the 98% bar", spec.level, 0.925)
         let voter = spec.voters[0]
-        eq("6 glm voter goes by OpenRouter at minimal, prompt c1", [voter.provider.rawValue, voter.thinkingLevel ?? "", voter.prompt.rawValue],
-           ["openrouter", "minimal", "c1"])
+        eq("6 glm voter goes by OpenRouter at minimal, prompt c3", [voter.provider.rawValue, voter.thinkingLevel ?? "", voter.prompt.rawValue],
+           ["openrouter", "minimal", "c3"])
         let test = options.approach(.glm)?.figures?.test
         eq("6 glm test figures (cheap-models.md's 98% row)", [test?.pagesExactNoReview.map { ($0 * 1000).rounded() / 10 },
                                                              test.map { ($0.flaggedPer100Pages * 10).rounded() / 10 },

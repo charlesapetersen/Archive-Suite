@@ -113,7 +113,10 @@ enum LocalSegmenter {
     /// The file the training kit writes beside a model's weights (`train_seg.py check`, H §6.3): its prompt id, its
     /// scores on the user's held-out collections and on a locked public anchor box, and the gate's verdict.
     static let manifestName = "archive-seg-manifest.json"
-    /// The kit's manifest format, and the prompt the app sends this voter (its `WindowVoter.catalog` entry).
+    /// The kit's manifest format, and the prompt the kit trains and scores its models on (`train_seg.py`
+    /// `PROMPT_ID`). The app sends this voter c3, c1 with the article-within-issue rule 10 (its `WindowVoter.catalog`
+    /// entry; W47.wh-seg-magazine-c3-apply, owner's call 2026-12-01), so a model must be trained on c1, the prompt c3
+    /// differs from only in that rule.
     static let kitVersion = "seg-kit-1"
     static let promptID = WindowPromptID.c1.rawValue
 
@@ -204,7 +207,8 @@ enum LocalSegmenter {
             return "The model's \(manifestName) is from another version of the training kit (\(m.kitVersion ?? "none"))."
         }
         guard m.promptID == promptID else {
-            return "The model was trained and scored on prompt \(m.promptID ?? "none"), not the \(promptID) this app sends."
+            return "The model was trained and scored on prompt \(m.promptID ?? "none"), not the \(promptID) this app's "
+                + "training kit uses."
         }
         guard let a = m.anchor, a.pagesExact != nil else {
             return "The model's \(manifestName) has no anchor score: it has not been scored on a public box it never "

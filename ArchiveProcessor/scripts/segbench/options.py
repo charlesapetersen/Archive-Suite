@@ -802,7 +802,11 @@ def render(out: dict) -> str:
             f"level ({E.lv(out['gemini_g2']['level'])}) and every Gemini only figure are "
             f"{out['gemini_g2']['evidence']}, fitted and scored as above; the figures it replaced (3.8 on g1) are "
             "kept in options.json as the row's `replaces`."
-            if out.get("gemini_g2") else ""),
+            if out.get("gemini_g2") else "")
+         + (f" On {out['c3_switch']['date']} the ChatGPT, GLM-5.3 Flash and Mac 2B voters moved to prompt c3, c1 with "
+            f"g2's rule 10 ({out['c3_switch']['item']}, {out['c3_switch']['owner']}): their levels and every figure "
+            f"of theirs here are still their c1 answers. {out['c3_switch']['evidence']}"
+            if out.get("c3_switch") else ""),
          "",
          "Denominators: 'per 100 pages', 'per 500 pages' and 'per 1,000 pages' count every page photographed, "
          "box and folder photos included; 'pages in an exact document' uses the common resolvable document pages "
@@ -928,8 +932,12 @@ def render(out: dict) -> str:
               "article-within-issue rule, and 26|27. Every cloud route on its old prompt merges the pair (g1's rule "
               "10 stated the full-magazine rule; Claude and ChatGPT merge them flagged, GLM-5.3 Flash accepted), and "
               "the 2B trained on the owner's corpus splits them (seg-boxes-score.json, newsletter_gaps). Prompt g2, "
-              "g1 with rule 10 on the article-within-issue rule, splits both (seg-magazine-rule.md). ChatGPT's c1 "
-              "still carries g1's rule 10 until the plan-route hold lifts (W46.gateway-models-ok). GLM-5.3 Flash's 3 "
+              "g1 with rule 10 on the article-within-issue rule, splits both (seg-magazine-rule.md). "
+              + (f"The ChatGPT, GLM-5.3 Flash and Mac 2B rows are their c1 answers; since {out['c3_switch']['date']} "
+                 f"those voters send c3, c1 with g2's rule 10 ({out['c3_switch']['item']}), unmeasured here. "
+                 if out.get("c3_switch") else
+                 "ChatGPT's c1 still carries g1's rule 10 until the plan-route hold lifts (W46.gateway-models-ok). ")
+              + "GLM-5.3 Flash's 3 "
               "are that pair and 144|145; Claude's 1 (Stanton 144|145) and the Mac 2B's 1 (a false split at Stanton "
               "108|109) do not include it (`seg_truth_owner_fixes.py errors`, from the cached answers).",
         selection="Whole boxes chosen before these routes existed; the approaches are the ones the app offers, not "

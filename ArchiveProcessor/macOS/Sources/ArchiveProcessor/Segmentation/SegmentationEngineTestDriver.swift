@@ -10,7 +10,7 @@ import Foundation
 ///   1. The bundled options.json decodes and is fit to ship; every approach id has a case and back; each
 ///      approach resolves to its voters, rule and level, and the prompt ids the file names are the app's.
 ///   2. The window layout is the bench's (7 pages, stride 3, every gap judged twice from 5 pages up).
-///   3. Every prompt (w1, g2, c1) renders byte for byte as the bench renders it.
+///   3. Every prompt (w1, g2, c1, c3, g2t) renders byte for byte as the bench renders it.
 ///   4. The parser takes the bench's replies and refuses the malformed ones it refuses.
 ///   5. Reproducing the bench: on the recorded development box, every approach's decision, flag, agreement
 ///      and confidence match `ensemble.judge` gap for gap.
@@ -40,7 +40,7 @@ enum SegmentationEngineTestDriver {
         struct Expected: Decodable {
             let gap: Int; let decision: String; let flagged: Bool; let confidence: Double; let agreed: Bool
         }
-        struct Prompts: Decodable { let texts: [String]; let w1: String; let g2: String; let c1: String; let g2t: String }
+        struct Prompts: Decodable { let texts: [String]; let w1: String; let g2: String; let c1: String; let g2t: String; let c3: String }
         let box: String
         let pages: Int
         let photo_kinds: [String?]
@@ -117,9 +117,9 @@ enum SegmentationEngineTestDriver {
                   mix?.voters.map(\.provider) == [.anthropic, .openai]
                   && mix?.rule.rawValue == options.approach(.mix)?.rule)
             let openai = try? options.spec(for: .openai)
-            check("openai: gpt-6.1-sol at thinking low, prompt c1, level 0.99",
+            check("openai: gpt-6.1-sol at thinking low, prompt c3, level 0.99",
                   openai?.voters.map(\.name) == ["window-openai"] && openai?.voters.first?.modelID == "gpt-6.1-sol"
-                  && openai?.voters.first?.thinkingLevel == "low" && openai?.voters.first?.prompt == .c1
+                  && openai?.voters.first?.thinkingLevel == "low" && openai?.voters.first?.prompt == .c3
                   && openai?.level == 0.99)
             check("manual proposes nothing", (Result { try options.spec(for: .manual) }).failureError == .manual)
         }
@@ -169,6 +169,15 @@ enum SegmentationEngineTestDriver {
         check("prompt g2 renders as the bench's", g2 == fx.prompts.g2)
         let c1 = WindowPromptRenderer.render(.c1, pageNumbers: nums, texts: fx.prompts.texts, maxText: 2500)
         check("prompt c1 renders as the bench's", c1 == fx.prompts.c1)
+        // W47.wh-seg-magazine-c3-apply: c3 is c1 with g2's rule 10, each rule once in its prompt.
+        let occurrences = { (text: String, part: String) in text.components(separatedBy: part).count - 1 }
+        check("c3: c1's full-magazine rule 10 occurs once and is replaced by g2's",
+              occurrences(WindowPromptTemplates.c1, WindowPromptTemplates.rule10FullMagazine) == 1
+              && occurrences(WindowPromptTemplates.g2, WindowPromptTemplates.rule10ArticleWithinIssue) == 1
+              && occurrences(WindowPromptTemplates.c3, WindowPromptTemplates.rule10ArticleWithinIssue) == 1
+              && occurrences(WindowPromptTemplates.c3, WindowPromptTemplates.rule10FullMagazine) == 0)
+        check("prompt c3 renders as the bench's",
+              WindowPromptRenderer.render(.c3, pageNumbers: nums, texts: fx.prompts.texts, maxText: 2500) == fx.prompts.c3)
         check("format: literal braces, one pass",
               WindowPromptRenderer.format("{{x}} {a} {b}", ["a": "{b}", "b": "B"]) == "{x} {b} B")
 
@@ -588,9 +597,9 @@ enum SegmentationEngineTestDriver {
 
         let spec = try? options.spec(for: .local)
         let voter = spec?.voters.first
-        check("local: one voter, window-local-seg-2b on this Mac, prompt c1, 1,024 px pages, level from the file",
+        check("local: one voter, window-local-seg-2b on this Mac, prompt c3, 1,024 px pages, level from the file",
               spec?.voters.count == 1 && voter?.name == "window-local-seg-2b" && voter?.provider == .local
-              && voter?.prompt == .c1 && spec?.thumbnailLongEdgePx == 1024
+              && voter?.prompt == .c3 && spec?.thumbnailLongEdgePx == 1024
               && spec?.level == options.approach(.local)?.level)
         check("local: no other approach changes image size",
               SegmentationApproach.allCases.filter { $0 != .local && $0.proposesBoundaries }
@@ -800,9 +809,9 @@ enum SegmentationEngineTestDriver {
             WindowRequest(voter: v, prompt: "PROMPT", images: imgs, pageNumbers: [8, 9, 10])
         }
         let openaiVoter = WindowVoter.catalog[2]
-        check("the openai voter is window-openai on gpt-6.1-sol at reasoning low, prompt c1",
+        check("the openai voter is window-openai on gpt-6.1-sol at reasoning low, prompt c3",
               openaiVoter.name == "window-openai" && openaiVoter.modelID == "gpt-6.1-sol"
-              && openaiVoter.thinkingLevel == "low" && openaiVoter.prompt == .c1)
+              && openaiVoter.thinkingLevel == "low" && openaiVoter.prompt == .c3)
 
         // Request shapes
         if let a = try? APIWindowTransport.request(req(claude), key: "K-A") {
