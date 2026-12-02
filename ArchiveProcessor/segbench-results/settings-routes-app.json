@@ -9769,55 +9769,55 @@
      },
      "figures": {
       "test-boxes": {
-       "value": 82.8,
+       "value": 88.0,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "GLM-5.3 Flash only (budget)",
         "attribute": "pages in an exact document, no checking",
-        "value": "82.8%"
+        "value": "88.0%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 81.5,
-       "conditional_upper": 83.0
+       "all_doc_lower": 86.7,
+       "conditional_upper": 88.2
       },
       "test-boxes.checks_per_100": {
-       "value": 33.1,
+       "value": 23.4,
        "n": 363,
        "truth": "owner-test",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "GLM-5.3 Flash only (budget)",
         "attribute": "boundaries to check per 100 pages",
-        "value": "33.1"
+        "value": "23.4"
        }
       },
       "test-boxes.after_checking": {
-       "value": 96.9,
+       "value": 98.5,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "GLM-5.3 Flash only (budget)",
         "attribute": "pages right after checking",
-        "value": "96.9%"
+        "value": "98.5%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 95.5,
-       "conditional_upper": 97.0
+       "all_doc_lower": 97.0,
+       "conditional_upper": 98.5
       },
       "test-boxes.unflagged_per_500": {
-       "value": 4.1,
+       "value": 1.4,
        "n": 363,
        "truth": "owner-test",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "GLM-5.3 Flash only (budget)",
         "attribute": "unflagged errors per 500 pages (count)",
-        "value": "4.1 (3)"
+        "value": "1.4 (1)"
        }
       },
       "typed-gov-public": {
@@ -9833,14 +9833,14 @@
       }
      },
      "cost": {
-      "usd_1000_list": 1.16,
+      "usd_1000_list": 1.17,
       "usd_1000_batch": null,
       "price_read": "2026-10-13",
       "source": {
        "file": "seg-magazine-c3-refit.md",
        "route": "z-ai/glm-5.3-flash/minimal",
        "attribute": "list $ / batch $",
-       "value": "$1.16 / none"
+       "value": "$1.17 / none"
       }
      },
      "time": {
@@ -9856,6 +9856,7 @@
       "source": null
      },
      "caveats": [
+      "test-box figures are prompt c3 (seg-magazine-c3-refit.md); CREST is the g1 windows",
       "Lincoln failed validation twice, no score (seg-lincoln-gateway.md)",
       "figures.json gives a $0.46 batch price that options.md does not (item 4)"
      ],
@@ -9882,29 +9883,29 @@
      },
      "figures": {
       "test-boxes": {
-       "value": 79.4,
+       "value": 82.8,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "Corpus-trained Qwen3.5 2B on this Mac (no key)",
-        "attribute": "pages in an exact document, no checking (bf16 on FarmShare)",
-        "value": "79.4%"
+        "attribute": "pages in an exact document, no checking",
+        "value": "82.8%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 78.2,
-       "conditional_upper": 79.7
+       "all_doc_lower": 81.5,
+       "conditional_upper": 83.0
       },
       "test-boxes.checks_per_100": {
-       "value": 78.8,
+       "value": 80.4,
        "n": 363,
        "truth": "owner-test",
        "source": {
         "file": "seg-magazine-c3-refit.md",
         "route": "Corpus-trained Qwen3.5 2B",
         "attribute": "boundaries to check per 100 pages",
-        "value": "78.8"
+        "value": "80.4"
        }
       },
       "test-boxes.after_checking": {
@@ -10044,7 +10045,7 @@
       }
      },
      "caveats": [
-      "test-box, Lincoln, CREST and TABME figures are the bf16 2B on FarmShare; the 8-bit build ran on dev boxes and the locked boxes only",
+      "test-box figures are the shipped 8-bit build on prompt c3 on this Mac (seg-magazine-c3-refit.md); Lincoln, CREST and TABME figures are the bf16 2B on FarmShare on c1",
       "its own confidence is close to random on hard boxes (seg-adapt-curve.md)",
       "an 8 GB Mac is unmeasured",
       "figures.json uses a 6.8 GB footprint (local-seg-proof-runtime.json) where seg-students.md gives 4.4 GB peak [?]",
@@ -10179,6 +10180,15 @@
     },
     {
      "a": "chatgpt-gpt6.1-sol",
+     "b": "glm5.3-flash",
+     "delta": 2.15,
+     "lo": -2.19,
+     "hi": 7.47,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "chatgpt-gpt6.1-sol",
      "b": "gemini3.8-flash-text",
      "delta": 2.46,
      "lo": -2.57,
@@ -10197,19 +10207,10 @@
     },
     {
      "a": "chatgpt-gpt6.1-sol",
-     "b": "glm5.3-flash",
-     "delta": 7.38,
-     "lo": -1.03,
-     "hi": 16.88,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
      "b": "seg-qwen3.5-2b-8bit",
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
+     "delta": 7.38,
+     "lo": 0.87,
+     "hi": 14.49,
      "documents": 142,
      "tie": false
     },
@@ -10224,6 +10225,15 @@
     },
     {
      "a": "mix-claude-chatgpt",
+     "b": "glm5.3-flash",
+     "delta": 2.15,
+     "lo": -2.19,
+     "hi": 7.47,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "mix-claude-chatgpt",
      "b": "gemini3.8-flash-text",
      "delta": 2.46,
      "lo": -2.57,
@@ -10242,21 +10252,21 @@
     },
     {
      "a": "mix-claude-chatgpt",
-     "b": "glm5.3-flash",
+     "b": "seg-qwen3.5-2b-8bit",
      "delta": 7.38,
-     "lo": -1.03,
-     "hi": 16.88,
+     "lo": 0.87,
+     "hi": 14.49,
      "documents": 142,
      "tie": false
     },
     {
-     "a": "mix-claude-chatgpt",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
+     "a": "claude-sonnet5.5",
+     "b": "glm5.3-flash",
+     "delta": 0.92,
+     "lo": -4.57,
+     "hi": 7.38,
      "documents": 142,
-     "tie": false
+     "tie": true
     },
     {
      "a": "claude-sonnet5.5",
@@ -10278,19 +10288,37 @@
     },
     {
      "a": "claude-sonnet5.5",
-     "b": "glm5.3-flash",
+     "b": "seg-qwen3.5-2b-8bit",
      "delta": 6.15,
-     "lo": 0.0,
-     "hi": 14.37,
+     "lo": -0.31,
+     "hi": 13.13,
      "documents": 142,
      "tie": false
     },
     {
-     "a": "claude-sonnet5.5",
+     "a": "glm5.3-flash",
+     "b": "gemini3.8-flash-text",
+     "delta": 0.31,
+     "lo": -5.26,
+     "hi": 5.57,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "glm5.3-flash",
+     "b": "gemini3.8-flash",
+     "delta": 0.62,
+     "lo": -4.5,
+     "hi": 5.4,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "glm5.3-flash",
      "b": "seg-qwen3.5-2b-8bit",
-     "delta": 9.54,
-     "lo": 2.83,
-     "hi": 17.08,
+     "delta": 5.23,
+     "lo": -1.75,
+     "hi": 12.17,
      "documents": 142,
      "tie": false
     },
@@ -10305,46 +10333,19 @@
     },
     {
      "a": "gemini3.8-flash-text",
-     "b": "glm5.3-flash",
+     "b": "seg-qwen3.5-2b-8bit",
      "delta": 4.92,
-     "lo": -4.0,
-     "hi": 14.43,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "gemini3.8-flash-text",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 8.31,
-     "lo": 2.55,
-     "hi": 14.97,
+     "lo": -0.61,
+     "hi": 10.87,
      "documents": 142,
      "tie": false
     },
     {
      "a": "gemini3.8-flash",
-     "b": "glm5.3-flash",
+     "b": "seg-qwen3.5-2b-8bit",
      "delta": 4.62,
-     "lo": -3.48,
-     "hi": 13.62,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "gemini3.8-flash",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 8.0,
-     "lo": 2.4,
-     "hi": 14.61,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "glm5.3-flash",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 3.38,
-     "lo": -5.73,
-     "hi": 11.97,
+     "lo": -0.85,
+     "hi": 10.39,
      "documents": 142,
      "tie": false
     }

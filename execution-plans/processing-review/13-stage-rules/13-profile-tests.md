@@ -40,7 +40,7 @@ Segmentation figures below were rescored by W46.seg-common-support on the same 3
   note 10 §8); until then it is a bench row, not in the app's table, and there is no cascade pick.
 - Layout (note 03): `pp-doclayoutv3` regions on newspapers only (794 MB RSS); whole page elsewhere; never on
   handwriting or registers.
-- Segmentation (note 07 §9): `seg-qwen3.5-2b-8bit` (79.4% pages exact unchecked, 78.8 checks per 100 pages, 4.4 GB
+- Segmentation (note 07 §9): `seg-qwen3.5-2b-8bit` (82.8% pages exact unchecked on c3, 80.4 checks per 100 pages, 4.4 GB
   peak), zero-shot card and the manuscript warning; review by its own level (no partner).
 - Dating (note 08 §9): steps 1 and 4 `vision-rules-t3` (48.1 not in text, 85.7 in text), the route the app runs: the
   Vision 2B chooser `vision-2b-chooser-t3` (47.3, 89.9) is a bench row the app does not run (owner 2026-11-24, call 3).
@@ -70,8 +70,8 @@ hollow with the reason "stays on the Mac"; picks as B1.
   to `qwen3.6-27b`. Handwritten: `qwen3.6-27b` (hands16 92.61); `mistral-large4`, which tied it (−0.42 [−1.45, +0.68], n 16,
   owner96/hands16/strict) at $2.69, is a bench row (no pinned OpenRouter route), and every other OpenRouter route
   without Gemini trails beyond the floor (note 04 §9 profile 2). Not pending: every OpenRouter route has a hands16 figure.
-- Segmentation: `glm5.3-flash` (82.8%, $1.16) on both 16 GB and 8 GB Macs: its 3.4 points over the 2B (79.4%) clear
-  the 2-point floor (+3.4 [−5.7, +12.0] paired, 07 §3), where the interval tied them and the free 2B won on a 16 GB Mac.
+- Segmentation: `glm5.3-flash` (88.0% on c3, $1.17) on both 16 GB and 8 GB Macs: its 5.2 points over the 2B (82.8%)
+  clear the 2-point floor (+5.2 [−1.8, +12.2] paired, 07 §3), where the interval tied them and the free 2B won on a 16 GB Mac.
 - Dating: steps 1 and 4 `gemini3.7-flash-trace-neigh` only if the key reaches Gemini, else the Mac route of B1 (no
   trace row for an OpenRouter-only model; pending `W46.date-route-pipeline`).
 - Entities: `qwen3.6-27b` (sender 0.62) on correspondence, extracted always on a cloud route, shown when names rank;
@@ -82,8 +82,10 @@ hollow with the reason "stays on the Mac"; picks as B1.
 
 **D1. A Gemini key.** Reading `gemini3.8-flash` ($3.22, batch $1.61; 96.47) over `gemini3.1-pro` (96.85, $21.92), a
 tie, cheaper wins; handwritten `gemini3.8-flash` labelled "conditional on the truth" (OCR-1). Segmentation
-on both 16 GB and 8 GB Macs `gemini3.8-flash-text` (87.7%, $1.68): its 8.3-point lead over the free 2B's 79.4
-differs on the paired comparison (+8.3 [+2.6, +15.0], seg-pair-ties.md, W46.seg-truth-audit). Text alone is ahead
+on both 16 GB and 8 GB Macs `gemini3.8-flash-text` (87.7%, $1.68): its 4.9-point lead over the free 2B's 82.8
+on c3 clears the 2-point floor (+4.9 [−0.6, +10.9], seg-pair-ties.md). With an OpenRouter key as well, `glm5.3-flash`
+(88.0% on c3, $1.17) ties text alone under the floor (+0.3) and is picked on cost (W47.wh-seg-c3-settings; on c1 text
+alone was 4.9 points ahead). Text alone is ahead
 of `gemini3.8-flash` (87.4%, 84.6-89.8% over three window offsets, $3.61; 25.3 checks per 100 pages, 25.3-29.2; 100.0%
 after checking; prompt g2, every figure Gemini 3.7's g2 answers, W46.seg-magazine-rule-app, W46.seg-g2-offsets), which
 the user may choose, with the card showing Gemini 3.7's figures labelled as 3.7's (owner call 8). Dating step 1 `gemini3.8-flash-oneshot`, step 2 `gemini3.7-flash-image`
@@ -107,9 +109,10 @@ no plan rows (the Claude arms were dropped, owner 2026-10-30), so the Mac route 
 **D4. The ChatGPT plan only.** Reading: no measured row; the sheet says so and falls to B1. Segmentation
 `chatgpt-only` as the app's table carries it. **Both plans:** segmentation `claude-sonnet5.5` (88.9%, 10.2 checks): the mix's 90.2% is 1.2 points over it
 (+1.2 [−4.2, +6.3] paired), a tie, and the one plan wins on cost.
-With Anthropic, OpenAI and OpenRouter keys but no Gemini key, GLM-5.3 Flash (82.8%, $1.16) is no longer picked:
-ChatGPT's 90.2 is 7.4 points ahead (+7.4 [−1.0, +16.9]), beyond the 2-point floor, where the interval tied them
-(W46.seg-truth-audit) and GLM won on cost; the pick is `chatgpt-gpt6.1-sol` (90.2%).
+With Anthropic, OpenAI and OpenRouter keys but no Gemini key, GLM-5.3 Flash (88.0% on c3, $1.17) is not picked:
+ChatGPT's 90.2 is 2.2 points ahead (+2.2 [−2.2, +7.5]), beyond the 2-point floor, where the interval tied them
+(W46.seg-truth-audit) and GLM won on cost; the pick is `chatgpt-gpt6.1-sol` (90.2%). Without the OpenAI key, GLM ties
+Claude (88.9%, +0.9) under the floor and is picked on cost (W47.wh-seg-c3-settings; on c1 Claude led by 6.2).
 
 **D5. A Claude plan and a Gemini key, preference "cheapest within a point".** Reading: `claude-sonnet5.5` on the
 plan, at no money (W41.app-claude-plan-reading). Segmentation: `claude-sonnet5.5`

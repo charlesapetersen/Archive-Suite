@@ -1,9 +1,6 @@
 # W46.seg-truth-audit — the segmentation tie as paired comparisons at fixed windows
 
-> **The tie rule in force changed on 2026-11-24** (owner, `W49.proc-pipeline-prune-ok` 4): a pair ties when its gap is
-> under the practical floor of 2.0 points of pages exact; the interval is shown and makes no tie. The settings table
-> applies it (`settings_routes.py` `SEG_TIE_FLOOR`, 17 of 55 pairs tie); the "tie (in force)" column below is the
-> former interval rule's.
+> **The tie rule in force changed on 2026-11-24** (owner, `W49.proc-pipeline-prune-ok` 4): a pair ties when its gap is under the practical floor of 2.0 points of pages exact; the interval is shown and makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, 19 of 55 pairs tie); the "tie (in force)" column below is the former interval rule's.
 
 Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no checking, on the two test boxes' 325 common-support document pages (142 truth documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared page by page on the same windows; the 95% interval resamples the truth's documents (10,000 rounds, seed 46). **A pair ties when its interval holds 0**; the settings solver then takes the cheaper route. This replaces the floor of twice the larger window-offset range (5.0 points, or 10.4 for a pair with g2; owner review of the pipeline doc, 2026-11-17).
 
@@ -15,15 +12,15 @@ Offline from cached answers; $0, no model call or upload. Each route's pages in 
 | mix-claude-chatgpt | 293 | 90.2% | none recorded |
 | claude-sonnet5.5 | 289 | 88.9% | none recorded |
 | gemini3.7-flash-gateway | 289 | 88.9% | none recorded |
+| glm5.3-flash | 286 | 88.0% | none recorded |
 | gemini3.8-flash-text | 285 | 87.7% | none recorded |
 | gemini3.8-flash | 284 | 87.4% | none recorded |
-| glm5.3-flash | 269 | 82.8% | none recorded |
+| seg-qwen3.5-2b-8bit (prompt c3, 8-bit on this Mac) | 269 | 82.8% | 3.2 |
 | seg-qwen3.5-4b-cluster | 269 | 82.8% | 3.2 |
 | qwen3.5-27b-teacher | 264 | 81.2% | 3.2 |
-| seg-qwen3.5-2b-8bit (test-box answers: the FarmShare bf16 run) | 258 | 79.4% | 3.2 |
 | seg-qwen3.5-2b-bf16-cluster | 258 | 79.4% | 3.2 |
 
-The two 2B rows are the same answers: the Mac row's test-box figure is the full-precision FarmShare run (`method_openrouter.py` `LOCAL_SEG_KEY = "fs-seg-2b"`; the Mac's 8-bit build matched it on the development boxes, 90.3% against 90.5%, seg-students.md §On the Mac). Their identical figures say nothing about rerun noise.
+The two 2B rows are different answers since W47.wh-seg-magazine-c3-refit: the Mac row is the shipped 8-bit build sending c3 on this Mac (seg-magazine-c3-refit.md), the cluster row the full-precision FarmShare run on c1. Two changes at once (prompt and precision), so their difference is not rerun noise.
 
 ## Every pair, a minus b, in points of pages exact
 
@@ -34,66 +31,66 @@ The last two columns are for reference only: gap accuracy's paired form, McNemar
 | chatgpt-gpt6.1-sol | mix-claude-chatgpt | +0.00 | [+0.00, +0.00] | tie | tie | 0 / 0 | 1.000 |
 | chatgpt-gpt6.1-sol | claude-sonnet5.5 | +1.23 | [-4.23, +6.29] | tie | tie | 3 / 1 | 0.625 |
 | chatgpt-gpt6.1-sol | gemini3.7-flash-gateway | +1.23 | [-4.09, +6.33] | tie | tie | 4 / 2 | 0.688 |
+| chatgpt-gpt6.1-sol | glm5.3-flash | +2.15 | [-2.19, +7.47] | tie | tie | 3 / 3 | 1.000 |
 | chatgpt-gpt6.1-sol | gemini3.8-flash-text | +2.46 | [-2.57, +7.88] | tie | tie | 6 / 5 | 1.000 |
 | chatgpt-gpt6.1-sol | gemini3.8-flash | +2.77 | [-1.69, +7.84] | tie | tie | 5 / 4 | 1.000 |
-| chatgpt-gpt6.1-sol | glm5.3-flash | +7.38 | [-1.03, +16.88] | tie | tie | 7 / 2 | 0.180 |
+| chatgpt-gpt6.1-sol | seg-qwen3.5-2b-8bit | +7.38 | [+0.87, +14.49] | differs | tie | 14 / 7 | 0.189 |
 | chatgpt-gpt6.1-sol | seg-qwen3.5-4b-cluster | +7.38 | [-1.31, +16.56] | tie | tie | 10 / 5 | 0.302 |
 | chatgpt-gpt6.1-sol | qwen3.5-27b-teacher | +8.92 | [+2.01, +16.87] | differs | tie | 9 / 3 | 0.146 |
-| chatgpt-gpt6.1-sol | seg-qwen3.5-2b-8bit | +10.77 | [+3.91, +18.38] | differs | differs | 15 / 5 | 0.041 |
 | chatgpt-gpt6.1-sol | seg-qwen3.5-2b-bf16-cluster | +10.77 | [+3.91, +18.38] | differs | differs | 15 / 5 | 0.041 |
 | mix-claude-chatgpt | claude-sonnet5.5 | +1.23 | [-4.23, +6.29] | tie | tie | 3 / 1 | 0.625 |
 | mix-claude-chatgpt | gemini3.7-flash-gateway | +1.23 | [-4.09, +6.33] | tie | tie | 4 / 2 | 0.688 |
+| mix-claude-chatgpt | glm5.3-flash | +2.15 | [-2.19, +7.47] | tie | tie | 3 / 3 | 1.000 |
 | mix-claude-chatgpt | gemini3.8-flash-text | +2.46 | [-2.57, +7.88] | tie | tie | 6 / 5 | 1.000 |
 | mix-claude-chatgpt | gemini3.8-flash | +2.77 | [-1.69, +7.84] | tie | tie | 5 / 4 | 1.000 |
-| mix-claude-chatgpt | glm5.3-flash | +7.38 | [-1.03, +16.88] | tie | tie | 7 / 2 | 0.180 |
+| mix-claude-chatgpt | seg-qwen3.5-2b-8bit | +7.38 | [+0.87, +14.49] | differs | tie | 14 / 7 | 0.189 |
 | mix-claude-chatgpt | seg-qwen3.5-4b-cluster | +7.38 | [-1.31, +16.56] | tie | tie | 10 / 5 | 0.302 |
 | mix-claude-chatgpt | qwen3.5-27b-teacher | +8.92 | [+2.01, +16.87] | differs | tie | 9 / 3 | 0.146 |
-| mix-claude-chatgpt | seg-qwen3.5-2b-8bit | +10.77 | [+3.91, +18.38] | differs | differs | 15 / 5 | 0.041 |
 | mix-claude-chatgpt | seg-qwen3.5-2b-bf16-cluster | +10.77 | [+3.91, +18.38] | differs | differs | 15 / 5 | 0.041 |
 | claude-sonnet5.5 | gemini3.7-flash-gateway | +0.00 | [-4.78, +4.76] | tie | tie | 3 / 3 | 1.000 |
+| claude-sonnet5.5 | glm5.3-flash | +0.92 | [-4.57, +7.38] | tie | tie | 2 / 4 | 0.688 |
 | claude-sonnet5.5 | gemini3.8-flash-text | +1.23 | [-4.79, +7.86] | tie | tie | 5 / 6 | 1.000 |
 | claude-sonnet5.5 | gemini3.8-flash | +1.54 | [-3.96, +7.67] | tie | tie | 4 / 5 | 1.000 |
-| claude-sonnet5.5 | glm5.3-flash | +6.15 | [+0.00, +14.37] | tie | tie | 4 / 1 | 0.375 |
+| claude-sonnet5.5 | seg-qwen3.5-2b-8bit | +6.15 | [-0.31, +13.13] | tie | tie | 12 / 7 | 0.359 |
 | claude-sonnet5.5 | seg-qwen3.5-4b-cluster | +6.15 | [-0.64, +13.92] | tie | tie | 7 / 4 | 0.549 |
 | claude-sonnet5.5 | qwen3.5-27b-teacher | +7.69 | [+0.92, +15.59] | differs | tie | 7 / 3 | 0.344 |
-| claude-sonnet5.5 | seg-qwen3.5-2b-8bit | +9.54 | [+2.83, +17.08] | differs | tie | 13 / 5 | 0.096 |
 | claude-sonnet5.5 | seg-qwen3.5-2b-bf16-cluster | +9.54 | [+2.83, +17.08] | differs | tie | 13 / 5 | 0.096 |
+| gemini3.7-flash-gateway | glm5.3-flash | +0.92 | [-5.61, +8.06] | tie | tie | 4 / 6 | 0.754 |
 | gemini3.7-flash-gateway | gemini3.8-flash-text | +1.23 | [-4.65, +7.62] | tie | tie | 5 / 6 | 1.000 |
 | gemini3.7-flash-gateway | gemini3.8-flash | +1.54 | [-3.55, +7.38] | tie | tie | 3 / 4 | 1.000 |
-| gemini3.7-flash-gateway | glm5.3-flash | +6.15 | [-1.39, +14.78] | tie | tie | 6 / 3 | 0.508 |
+| gemini3.7-flash-gateway | seg-qwen3.5-2b-8bit | +6.15 | [-0.90, +13.64] | tie | tie | 12 / 7 | 0.359 |
 | gemini3.7-flash-gateway | seg-qwen3.5-4b-cluster | +6.15 | [-1.22, +14.20] | tie | tie | 7 / 4 | 0.549 |
 | gemini3.7-flash-gateway | qwen3.5-27b-teacher | +7.69 | [+0.33, +15.91] | differs | tie | 7 / 3 | 0.344 |
-| gemini3.7-flash-gateway | seg-qwen3.5-2b-8bit | +9.54 | [+2.30, +17.43] | differs | tie | 13 / 5 | 0.096 |
 | gemini3.7-flash-gateway | seg-qwen3.5-2b-bf16-cluster | +9.54 | [+2.30, +17.43] | differs | tie | 13 / 5 | 0.096 |
+| glm5.3-flash | gemini3.8-flash-text | +0.31 | [-5.26, +5.57] | tie | tie | 4 / 3 | 1.000 |
+| glm5.3-flash | gemini3.8-flash | +0.62 | [-4.50, +5.40] | tie | tie | 3 / 2 | 1.000 |
+| glm5.3-flash | seg-qwen3.5-2b-8bit | +5.23 | [-1.75, +12.17] | tie | tie | 12 / 5 | 0.143 |
+| glm5.3-flash | seg-qwen3.5-4b-cluster | +5.23 | [-2.14, +12.97] | tie | tie | 9 / 4 | 0.267 |
+| glm5.3-flash | qwen3.5-27b-teacher | +6.77 | [+0.94, +13.76] | differs | tie | 9 / 3 | 0.146 |
+| glm5.3-flash | seg-qwen3.5-2b-bf16-cluster | +8.62 | [+3.63, +14.47] | differs | differs | 12 / 2 | 0.013 |
 | gemini3.8-flash-text | gemini3.8-flash | +0.31 | [-3.48, +4.09] | tie | tie | 3 / 3 | 1.000 |
-| gemini3.8-flash-text | glm5.3-flash | +4.92 | [-4.00, +14.43] | tie | tie | 9 / 5 | 0.424 |
+| gemini3.8-flash-text | seg-qwen3.5-2b-8bit | +4.92 | [-0.61, +10.87] | tie | tie | 11 / 5 | 0.210 |
 | gemini3.8-flash-text | seg-qwen3.5-4b-cluster | +4.92 | [-3.54, +13.76] | tie | tie | 10 / 6 | 0.455 |
 | gemini3.8-flash-text | qwen3.5-27b-teacher | +6.46 | [+0.00, +14.00] | tie | tie | 9 / 4 | 0.267 |
-| gemini3.8-flash-text | seg-qwen3.5-2b-8bit | +8.31 | [+2.55, +14.97] | differs | tie | 12 / 3 | 0.035 |
 | gemini3.8-flash-text | seg-qwen3.5-2b-bf16-cluster | +8.31 | [+2.55, +14.97] | differs | tie | 12 / 3 | 0.035 |
-| gemini3.8-flash | glm5.3-flash | +4.62 | [-3.48, +13.62] | tie | tie | 7 / 3 | 0.344 |
+| gemini3.8-flash | seg-qwen3.5-2b-8bit | +4.62 | [-0.85, +10.39] | tie | tie | 10 / 4 | 0.180 |
 | gemini3.8-flash | seg-qwen3.5-4b-cluster | +4.62 | [-3.44, +12.96] | tie | tie | 8 / 4 | 0.388 |
 | gemini3.8-flash | qwen3.5-27b-teacher | +6.15 | [-0.33, +13.64] | tie | tie | 8 / 3 | 0.227 |
-| gemini3.8-flash | seg-qwen3.5-2b-8bit | +8.00 | [+2.40, +14.61] | differs | tie | 11 / 2 | 0.022 |
 | gemini3.8-flash | seg-qwen3.5-2b-bf16-cluster | +8.00 | [+2.40, +14.61] | differs | tie | 11 / 2 | 0.022 |
-| glm5.3-flash | seg-qwen3.5-4b-cluster | +0.00 | [-9.06, +8.81] | tie | tie | 6 / 6 | 1.000 |
-| glm5.3-flash | qwen3.5-27b-teacher | +1.54 | [-7.81, +10.65] | tie | tie | 6 / 5 | 1.000 |
-| glm5.3-flash | seg-qwen3.5-2b-8bit | +3.38 | [-5.73, +11.97] | tie | tie | 12 / 7 | 0.359 |
-| glm5.3-flash | seg-qwen3.5-2b-bf16-cluster | +3.38 | [-5.73, +11.97] | tie | tie | 12 / 7 | 0.359 |
+| seg-qwen3.5-2b-8bit | seg-qwen3.5-4b-cluster | +0.00 | [-8.24, +8.71] | tie | tie | 7 / 9 | 0.804 |
+| seg-qwen3.5-2b-8bit | qwen3.5-27b-teacher | +1.54 | [-5.41, +9.32] | tie | tie | 7 / 8 | 1.000 |
+| seg-qwen3.5-2b-8bit | seg-qwen3.5-2b-bf16-cluster | +3.38 | [+0.00, +8.07] | tie | tie | 3 / 0 | 0.250 |
 | seg-qwen3.5-4b-cluster | qwen3.5-27b-teacher | +1.54 | [-3.51, +7.32] | tie | tie | 3 / 2 | 1.000 |
-| seg-qwen3.5-4b-cluster | seg-qwen3.5-2b-8bit | +3.38 | [-4.08, +10.60] | tie | tie | 9 / 4 | 0.267 |
 | seg-qwen3.5-4b-cluster | seg-qwen3.5-2b-bf16-cluster | +3.38 | [-4.08, +10.60] | tie | tie | 9 / 4 | 0.267 |
-| qwen3.5-27b-teacher | seg-qwen3.5-2b-8bit | +1.85 | [-4.71, +7.69] | tie | tie | 8 / 4 | 0.388 |
 | qwen3.5-27b-teacher | seg-qwen3.5-2b-bf16-cluster | +1.85 | [-4.71, +7.69] | tie | tie | 8 / 4 | 0.388 |
-| seg-qwen3.5-2b-8bit | seg-qwen3.5-2b-bf16-cluster | +0.00 | [+0.00, +0.00] | tie | tie | 0 / 0 | 1.000 |
 
-39 of 55 pairs tie under the interval alone; 51 with the floor. The sign test both ways: it separates 0 of the 39 tied pairs, and leaves 8 of the 16 differing pairs unseparated (p 0.096, 0.096, 0.096, 0.096, 0.146, 0.146, 0.344, 0.344), so the two methods agree on the ties only. It counts documents, so a long document weighs no more than a one-page letter, while pages exact, the figure the settings show, weighs each document by its pages.
+41 of 55 pairs tie under the interval alone; 52 with the floor. The sign test both ways: it separates 0 of the 41 tied pairs, and leaves 9 of the 14 differing pairs unseparated (p 0.096, 0.096, 0.146, 0.146, 0.146, 0.189, 0.189, 0.344, 0.344), so the two methods agree on the ties only. It counts documents, so a long document weighs no more than a one-page letter, while pages exact, the figure the settings show, weighs each document by its pages.
 
-With the floor, 12 of the 16 differing pairs become ties: each has the 2B, the 4B or the teacher on a side and a near end inside 3.2 points. 4 still differ: chatgpt-gpt6.1-sol over seg-qwen3.5-2b-8bit (+10.77 [+3.91, +18.38]); chatgpt-gpt6.1-sol over seg-qwen3.5-2b-bf16-cluster (+10.77 [+3.91, +18.38]); mix-claude-chatgpt over seg-qwen3.5-2b-8bit (+10.77 [+3.91, +18.38]); mix-claude-chatgpt over seg-qwen3.5-2b-bf16-cluster (+10.77 [+3.91, +18.38]).
+With the floor, 11 of the 14 differing pairs become ties: each has the 2B, the 4B or the teacher on a side and a near end inside 3.2 points. 3 still differ: chatgpt-gpt6.1-sol over seg-qwen3.5-2b-bf16-cluster (+10.77 [+3.91, +18.38]); mix-claude-chatgpt over seg-qwen3.5-2b-bf16-cluster (+10.77 [+3.91, +18.38]); glm5.3-flash over seg-qwen3.5-2b-bf16-cluster (+8.62 [+3.63, +14.47]).
 
-On the boundary (an end of the interval exactly 0, counted as holding it): claude-sonnet5.5 against glm5.3-flash; gemini3.8-flash-text against qwen3.5-27b-teacher. A one-document change in either route or the truth can move such a pair either way.
+On the boundary (an end of the interval exactly 0, counted as holding it): gemini3.8-flash-text against qwen3.5-27b-teacher; seg-qwen3.5-2b-8bit against seg-qwen3.5-2b-bf16-cluster. A one-document change in either route or the truth can move such a pair either way.
 
-Identical page by page (no document right in one and not the other): chatgpt-gpt6.1-sol and mix-claude-chatgpt; seg-qwen3.5-2b-8bit and seg-qwen3.5-2b-bf16-cluster; each pair is the same answers (the mix keeps ChatGPT's calls at its level; the 2B on the Mac row is scored from the bf16 FarmShare run, the same answers as the cluster row), not two runs.
+Identical page by page (no document right in one and not the other): chatgpt-gpt6.1-sol and mix-claude-chatgpt; each pair is the same answers (the mix keeps ChatGPT's calls at its level; the 2B on the Mac row is scored from the bf16 FarmShare run, the same answers as the cluster row), not two runs.
 
 ## The differing pairs and the gaps no one re-judged (SEG-11)
 
@@ -101,26 +98,24 @@ Truth was re-judged only where models disagreed with it: the 92 gaps the app's G
 
 | a | b | discordant documents | decided at an un-re-judged gap (for the winner) | neutralised a − b | interval / with the floor |
 |---|---|---:|---:|---|---|
+| chatgpt-gpt6.1-sol | seg-qwen3.5-2b-8bit | 21 | 0 (0) | +7.38 [+0.87, +14.49] | differs / tie |
 | chatgpt-gpt6.1-sol | qwen3.5-27b-teacher | 12 | 0 (0) | +8.92 [+2.01, +16.87] | differs / tie |
-| chatgpt-gpt6.1-sol | seg-qwen3.5-2b-8bit | 20 | 0 (0) | +10.77 [+3.91, +18.38] | differs / differs |
 | chatgpt-gpt6.1-sol | seg-qwen3.5-2b-bf16-cluster | 20 | 0 (0) | +10.77 [+3.91, +18.38] | differs / differs |
+| mix-claude-chatgpt | seg-qwen3.5-2b-8bit | 21 | 0 (0) | +7.38 [+0.87, +14.49] | differs / tie |
 | mix-claude-chatgpt | qwen3.5-27b-teacher | 12 | 0 (0) | +8.92 [+2.01, +16.87] | differs / tie |
-| mix-claude-chatgpt | seg-qwen3.5-2b-8bit | 20 | 0 (0) | +10.77 [+3.91, +18.38] | differs / differs |
 | mix-claude-chatgpt | seg-qwen3.5-2b-bf16-cluster | 20 | 0 (0) | +10.77 [+3.91, +18.38] | differs / differs |
 | claude-sonnet5.5 | qwen3.5-27b-teacher | 10 | 0 (0) | +7.69 [+0.92, +15.59] | differs / tie |
-| claude-sonnet5.5 | seg-qwen3.5-2b-8bit | 18 | 0 (0) | +9.54 [+2.83, +17.08] | differs / tie |
 | claude-sonnet5.5 | seg-qwen3.5-2b-bf16-cluster | 18 | 0 (0) | +9.54 [+2.83, +17.08] | differs / tie |
 | gemini3.7-flash-gateway | qwen3.5-27b-teacher | 10 | 0 (0) | +7.69 [+0.33, +15.91] | differs / tie |
-| gemini3.7-flash-gateway | seg-qwen3.5-2b-8bit | 18 | 0 (0) | +9.54 [+2.30, +17.43] | differs / tie |
 | gemini3.7-flash-gateway | seg-qwen3.5-2b-bf16-cluster | 18 | 0 (0) | +9.54 [+2.30, +17.43] | differs / tie |
-| gemini3.8-flash-text | seg-qwen3.5-2b-8bit | 15 | 0 (0) | +8.31 [+2.55, +14.97] | differs / tie |
+| glm5.3-flash | qwen3.5-27b-teacher | 12 | 0 (0) | +6.77 [+0.94, +13.76] | differs / tie |
+| glm5.3-flash | seg-qwen3.5-2b-bf16-cluster | 14 | 0 (0) | +8.62 [+3.63, +14.47] | differs / differs |
 | gemini3.8-flash-text | seg-qwen3.5-2b-bf16-cluster | 15 | 0 (0) | +8.31 [+2.55, +14.97] | differs / tie |
-| gemini3.8-flash | seg-qwen3.5-2b-8bit | 13 | 0 (0) | +8.00 [+2.40, +14.61] | differs / tie |
 | gemini3.8-flash | seg-qwen3.5-2b-bf16-cluster | 13 | 0 (0) | +8.00 [+2.40, +14.61] | differs / tie |
 
-Neutralised, every one of the 16 pairs still clears 0. These are the verdicts an owner look at those gaps could move; no truth is changed here.
+Neutralised, every one of the 14 pairs still clears 0. These are the verdicts an owner look at those gaps could move; no truth is changed here.
 
-## The picks the floor would move (not changed; the owner kept the interval-only rule, 2026-11-18)
+## The picks the floor would have moved on 2026-11-18 (c1 figures; not changed: the owner kept the interval-only rule)
 
 The settings solver's profile tests run on a scratch table that reads the floor column. Profiles that keep their pick: D3 (the Claude plan only: Claude), D4, D5 (a Claude plan and a Gemini key: Claude), B1-B4, C (the 2B already), and any profile with an OpenAI key, where ChatGPT or the mix still differs from the 2B.
 

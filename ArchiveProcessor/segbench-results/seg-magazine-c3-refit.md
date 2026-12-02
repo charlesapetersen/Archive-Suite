@@ -68,14 +68,14 @@ The bounds below use **all document pages**. The upper is conditional on each ro
 | local c3 | 81.5%–83.0% | 97.3%–98.8% |
 
 
-## The settings table's figures (c1, until W47.wh-seg-c3-settings)
+## The settings table's figures
 
-The Settings sheet's route table still ranks these two routes on their c1 test-box figures: its paired ties (seg-pair-ties.json) need every route's RG165 answers, which no longer match RG165's rebuilt thumbnails. W47.wh-seg-c3-settings moves it to c3.
+The Settings sheet's route table ranks these two routes on their c3 test-box figures (W47.wh-seg-c3-settings).
 
 | route | pages exact, no checking | checks per 100 pages | after checking | unflagged per 500 (count) | list $ / batch $ |
 |---|---:|---:|---:|---:|---:|
-| GLM-5.3 Flash only (budget), z-ai/glm-5.3-flash/minimal, c1 | 82.8% | 33.1 | 96.9% | 4.1 (3) | $1.16 / none |
-| Corpus-trained Qwen3.5 2B on this Mac (no key), seg-qwen3.5-2b-8bit/off, c1 | 79.4% | 78.8 | 98.8% | 1.4 (1) | $0.000 |
+| GLM-5.3 Flash only (budget), z-ai/glm-5.3-flash/minimal, c3 | 88.0% | 23.4 | 98.5% | 1.4 (1) | $1.17 / none |
+| Corpus-trained Qwen3.5 2B on this Mac (no key), seg-qwen3.5-2b-8bit/off, c3 | 82.8% | 80.4 | 98.8% | 1.4 (1) | $0.000 |
 
 ## The training kit
 

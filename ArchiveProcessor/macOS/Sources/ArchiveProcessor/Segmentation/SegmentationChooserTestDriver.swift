@@ -374,12 +374,11 @@ enum SegmentationChooserTestDriver {
               !SegmentationApproach.preselect(.none, defaults: d) && d.object(forKey: key) == nil)
         eq("6 no key, nothing saved: manual", SegmentationApproach.stored(d), .manual)
         // W49.proc-pipeline-prune-ok 4 (2026-11-24): segmentation ties use the 2.0-point practical floor only.
-        // ChatGPT (90.2%) beats GLM-5.3 Flash (82.8%) by 7.38 points (no tie) and ties Claude (88.9%, delta 1.23) at
-        // a lower API list price ($14.51 vs $16.93 per 1,000 pages; an unverified `claude` CLI is not counted), so
-        // with an OpenAI key and no Gemini key the solver picks ChatGPT. Without an OpenAI key or ChatGPT plan, it
-        // never picks ChatGPT: Anthropic + OpenRouter picks Claude (88.9%, beating GLM by 6.15 points).
-        // The solver ranks on the settings table, which keeps GLM's c1 figures until W47.wh-seg-c3-settings; on c3
-        // (88.0%) GLM would tie Claude and win on price.
+        // ChatGPT (90.2%) beats GLM-5.3 Flash on c3 (88.0%) by 2.15 points (no tie) and ties Claude (88.9%, delta
+        // 1.23) at a lower API list price ($14.51 vs $16.93 per 1,000 pages; an unverified `claude` CLI is not
+        // counted), so with an OpenAI key and no Gemini key the solver picks ChatGPT. Without an OpenAI key or ChatGPT
+        // plan, it never picks ChatGPT: Anthropic + OpenRouter picks GLM, which ties Claude (delta 0.92) at $1.17
+        // against $16.93 (W47.wh-seg-c3-settings; on c1, 82.8%, Claude won by 6.15 points).
         // Gemini alone still picks text, which ties the image window at about half the price.
         check("6 no Gemini key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGemini, defaults: d))
@@ -389,8 +388,8 @@ enum SegmentationChooserTestDriver {
         let noGeminiNoOpenAI = SegmentationRoutes(hasAnthropicKey: true, hasOpenRouterKey: true)
         check("6 no Gemini or OpenAI key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGeminiNoOpenAI, defaults: d))
-        eq("6 no Gemini or OpenAI key, nothing saved: Claude (never ChatGPT without key or plan)",
-           SegmentationApproach.stored(d), .claude)
+        eq("6 no Gemini or OpenAI key, nothing saved: GLM (ties Claude under the 2-point floor and is cheaper; never ChatGPT without key or plan)",
+           SegmentationApproach.stored(d), .glm)
         d.removeObject(forKey: key)
         check("6 Gemini key, nothing saved: saves", SegmentationApproach.preselect(gemOnly, defaults: d))
         eq("6 Gemini key, nothing saved: gemini-text", SegmentationApproach.stored(d), .geminiText)

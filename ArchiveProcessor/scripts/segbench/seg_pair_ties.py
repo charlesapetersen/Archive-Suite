@@ -244,7 +244,13 @@ def main():
 def render(out) -> str:
     import seg_card
     r = out["routes"]
+    import settings_routes as SR
+    floor_ties = sum(abs(p["delta"]) < SR.SEG_TIE_FLOOR for p in out["pairs"])
     L = ["# W46.seg-truth-audit — the segmentation tie as paired comparisons at fixed windows", "",
+         "> **The tie rule in force changed on 2026-11-24** (owner, `W49.proc-pipeline-prune-ok` 4): a pair ties when "
+         f"its gap is under the practical floor of {SR.SEG_TIE_FLOOR} points of pages exact; the interval is shown and "
+         f"makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, {floor_ties} of "
+         f"{len(out['pairs'])} pairs tie); the \"tie (in force)\" column below is the former interval rule's.", "",
          f"Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no "
          f"checking, on the two test boxes' {out['pages']} common-support document pages ({out['documents']} truth "
          "documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared "
@@ -322,7 +328,7 @@ def render(out) -> str:
     L += ["", (f"Neutralised, {len(flip)} of the {len(diff)} pairs would tie under the interval alone: "
                f"{'; '.join(flip)}." if flip else f"Neutralised, every one of the {len(diff)} pairs still clears 0.")
           + " These are the verdicts an owner look at those gaps could move; no truth is changed here.", ""]
-    L += ["## The picks the floor would move (not changed; the owner kept the interval-only rule, 2026-11-18)", "",
+    L += ["## The picks the floor would have moved on 2026-11-18 (c1 figures; not changed: the owner kept the interval-only rule)", "",
           "The settings solver's profile tests run on a scratch table that reads the floor column. Profiles that keep "
           "their pick: D3 (the Claude plan only: Claude), D4, D5 (a Claude plan and a Gemini key: Claude), B1-B4, C "
           "(the 2B already), and any profile with an OpenAI key, where ChatGPT or the mix still differs from the 2B.", "",

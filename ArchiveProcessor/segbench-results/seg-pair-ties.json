@@ -1,6 +1,6 @@
 {
  "tag": "W46.seg-truth-audit",
- "date": "2026-11-19",
+ "date": "2026-12-02",
  "set": "test-boxes",
  "pages": 325,
  "documents": 142,
@@ -28,12 +28,12 @@
    "pct": 90.2
   },
   "glm5.3-flash": {
-   "exact_pages": 269,
-   "pct": 82.8
+   "exact_pages": 286,
+   "pct": 88.0
   },
   "seg-qwen3.5-2b-8bit": {
-   "exact_pages": 258,
-   "pct": 79.4
+   "exact_pages": 269,
+   "pct": 82.8
   },
   "gemini3.7-flash-gateway": {
    "exact_pages": 289,
@@ -108,6 +108,21 @@
   },
   {
    "a": "chatgpt-gpt6.1-sol",
+   "b": "glm5.3-flash",
+   "delta": 2.15,
+   "lo": -2.19,
+   "hi": 7.47,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 3,
+   "docs_only_b": 3,
+   "sign_p": 1.0,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
+  },
+  {
+   "a": "chatgpt-gpt6.1-sol",
    "b": "gemini3.8-flash-text",
    "delta": 2.46,
    "lo": -2.57,
@@ -138,18 +153,31 @@
   },
   {
    "a": "chatgpt-gpt6.1-sol",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 7.38,
-   "lo": -1.03,
-   "hi": 16.88,
+   "lo": 0.87,
+   "hi": 14.49,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 7,
-   "docs_only_b": 2,
-   "sign_p": 0.1797,
-   "tie": true,
-   "floor": 0,
-   "tie_floor": true
+   "docs_only_a": 14,
+   "docs_only_b": 7,
+   "sign_p": 0.1892,
+   "tie": false,
+   "floor": 3.2,
+   "tie_floor": true,
+   "seg11": {
+    "discordant": 21,
+    "unrejudged": 0,
+    "unrejudged_for_winner": 0,
+    "gaps": [],
+    "neutral": {
+     "delta": 7.38,
+     "lo": 0.87,
+     "hi": 14.49,
+     "tie": false,
+     "tie_floor": true
+    }
+   }
   },
   {
    "a": "chatgpt-gpt6.1-sol",
@@ -191,34 +219,6 @@
      "hi": 16.87,
      "tie": false,
      "tie_floor": true
-    }
-   }
-  },
-  {
-   "a": "chatgpt-gpt6.1-sol",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 10.77,
-   "lo": 3.91,
-   "hi": 18.38,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 15,
-   "docs_only_b": 5,
-   "sign_p": 0.0414,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": false,
-   "seg11": {
-    "discordant": 20,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
-     "tie": false,
-     "tie_floor": false
     }
    }
   },
@@ -282,6 +282,21 @@
   },
   {
    "a": "mix-claude-chatgpt",
+   "b": "glm5.3-flash",
+   "delta": 2.15,
+   "lo": -2.19,
+   "hi": 7.47,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 3,
+   "docs_only_b": 3,
+   "sign_p": 1.0,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
+  },
+  {
+   "a": "mix-claude-chatgpt",
    "b": "gemini3.8-flash-text",
    "delta": 2.46,
    "lo": -2.57,
@@ -312,18 +327,31 @@
   },
   {
    "a": "mix-claude-chatgpt",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 7.38,
-   "lo": -1.03,
-   "hi": 16.88,
+   "lo": 0.87,
+   "hi": 14.49,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 7,
-   "docs_only_b": 2,
-   "sign_p": 0.1797,
-   "tie": true,
-   "floor": 0,
-   "tie_floor": true
+   "docs_only_a": 14,
+   "docs_only_b": 7,
+   "sign_p": 0.1892,
+   "tie": false,
+   "floor": 3.2,
+   "tie_floor": true,
+   "seg11": {
+    "discordant": 21,
+    "unrejudged": 0,
+    "unrejudged_for_winner": 0,
+    "gaps": [],
+    "neutral": {
+     "delta": 7.38,
+     "lo": 0.87,
+     "hi": 14.49,
+     "tie": false,
+     "tie_floor": true
+    }
+   }
   },
   {
    "a": "mix-claude-chatgpt",
@@ -365,34 +393,6 @@
      "hi": 16.87,
      "tie": false,
      "tie_floor": true
-    }
-   }
-  },
-  {
-   "a": "mix-claude-chatgpt",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 10.77,
-   "lo": 3.91,
-   "hi": 18.38,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 15,
-   "docs_only_b": 5,
-   "sign_p": 0.0414,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": false,
-   "seg11": {
-    "discordant": 20,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
-     "tie": false,
-     "tie_floor": false
     }
    }
   },
@@ -441,6 +441,21 @@
   },
   {
    "a": "claude-sonnet5.5",
+   "b": "glm5.3-flash",
+   "delta": 0.92,
+   "lo": -4.57,
+   "hi": 7.38,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 2,
+   "docs_only_b": 4,
+   "sign_p": 0.6875,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
+  },
+  {
+   "a": "claude-sonnet5.5",
    "b": "gemini3.8-flash-text",
    "delta": 1.23,
    "lo": -4.79,
@@ -471,17 +486,17 @@
   },
   {
    "a": "claude-sonnet5.5",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 6.15,
-   "lo": 0.0,
-   "hi": 14.37,
+   "lo": -0.31,
+   "hi": 13.13,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 4,
-   "docs_only_b": 1,
-   "sign_p": 0.375,
+   "docs_only_a": 12,
+   "docs_only_b": 7,
+   "sign_p": 0.3593,
    "tie": true,
-   "floor": 0,
+   "floor": 3.2,
    "tie_floor": true
   },
   {
@@ -529,7 +544,7 @@
   },
   {
    "a": "claude-sonnet5.5",
-   "b": "seg-qwen3.5-2b-8bit",
+   "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 9.54,
    "lo": 2.83,
    "hi": 17.08,
@@ -556,32 +571,19 @@
    }
   },
   {
-   "a": "claude-sonnet5.5",
-   "b": "seg-qwen3.5-2b-bf16-cluster",
-   "delta": 9.54,
-   "lo": 2.83,
-   "hi": 17.08,
+   "a": "gemini3.7-flash-gateway",
+   "b": "glm5.3-flash",
+   "delta": 0.92,
+   "lo": -5.61,
+   "hi": 8.06,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 13,
-   "docs_only_b": 5,
-   "sign_p": 0.0963,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": true,
-   "seg11": {
-    "discordant": 18,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 9.54,
-     "lo": 2.83,
-     "hi": 17.08,
-     "tie": false,
-     "tie_floor": true
-    }
-   }
+   "docs_only_a": 4,
+   "docs_only_b": 6,
+   "sign_p": 0.7539,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
   },
   {
    "a": "gemini3.7-flash-gateway",
@@ -615,17 +617,17 @@
   },
   {
    "a": "gemini3.7-flash-gateway",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 6.15,
-   "lo": -1.39,
-   "hi": 14.78,
+   "lo": -0.9,
+   "hi": 13.64,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 6,
-   "docs_only_b": 3,
-   "sign_p": 0.5078,
+   "docs_only_a": 12,
+   "docs_only_b": 7,
+   "sign_p": 0.3593,
    "tie": true,
-   "floor": 0,
+   "floor": 3.2,
    "tie_floor": true
   },
   {
@@ -673,34 +675,6 @@
   },
   {
    "a": "gemini3.7-flash-gateway",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 9.54,
-   "lo": 2.3,
-   "hi": 17.43,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 13,
-   "docs_only_b": 5,
-   "sign_p": 0.0963,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": true,
-   "seg11": {
-    "discordant": 18,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 9.54,
-     "lo": 2.3,
-     "hi": 17.43,
-     "tie": false,
-     "tie_floor": true
-    }
-   }
-  },
-  {
-   "a": "gemini3.7-flash-gateway",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 9.54,
    "lo": 2.3,
@@ -728,6 +702,122 @@
    }
   },
   {
+   "a": "glm5.3-flash",
+   "b": "gemini3.8-flash-text",
+   "delta": 0.31,
+   "lo": -5.26,
+   "hi": 5.57,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 4,
+   "docs_only_b": 3,
+   "sign_p": 1.0,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
+  },
+  {
+   "a": "glm5.3-flash",
+   "b": "gemini3.8-flash",
+   "delta": 0.62,
+   "lo": -4.5,
+   "hi": 5.4,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 3,
+   "docs_only_b": 2,
+   "sign_p": 1.0,
+   "tie": true,
+   "floor": 0,
+   "tie_floor": true
+  },
+  {
+   "a": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
+   "delta": 5.23,
+   "lo": -1.75,
+   "hi": 12.17,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 12,
+   "docs_only_b": 5,
+   "sign_p": 0.1435,
+   "tie": true,
+   "floor": 3.2,
+   "tie_floor": true
+  },
+  {
+   "a": "glm5.3-flash",
+   "b": "seg-qwen3.5-4b-cluster",
+   "delta": 5.23,
+   "lo": -2.14,
+   "hi": 12.97,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 9,
+   "docs_only_b": 4,
+   "sign_p": 0.2668,
+   "tie": true,
+   "floor": 3.2,
+   "tie_floor": true
+  },
+  {
+   "a": "glm5.3-flash",
+   "b": "qwen3.5-27b-teacher",
+   "delta": 6.77,
+   "lo": 0.94,
+   "hi": 13.76,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 9,
+   "docs_only_b": 3,
+   "sign_p": 0.146,
+   "tie": false,
+   "floor": 3.2,
+   "tie_floor": true,
+   "seg11": {
+    "discordant": 12,
+    "unrejudged": 0,
+    "unrejudged_for_winner": 0,
+    "gaps": [],
+    "neutral": {
+     "delta": 6.77,
+     "lo": 0.94,
+     "hi": 13.76,
+     "tie": false,
+     "tie_floor": true
+    }
+   }
+  },
+  {
+   "a": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-bf16-cluster",
+   "delta": 8.62,
+   "lo": 3.63,
+   "hi": 14.47,
+   "pages": 325,
+   "documents": 142,
+   "docs_only_a": 12,
+   "docs_only_b": 2,
+   "sign_p": 0.0129,
+   "tie": false,
+   "floor": 3.2,
+   "tie_floor": false,
+   "seg11": {
+    "discordant": 14,
+    "unrejudged": 0,
+    "unrejudged_for_winner": 0,
+    "gaps": [],
+    "neutral": {
+     "delta": 8.62,
+     "lo": 3.63,
+     "hi": 14.47,
+     "tie": false,
+     "tie_floor": false
+    }
+   }
+  },
+  {
    "a": "gemini3.8-flash-text",
    "b": "gemini3.8-flash",
    "delta": 0.31,
@@ -744,17 +834,17 @@
   },
   {
    "a": "gemini3.8-flash-text",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 4.92,
-   "lo": -4.0,
-   "hi": 14.43,
+   "lo": -0.61,
+   "hi": 10.87,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 9,
+   "docs_only_a": 11,
    "docs_only_b": 5,
-   "sign_p": 0.424,
+   "sign_p": 0.2101,
    "tie": true,
-   "floor": 0,
+   "floor": 3.2,
    "tie_floor": true
   },
   {
@@ -789,34 +879,6 @@
   },
   {
    "a": "gemini3.8-flash-text",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 8.31,
-   "lo": 2.55,
-   "hi": 14.97,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 12,
-   "docs_only_b": 3,
-   "sign_p": 0.0352,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": true,
-   "seg11": {
-    "discordant": 15,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 8.31,
-     "lo": 2.55,
-     "hi": 14.97,
-     "tie": false,
-     "tie_floor": true
-    }
-   }
-  },
-  {
-   "a": "gemini3.8-flash-text",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 8.31,
    "lo": 2.55,
@@ -845,17 +907,17 @@
   },
   {
    "a": "gemini3.8-flash",
-   "b": "glm5.3-flash",
+   "b": "seg-qwen3.5-2b-8bit",
    "delta": 4.62,
-   "lo": -3.48,
-   "hi": 13.62,
+   "lo": -0.85,
+   "hi": 10.39,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 7,
-   "docs_only_b": 3,
-   "sign_p": 0.3438,
+   "docs_only_a": 10,
+   "docs_only_b": 4,
+   "sign_p": 0.1796,
    "tie": true,
-   "floor": 0,
+   "floor": 3.2,
    "tie_floor": true
   },
   {
@@ -890,34 +952,6 @@
   },
   {
    "a": "gemini3.8-flash",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 8.0,
-   "lo": 2.4,
-   "hi": 14.61,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 11,
-   "docs_only_b": 2,
-   "sign_p": 0.0225,
-   "tie": false,
-   "floor": 3.2,
-   "tie_floor": true,
-   "seg11": {
-    "discordant": 13,
-    "unrejudged": 0,
-    "unrejudged_for_winner": 0,
-    "gaps": [],
-    "neutral": {
-     "delta": 8.0,
-     "lo": 2.4,
-     "hi": 14.61,
-     "tie": false,
-     "tie_floor": true
-    }
-   }
-  },
-  {
-   "a": "gemini3.8-flash",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 8.0,
    "lo": 2.4,
@@ -945,61 +979,46 @@
    }
   },
   {
-   "a": "glm5.3-flash",
+   "a": "seg-qwen3.5-2b-8bit",
    "b": "seg-qwen3.5-4b-cluster",
    "delta": 0.0,
-   "lo": -9.06,
-   "hi": 8.81,
+   "lo": -8.24,
+   "hi": 8.71,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 6,
-   "docs_only_b": 6,
-   "sign_p": 1.0,
+   "docs_only_a": 7,
+   "docs_only_b": 9,
+   "sign_p": 0.8036,
    "tie": true,
    "floor": 3.2,
    "tie_floor": true
   },
   {
-   "a": "glm5.3-flash",
+   "a": "seg-qwen3.5-2b-8bit",
    "b": "qwen3.5-27b-teacher",
    "delta": 1.54,
-   "lo": -7.81,
-   "hi": 10.65,
+   "lo": -5.41,
+   "hi": 9.32,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 6,
-   "docs_only_b": 5,
+   "docs_only_a": 7,
+   "docs_only_b": 8,
    "sign_p": 1.0,
    "tie": true,
    "floor": 3.2,
    "tie_floor": true
   },
   {
-   "a": "glm5.3-flash",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 3.38,
-   "lo": -5.73,
-   "hi": 11.97,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 12,
-   "docs_only_b": 7,
-   "sign_p": 0.3593,
-   "tie": true,
-   "floor": 3.2,
-   "tie_floor": true
-  },
-  {
-   "a": "glm5.3-flash",
+   "a": "seg-qwen3.5-2b-8bit",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 3.38,
-   "lo": -5.73,
-   "hi": 11.97,
+   "lo": 0.0,
+   "hi": 8.07,
    "pages": 325,
    "documents": 142,
-   "docs_only_a": 12,
-   "docs_only_b": 7,
-   "sign_p": 0.3593,
+   "docs_only_a": 3,
+   "docs_only_b": 0,
+   "sign_p": 0.25,
    "tie": true,
    "floor": 3.2,
    "tie_floor": true
@@ -1021,21 +1040,6 @@
   },
   {
    "a": "seg-qwen3.5-4b-cluster",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 3.38,
-   "lo": -4.08,
-   "hi": 10.6,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 9,
-   "docs_only_b": 4,
-   "sign_p": 0.2668,
-   "tie": true,
-   "floor": 3.2,
-   "tie_floor": true
-  },
-  {
-   "a": "seg-qwen3.5-4b-cluster",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 3.38,
    "lo": -4.08,
@@ -1051,21 +1055,6 @@
   },
   {
    "a": "qwen3.5-27b-teacher",
-   "b": "seg-qwen3.5-2b-8bit",
-   "delta": 1.85,
-   "lo": -4.71,
-   "hi": 7.69,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 8,
-   "docs_only_b": 4,
-   "sign_p": 0.3877,
-   "tie": true,
-   "floor": 3.2,
-   "tie_floor": true
-  },
-  {
-   "a": "qwen3.5-27b-teacher",
    "b": "seg-qwen3.5-2b-bf16-cluster",
    "delta": 1.85,
    "lo": -4.71,
@@ -1075,21 +1064,6 @@
    "docs_only_a": 8,
    "docs_only_b": 4,
    "sign_p": 0.3877,
-   "tie": true,
-   "floor": 3.2,
-   "tie_floor": true
-  },
-  {
-   "a": "seg-qwen3.5-2b-8bit",
-   "b": "seg-qwen3.5-2b-bf16-cluster",
-   "delta": 0.0,
-   "lo": 0.0,
-   "hi": 0.0,
-   "pages": 325,
-   "documents": 142,
-   "docs_only_a": 0,
-   "docs_only_b": 0,
-   "sign_p": 1.0,
    "tie": true,
    "floor": 3.2,
    "tie_floor": true

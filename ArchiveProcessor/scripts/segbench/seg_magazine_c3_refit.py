@@ -380,21 +380,21 @@ def render(out) -> str:
                   f"peak {m['peak_gb']:.1f} GB, $0.", ""]
     import options as O
     L += O.support_note({f"{r} c3": v["test"]["test"] for r, v in out["voters"].items()})
-    # The settings table (settings-routes.json, from 13-stage-rules/07-segmentation.md) keeps the c1 rows until its
-    # paired ties can be rebuilt (W47.wh-seg-c3-settings): seg_pair_ties.py needs every route's RG165 answers, and
-    # RG165's requests changed when its thumbnails were rebuilt. Its figures are cited from here, in its own format.
-    L += ["", "## The settings table's figures (c1, until W47.wh-seg-c3-settings)", "",
-          "The Settings sheet's route table still ranks these two routes on their c1 test-box figures: its paired "
-          "ties (seg-pair-ties.json) need every route's RG165 answers, which no longer match RG165's rebuilt "
-          "thumbnails. W47.wh-seg-c3-settings moves it to c3.", "",
-          "| route | pages exact, no checking | checks per 100 pages | after checking | unflagged per 500 (count) | "
+    # The settings table (settings-routes.json, from 13-stage-rules/07-segmentation.md) cites its figures for these two
+    # routes from here, in its own format: the c3 test-box rows above (W47.wh-seg-c3-settings).
+    L += ["", "## The settings table's figures", "",
+          "The Settings sheet's route table ranks these two routes on their c3 test-box figures (W47.wh-seg-c3-settings).",
+          "", "| route | pages exact, no checking | checks per 100 pages | after checking | unflagged per 500 (count) | "
           "list $ / batch $ |", "|---|---:|---:|---:|---:|---:|"]
+    costs = {a["id"]: a["cost"]["total"] for a in json.loads(O.OUT_JSON.read_text())["approaches"] if a["id"] in out["voters"]}
     for row_id, v in out["voters"].items():
-        t = v["c1_row"]["test"]
+        t = v["test"]["test"]
         name = ("GLM-5.3 Flash only (budget), z-ai/glm-5.3-flash/minimal" if row_id == "glm" else
                 "Corpus-trained Qwen3.5 2B on this Mac (no key), seg-qwen3.5-2b-8bit/off")
-        cost = "$1.16 / none" if row_id == "glm" else "$0.000"
-        L.append(f"| {name}, c1 | {_p(t['pages_exact_no_review'])} | {t['flagged_per_100_pages']:.1f} | "
+        c = costs[row_id]
+        cost = (f"${c['list_usd_per_1000_pages']:.2f} / none" if row_id == "glm" else
+                f"${c['list_usd_per_1000_pages']:.3f}")
+        L.append(f"| {name}, c3 | {_p(t['pages_exact_no_review'])} | {t['flagged_per_100_pages']:.1f} | "
                  f"{_p(t['pages_exact_after_review'])} | {t['unflagged_errors_per_500_pages']:.1f} "
                  f"({t['unflagged_errors']}) | {cost} |")
     L += ["", "## The training kit", "",

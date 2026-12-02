@@ -1035,9 +1035,6 @@ Quartz draws the media box of the app's generated pages, which carry no crop box
   (`train_seg.py` `PROMPT_ID = "c1"`). On the development boxes c3 left it where c1 had it (90.3% of pages exact
   held out on both), so the new rule 10 changes little for the 2B; teaching it the article rule means relabelling
   the training windows and retraining on a cluster. (asked: W47.wh-seg-kit-c3-owner-ok)
-- The Settings sheet's route table, which the solver and the chooser's first pick rank on, still holds GLM's and the
-  2B's c1 figures: its paired ties need every route's RG165 answers, which no longer match RG165's rebuilt thumbnails.
-  On c3 GLM would tie Claude and Gemini text alone and win on price. (queued: W47.wh-seg-c3-settings)
 
 ## ⚠️ LIMITATION (W46.seg-text-tier-default, 2026-11-13): the default Gemini segmenter reads no picture, so a page with no OCR text gives it nothing
 

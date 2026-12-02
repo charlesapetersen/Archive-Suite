@@ -321,8 +321,8 @@ enum SettingsSolverTestDriver {
         check("C strict cites its pair", cs.pick("reading", "all")?.gap?.citation == "−0.37 [−2.16, +1.92], n 95, owner96/all/strict",
               cs.pick("reading", "all")?.gap?.citation ?? "no pair")
         eq("C handwritten: Qwen3.6 27B (Mistral Large 4 ties, dearer)", pick(c, "reading", "handwritten"), "qwen3.6-27b")
-        // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): GLM's 3.4 points over the 2B clear the 2.0-point floor, so no
-        // tie, though the paired interval (+3.4 [−5.7, +12.0]) holds 0.
+        // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): on c3 GLM's 5.2 points over the 2B (88.0 against 82.8)
+        // clear the 2.0-point floor, so no tie, though the paired interval (+5.2 [−1.8, +12.2]) holds 0.
         eq("C segmentation on 16 GB: GLM-5.3 Flash, over the 2B by more than the 2-point floor", pick(c, "segmentation"),
            "glm5.3-flash")
         var or8 = orKey
@@ -367,15 +367,16 @@ enum SettingsSolverTestDriver {
         check("D1 reading cites its pair", d1.pick("reading", "all")?.gap?.citation.contains("owner96/all/answered") == true)
         eq("D1 handwritten: Gemini 3.8 Flash", pick(d1, "reading", "handwritten"), "gemini3.8-flash")
         check("D1 no cascade beats Gemini 3.8 Flash", !pick(d1, "reading").hasPrefix("casc-"))
-        // Text alone is 8.3 points ahead of the 2B, +8.3 [+2.6, +15.0] paired (seg-pair-ties.md): no tie.
+        // Text alone is 4.9 points ahead of the Mac 2B on c3, +4.9 [-0.6, +10.9] paired (seg-pair-ties.md): over the
+        // 2-point floor, no tie.
         eq("D1 segmentation: Gemini text beats the Mac 2B on the paired comparison", pick(d1, "segmentation"),
            "gemini3.8-flash-text")
-        // Text alone 285 of 325 exact, GLM 269: +4.9 [-4.0, +14.4] paired, over the 2-point floor, so no tie
-        // (W49.proc-pipeline-prune-ok 4; the interval held 0 and GLM won on cost before).
+        // GLM on c3 286 of 325 exact, text alone 285: +0.3 [-5.3, +5.6] paired, under the 2-point floor, so a tie and
+        // GLM wins on cost, $1.17 against $1.68 (W47.wh-seg-c3-settings; on c1 GLM had 269 and text alone won).
         var gemOR = mac(16)
         gemOR.keys = ["gemini", "openrouter"]
-        eq("D1 Gemini and OpenRouter keys: text alone, 4.9 points over GLM, beyond the floor",
-           pick(solve("D1-openrouter", gemOR), "segmentation"), "gemini3.8-flash-text")
+        eq("D1 Gemini and OpenRouter keys: GLM ties text alone under the floor and is cheaper",
+           pick(solve("D1-openrouter", gemOR), "segmentation"), "glm5.3-flash")
         var gem8 = mac(8)
         gem8.keys = ["gemini"]
         let d1s = solve("D1-8GB", gem8)
@@ -462,11 +463,11 @@ enum SettingsSolverTestDriver {
         // wins on cost.
         eq("D4 both plans: segmentation Claude alone ties the mix", pick(solve("D4-both", both), "segmentation"),
            "claude-sonnet5.5")
-        // Anthropic, OpenAI and OpenRouter keys, no Gemini: ChatGPT's 90.2 is 7.4 points over GLM's 82.8, beyond the
-        // 2-point floor (W49.proc-pipeline-prune-ok 4; the interval +7.4 [−1.0, +16.9] tied them and GLM won on cost).
+        // Anthropic, OpenAI and OpenRouter keys, no Gemini: ChatGPT's 90.2 is 2.2 points over GLM's 88.0 on c3, just
+        // beyond the 2-point floor (W49.proc-pipeline-prune-ok 4; the interval +2.2 [−2.2, +7.5] would tie them).
         var noGemini = mac(16)
         noGemini.keys = ["anthropic", "openai", "openrouter"]
-        eq("D4 keys, no Gemini: segmentation ChatGPT, 7.4 points over GLM", pick(solve("D4-keys", noGemini), "segmentation"),
+        eq("D4 keys, no Gemini: segmentation ChatGPT, 2.2 points over GLM", pick(solve("D4-keys", noGemini), "segmentation"),
            "chatgpt-gpt6.1-sol")
 
         // D5. A Claude plan and a Gemini key, cheapest within a point.
