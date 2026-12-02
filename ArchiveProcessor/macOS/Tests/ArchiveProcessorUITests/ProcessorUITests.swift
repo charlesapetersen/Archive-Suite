@@ -597,6 +597,19 @@ final class ProcessorUITests: XCTestCase {
         }
         XCTAssertTrue(element("ap.sheet.range.reading.chart").exists, "the reading chart is drawn")
         attachScreenshot("processor-advisor-range")
+        let chineseComparison = element("ap.sheet.range.reading.comparison.ling3-flash-vl-farmshare")
+        let comparison = renderedText(of: chineseComparison)
+        XCTAssertTrue(comparison.contains("then-leader Gemini 3.7 Flash"), comparison)
+        XCTAssertTrue(comparison.contains("MinerU2.5-Pro leads") && comparison.contains("91.12% on 40 pages"), comparison)
+        XCTAssertTrue(comparison.contains("unavailable as a Processor reader"), comparison)
+        let scroll = app.sheets.firstMatch.scrollViews.firstMatch
+        for _ in 0..<36 {
+            if scroll.frame.insetBy(dx: 0, dy: 12).contains(chineseComparison.frame) { break }
+            scroll.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        XCTAssertTrue(waitUntil { scroll.frame.insetBy(dx: 0, dy: 12).contains(chineseComparison.frame) },
+                      "the full Chinese-print comparison fits in the visible Range")
+        attachScreenshot("processor-advisor-chinese-print")
         element("ap.advisor.cancel").click()
         XCTAssertTrue(waitUntil { !self.element("ap.advisor").exists }, "Cancel closes the sheet")
     }

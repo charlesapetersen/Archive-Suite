@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-11-29",
+ "built": "2026-12-01",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -6512,12 +6512,12 @@
      },
      "caveats": [
       "four GPUs",
-      "N5 82.29, a tie with qwen3.6-35b-a3b-farmshare and with the N5 leader by the interval (04-reading.md §4)"
+      "On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the then-leader Gemini 3.7 Flash by the paired intervals. MinerU2.5-Pro leads the measured Chinese-print readers with 91.12% on 40 pages. Its Sherlock result is 8.83 points above Ling3 (paired 95% interval +3.02 to +15.13 points). MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader."
      ],
      "kind_rules": [],
      "fallback": null,
      "conditions": [
-      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.05 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 0.69 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 76.6 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare); offered at the Advanced level only, never the app's pick (owner call 15)"
+      "lower-scoring: Qwen3.5 9B (Sherlock) tied (0.05 points higher, within 0.5 points) on the 93 benchmark pages both readers answered. It scored 0.69 points lower on 95 pages with failures scored as zero. In their respective runs, Qwen3.5 9B (Sherlock) processed 3,898.9 pages per hour per GPU (one GPU, Stanford Sherlock) and this reader processed 76.6 pages per hour per GPU (four NVIDIA L40S, Stanford FarmShare). On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the then-leader Gemini 3.7 Flash by the paired intervals. MinerU2.5-Pro leads the measured Chinese-print readers with 91.12% on 40 pages. Its Sherlock result is 8.83 points above Ling3 (paired 95% interval +3.02 to +15.13 points). MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader; offered at the Advanced level only, never the app's pick (owner call 15)"
      ]
     },
     {

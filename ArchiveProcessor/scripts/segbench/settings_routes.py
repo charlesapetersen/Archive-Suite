@@ -420,19 +420,31 @@ def reading_rows():
         machine = spec["machine"].split(" (", 1)[0]
         return f"{fsrows[spec['run']]['per_hour']:,.1f} pages per hour per GPU ({machine})"
 
-    def cluster_by(rid, comparator):
+    def cluster_by(rid, comparator, public_comparison=""):
         name = cluster_specs[comparator]["name"]
-        return lower(f"{paired_accuracy(rid, comparator, name)} "
-                     f"In their respective runs, {name} processed {cluster_throughput(comparator)} "
-                     f"and this reader processed {cluster_throughput(rid)}.")
+        reason = (f"{paired_accuracy(rid, comparator, name)} "
+                  f"In their respective runs, {name} processed {cluster_throughput(comparator)} "
+                  f"and this reader processed {cluster_throughput(rid)}.")
+        return lower(" ".join(filter(None, (reason, public_comparison))))
 
     # W47.wh-readers-lost (owner call 15, 2026-11-19): the cluster routes a faster cluster row dominates on the 96
     # (04-reading.md §4, "Not in the table"), offered at Advanced with their figures, never a default or a pick.
     Q9, P16 = "qwen3.5-9b-sherlock", "paddleocr-vl1.6-sherlock"
+    mineru = load("ArchiveProcessor/segbench-results/bench-corpus/family-coverage-rerun-20261130.json")[
+        "models"]["mineru25-pro"]["public"]["N5"]
+    mineru_vs_ling = mineru["paired"]["ling3-flash-vl-fp8"]
+    chinese_comparison = (
+        "On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the "
+        "then-leader Gemini 3.7 Flash by the paired intervals. "
+        f"MinerU2.5-Pro leads the measured Chinese-print readers with {mineru['nes']:.2%} on {mineru['n']} pages. "
+        f"Its Sherlock result is {100 * mineru_vs_ling['delta']:.2f} points above Ling3 "
+        f"(paired 95% interval {100 * mineru_vs_ling['lo']:+.2f} to {100 * mineru_vs_ling['hi']:+.2f} points). "
+        "MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader."
+    )
     for rid, nm, hk, pk, lk, label, dom, cav in [
         ("qwen3.5-122b-a10b-farmshare", "Qwen3.5 122B-A10B (your cluster)", None, None, None, "qwen3.5-122b-a10b-1850212", Q9, ["four GPUs", "96 only in the scorer tables"]),
         ("ling3-flash-vl-farmshare", "Ling3 Flash VL fp8 (your cluster)", "ling3-flash-vl-fp8", ("ling3-flash-vl-fp8", "FarmShare panel"), "ling3-flash-vl-fp8", "ling3-flash-vl-fp8-1861703", Q9,
-         ["four GPUs", "N5 82.29, a tie with qwen3.6-35b-a3b-farmshare and with the N5 leader by the interval (04-reading.md §4)"]),
+         ["four GPUs", chinese_comparison]),
         ("qwen3-vl-8b-farmshare", "Qwen3-VL 8B (your cluster)", "qwen3-vl-8b (FarmShare panel)", ("qwen3-vl-8b", "FarmShare panel"), "qwen3-vl-8b", "qwen3-vl-8b-1861701", Q9, []),
         ("qwen3.8-27b-sherlock", "Qwen3.8 27B (your cluster)", "qwen3.8-27b", ("qwen3.8-27b", "Sherlock panel"), "qwen3.8-27b", "qwen3.8-27b-sherlock-49202336", Q9, []),
         ("qwen3.8-27b-farmshare", "Qwen3.8 27B, FarmShare build (your cluster)", None, None, None, "qwen3.8-27b-1850053", Q9,
@@ -446,8 +458,10 @@ def reading_rows():
         ("ppocrv6-medium-farmshare", "PP-OCRv6 medium (your cluster)", "ppocrv6-medium", ("ppocrv6-medium", "FarmShare pipeline"), "ppocrv6-medium", "ppocrv6-medium-1861702", P16,
          ["its Mac form is ppocrv6-kraken-blla"]),
     ]:
+        comparison = chinese_comparison if rid == "ling3-flash-vl-farmshare" else ""
         add(rid, nm, "cluster", None, "measured", {"cluster": True, "gpus": fsrows[label].get("gpus")}, figs(rid, rid, hk, pk, lk), cost(rid, money=False), cluster_time(label),
-            {"peak_gb": None, "measured_on": "GPU memory not tabulated", "source": None}, cav, conditions=[cluster_by(rid, dom)])
+            {"peak_gb": None, "measured_on": "GPU memory not tabulated", "source": None}, cav,
+            conditions=[cluster_by(rid, dom, comparison)])
     for rid, nm in [("german-handwriting", "kraken German handwriting model"), ("tridis", "kraken TRIDIS"), ("catmus-medieval", "kraken CATMuS Medieval"), ("greek-minuscule", "kraken Greek minuscule"), ("biblia", "kraken BiblIA")]:
         add(f"kraken-{rid}", f"{nm} (script specialist, kraken)", "mac", None, "measured", {"mac": True},
             figs(pk=(rid, "kraken specialist")), {"usd_1000_list": 0.0, "source": None}, lfl_time(f"kraken-{rid}"), {"peak_gb": None, "source": None},

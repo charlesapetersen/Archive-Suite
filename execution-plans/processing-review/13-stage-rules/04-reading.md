@@ -195,9 +195,16 @@ against LightOnOCR-3 4B 58.90, L6 69.45 against Infinity-Parser2-Pro 54.46, L7 5
 92.61, N1 69.19, N3 84.70, N4 57.88), and on L8 and N4 above Gemini 3.7 Flash's 89.83 and 48.65. CHURRO-DS
 shares sources with the benchmark, and the row carries the measured test-image overlap under OCR-15. The other near miss:
 `ling3-flash-vl-farmshare` N5 82.29 against `qwen3.6-35b-a3b-farmshare` 82.12: paired on the 40 N5 pages, +0.16
-[−4.39, +4.86] strict and −0.75 [−5.20, +3.79] answered (n 38), and against the N5 leader `gemini3.7-flash-gw`
-−1.72 [−6.76, +3.17], each a tie by the interval (the 895 has no floor; the earlier "under the floor" applied a 96
-rule), so no row (four GPUs, 76.6 pages an hour; W46.pair-matrix-cover). The dominated hosted routes have no public run of their own.
+[−4.39, +4.86] strict and −0.75 [−5.20, +3.79] answered (n 38), and against the then-leader Gemini 3.7 Flash
+(`gemini3.7-flash-gw`) −1.72 [−6.76, +3.17]. Both pairs were ties by the interval. The 895 has no tie floor.
+The earlier "under the floor" applied a 96-page rule. The original comparison did not earn Ling3 a ranked row.
+Owner call 15 later made it available in Advanced as an institutional route (four GPUs, 76.6 pages an hour).
+The dominated hosted routes have no public run of their own.
+
+**Current measured Chinese-print leader (N5).** MinerU2.5-Pro scored 91.12% on all 40 pages in the Sherlock
+rerun. It led Ling3 by 8.83 points (paired 95% interval +3.02 to +15.13) and Gemini 3.7 Flash by 7.12
+(+3.03 to +11.70). MinerU2.5-Pro is unavailable as a Processor reader. The benchmark ranking grants no
+distribution permission for its weights. [Family rerun](../../../ArchiveProcessor/segbench-results/bench-corpus/family-coverage-20261126.md)
 
 R6, commercial document services. Azure Document Intelligence (90.90) and AWS Textract (88.45) have benchmark rows
 on the same 95 scorable pages as Mistral OCR 4.1 (93.01). Owner call 25 declined Processor clients for both and the

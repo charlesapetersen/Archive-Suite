@@ -454,8 +454,6 @@ unknown ones. Every cluster item waits on `W46.cluster-waves`. Owner gates in th
 
 
 
-- [ ] **W46.p20-chinese-leader — Name the historical and current Chinese-print comparators in Settings [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-6, baseline 6f506ccc. In settings_routes.py and the reading-stage rule, identify the original Ling3/Gemini comparison and the newer MinerU N5 result. Distinguish the measured leader from offered routes and refresh generated consumers.
-
 - [ ] **W46.p20-measurement-cards — Document reference, selection and uncertainty for Ovis and segmentation data [S]** (lane: segbench) (uses: light) — Measurement review 2026-12-01 pass 20, P20-7, baseline 6f506ccc. Add measurement cards to the full Ovis and seg-general-data reports and their generators where applicable. Describe the Vision screen, reference families, coverage, training label noise and leakage checks. Link the separate paired-score and training comparisons.
 
 

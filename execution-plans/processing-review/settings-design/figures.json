@@ -1,6 +1,6 @@
 {
- "built": "2026-11-29",
- "table_built": "2026-11-29",
+ "built": "2026-12-01",
+ "table_built": "2026-12-01",
  "noise": {
   "ocr_tie": "a paired gap under the practical floor of 0.5 NES points, the same for cloud, plan, cluster and Mac routes, every kind and both sets (owner, 2026-11-24, W49.proc-pipeline-prune-ok 4: practical floor only; the paired 95% interval is shown and makes no tie, so an underpowered interval never hands a pick to the weaker route; it replaced the 2026-11-11 rerun-range floors, hosted 0.49, local greedy 0.00); each pair's entry in ocr-pair-matrix.json, per kind, hands16 and L1-L3",
   "seg_rerun_pages_exact_points": "a paired gap of test-box pages exact under the practical floor of 2.0 points (owner, 2026-11-24, W49.proc-pipeline-prune-ok 4: practical floor only); the paired 95% interval, the two routes compared page by page on the same windows (offset 0) and the truth's documents resampled, is shown in each pair's entry (seg-pair-ties.json) and makes no tie. It replaced the interval holding 0 (2026-11-17, W46.seg-truth-audit)",
@@ -1925,7 +1925,7 @@
    "s_page": 47.0,
    "s_est": false,
    "peak_gb": 0,
-   "note": "four GPUs; N5 82.29, a tie with qwen3.6-35b-a3b-farmshare and with the N5 leader by the interval (04-reading.md §4)",
+   "note": "four GPUs; On 40 Chinese-print pages (N5), Ling3 scored 82.29% and tied FarmShare Qwen3.6 35B and the then-leader Gemini 3.7 Flash by the paired intervals. MinerU2.5-Pro leads the measured Chinese-print readers with 91.12% on 40 pages. Its Sherlock result is 8.83 points above Ling3 (paired 95% interval +3.02 to +15.13 points). MinerU2.5-Pro is benchmark evidence from a cluster and is unavailable as a Processor reader.",
    "source": "settings-routes.json, stage reading, row ling3-flash-vl-farmshare",
    "nes": {
     "typewritten": 96.8,
