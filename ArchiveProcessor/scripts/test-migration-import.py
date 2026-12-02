@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline command-line proof on a new synthetic source, originals and derived archive."""
 
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -41,19 +42,131 @@ def review(state, source, mapping, originals=None, skip=()):
     spec = state / "test-mapping.json"
     spec.write_text(json.dumps(mapping))
     run(state, "dry-run", spec)
-    manifest = state / "migration-manifest.json"
+    approve(state, skip)
+
+
+def approve(state, skip=(), notes=None):
+    manifest = (state / "migration-manifest.json").read_bytes()
     approved = {}
-    for entry in json.loads(manifest.read_bytes())["entries"]:
+    review_notes = {}
+    for entry in json.loads(manifest)["entries"]:
         if entry["sourceKey"] in skip:
             approved[entry["id"]] = "skip"
         elif not any(issue["blocking"] for issue in entry["issues"]):
             approved[entry["id"]] = "accept"
+        if notes and entry["sourceKey"] in notes:
+            review_notes[entry["id"]] = notes[entry["sourceKey"]]
     answers = state / "test-answers.json"
     answers.write_text(json.dumps({
-        "schemaVersion": 1, "manifestSHA256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
-        "decisions": approved, "_notes": {},
+        "schemaVersion": 1, "manifestSHA256": hashlib.sha256(manifest).hexdigest(),
+        "decisions": approved, "_notes": review_notes,
     }))
     run(state, "decide", "--answers", answers)
+    return answers
+
+
+def zotero_export(scratch):
+    state, source, output = (scratch / name for name in ("state", "source", "derived"))
+    attachment = "storage/A1/Meeting minutes.pdf"
+    duplicate = "storage/B2/Unclear minutes.pdf"
+    for relative in (attachment, duplicate):
+        path = source / relative
+        path.parent.mkdir(parents=True)
+        path.write_bytes(blank_pdf())
+    state.mkdir(mode=0o700)
+    title = 'Council minutes, "April"'
+    with (source / "zotero.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Key", "Title", "Date", "File Attachments", "path", "title", "date"])
+        for key, caption, date, path in (
+            ("A1", title, "1964-04", attachment),
+            ("B2", "Duplicate row one", "1964", duplicate),
+            ("C3", "Duplicate row two", "1965", duplicate),
+        ):
+            writer.writerow([key, caption, date, "/synthetic/Zotero/" + path, path, caption, date])
+    before = snapshot(source)
+    run(state, "inventory", source)
+    run(state, "propose-mapping", "--offline-template")
+    starter = state / "migration-starter.json"
+    mapping = json.loads(starter.read_bytes())
+    # Duplicate rows prevent automatic suggestion. Supply the join and rules after inspecting inventory.
+    assert not mapping["pairing"]["sidecarJoins"]
+    mapping["sourceProfile"]["sidecars"] = [{"id": "zotero", "format": "csv", "path": "zotero.csv"}]
+    mapping["pairing"]["sidecarJoins"] = [{"sidecar": "zotero", "column": "path", "matchBy": "path"}]
+    mapping["fieldRules"] = [
+        {"id": "zotero-title", "from": "sidecar:zotero.Title", "to": "title"},
+        {"id": "zotero-date", "from": "sidecar:zotero.Date", "to": "documentDate", "parser": "iso-or-decade"},
+    ]
+    starter.write_text(json.dumps(mapping))
+    run(state, "dry-run", starter)
+    manifest = state / "migration-manifest.json"
+    dry_run = manifest.read_bytes()
+    entries = {entry["sourceKey"]: entry for entry in json.loads(dry_run)["entries"]}
+    assert entries[attachment]["documentFields"]["title"]["value"] == title
+    assert not entries[duplicate]["documentFields"]
+    assert "join-ambiguous" in {issue["code"] for issue in entries[duplicate]["issues"]}
+    run(state, "review")
+    sheet = (state / "review-sheet.html").read_text()
+    assert hashlib.sha256(dry_run).hexdigest() in sheet and "join-ambiguous" in sheet
+    assert "File Attachments" in sheet and "Download decisions" in sheet
+    note = "Two rows name this attachment. Omit it from this migration."
+    answers = approve(state, skip=(duplicate,), notes={duplicate: note})
+    assert note in manifest.read_text()
+    run(state, "decide", "--answers", answers, error="different review sheet")
+    run(state, "import", output)
+    run(state, "verify", output)
+    run(state, "containers", output)
+    record = json.loads(Path(str(output / attachment) + ".archivesuite.json").read_bytes())
+    fields = record["documents"][0]["fields"]
+    assert fields["title"]["value"] == title and fields["title"]["origin"] == "imported"
+    assert fields["title"]["evidence"][0]["quote"] == title
+    assert fields["documentDate"]["value"]["date"] == "1964-04"
+    assert not (output / duplicate).exists()
+    assert snapshot(source) == before
+
+
+def tropy_export(scratch):
+    state, source, output = (scratch / name for name in ("state", "source", "derived"))
+    group = source / "City archives" / "Album 27"
+    group.mkdir(parents=True)
+    state.mkdir(mode=0o700)
+    photo = png(3, b"\x30\x60\x90")
+    (group / "page1.png").write_bytes(photo)
+    title = "Market square & depot"
+    export = source / "tropy.jsonld"
+    export.write_text(json.dumps({
+        "@context": {"dc": "http://purl.org/dc/terms/"},
+        "@graph": [{
+            "@id": "urn:synthetic:item:27", "path": "City archives/Album 27", "title": title,
+            "photo": [{"path": "/synthetic/photos/page1.png"}],
+        }],
+    }))
+    before = snapshot(source)
+    run(state, "inventory", source)
+    run(state, "propose-mapping", "--offline-template", "--image-mode", "wrap-image-pdf")
+    starter = state / "migration-starter.json"
+    mapping = json.loads(starter.read_bytes())
+    # The inventory profiles file paths. The hand-reviewed join is against an image group's folder path.
+    mapping["sourceProfile"]["sidecars"] = [{"id": "tropy", "format": "jsonld", "path": export.name}]
+    mapping["pairing"]["sidecarJoins"] = [{"sidecar": "tropy", "column": "path", "matchBy": "path"}]
+    mapping["fieldRules"] = [{"id": "tropy-title", "from": "sidecar:tropy.title", "to": "title"}]
+    starter.write_text(json.dumps(mapping))
+    run(state, "dry-run", starter)
+    manifest = json.loads((state / "migration-manifest.json").read_bytes())
+    entry, = manifest["entries"]
+    assert entry["documentFields"]["title"]["value"] == title
+    assert "photo" in manifest["unusedColumns"][export.name]
+    sheet = (state / "review-sheet.html").read_text()
+    assert "Market square &amp; depot" in sheet and "Turn preview" in sheet
+    approve(state)
+    run(state, "import", output)
+    run(state, "verify", output)
+    run(state, "containers", output)
+    filed_group = output / "City archives"
+    record = json.loads((filed_group / "Album 27.pdf.archivesuite.json").read_bytes())
+    assert record["ocrPending"] and record["documents"][0]["fields"]["title"]["value"] == title
+    assert next((filed_group / "Preservation").rglob("source-1.png")).read_bytes() == photo
+    assert snapshot(source) == before
 
 
 def pdf_import(scratch):
@@ -183,13 +296,17 @@ def images_import(scratch, mode):
     first, second = png(3, b"\x30\x60\x90"), sideways_tiff()
     (album / "page10.tif").write_bytes(second)
     (album / "page2.png").write_bytes(first)
+    (source / "photo register.tsv").write_text("Album ID\tCaption\nAlbum\tCounty photo register\n")
     mapping = {
         "schemaVersion": 1,
-        "sourceProfile": {"roots": ["primary"]},
-        "pairing": {"imageGrouping": {
-            "mode": "folder-as-document", "sortBy": "natural-filename", "importMode": mode,
-        }},
-        "fieldRules": [{"id": "album-title", "from": "folder:1", "to": "title"}],
+        "sourceProfile": {"roots": ["primary"], "sidecars": [
+            {"id": "register", "format": "tsv", "path": "photo register.tsv"},
+        ]},
+        "pairing": {
+            "sidecarJoins": [{"sidecar": "register", "column": "Album ID", "matchBy": "filename"}],
+            "imageGrouping": {"mode": "folder-as-document", "sortBy": "natural-filename", "importMode": mode},
+        },
+        "fieldRules": [{"id": "register-title", "from": "sidecar:register.Caption", "to": "title"}],
     }
     review(state, source, mapping)
     before = snapshot(source)
@@ -204,7 +321,7 @@ def images_import(scratch, mode):
         assert boxes == [[0, 0, 3, 2], [0, 0, 2, 5]]
         record = json.loads((output / "Album.pdf.archivesuite.json").read_bytes())
         assert record["ocrPending"] and [page["role"] for page in record["pages"]] == ["image", "image"]
-        assert record["documents"][0]["fields"]["title"]["value"] == "Album"
+        assert record["documents"][0]["fields"]["title"]["value"] == "County photo register"
         folder = (output / "Preservation").joinpath(record["documents"][0]["id"].lower(), record["fileID"].lower())
         assert (folder / "source-1.png").read_bytes() == first
         assert (folder / "source-2.tiff").read_bytes() == second
@@ -212,7 +329,8 @@ def images_import(scratch, mode):
         group = output / ".archivesuite" / "processor-intake" / "Album"
         metadata = json.loads((group / "migration-intake.json").read_bytes())
         assert [page["sourcePath"] for page in metadata["pages"]] == ["Album/page2.png", "Album/page10.tif"]
-        assert metadata["documentFields"]["title"]["value"] == "Album"
+        title = metadata["documentFields"]["title"]
+        assert title["value"] == "County photo register" and title["rule"] == "register-title"
         assert (group / "000001.png").read_bytes() == first
         assert (group / "000002.tiff").read_bytes() == second
         assert not list(output.rglob("*.pdf"))
@@ -230,9 +348,11 @@ def images_import(scratch, mode):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="migration-import-proof-") as folder:
-        pdf_import(Path(folder))
+    for example in (zotero_export, tropy_export, pdf_import):
+        with tempfile.TemporaryDirectory(prefix="migration-import-proof-") as folder:
+            example(Path(folder))
     for mode in ("wrap-image-pdf", "stage-for-processor"):
         with tempfile.TemporaryDirectory(prefix="migration-image-proof-") as folder:
             images_import(Path(folder), mode)
-    print("Offline PDF filing, image wrapping, Processor staging, containers and receipt passed.")
+    print("Zotero-style CSV, Tropy-style JSON-LD, and photo-register TSV passed offline migration.")
+    print("Review decisions, PDF filing, both image routes, recovery, containers and receipt passed.")

@@ -55,6 +55,14 @@ You can build just the apps you need, but the Suite is designed to be used toget
 The [five-minute Quick Start](docs/QUICK_START.md) uses a small Library of Congress sample
 to make a searchable PDF, open it in Reader and cite it in Notes.
 
+## Bring an existing archive
+
+Use the Personal Repository Migration Kit from this source checkout. Start with
+`ArchiveProcessor/scripts/migrate-archive.sh` in Terminal and review the proposed records in a local
+browser sheet. The kit inventories your sources read-only and files the approved records into a separate
+archive. It can combine PDFs and photo folders with metadata exported from Zotero, Tropy, or a spreadsheet.
+[Migration guide](SPEC/migration-kit.md)
+
 ## Archive Suite with an agent
 
 The local `archivesuite` command searches PDFs, stored OCR, notes, and extracts and returns page

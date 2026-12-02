@@ -1,5 +1,9 @@
 # Personal Repository Migration Kit
 
+Run `ArchiveProcessor/scripts/migrate-archive.sh` from the Archive Suite source checkout on a Mac with
+the Swift 6 toolchain. Run `build` once, then `--help` for the command list. The 1.1 workflow uses Terminal
+for each step and a local `review-sheet.html` for approval. The default workflow runs offline.
+
 The local inventory reads a selected source directory and, optionally, a separate originals directory.
 It records relative paths, file formats and sizes, SHA-256 content and extended-attribute fingerprints,
 folder depth and name patterns, and candidate metadata joins. It refuses symlinks, hard-linked files,
@@ -12,8 +16,19 @@ The first six usable page samples are small PNG previews. Image-only folders are
 with numeric filename ordering. The inventory is private local data, including actual paths, metadata
 values, and previews. Use the disclosure stage below to prepare model input.
 
-See the [execution plan](../execution-plans/personal-repository-migration-kit.md) for the staged migration
-workflow and the owner decisions for 1.1.
+## Prepare your source and metadata
+
+Place your scans and the exported metadata table under the source directory. Each approved join needs
+one table row per PDF or image folder, with a value that matches a unique source item. Use a source-relative
+path such as `storage/A1/Meeting minutes.pdf` when different folders contain files with the same name.
+In the mapping, set `matchBy` to `path` for that column. For an image group, the path names its
+directory, such as `City archives/Album 27`. A `filename` join uses `Album 27` in that example.
+
+| Source | Prepare the metadata table |
+|---|---|
+| Zotero | Export CSV and gather the PDF attachments. Add a column with exactly one source-relative PDF path per row. Split records with multiple attachments into one row per PDF when each should become its own catalogue item. Map the export's actual column names, such as `Title` and `Date`. [Zotero export instructions](https://www.zotero.org/support/kb/exporting) |
+| Tropy | Gather the photos, then prepare a CSV or a JSON/JSON-LD table with one row per photo group. Put the join path and the fields to map in top-level columns. The kit reads a top-level array, `items`, or `@graph`. It keeps nested data as literal JSON and uses the actual folders on disk to group photos. [Tropy export instructions](https://docs.tropy.org/other-features/export) |
+| Spreadsheet-backed archive | Save the relevant sheet as UTF-8 CSV or TSV. Keep a single header row, use unique column names, and use the PDF path or image-folder name as the join value. |
 
 A dry run applies a version 1 [mapping](migration-spec.schema.json) to the local inventory. Each
 field carries an imported origin, rule ID, mapping digest, and literal evidence. Joins use a
@@ -46,8 +61,10 @@ You can also pass your own mapping file to `dry-run`. For image folders, add
 
 Pass an optional originals directory after the source. Read `inventory-report.md` for format counts,
 metadata coverage and candidate joins. Use `inventory.json` to look up exact export column and metadata
-keys. Keep both local. The browser sheet contains the proposed fields, their evidence and unassigned
-values. Download the decisions after reviewing the items. Apply them to that same dry run.
+keys. Keep both local. Open `review-sheet.html` from state in a browser. Inspect the proposed values,
+their evidence, and the unassigned values. Use the reason filter to find issues such as duplicate join keys.
+Choose **Accept** or **Skip**, add any notes, and click **Download decisions**. Apply that file to the
+current review.
 
 ```sh
 "$tool" decide "$HOME/Documents/Migration state" --answers "$HOME/Downloads/migration-decisions.json"
@@ -79,9 +96,11 @@ derived="$HOME/Documents/Derived archive"
 
 For PDFs, `import` files accepted entries, stores the approved fields with their evidence and preserves
 any matched original. It runs the independent read-back check and saves `verify-report.md` in
-state. `verify` repeats the check without filing. After an interruption, run the same `import`
-command with the same state and destination. If the source or reviewed decisions have changed,
-start a new migration.
+state. `verify` repeats the check without filing. After an interruption, leave the existing files and
+journals in place and run the same `import` command with the same state and destination. If a container
+run was interrupted, repeat `containers` with those paths. If verification reports source changes or you
+need to revise decisions after filing began, use a fresh state and destination and review again. Keep
+the earlier derived copy until you have checked the replacement.
 
 To browse the filed PDFs and their approved fields in Reader, choose the derived folder and
 enable **Use Catalogue Companions for This Folder**.
@@ -97,16 +116,20 @@ For image-only groups, choose a mapping mode before review.
 
 - **Wrap as PDF** makes a reading PDF with one image per page in the order shown in the review.
   It uses the image's full resolution and orientation, records that OCR is pending, and keeps
-  every original file byte for byte in `Preservation`. The wrapper refuses multi-frame or
-  unreadable images and images over 100 megapixels.
+  every original file byte for byte in a `Preservation` subfolder alongside the PDF. The wrapper refuses
+  multi-frame or unreadable images and images over 100 megapixels.
 - **Stage for Processor** keeps the group's numbered original images and `migration-intake.json`
-  under `DERIVED/.archivesuite/processor-intake/`. In Processor's **Process Files** file picker,
-  use **Go to Folder** (Shift-Command-G) to find a staged group and run OCR. Use the sidecar to
-  refer to the approved metadata, evidence, page order and source checksums during that handoff.
-  Migration does not start OCR or apply the JSON fields in Processor.
+  under `DERIVED/.archivesuite/processor-intake/`. In Processor, choose **Process Files → Add Files…**
+  and use **Go to Folder** (Shift-Command-G) to enter the staged group's full path. Add the numbered
+  images and check their order and document grouping before running OCR. Choose an output folder
+  outside the intake tree. The sidecar is a reference for applying approved metadata manually. It also
+  records the source checksums and page order.
 
 For an archive with only staged images, `qpdf` is unnecessary.
-The offline scratch proof is `python3 ArchiveProcessor/scripts/test-migration-import.py` after building.
+After building, run `python3 ArchiveProcessor/scripts/test-migration-import.py` to reproduce the offline
+scratch proof. It covers a Zotero-style CSV with a duplicate join, a Tropy-style JSON-LD table with
+nested photo metadata, and a TSV photo register through both image routes. The proof checks source
+bytes and extended attributes, approved fields, preserved originals, recovery and verification failures.
 
 ## Request optional model suggestions
 
