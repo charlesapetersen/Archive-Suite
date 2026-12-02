@@ -34,8 +34,15 @@ tool=ArchiveProcessor/scripts/migrate-archive.sh
 "$tool" build
 mkdir -m 700 "$HOME/Documents/Migration state"
 "$tool" inventory "$HOME/Documents/Migration state" "/path/to/Source archive"
-"$tool" dry-run "$HOME/Documents/Migration state" "/path/to/mapping.json"
+"$tool" propose-mapping "$HOME/Documents/Migration state" --offline-template
+"$tool" dry-run "$HOME/Documents/Migration state" "$HOME/Documents/Migration state/migration-starter.json"
 ```
+
+The offline starter is editable JSON. It suggests Archive Suite Finder tag rules, leading ISO dates
+in filenames, and directly named export columns with a candidate join. Review the comments in its
+`rationale` and `questions` fields and check the dry run for overlapping rules and ambiguous joins.
+You can also pass your own mapping file to `dry-run`. For image folders, add
+`--image-mode wrap-image-pdf` or `--image-mode stage-for-processor` to the starter command.
 
 Pass an optional originals directory after the source. Read `inventory-report.md` for format counts,
 metadata coverage and candidate joins. Use `inventory.json` to look up exact export column and metadata

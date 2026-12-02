@@ -6,6 +6,7 @@ let usage = """
 Usage
   migrate-archive.sh build
   migrate-archive.sh inventory STATE SOURCE [ORIGINALS]
+  migrate-archive.sh propose-mapping STATE --offline-template [--image-mode wrap-image-pdf|stage-for-processor]
   migrate-archive.sh dry-run STATE MAPPING.json
   migrate-archive.sh review STATE
   migrate-archive.sh decide STATE --reason CODE[,CODE...] --action accept|skip|review
@@ -29,6 +30,12 @@ func run(_ args: [String]) throws {
     case ("inventory", 3), ("inventory", 4):
         try state.scan(source: args[2], originals: args.count == 4 ? args[3] : nil)
         print("Inventory saved. Read inventory-report.md in the state directory.")
+    case ("propose-mapping", 3), ("propose-mapping", 5):
+        guard args[2] == "--offline-template", args.count == 3 || args[3] == "--image-mode" else {
+            throw MigrationCLIError(usage)
+        }
+        try state.offlineStarter(imageMode: args.count == 5 ? args[4] : nil)
+        print("Starter saved as migration-starter.json. Inspect it, then use it with dry-run.")
     case ("dry-run", 3):
         try state.dryRun(args[2])
         print("Dry run saved. Open review-sheet.html in a browser.")

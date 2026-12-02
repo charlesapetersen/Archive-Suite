@@ -50,6 +50,12 @@ final class MigrationSession {
         try publish([("inventory-report.md", artifacts.report), (Self.inventoryName, artifacts.json)], inventory: value)
     }
 
+    func offlineStarter(imageMode: String?) throws {
+        let snapshot = try validated(required(Self.inventoryName))
+        let mapping = try MigrationSpec.starter(snapshot, imageMode: imageMode)
+        try publish([("migration-starter.json", mapping)], inventory: snapshot)
+    }
+
     func dryRun(_ mappingPath: String) throws {
         let inventory = try required(Self.inventoryName)
         let mapping = try Self.readOutside(mappingPath, limit: 4 * 1024 * 1024)
