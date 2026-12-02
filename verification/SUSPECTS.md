@@ -1596,7 +1596,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** The inventory records byte count, tags and colour. Conversion first hashes the source when preparing the filing. The later verification compares against that conversion-time hash. The adoption spec promises to reject changes since inventory.
 - **Evidence and limits:** Codex (GPT-6.2 Astra) reproduced this with the real headless adoption command. Inventory accepted one synthetic one-page PDF reading “Letter A”. Changing only its final A to B left it at 582 bytes with the same tags and page count. Convert exited 0 with one verified and zero problems. The derived PDF read “Letter B”. The review report records the hashes.
 - **Would confirm or clear it:** Have Claude independently repeat inventory, the equal-length text replacement, convert and a text read-back on a fresh scratch tree. A refusal before filing clears the claim for that build. Record both models before filing a fix.
-- **Status:** `open` — independent reproduction queued as `W49.proc-s067-verify`.
+- **Status:** `confirmed` — independently reproduced by Claude (`W49.proc-s067-verify`, 2026-12-01); fix queued as `W49.proc-fix-s067`.
+- **History:**
+  - 2026-11-30 W49.proc-arch-review (Codex GPT-6.2 Astra) — raised with a scratch reproduction.
+  - 2026-12-01 W49.proc-s067-verify (Claude Opus 5.5, `011361fa`) — reproduced on a fresh scratch tree: a 583-byte `Letter A` PDF inventoried, edited in place to `Letter B` (same size and tags, new SHA-256), then converted with `converted: 1`, `verified: 1`, `problems: 0`; the derived PDF reads `Letter B` and the ledger holds the edited file's hash. [Evidence](evidence/processor/W49.proc-s067-verify.md).
 
 ### S-068 · A custom remote gateway may appear local with Keep pages on this Mac enabled
 

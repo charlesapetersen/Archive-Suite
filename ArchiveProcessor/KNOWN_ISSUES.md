@@ -72,7 +72,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## Adoption can verify a PDF changed after inventory (2026-11-30)
 
-- On a scratch archive, replacing one letter in a PDF between inventory and conversion preserved its size and Finder tags. Conversion filed the replacement and reported one file verified with zero problems. The first content hash is taken during conversion. Independent reproduction is queued before a fix. [Recorded run](../old/W49.proc-arch-review-20261130.md#adoption-reproduction) (queued: W49.proc-s067-verify).
+- On a scratch archive, replacing one letter in a PDF between inventory and conversion preserved its size and Finder tags. Conversion filed the replacement and reported one file verified with zero problems. The first content hash is taken during conversion. Claude reproduced it independently on 2026-12-01. [Recorded run](../old/W49.proc-arch-review-20261130.md#adoption-reproduction), [independent check](../verification/evidence/processor/W49.proc-s067-verify.md) (queued: W49.proc-fix-s067).
 
 ## FIXED (W50.rc-onboarding-sample, 2026-11-29) — Free first run could leave Start blocked
 
