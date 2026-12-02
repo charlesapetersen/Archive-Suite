@@ -149,6 +149,7 @@ extension OCRProcessor {
 
         let segmentationApproach: SegmentationApproach?
         let segmentationPartner: SegmentationApproach?
+        let chatGPTWindowRoute: ChatGPTRoute?
         let segmentationWindows: [AnsweredWindow]?
         let segmentationAnswers: [String: SavedGapAnswer]?
         let enclosureCovers: [String: String]?
@@ -189,6 +190,7 @@ extension OCRProcessor {
             outputSubfolders = batch.outputSubfolders
             segmentationApproach = batch.segmentationApproach
             segmentationPartner = batch.segmentationPartner
+            chatGPTWindowRoute = batch.chatGPTWindowRoute
             // Codable encodes a dictionary with struct keys as an unordered array of key/value pairs.
             segmentationWindows = batch.segmentationWindows?.map { AnsweredWindow(key: $0.key, answer: $0.value) }
                 .sorted { ($0.key.voter, $0.key.pages, $0.key.start, $0.key.end) <
@@ -337,6 +339,7 @@ extension OCRProcessor {
             preGroupedSubjects: preGroupedSubjects,
             pageReaders: runConfig.map { $0.pageReaders.isEmpty ? nil : $0.pageReaders } ?? nil,
             institutionalComputeFolder: runConfig?.institutionalComputeImport?.folder.path,
+            chatGPTWindowRoute: activeChatGPTWindowRoute,
             outputSubfolders: outputSubfolders.isEmpty ? nil : outputSubfolders
         )
     }
@@ -666,7 +669,7 @@ extension OCRProcessor {
         // compatibility path above did; only v1 journals are held to the stronger evolving-state contract.
         guard let lifecycleVersion = batch.lifecycleVersion else {
             return batch.mixedPDFOutcomes == nil && batch.segmentationApproach == nil
-                && batch.segmentationPartner == nil && batch.segmentationWindows == nil
+                && batch.segmentationPartner == nil && batch.chatGPTWindowRoute == nil && batch.segmentationWindows == nil
                 && batch.segmentationAnswers == nil && batch.enclosureCovers == nil && batch.resultsCollected == nil && batch.paidRequestLinks == nil
         }
         guard lifecycleVersion == PendingBatch.currentLifecycleVersion,
@@ -1971,7 +1974,13 @@ extension OCRProcessor {
             }
             return Self.sameJournalPayload(current, savedBatch)
         }) else { return }
-        defer { catalogueRunLease = nil }
+        activeChatGPTWindowRoute = pending.chatGPTWindowRoute
+        isResumingChatGPTWindows = true
+        defer {
+            activeChatGPTWindowRoute = nil
+            isResumingChatGPTWindows = false
+            catalogueRunLease = nil
+        }
 
         // A journal can be internally valid even if an operator later removed one of its output PDFs.
         // Re-open all consumed chunks in that case, retain the still-present per-file associations, and
@@ -2242,7 +2251,13 @@ extension OCRProcessor {
             if pending.runtimeConfig != nil && pending.runFingerprint != nil { return current.runFingerprint == pending.runFingerprint }
             return Self.sameJournalPayload(current, pending)
         }) else { return }
-        defer { catalogueRunLease = nil }
+        activeChatGPTWindowRoute = pending.runtimeConfig?.chatGPTWindowRoute
+        isResumingChatGPTWindows = true
+        defer {
+            activeChatGPTWindowRoute = nil
+            isResumingChatGPTWindows = false
+            catalogueRunLease = nil
+        }
 
         isProcessing = true
         paidRequestScope = PaidRequests.context
@@ -3502,9 +3517,15 @@ extension OCRProcessor {
             guard let resumingMixedPDF else { return true }
             return Self.loadPendingMixedPDF()?.integrity == resumingMixedPDF.integrity
         }) else { return }
-        activeChatGPTWindowRoute = chatGPTWindowRoute
+        if let resumingMixedPDF {
+            activeChatGPTWindowRoute = resumingMixedPDF.runtimeConfig.chatGPTWindowRoute
+        } else {
+            activeChatGPTWindowRoute = (chatGPTWindowRoute ?? .stored()).connectionAtRunStart
+        }
+        isResumingChatGPTWindows = resumingMixedPDF != nil
         defer {
             activeChatGPTWindowRoute = nil
+            isResumingChatGPTWindows = false
             catalogueRunLease = nil
         }
         isProcessing = true

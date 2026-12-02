@@ -15,11 +15,13 @@ struct WindowStopPrompt: Equatable {
     /// A pending-run manifest exists, so stopping keeps the answers so far for a later resume.
     let canResumeLater: Bool
     var title: String = defaultTitle
+    var offersBilledAPI = false
 
     static let defaultTitle = "Segmentation could not finish"
 }
 
-enum WindowStopChoice {
+enum WindowStopChoice: Equatable {
+    case useBilledAPI
     /// Every gap the model did not answer is flagged, and the user checks them now.
     case checkMyself
     /// End the run here (resumable when `canResumeLater`).
@@ -443,7 +445,7 @@ extension OCRProcessor {
     /// The approach's proposal for every gap, or nil when the run stops here. A usage limit or an error that no
     /// window can get past asks the user whether to check the unanswered gaps themselves or stop.
     private func windowProposals(pages: WindowStagePages, approach: SegmentationApproach,
-                                 partner: SegmentationApproach?) async -> [GapProposal]? {
+                                 partner: SegmentationApproach?, approvedBilledAPI: Bool = false) async -> [GapProposal]? {
         let spec: ApproachSpec
         do {
             guard let options = SegmentationOptionsStore.shared else { throw SegmentationOptionsError.missingResource }
@@ -455,19 +457,39 @@ extension OCRProcessor {
                                         message: error.localizedDescription)
         }
         let prior = savedWindowReplies
-        if windowBoundaryReview?.retainsTaggingReview == true {
-            let windows = WindowLayout.windows(pageCount: pages.urls.count, pages: spec.windowPages,
-                                               stride: spec.windowStride)
-            let allWindowsSaved = spec.voters.allSatisfy { voter in
-                windows.allSatisfy { window in
-                    prior[WindowKey(voter: voter.name, pages: pages.urls.count,
-                                    start: window.lowerBound, end: window.upperBound)] != nil
-                }
+        let windows = WindowLayout.windows(pageCount: pages.urls.count, pages: spec.windowPages,
+                                           stride: spec.windowStride)
+        func hasUnansweredWindows(_ voter: WindowVoter, answers: [WindowKey: WindowAnswer]) -> Bool {
+            windows.contains { window in
+                answers[WindowKey(voter: voter.name, pages: pages.urls.count,
+                                start: window.lowerBound, end: window.upperBound)] == nil
             }
-            if allWindowsSaved {
-                let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
-                return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts)
+        }
+        if (isResumingChatGPTWindows || windowBoundaryReview?.retainsTaggingReview == true),
+           !spec.voters.contains(where: { hasUnansweredWindows($0, answers: prior) }) {
+            let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
+            return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts)
+        }
+
+        func needsChatGPT(_ answers: [WindowKey: WindowAnswer]) -> Bool {
+            spec.voters.contains { $0.provider == .openai && hasUnansweredWindows($0, answers: answers) }
+        }
+        let savedRoute = activeChatGPTWindowRoute
+        let accountsRoute = ChatGPTRoute.stored()
+        func stopOrSwitch(message: String, answered: [WindowKey: WindowAnswer],
+                          title: String = WindowStopPrompt.defaultTitle,
+                          requiresApproval: Bool = false) async -> [GapProposal]? {
+            let canSwitch = isResumingChatGPTWindows && !approvedBilledAPI && needsChatGPT(answered)
+                && accountsRoute == .apiKey && (savedRoute == .plan || savedRoute == .codexCLI)
+                && KeychainHelper.exists(account: LLMProvider.openai.rawValue)
+            let offerBilledAPI = requiresApproval || canSwitch
+            let choice = await askWindowStop(
+                message: message, title: title, offersBilledAPI: offerBilledAPI)
+            if choice == .useBilledAPI, offerBilledAPI {
+                return await windowProposals(pages: pages, approach: approach, partner: partner,
+                                             approvedBilledAPI: true)
             }
+            return finishWindowStop(choice, pages: pages, spec: spec, answered: answered, message: message)
         }
         // The Claude plan's meter and pauses (W36.seg-opt-subscription). Used only if Claude goes by the plan.
         let calibration = PlanCalibrationStore.load()
@@ -480,7 +502,7 @@ extension OCRProcessor {
                 await self?.askPlanCheck(prompt) ?? false
             }
         let claudeBinary = ClaudeCLIBilling.binaryPath()
-        var routes = SegmentationRoutes.current(chatGPTRoute: activeChatGPTWindowRoute)
+        var routes = SegmentationRoutes.current(chatGPTRoute: approvedBilledAPI ? .apiKey : savedRoute)
         routes.localPartner = partner
         let transport: any WindowTransport
         let injected = windowTransportOverride.map({ Result<any WindowTransport, WindowStageTransport.Missing>.success($0) })
@@ -492,11 +514,18 @@ extension OCRProcessor {
         switch injected ?? WindowStageTransport.current(
             spec, claudeBinary: routes.claudeUsesCLI ? claudeBinary : nil,
             claudeBilling: routes.claudeBilling, claudeRoute: routes.claudeUsesCLI ? .plan : .apiKey,
-            chatGPTRoute: routes.chatGPTRoute, gate: gate, checkClaudeBilling: monthlySpend != nil
+            chatGPTRoute: routes.chatGPTRoute, allowChatGPTPlanFallback: savedRoute == nil && !approvedBilledAPI,
+            gate: gate, checkClaudeBilling: monthlySpend != nil
         ) {
         case .success(let t): transport = t
         case .failure(let missing):
-            return await stopOrCheckAll(pages: pages, spec: spec, answered: prior, message: missing.description)
+            return await stopOrSwitch(message: missing.description, answered: prior)
+        }
+        if isResumingChatGPTWindows, savedRoute == nil, !approvedBilledAPI, needsChatGPT(prior),
+           (transport as? RoutingWindowTransport)?.routes[.openai] is APIWindowTransport {
+            return await stopOrSwitch(
+                message: "This interrupted run did not record its ChatGPT connection.",
+                answered: prior, title: "Use the billed OpenAI API?", requiresApproval: true)
         }
 
         statusMessage = "Proposing boundaries for \(pages.urls.count) pages…"
@@ -537,14 +566,7 @@ extension OCRProcessor {
         guard !Task.isCancelled else { return nil }
         let estimatedSpend: Double?
         if monthlySpend != nil, pages.urls.count > 1, let options = SegmentationOptionsStore.shared {
-            let windows = WindowLayout.windows(pageCount: pages.urls.count, pages: spec.windowPages,
-                                               stride: spec.windowStride)
-            let needsRequests = spec.voters.contains { voter in
-                windows.contains { window in
-                    prior[WindowKey(voter: voter.name, pages: pages.urls.count,
-                                    start: window.lowerBound, end: window.upperBound)] == nil
-                }
-            }
+            let needsRequests = spec.voters.contains { hasUnansweredWindows($0, answers: prior) }
             let row = SegmentationRow.make(approach, options: options, pageCount: pages.urls.count, routes: routes)
             if needsRequests {
                 estimatedSpend = row.costUnconfirmed ? nil : (row.apiDollars ?? 0)
@@ -571,19 +593,18 @@ extension OCRProcessor {
         } catch WindowSegmenterError.usageLimit(let reset, let message, let answered) {
             guard persistWindowSegmentationProgress(windows: answered) else { return nil }
             let when = reset.map { " It resets \(Self.windowResetFormatter.string(from: $0))." } ?? ""
-            return await stopOrCheckAll(pages: pages, spec: spec, answered: answered,
-                                        message: "The model's usage limit was reached.\(when) \(message.suffix(200))")
+            return await stopOrSwitch(message: "The model's usage limit was reached.\(when) \(message.suffix(200))",
+                                      answered: answered)
         } catch WindowSegmenterError.paused(let reset, let message, let answered) {
             guard persistWindowSegmentationProgress(windows: answered) else { return nil }
             let when = reset.map { " It resets \(Self.windowResetFormatter.string(from: $0))." } ?? ""
-            return await stopOrCheckAll(pages: pages, spec: spec, answered: answered, message: message + when,
-                                        title: "Segmentation paused")
+            return await stopOrSwitch(message: message + when, answered: answered, title: "Segmentation paused")
         } catch WindowSegmenterError.fatal(let message, let answered) {
             guard persistWindowSegmentationProgress(windows: answered) else { return nil }
-            return await stopOrCheckAll(pages: pages, spec: spec, answered: answered, message: message)
+            return await stopOrSwitch(message: message, answered: answered)
         } catch {
             if Task.isCancelled || error is CancellationError { return nil }
-            return await stopOrCheckAll(pages: pages, spec: spec, answered: prior, message: "\(error)")
+            return await stopOrSwitch(message: "\(error)", answered: prior)
         }
     }
 
@@ -613,22 +634,36 @@ extension OCRProcessor {
     private func stopOrCheckAll(pages: WindowStagePages, spec: ApproachSpec?,
                                 answered: [WindowKey: WindowAnswer], message: String,
                                 title: String = WindowStopPrompt.defaultTitle) async -> [GapProposal]? {
-        // A Stop pressed during the last suspension has already released the continuations: arming a new one
-        // now would show a stale prompt and leak it.
+        let choice = await askWindowStop(message: message, title: title)
+        return finishWindowStop(choice, pages: pages, spec: spec, answered: answered, message: message)
+    }
+
+    private var canResumeWindowStage: Bool {
+        activePendingRun != nil || activePendingBatch?.usesWindowSegmentation == true
+    }
+
+    private func askWindowStop(message: String, title: String, offersBilledAPI: Bool = false) async -> WindowStopChoice? {
+        // A cancelled task must not arm a new prompt after Stop released the old one.
         guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return nil }
-        let canResume = activePendingRun != nil || activePendingBatch?.usesWindowSegmentation == true
-        windowStopPrompt = WindowStopPrompt(message: message, canResumeLater: canResume, title: title)
+        windowStopPrompt = WindowStopPrompt(message: message, canResumeLater: canResumeWindowStage,
+                                           title: title, offersBilledAPI: offersBilledAPI)
         let choice = await withCheckedContinuation { continuation in
             windowStopContinuation = continuation
         }
         windowStopPrompt = nil
-        guard !Task.isCancelled else { return nil }
+        return Task.isCancelled ? nil : choice
+    }
+
+    private func finishWindowStop(_ choice: WindowStopChoice?, pages: WindowStagePages, spec: ApproachSpec?,
+                                  answered: [WindowKey: WindowAnswer], message: String) -> [GapProposal]? {
         switch choice {
         case .checkMyself:
             return Self.partialProposals(pages: pages, spec: spec, answered: answered,
                                          texts: pages.fileIndices.map { jobs[$0].result?.text ?? "" })
         case .stop:
-            stopRunAfterWindowStage(message: message, resumable: canResume)
+            stopRunAfterWindowStage(message: message, resumable: canResumeWindowStage)
+            return nil
+        case .useBilledAPI, nil:
             return nil
         }
     }
@@ -658,6 +693,7 @@ extension OCRProcessor {
 
     /// Called by the stop prompt.
     func answerWindowStop(_ choice: WindowStopChoice) {
+        guard choice != .useBilledAPI || windowStopPrompt?.offersBilledAPI == true else { return }
         windowStopContinuation?.resume(returning: choice)
         windowStopContinuation = nil
     }

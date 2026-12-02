@@ -849,6 +849,7 @@ extension OCRProcessor {
         if initialPendingBatch.segmentationApproach == .local {
             initialPendingBatch.segmentationPartner = SegmentationApproach.storedLocalPartner()
         }
+        initialPendingBatch.chatGPTWindowRoute = activeChatGPTWindowRoute
         initialPendingBatch.cascade = Self.ocrCallValues(for: runConfig).cascade
         initialPendingBatch.outputSubfolders = outputSubfolders.isEmpty ? nil : outputSubfolders   // W47.ct-processor-intake
         initialPendingBatch.resolvedSettings = activeResolvedSettings

@@ -1915,6 +1915,28 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(filed.filter { catalogueTags(of: $0).contains("Box") }.count, 1)
     }
 
+    func testOlderPaidBatchAsksBeforeUsingTheBilledOpenAIAPI() throws {
+        let args = [
+            "-APUITestPaidBatch", "-APUITestPaidChatGPTWindow", "-APUITestStandInKey", "OpenAI",
+            "-segmentationChatGPTRoute", "apiKey", "-taggingModeRaw", "automatic",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO"
+        ]
+        _ = try launch("s035-paid", args + ["-APUITestSeedPaidBatch"], preservePendingRun: true)
+        let resume = app.buttons["Resume Batch"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
+        resume.click()
+        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        labels.buttons["Confirm"].click()
+
+        let bill = app.buttons["Use billed OpenAI API"]
+        XCTAssertTrue(bill.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Check the rest myself"].exists)
+        shot("s069-confirm-billed-api")
+        app.buttons["Stop and resume later"].click()
+        XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
+    }
+
     private func filedPDFs(in root: URL) -> [URL] {
         let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
         return (files?.allObjects.compactMap { $0 as? URL } ?? [])

@@ -2358,6 +2358,10 @@ private struct SegmentationStagePresentations: ViewModifier {
             .alert(processor.windowStopPrompt?.title ?? WindowStopPrompt.defaultTitle,
                    isPresented: Binding(get: { processor.windowStopPrompt != nil }, set: { _ in })) {
                 Button("Check the rest myself") { processor.answerWindowStop(.checkMyself) }
+                    .keyboardShortcut(.defaultAction)
+                if processor.windowStopPrompt?.offersBilledAPI == true {
+                    Button("Use billed OpenAI API") { processor.answerWindowStop(.useBilledAPI) }
+                }
                 // Stop is offered only when the run can be resumed: a paid batch's journal is already retired
                 // here, so stopping would leave its finished OCR untagged with nothing to resume from.
                 if processor.windowStopPrompt?.canResumeLater == true {
@@ -2365,6 +2369,8 @@ private struct SegmentationStagePresentations: ViewModifier {
                 }
             } message: {
                 Text((processor.windowStopPrompt?.message ?? "")
+                     + (processor.windowStopPrompt?.offersBilledAPI == true
+                        ? "\n\nUsing the OpenAI key will bill unanswered ChatGPT requests for this resume." : "")
                      + (processor.windowStopPrompt?.canResumeLater == true
                         ? "\n\nYou can check every boundary the model did not answer yourself, or stop and resume later."
                         : "\n\nYou can check every boundary the model did not answer yourself."))

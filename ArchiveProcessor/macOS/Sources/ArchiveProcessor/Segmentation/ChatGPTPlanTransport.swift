@@ -13,6 +13,15 @@ import ProcessorCore
 typealias ChatGPTRoute = ChatGPTWindowRoute
 
 extension ChatGPTWindowRoute {
+    /// The API preference already falls back to app sign-in when there is no key.
+    /// Record that subscription connection before writing any recovery journal.
+    var connectionAtRunStart: Self {
+        guard self == .apiKey,
+              !KeychainHelper.exists(account: LLMProvider.openai.rawValue),
+              ChatGPTAuth.shared.isSignedIn else { return self }
+        return .plan
+    }
+
     static func stored(_ defaults: UserDefaults = .standard) -> Self {
         defaults.string(forKey: DefaultsKeys.segmentationChatGPTRoute).flatMap(Self.init(rawValue:)) ?? .apiKey
     }

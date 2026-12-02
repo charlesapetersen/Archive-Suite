@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import Foundation
+import os
 import SwiftUI
 
 /// Headless, $0 self-test of the review of flagged boundaries and the window stage in the pipeline
@@ -233,6 +234,196 @@ enum SegmentationReviewTestDriver {
               && reloaded.processor.flaggedGapItems.contains { $0.rightURL == urls[4] && $0.answer == .split })
         reloaded.processor.cancel()
         await reloaded.task.value
+    }
+
+    /// Replay S-069 through the actual Resume entry points with one of three windows already on disk.
+    static func checkChatGPTConnectionOnResume(in directory: URL, check: (String, Bool) -> Void) async {
+        let fm = FileManager.default
+        let dir = directory.appendingPathComponent("chatgpt-resume", isDirectory: true)
+        let urls = (1...6).map { dir.appendingPathComponent("page-\($0).jpg") }
+        let outputs = urls.map { $0.deletingPathExtension().appendingPathExtension("pdf") }
+        let codex = dir.appendingPathComponent("codex-fixture")
+        let codexLog = codex.appendingPathExtension("log")
+        let jpeg = syntheticJPEG()
+        let model = LLMModel.geminiModels[0]
+        let builder = makeProcessor(urls: urls)
+        var results: [String: OCRResult] = [:]
+
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for (index, url) in urls.enumerated() {
+                try jpeg.write(to: url)
+                guard let result = builder.jobs[index].result else { throw CocoaError(.fileWriteUnknown) }
+                try PDFGenerator().generate(imageURL: url, result: result, model: model,
+                                            outputURL: outputs[index], textLayer: nil)
+                results[String(index)] = result
+            }
+            try """
+            #!/bin/sh
+            case "$*" in *"login status"*) echo "Logged in using ChatGPT" >&2; exit 0 ;; esac
+            printf '%s\\n' "$*" >> '\(codexLog.path)'
+            cat > /dev/null
+            sleep 1
+            echo 'ERROR: 403 fixture stop' >&2
+            exit 1
+            """.write(to: codex, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: codex.path)
+        } catch {
+            check("S-069 synthetic replay files created", false)
+            return
+        }
+
+        guard let spec = try? SegmentationOptionsStore.shared?.spec(for: .openai),
+              let seeded = try? await WindowSegmenter(transport: FakeTransport(verdicts: [:]))
+                .segment(pages: urls.map { _ in PageInput(jpeg: jpeg, text: "text") },
+                         photoKinds: [.folder, nil, nil, nil, nil, nil], approach: spec),
+              let first = seeded.answered.keys.min(by: { $0.start < $1.start }),
+              seeded.answered.count == 3 else {
+            check("S-069 three ChatGPT windows prepared", false)
+            return
+        }
+        let saved = seeded.answered.filter { $0.key == first }
+        let unansweredAttachments = Set(seeded.answered.keys.filter { $0 != first }.map { key in
+            (key.start..<key.end).map { WindowPromptRenderer.fileName($0 + 1) }
+        })
+        let paths = Dictionary(uniqueKeysWithValues: outputs.enumerated().map { (String($0.offset), $0.element.path) })
+        let id = "batches/chatgpt-resume"
+        var batch = OCRProcessor.PendingBatch(
+            batchId: id, provider: .gemini, model: model, thinkingLevel: nil, fileURLs: urls, outputDirectory: dir,
+            enableTagging: true, sendPreviousImage: false, submittedAt: Date(),
+            runFingerprint: OCRProcessor.runFingerprint(files: urls, outputDirectory: dir, taggingMode: .automatic,
+                                                        enableTagging: true, batchMode: true, preserveInputOrder: true),
+            lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion, consumedChunkIds: [id],
+            completedResults: results, completedOutputPaths: paths)
+        batch.segmentationApproach = .openai
+        batch.resultsCollected = true
+        batch.segmentationWindows = saved
+        batch.chatGPTWindowRoute = .codexCLI
+
+        builder.activeChatGPTWindowRoute = .codexCLI
+        var runtime = builder.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil)
+        runtime.segmentationApproach = .openai
+        runtime.rotationMode = .off
+        var run = OCRProcessor.PendingRun(
+            provider: .gemini, model: model, thinkingLevel: nil, fileURLs: urls, outputDirectory: dir,
+            enableTagging: true, enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
+            sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
+            completedResults: results, runFingerprint: nil, exportOriginals: false, localAgent: nil,
+            runtimeConfig: runtime)
+        run.completedOutputPaths = paths
+        run.segmentationWindows = saved
+        run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(run)
+        var changedRun = run
+        changedRun.runtimeConfig?.chatGPTWindowRoute = .apiKey
+        check("S-069 ordinary journal identity covers the route", !OCRProcessor.pendingRunIsSelfConsistent(changedRun))
+
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let original = defaults.volatileDomain(forName: domain)
+        var arguments = original
+        arguments[DefaultsKeys.segmentationChatGPTRoute] = ChatGPTRoute.apiKey.rawValue
+        arguments[DefaultsKeys.localAgentTool] = LocalAgentTool.codex.rawValue
+        arguments[DefaultsKeys.localAgentBinaryPath] = codex.path
+        arguments["APBatchResumeOpenAIStandIn"] = true
+        defaults.setVolatileDomain(arguments, forName: domain)
+        final class Requests: Sendable {
+            let paths = OSAllocatedUnfairLock(initialState: [String]())
+        }
+        let requests = Requests()
+        NetworkSession.testTransport = { request in
+            let path = request.url?.path ?? ""
+            requests.paths.withLock { $0.append(path) }
+            try await Task.sleep(for: .milliseconds(250))
+            throw WindowTransportError.fatal("stubbed API response")
+        }
+        defer {
+            NetworkSession.testTransport = nil
+            defaults.setVolatileDomain(original, forName: domain)
+            OCRProcessor.deletePendingBatch()
+            OCRProcessor().dismissPendingRun()
+        }
+        guard NetworkSession.testTransportIsActive, CodexWindowTransport.binaryPath() == codex.path,
+              KeychainHelper.exists(account: LLMProvider.openai.rawValue) else {
+            check("S-069 all credentials and requests are stubbed", false)
+            return
+        }
+
+        func replay(label: String, paidBatch: Bool, legacy: Bool = false, approve: Bool = false) async {
+            OCRProcessor.deletePendingBatch()
+            OCRProcessor().dismissPendingRun()
+            try? fm.removeItem(at: codexLog)
+            requests.paths.withLock { $0.removeAll() }
+            if paidBatch {
+                guard let signed = OCRProcessor.savePendingBatch(batch),
+                      OCRProcessor._testReadPendingBatch(from: OCRProcessor.pendingBatchURL)?.chatGPTWindowRoute == .codexCLI
+                else { check("S-069 \(label) batch journal saved", false); return }
+                var changed = signed
+                changed.chatGPTWindowRoute = .apiKey
+                check("S-069 batch identity covers the route", !OCRProcessor.pendingBatchIsSelfConsistent(changed))
+            } else {
+                var snapshot = run
+                if legacy {
+                    snapshot.runtimeConfig?.chatGPTWindowRoute = nil
+                    snapshot.runFingerprint = OCRProcessor.pendingRunFingerprintV2(snapshot)
+                }
+                guard OCRProcessor.pendingRunIsSelfConsistent(snapshot),
+                      OCRProcessor._testWritePendingRun(snapshot, to: OCRProcessor.pendingRunURL) else {
+                    check("S-069 \(label) run journal saved", false)
+                    return
+                }
+            }
+
+            let processor = OCRProcessor()
+            let task = Task {
+                if paidBatch { await processor.resumeBatch(apiKey: "fixture-ocr-key") }
+                else { await processor.resumeRun(apiKey: "fixture-ocr-key") }
+            }
+            processor.processingTask = task
+            let prompted = await waitFor {
+                if processor.awaitingBoxFolderConfirmation { processor.confirmBoxFolderReview() }
+                return processor.windowStopPrompt != nil
+            }
+            let apiBeforeApproval = requests.paths.withLock { $0 }
+            let codexCalls = (try? String(contentsOf: codexLog, encoding: .utf8))?.split(separator: "\n") ?? []
+            let attachments = codexCalls.map { line in
+                let args = line.split(separator: " ")
+                return zip(args, args.dropFirst()).compactMap { flag, path in
+                    flag == "--image" ? URL(fileURLWithPath: String(path)).lastPathComponent : nil
+                }
+            }
+            let codexUsedSavedWindows = attachments.count == 2 && Set(attachments) == unansweredAttachments
+            check("S-069 \(label) offers billed API with zero API requests before approval",
+                  prompted && processor.windowStopPrompt?.offersBilledAPI == true && apiBeforeApproval.isEmpty)
+            check("S-069 \(label) \(legacy ? "has no recorded Codex route" : "uses Codex for only the two unanswered windows")",
+                  legacy ? codexCalls.isEmpty : codexUsedSavedWindows)
+            if prompted, approve {
+                processor.answerWindowStop(.useBilledAPI)
+                let usedAPI = await waitFor { requests.paths.withLock { $0.count >= 2 } }
+                check("S-069 explicit approval sends only two OpenAI window requests",
+                      usedAPI && requests.paths.withLock { $0 == Array(repeating: "/v1/chat/completions", count: 2) })
+                processor.cancel()
+            } else if prompted, processor.windowStopPrompt?.canResumeLater == true {
+                processor.answerWindowStop(.stop)
+            } else {
+                processor.cancel()
+            }
+            await task.value
+            let savedBatch = OCRProcessor._testReadPendingBatch(from: OCRProcessor.pendingBatchURL)
+            let savedRun = OCRProcessor._testReadPendingRun(from: OCRProcessor.pendingRunURL)
+            check("S-069 \(label) keeps the saved connection and window when stopped",
+                  processor.activeChatGPTWindowRoute == nil && (paidBatch
+                    ? savedBatch?.chatGPTWindowRoute == .codexCLI && savedBatch?.segmentationWindows == saved
+                    : savedRun?.runtimeConfig?.chatGPTWindowRoute == (legacy ? nil : .codexCLI)
+                        && savedRun?.segmentationWindows == saved))
+            if !approve {
+                check("S-069 \(label) stops without any API request", requests.paths.withLock { $0.isEmpty })
+            }
+        }
+
+        await replay(label: "paid-batch Resume", paidBatch: true, approve: true)
+        await replay(label: "ordinary Resume", paidBatch: false)
+        await replay(label: "older ordinary Resume", paidBatch: false, legacy: true)
     }
 
     private static func startBatchResume(transport: FakeTransport, staleGrouping: [Bool] = [])

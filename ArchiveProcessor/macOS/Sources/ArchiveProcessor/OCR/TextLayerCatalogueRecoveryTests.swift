@@ -235,11 +235,14 @@ extension TextLayerTestDriver {
         let builder = OCRProcessor()
         builder.taggingMode = .none
         builder.rotationMode = .off
+        builder.activeChatGPTWindowRoute = .codexCLI
         let model = LLMModel.appleVisionModels[0]
         var config = SessionProcessingConfig.fromProcessFilesRunStart()
         config.visionTextLLM = nil
+        config.keepPreservationCopies = true
         let context = SegmentationContext()
-        guard await builder.beginCatalogueRun(outputRoot: output, sources: files), let catalogue = builder.catalogueRun,
+        guard await builder.beginCatalogueRun(outputRoot: output, sources: files, keepPreservationCopies: true),
+              let catalogue = builder.catalogueRun,
               builder.beginMixedPDFJournal(originalFiles: files, pdfIndices: [1], outputDirectory: output,
                                            provider: .appleVision, model: model, thinkingLevel: nil, batchMode: false,
                                            enableTagging: false, enableCollectionSegmentation: false,
@@ -259,6 +262,10 @@ extension TextLayerTestDriver {
             }
         }) else { throw CocoaError(.fileWriteUnknown) }
         builder.catalogueRunLease = nil
+        let journal = OCRProcessor.loadPendingMixedPDF()
+        check("10 the mixed PDF journal keeps the selected ChatGPT connection",
+              journal?.runtimeConfig.chatGPTWindowRoute == .codexCLI
+                && journal.map(OCRProcessor.pendingMixedPDFIsSelfConsistent) == true)
 
         let resumed = OCRProcessor()
         resumed.checkForPendingBatch()

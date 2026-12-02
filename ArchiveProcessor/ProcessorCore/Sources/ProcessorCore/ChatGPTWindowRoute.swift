@@ -1,5 +1,5 @@
 /// The saved document-break transport, and the route available with the current credentials.
-public enum ChatGPTWindowRoute: String, CaseIterable, Sendable {
+public enum ChatGPTWindowRoute: String, CaseIterable, Codable, Sendable {
     case apiKey
     case plan
     case codexCLI

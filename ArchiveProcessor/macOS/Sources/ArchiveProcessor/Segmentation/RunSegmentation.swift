@@ -309,6 +309,7 @@ enum WindowStageTransport {
     static func current(_ spec: ApproachSpec, defaults: UserDefaults = .standard,
                         claudeBinary: String?, claudeBilling: ClaudeCLIBilling, claudeRoute: ClaudeRoute,
                         chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil,
+                        allowChatGPTPlanFallback: Bool = true,
                         gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false)
         -> Result<any WindowTransport, Missing> {
         // The model on this Mac must be the shipped one or carry the training kit's manifest (W46.kit-gate).
@@ -329,8 +330,9 @@ enum WindowStageTransport {
         }
         return make(spec, keys: keys,
                     claudeBinary: claudeBinary, route: claudeRoute, claudeBilling: claudeBilling,
-                    chatGPT: providers.contains(.openai) && chatGPTRoute != .codexCLI && ChatGPTAuth.shared.isSignedIn
-                        ? ChatGPTAuth.shared : nil,
+                    chatGPT: providers.contains(.openai)
+                        && (chatGPTRoute == .plan || (chatGPTRoute == .apiKey && allowChatGPTPlanFallback))
+                        && ChatGPTAuth.shared.isSignedIn ? ChatGPTAuth.shared : nil,
                     chatGPTRoute: chatGPTRoute,
                     codexBinary: providers.contains(.openai) && chatGPTRoute == .codexCLI
                         ? CodexWindowTransport.binaryPath(defaults) : nil,

@@ -61,6 +61,7 @@ struct KeychainHelper {
     static func load(account: String, allowInteraction: Bool = true) -> String? {
         if isHeadlessTestMode {
             #if DEBUG
+            if hasBatchResumeStandInKey(account) { return "batch-resume-test-key" }
             ProcessorUITestConfiguration.recordKeychainSecretRead(account)
             return ProcessorUITestConfiguration.standInKey(for: account)   // nil unless a UI test names the account
             #else
@@ -100,7 +101,7 @@ struct KeychainHelper {
     static func exists(account: String) -> Bool {
         if isHeadlessTestMode {
             #if DEBUG
-            return ProcessorUITestConfiguration.standInKey(for: account) != nil
+            return hasBatchResumeStandInKey(account) || ProcessorUITestConfiguration.standInKey(for: account) != nil
             #else
             return false
             #endif
@@ -115,6 +116,15 @@ struct KeychainHelper {
         ]
         return lock.withLock { ArchiveCopyKeychainItemQuietly(query as CFDictionary) != nil }
     }
+
+    #if DEBUG
+    private static func hasBatchResumeStandInKey(_ account: String) -> Bool {
+        account == LLMProvider.openai.rawValue
+            && ProcessInfo.processInfo.environment[OCRProcessor.batchResumeTestEnvKey] == "1"
+            && UserDefaults.standard.bool(forKey: "APBatchResumeOpenAIStandIn")
+            && NetworkSession.testTransportIsActive
+    }
+    #endif
 
     private static func quietContext() -> LAContext {
         let context = LAContext()

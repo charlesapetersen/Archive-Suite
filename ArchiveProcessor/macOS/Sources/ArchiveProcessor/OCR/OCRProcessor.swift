@@ -271,8 +271,9 @@ class OCRProcessor: ObservableObject {
     /// A headless driver's approach for the next run, in place of the stored setting (which a run otherwise
     /// takes, as Process Files does). Nil in normal use.
     var segmentationApproach: SegmentationApproach?
-    /// A running Process Files job keeps the ChatGPT transport chosen at Start.
+    /// The connection for this Process Files run, or nil if an older journal did not record one.
     var activeChatGPTWindowRoute: ChatGPTRoute?
+    var isResumingChatGPTWindows = false
     /// Test seams for `SegmentationReviewTestDriver`: a recorded transport instead of the Keychain's keys, and a
     /// manifest save that never reaches the operator's real pending-run file. Nil in normal use.
     var windowTransportOverride: (any WindowTransport)?
@@ -578,6 +579,7 @@ class OCRProcessor: ObservableObject {
         /// Older batches have no recorded choice and resume with Manual.
         var segmentationApproach: SegmentationApproach? = nil
         var segmentationPartner: SegmentationApproach? = nil
+        var chatGPTWindowRoute: ChatGPTRoute? = nil
         var segmentationWindows: [WindowKey: WindowAnswer]? = nil
         var segmentationAnswers: [String: SavedGapAnswer]? = nil
         /// W49.proc-s047-cover-select: the covers named in document review (`OCRProcessor.enclosureCoverChoices`).
@@ -680,6 +682,7 @@ class OCRProcessor: ObservableObject {
             outputSubfolders = try c.decodeIfPresent([String: String].self, forKey: .outputSubfolders)
             segmentationApproach = try c.decodeIfPresent(SegmentationApproach.self, forKey: .segmentationApproach)
             segmentationPartner = try c.decodeIfPresent(SegmentationApproach.self, forKey: .segmentationPartner)
+            chatGPTWindowRoute = try c.decodeIfPresent(ChatGPTRoute.self, forKey: .chatGPTWindowRoute)
             segmentationWindows = try c.decodeIfPresent([WindowKey: WindowAnswer].self, forKey: .segmentationWindows)
             segmentationAnswers = try c.decodeIfPresent([String: SavedGapAnswer].self, forKey: .segmentationAnswers)
             enclosureCovers = try c.decodeIfPresent([String: String].self, forKey: .enclosureCovers)
@@ -755,6 +758,7 @@ class OCRProcessor: ObservableObject {
         /// The institutional-computing bulk folder the run imports text from (W41.app-institutional-compute), reloaded on resume.
         /// Nil reads as none.
         var institutionalComputeFolder: String? = nil
+        var chatGPTWindowRoute: ChatGPTRoute? = nil
 
         /// The run's tree (W47.ct-processor-intake, `OCRProcessor.outputSubfolders`), so a resumed run files each output
         /// in the folder it began to. Nil reads as none: every output in the output folder.

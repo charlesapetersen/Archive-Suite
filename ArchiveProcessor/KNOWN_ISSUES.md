@@ -76,9 +76,9 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 - With Keep pages on this Mac on, a custom gateway whose URL names another host but whose local-model option is ticked is offered and selectable under "This Mac — free, offline", and the Processing tab shows its on-Mac lock message. Only Settings › Advanced warns that the URL is not on this Mac; a run would send the pages to that host. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s068-verify.md) (queued: W49.proc-s068-check).
 
-## A resumed run's document breaks follow the current Accounts choice, not the run's (2026-12-01)
+## A resumed run could switch its ChatGPT document breaks to the billed API (2026-12-01)
 
-- Changing Accounts from Codex to API Key can change how the remaining ChatGPT document-break windows run when you resume an ordinary run or paid batch. With an OpenAI key, both resume paths attempt billed API calls without asking first. With no key, both stop for credentials. [Independent scratch check](../verification/evidence/processor/W49.proc-s069-check.md) (queued: W49.proc-fix-s069).
+- Fixed by W49.proc-fix-s069. Resume restores the connection saved at Start for ordinary, paid-batch and mixed-PDF runs. If the saved subscription stops and Accounts is set to API Key, the operator can explicitly approve billed requests for this resume. Older journals without a recorded connection ask before using the OpenAI API. Saved window answers are reused. [Independent reproduction](../verification/evidence/processor/W49.proc-s069-check.md).
 
 ## Typing an existing Live Capture collection's name skips its date order (2026-12-01)
 

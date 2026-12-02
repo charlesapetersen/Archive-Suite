@@ -70,7 +70,9 @@ enum PaidBatchUITestFixture {
             lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion,
             consumedChunkIds: [id], completedResults: results, completedOutputPaths: outputPaths
         )
-        if ProcessInfo.processInfo.arguments.contains("-APUITestPaidWindow") {
+        if ProcessInfo.processInfo.arguments.contains("-APUITestPaidChatGPTWindow") {
+            journal.segmentationApproach = .openai
+        } else if ProcessInfo.processInfo.arguments.contains("-APUITestPaidWindow") {
             journal.segmentationApproach = .gemini
         }
         guard let saved = OCRProcessor.savePendingBatch(journal),
