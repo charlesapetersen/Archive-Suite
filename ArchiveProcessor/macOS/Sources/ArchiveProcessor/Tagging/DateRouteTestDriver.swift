@@ -1670,6 +1670,87 @@ enum DateRouteTestDriver {
               filedOK && callsAfterFinalize == callsBeforeFinalize && filedDates == ["1961-02", "1961-02-06"],
               "filedOK=\(filedOK) calls=\(callsAfterFinalize - callsBeforeFinalize) dates=\(filedDates)")
 
+        // W49.proc-fix-s070: the same staging with the existing collection's name typed under New (the draft
+        // `beginFinalize` builds for unpinned work, `chosenExisting: nil`) files into that folder and re-dates
+        // exactly as selecting it does, and its run record keeps the collection's own day-first setting.
+        let typedStore = SettingsLayerStore(directory: tmp.appendingPathComponent("typed-store", isDirectory: true))
+        let typedRoot = tmp.appendingPathComponent("typed-out", isDirectory: true)
+        let typedExisting = typedRoot.appendingPathComponent("British Files", isDirectory: true)
+        let typedStaging = tmp.appendingPathComponent("APStaging-typed", isDirectory: true)
+        try? fm.createDirectory(at: typedExisting, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: typedStaging, withIntermediateDirectories: true)
+        typedStore.updateCollection(in: typedExisting) {
+            $0.collection.set(.numericDatesDayFirst, .bool(true), source: .setByUser(Date()))
+        }
+        var typedCfg = cfg
+        typedCfg.outputDirectory = typedRoot
+        let typedSession = CaptureSession()
+        typedSession._recoveryTestBeginLive(config: typedCfg, stagingDir: typedStaging)
+        typedSession.liveProcessor._entityTestSetSettings([SettingsKey.numericDatesDayFirst.rawValue: ResolvedSetting(value: .bool(false), layer: .general)])
+        typedSession.liveProcessor._testFinalizeTasks = []
+        typedSession.liveProcessor.adoptSettingsSnapshot(typedCfg)
+        func tCapture(_ gid: String, _ type: CaptureGroupType, _ text: String) async -> Bool {
+            seq += 1
+            let page = tmp.appendingPathComponent("typed-\(gid).jpg")
+            writeJPEG(page, width: 400 + seq)
+            LiveCaptureProcessor._recoveryTestOCRStub = OCRResult(text: text, classification: nil, errorMessage: nil, errorCode: nil)
+            _ = typedSession.ingest(jpeg: (try? Data(contentsOf: page)) ?? Data(), groupId: gid, seq: seq, type: type,
+                                    quality: nil, year: nil, month: nil, deviceName: "TestPhone")
+            if type == .document { typedSession.liveProcessor.segmentResolved(groupId: gid) }
+            await typedSession.liveProcessor._testAwaitFinalizes()
+            let ok = typedSession.liveProcessor.staged.contains { $0.groupId == gid }
+            LiveCaptureProcessor._recoveryTestOCRStub = nil
+            return ok
+        }
+        let tF = await tCapture("TF1", .folder, "FOLDER 6/2/61")
+        let tSaved = typedSession.applyContainerFields(groupId: "TF1", fields: ContainerFieldSet([.date: ContainerValue("6/2/61", source: .user)]))
+        let tD1 = await tCapture("TD1", .document, "DOCC Undated note in folder")
+        let tD2 = await tCapture("TD2", .document, "DOCN London\n6/2/61\nDear Sir:")
+        let preTD2 = typedSession.liveProcessor._datingTestRetained("TD2")
+        setenv("LIVECAPTURE_TESTOUT", typedRoot.path, 1)
+        typedSession.liveProcessor.beginFinalize()
+        let typedBegun = typedSession.liveProcessor.drafts
+        let typedDraft = LiveCaptureProcessor.CollectionDraft(
+            id: "__unfiled__", finalName: "British Files", existingFolders: [typedExisting],
+            suggestedFolders: [typedExisting], chosenExisting: nil, segmentCount: 3, photoCount: 3)
+        let typedCallsBefore = wire.lock.withLock { wire.trace.count + wire.images.count + wire.itemFields + wire.tagging }
+        typedSession.liveProcessor.finalize([typedDraft], settingsStore: typedStore)
+        let typedFiled = await settle { !typedSession.liveProcessor.isFinalizing && typedSession.liveProcessor.staged.isEmpty }
+        let typedCallsAfter = wire.lock.withLock { wire.trace.count + wire.images.count + wire.itemFields + wire.tagging }
+        let typedRootEntries = ((try? fm.contentsOfDirectory(at: typedRoot, includingPropertiesForKeys: nil)) ?? [])
+            .map(\.lastPathComponent).filter { !$0.hasPrefix(".") }
+        let typedCompanions = ((try? fm.contentsOfDirectory(at: typedExisting, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasSuffix(".archivesuite.json") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        let typedDates = typedCompanions.compactMap { url -> String? in
+            guard let data = try? Data(contentsOf: url), let rec = try? CatalogueRecord(json: data),
+                  case .value(let dv)? = rec.documents.first?.fields?.documentDate?.current else { return nil }
+            return dv.date.wireValue
+        }
+        let typedRunsDir = typedExisting.appendingPathComponent(".archivesuite/runs", isDirectory: true)
+        let typedRuns = ((try? fm.contentsOfDirectory(at: typedRunsDir, includingPropertiesForKeys: nil)) ?? [])
+            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+        check("6 Live typed existing collection: staged June dates, unpinned draft from beginFinalize",
+              tF && tSaved && tD1 && tD2 && preTD2?.month == 6 && preTD2?.day == 2
+                && typedBegun.count == 1 && typedBegun.first?.chosenExisting == nil,
+              "staged=\(tF && tSaved && tD1 && tD2) td2=\(String(describing: preTD2?.month))/\(String(describing: preTD2?.day)) drafts=\(typedBegun.map { String(describing: $0.chosenExisting) })")
+        check("6 Live typed existing collection: Finish re-dates folder (1961-02) and text (1961-02-06) in the existing folder, 0 API calls",
+              typedFiled && typedCallsAfter == typedCallsBefore && typedDates == ["1961-02", "1961-02-06"]
+                && typedRootEntries == ["British Files"],
+              "filed=\(typedFiled) calls=\(typedCallsAfter - typedCallsBefore) dates=\(typedDates) root=\(typedRootEntries)")
+        check("6 Live typed existing collection: run record keeps the collection's day-first setting",
+              typedRuns.count == 1 && CollectionSettingsRecord.numericDatesDayFirst(directory: typedExisting, within: typedRoot) == true,
+              "runs=\(typedRuns.count)")
+        let foldersForMatch = [typedExisting, typedRoot.appendingPathComponent("Other", isDirectory: true)]
+        func match(_ name: String, ignoringCase: Bool = true) -> URL? {
+            LiveCaptureProcessor.existingCollection(named: name, in: foldersForMatch, ignoringCase: ignoringCase)
+        }
+        check("6 Live typed existing collection: names match exactly, then by case only on a case-insensitive volume",
+              match("British Files") == typedExisting && match("British Files", ignoringCase: false) == typedExisting
+                && match("british files") == typedExisting && match("british files", ignoringCase: false) == nil
+                && match("British") == nil && match("") == nil)
+        setenv("LIVECAPTURE_TESTOUT", chosenRoot.path, 1)
+
         let newSubfolder = chosenRoot.appendingPathComponent("New Subfolder", isDirectory: true)
         try? fm.createDirectory(at: newSubfolder, withIntermediateDirectories: true)
         let rootCollectionSession: [String: ResolvedSetting] = [

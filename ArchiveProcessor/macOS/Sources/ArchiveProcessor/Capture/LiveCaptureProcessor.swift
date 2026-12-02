@@ -2963,11 +2963,18 @@ final class LiveCaptureProcessor: ObservableObject {
         isFinalizing = true
         let outputDir = currentOutputDirectory   // live output folder (matches the "Add to" list built above)
         let byKey = Dictionary(grouping: staged, by: { $0.collectionKey })
+        let existingFolders = decided.contains { $0.chosenExisting == nil } ? Self.existingCollectionFolders(in: outputDir) : []
+        let ignoresCase = (try? outputDir.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
+            .volumeSupportsCaseSensitiveNames != true
         let requestedPlans: [MovePlan] = decided.map { d in
             let segs = (byKey[d.id] ?? []).sorted { $0.order < $1.order }
-            let name = d.chosenExisting?.lastPathComponent ?? Self.sanitize(d.finalName)
-            let folder = d.chosenExisting ?? outputDir.appendingPathComponent(name, isDirectory: true)
-            return MovePlan(folder: folder, name: name, appending: d.chosenExisting != nil, segments: segs)
+            // W49.proc-fix-s070: a name typed under New that names an existing collection files into that folder, so
+            // treat it as if the folder had been selected (its own date order applies before filing).
+            let destination = d.chosenExisting ?? Self.existingCollection(named: Self.sanitize(d.finalName), in: existingFolders,
+                                                                                  ignoringCase: ignoresCase)
+            let name = destination?.lastPathComponent ?? Self.sanitize(d.finalName)
+            let folder = destination ?? outputDir.appendingPathComponent(name, isDirectory: true)
+            return MovePlan(folder: folder, name: name, appending: destination != nil, segments: segs)
         }
         // W49.proc-live-redate-chosen-collection: if an existing collection chosen in the naming sheet sets the
         // opposite `numericDatesDayFirst`, re-date its folder-dated and order-dependent text-dated documents locally
@@ -4014,6 +4021,14 @@ final class LiveCaptureProcessor: ObservableObject {
             (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
             && !$0.lastPathComponent.hasPrefix(".")
         }.sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+    }
+
+    /// The existing collection folder a typed name refers to: an exact match first, else, on a case-insensitive volume
+    /// (where it is the same folder on disk), one differing only in case. Nil for an empty name or a new collection.
+    nonisolated static func existingCollection(named name: String, in folders: [URL], ignoringCase: Bool) -> URL? {
+        guard !name.isEmpty else { return nil }
+        return folders.first { $0.lastPathComponent == name }
+            ?? (ignoringCase ? folders.first { $0.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame } : nil)
     }
 
     nonisolated private static func candidateName(segments: [StagedSegment]) -> String {

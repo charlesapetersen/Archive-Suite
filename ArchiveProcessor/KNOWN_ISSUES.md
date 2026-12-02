@@ -80,9 +80,9 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 - Fixed by W49.proc-fix-s069. Resume restores the connection saved at Start for ordinary, paid-batch and mixed-PDF runs. If the saved subscription stops and Accounts is set to API Key, the operator can explicitly approve billed requests for this resume. Older journals without a recorded connection ask before using the OpenAI API. Saved window answers are reused. [Independent reproduction](../verification/evidence/processor/W49.proc-s069-check.md).
 
-## Typing an existing Live Capture collection's name skips its date order (2026-12-01)
+## Typing an existing Live Capture collection's name skipped its date order (2026-12-01)
 
-- Finishing a month-first Live session into an existing day-first collection produces different dates for unpinned 6/2/61 entries. Selecting the folder files February 1961 and February 6, 1961. Typing the same name under New files June 1961 and June 2, 1961 into the existing folder while its run record and the Reader still say day-first. [Independent scratch check](../verification/evidence/processor/W49.proc-s070-check.md) (queued: W49.proc-fix-s070).
+- Fixed by W49.proc-fix-s070. A name typed under New that matches an existing collection (exactly, or differing only in case) now files as if that folder had been selected, so its own date order re-dates unpinned folder- and text-dated entries before filing, matching its run record and the Reader. Pinned destinations, numbering and retry are unchanged. [Independent scratch check](../verification/evidence/processor/W49.proc-s070-check.md) (accepted: fixed by W49.proc-fix-s070).
 
 ## A failed scan read can make ambiguous printed references jump to lower-page entries (2026-11-30)
 
