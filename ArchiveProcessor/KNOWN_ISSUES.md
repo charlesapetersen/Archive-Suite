@@ -72,6 +72,10 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
   and Drive is unavailable. An outstanding relay upload still keeps its group open until the scan and
   the phone's newer zero confirm the drain. (accepted: fixed by W40.fix-android-walkthrough-drive-finish)
 
+## A remote gateway marked local passes as a reader on this Mac (2026-12-01)
+
+- With Keep pages on this Mac on, a custom gateway whose URL names another host but whose local-model option is ticked is offered and selectable under "This Mac — free, offline", and the Processing tab shows its on-Mac lock message. Only Settings › Advanced warns that the URL is not on this Mac; a run would send the pages to that host. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s068-verify.md) (queued: W49.proc-s068-check).
+
 ## A resumed run's document breaks follow the current Accounts choice, not the run's (2026-12-01)
 
 - A run started with ChatGPT document breaks on the Codex subscription does not record that choice. Resumed after Accounts was changed to API Key, through Resume Run or a paid batch, the remaining windows skipped Codex: with no OpenAI key the run stopped asking for one, and with a key the code sends them to the billed API without asking. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s069-verify.md) (queued: W49.proc-s069-check).

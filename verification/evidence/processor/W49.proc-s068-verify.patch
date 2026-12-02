@@ -1,0 +1,51 @@
+diff --git a/ArchiveProcessor/macOS/Tests/ArchiveProcessorUITests/SettingsTabsUITests.swift b/ArchiveProcessor/macOS/Tests/ArchiveProcessorUITests/SettingsTabsUITests.swift
+index 02e601941..37a8d2405 100644
+--- a/ArchiveProcessor/macOS/Tests/ArchiveProcessorUITests/SettingsTabsUITests.swift
++++ b/ArchiveProcessor/macOS/Tests/ArchiveProcessorUITests/SettingsTabsUITests.swift
+@@ -607,6 +607,46 @@ final class SettingsTabsUITests: XCTestCase {
+         setKeep(true)   // the built-in default, for the next test in this guest
+     }
+ 
++    /// TEMPORARY (W49.proc-s068-verify): a custom gateway on a reserved remote host with the local-model checkbox.
++    func testS068RemoteGatewayMarkedLocalWithKeepPagesOn() throws {
++        guard let settings = launch(["-APUITestKeepPagesOnMac",
++                                     "-gatewayBaseURL", "https://gateway.s068.invalid/v1",
++                                     "-gatewayModelID", "s068-custom-model",
++                                     "-gatewayDisplayName", "S068 Remote",
++                                     "-gatewayLocalModel", "YES",
++                                     "-gatewayManagedModel", ""]) else { return }
++        XCTAssertTrue(app.showSettingsPanel("Processing"))
++        let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
++        func isOn() -> Bool { "\(keep.value ?? "")" == "1" }
++        if isOn() != true { keep.click() }
++        XCTAssertTrue(waitUntil { isOn() }, "Keep pages on this Mac is on")
++        let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
++        settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()
++        XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
++        let banner = settings.descendants(matching: .any)["ap.settings.readerOffMacGrayed"].firstMatch
++        print("S068 vision banner: \(banner.exists ? banner.label : "<none>")")
++        revealReader(reader, in: settings)
++        reader.click()
++        let gw = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "S068 Remote")).firstMatch
++        XCTAssertTrue(gw.waitForExistence(timeout: 5), "the custom gateway is in the menu")
++        print("S068 gateway item: title=\(gw.title) enabled=\(gw.isEnabled)")
++        shoot(settings, "s068-reader-menu")
++        if gw.isEnabled { gw.click() } else { app.typeKey(.escape, modifierFlags: []) }
++        _ = waitUntil { self.text(of: reader).contains("S068") }
++        print("S068 reader after selection: \(text(of: reader))")
++        print("S068 banner after selection: \(banner.exists ? banner.label : "<none>")")
++        let lock = settings.images.matching(NSPredicate(format: "identifier == %@ OR label CONTAINS %@", "lock.shield", "lock")).count
++        print("S068 lock images: \(lock)")
++        shoot(settings, "s068-processing-after-gateway")
++        XCTAssertTrue(app.showSettingsPanel("Advanced"))
++        let warn = settings.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@",
++                                                             "not on this Mac", "not on this Mac")).firstMatch
++        print("S068 advanced warning: \(warn.waitForExistence(timeout: 5) ? "\(warn.label)\(warn.value ?? "")" : "<none>")")
++        shoot(settings, "s068-advanced")
++        XCTAssertTrue(app.showSettingsPanel("Processing"))
++        settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()   // restore Apple Vision for the guest
++    }
++
+     func testSearchablePlacementCanBeSetForOneInputFormat() throws {
+         guard let settings = launch() else { return }
+         XCTAssertTrue(app.showSettingsPanel("Advanced"))

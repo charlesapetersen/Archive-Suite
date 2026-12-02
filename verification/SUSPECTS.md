@@ -1608,7 +1608,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** Advanced warns when the configured server is off this Mac. The Processing picker and lock use the local-model checkbox even when the configured URL names another host. Someone moving from Vision to that gateway could be told the selection is local.
 - **Evidence and limits:** Keeping a previously selected cloud reader with a visible warning is an explicit owner choice. This suspect concerns newly selecting the custom gateway and the assurance shown for it. No transfer was observed.
 - **Would confirm or clear it:** In the VM use scratch settings, a reserved `.invalid` hostname, a custom model and the local-model checkbox. Turn on Keep pages on this Mac from Vision. Check whether the gateway can be selected and which warning the Processing tab shows. A disabled choice or an accurate off-Mac warning at selection would refute the corresponding claim. No page or network request is needed.
-- **Status:** `open` — scratch verification queued as `W49.proc-s068-verify`.
+- **Status:** `reproduced` — by Claude (`W49.proc-s068-verify`, 2026-12-01); independent Codex check queued as `W49.proc-s068-check`.
+- **History:**
+  - 2026-11-30 W49.proc-arch-review (Codex GPT-6.2 Astra) — raised from source reading.
+  - 2026-12-01 W49.proc-s068-verify (Claude Opus 5.5, `742e6bff`) — reproduced in the VM with launch-argument settings, a gateway at `https://gateway.s068.invalid/v1`, model `s068-custom-model` and the local-model box ticked: with Keep pages on this Mac on, the Reader menu listed it under "This Mac — free, offline" as "(local server on this Mac)", enabled; choosing it from Apple Vision kept the Processing tab's lock and "Cloud and subscription readers are unavailable while this is on.", while Advanced said the URL is not on this Mac. No page or request was sent. [Evidence and patch](evidence/processor/W49.proc-s068-verify.md).
 
 ### S-069 · Resuming document breaks may switch subscription work to a billed API key
 
