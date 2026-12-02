@@ -83,7 +83,10 @@ enum AdoptionInventory {
         var entries: [AdoptionManifest.Entry] = []
         for file in pdfs {
             guard let path = relative(file.url, in: root) else { continue }
-            entries.append(entry(for: file, path: path, root: root, originals: originals, index: index, colours: colours))
+            // One pool per file, so the PDF document and mapped bytes `inspect` opens are freed before the next file.
+            entries.append(autoreleasepool {
+                entry(for: file, path: path, root: root, originals: originals, index: index, colours: colours)
+            })
         }
         for failure in walk.unreadable where isPDF(failure.url) {
             guard let path = relative(failure.url, in: root) else { continue }

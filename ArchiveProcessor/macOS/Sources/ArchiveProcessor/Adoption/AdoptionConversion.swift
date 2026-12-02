@@ -210,7 +210,13 @@ enum AdoptionConversion {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hash = SHA256()
-        while let chunk = try handle.read(upToCount: 4 << 20), !chunk.isEmpty { hash.update(data: chunk) }
+        // Each chunk is released as it is hashed. Without the pool a whole-archive inventory kept every 4 MB read
+        // until the walk ended and passed 12 GB in about 80 s (2026-12-01, the full-copy test on 95,902 PDFs).
+        while try autoreleasepool(invoking: { () throws -> Bool in
+            guard let chunk = try handle.read(upToCount: 4 << 20), !chunk.isEmpty else { return false }
+            hash.update(data: chunk)
+            return true
+        }) {}
         return Data(hash.finalize())
     }
 

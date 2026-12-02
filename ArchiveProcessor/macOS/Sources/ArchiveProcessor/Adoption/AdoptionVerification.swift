@@ -39,11 +39,12 @@ enum AdoptionVerification {
             result.findings.append(.init(path: entry.path, problem: blocker.map { "accepted but cannot convert: \($0.rawValue)" }
                                          ?? "accepted but not converted"))
         }
-        for (path, item) in done.sorted(by: { $0.key < $1.key }) {
+        // One pool per file, so each PDF and companion read is freed before the next (the full-copy test, 2026-12-01).
+        for (path, item) in done.sorted(by: { $0.key < $1.key }) { autoreleasepool {
             var problems: [String] = []
             guard let entry = entries[path] else {
                 result.findings.append(.init(path: path, problem: "converted but no longer in the manifest"))
-                continue
+                return
             }
             let sourceURL = source.appendingPathComponent(path)
             if let expected = entry.sourceSHA256 {
@@ -77,7 +78,7 @@ enum AdoptionVerification {
             }
             if problems.isEmpty { result.verified.append(path) }
             result.findings += problems.map { Finding(path: path, problem: $0) }
-        }
+        } }
         return result
     }
 
