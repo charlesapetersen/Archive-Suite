@@ -1656,7 +1656,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** A malformed catalogue companion makes the PDF ineligible and the scanned count increases. A folder with no selected files produces a message saying none of the checked PDFs was flagged. The result has no unreadable-companion count.
 - **Evidence and limits:** The existing test deliberately excludes a broken companion even when a legacy Finder tag says OCR Poor. Excluding the file is correct. The question is whether the user learns that its flag could not be determined.
 - **Would confirm or clear it:** Use Find Flagged Files on a scratch folder containing one PDF with a malformed companion, then add a valid flagged pair and repeat. Capture both messages. Clear if the user can distinguish an incomplete check from an unflagged PDF in both cases. Preserve the current selection rule.
-- **Status:** `open` — scratch verification queued as `W49.proc-s072-verify`.
+- **Status:** `reproduced` — by Claude (`W49.proc-s072-verify`, 2026-12-01) in the VM; independent Codex check queued as `W49.proc-s072-check`.
+  - 2026-12-01 W49.proc-s072-verify (Claude Opus 5.5) — alone, the broken-companion PDF gave "No PDF in S072 Box is flagged OCR Poor (1 checked)."; beside a valid flagged pair, Improve OCR listed only that pair with no mention of it. Selection rule held. [Evidence](evidence/processor/W49.proc-s072-verify.md).
 
 ### S-073 · A failed optional Ovis reread may disappear from the finished run summary
 
@@ -1689,3 +1690,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Observation:** Two completed document segments had distinct dates and quality ratings in the session manifest. After Save durably recorded the first segment's subject and it reached staging, the visible card held that subject, date and rating while the second segment remained unresolved. The card still showed the first date after 120 seconds. [Queued-card evidence](evidence/processor/W40.android-walkthrough-subject-verify.md#when-both-cards-were-already-queued).
 - **Would confirm or clear it:** Independently send two distinct completed segments before saving the first card. Check the second card's preview, subject, date and quality against the second segment. If it retains the first values, verify where a subsequent Save writes by checking the manifest and both filed catalogue records. Compare against a run where the second segment arrives after the first card closes.
 - **Status:** `open` — independent verification queued as `W40.live-capture-queued-card-verify`.
+
+### S-077 · Find Flagged Files may drop the unreadable-folder count when nothing is flagged
+
+- **Raised:** 2026-12-01 · noticed during `W49.proc-s072-verify` (Claude Opus 5.5), code reading.
+- **Where:** `ImproveOCRHooks.body` (`Views/ImproveOCRView.swift`), the `found.files.isEmpty` branch.
+- **Suspected behaviour:** `ReOCRFlaggedFinder` counts folders it could not list, but the empty-result message prints only the scanned count, so a folder whose subfolders could not be read reports "No PDF … is flagged" as if the check were complete. The non-empty branch does report the count.
+- **Would confirm or clear it:** Use Find Flagged Files on a scratch folder holding an unflagged PDF and a subfolder made unreadable (`chmod 000`). Capture the message. Clear if it says some folders could not be read.
+- **Status:** `open` — scratch verification queued as `W49.proc-s077-verify`.
