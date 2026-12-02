@@ -1,0 +1,72 @@
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/KeychainHelper.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Models/KeychainHelper.swift
+@@ -61,6 +61,7 @@
+     static func load(account: String, allowInteraction: Bool = true) -> String? {
+         if isHeadlessTestMode {
+             #if DEBUG
++            if hasS069StandInKey(account: account) { return "ap-uitest-s069-fixture" }
+             ProcessorUITestConfiguration.recordKeychainSecretRead(account)
+             return ProcessorUITestConfiguration.standInKey(for: account)   // nil unless a UI test names the account
+             #else
+@@ -100,7 +101,7 @@
+     static func exists(account: String) -> Bool {
+         if isHeadlessTestMode {
+             #if DEBUG
+-            return ProcessorUITestConfiguration.standInKey(for: account) != nil
++            return hasS069StandInKey(account: account) || ProcessorUITestConfiguration.standInKey(for: account) != nil
+             #else
+             return false
+             #endif
+@@ -115,6 +116,16 @@
+         ]
+         return lock.withLock { ArchiveCopyKeychainItemQuietly(query as CFDictionary) != nil }
+     }
++
++    #if DEBUG
++    // Temporary S-069 fixture: a dummy OpenAI key only while requests are intercepted.
++    private static func hasS069StandInKey(account: String) -> Bool {
++        account == LLMProvider.openai.rawValue
++            && ProcessInfo.processInfo.environment["BATCHRESUME_TEST"] == "1"
++            && ProcessInfo.processInfo.environment["S069_STAND_IN_KEY"] == "1"
++            && NetworkSession.testTransportIsActive
++    }
++    #endif
+
+     private static func quietContext() -> LAContext {
+         let context = LAContext()
+--- a/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Segmentation/SegmentationReviewTestDriver.swift
++++ b/ArchiveProcessor/macOS/Sources/ArchiveProcessor/Segmentation/SegmentationReviewTestDriver.swift
+@@ -281,6 +281,10 @@
+             requests.add("\(request.httpMethod ?? "?") \(request.url?.absoluteString ?? "?") auth=\(auth.hasPrefix("Bearer ap-uitest") ? "Bearer <stand-in key>" : auth.isEmpty ? "none" : "<other>")")
+             throw URLError(.cannotConnectToHost)
+         }
++        guard NetworkSession.testTransportIsActive else {
++            log.append("FAIL HTTP seam unavailable")
++            return
++        }
+         let argDomain = UserDefaults.argumentDomain
+         let savedArgs = UserDefaults.standard.volatileDomain(forName: argDomain)
+         defer {
+@@ -342,6 +346,7 @@
+             log.append("  http requests=\(Array(requests.all.dropFirst(before)))")
+             log.append("  status=\(status)")
+             log.append("  stopPrompt=\(sawPrompt ?? "none") boxFolderConfirmed=\(confirmed)")
++            log.append("  billingPrompt=\(p.planCheckPrompt != nil)")
+             p.cancel()
+             await task.value
+         }
+@@ -411,12 +416,13 @@
+             log.append("  http requests=\(Array(requests.all.dropFirst(before)))")
+             log.append("  status=\(p.statusMessage)")
+             log.append("  stopPrompt=\(sawPrompt ?? "none") boxFolderConfirmed=\(confirmed)")
++            log.append("  billingPrompt=\(p.planCheckPrompt != nil)")
+             p.cancel()
+             await task.value
+         }
+         await runCaseStandard("D control: Resume Run, preference still Codex", preference: .codexCLI)
+         await runCaseStandard("E Resume Run after Accounts changed to API Key", preference: .apiKey)
+-        log.append("stand-in key present: \(KeychainHelper.load(account: "openai") != nil)")
++        log.append("stand-in key present: \(KeychainHelper.load(account: LLMProvider.openai.rawValue) != nil)")
+     }
+
+     private static func startBatchResume(transport: FakeTransport, staleGrouping: [Bool] = [])

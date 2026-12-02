@@ -78,7 +78,7 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
 
 ## A resumed run's document breaks follow the current Accounts choice, not the run's (2026-12-01)
 
-- A run started with ChatGPT document breaks on the Codex subscription does not record that choice. Resumed after Accounts was changed to API Key, through Resume Run or a paid batch, the remaining windows skipped Codex: with no OpenAI key the run stopped asking for one, and with a key the code sends them to the billed API without asking. Independent reproduction is queued. [Scratch run and patch](../verification/evidence/processor/W49.proc-s069-verify.md) (queued: W49.proc-s069-check).
+- Changing Accounts from Codex to API Key can change how the remaining ChatGPT document-break windows run when you resume an ordinary run or paid batch. With an OpenAI key, both resume paths attempt billed API calls without asking first. With no key, both stop for credentials. [Independent scratch check](../verification/evidence/processor/W49.proc-s069-check.md) (queued: W49.proc-fix-s069).
 
 ## Typing an existing Live Capture collection's name skips its date order (2026-12-01)
 
