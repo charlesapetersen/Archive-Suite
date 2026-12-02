@@ -568,6 +568,21 @@ def seg_tabme():
                                                          "false_merges")},
                                     "interval": g["intervals"].get(r["arm"], {}).get("boundary_f1")}
                                    for r in g["rows"] if r["arm"] != "no-boundaries"]}
+    a04 = RESULTS / "seg-tabme-a04.json"   # W46.model-sweep: A04's own cell, Gemini 3.1 Flash-Lite over the whole stream
+    if a04.exists():
+        f = json.loads(a04.read_text())
+        if f["stream_sha256"] != d["stream"]["stream_sha256"] or f["answered"] != f["windows"]:
+            sys.exit("seg-tabme-a04.json is incomplete or scored on another stream")
+        lite = next(r for r in f["rows"] if r["arm"] == "flash-lite-t")
+        out["rows"].insert(0, {**{k: lite[k] for k in ("arm", "boundary_f1", "pages_exact", "doc_f1", "false_splits",
+                                                       "false_merges")},
+                               "interval": f["intervals"]["flash-lite-t"]["boundary_f1"]})
+        out["a04_cost"] = f["ledger"]["charged_usd"]
+        cut = next(r for r in f["cut"]["rows"] if r["arm"] == "flash-lite-t")
+        if "gateway" in out and f["cut"]["pages"] == out["gateway"]["subset"]["pages"]:
+            out["gateway"]["rows"].insert(0, {**{k: cut[k] for k in ("arm", "boundary_f1", "pages_exact", "doc_f1",
+                                                                     "false_splits", "false_merges")},
+                                              "interval": f["cut"]["intervals"]["flash-lite-t"]["boundary_f1"]})
     return out
 
 

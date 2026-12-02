@@ -1067,10 +1067,12 @@ if (sal) {
 const stb = DATA.seg_tabme;
 if (stb) {
   const nm = {'2b-it': 'Trained Qwen3.5 2B, images and text', '4b-it': 'Trained Qwen3.5 4B, images and text',
-              'teacher-it': 'Qwen3.5 27B teacher, images and text', 'teacher-t': 'Qwen3.5 27B teacher, text only', 'all-new': 'Every page a new document'};
+              'teacher-it': 'Qwen3.5 27B teacher, images and text', 'teacher-t': 'Qwen3.5 27B teacher, text only', 'all-new': 'Every page a new document',
+              'flash-lite-t': 'Gemini 3.1 Flash-Lite (OpenRouter), text only, K = 7'};
   const f3 = v => v.toFixed(3);
   document.getElementById('seg-tabme-lede').textContent = 'TABME++ test split: ' + stb.pages.toLocaleString() + ' pages, ' +
-    stb.documents.toLocaleString() + ' documents, ' + stb.gaps.toLocaleString() + ' decisions (A04\'s set).';
+    stb.documents.toLocaleString() + ' documents, ' + stb.gaps.toLocaleString() + ' decisions (A04\'s set).' +
+    (stb.a04_cost !== undefined ? ' The Gemini 3.1 Flash-Lite row is A04\'s own setting run here with our harness and the gateway prompt ($' + stb.a04_cost.toFixed(2) + ').' : '');
   document.getElementById('seg-tabme-rows').innerHTML = stb.rows.map(r => '<tr><td>' + (nm[r.arm] || r.arm) + '</td><td>' + f3(r.boundary_f1) +
     ' (' + f3(r.interval[0]) + '-' + f3(r.interval[1]) + ')</td><td>' + (100 * r.pages_exact).toFixed(1) + '%</td><td>' + f3(r.doc_f1) +
     '</td><td>' + r.false_splits.toLocaleString() + '</td><td>' + r.false_merges + '</td></tr>').join('');

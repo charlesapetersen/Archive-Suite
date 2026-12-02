@@ -5,6 +5,7 @@
   $PY model_sweep_a04.py plan                 # catalogue, request set, allowance and ledger (no calls)
   $PY model_sweep_a04.py collect --limit 1    # the smoke: one of the largest windows
   $PY model_sweep_a04.py collect              # the rest, resumable; settled calls are never re-sent
+  $PY model_sweep_a04.py reconcile            # after a transport failure: keep its charge, free its window
   $PY model_sweep_a04.py score                # no calls -> segbench-results/seg-tabme-a04.{json,md}
 
 WHY THIS ROUTE. The December 1 Stanford relay catalogue lists no Gemini 3.1 Flash-Lite for this account
@@ -134,10 +135,12 @@ def reply(identity):
 
 
 def state():
-    """identity -> 'settled' | 'unknown' from the journal; a reserve with no settle is unknown."""
+    """identity -> 'settled' | 'unknown' from the journal; a reserve with no settle is unknown. An attempt abandoned
+    by ``reconcile`` keeps its charge in spent() but no longer holds its window."""
     out = {}
     for r in latest().values():
-        out[r["request_sha256"]] = "settled" if r["event"] == "settle" else "unknown"
+        if r["event"] != "abandoned":
+            out[r["request_sha256"]] = "settled" if r["event"] == "settle" else "unknown"
     return out
 
 
@@ -277,6 +280,20 @@ def call(job, secret, route):
     return status
 
 
+def cmd_reconcile(a):
+    """A transport failure (no HTTP reply) leaves usage unknown. Keep its reservation charged, as if billed in full,
+    and free its window to be sent once more by the next collect. Any other unknown outcome is left for a person."""
+    STORE.mkdir(parents=True, exist_ok=True)
+    with (STORE / "collect.lock").open("a") as own:
+        fcntl.flock(own, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        stuck = [r for r in latest().values() if r["event"] == "unknown"]
+        if any("http" in r or r.get("error") not in ("ConnectionError", "ReadTimeout", "ConnectTimeout") for r in stuck):
+            raise SystemExit("an unknown outcome had an HTTP reply or another error; reconcile it by hand")
+        for r in stuck:
+            append({**r, "event": "abandoned", "note": "transport failure; reservation kept as the charge"})
+            print(f"{r['window'][0]}-{r['window'][1]}: abandoned, ${r['charge']:.6f} kept charged")
+
+
 def cmd_plan(a):
     route = preflight(a.route)
     js = jobs(a.route)
@@ -369,12 +386,34 @@ def cmd_score(a):
     _, sub, _ = STG.subset(PACK)
     st = [p.label for p in sub.pages]
     docs = sum(t == "New" for t in st)
+    # Its request keys need the staged OCR text, since cleared from the bench cache, so the saved replies are matched
+    # by their recorded arm and span instead; the rebuilt row must reproduce the published one.
+    saved = {}
+    for f in (SWG.STORE / "replies").glob("*.json"):
+        h = json.loads(f.read_text())
+        if h["request"]["arm"] == "k7-t":
+            lo, hi = h["request"]["span"]
+            saved[tuple(range(lo, hi + 1))] = h
     nf37 = Counter()
-    c37 = SWM.combine_units(sub, W.windows(len(st)), SWG.judge_for("k7-t", nf37))
+
+    def judge37(c, lo, hi):
+        nums = [c.pages[i].n for i in range(lo, hi)]
+        h = saved.get(tuple(nums))
+        if h is None:
+            raise RuntimeError(f"no saved Gemini 3.7 reply for {nums[0]}-{nums[-1]}")
+        if not h["valid"]:
+            nf37["failed"] += 1
+            return ST._seg()[1].neutral(nums)
+        return SWG.parse(h["raw"], nums, False)
+    c37 = SWM.combine_units(sub, W.windows(len(st)), judge37)
     cut = {"gemini-3.7-k7-t": ST.per_doc(st, W.assemble(sub, c37, True).labels),
            "flash-lite-t": lite[:docs], "teacher-t": arms["teacher-t"][:docs]}
     if sum(r["pages"] for r in cut["flash-lite-t"]) != len(st):
         raise SystemExit("the cut documents do not line up with the whole stream's")
+    published = next(r for r in json.loads((RESULTS / "seg-tabme-gateway.json").read_text())["rows"]
+                     if r["arm"] == "gemini-k7-t")
+    if abs(ST.metrics(cut["gemini-3.7-k7-t"])["boundary_f1"] - published["boundary_f1"]) > 1e-9:
+        raise SystemExit("the rebuilt Gemini 3.7 text row does not reproduce seg-tabme-gateway.json")
     cut_int, cut_paired = ST.bootstrap(cut)
     ledger = [r for r in latest().values() if r["event"] == "settle"]
     out = {"tag": "W46.model-sweep", "arm": "a04", "stream_sha256": freeze["stream"]["stream_sha256"],
@@ -405,9 +444,10 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--route", choices=ROUTES, default=DEFAULT_ROUTE)
     p.add_argument("--limit", type=int)
+    sub.add_parser("reconcile")
     sub.add_parser("score")
     a = ap.parse_args()
-    {"plan": cmd_plan, "collect": cmd_collect, "score": cmd_score}[a.cmd](a)
+    {"plan": cmd_plan, "collect": cmd_collect, "reconcile": cmd_reconcile, "score": cmd_score}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -34815,6 +34815,18 @@ true,
 "seg_tabme":{
 "rows":[
 {
+"arm":"flash-lite-t",
+"boundary_f1":0.8598022105875509,
+"pages_exact":0.6684303350970018,
+"doc_f1":0.7369645280093041,
+"false_splits":703,
+"false_merges":20,
+"interval":[
+0.841905484911748,
+0.8774703557312253
+]
+},
+{
 "arm":"2b-it",
 "boundary_f1":0.8141107658563334,
 "pages_exact":0.5747955747955747,
@@ -34919,6 +34931,18 @@ true,
 "cost":2.5922,
 "rows":[
 {
+"arm":"flash-lite-t",
+"boundary_f1":0.8571428571428571,
+"pages_exact":0.6765873015873016,
+"doc_f1":0.751592356687898,
+"false_splits":66,
+"false_merges":1,
+"interval":[
+0.7858546168958742,
+0.9244851258581236
+]
+},
+{
 "arm":"gemini-k7-it",
 "boundary_f1":0.8820960698689956,
 "pages_exact":0.6448412698412699,
@@ -35000,7 +35024,8 @@ true,
 "interval":null
 }
 ]
-}
+},
+"a04_cost":2.852828
 },
 "seg_kit_gate_sherlock":{
 "sc0122_owner":{
@@ -84478,10 +84503,12 @@ if (sal) {
 const stb = DATA.seg_tabme;
 if (stb) {
   const nm = {'2b-it': 'Trained Qwen3.5 2B, images and text', '4b-it': 'Trained Qwen3.5 4B, images and text',
-              'teacher-it': 'Qwen3.5 27B teacher, images and text', 'teacher-t': 'Qwen3.5 27B teacher, text only', 'all-new': 'Every page a new document'};
+              'teacher-it': 'Qwen3.5 27B teacher, images and text', 'teacher-t': 'Qwen3.5 27B teacher, text only', 'all-new': 'Every page a new document',
+              'flash-lite-t': 'Gemini 3.1 Flash-Lite (OpenRouter), text only, K = 7'};
   const f3 = v => v.toFixed(3);
   document.getElementById('seg-tabme-lede').textContent = 'TABME++ test split: ' + stb.pages.toLocaleString() + ' pages, ' +
-    stb.documents.toLocaleString() + ' documents, ' + stb.gaps.toLocaleString() + ' decisions (A04\'s set).';
+    stb.documents.toLocaleString() + ' documents, ' + stb.gaps.toLocaleString() + ' decisions (A04\'s set).' +
+    (stb.a04_cost !== undefined ? ' The Gemini 3.1 Flash-Lite row is A04\'s own setting run here with our harness and the gateway prompt ($' + stb.a04_cost.toFixed(2) + ').' : '');
   document.getElementById('seg-tabme-rows').innerHTML = stb.rows.map(r => '<tr><td>' + (nm[r.arm] || r.arm) + '</td><td>' + f3(r.boundary_f1) +
     ' (' + f3(r.interval[0]) + '-' + f3(r.interval[1]) + ')</td><td>' + (100 * r.pages_exact).toFixed(1) + '%</td><td>' + f3(r.doc_f1) +
     '</td><td>' + r.false_splits.toLocaleString() + '</td><td>' + r.false_merges + '</td></tr>').join('');
