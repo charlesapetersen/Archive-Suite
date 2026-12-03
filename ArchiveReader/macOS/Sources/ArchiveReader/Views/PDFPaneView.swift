@@ -786,22 +786,26 @@ final class ReaderPDFView: PDFView {
                   let hit = content.hitTest(content.superview?.convert(location, from: nil) ?? location),
                   hit.isDescendant(of: self),
                   let link = internalLink(at: convert(location, from: nil)) else { return false }
+            // W49.proc-bibliography-citation-links: do not swallow mouseDown/mouseDragged so dragging
+            // across multi-word citation links still selects text natively in PDFKit.
             pressedLink = (location, link.pageIndex, link.point, false)
-            return true
+            return false
         }
         guard let press = pressedLink else { return false }
         let nearby = abs(location.x - press.origin.x) <= 4 && abs(location.y - press.origin.y) <= 4
         if event.type == .leftMouseDragged {
             if !nearby { pressedLink?.dragged = true }
-        } else {
-            pressedLink = nil
-            if nearby, !press.dragged, let sourcePage,
-               let link = internalLink(at: convert(location, from: nil)),
-               link.pageIndex == press.index, link.point == press.point {
-                paneController?.followLink?(sourcePage, link.pageIndex, link.point)
-            }
+            return false
         }
-        return true
+        pressedLink = nil
+        let hasSelection = (currentSelection?.string?.isEmpty == false)
+        if nearby, !press.dragged, !hasSelection, let sourcePage,
+           let link = internalLink(at: convert(location, from: nil)),
+           link.pageIndex == press.index, link.point == press.point {
+            paneController?.followLink?(sourcePage, link.pageIndex, link.point)
+            return true
+        }
+        return false
     }
 
     private func internalLink(at location: CGPoint) -> InternalPDFDestination? {

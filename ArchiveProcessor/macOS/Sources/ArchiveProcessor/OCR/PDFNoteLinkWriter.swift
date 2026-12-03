@@ -80,7 +80,8 @@ enum PDFNoteLinkWriter {
                     unread.insert(index)
                 }
             }
-            let links = PrintedNoteLinks.find(in: evidence, unread: unread)
+            let links = PrintedNoteLinks.find(in: evidence, unread: unread) +
+                BibliographyCitationLinks.find(in: evidence, unread: unread)
             return (try append(links, to: base, budget: budget), unreadPages())
         } catch {
             try Task.checkCancellation()

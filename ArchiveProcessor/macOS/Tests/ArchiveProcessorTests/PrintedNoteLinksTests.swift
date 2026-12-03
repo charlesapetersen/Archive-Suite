@@ -263,4 +263,36 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertEqual(rangedLinks.map { [$0.source, $0.target] }, [[1, 4], [1, 4], [2, 4]])
         XCTAssertEqual(rangedLinks.map(\.note.minX), [0.05, 0.05, 0.52])
     }
+
+    func testBibliographyCitationLinksAndAbstention() {
+        let body0 = page(0, [
+            line("Framing effects are robust (Tversky and Kahneman 1981, pp. 453-458).", at: 0.20),
+            line("Later studies confirmed this (Smith 1990a; World Bank 2004, p. 12).", at: 0.26),
+            line("Wrapped across lines (see also Tversky and Kahneman", at: 0.32),
+            line("1981) while ordinary parens (n = 42), (1914-1918), (Figure 2), and", at: 0.35),
+            line("ambiguous (Smith 1990) must abstain.", at: 0.38),
+        ])
+        let body1 = page(1, [
+            line("Second body page referencing the second work (Smith 1990b).", at: 0.20),
+        ])
+        let refs = page(2, [
+            line("References", at: 0.14),
+            PrintedNoteLinks.Line(text: "Smith, J. 1990a. First paper on institutions.", box: CGRect(x: 0.10, y: 0.22, width: 0.72, height: 0.018)),
+            PrintedNoteLinks.Line(text: "Journal of Economics 10: 1-20.", box: CGRect(x: 0.14, y: 0.245, width: 0.65, height: 0.018)),
+            PrintedNoteLinks.Line(text: "———. 1990b. Second paper on institutions.", box: CGRect(x: 0.10, y: 0.28, width: 0.72, height: 0.018)),
+            PrintedNoteLinks.Line(text: "Tversky, A., and D. Kahneman. 1981. The framing of decisions.", box: CGRect(x: 0.10, y: 0.32, width: 0.75, height: 0.018)),
+            PrintedNoteLinks.Line(text: "Science 211: 453-458.", box: CGRect(x: 0.14, y: 0.345, width: 0.60, height: 0.018)),
+            PrintedNoteLinks.Line(text: "World Bank. 2004. World Development Report.", box: CGRect(x: 0.10, y: 0.38, width: 0.72, height: 0.018)),
+        ])
+
+        let links = BibliographyCitationLinks.find(in: [body0, body1, refs])
+        // Expected: Tversky 1981 (line 0), Smith 1990a + World Bank 2004 (line 1), wrapped Tversky 1981 (line 2), Smith 1990b (page 1)
+        // Abstained: (n = 42), (1914-1918), (Figure 2), ambiguous (Smith 1990)
+        XCTAssertEqual(links.count, 5)
+        XCTAssertTrue(links.allSatisfy { $0.target == 2 })
+        XCTAssertEqual(links.map(\.note.minY), [0.32, 0.22, 0.38, 0.32, 0.28])
+
+        // Unread bibliography page must abstain cleanly.
+        XCTAssertTrue(BibliographyCitationLinks.find(in: [body0, body1, refs], unread: [2]).isEmpty)
+    }
 }
