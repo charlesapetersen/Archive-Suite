@@ -384,9 +384,27 @@ extension NavigationModel {
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
 
+    private static let openInDefaultAppConfirmThreshold = 10
+    private static let openInDefaultAppHardCap = 50
+
     /// Open the selected files in their default app (e.g. Preview). Read-only — just launches/opens.
+    /// Confirms before opening large selections and caps at 50 files per invocation (W49.suite-audit-hygiene).
     func openInDefaultApp() {
-        for url in selectedFiles.map(\.url) { NSWorkspace.shared.open(url) }
+        let urls = selectedFiles.map(\.url)
+        guard !urls.isEmpty else { return }
+        let limited = Array(urls.prefix(Self.openInDefaultAppHardCap))
+        if urls.count > Self.openInDefaultAppConfirmThreshold {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = urls.count > Self.openInDefaultAppHardCap
+                ? "Open the first \(Self.openInDefaultAppHardCap) of \(urls.count) files in their default app?"
+                : "Open \(urls.count) files in their default app?"
+            alert.informativeText = "Opening many documents at once can slow down macOS or Preview."
+            alert.addButton(withTitle: "Open")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        for url in limited { NSWorkspace.shared.open(url) }
     }
 
     /// File ▸ Print… from the list prints one file; with several selected it is off (W49.reader-print-open-app).

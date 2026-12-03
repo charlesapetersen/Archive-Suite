@@ -3,7 +3,7 @@ import ArchiveCore
 
 // MARK: - Rename or merge a subject across every note and extract (W40.tag-rename-suite, Tier-2)
 //
-// Front matter first, then the Finder mirror, one note at a time through `rewriteSubjects` (one atomic `withItem`
+// Rewrites front matter, one note at a time through `rewriteSubjects` (one atomic `withItem`
 // each, as the tag bar's edits). A rename into an existing subject merges into it. The change is then recorded in
 // each reachable archive's tag change log (`ArchiveCore.TagChangeLog`, SPEC/tag-format.md invariant 8) so the
 // Reader can offer it for its files; Notes writes nothing else in the archive. Undo puts back only what the rename
@@ -20,8 +20,6 @@ struct SubjectRenameOutcome: Sendable, Equatable {
     /// Each note the rename saved, with its subjects just before.
     var changed: [UUID: [String]] = [:]
     var failed: [UUID] = []
-    /// Notes whose front matter was saved but whose Finder mirror failed (reported; retried by the next tag edit).
-    var unmirrored: [UUID] = []
     var recorded: [UUID] = []
     /// Why the change could not be recorded for the other apps, if it could not.
     var notRecorded: String?
@@ -75,7 +73,6 @@ extension NotesModel {
             guard let result else { outcome.failed.append(id); continue }
             guard result.before != result.after else { continue }
             outcome.changed[id] = result.before
-            if !result.mirrored { outcome.unmirrored.append(id) }
         }
         await reloadItems()
         if recording, !outcome.changed.isEmpty {
@@ -141,7 +138,6 @@ extension NotesModel {
             ? "Removed “\(o.from.joined(separator: "”, “"))” from \(n) note\(n == 1 ? "" : "s")"
             : "Renamed to “\(o.to)” on \(n) note\(n == 1 ? "" : "s")"
         s += o.failed.isEmpty ? "." : "; \(o.failed.count) could not be saved."
-        if !o.unmirrored.isEmpty { s += " \(o.unmirrored.count) kept the old Finder tag; edit a tag there to retry." }
         if let why = o.notRecorded { s += " The other apps were not told: \(why)" }
         return s
     }

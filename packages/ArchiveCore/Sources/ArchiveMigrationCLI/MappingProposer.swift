@@ -43,10 +43,14 @@ struct MappingRoute {
         return rounded
     }
 
-    func authorize(cap: String, environment: [String: String]) throws -> String {
+    func authorize(cap: String, priorSpendUSD: Decimal = 0, environment: [String: String]) throws -> String {
+        let projected = priorSpendUSD + maximumUSD
         guard cap.wholeMatch(of: /[0-9]{1,7}(\.[0-9]{1,6})?/) != nil,
               let value = Decimal(string: cap, locale: Locale(identifier: "en_US_POSIX")),
-              value >= maximumUSD else {
+              value >= projected else {
+            if priorSpendUSD > 0 {
+                throw MigrationCLIError("Set --max-usd to at least $\(projected) (prior spend $\(priorSpendUSD) + $\(maximumUSD) for this request).")
+            }
             throw MigrationCLIError("Set --max-usd to at least $\(maximumUSD) for this one request.")
         }
         if cloud {

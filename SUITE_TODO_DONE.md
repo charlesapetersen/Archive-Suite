@@ -20698,3 +20698,12 @@ the same three lines and landing them separately would silently revert part of t
   (2) Stored `activeTask` in `ManualReviewEditor`, surfaced a working Cancel button (`manualReview.cancel` in the toolbar and `manualReview.preview.cancel` in the preview sheet) while `busy`, and handled `CancellationError` cleanly.
   (3) Verified with `swift test` in `packages/ArchiveCore` (243/243 Swift Testing tests + all `ArchiveCoreUITests` pass, including `ManualReviewSaveCoordinatorTests`). No migration written: nothing to migrate.
   <!-- /W49.manual-review-ui-responsiveness -->
+- [x] **`W49.suite-audit-hygiene` — Clean up Finder-tag copy/code residue and minor Reader/Notes/Migration hardening items from 2026-12-02 audit [S]** · §TIER 5 — product work (lane: suite) (uses: build) — SHIPPED 2026-12-02.
+  (1) `CloudDriveWarning.swift`: replaced `"or lose Finder tags"` with `"or stall file access"`.
+  (2) `NotesModel+TagRename.swift` & `NotesModel+ItemsAndBody.swift`: removed dead `mirrored` / `SubjectRenameOutcome.unmirrored` Finder-tag residue.
+  (3) `NotesBrowserView.swift` & `ArchiveNotesCommands.swift`: gated `advancedSearchAction`, `tagSheetAction`, and `Tags Window` on `model.isLibraryOpen` so `Advanced Search…` and the `Tags` menu are disabled when `No Library Open`.
+  (4) `NavigationModel+EditsLinksAndOpen.swift`: added confirmation alert for `openInDefaultApp()` selections > 10 files and a 50-file cap.
+  (5) `NavigationModel+ImproveOCR.swift`: moved periodic 20s Improve OCR receipt scanning and NFC path normalization off `@MainActor` via `Task.detached(priority: .utility)`.
+  (6) `MappingProposer.swift`, `MigrationSession.swift`, `MigrationDisclosure.swift`: persisted cumulative `llm-spend-ledger.json` spend cap enforcement, enabled `.caseInsensitive` `--redact` matching, and rejected prompt-forbidden `imageGrouping`, non-preserve `folderLayout`, and disallowed `fieldRules.from` sources in `bindProposal`.
+  Verified: `ArchiveCore` `swift test` (243/243 + `ArchiveCoreUITests`), `ArchiveNotes` Debug build, and `ArchiveReader` Debug build all green. No migration written: nothing to migrate.
+  <!-- /W49.suite-audit-hygiene -->

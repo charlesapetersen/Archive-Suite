@@ -6,7 +6,7 @@ import FileProvider
 @MainActor
 public enum CloudDriveWarning {
     private static let seenKey = "hasSeenCloudDriveWarning"
-    private static let risks = "Cloud drives may download many files at once, create conflicting copies, or lose Finder tags. Use a folder on this Mac outside any cloud drive."
+    private static let risks = "Cloud drives may download many files at once, create conflicting copies, or stall file access. Use a folder on this Mac outside any cloud drive."
 
     public static func showAtFirstLaunch(
         testLaunch: Bool,

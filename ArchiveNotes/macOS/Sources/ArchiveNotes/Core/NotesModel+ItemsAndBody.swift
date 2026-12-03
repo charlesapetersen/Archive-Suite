@@ -205,14 +205,14 @@ extension NotesModel {
     /// a note it leaves as it was is not rewritten.
     func rewriteSubjects(of id: UUID, _ action: String,
                          _ transform: @escaping @Sendable ([String]) -> [String])
-        async -> (before: [String], after: [String], mirrored: Bool)? {
+        async -> (before: [String], after: [String])? {
         guard let noteStore else { return nil }
         let tx: ItemTransaction
         let seen = SubjectsSeen()
         do {
             let current = try await noteStore.load(id)
             if NotesTagVocabulary.normalizedSubjects(transform(current.tags)) == current.tags {
-                return (current.tags, current.tags, true)
+                return (current.tags, current.tags)
             }
             tx = try await noteStore.withItem(id) { item in
                 seen.value = item.tags
@@ -226,7 +226,7 @@ extension NotesModel {
         do {
             if let index { try await index.upsertBatch([NoteIndexRow(item: tx.item, mtime: tx.ref.mtime)]) }
         } catch { report(error, action) }
-        return (seen.value, tx.item.tags, true)
+        return (seen.value, tx.item.tags)
     }
 
     /// What `rewriteSubjects`' transaction saw; written once, inside it, and read after it returns.

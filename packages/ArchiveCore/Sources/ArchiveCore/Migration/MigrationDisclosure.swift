@@ -53,7 +53,7 @@ public enum MigrationDisclosure {
             throw MigrationError.invalid("Use up to 20 nonempty redaction patterns of at most 256 bytes each.")
         }
         let expressions: [NSRegularExpression]
-        do { expressions = try redactions.map { try NSRegularExpression(pattern: $0) } }
+        do { expressions = try redactions.map { try NSRegularExpression(pattern: $0, options: [.caseInsensitive]) } }
         catch { throw MigrationError.invalid("A redaction pattern is invalid.") }
 
         var count = 0
@@ -201,6 +201,16 @@ public enum MigrationDisclosure {
               spec.folderRules.allSatisfy({ explained($0.rationale, $0.confidence, $0.questions) }) else {
             throw MigrationError.invalid("The proposal must preserve the root aliases and explain each field and container rule.")
         }
+        // W49.suite-audit-hygiene: enforce prompt-forbidden rule types in bindProposal.
+        guard spec.pairing?.imageGrouping == nil else {
+            throw MigrationError.invalid("The proposal must leave image grouping to the user.")
+        }
+        if let layout = spec.folderLayout, layout.mode != "preserve" || layout.template != nil {
+            throw MigrationError.invalid("The proposal must preserve relative paths.")
+        }
+        guard spec.fieldRules.allSatisfy({ Self.isAllowedProposalSource($0.from) }) else {
+            throw MigrationError.invalid("The proposal used a disallowed field rule source.")
+        }
 
         func alias(_ id: String) throws -> TableAlias {
             guard let table = aliases.first(where: { $0.id == id }) else {
@@ -233,6 +243,12 @@ public enum MigrationDisclosure {
         let bytes = try MigrationFiles.json(bound)
         _ = try MigrationSpec.decode(bytes)
         return bytes
+    }
+
+    private static func isAllowedProposalSource(_ source: String) -> Bool {
+        if ["finder-tags", "finder-colour", "filename", "stem", "relative-path"].contains(source) { return true }
+        if source.wholeMatch(of: /folder:[1-9][0-9]*/) != nil { return true }
+        return MigrationSpec.sidecarSelector(source) != nil
     }
 
     public static func rationale(_ mapping: Data) throws -> String {

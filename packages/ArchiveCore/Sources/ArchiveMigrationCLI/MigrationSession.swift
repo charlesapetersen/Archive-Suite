@@ -13,6 +13,11 @@ final class MigrationSession {
     private static let previewName = "llm-disclosure-preview.md"
     private static let rationaleName = "mapping-rationale.md"
     private static let proposalName = "migration-proposal.json"
+    private static let spendLedgerName = "llm-spend-ledger.json"
+
+    private struct SpendLedger: Codable {
+        var totalUSD: Decimal
+    }
 
     private struct DisclosureState: Codable {
         let inventorySHA256: String
@@ -100,13 +105,25 @@ final class MigrationSession {
                   preview == route.preview(payload: payload, tier: record.tier, redactions: record.redactions) else {
                 throw MigrationCLIError("The disclosure, route or inventory changed, or approval was used. Prepare and inspect a fresh preview.")
             }
-            let key = try route.authorize(cap: cap, environment: ProcessInfo.processInfo.environment)
+            let priorSpend: Decimal
+            if let ledgerData = try? required(Self.spendLedgerName, limit: 4096),
+               let ledger = try? JSONDecoder().decode(SpendLedger.self, from: ledgerData),
+               ledger.totalUSD >= 0 {
+                priorSpend = ledger.totalUSD
+            } else {
+                priorSpend = 0
+            }
+            let key = try route.authorize(cap: cap, priorSpendUSD: priorSpend, environment: ProcessInfo.processInfo.environment)
             let snapshot = try validated(inventory)
             // Refuse an unsafe output before spending or disclosing anything.
             _ = try inspect(Self.proposalName)
             _ = try inspect(Self.rationaleName)
             record.used = true
-            try publish([(Self.disclosureName, try JSONEncoder().encode(record))], inventory: snapshot)
+            let updatedLedger = SpendLedger(totalUSD: priorSpend + route.maximumUSD)
+            try publish([
+                (Self.disclosureName, try JSONEncoder().encode(record)),
+                (Self.spendLedgerName, try JSONEncoder().encode(updatedLedger)),
+            ], inventory: snapshot)
             return (payload: payload, key: key, snapshot: snapshot)
         }
 

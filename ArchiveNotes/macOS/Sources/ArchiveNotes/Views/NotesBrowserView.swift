@@ -141,7 +141,8 @@ struct NotesBrowserView: View {
         .toolbar { toolbar }
         .focusedSceneValue(\.newItemAction, NewItemAction(perform: { newItem(kind: $0, from: .folderDefault) },
                                                            newTemplate: { showNewTemplate() }))
-        .focusedSceneValue(\.advancedSearchAction, AdvancedSearchAction(open: { openAdvancedSearch() }))
+        .focusedSceneValue(\.advancedSearchAction,
+                           model.isLibraryOpen ? AdvancedSearchAction(open: { openAdvancedSearch() }) : nil)
         .focusedSceneValue(\.exportTarget, ExportTarget(
             selectedCount: nav.paneMode == .notes ? nav.selection.count : 0,
             listedCount: nav.paneMode == .notes ? nav.displayed.count : 0,
@@ -152,8 +153,9 @@ struct NotesBrowserView: View {
         .sheet(item: $nav.advancedSearchRequest) { request in
             NotesAdvancedSearchSheet(nav: nav, request: request)
         }
-        .focusedSceneValue(\.tagSheetAction, TagSheetAction(selectedSubject: selectedSubject,
-                                                             open: { tagSheet = $0 }))
+        .focusedSceneValue(\.tagSheetAction,
+                           model.isLibraryOpen ? TagSheetAction(selectedSubject: selectedSubject,
+                                                                open: { tagSheet = $0 }) : nil)
         .sheet(item: $tagSheet) { sheet in tagSheetView(sheet, undo: windowUndo) }
         // Window ▸ Tags asks the Archive Notes window for Tag Changes from Other Apps (Review…) and for the list
         // filtered to a tag (Show Notes), opening it first if it was closed (W40.tag-window-notes).

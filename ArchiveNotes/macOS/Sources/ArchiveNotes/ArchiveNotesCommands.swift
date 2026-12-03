@@ -593,6 +593,7 @@ struct TagCommands: Commands {
         CommandMenu("Tags") {
             // Every subject in use, renamed, merged or removed in one place (W40.tag-window-notes).
             Button("Tags Window") { openWindow(id: NotesWindowID.tags) }
+                .disabled(tags == nil)
             Divider()
             Button("Rename Tag\u{2026}") { tags?.open(.rename(from: tags?.selectedSubject, to: "")) }
                 .disabled(tags == nil)

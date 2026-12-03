@@ -197,37 +197,48 @@ extension NavigationModel {
         guard support.isConnected, !ImproveOCRReceiptCheck.running else { return }
         ImproveOCRReceiptCheck.startTimer { [weak self] in self?.checkImproveOCRReceipts() }
         guard let folder = try? support.resolve() else { return }
-        let inbox = ImproveOCRReceiptInbox(defaults: support.defaults)
-        let unseen = inbox.unseen(in: folder, skipping: ImproveOCRReceiptCheck.notHere)
-        guard !unseen.isEmpty else { return }
-        var refresh: [String] = [], seen: [UUID] = []
-        var built: [(path: String, nfc: String)]?
-        let rows: () -> [(path: String, nfc: String)] = { [library] in
-            if let built { return built }
-            let all = library.files.map { ($0.path, $0.path.precomposedStringWithCanonicalMapping) }
-            built = all
-            return all
-        }
-        for item in unseen {
-            switch ImproveOCRReceiptInbox.disposition(of: item.receipt, archive: .shared, rows: rows) {
-            case .refresh(let path): refresh.append(path); seen.append(item.id)
-            case .drop: seen.append(item.id)
-            case .notHere: ImproveOCRReceiptCheck.notHere.insert(item.id)
-            }
-        }
-        let unique = Array(Set(refresh))
+        let box = UncheckedDefaults(defaults: support.defaults)
+        let skip = ImproveOCRReceiptCheck.notHere
+        let libraryPaths = library.files.map(\.path)
         ImproveOCRReceiptCheck.running = true
         Task {
             defer { ImproveOCRReceiptCheck.running = false }
-            guard await indexer.forget(unique) else { return }   // left unseen: the next check tries again
-            if !unique.isEmpty {
+            let scan = await Task.detached(priority: .utility) { () -> (refresh: [String], seen: [UUID], notHere: [UUID]) in
+                let inbox = ImproveOCRReceiptInbox(defaults: box.defaults)
+                let unseen = inbox.unseen(in: folder, skipping: skip)
+                guard !unseen.isEmpty else { return ([], [], []) }
+                var refresh: [String] = [], seen: [UUID] = [], notHere: [UUID] = []
+                var built: [(path: String, nfc: String)]?
+                let rows: () -> [(path: String, nfc: String)] = {
+                    if let built { return built }
+                    let all = libraryPaths.map { ($0, $0.precomposedStringWithCanonicalMapping) }
+                    built = all
+                    return all
+                }
+                for item in unseen {
+                    switch ImproveOCRReceiptInbox.disposition(of: item.receipt, archive: .shared, rows: rows) {
+                    case .refresh(let path): refresh.append(path); seen.append(item.id)
+                    case .drop: seen.append(item.id)
+                    case .notHere: notHere.append(item.id)
+                    }
+                }
+                return (Array(Set(refresh)), seen, notHere)
+            }.value
+            ImproveOCRReceiptCheck.notHere.formUnion(scan.notHere)
+            guard !scan.refresh.isEmpty || !scan.seen.isEmpty else { return }
+            guard await indexer.forget(scan.refresh) else { return }   // left unseen: the next check tries again
+            if !scan.refresh.isEmpty {
                 indexer.startIndexing(indexableFiles(library.files))
                 NotificationCenter.default.post(name: .readerFileContentsReplaced, object: nil,
-                                                userInfo: [ReaderFileContentsReplaced.pathsKey: unique])
+                                                userInfo: [ReaderFileContentsReplaced.pathsKey: scan.refresh])
             }
-            inbox.markSeen(seen)
+            ImproveOCRReceiptInbox(defaults: box.defaults).markSeen(scan.seen)
         }
     }
+}
+
+private struct UncheckedDefaults: @unchecked Sendable {
+    let defaults: UserDefaults
 }
 
 /// One receipt check at a time, and the timer that repeats it.
