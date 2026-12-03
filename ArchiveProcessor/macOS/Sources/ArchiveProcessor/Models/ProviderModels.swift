@@ -1038,9 +1038,16 @@ struct GatewayConfig: Codable, Equatable {
         storedKey(localModel: readsOnThisMac(d), allowInteraction: allowInteraction)
     }
 
-    /// Whether the stored gateway is a model on this Mac: the user's own server marked local, or an app-managed model.
+    /// Whether a custom gateway's local-model setting actually stays on this Mac (checkbox on AND loopback URL; S-068).
+    static func customReadsOnThisMac(localModel: Bool, baseURL: String) -> Bool {
+        localModel && LocalModelRoute.isLoopback(baseURL)
+    }
+
+    /// Whether the stored gateway is a model on this Mac: the user's own loopback server marked local, or an app-managed model.
     static func readsOnThisMac(_ d: UserDefaults = .standard) -> Bool {
-        d.bool(forKey: DefaultsKeys.gatewayLocalModel) || ManagedOCRModel.stored(d) != nil
+        ManagedOCRModel.stored(d) != nil
+            || customReadsOnThisMac(localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel),
+                                    baseURL: d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? "")
     }
 
     /// The gateway for an app-managed model: nil until its download has finished, so a run never starts on a model that
@@ -1080,13 +1087,13 @@ struct GatewayConfig: Codable, Equatable {
         let inCost = d.object(forKey: DefaultsKeys.gatewayInputCost) as? Double ?? -1
         let outCost = d.object(forKey: DefaultsKeys.gatewayOutputCost) as? Double ?? -1
         let name = d.string(forKey: DefaultsKeys.gatewayDisplayName) ?? ""
+        let isLocal = customReadsOnThisMac(localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel), baseURL: baseURL)
         return GatewayConfig(baseURL: baseURL, modelID: modelID,
                              displayName: name.isEmpty ? "API Gateway" : name,
                              inputCostPer1M: inCost >= 0 ? inCost : nil,
                              outputCostPer1M: outCost >= 0 ? outCost : nil,
-                             localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel) ? true : nil,
-                             localEscalates: d.bool(forKey: DefaultsKeys.gatewayLocalModel)
-                                && d.bool(forKey: DefaultsKeys.gatewayLocalEscalates) ? true : nil)
+                             localModel: isLocal ? true : nil,
+                             localEscalates: isLocal && d.bool(forKey: DefaultsKeys.gatewayLocalEscalates) ? true : nil)
     }
 }
 

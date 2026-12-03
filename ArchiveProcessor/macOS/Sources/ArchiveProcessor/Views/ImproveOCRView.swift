@@ -33,6 +33,8 @@ struct ImproveOCRSelection: Identifiable {
     let files: [URL]
     /// Pairs the Reader chose, by file (0-based); a file not here offers all its pairs.
     var pairs: [URL: [Int]] = [:]
+    /// Warning from Find Flagged Files (e.g. unreadable catalogue records, unreadable folders, truncation; S-072).
+    var finderWarning: String? = nil
 }
 
 /// The dialog's controller: the headless `ReOCRDialogModel` plus what only the app has (the support connection, the
@@ -376,7 +378,7 @@ struct ImproveOCRHooks: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHandoff)) { _ in takePending() }
             .onAppear { Self.recoverOnce(); takePending() }
             .onDisappear { requestTask?.cancel() }
-            .sheet(item: $selection) { ImproveOCRView(files: $0.files, pairs: $0.pairs) }
+            .sheet(item: $selection) { ImproveOCRView(files: $0.files, pairs: $0.pairs, finderWarning: $0.finderWarning) }
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHistoryRequested)) { _ in
                 guard canShowDialog else { return }
                 showsHistory = true
@@ -396,13 +398,11 @@ struct ImproveOCRHooks: ViewModifier {
                     let found = await Task.detached { ReOCRFlaggedFinder.find(in: folder) }.value
                     guard !Task.isCancelled else { return }
                     if found.files.isEmpty {
-                        message = "No PDF in \(folder.lastPathComponent) is flagged OCR Poor (\(found.scanned) checked)."
+                        message = Self.foundMessage(folderName: folder.lastPathComponent, found: found)
                     } else {
-                        selection = ImproveOCRSelection(files: found.files)
-                        if found.truncated || found.unreadableFolders > 0 {
-                            message = (found.truncated ? "Showing the first \(found.files.count) flagged files. " : "")
-                                + (found.unreadableFolders > 0 ? "\(found.unreadableFolders) folder(s) could not be read." : "")
-                        }
+                        selection = ImproveOCRSelection(
+                            files: found.files,
+                            finderWarning: Self.foundMessage(folderName: folder.lastPathComponent, found: found))
                     }
                 }
             }
@@ -415,6 +415,27 @@ struct ImproveOCRHooks: ViewModifier {
 }
 
 extension ImproveOCRHooks {
+    /// Summary/warning message for Find Flagged Files (S-072, S-077).
+    static func foundMessage(folderName: String, found: ReOCRFlaggedFinder.Found) -> String? {
+        var warnings: [String] = []
+        if found.truncated {
+            warnings.append("Showing the first \(found.files.count) flagged files.")
+        }
+        if found.unreadableRecords > 0 {
+            let n = found.unreadableRecords
+            warnings.append("\(n) catalogue \(n == 1 ? "record" : "records") could not be read.")
+        }
+        if found.unreadableFolders > 0 {
+            let n = found.unreadableFolders
+            warnings.append("\(n) \(n == 1 ? "folder" : "folders") could not be read.")
+        }
+        if found.files.isEmpty {
+            let base = "No PDF in \(folderName) is flagged OCR Poor (\(found.scanned) checked)."
+            return warnings.isEmpty ? base : base + " " + warnings.joined(separator: " ")
+        }
+        return warnings.isEmpty ? nil : warnings.joined(separator: " ")
+    }
+
     /// A waiting link, taken only when the dialog can show (the same guards as the menu command); otherwise the person
     /// is told, and the request is not recorded, so sending it again works.
     func takePending() {
@@ -556,9 +577,11 @@ struct ImproveOCRHistoryView: View {
 struct ImproveOCRView: View {
     @StateObject private var controller: ImproveOCRController
     @Environment(\.dismiss) private var dismiss
+    private let finderWarning: String?
 
-    init(files: [URL], pairs: [URL: [Int]] = [:]) {
+    init(files: [URL], pairs: [URL: [Int]] = [:], finderWarning: String? = nil) {
         _controller = StateObject(wrappedValue: ImproveOCRController(files: files, pairs: pairs))
+        self.finderWarning = finderWarning
     }
 
     var body: some View {
@@ -566,6 +589,12 @@ struct ImproveOCRView: View {
             Text("Improve OCR").font(.title2.bold())
             connectionRow
             if let note = controller.recoveryNote { Text(note).foregroundStyle(.orange) }
+            if let finderWarning {
+                Label(finderWarning, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.callout)
+                    .accessibilityIdentifier("ap.reocr.finderWarning")
+            }
             if let count = controller.loadedFileCount {
                 ProgressView(value: Double(count), total: Double(max(1, controller.files.count))) {
                     Text("Preparing files…")

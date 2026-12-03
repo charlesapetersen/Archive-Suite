@@ -9,6 +9,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
+    @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
@@ -191,7 +192,8 @@ struct SettingsProcessingTab: View {
             if grayOffMac {
                 // A preset or model change can select a different reader without changing this switch.
                 let _ = gatewayManagedModel
-                let isLocal = ReaderChoice.current(store: modelStore).readsOnThisMac(gatewayLocal: gatewayLocalModel)
+                let isLocal = ReaderChoice.current(store: modelStore).readsOnThisMac(
+                    gatewayLocal: GatewayConfig.customReadsOnThisMac(localModel: gatewayLocalModel, baseURL: gatewayBaseURL))
                 Label {
                     Text(isLocal
                          ? "Cloud and subscription readers are unavailable while this is on."

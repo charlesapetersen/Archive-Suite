@@ -146,10 +146,14 @@ struct SettingsReaderPicker: View {
         return modelStore.unavailableOpenRouterSelection(for: p)
     }
 
+    private var customGatewayIsLocal: Bool {
+        GatewayConfig.customReadsOnThisMac(localModel: gatewayLocalModel, baseURL: gatewayBaseURL)
+    }
+
     private var gatewayName: String {
         if gatewayBaseURL.isEmpty || gatewayModelID.isEmpty { return "Gateway (set up in Advanced)" }
         let name = gatewayDisplayName.isEmpty ? "Gateway" : gatewayDisplayName
-        return gatewayLocalModel ? "\(name) (local server on this Mac)" : "\(name) (gateway)"
+        return customGatewayIsLocal ? "\(name) (local server on this Mac)" : "\(name) (gateway)"
     }
 
     var body: some View {
@@ -165,7 +169,7 @@ struct SettingsReaderPicker: View {
                             .tag(ReaderChoice.managed(m).tag)
                     }
                 }
-                if gatewayLocalModel { Text(gatewayName).tag(ReaderChoice.gateway.tag) }
+                if customGatewayIsLocal { Text(gatewayName).tag(ReaderChoice.gateway.tag) }
             }
             // Grayed, not hidden, while pages stay on this Mac: a reader already chosen keeps its name in the menu.
             Section("Subscription — no per-page fee") {
@@ -173,7 +177,7 @@ struct SettingsReaderPicker: View {
                     .selectionDisabled(grayOffMac)
             }
             Section("Cloud API — pay per page") {
-                if !gatewayLocalModel { Text(gatewayName).tag(ReaderChoice.gateway.tag).selectionDisabled(grayOffMac) }
+                if !customGatewayIsLocal { Text(gatewayName).tag(ReaderChoice.gateway.tag).selectionDisabled(grayOffMac) }
                 if let id = unavailableOpenRouterSelection.flatMap({ _ in modelStore.selectedModelIDs[LLMProvider.openrouter.rawValue] }) {
                     Text("\(id) (unavailable)").tag(ReaderChoice.direct(.openrouter, id).tag).selectionDisabled(grayOffMac)
                 }

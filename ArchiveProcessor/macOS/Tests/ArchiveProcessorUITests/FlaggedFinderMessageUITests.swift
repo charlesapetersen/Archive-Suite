@@ -42,6 +42,8 @@ final class FlaggedFinderMessageUITests: XCTestCase {
         print("[s072] broken alone: alert=\(alone ?? "<none>") dialog=\(dialogFiles())")
         shot("s072-broken-alone")
         XCTAssertNotNil(alone, "an empty result is reported")
+        XCTAssertTrue(alone?.contains("1 catalogue record could not be read") == true,
+                      "S-072: unreadable catalogue record must be reported when nothing is flagged: \(alone ?? "<none>")")
         XCTAssertFalse(dialog.exists, "a broken companion is not a flag")
         dismissAnySheetButton("OK")
         XCTAssertNil(alertText(timeout: 2), "the alert is dismissed")
@@ -52,11 +54,36 @@ final class FlaggedFinderMessageUITests: XCTestCase {
         try flaggedCompanion().write(to: box.appendingPathComponent("Flagged.pdf.archivesuite.json"))
         chooseFolderForFlaggedFiles(box)
         XCTAssertTrue(dialog.waitForExistence(timeout: 20), "the flagged pair opens Improve OCR")
-        let beside = alertText(timeout: 3)
+        let warning = dialog.descendants(matching: .any)["ap.reocr.finderWarning"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "S-072: finder warning banner appears inside Improve OCR")
+        let warningText = warning.label.isEmpty ? "\(warning.value ?? "")" : warning.label
         let files = dialogFiles()
-        print("[s072] broken beside flagged: alert=\(beside ?? "<none>") dialog=\(files)")
+        print("[s072] broken beside flagged: warning=\(warningText) dialog=\(files)")
         shot("s072-broken-beside-flagged")
+        XCTAssertTrue(warningText.contains("1 catalogue record could not be read"),
+                      "S-072: unreadable catalogue record must be reported beside flagged files: \(warningText)")
         XCTAssertTrue(files.contains("Flagged.pdf") && !files.contains("Broken.pdf"), "selection rule unchanged: \(files)")
+    }
+
+    /// W49.proc-s077-verify (S-077): unreadable subfolder count must still be reported when nothing is flagged.
+    func testUnreadableFolderReportedWhenNothingIsFlagged() throws {
+        let box = scratch.appendingPathComponent("S077 Box", isDirectory: true)
+        let locked = box.appendingPathComponent("LockedSubfolder", isDirectory: true)
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try makePDF(box.appendingPathComponent("Clean.pdf"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+        app.launch(); app.activate()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+
+        chooseFolderForFlaggedFiles(box)
+        let msg = alertText()
+        print("[s077] locked subfolder alone: alert=\(msg ?? "<none>")")
+        XCTAssertTrue(msg?.contains("1 folder could not be read") == true,
+                      "S-077: unreadable folder count must be reported when nothing is flagged: \(msg ?? "<none>")")
+        XCTAssertFalse(dialog.exists)
+        dismissAnySheetButton("OK")
     }
 
     private var dialog: XCUIElement { app.descendants(matching: .any)["ap.reocr.dialog"] }

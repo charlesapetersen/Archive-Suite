@@ -14,7 +14,14 @@ enum ReOCRFlaggedFinder {
         let files: [URL]
         let scanned: Int
         let unreadableFolders: Int
+        let unreadableRecords: Int
         let truncated: Bool
+    }
+
+    private enum FlagState {
+        case flagged
+        case unflagged
+        case unreadableRecord
     }
 
     static func find(in folder: URL, limit: Int = 500) -> Found {
@@ -23,31 +30,40 @@ enum ReOCRFlaggedFinder {
         guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey],
                                                          options: [.skipsHiddenFiles, .skipsPackageDescendants],
                                                          errorHandler: { _, _ in errors.count += 1; return true }) else {
-            return Found(files: [], scanned: 0, unreadableFolders: 1, truncated: false)
+            return Found(files: [], scanned: 0, unreadableFolders: 1, unreadableRecords: 0, truncated: false)
         }
-        var files: [URL] = [], scanned = 0, truncated = false
+        var files: [URL] = [], scanned = 0, unreadableRecords = 0, truncated = false
         for case let url as URL in walker where url.pathExtension.lowercased() == "pdf" {
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
             scanned += 1
-            guard isFlagged(url) else { continue }
-            if files.count == limit { truncated = true; break }
-            files.append(url)
+            switch flagState(url) {
+            case .unflagged: continue
+            case .unreadableRecord:
+                unreadableRecords += 1
+                continue
+            case .flagged:
+                if files.count == limit { truncated = true; break }
+                files.append(url)
+            }
         }
-        return Found(files: files.sorted { $0.path < $1.path }, scanned: scanned, unreadableFolders: errors.count, truncated: truncated)
+        return Found(files: files.sorted { $0.path < $1.path }, scanned: scanned,
+                     unreadableFolders: errors.count, unreadableRecords: unreadableRecords, truncated: truncated)
     }
 
     private static let largestCompanion = 16 << 20
 
-    private static func isFlagged(_ pdf: URL) -> Bool {
+    private static func flagState(_ pdf: URL) -> FlagState {
         let companion = pdf.deletingLastPathComponent()
             .appendingPathComponent(CatalogueRecord.companionFilename(forPDFFilename: pdf.lastPathComponent))
         var info = stat()
         guard lstat(companion.path, &info) == 0 else {
-            return TagReading.read(pdf).tagNames?.contains { isSameTag($0, DocumentTags.poorOCRTag) } == true
+            let flagged = TagReading.read(pdf).tagNames?.contains { isSameTag($0, DocumentTags.poorOCRTag) } == true
+            return flagged ? .flagged : .unflagged
         }
         guard info.st_mode & S_IFMT == S_IFREG, info.st_size <= largestCompanion,
-              let data = try? Data(contentsOf: companion), let record = try? CatalogueRecord(json: data),
-              case .value(true)? = record.fileFields.ocrPoor?.current else { return false }
-        return true
+              let data = try? Data(contentsOf: companion), let record = try? CatalogueRecord(json: data)
+        else { return .unreadableRecord }
+        if case .value(true)? = record.fileFields.ocrPoor?.current { return .flagged }
+        return .unflagged
     }
 }

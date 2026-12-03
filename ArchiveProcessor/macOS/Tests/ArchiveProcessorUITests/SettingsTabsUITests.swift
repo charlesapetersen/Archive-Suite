@@ -607,6 +607,32 @@ final class SettingsTabsUITests: XCTestCase {
         setKeep(true)   // the built-in default, for the next test in this guest
     }
 
+    /// W49.proc-s068-check (S-068): a custom gateway with a remote URL must not pass as local under "Keep pages on this Mac"
+    /// even when the local-model checkbox is ticked.
+    func testS068RemoteGatewayMarkedLocalCannotPassAsLocalUnderKeepPagesOnMac() throws {
+        guard let settings = launch(["-APUITestKeepPagesOnMac",
+                                     "-gatewayBaseURL", "https://gateway.s068.invalid/v1",
+                                     "-gatewayModelID", "s068-custom-model",
+                                     "-gatewayDisplayName", "S068 Remote",
+                                     "-gatewayLocalModel", "YES",
+                                     "-gatewayManagedModel", ""]) else { return }
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
+        func isOn() -> Bool { "\(keep.value ?? "")" == "1" }
+        if isOn() != true { keep.click() }
+        XCTAssertTrue(waitUntil { isOn() }, "Keep pages on this Mac is on")
+        let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
+        settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()
+        XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
+        revealReader(reader, in: settings)
+        reader.click()
+        let gw = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "S068 Remote")).firstMatch
+        XCTAssertTrue(gw.waitForExistence(timeout: 5), "the custom gateway is in the menu")
+        XCTAssertFalse(gw.title.contains("local server on this Mac"), "remote gateway must not be labeled local: \(gw.title)")
+        XCTAssertFalse(gw.isEnabled, "remote gateway must be disabled under Keep pages on this Mac")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     func testSearchablePlacementCanBeSetForOneInputFormat() throws {
         guard let settings = launch() else { return }
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
