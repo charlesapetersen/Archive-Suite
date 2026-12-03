@@ -34,13 +34,19 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent claude|codex --brief-file <path>
   ```
-  Automatically checks read-only `claims/`, enforces live subscription ceilings (`claude` 5h < 88%, `codex` 5h < 30%, weekly < 95%, non-expired tokens), strips all API keys (subscription-only), creates an isolated linked worktree under `~/Claude/.worktrees/archive-suite/suite-wt-gemini-*`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, and returns a JSON summary for Gemini to review.
+  Automatically checks read-only `claims/`, enforces live subscription ceilings (`claude` 5h < 88%, `codex` 5h < 30%, weekly < 95%, non-expired tokens), strips all API keys (subscription-only), creates an isolated linked worktree under `~/Claude/.worktrees/archive-suite/suite-wt-gemini-*`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and returns a JSON summary for Gemini to review.
+
+- **Clean up a finished worktree immediately after publishing:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" cleanup [worktree-path]
+  ```
+  Safely removes the specified `suite-wt-gemini-*` worktree (or sweeps all of them when omitted) and deletes its local branch only when clean and already merged into `origin/main` (never `--force`; dirty or unmerged worktrees are kept and reported).
 
 - **Stop orchestrating (hand back immediately to Agent Manager):**
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop
   ```
-  Removes `paused-for-gemini` and reports any remaining `suite-wt-gemini-*` worktrees so you can clean them up cleanly (`git worktree remove <path>`, never `--force`).
+  Removes `paused-for-gemini`, automatically cleans up any remaining clean/merged `suite-wt-gemini-*` worktrees and their local branches, and reports any dirty or unmerged worktrees that were kept.
 
 ## Orchestration Loop (Strict Rules)
 
@@ -50,7 +56,7 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
    - Dispatch bounded Claude/Codex workers via `gemini-ctl dispatch` when they have quota headroom and the task benefits from a fresh worker worktree.
    - Use Gemini directly for planning, cross-family diff review, triage, docs/queue hygiene, and overflow work when Claude/Codex are capped or have an expired token.
    - Batch 2–3 small same-app bugs into one build/test cycle when practical.
-4. **Cross-family review before publishing:** Inspect every worker's diff and test results in its worktree. Only publish clean, verified commits via `publish-main` from a linked worktree, then tick the item with `ops/autonomous/plan-edit.sh` and remove the clean worktree.
+4. **Cross-family review before publishing:** Inspect every worker's diff and test results in its worktree. Only publish clean, verified commits via `publish-main` from a linked worktree, then tick the item with `ops/autonomous/plan-edit.sh` and immediately run `gemini-ctl cleanup <worktree>` so finished worktrees and branches never accumulate.
 5. **Respect ToS and rate limits strictly:**
    - Use only unmodified official Antigravity / `claude -p` / `codex exec` binaries on the owner's single account.
    - Never run a tight retry loop on rate-limit or quota errors — if Gemini or both workers hit limits, run `gemini-ctl stop` immediately and report status cleanly to the user.
