@@ -183,4 +183,84 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertEqual(twoUpLinks.count, 2)
         XCTAssertEqual(twoUpLinks.map(\.note.minX), [0.06, 0.56])
     }
+
+    func testEndnoteRecoveryArticleWideAndTwoUpPageRange() {
+        // 1. Article-wide single-sequence endnotes (no Chapter headings) with 1 garbled marker ignored
+        let p0 = page(0, [line("Opening paragraph of an unchaptered article.", at: 0.25)],
+                      markers: [marker("1", at: 0.25)])
+        let p1 = page(1, [line("Middle paragraph with markers two and three.", at: 0.30)],
+                      markers: [marker("2", at: 0.30), marker("80", at: 0.35), marker("3", at: 0.40)])
+        let p2 = page(2, [
+            line("Closing sentence of the article body.", at: 0.16),
+            line("NOTES", at: 0.32),
+            line("1. First article endnote.", at: 0.40),
+            line("2. Second article endnote.", at: 0.44),
+            line("3. Third article endnote.", at: 0.48),
+        ], markers: [])
+        let articleLinks = PrintedNoteLinks.find(in: [p0, p1, p2])
+        XCTAssertEqual(articleLinks.count, 3)
+        XCTAssertEqual(articleLinks.map { [$0.source, $0.target] }, [[0, 2], [1, 2], [1, 2]])
+
+        // 2. 2-up facing-page monograph with running page-range headers ("Notes to pp. 3-4", "Notes to pp. 5-6")
+        func colLine(_ text: String, x: CGFloat, y: CGFloat, w: CGFloat = 0.38, h: CGFloat = 0.018) -> PrintedNoteLinks.Line {
+            PrintedNoteLinks.Line(text: text, box: CGRect(x: x, y: y, width: w, height: h))
+        }
+        func colMarker(_ s: String, x: CGFloat, y: CGFloat) -> PrintedNoteLinks.Site {
+            PrintedNoteLinks.Site(label: PrintedNoteLinks.Label(s[...])!, box: CGRect(x: x, y: y, width: 0.01, height: 0.01))
+        }
+        func spread(_ idx: Int, leftFolio: Int, rightFolio: Int,
+                    leftMarks: [PrintedNoteLinks.Site] = [], rightMarks: [PrintedNoteLinks.Site] = []) -> PrintedNoteLinks.Page {
+            page(
+                idx,
+                [
+                    colLine("\(leftFolio)", x: 0.04, y: 0.05, w: 0.04),
+                    colLine("\(rightFolio)", x: 0.88, y: 0.05, w: 0.04),
+                    colLine("Left body line one on folio \(leftFolio).", x: 0.05, y: 0.14),
+                    colLine("Right body line one on folio \(rightFolio).", x: 0.52, y: 0.14),
+                    colLine("Left body line two on folio \(leftFolio).", x: 0.05, y: 0.20),
+                    colLine("Right body line two on folio \(rightFolio).", x: 0.52, y: 0.20),
+                    colLine("Left body line three on folio \(leftFolio).", x: 0.05, y: 0.26),
+                    colLine("Right body line three on folio \(rightFolio).", x: 0.52, y: 0.26),
+                ],
+                markers: leftMarks + rightMarks
+            )
+        }
+        let s0 = spread(0, leftFolio: 1, rightFolio: 2)
+        let s1 = spread(1, leftFolio: 3, rightFolio: 4,
+                        leftMarks: [colMarker("1", x: 0.30, y: 0.14)],
+                        rightMarks: [colMarker("2", x: 0.78, y: 0.20)])
+        let s2 = spread(2, leftFolio: 5, rightFolio: 6,
+                        leftMarks: [colMarker("3", x: 0.30, y: 0.14)])
+        let s3 = spread(3, leftFolio: 7, rightFolio: 8)
+        let notes0 = page(
+            4,
+            [
+                colLine("Notes to pp. 3-4", x: 0.16, y: 0.05, w: 0.20),
+                colLine("Notes to pp. 5-6", x: 0.64, y: 0.05, w: 0.20),
+                colLine("1 First bare endnote citation.", x: 0.05, y: 0.14),
+                colLine("3 Third bare endnote citation.", x: 0.52, y: 0.14),
+                colLine("2 Second bare endnote citation.", x: 0.05, y: 0.20),
+                colLine("4 Fourth bare endnote citation.", x: 0.52, y: 0.20),
+                colLine("Continuation line for note two.", x: 0.08, y: 0.26),
+                colLine("Continuation line for note four.", x: 0.55, y: 0.26),
+            ]
+        )
+        let notes1 = page(
+            5,
+            [
+                colLine("Notes to pp. 7-8", x: 0.16, y: 0.05, w: 0.20),
+                colLine("Notes to pp. 9-10", x: 0.64, y: 0.05, w: 0.20),
+                colLine("5 Fifth bare endnote citation.", x: 0.05, y: 0.14),
+                colLine("6 Sixth bare endnote citation.", x: 0.52, y: 0.14),
+                colLine("More text for note five.", x: 0.08, y: 0.20),
+                colLine("More text for note six.", x: 0.55, y: 0.20),
+                colLine("End of note five.", x: 0.08, y: 0.26),
+                colLine("End of note six.", x: 0.55, y: 0.26),
+            ]
+        )
+        let rangedLinks = PrintedNoteLinks.find(in: [s0, s1, s2, s3, notes0, notes1])
+        XCTAssertEqual(rangedLinks.count, 3)
+        XCTAssertEqual(rangedLinks.map { [$0.source, $0.target] }, [[1, 4], [1, 4], [2, 4]])
+        XCTAssertEqual(rangedLinks.map(\.note.minX), [0.05, 0.05, 0.52])
+    }
 }
