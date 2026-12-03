@@ -42,9 +42,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_DEST = Path.home() / "Library" / "Application Support" / "Archive Suite" / "ArchiveSuite-Colab"
+DEFAULT_LOCAL_ROOT = "/content/ArchiveSuite-Colab"
 DEFAULT_DRIVE_ROOT = "/content/drive/MyDrive/ArchiveSuite-Colab"
 VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
 SINGLE_SHAPE_GPUS = {"L4", "G4"}
+CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
 
 
 def find_colab_bin() -> str:
@@ -97,7 +99,26 @@ def colab_check(colab_bin: str) -> tuple[bool, str]:
     return True, summary or "colab usage ok"
 
 
-def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool) -> None:
+def exec_code(
+    colab_bin: str,
+    session: str,
+    code: str,
+    *,
+    timeout: int = 300,
+    check: bool = True,
+    capture: bool = False,
+) -> subprocess.CompletedProcess:
+    with tempfile.TemporaryDirectory(prefix="colab-exec-") as tmpdir:
+        script_path = Path(tmpdir) / "step.py"
+        script_path.write_text(code, encoding="utf-8")
+        return run_cmd(
+            [colab_bin, "exec", "-s", session, "--timeout", str(timeout), "-f", str(script_path)],
+            check=check,
+            capture=capture,
+        )
+
+
+def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool, drive_root: str = DEFAULT_LOCAL_ROOT) -> None:
     cmd = [colab_bin, "new", "-s", session]
     if gpu and gpu.lower() != "none":
         cmd += ["--gpu", gpu.upper()]
@@ -106,7 +127,8 @@ def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool) -> Non
     elif high_mem:
         cmd.append("--high-mem")
     run_cmd(cmd)
-    run_cmd([colab_bin, "drivemount", "-s", session, "/content/drive"])
+    if drive_root.startswith("/content/drive"):
+        run_cmd([colab_bin, "drivemount", "-s", session, "/content/drive"])
 
 
 def stop_session(colab_bin: str, session: str) -> None:
@@ -121,48 +143,94 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
     if not local_pack.is_dir():
         raise SystemExit(f"ERROR: Staged pack folder not found: {local_pack}")
 
+    slug = sanitize_session(pack_name, "pk")
     with tempfile.TemporaryDirectory(prefix="colab-upload-") as tmpdir:
         tar_path = Path(tmpdir) / f"{pack_name}.tar.gz"
         with tarfile.open(tar_path, "w:gz") as tf:
             tf.add(local_pack, arcname=pack_name)
-        remote_tar = f"/content/_upload_{sanitize_session(pack_name, 'pk')}.tar.gz"
-        run_cmd([colab_bin, "upload", "-s", session, str(tar_path), remote_tar])
+        total_bytes = tar_path.stat().st_size
+        chunk_names: list[str] = []
+        with tar_path.open("rb") as fh:
+            idx = 0
+            while True:
+                buf = fh.read(CHUNK_BYTES)
+                if not buf and idx > 0:
+                    break
+                chunk_name = f"_up_{slug}_{idx:04d}.part"
+                chunk_local = Path(tmpdir) / chunk_name
+                chunk_local.write_bytes(buf)
+                run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                chunk_names.append(chunk_name)
+                idx += 1
+                if not buf:
+                    break
+        print(f"Uploaded {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
 
         extract_code = (
             "import os, shutil, tarfile\n"
             "from pathlib import Path\n"
+            f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
+            f"remote_tar = Path('/content') / {f'_up_{slug}.tar.gz'!r}\n"
+            "with remote_tar.open('wb') as out:\n"
+            "    for c in chunks:\n"
+            "        out.write(c.read_bytes())\n"
+            "        c.unlink()\n"
             f"drive_packs = Path({drive_root!r}) / 'packs'\n"
             "drive_packs.mkdir(parents=True, exist_ok=True)\n"
             f"target = drive_packs / {pack_name!r}\n"
             "if target.exists():\n"
             "    shutil.rmtree(target)\n"
-            f"with tarfile.open({remote_tar!r}, 'r:gz') as tf:\n"
+            "with tarfile.open(remote_tar, 'r:gz') as tf:\n"
             "    tf.extractall(drive_packs)\n"
-            f"os.remove({remote_tar!r})\n"
-            "print('Uploaded pack to', target, flush=True)\n"
+            "remote_tar.unlink()\n"
+            "print('UPLOAD_EXTRACT_OK', target, flush=True)\n"
         )
-        run_cmd([colab_bin, "exec", "-s", session, "--timeout", "300", extract_code])
+        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
+        if "UPLOAD_EXTRACT_OK" not in proc.stdout:
+            raise RuntimeError(f"Remote pack extraction failed:\n{proc.stdout}\n{proc.stderr}")
 
 
 def download_results_from_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> Path:
-    remote_tar = f"/content/_results_{sanitize_session(pack_name, 'rs')}.tar.gz"
+    slug = sanitize_session(pack_name, "rs")
     pack_code = (
         "import tarfile\n"
         "from pathlib import Path\n"
         f"res_dir = Path({drive_root!r}) / 'results' / {pack_name!r}\n"
         "if not res_dir.is_dir():\n"
-        "    raise SystemExit(f'Missing Drive results dir: {res_dir}')\n"
-        f"with tarfile.open({remote_tar!r}, 'w:gz') as tf:\n"
+        "    raise SystemExit(f'Missing results dir: {res_dir}')\n"
+        f"remote_tar = Path('/content') / {f'_rs_{slug}.tar.gz'!r}\n"
+        "with tarfile.open(remote_tar, 'w:gz') as tf:\n"
         f"    tf.add(res_dir, arcname={pack_name!r})\n"
-        f"print('Packed results:', res_dir, '->', {remote_tar!r}, flush=True)\n"
+        f"chunk_bytes = {CHUNK_BYTES}\n"
+        "count = 0\n"
+        "with remote_tar.open('rb') as fh:\n"
+        "    while True:\n"
+        "        buf = fh.read(chunk_bytes)\n"
+        "        if not buf and count > 0:\n"
+        "            break\n"
+        f"        (Path('/content') / f'_rs_{slug}_{{count:04d}}.part').write_bytes(buf)\n"
+        "        count += 1\n"
+        "        if not buf:\n"
+        "            break\n"
+        "remote_tar.unlink()\n"
+        "print(f'RESULT_CHUNKS:{count}', flush=True)\n"
     )
-    run_cmd([colab_bin, "exec", "-s", session, "--timeout", "600", pack_code])
+    proc = exec_code(colab_bin, session, pack_code, timeout=600, capture=True)
+    m = re.search(r"RESULT_CHUNKS:(\d+)", proc.stdout)
+    if not m:
+        raise RuntimeError(f"Failed to pack remote results (stdout={proc.stdout!r}, stderr={proc.stderr!r})")
+    chunk_count = int(m.group(1))
 
     local_results_root = dest / "results"
     local_results_root.mkdir(parents=True, exist_ok=True)
+    chunk_names = [f"_rs_{slug}_{i:04d}.part" for i in range(chunk_count)]
     with tempfile.TemporaryDirectory(prefix="colab-download-") as tmpdir:
         local_tar = Path(tmpdir) / f"{pack_name}-results.tar.gz"
-        run_cmd([colab_bin, "download", "-s", session, remote_tar, str(local_tar)])
+        with local_tar.open("wb") as out:
+            for chunk_name in chunk_names:
+                local_chunk = Path(tmpdir) / chunk_name
+                run_cmd([colab_bin, "download", "-s", session, f"content/{chunk_name}", str(local_chunk)])
+                out.write(local_chunk.read_bytes())
         with tarfile.open(local_tar, "r:gz") as tf:
             # Safe extraction: refuse path traversal outside local_results_root.
             root_resolved = local_results_root.resolve()
@@ -172,7 +240,12 @@ def download_results_from_session(colab_bin: str, session: str, dest: Path, pack
                     raise RuntimeError(f"Refusing unsafe archive member: {member.name}")
             tf.extractall(local_results_root)
 
-    run_cmd([colab_bin, "exec", "-s", session, "--timeout", "60", f"import os; os.remove({remote_tar!r})"], check=False)
+    cleanup_code = (
+        "from pathlib import Path\n"
+        f"for n in {chunk_names!r}:\n"
+        "    (Path('/content') / n).unlink(missing_ok=True)\n"
+    )
+    exec_code(colab_bin, session, cleanup_code, timeout=60, check=False)
     return local_results_root / pack_name
 
 
@@ -211,7 +284,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     started = False
     results_dir: Path | None = None
     try:
-        start_session(colab_bin, session, args.gpu, high_mem)
+        start_session(colab_bin, session, args.gpu, high_mem, args.drive_root)
         started = True
         if not args.no_upload:
             upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
@@ -251,7 +324,7 @@ def cmd_upload(args: argparse.Namespace) -> int:
     session = args.session or sanitize_session(args.pack_name, "up")
     started = False
     try:
-        start_session(colab_bin, session, "none", False)
+        start_session(colab_bin, session, "none", False, args.drive_root)
         started = True
         upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
     finally:
@@ -270,7 +343,7 @@ def cmd_download(args: argparse.Namespace) -> int:
     started = False
     results_dir: Path | None = None
     try:
-        start_session(colab_bin, session, "none", False)
+        start_session(colab_bin, session, "none", False, args.drive_root)
         started = True
         results_dir = download_results_from_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
     finally:
@@ -295,7 +368,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--no-high-mem", dest="high_mem", action="store_false", help="Do not request High-RAM shape")
     p_run.add_argument("--session", default=None, help="Named Colab session (default derived from pack name)")
     p_run.add_argument("--dest", type=Path, default=DEFAULT_DEST, help="Local ArchiveSuite-Colab staging folder")
-    p_run.add_argument("--drive-root", default=DEFAULT_DRIVE_ROOT, help="Mounted Drive root path on Colab")
+    p_run.add_argument("--drive-root", default=DEFAULT_LOCAL_ROOT, help="Remote staging root on Colab (default: /content/ArchiveSuite-Colab, no Drive OAuth needed)")
     p_run.add_argument("--tag", default=None, help="Item tag for automatic `colab_pack.py fetch` after download")
     p_run.add_argument("--artifact", type=Path, default=None, help="Optional artifact dir override for fetch")
     p_run.add_argument("--no-upload", action="store_true", help="Skip uploading local pack (reuse Drive pack)")
