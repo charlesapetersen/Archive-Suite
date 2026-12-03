@@ -68,6 +68,21 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
             }
         }
 
+        /// A reviewed text field as filed: trimmed, with an empty result a deliberate clear. Nil when not reviewed.
+        public func text(_ field: Field) -> String? {
+            entries[field].map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+
+        /// A reviewed name list (author, recipient) as filed: split on semicolons, each name trimmed, blanks
+        /// dropped, so an empty result is a deliberate clear. Nil when not reviewed. Reader and Processor share it.
+        public func names(_ field: Field) -> [String]? {
+            entries[field].map { Self.names($0.value) }
+        }
+
+        public static func names(_ text: String) -> [String] {
+            text.split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        }
+
         public static func date(_ text: String) throws -> ArchiveDate? {
             switch DateFieldEntry.parse(text) {
             case .empty: return nil

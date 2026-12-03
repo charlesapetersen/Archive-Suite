@@ -140,6 +140,20 @@ struct ManualReviewDraftTests {
         #expect(try Data(contentsOf: url) == damaged)
     }
 
+    @Test func filedFieldsSplitNamesAndTrimText() {
+        var fields = ManualReviewDraft.Fields()
+        fields.entries[.author] = .init(value: " Alice Smith; Bob Jones ;; ", evidencePage: nil)
+        fields.entries[.recipient] = .init(value: "   ", evidencePage: nil)
+        fields.entries[.title] = .init(value: "  Letter home \n", evidencePage: nil)
+        fields.entries[.documentType] = .init(value: " \t", evidencePage: nil)
+        #expect(fields.names(.author) == ["Alice Smith", "Bob Jones"])
+        #expect(fields.names(.recipient) == [])
+        #expect(fields.text(.title) == "Letter home")
+        #expect(fields.text(.documentType) == "")
+        #expect(fields.names(.notes) == nil)
+        #expect(fields.text(.notes) == nil)
+    }
+
     private func scratch() throws -> URL {
         let url = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

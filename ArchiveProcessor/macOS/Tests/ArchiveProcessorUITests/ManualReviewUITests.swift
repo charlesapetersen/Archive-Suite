@@ -70,6 +70,10 @@ final class ManualReviewUITests: XCTestCase {
         let shot = FileManager.default.temporaryDirectory.appendingPathComponent("processor-manual-review-\(UUID()).png")
         try app.screenshot().pngRepresentation.write(to: shot)
         print("[shot] manual-review-processor-resumed-card: wrote \(shot.path)")
+        let author = app.textFields["manualReview.field.author"]
+        XCTAssertTrue(author.waitForExistence(timeout: 6))
+        author.click()
+        author.typeText(" Alice Smith; Bob Jones ")
         app.buttons["manualReview.saveCard"].click()
         XCTAssertTrue(app.buttons["Export Reviewed Copies…"].wait(for: \.isEnabled, toEqual: true, timeout: 8),
                       app.debugDescription)
@@ -98,6 +102,14 @@ final class ManualReviewUITests: XCTestCase {
         let catalogue = try String(contentsOf: record, encoding: .utf8)
         XCTAssertTrue(catalogue.contains("1958-03"))
         XCTAssertTrue(catalogue.contains("notRequested"))
+        // W49.manual-review-processor-record-fix: names split and trimmed, filed unread, un-OCRed marked.
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: record)) as? [String: Any])
+        let document = try XCTUnwrap((json["documents"] as? [[String: Any]])?.first)
+        let byline = try XCTUnwrap((document["fields"] as? [String: Any])?["byline"] as? [String: Any])
+        XCTAssertEqual(byline["value"] as? [String], ["Alice Smith", "Bob Jones"], catalogue)
+        let readState = try XCTUnwrap((json["fileFields"] as? [String: Any])?["readState"] as? [String: Any])
+        XCTAssertEqual(readState["value"] as? String, "unread", catalogue)
+        XCTAssertEqual((json["manualReview"] as? [String: Any])?["ocrPending"] as? Bool, true, catalogue)
         let preservation = folderURL.appendingPathComponent("Preservation", isDirectory: true)
         let originals = FileManager.default.enumerator(at: preservation, includingPropertiesForKeys: nil)?
             .allObjects.compactMap { $0 as? URL }.filter { $0.pathExtension == "jpg" } ?? []

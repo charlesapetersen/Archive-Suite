@@ -9,6 +9,8 @@ enum ProcessorManualReviewRecord {
         let marker: ProcessorManualReviewFiling.Marker?
         let sourcePages: [ProcessorManualReviewFiling.PageOrigin]
         let notes: ManualReviewDraft.Fields.Entry?
+        /// True when any page was filed without OCR, so the file can be found for a later read.
+        let ocrPending: Bool?
     }
 
     static func make(groupID: UUID, fields: ManualReviewDraft.Fields, marker: ProcessorManualReviewFiling.Marker?,
@@ -32,7 +34,8 @@ enum ProcessorManualReviewRecord {
 
         let document = ProcessorCatalogueRecord.Document(id: UUID(), ownerFileID: identity.fileID,
                                                          fields: documentFields, enclosedWith: nil)
-        var fileFields = ProcessorCatalogueRecord.FileFields()
+        // A newly filed copy starts unread, as ordinary Processor filing marks it.
+        var fileFields = ProcessorCatalogueRecord.FileFields(readState: .init("unread", origin: "model"))
         if provenance.contains(where: { $0.ocr == .failed }) {
             fileFields.ocrFailed = .init(true, origin: "model")
         }
@@ -42,7 +45,8 @@ enum ProcessorManualReviewRecord {
         let record = try CatalogueRecord(json: candidate)
         let extensionData = try JSONEncoder().encode(ReviewProvenance(
             groupID: groupID, box: box, folder: folder, marker: marker, sourcePages: provenance,
-            notes: fields.entries[.notes]
+            notes: fields.entries[.notes],
+            ocrPending: provenance.contains(where: { $0.ocr == .notRequested }) ? true : nil
         ))
         guard var json = try JSONSerialization.jsonObject(with: candidate) as? [String: Any],
               var documents = json["documents"] as? [[String: Any]], documents.count == 1,
@@ -73,12 +77,12 @@ enum ProcessorManualReviewRecord {
 
     private static func string(_ field: ManualReviewDraft.Field, in fields: ManualReviewDraft.Fields)
         -> ProcessorCatalogueRecord.Field<String>? {
-        fields.entries[field].map { .init($0.value.isEmpty ? nil : $0.value, origin: "user") }
+        fields.text(field).map { .init($0.isEmpty ? nil : $0, origin: "user") }
     }
 
     private static func list(_ field: ManualReviewDraft.Field, in fields: ManualReviewDraft.Fields)
         -> ProcessorCatalogueRecord.Field<[String]>? {
-        fields.entries[field].map { .init($0.value.isEmpty ? nil : [$0.value], origin: "user") }
+        fields.names(field).map { .init($0.isEmpty ? nil : $0, origin: "user") }
     }
 
     private static func date(_ field: ManualReviewDraft.Field, in fields: ManualReviewDraft.Fields, uncertain: Bool)

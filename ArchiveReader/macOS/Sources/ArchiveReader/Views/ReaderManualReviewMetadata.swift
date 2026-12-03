@@ -385,8 +385,7 @@ enum ReaderManualReviewMetadata {
                 edits.append(.init(.document(id, field == .title ? .title : .documentKind),
                                    text.isEmpty ? .clear : .set(.text(text))))
             case .author, .recipient:
-                let names = text.split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty }
+                let names = ManualReviewDraft.Fields.names(text)
                 edits.append(.init(.document(id, field == .author ? .byline : .recipients),
                                    names.isEmpty ? .clear : .set(.names(names))))
             case .date, .sentWith, .publicationDate:

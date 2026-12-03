@@ -20591,3 +20591,17 @@ the same three lines and landing them separately would silently revert part of t
   Measured (gated `testBenchOnScratchPairs`, `PRESERVATION_BENCH_DIR`): 57 PDFs sampled at random from the archive and 3 of 4+ pages, copied to scratch, each against its `qpdf --stream-data=preserve --newline-before-endstream` full save. The check per file went from 0.52-0.57 s to 0.43-0.46 s on the random 57 (alternating runs, a loaded Mac), and from 4.19 to 3.28 s on the multi-page 3. All 1,556 stream pairs were compared as stored and none decoded. The stream comparison was only about 6 s of the 57 files' 31 s before; rendering both files' pages for the pixel comparison is now about 25 s of 25.5 s (0.45 s a file). So the item's 80% did not reproduce on these files, and the conversion's 2-4 s a file is mostly not the check; the full-copy drive was unplugged, so the Columbia files the `sample` was taken on could not be re-measured. The one refusal (053) is qpdf rewriting that file's XMP stream, refused before and after.
   Bench cache: the scratch sample and candidates (`~/Library/Caches/ArchiveSuiteRehearsal/W49.preservation-check-raw-streams/`, about 110 MB of copies) went to the Trash; nothing kept.
   <!-- /W49.preservation-check-raw-streams -->
+- [x] **W49.manual-review-processor-record-fix — Fix Processor Manual Review author/recipient splitting, trimming, `readState`, and un-OCRed status [S · Tier-2]** · §Deep-dive audit fixes (2026-12-02) (lane: processor) — SHIPPED 2026-12-02.
+  ArchiveCore `ManualReviewDraft.Fields` gained the shared filing helpers `text(_:)` (trimmed; empty = deliberate clear),
+  `names(_:)` and `static names(_:)` (split on `;`, trim, drop blanks); Reader's `documentEdits` and the Processor's
+  `ProcessorManualReviewRecord` both use them, so `" Alice Smith; Bob Jones "` files as two names and whitespace-only
+  clears. The Processor record now writes `fileFields.readState` `unread` with origin `model` — what ordinary filing
+  writes (`ProcessorCatalogueRecord.fileFields`); the item text's `origin: "user"` misdescribed that default — and
+  `manualReview.ocrPending: true` when any page was filed without OCR (an optional extension key; SPEC/catalogue.md
+  §Manual review exports says so). Nothing reads `ocrPending` yet. Tests: ArchiveCore
+  `ManualReviewDraftTests.filedFieldsSplitNamesAndTrimText`; Processor `ManualReviewUITests` now types an author list and
+  checks byline, readState and ocrPending on the filed record — failed in the VM on unpatched code (one mangled byline
+  element, empty `fileFields`), passes with the fix. Reader `SegmentPDFExportTests` green, Notes builds, write-surface lint
+  clean. Tier-2 review (Opus): no defects; it noted the Processor date helper's untrimmed `isEmpty` is safe because dates
+  are saved normalised. No bench cache used; no migration written because nothing has been filed for keeps.
+  <!-- /W49.manual-review-processor-record-fix -->

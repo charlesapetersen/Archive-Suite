@@ -335,8 +335,9 @@ Reader remaps an internal link only when it can identify exactly one exported de
 Processor files one PDF/A and companion per reviewed document or applicable container label.
 Its `manualReview.sourcePages` entries record the intake-relative path, physical index, digest,
 rotation and OCR outcome. The companion distinguishes a page read with Vision, a read with no
-text, a failed read and a page for which OCR was never requested. The usual Preservation
-manifest maps each PDF scan to an exact copy of the original photo.
+text, a failed read and a page for which OCR was never requested; `manualReview.ocrPending` is
+true when any page was filed without OCR. A new copy starts with read state `unread`, as ordinary
+filing does. The usual Preservation manifest maps each PDF scan to an exact copy of the original photo.
 
 The originals remain at their original paths. Existing Archive Links continue to address those
 originals. The extensions carry source paths relative to the granted input, while folder grants
