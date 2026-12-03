@@ -654,11 +654,11 @@ Advanced › Lower-scoring and experimental choices, off by default.
 
 ## ⚠️ LIMITATION (W49.proc-pipeline-prune-apply, 2026-11-25): what the owner's pipeline simplifications leave open
 
-- **A collection's day-first date order reaches the one metadata call (W49.proc-metadata-unified-apply, 2026-12-03),
-  but not a model on this Mac's separate tagging and trace calls**, nor the manual auto-date's trace. (The Reader's
-  folder-date confirmation reads it since W49.reader-folder-date-day-first.) There, where the route finds a year but no
-  dated form, the tagging call's month and day can still be a month-first reading (asked:
-  W49.proc-metadata-unified-mac-owner-ok).
+- **A collection's day-first date order reaches the one metadata call (W49.proc-metadata-unified-apply, 2026-12-03) and
+  the local Mac tagging call (W49.proc-metadata-unified-mac, 2026-12-03, Option b)**, as well as the Reader's
+  folder-date confirmation (`W49.reader-folder-date-day-first`). Only the local Mac trace call and the manual
+  auto-date's trace do not carry it. (accepted: Option b keeps the four separate calls on local Mac models until a
+  stronger local model clears the unified bar)
 
 ## FIXED (W40.fix-processor-merged-classification-stale, 2026-11-23) — The Files pane left merged PDF classifications stale
 
@@ -1654,7 +1654,8 @@ Runtime evidence and the final unattended rerun are under `verification/evidence
   separate calls: the open-model unified row (Qwen3.6 27B) fell below the separate calls on sender and title
   (`segbench-results/metadata-unified.md`). On that route a reader that writes no marker still proposes none; the owner
   can type a sent-with date in the manual tag sheet. Live Capture keeps no enclosure relations. Nothing checks that the
-  covering unit is actually a letter. (asked: W49.proc-metadata-unified-mac-owner-ok)
+  covering unit is actually a letter. (accepted: owner 2026-12-03 Option b keeps the separate calls on local Mac models
+  until a stronger local model clears the unified bar)
 - **The manual sheet can now re-point an enclosure at another earlier letter** (or point a non-enclosure at one, or
   clear it) via the Covering letter picker, updating the sent-with date and catalogue companion
   `enclosedWith` while preventing self-links, forward links, label links, and chains. (accepted: fixed,

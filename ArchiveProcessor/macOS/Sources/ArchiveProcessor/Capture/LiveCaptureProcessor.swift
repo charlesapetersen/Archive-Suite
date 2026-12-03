@@ -1723,7 +1723,8 @@ final class LiveCaptureProcessor: ObservableObject {
             return await TagGenerator().generateTagsReporting(
                 for: segment, nearbySegments: [], provider: config.textProvider, model: config.textModel,
                 thinkingLevel: nil, apiKey: config.textAPIKey, vocabulary: config.tagVocabulary,
-                gatewayConfig: config.textGateway, localAgent: config.textLocalAgent)
+                gatewayConfig: config.textGateway, localAgent: config.textLocalAgent,
+                dayFirst: DateRoute.dayFirstSetting(liveSettings(config)))
         }
         return (GeneratedTags(), nil)   // manual mode, no Mac subjects → date/quality only
     }

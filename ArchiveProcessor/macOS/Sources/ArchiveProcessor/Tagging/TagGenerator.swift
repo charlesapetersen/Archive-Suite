@@ -13,11 +13,12 @@ class TagGenerator: ObservableObject {
         apiKey: String,
         vocabulary: [String] = [],
         gatewayConfig: GatewayConfig? = nil,
-        localAgent: LocalAgentConfig? = nil
+        localAgent: LocalAgentConfig? = nil,
+        dayFirst: Bool = false
     ) async -> GeneratedTags {
         await generateTagsReporting(for: segment, nearbySegments: nearbySegments, provider: provider, model: model,
                                     thinkingLevel: thinkingLevel, apiKey: apiKey, vocabulary: vocabulary,
-                                    gatewayConfig: gatewayConfig, localAgent: localAgent).tags
+                                    gatewayConfig: gatewayConfig, localAgent: localAgent, dayFirst: dayFirst).tags
     }
 
     /// W49.proc-fix-s042 — the tags, and why the tagging call gave none when it failed: it threw (after
@@ -32,7 +33,8 @@ class TagGenerator: ObservableObject {
         apiKey: String,
         vocabulary: [String] = [],
         gatewayConfig: GatewayConfig? = nil,
-        localAgent: LocalAgentConfig? = nil
+        localAgent: LocalAgentConfig? = nil,
+        dayFirst: Bool = false
     ) async -> (tags: GeneratedTags, failure: String?) {
         // Box/folder: the item-type token, and the user's colour for it if any (W40.suite-item-types)
         if segment.isBox {
@@ -47,13 +49,39 @@ class TagGenerator: ObservableObject {
         let text = segment.combinedText
         guard !text.isEmpty else { return (GeneratedTags(ocrFailed: true), nil) }
 
-        // Build prompt
-        let contextText = nearbySegments
-            .prefix(3)
-            .map { $0.combinedText.prefix(300) }
-            .joined(separator: "\n---\n")
+        let prompt = Self.prompt(
+            text: text,
+            nearbyTexts: nearbySegments.prefix(3).map { $0.combinedText },
+            vocabulary: vocabulary,
+            dayFirst: dayFirst
+        )
 
-        let prompt = """
+        do {
+            let rawResponse = try await callLLM(prompt: prompt, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey, gatewayConfig: gatewayConfig, localAgent: localAgent)
+            guard let tags = parseTagResponse(rawResponse, vocabulary: vocabulary) else {
+                return (GeneratedTags(dateUncertain: true), "the reply was not the tag JSON")
+            }
+            return (tags, nil)
+        } catch {
+            return (GeneratedTags(dateUncertain: true), Self.failureReason(error))
+        }
+    }
+
+    /// Builds the §5 tagging prompt (used on local Mac models; W49.proc-metadata-unified-mac adds the collection's
+    /// numeric date-order rule so ambiguous all-numeric dates follow `dayFirst`).
+    nonisolated static func prompt(
+        text: String,
+        nearbyTexts: [String],
+        vocabulary: [String] = [],
+        dayFirst: Bool = false
+    ) -> String {
+        let contextText = nearbyTexts
+            .prefix(3)
+            .map { $0.prefix(300) }
+            .joined(separator: "\n---\n")
+        let numericDateOrder = dayFirst ? "day before month (DD/MM/YYYY)" : "month before day (MM/DD/YYYY)"
+
+        return """
         You are a metadata tagging assistant for a historical archive.
 
         Here is the OCR text of a document:
@@ -86,6 +114,7 @@ class TagGenerator: ObservableObject {
         - "month": format "MM MonthName" (e.g. "03 March"). Provide ONLY if the month is explicitly stated in THIS document. NEVER infer or estimate the month from context or nearby documents. Return null otherwise.
         - "day": format "Day D" (e.g. "Day 15", "Day 3"), or null if not determinable
         - "date_uncertain": true if year cannot be determined from the document itself (even if estimated from context)
+        - For an ambiguous all-numeric date, this collection reads \(numericDateOrder). If only one number can be the month, use that number as the month.
         - "subject_tags": \(vocabulary.isEmpty ? "2–6 general-but-specific subject tags (e.g. \"Democratic Party\", \"taxes\", \"education\", \"transportation\", \"business\", \"literature\", \"economics\", \"foreign policy\", \"civil rights\", \"military\", \"journalism\", \"science\", \"health care\", \"labor unions\"). Do NOT use overly broad terms like \"politics\" or \"history\"." : "2–6 tags chosen ONLY from this controlled vocabulary: [\(vocabulary.map { "\"\($0)\"" }.joined(separator: ", "))]. Use only tags from this list that are relevant to the document. Do not invent new tags.")
         - Never emit "OCR Poor": it is a person's assessment, not a subject inferred by the model.
         - "format": document type, e.g. "letter", "memo", "newspaper article", "magazine article", "report", "draft", "speech", "press release", "telegram", "photograph", or null if unclear
@@ -96,16 +125,6 @@ class TagGenerator: ObservableObject {
         - "publication_name": newspaper, magazine, or publication name if applicable, or null
         - Respond with ONLY the JSON object. No commentary.
         """
-
-        do {
-            let rawResponse = try await callLLM(prompt: prompt, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey, gatewayConfig: gatewayConfig, localAgent: localAgent)
-            guard let tags = parseTagResponse(rawResponse, vocabulary: vocabulary) else {
-                return (GeneratedTags(dateUncertain: true), "the reply was not the tag JSON")
-            }
-            return (tags, nil)
-        } catch {
-            return (GeneratedTags(dateUncertain: true), Self.failureReason(error))
-        }
     }
 
     // Tagging uses maxTokens 512 / timeout 120 s (see LLMTextClient — the shared request path).

@@ -20747,3 +20747,7 @@ the same three lines and landing them separately would silently revert part of t
   pages since W49.proc-review-undo checkpoint 9) and now matches. $0 spent; no bench cache used. No migration written:
   nothing to migrate.
   <!-- /W49.proc-metadata-unified-apply -->
+
+- [x] **W49.proc-metadata-unified-mac — Add collection day-first/month-first numeric date order to the local Mac tagging prompt [S]** · §Processor · SHIPPED 2026-12-03 (this commit)
+  Owner 2026-12-03 walkthrough (Option b): kept the four separate calls on local Mac models and added the collection's day-first/month-first numeric date-order rule to `TagGenerator.prompt` (`TagGenerator.swift`), wired `dayFirst` from `OCRProcessor+Tagging.swift` and `LiveCaptureProcessor.swift`, updated `ArchiveProcessor/prompts.md` §5 and `ArchiveProcessor/KNOWN_ISSUES.md`, and verified via `TaggingFailureTestDriver` + `test-tagging-failure.sh` + `test-date-route.sh`.
+  <!-- /W49.proc-metadata-unified-mac -->

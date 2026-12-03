@@ -1995,7 +1995,8 @@ extension OCRProcessor {
             let (tags, failure) = await generator.generateTagsReporting(
                 for: snapshot[i], nearbySegments: nearbyBySeg[i],
                 provider: provider, model: model, thinkingLevel: nil,
-                apiKey: apiKey, vocabulary: vocabulary, gatewayConfig: gateway, localAgent: localAgent
+                apiKey: apiKey, vocabulary: vocabulary, gatewayConfig: gateway, localAgent: localAgent,
+                dayFirst: dayFirst
             )
             if let failure { await MainActor.run { self.recordTaggingCallFailure(failure, segment: snapshot[i]) } }
             var dating: DateRoute.Decision? = nil

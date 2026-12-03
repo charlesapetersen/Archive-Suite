@@ -521,6 +521,15 @@ enum TaggingFailureTestDriver {
               && p.appliedGeneratedTags[files[0]]?.subjectTags == ["Manual Seg Tag"]
               && p.appliedGeneratedTags[files[0]]?.year == "1949"
               && p.jobs[1].classification == .documentContinuation)
+
+        // W49.proc-metadata-unified-mac (Option b): local Mac tagging prompt carries the collection's numeric date order.
+        let mdyPrompt = TagGenerator.prompt(text: "04/07/1962 letter", nearbyTexts: [], dayFirst: false)
+        let dmyPrompt = TagGenerator.prompt(text: "04/07/1962 letter", nearbyTexts: [], dayFirst: true)
+        check("8 TagGenerator.prompt carries month-first vs day-first numeric date order",
+              mdyPrompt.contains("month before day (MM/DD/YYYY)")
+              && !mdyPrompt.contains("day before month (DD/MM/YYYY)")
+              && dmyPrompt.contains("day before month (DD/MM/YYYY)")
+              && !dmyPrompt.contains("month before day (MM/DD/YYYY)"))
     }
 }
 #endif

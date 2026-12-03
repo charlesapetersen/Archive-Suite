@@ -241,6 +241,7 @@ Rules:
 - "month": format "MM MonthName" (e.g. "03 March"). Provide ONLY if the month is explicitly stated in THIS document. NEVER infer or estimate the month from context or nearby documents. Return null otherwise.
 - "day": format "Day D" (e.g. "Day 15", "Day 3"), or null if not determinable
 - "date_uncertain": true if year cannot be determined from the document itself (even if estimated from context)
+- For an ambiguous all-numeric date, this collection reads {month before day (MM/DD/YYYY) | day before month (DD/MM/YYYY)}. If only one number can be the month, use that number as the month.
 - "subject_tags": 2–6 general-but-specific subject tags (e.g. "Democratic Party", "taxes", "education", "transportation", "business", "literature", "economics", "foreign policy", "civil rights", "military", "journalism", "science", "health care", "labor unions"). Do NOT use overly broad terms like "politics" or "history".
   - **When a custom vocabulary is supplied**, this line is replaced with: `2–6 tags chosen ONLY from this controlled vocabulary: ["…", "…"]. Use only tags from this list that are relevant to the document. Do not invent new tags.`
 - Never emit "OCR Poor": it is a person's assessment, not a subject inferred by the model.
