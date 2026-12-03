@@ -2,11 +2,21 @@ import Foundation
 
 /// Translate approved path facts into the same directory run records used by Reader and Adoption.
 enum MigrationContainers {
-    static func check(_ entries: [MigrationManifest.Entry], output: MigrationDestination, apply: Bool) throws -> Int {
+    /// `beforeWrite` runs once, after every target is checked and before the first record is written.
+    static func check(_ entries: [MigrationManifest.Entry], output: MigrationDestination, apply: Bool,
+                      beforeWrite: () throws -> Void = {}) throws -> Int {
         var groups: [String: [MigrationManifest.Entry]] = [:]
+        var spellings: [String: Data] = [:]
         for entry in entries {
             guard let target = entry.target else { throw MigrationError.invalid("An accepted container assignment has no target.") }
-            groups[(target as NSString).deletingLastPathComponent, default: []].append(entry)
+            let directory = (target as NSString).deletingLastPathComponent
+            // On a case-insensitive volume two spellings name one folder and would share one record file.
+            // They are compared as bytes, since Swift string equality treats NFC and NFD as one.
+            let spelling = Data(directory.utf8)
+            guard spellings.updateValue(spelling, forKey: MigrationDryRun.destinationKey(directory)) ?? spelling == spelling else {
+                throw MigrationError.invalid("Accepted targets spell one folder two ways: \(directory)")
+            }
+            groups[directory, default: []].append(entry)
         }
         let plans = try groups.keys.sorted().compactMap { directory -> (String, ContainerFile)? in
             let entries = groups[directory] ?? []
@@ -22,6 +32,7 @@ enum MigrationContainers {
             }
         }
         if apply {
+            if !plans.isEmpty { try beforeWrite() }
             for (path, record) in plans {
                 try Task.checkCancellation()
                 try use(path, in: output) { directory, url in

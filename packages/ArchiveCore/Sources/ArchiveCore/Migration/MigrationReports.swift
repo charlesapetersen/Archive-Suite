@@ -65,6 +65,14 @@ enum MigrationReports {
         for (folder, paths) in value.imageFolders.sorted(by: { $0.key < $1.key }) {
             lines.append("- \(md(folder.isEmpty ? "(source root)" : folder)) · \(paths.count) photos")
         }
+        if !value.mixedImageFolders.isEmpty {
+            lines += ["", "## Images beside PDFs", "",
+                      "These images share a folder with a PDF, so they are not grouped into a document. " +
+                      "The review lists each folder; move the images to their own folder to import them.", ""]
+            for (folder, paths) in value.mixedImageFolders.sorted(by: { $0.key < $1.key }) {
+                lines.append("- \(md(folder.isEmpty ? "(source root)" : folder)) · \(paths.count) photos")
+            }
+        }
         if value.originals != nil {
             lines += ["", "## Original image candidates", ""]
             let originals = value.files.filter { $0.root == "originals" && MigrationInventory.images.contains($0.format) }
@@ -122,12 +130,14 @@ enum MigrationReports {
                         pdfs: Int, intake: Int, containers: Int) -> String {
         let skipped = manifest.entries.filter { $0.decision == .skip }
         let pending = manifest.entries.filter { $0.decision == .review }
+        let beside = manifest.entries.filter { $0.issues.contains { $0.code == "images-beside-pdfs" } }
         var lines = [
             "# Migration receipt", "",
             "Verified at \(Date().ISO8601Format())", "",
             "- \(pdfs) catalogue PDF pairs and \(intake) Processor intake groups",
             "- \(containers) container files",
             "- \(skipped.count) skipped and \(pending.count) still waiting for review",
+            "- \(beside.count) image folders beside PDFs not imported (\(beside.reduce(0) { $0 + $1.sourcePaths.count }) images)",
             "- Inventory SHA-256 `\(manifest.inventorySHA256)`",
             "- Mapping SHA-256 `\(manifest.specSHA256)`",
             "- Review SHA-256 `\(reviewSHA256)`",

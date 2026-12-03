@@ -50,13 +50,21 @@ public enum MigrationImport {
         var changed: MigrationError { .invalid("The source changed during import: \(file.path)") }
 
         func bytes() throws -> Data {
-            guard file.bytes <= MigrationInventory.metadataLimit else { throw changed }
+            let limit = file.format == "pdf" ? MigrationInventory.pdfLimit : MigrationInventory.metadataLimit
+            guard file.bytes <= limit else { throw changed }
             return try withFile { entry in
                 let handle = FileHandle(fileDescriptor: entry.descriptor, closeOnDealloc: false)
-                var bytes = Data()
-                while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
-                    guard Int64(bytes.count + chunk.count) <= file.bytes else { throw changed }
-                    bytes.append(chunk)
+                var bytes = Data(capacity: Int(file.bytes))
+                var reading = true
+                while reading {
+                    try autoreleasepool {
+                        guard let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty else {
+                            reading = false
+                            return
+                        }
+                        guard Int64(bytes.count + chunk.count) <= file.bytes else { throw changed }
+                        bytes.append(chunk)
+                    }
                 }
                 guard bytes.count == file.bytes, MigrationFiles.digest(bytes) == file.sha256 else { throw changed }
                 return bytes
@@ -89,6 +97,8 @@ public enum MigrationImport {
         let destinationPath: String
         let destinationIdentity: CatalogueReadDirectory.Identity
         let rootInstanceID: UUID
+        /// Recorded before the first container record is written, so `verify` checks an interrupted run.
+        var containersStarted: Bool?
     }
 
     public static let ledgerName = "migration-ledger.json"
@@ -114,7 +124,7 @@ public enum MigrationImport {
             if command != .apply, prior == nil { throw MigrationError.invalid("Run import before verification or containers.") }
             let output = try MigrationDestination(destination, state: state.path, inventory: source,
                                                   create: command == .apply && prior == nil)
-            let ledger = try bind(prior, to: output, digest: digest, state: state)
+            var ledger = try bind(prior, to: output, digest: digest, state: state)
             let reader = try CatalogueReader(grantedRoot: output.url, rootInstanceID: ledger.rootInstanceID,
                                              mode: .adopted, staysOnRootVolume: true,
                                              identifyPDF: CataloguePDFIdentity.identify)
@@ -146,15 +156,20 @@ public enum MigrationImport {
             if command == .apply {
                 for entry in pairs {
                     try Task.checkCancellation()
-                    let (inputs, kept, pages) = try pairInputs(entry)
-                    try file(entry, inputs: inputs, kept: kept, pages: pages, state: state, output: output,
-                             filer: filer, rootID: ledger.rootInstanceID, preparePDF: preparePDF)
+                    // Each entry's source, prepared PDF and checks are released before the next entry.
+                    try autoreleasepool {
+                        let (inputs, kept, pages) = try pairInputs(entry)
+                        try file(entry, inputs: inputs, kept: kept, pages: pages, state: state, output: output,
+                                 filer: filer, rootID: ledger.rootInstanceID, preparePDF: preparePDF)
+                    }
                 }
             }
             for entry in staging {
                 try Task.checkCancellation()
-                try MigrationIntake.run(entry, inputs: primary(entry), output: output,
-                                        reviewSHA256: digest, apply: command == .apply)
+                try autoreleasepool {
+                    try MigrationIntake.run(entry, inputs: primary(entry), output: output,
+                                            reviewSHA256: digest, apply: command == .apply)
+                }
             }
             let snapshot = try output.withDirectory { _ in reader.discover() }
             let wanted = Set(pairs.compactMap(\.target).map { Data($0.utf8) })
@@ -164,19 +179,25 @@ public enum MigrationImport {
             }
             for entry in pairs {
                 try Task.checkCancellation()
-                let (_, kept, pages) = try pairInputs(entry)
-                guard let pair = try frozenPair(entry, state: state) else {
-                    throw MigrationError.invalid("The filing ledger is missing an accepted entry.")
+                try autoreleasepool {
+                    let (_, kept, pages) = try pairInputs(entry)
+                    guard let pair = try frozenPair(entry, state: state) else {
+                        throw MigrationError.invalid("The filing ledger is missing an accepted entry.")
+                    }
+                    let occurrence = try occurrence(for: entry, rootID: ledger.rootInstanceID)
+                    let record = try pair.record(for: entry, pageCount: pages)
+                    try pair.checkPreservation(kept, against: record)
+                    try MigrationPair.verify(record, pdfSHA256: pair.pdfSHA256, preservation: pair.preservation,
+                                             reader: reader, occurrence: occurrence, snapshot: snapshot)
                 }
-                let occurrence = try occurrence(for: entry, rootID: ledger.rootInstanceID)
-                let record = try pair.record(for: entry, pageCount: pages)
-                try pair.checkPreservation(kept, against: record)
-                try MigrationPair.verify(record, pdfSHA256: pair.pdfSHA256, preservation: pair.preservation,
-                                         reader: reader, occurrence: occurrence, snapshot: snapshot)
             }
             var containerCount: Int?
-            if try command == .containers || state.read(receiptName) != nil {
-                containerCount = try MigrationContainers.check(pairs, output: output, apply: command == .containers)
+            if try command == .containers || ledger.containersStarted == true || state.read(receiptName) != nil {
+                containerCount = try MigrationContainers.check(pairs, output: output, apply: command == .containers) {
+                    guard ledger.containersStarted != true else { return }
+                    ledger.containersStarted = true
+                    try state.save(ledgerName, MigrationFiles.json(ledger))
+                }
             }
             if command != .verify { try source.requireUnchangedSources() }
             try output.withDirectory { _ in }

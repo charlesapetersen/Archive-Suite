@@ -51,12 +51,19 @@ public struct MigrationInventory: Codable {
     public let folderShapes: [String: Int]
     public let filenameTemplates: [String: Int]
     public let imageFolders: [String: [String]]
+    /// Images in a folder that also holds a PDF. They are not grouped into a document, so the review
+    /// lists each such folder as a blocking entry instead of dropping its images silently.
+    public var mixedImageFolders: [String: [String]] = [:]
 
     static let images: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
     static let tableFormats: Set<String> = ["csv", "tsv", "json", "jsonld"]
     static let metadataFormats: Set<String> = ["pdf", "xmp", "xml"]
     static let censusFormats = images.union(tableFormats).union(metadataFormats).union(["md", "txt", "xlsx", "yaml", "yml", "bib"])
     static let metadataLimit = 128 * 1024 * 1024
+    /// PDFs above `metadataLimit` are inspected through their descriptor rather than buffered. Import still
+    /// prepares the reading PDF in memory and in the state directory, so this stays below the 512 MiB state file
+    /// ceiling with room for the prepared copy's added page and identity.
+    static let pdfLimit = 448 * 1024 * 1024
 
     public static func scan(source: String, originals: String? = nil) throws -> MigrationInventory {
         try MigrationFiles.reader.withoutDownload {
@@ -74,7 +81,10 @@ public struct MigrationInventory: Codable {
     /// Preview thumbnails are a presentation detail and do not participate in source verification.
     func requireUnchangedSources() throws {
         try MigrationFiles.reader.withoutDownload {
-            var scanner = Scanner(makeThumbnails: false)
+            // Unchanged bytes need no second parse: their recorded pages, metadata and tables are reused.
+            var scanner = Scanner(makeThumbnails: false, known: Dictionary(
+                files.filter { $0.sha256 != nil }.map { ($0.root + "\u{0}" + $0.path, $0) }, uniquingKeysWith: { first, _ in first }),
+                knownTables: Dictionary(tables.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first }))
             for (alias, path) in [("primary", Optional(primary)), ("originals", originals)] {
                 guard let path else { continue }
                 guard try MigrationFiles.canonicalDirectory(path) == path else {
@@ -89,6 +99,7 @@ public struct MigrationInventory: Codable {
             }
             let observed = Self.summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
             guard observed.files == expected, observed.imageFolders == imageFolders,
+                  observed.mixedImageFolders == mixedImageFolders,
                   try MigrationFiles.json(observed.tables) == MigrationFiles.json(tables) else {
                 throw MigrationError.invalid("The source census, bytes, or metadata changed. Run a fresh inventory and review.")
             }
@@ -129,11 +140,11 @@ public struct MigrationInventory: Codable {
             if file.format == "pdf" { pdfFolders.insert(folder) }
             if images.contains(file.format) { imagesByFolder[folder, default: []].append(file.path) }
         }
+        let sorted = imagesByFolder.mapValues { $0.sorted { naturalLess($0, $1) } }
         return Self(schemaVersion: 1, primary: primary, originals: originals, files: files, tables: profiled,
                     formats: formats, directoryDepths: depths, folderShapes: folders, filenameTemplates: templates,
-                    imageFolders: imagesByFolder.filter { !pdfFolders.contains($0.key) }.mapValues {
-                        $0.sorted { naturalLess($0, $1) }
-                    })
+                    imageFolders: sorted.filter { !pdfFolders.contains($0.key) },
+                    mixedImageFolders: sorted.filter { pdfFolders.contains($0.key) })
     }
 
     static func stem(_ path: String) -> String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
@@ -160,6 +171,8 @@ public struct MigrationInventory: Codable {
         var tables: [Table] = []
         var thumbnails = 0
         var makeThumbnails = true
+        var known: [String: File] = [:]
+        var knownTables: [String: Table] = [:]
 
         mutating func scanRoot(_ path: String, alias: String) throws {
             try MigrationFiles.reader.withRoot(URL(fileURLWithPath: path, isDirectory: true)) { root in
@@ -223,17 +236,42 @@ public struct MigrationInventory: Codable {
             var bytes: Int64 = 0
             var table: Table?
             do {
-                while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty {
-                    bytes += Int64(chunk.count)
-                    guard bytes <= file.bytes else { throw MigrationError.invalid("File grew during inventory.") }
-                    hasher.update(data: chunk)
-                    if parse && file.bytes <= metadataLimit { buffer.append(chunk) }
+                let buffered = parse && file.bytes <= metadataLimit
+                var reading = true
+                while reading {
+                    // Each chunk is released before the next, so a large census stays at one chunk of memory.
+                    try autoreleasepool {
+                        guard let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty else {
+                            reading = false
+                            return
+                        }
+                        bytes += Int64(chunk.count)
+                        guard bytes <= file.bytes else { throw MigrationError.invalid("File grew during inventory.") }
+                        hasher.update(data: chunk)
+                        if buffered { buffer.append(chunk) }
+                    }
                 }
                 guard bytes == file.bytes else { throw MigrationError.invalid("Incomplete file read.") }
                 file.sha256 = MigrationFiles.hex(hasher.finalize())
+                var attributesFailed = false
                 do { try MigrationMetadata.attributes(descriptor, file: &file) }
-                catch { file.metadataIssue = "metadata-unreadable" }
-                if parse && file.bytes > metadataLimit {
+                catch {
+                    file.metadataIssue = "metadata-unreadable"
+                    attributesFailed = true
+                }
+                if parse, let prior = known[file.root + "\u{0}" + file.path], reusable(prior, for: file) {
+                    // Pages, metadata and tables are a pure function of the bytes just hashed.
+                    file.issue = prior.issue
+                    // A fresh attribute failure is kept: the recorded value cannot vouch for this read.
+                    if !attributesFailed { file.metadataIssue = prior.metadataIssue }
+                    file.metadata = prior.metadata
+                    file.pages = prior.pages
+                    if tableFormats.contains(file.format), let prior = knownTables[file.path] {
+                        table = Table(path: prior.path, columns: prior.columns, rows: prior.rows, profiles: [:])
+                    }
+                } else if parse && file.format == "pdf" && file.bytes > metadataLimit && file.bytes <= pdfLimit {
+                    try MigrationMetadata.pdf(descriptor: descriptor, size: file.bytes, file: &file)
+                } else if parse && file.bytes > metadataLimit {
                     file.metadataIssue = "metadata-size-limit"
                     if file.format == "pdf" || images.contains(file.format) { file.issue = "source-inspection-limit" }
                 } else if parse {
@@ -251,6 +289,14 @@ public struct MigrationInventory: Codable {
             }
             if let table { tables.append(table) }
             if file.thumbnail != nil { thumbnails += 1 }
+        }
+
+        /// A recorded file whose parse can stand for this one. A recorded `metadata-unreadable` may have
+        /// come from the parse or from the attributes, so that file is parsed again.
+        private func reusable(_ prior: File, for file: File) -> Bool {
+            prior.sha256 == file.sha256 && prior.bytes == file.bytes && prior.format == file.format &&
+                prior.metadataIssue != "metadata-unreadable" &&
+                (!tableFormats.contains(file.format) || knownTables[file.path] != nil)
         }
     }
 }

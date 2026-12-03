@@ -212,6 +212,31 @@ enum MigrationDryRun {
         }
         flagCollisions(&entries)
         flagSharedOriginals(&entries)
+        for folder in inventory.mixedImageFolders.keys.sorted() {
+            let files = try (inventory.mixedImageFolders[folder] ?? []).map { path in
+                guard let file = byPath[path], MigrationInventory.images.contains(file.format), !file.isDirectory,
+                      (path as NSString).deletingLastPathComponent == folder else {
+                    throw MigrationError.invalid("Invalid image group in inventory.")
+                }
+                return file
+            }
+            guard !files.isEmpty, Set(files.map(\.path)).count == files.count else {
+                throw MigrationError.invalid("Empty or repeated image group in inventory.")
+            }
+            // Images beside a PDF may be its page scans or separate photographs. The kit cannot tell
+            // which, so they are listed for review rather than grouped or dropped.
+            let mode = spec.pairing?.imageGrouping?.importMode.rawValue ?? "image-only"
+            var entry = MigrationManifest.Entry(id: MigrationFiles.digest(Data(("mixed\u{0}" + mode + "\u{0}" + folder).utf8)),
+                                                sourcePaths: files.map(\.path), sourceKey: folder, mode: mode)
+            if incomplete { entry.warn("inventory-incomplete", "Rescan after every source directory is readable.", blocking: true) }
+            for file in files {
+                if let issue = file.issue { entry.warn(issue, file.path, blocking: true) }
+            }
+            entry.warn("images-beside-pdfs", "\(files.count) images share \(folder.isEmpty ? "the source root" : folder) " +
+                       "with a PDF. Move them to their own folder and run a fresh inventory, or skip them.", blocking: true)
+            entries.append(entry)
+        }
+        entries.sort { $0.sourceKey.utf8.lexicographicallyPrecedes($1.sourceKey.utf8) }
         let usedColumns = Dictionary(grouping: spec.fieldRules.compactMap { MigrationSpec.sidecarSelector($0.from) }, by: { $0.0 })
         var unused: [String: [String]] = [:]
         for table in inventory.tables {
@@ -471,7 +496,7 @@ enum MigrationDryRun {
         }
     }
 
-    private static func destinationKey(_ path: String) -> String {
+    static func destinationKey(_ path: String) -> String {
         path.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
     }
 
@@ -490,6 +515,23 @@ enum MigrationDryRun {
             }
         }
         var conflicts: Set<Int> = []
+        // Parent folders that differ only by case or Unicode form are one folder on APFS. Filing would
+        // stop partway through, so every entry under either spelling waits for review.
+        // Spellings are compared as bytes: Swift string equality would treat NFC and NFD as one.
+        var folders: [String: [Data: [Int]]] = [:]
+        for index in entries.indices {
+            guard let path = entries[index].target else { continue }
+            let namespace = entries[index].mode == MigrationSpec.ImageMode.stage.rawValue ? "staging/" : "archive/"
+            var components = path.components(separatedBy: "/")
+            if namespace == "archive/" { components.removeLast() }
+            for depth in components.indices {
+                let folder = components[...depth].joined(separator: "/")
+                folders[namespace + destinationKey(folder), default: [:]][Data(folder.utf8), default: []].append(index)
+            }
+        }
+        for spellings in folders.values where spellings.count > 1 {
+            for indexes in spellings.values { conflicts.formUnion(indexes) }
+        }
         for (key, indexes) in paths {
             if indexes.count > 1 { conflicts.formUnion(indexes) }
             var parent = key

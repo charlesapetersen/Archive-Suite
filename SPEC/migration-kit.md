@@ -11,9 +11,12 @@ non-regular files, and cloud placeholders. Directories it cannot read are listed
 
 Metadata comes from Finder tags and labels, PDF Info and XMP, image EXIF/IPTC/XMP, and UTF-8 CSV,
 TSV, JSON, and JSON-LD exports. JSON tables may be an array of objects or use an `items` or `@graph`
-array. Spreadsheet workbooks can be exported to CSV or TSV. Metadata parsers read files up to 128 MiB.
-The first six usable page samples are small PNG previews. Image-only folders are potential documents,
-with numeric filename ordering. The inventory is private local data, including actual paths, metadata
+array. Spreadsheet workbooks can be exported to CSV or TSV. Metadata parsers read files up to 128 MiB;
+PDFs up to 448 MiB are read for their pages and identity without being loaded whole, and larger ones
+need review. The first six usable page samples are small PNG previews. Image-only folders are potential
+documents, with numeric filename ordering. Images in a folder that also holds a PDF are not grouped:
+the review lists each such folder as a blocking `images-beside-pdfs` entry, which you skip or resolve by
+moving the images to their own folder and taking a fresh inventory, and the receipt counts them. The inventory is private local data, including actual paths, metadata
 values, and previews. Use the disclosure stage below to prepare model input.
 
 ## Prepare your source and metadata
@@ -110,7 +113,8 @@ enable **Use Catalogue Companions for This Folder**.
 from disk. It leaves differing existing container files in place. The receipt in
 `migration-receipt.md` records the verified counts, the mapping and review digests, any recorded
 disclosure digest, and the items skipped or still waiting for review. Subsequent `verify` runs
-check those container records too.
+check those container records too, including after a `containers` run that was interrupted before
+its receipt: the ledger records that container writing began.
 
 For image-only groups, choose a mapping mode before review.
 
@@ -220,7 +224,8 @@ with columns `file` and `caption` can join each PDF to its caption by filename.
   alternation, lookarounds and backreferences are rejected. The captured text is the result.
 - A target template uses `{name}`, `{stem}`, and optional container values such as `{container.box}`
   within relative path components. Destination collisions are checked under case-insensitive,
-  Unicode-normalized comparison. Image folders have a projected PDF path or Processor staging
+  Unicode-normalized comparison, for parent folders as well as files: `Box1/a.pdf` and `box1/b.pdf`
+  both wait for review. Image folders have a projected PDF path or Processor staging
   folder, according to `importMode`. Files with multiple image frames require review before approval.
 - Add `"originals"` after `"primary"` in `roots` when pairing a separate originals directory. List
   `mirrored` and/or `stem` in priority order. Multiple matches in a tier go to review.

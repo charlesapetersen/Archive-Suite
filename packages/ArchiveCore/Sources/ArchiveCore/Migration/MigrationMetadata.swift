@@ -57,14 +57,74 @@ enum MigrationMetadata {
     }
 
     private static func pdf(_ data: Data, file: inout MigrationInventory.File, thumbnail: Bool) throws {
-        guard let provider = CGDataProvider(data: data as CFData), let pdf = CGPDFDocument(provider),
-              !pdf.isEncrypted, pdf.numberOfPages > 0 else {
+        guard let provider = CGDataProvider(data: data as CFData) else {
+            file.issue = "pdf-unreadable"
+            return
+        }
+        try pdf(provider, file: &file, thumbnail: thumbnail ? data : nil)
+    }
+
+    /// Inspect a PDF above the metadata buffer limit through its open descriptor, without reading it into memory.
+    static func pdf(descriptor: Int32, size: Int64, file: inout MigrationInventory.File) throws {
+        let source = DescriptorSource(descriptor: descriptor, size: size)
+        var callbacks = CGDataProviderDirectCallbacks(
+            version: 0, getBytePointer: nil, releaseBytePointer: nil,
+            getBytesAtPosition: { info, buffer, position, count in
+                guard let info else { return 0 }
+                return Unmanaged<DescriptorSource>.fromOpaque(info).takeUnretainedValue().read(buffer, at: position, count: count)
+            },
+            releaseInfo: { info in
+                if let info { Unmanaged<DescriptorSource>.fromOpaque(info).release() }
+            })
+        guard let provider = CGDataProvider(directInfo: Unmanaged.passRetained(source).toOpaque(), size: off_t(size),
+                                            callbacks: &callbacks) else {
+            file.issue = "pdf-unreadable"
+            return
+        }
+        try pdf(provider, file: &file, thumbnail: nil)
+        if source.failed {
+            // Pages and identity read from part of the file cannot be trusted, so the PDF blocks review.
+            file.pages = nil
+            file.metadata = [:]
+            file.issue = "pdf-unreadable"
+        }
+    }
+
+    private final class DescriptorSource {
+        let descriptor: Int32
+        let size: Int64
+        var failed = false
+
+        init(descriptor: Int32, size: Int64) {
+            self.descriptor = descriptor
+            self.size = size
+        }
+
+        func read(_ buffer: UnsafeMutableRawPointer, at position: off_t, count: Int) -> Int {
+            guard position >= 0, position <= size else { return 0 }
+            let wanted = min(count, Int(size - position))
+            var done = 0
+            while done < wanted {
+                let read = pread(descriptor, buffer + done, wanted - done, position + off_t(done))
+                if read < 0 && errno == EINTR { continue }
+                guard read > 0 else {
+                    failed = true
+                    break
+                }
+                done += read
+            }
+            return done
+        }
+    }
+
+    private static func pdf(_ provider: CGDataProvider, file: inout MigrationInventory.File, thumbnail data: Data?) throws {
+        guard let pdf = CGPDFDocument(provider), !pdf.isEncrypted, pdf.numberOfPages > 0 else {
             file.issue = "pdf-unreadable"
             return
         }
         file.pages = pdf.numberOfPages
         if CataloguePDFIdentity.identity(in: pdf) != nil { file.issue = "already-catalogued" }
-        if thumbnail {
+        if let data {
             file.thumbnail = PDFThumbnailer.boundedPNG(pdf: data, pageIndex: 0, longestEdge: 440)?.base64EncodedString()
         }
         if let info = pdf.info {

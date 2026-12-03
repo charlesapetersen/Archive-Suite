@@ -178,6 +178,7 @@ def pdf_import(scratch):
     nested = source / "County Records" / "Box 6"
     nested.mkdir(parents=True)
     (nested / "A_Mapped.pdf").write_bytes(blank_pdf())
+    (nested / "loose-scan.png").write_bytes(IMAGE)
     (source / "B_Plain.pdf").write_bytes(blank_pdf())
     (source / "Leave out.pdf").write_bytes(blank_pdf())
     subprocess.run(["xattr", "-w", "com.example.fixture", "before", scan], check=True)
@@ -250,6 +251,13 @@ def pdf_import(scratch):
     assert not (state / "migration-receipt.md").exists()
     container.unlink()
 
+    # An interrupted containers run is recorded before its first write, so verify checks what it left.
+    container.parent.chmod(0o500)
+    run(state, "containers", output, error="")
+    container.parent.chmod(0o700)
+    assert not container.exists() and not (state / "migration-receipt.md").exists()
+    run(state, "verify", output, error="Container records differ")
+
     run(state, "containers", output)
     field_runs = json.loads(container.read_bytes())["runs"]
     assert [row["start"] for row in field_runs] == ["A_Mapped.pdf", "A_Mapped.pdf", "B_Plain.pdf"]
@@ -259,6 +267,7 @@ def pdf_import(scratch):
     receipt = (state / "migration-receipt.md").read_text()
     assert "3 catalogue PDF pairs" in receipt and "1 container files" in receipt
     assert "Leave out.pdf · skip" in receipt and "repository-from-path" in receipt
+    assert "1 image folders beside PDFs not imported (1 images)" in receipt and "images-beside-pdfs" in receipt
     original_container = container.read_bytes()
     run(state, "containers", output)
     assert container.read_bytes() == original_container
