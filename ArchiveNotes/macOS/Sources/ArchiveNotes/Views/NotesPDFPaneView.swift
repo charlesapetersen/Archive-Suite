@@ -13,9 +13,16 @@ final class NotesPDFPaneController: ObservableObject {
 
     private var savedScale: CGFloat?
     private var isApplying = false
+    /// Set while the pane loads a document inside `makeNSView`/`updateNSView`, where PDFKit posts
+    /// `PDFViewPageChanged` synchronously; syncing then would publish during a view update (S-055).
+    private var suppressPageSync = false
 
-    init(initialPageIndex: Int = 0) {
+    /// Seed `pageCount` with the document's page count so the first load publishes nothing from
+    /// inside SwiftUI's view creation (W49.notes-preview-s055).
+    init(initialPageIndex: Int = 0, pageCount: Int = 0) {
         self.initialPageIndex = max(0, initialPageIndex)
+        self.pageCount = max(0, pageCount)
+        self.currentPageIndex = clampedInitialPageIndex
     }
 
     /// Maps a 1-based durable-link page number onto a safe 0-based page index for `pageCount`.
@@ -65,7 +72,7 @@ final class NotesPDFPaneController: ObservableObject {
     }
 
     func syncCurrentPage() {
-        guard let v = pdfView, let doc = v.document, let page = v.currentPage else { return }
+        guard !suppressPageSync, let v = pdfView, let doc = v.document, let page = v.currentPage else { return }
         let index = doc.index(for: page)
         if index != NSNotFound, index != currentPageIndex {
             currentPageIndex = index
@@ -85,11 +92,27 @@ final class NotesPDFPaneController: ObservableObject {
         savedScale = v.scaleFactor
     }
 
+    /// Runs `body` (a document load from a view update) without page-change syncs publishing.
+    func withPageSyncSuppressed(_ body: () -> Void) {
+        let was = suppressPageSync
+        suppressPageSync = true
+        defer { suppressPageSync = was }
+        body()
+    }
+
+    /// Called from `makeNSView`/`updateNSView`, so it must not publish synchronously (S-055).
+    /// The view is positioned now; changed published state is deferred to the next main-queue
+    /// turn, and state that already matches (the seeded first load) is left untouched.
     func documentDidLoad(_ doc: PDFDocument?) {
-        pageCount = doc?.pageCount ?? 0
-        let target = clampedInitialPageIndex
-        currentPageIndex = target
-        applyToView(targetPageIndex: target)
+        let count = doc?.pageCount ?? 0
+        let target = count > 0 ? max(0, min(count - 1, initialPageIndex)) : 0
+        withPageSyncSuppressed { applyToView(targetPageIndex: target) }
+        guard pageCount != count || currentPageIndex != target else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if self.pageCount != count { self.pageCount = count }
+            if self.currentPageIndex != target { self.currentPageIndex = target }
+        }
     }
 
     func applyToView(targetPageIndex: Int? = nil) {
@@ -142,13 +165,13 @@ struct NotesPDFPaneView: NSViewRepresentable {
         NotificationCenter.default.addObserver(context.coordinator,
                                                selector: #selector(Coordinator.pageChanged(_:)),
                                                name: .PDFViewPageChanged, object: view)
-        loadDocument(into: view)
+        Self.load(document, into: view, controller: controller)
         return view
     }
 
     func updateNSView(_ view: PDFView, context: Context) {
         controller.pdfView = view
-        if view.document !== document { loadDocument(into: view) }
+        if view.document !== document { Self.load(document, into: view, controller: controller) }
     }
 
     static func dismantleNSView(_ nsView: PDFView, coordinator: Coordinator) {
@@ -156,13 +179,15 @@ struct NotesPDFPaneView: NSViewRepresentable {
         NotificationCenter.default.removeObserver(coordinator, name: .PDFViewPageChanged, object: nsView)
     }
 
-    private func loadDocument(into view: PDFView) {
-        view.clearSelection()
-        let multiPage = (document?.pageCount ?? 0) > 1
-        view.displayMode = multiPage ? .singlePageContinuous : .singlePage
-        view.displaysPageBreaks = multiPage
-        view.document = document
-        view.layoutDocumentView()
+    static func load(_ document: PDFDocument?, into view: PDFView, controller: NotesPDFPaneController) {
+        controller.withPageSyncSuppressed {
+            view.clearSelection()
+            let multiPage = (document?.pageCount ?? 0) > 1
+            view.displayMode = multiPage ? .singlePageContinuous : .singlePage
+            view.displaysPageBreaks = multiPage
+            view.document = document
+            view.layoutDocumentView()
+        }
         controller.documentDidLoad(document)
     }
 }

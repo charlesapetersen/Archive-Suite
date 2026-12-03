@@ -1,6 +1,7 @@
 import Testing
 import AppKit
 import PDFKit
+import Combine
 @testable import ArchiveNotes
 import ArchiveNotesCore
 
@@ -104,7 +105,7 @@ struct NotesPDFPaneControllerTests {
         view.document = doc
 
         // Open on 1-based page 5 (0-based index 4) of a 6-page merged PDF.
-        let controller = NotesPDFPaneController(initialPageIndex: 4)
+        let controller = NotesPDFPaneController(initialPageIndex: 4, pageCount: doc.pageCount)
         controller.pdfView = view
         controller.documentDidLoad(doc)
 
@@ -158,7 +159,7 @@ struct NotesPDFPaneControllerTests {
         let doc = makeMultiPageDoc(pages: 1)
         let view = PDFView(frame: NSRect(x: 0, y: 0, width: 400, height: 500))
         view.document = doc
-        let controller = NotesPDFPaneController(initialPageIndex: 0)
+        let controller = NotesPDFPaneController(initialPageIndex: 0, pageCount: doc.pageCount)
         controller.pdfView = view
         controller.documentDidLoad(doc)
 
@@ -167,6 +168,96 @@ struct NotesPDFPaneControllerTests {
         #expect(!controller.canGoPrevious)
         #expect(!controller.canGoNext)
         #expect(controller.isOnInitialPage)
+    }
+
+    @MainActor @Test("init seeds pageCount and the clamped initial page")
+    func initSeedsState() {
+        let controller = NotesPDFPaneController(initialPageIndex: 9, pageCount: 6)
+        #expect(controller.pageCount == 6)
+        #expect(controller.currentPageIndex == 5)
+        #expect(controller.isOnInitialPage)
+    }
+
+    /// W49.notes-preview-s055: `documentDidLoad` runs inside `makeNSView`/`updateNSView`, so it must
+    /// not publish synchronously ("Publishing changes from within view updates").
+    @MainActor @Test("document load publishes nothing synchronously; a changed document publishes later")
+    func documentLoadDoesNotPublishSynchronously() async throws {
+        let doc = makeMultiPageDoc(pages: 6)
+        let view = PDFView(frame: NSRect(x: 0, y: 0, width: 400, height: 500))
+        view.displayMode = .singlePageContinuous
+        let controller = NotesPDFPaneController(initialPageIndex: 4, pageCount: doc.pageCount)
+        controller.pdfView = view
+        var publishes = 0
+        let sub = controller.objectWillChange.sink { publishes += 1 }
+        defer { sub.cancel() }
+
+        // The pane's load path: the view's document is set (PDFKit posts page changes), then didLoad.
+        controller.withPageSyncSuppressed {
+            view.document = doc
+            controller.syncCurrentPage()   // what PDFViewPageChanged would trigger mid-load
+        }
+        controller.documentDidLoad(doc)
+        #expect(publishes == 0, "a seeded load must not publish from inside a view update")
+        #expect(view.currentPage === doc.page(at: 4), "the view is still positioned on the linked page")
+
+        // Swapping in a different document (updateNSView) defers the published change.
+        publishes = 0
+        let shorter = makeMultiPageDoc(pages: 3)
+        controller.withPageSyncSuppressed { view.document = shorter }
+        controller.documentDidLoad(shorter)
+        #expect(publishes == 0, "documentDidLoad must not publish inside a view update")
+        for _ in 0..<100 where controller.pageCount != 3 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(controller.pageCount == 3)
+        #expect(controller.currentPageIndex == 2)
+    }
+
+    @MainActor @Test("the pane's load path, with its page-change observer wired, publishes nothing synchronously")
+    func paneLoadPathWithObserverIsSilent() async throws {
+        let doc = makeMultiPageDoc(pages: 6)
+        let view = PDFView(frame: NSRect(x: 0, y: 0, width: 400, height: 500))
+        let controller = NotesPDFPaneController(initialPageIndex: 4, pageCount: doc.pageCount)
+        controller.pdfView = view
+        let coordinator = NotesPDFPaneView.Coordinator(controller: controller)
+        NotificationCenter.default.addObserver(coordinator, selector: #selector(NotesPDFPaneView.Coordinator.pageChanged(_:)),
+                                               name: .PDFViewPageChanged, object: view)
+        defer { NotificationCenter.default.removeObserver(coordinator) }
+        var publishes = 0
+        let sub = controller.objectWillChange.sink { publishes += 1 }
+        defer { sub.cancel() }
+
+        NotesPDFPaneView.load(doc, into: view, controller: controller)
+        #expect(publishes == 0, "makeNSView's load must not publish")
+        #expect(view.currentPage === doc.page(at: 4))
+
+        // updateNSView with a new document: positioned now, published on a later turn.
+        let shorter = makeMultiPageDoc(pages: 2)
+        NotesPDFPaneView.load(shorter, into: view, controller: controller)
+        #expect(publishes == 0, "updateNSView's load must not publish")
+        for _ in 0..<100 where controller.pageCount != 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(controller.pageCount == 2)
+        #expect(controller.currentPageIndex == 1)
+        #expect(view.currentPage === shorter.page(at: 1))
+    }
+
+    @MainActor @Test("seeded first load publishes nothing at all")
+    func seededFirstLoadIsSilent() async throws {
+        let doc = makeMultiPageDoc(pages: 4)
+        let view = PDFView(frame: NSRect(x: 0, y: 0, width: 400, height: 500))
+        view.displayMode = .singlePageContinuous
+        let controller = NotesPDFPaneController(initialPageIndex: 2, pageCount: doc.pageCount)
+        controller.pdfView = view
+        var publishes = 0
+        let sub = controller.objectWillChange.sink { publishes += 1 }
+        defer { sub.cancel() }
+        controller.withPageSyncSuppressed { view.document = doc }
+        controller.documentDidLoad(doc)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(publishes == 0)
+        #expect(controller.currentPageIndex == 2)
     }
 }
 

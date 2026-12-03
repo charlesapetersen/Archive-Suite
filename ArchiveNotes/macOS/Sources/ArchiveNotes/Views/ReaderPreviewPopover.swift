@@ -274,7 +274,7 @@ final class ReaderPreviewPopover {
         }
 
         let targetIndex = NotesPDFPaneController.clampedPageIndex(oneBased: page, pageCount: doc.pageCount)
-        let controller = NotesPDFPaneController(initialPageIndex: targetIndex)
+        let controller = NotesPDFPaneController(initialPageIndex: targetIndex, pageCount: doc.pageCount)
         let content = PreviewContentView(document: doc, controller: controller, fileName: fileURL.lastPathComponent)
 
         let pop = NSPopover()
