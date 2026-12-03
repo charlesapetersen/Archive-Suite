@@ -29,6 +29,9 @@ enum UnifiedMetadata {
     static let maxTokens = 8192
     static let timeout: TimeInterval = 180
 
+    /// Marks a resume key as the one call's, so answers a journal kept from the separate calls are not reused for it.
+    static let progressMark = "unified-metadata-v1"
+
     /// Whether a run on this backend makes the one call. A model on this Mac keeps the separate calls (above).
     static func applies(gateway: GatewayConfig?) -> Bool { gateway?.isLocalModel != true }
 
@@ -301,9 +304,10 @@ enum UnifiedMetadata {
 
     // MARK: What each part of the reply becomes
 
-    /// The reply's date as a trace reply (`DateRoute.parseTrace`), its source and quote as the evidence it cites.
+    /// The reply's date as a trace reply (`DateRoute.parseTrace`), its source and quote as the evidence it cites. A reply
+    /// with no date object reads as an unanswered trace, so the rule's explicit year stands without the model's flag.
     static func trace(_ r: Reply) -> DateRoute.Trace {
-        guard let d = r.date else { return DateRoute.Trace(parsed: true) }
+        guard let d = r.date else { return DateRoute.Trace() }
         var js: [String: Any] = [:]
         for k in ["year", "lo", "hi", "date_uncertain"] { if let v = d[k], !(v is NSNull) { js[k] = v } }
         let source = (d["source"] as? String).map(DateRoute.strip).flatMap { $0.isEmpty ? nil : $0 }
@@ -425,6 +429,63 @@ enum UnifiedMetadata {
         let measured: Bool
         /// Why there is no answer, for the status line and the run log.
         let failure: String?
+    }
+
+    /// What one document's call settles, for Process Files and Live Capture alike: its tags, its date (the dating route
+    /// on the reply's date, then the image pass where step 2 runs; `datingInput` nil when no date is routed), and,
+    /// where the policies run them, its names and its gateway item fields. On the measured route the reply, read with the
+    /// page images, supplies both; a reply the measured route did not give (its image call failed) supplies no item
+    /// fields, so a resume asks again. Elsewhere the reply had no images: names keep their dedicated call, which measured
+    /// better text only (`segbench-results/metadata-unified-lead.md`); a Mac item-field route is the caller's. `names`
+    /// nil: no names are read. `failure` is why the call gave no reply, reported as a failed tagging call was.
+    static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
+                       dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
+                       gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?,
+                       localNameEligible: Bool) async -> (saved: SavedSegmentTags, failure: String?) {
+        let answer = await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
+        let reply = parse(answer.raw)
+        let failure = answer.failure ?? (reply == nil ? "the reply was not the tag JSON" : nil)
+        let tags = reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
+        var dating: DateRoute.Decision? = nil
+        if let datingInput, !Task.isCancelled {
+            // An unanswered call reads as an unparsed trace: the rule's explicit year stands (08-dating.md, "Fallback").
+            dating = await DateRoute.run(datingInput, trace: reply.map(trace) ?? DateRoute.Trace(),
+                                         measured: answer.measured, context: context(text: input.text, near: input.near),
+                                         backend: backend, imageEveryDocument: imageEveryDocument, dayFirst: dayFirst)
+        }
+        var fields: ItemFieldResult? = nil
+        if gatewayItemFields, !Task.isCancelled {
+            let route = "Gateway · " + gatewayModel
+            if let reply, answer.measured {
+                fields = ItemFieldResult(route: route, outcome: .read(itemReading(reply)))
+            } else {
+                fields = ItemFieldResult(route: route, outcome: .failed(answer.measured
+                    ? "the reply was not a JSON object" : "the call failed"))
+            }
+        }
+        let proposal = reply.flatMap { enclosure($0, text: input.text, near: input.near) }
+        guard var inputs = base, !Task.isCancelled else {
+            return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
+                    failure)
+        }
+        inputs.format = tags.format
+        guard case .run(let run) = EntityRunPolicy.decide(inputs),
+              !run.usesLocalFinder || (localNameEligible
+                  && !combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else {
+            return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
+                    failure)
+        }
+        let found: EntityResult
+        if !run.usesLocalFinder, backend.measured {
+            found = reply.map { EntityResult(decision: run, outcome: .extracted(names($0, text: input.text))) }
+                ?? EntityResult(decision: run, outcome: .failed("the call failed"))
+        } else {
+            found = await EntityExtractor.extract(text: combinedText, decision: run, provider: backend.provider,
+                                                  model: backend.model, apiKey: backend.apiKey,
+                                                  gatewayConfig: backend.gateway)
+        }
+        return (SavedSegmentTags(tags: tags, entities: found, dating: dating, fields: fields, enclosure: proposal),
+                failure)
     }
 
     /// One document through the call. On the measured route, Gemini 3.7 Flash with the page images; a gateway that

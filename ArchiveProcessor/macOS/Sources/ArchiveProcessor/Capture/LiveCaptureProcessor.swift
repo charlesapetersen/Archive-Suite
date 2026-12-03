@@ -1461,25 +1461,37 @@ final class LiveCaptureProcessor: ObservableObject {
         // card it still offers used to be discarded without a word. A box or folder stays untagged: without
         // its app colour, a phone year or Q would make its label photo read as a rated document.
         let humanOnly = config.taggingMode == .none
-        let computed = humanOnly
-            ? (tags: GeneratedTags(subjectTags: mac?.subjects ?? []), failure: nil)
-            : await computeTags(group: group, segment: segment, mac: mac, config: config)
+        // W49.proc-metadata-unified-apply — off this Mac's models, one call answers the tags, the date and (on the
+        // measured route) the names and item fields, as in Process Files; the B8 guards below cover it alike.
+        let unified = humanOnly ? nil
+            : await liveUnified(group: group, segment: segment, results: results, mac: mac, config: config)
+        let computed: (tags: GeneratedTags, failure: String?)
+        if humanOnly {
+            computed = (GeneratedTags(subjectTags: mac?.subjects ?? []), nil)
+        } else if let unified {
+            computed = (unified.saved.tags, unified.failure)
+        } else {
+            computed = await computeTags(group: group, segment: segment, mac: mac, config: config)
+        }
         var tags = computed.tags
         // B8: a Clear during the tagging call ends here, before the names and dating calls below spend anything or
         // re-read the settings of a session that is gone (W46.date-route-other-paths).
         guard clearGeneration == startedGeneration else { return }
         // W46.ent-feature-live — the names call after the tagging call, on the tagging reply's `format`. The B8 guard
         // below covers this await too: nothing between here and it touches session state.
-        let entities = await liveEntities(group: group, segment: segment, results: results, tags: tags, mac: mac, config: config)
+        let entities = unified != nil ? unified?.saved.entities
+            : await liveEntities(group: group, segment: segment, results: results, tags: tags, mac: mac, config: config)
         guard clearGeneration == startedGeneration else { return }
         // W46.date-route-other-paths — the dating route replaces the tagging call's date, as in Process Files, on a
         // document the tagging call dated here and whose phone (or Mac card) gives no year. Same B8 cover as above.
-        let routeDating = humanOnly ? nil
+        let routeDating = humanOnly ? nil : unified != nil ? unified?.saved.dating
             : await liveDating(group: group, segment: segment, results: results, tags: tags, mac: mac, config: config)
         guard clearGeneration == startedGeneration else { return }
-        let itemFields = humanOnly ? nil
-            : await liveItemFields(group: group, segment: segment, results: results, tags: tags, mac: mac,
-                                   config: config)
+        var itemFields = humanOnly ? nil : unified?.saved.fields
+        if !humanOnly, itemFields == nil {
+            itemFields = await liveItemFields(group: group, segment: segment, results: results, tags: tags, mac: mac,
+                                              config: config, gateway: unified == nil)
+        }
         guard clearGeneration == startedGeneration else { return }
         // W47.ct-folder-date-live — then, after the last call, the confirmed date of the folder run it is in (step 3b).
         // A card saved later re-dates it at Finish (`redateFromFolders`), from the tags kept here before any dating.
@@ -1783,6 +1795,35 @@ final class LiveCaptureProcessor: ObservableObject {
                                    dayFirst: DateRoute.dayFirstSetting(liveSettings(config)))
     }
 
+    /// W49.proc-metadata-unified-apply — the one metadata call for an automatic document that is not Mac-tagged and has
+    /// text, off this Mac's models (`UnifiedMetadata.settle`): no neighbours, as the Live calls it replaces sent none;
+    /// its date routed unless the phone or the Mac card gives a year; its names on the Process Files policy; its gateway
+    /// item fields where that route runs. nil: the separate calls (or none) apply.
+    private func liveUnified(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult], mac: MacSegmentTags?,
+                             config: SessionProcessingConfig) async -> (saved: SavedSegmentTags, failure: String?)? {
+        guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
+              !segment.combinedText.isEmpty, UnifiedMetadata.applies(gateway: config.textGateway) else { return nil }
+        let settings = liveSettings(config)
+        let dayFirst = DateRoute.dayFirstSetting(settings)
+        let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
+        let backend = DateRoute.Backend(provider: config.textProvider, model: config.textModel, apiKey: config.textAPIKey,
+                                        gateway: config.textGateway, localAgent: config.textLocalAgent)
+        let dating = (mac?.year ?? group.year) == nil
+            ? DateRoute.Input(text: DateRoute.ownText(segment), near: [], pages: Array(pages.prefix(DateRoute.imagePages)))
+            : nil
+        var gatewayFields = false
+        if case .gateway = ItemFieldPolicy.route(gateway: config.textGateway, localAgent: config.textLocalAgent,
+                                                 readsCatalogueFacts: true, macEnabled: config.macItemFields) {
+            gatewayFields = true
+        }
+        return await UnifiedMetadata.settle(
+            UnifiedMetadata.Input(texts: segment.texts, near: [], pages: pages), combinedText: segment.combinedText,
+            backend: backend, vocabulary: config.tagVocabulary, dayFirst: dayFirst, datingInput: dating,
+            imageEveryDocument: settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false,
+            gatewayItemFields: gatewayFields, names: liveEntityInputs(results: results, config: config),
+            localNameEligible: true)
+    }
+
     /// W47.ct-folder-date-live — the confirmed date of the folder run a Live document is in, by the rule Process Files
     /// follows (`ContainerFolderDate.confirmed`, `SPEC/containers.md` §The folder-date rule): the session's last box or
     /// folder marker before the document in capture order, where it is a folder whose card the user saved with a date
@@ -1893,15 +1934,17 @@ final class LiveCaptureProcessor: ObservableObject {
     /// W47.item-fields-build — the item-field call for a document the tagging call read here (automatic mode, not
     /// Mac-tagged, a reply that is not a failure). As in Process Files, page images use the
     /// run's rotation. The Mac models also get a fresh Vision reading. nil = no `item_fields` object.
+    /// `gateway` false: the one metadata call answered the gateway route's item fields, so only a Mac route calls here.
     private func liveItemFields(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult],
                                 tags: GeneratedTags, mac: MacSegmentTags?,
-                                config: SessionProcessingConfig) async -> ItemFieldResult? {
+                                config: SessionProcessingConfig, gateway: Bool = true) async -> ItemFieldResult? {
         guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
               !tags.ocrFailed, !segment.combinedText.isEmpty,
               !Task.isCancelled,
               let route = ItemFieldPolicy.route(gateway: config.textGateway, localAgent: config.textLocalAgent,
                                                 readsCatalogueFacts: true,
-                                                macEnabled: config.macItemFields) else { return nil }
+                                                macEnabled: config.macItemFields),
+              gateway || route.isMac else { return nil }
         let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
         let input = ItemFieldExtractor.Input(texts: segment.texts, pages: pages)
         guard route.isMac else { return await ItemFieldExtractor.extract(input, via: route) }

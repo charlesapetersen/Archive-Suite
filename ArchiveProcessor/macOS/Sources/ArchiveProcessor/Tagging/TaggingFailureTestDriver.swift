@@ -8,13 +8,15 @@ import ArchiveCore
 /// every request goes to `NetworkSession.testTransport`, and the driver stops before any call if that seam is not
 /// active. No Keychain read, no window, never the corpus: scratch images and PDFs under a temporary folder, removed.
 ///
-/// Five documents through `performTaggingPhase` on a gateway: A answers; B gets a provider 500, C a timeout, D a reply
-/// that is not JSON, and E (an input in another folder with B's file name) a 200 whose JSON is an error, not tags.
-/// What has to hold:
+/// Five documents through `performTaggingPhase` on a remote gateway, where one metadata call per document stands in
+/// for the tagging call and the dating trace (W49.proc-metadata-unified-apply): A answers; B gets a provider 500, C a
+/// timeout, D a reply that is not JSON, and E (an input in another folder with B's file name) a 200 whose JSON is an
+/// error, not tags. What has to hold:
 ///   1. B, C, D and E are recorded in `taggingCallFailures` (by their input, with a reason), A is not; B and E are two.
 ///   2. What is filed: A's output carries its subjects; B-E are still filed, with no subject from the model.
-///   3. The existing retry route decides the retries: the 500 and the timeout are asked once each (`NetworkSession`
-///      retries neither for a paid, non-idempotent call), not again by the tagging phase.
+///   3. The existing retry route decides the retries: the 500 and the timeout are asked once each with the page images
+///      and once text only (the one call's own fallback), never again (`NetworkSession` retries neither for a paid,
+///      non-idempotent call), not again by the tagging phase; no separate tagging or trace call is made.
 ///   4. The status line counts 1 of 5 tagged and names them; the log section lists all four with reasons.
 ///   5. A second pass (the final review's Redo) whose calls answer clears the record, and the count is the old one.
 @MainActor
@@ -38,9 +40,15 @@ enum TaggingFailureTestDriver {
     /// Called from concurrent requests, so every access holds the lock.
     private final class Wire: @unchecked Sendable {
         let lock = NSLock()
+        /// Each document's one metadata call (W49.proc-metadata-unified-apply), every request it made.
         var asked: [String: Int] = [:]
+        /// ...of which sent text only: the call's fallback after its image request on the gateway got no answer.
+        var textOnly: [String: Int] = [:]
+        /// A separate tagging or dating-trace call, which the one call replaces on this route.
+        var separate = 0
         var failing = true
-        /// The dating route's reply: "no" is not a reply it can read, as a failed call is.
+        /// The date part of the one call's reply (and the dating route's image pass): "no" is not a date it can read,
+        /// as a failed call is.
         var datingReply = "no"
     }
 
@@ -51,29 +59,42 @@ enum TaggingFailureTestDriver {
     private static func install(_ wire: Wire) {
         NetworkSession.testTransport = { request in
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            let prompt = ((body?["messages"] as? [[String: Any]])?.first?["content"] as? String) ?? ""
+            // A string on the text-only route; the page images then the text on the gateway's image request.
+            let content = (body?["messages"] as? [[String: Any]])?.first?["content"]
+            let prompt = UnifiedMetadataStub.text(of: content) ?? ""
             let ok = { (content: String) throws -> (Data, URLResponse) in
                 (try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": content]]]]),
                  HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
-            guard prompt.contains("You are a metadata tagging assistant") else {   // dating
-                return try ok(wire.lock.withLock { wire.datingReply })
+            guard UnifiedMetadataStub.isUnified(content) else {   // the dating route's image pass, or a separate call
+                return try ok(wire.lock.withLock {
+                    if prompt.contains("You are a metadata tagging assistant")
+                        || prompt.contains("You are dating a document") { wire.separate += 1 }
+                    return wire.datingReply
+                })
             }
+            // The document's own text comes first in the call; its neighbours' openings follow.
             let marker = markers.compactMap { m in prompt.range(of: m).map { (m, $0.lowerBound) } }
                 .min { $0.1 < $1.1 }?.0 ?? ""
-            let failing: Bool = wire.lock.withLock {
+            let (failing, trace): (Bool, String) = wire.lock.withLock {
                 wire.asked[marker, default: 0] += 1
-                return wire.failing
+                if UnifiedMetadataStub.imageCount(content) == 0 { wire.textOnly[marker, default: 0] += 1 }
+                return (wire.failing, wire.datingReply)
             }
-            guard failing else { return try ok(goodReply) }
+            // The tagging reply each document's old call got, composed into the one reply; one that is not the tag
+            // JSON (D's refusal, E's error body) comes back as it is, so the one call fails as that tagging call did.
+            let answer = { (tagging: String) throws -> (Data, URLResponse) in
+                try ok(UnifiedMetadataStub.compose(tagging: tagging, trace: trace))
+            }
+            guard failing else { return try answer(goodReply) }
             switch marker {
             case "DOCB":
                 return (Data(#"{"error": {"message": "upstream overloaded"}}"#.utf8),
                         HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!)
             case "DOCC": throw URLError(.timedOut)
-            case "DOCD": return try ok("I am sorry, I cannot tag this document.")
-            case "DOCE": return try ok(#"{"error": {"message": "quota exceeded"}}"#)
-            default: return try ok(goodReply)
+            case "DOCD": return try answer("I am sorry, I cannot tag this document.")
+            case "DOCE": return try answer(#"{"error": {"message": "quota exceeded"}}"#)
+            default: return try answer(goodReply)
             }
         }
     }
@@ -167,9 +188,12 @@ enum TaggingFailureTestDriver {
             check("2 \(m) is still filed (its output is there) with no subject from the model",
                   fm.fileExists(atPath: outputs[m]!.path) && !tagsOf(m).contains("War Department"), "\(tagsOf(m))")
         }
-        let asked = wire.lock.withLock { wire.asked }
-        check("3 the 500 and the timeout are each asked once (the network route retries neither for a paid call)",
-              markers.allSatisfy { asked[$0] == 1 }, "\(asked)")
+        let (asked, textOnly, separate) = wire.lock.withLock { (wire.asked, wire.textOnly, wire.separate) }
+        check("3 each document's one call is asked once with its page images, and the 500 and the timeout once more "
+              + "text only, its own fallback (the network route retries neither for a paid call)",
+              asked == ["DOCA": 1, "DOCB": 2, "DOCC": 2, "DOCD": 1, "DOCE": 1]
+              && textOnly == ["DOCB": 1, "DOCC": 1], "asked \(asked), text only \(textOnly)")
+        check("3 ...and no separate tagging or dating-trace call is made", separate == 0, "\(separate)")
 
         let suffix = OCRProcessor.taggedSegmentsSuffix(segments: p.segments.count, failures: p.taggingFailureNames)
         check("4 the status line counts 1 of 5 tagged", suffix.hasPrefix(" 1 of 5 segments tagged."), suffix)
@@ -206,7 +230,8 @@ enum TaggingFailureTestDriver {
               == " 5 segments tagged.")
 
         // 6. W49.proc-unified-pipeline-1: a run's tagging answers are kept in its pending run as they land, and a
-        //    resume reuses them, asking only the calls that failed.
+        //    resume reuses them, asking only the calls that failed. On this route each is the one metadata call, whose
+        //    date part must answer too (its trace); the stub's `datingReply` is that part.
         let runtime = p.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil)
         let pending = OCRProcessor.PendingRun(
             provider: .gemini, model: route.model, thinkingLevel: nil, fileURLs: files, outputDirectory: outDir,
@@ -221,9 +246,12 @@ enum TaggingFailureTestDriver {
         p.activePendingRun = pending
         wire.lock.withLock { wire.failing = false; wire.asked = [:] }
         await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
-        check("6 a segment whose dating call got no readable reply is not kept, though its tags came back",
+        check("6 a segment whose one call gave no readable date is not kept, though its tags came back",
               saves.isEmpty && p.activePendingRun?.taggingProgress == nil, "\(saves.count) saves")
-        wire.lock.withLock { wire.failing = true; wire.asked = [:]; wire.datingReply = #"{"year": 1918, "date_uncertain": false}"# }
+        wire.lock.withLock {
+            wire.failing = true; wire.asked = [:]; wire.textOnly = [:]
+            wire.datingReply = #"{"year": 1918, "date_uncertain": false}"#
+        }
         await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let kept = saves.last?.taggingProgress ?? [:]
         check("6 the answer that came back is kept, the four failed calls are not", kept.count == 1 && saves.count == 1,
@@ -242,8 +270,8 @@ enum TaggingFailureTestDriver {
         wire.lock.withLock { wire.failing = false; wire.asked = [:] }
         await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
         let resumedAsks = wire.lock.withLock { wire.asked }
-        check("6 a resume does not ask A's tagging call again", resumedAsks["DOCA"] == nil, "\(resumedAsks)")
-        check("6 ...and asks each failed call once",
+        check("6 a resume does not ask A's one call again", resumedAsks["DOCA"] == nil, "\(resumedAsks)")
+        check("6 ...and asks each failed call once (its image request answers now)",
               ["DOCB", "DOCC", "DOCD", "DOCE"].allSatisfy { resumedAsks[$0] == 1 }, "\(resumedAsks)")
         check("6 ...and files every document with its subjects, A's from the kept answer",
               markers.allSatisfy { tagsOf($0).contains("War Department") }, "\(markers.map(tagsOf))")
@@ -454,7 +482,10 @@ enum TaggingFailureTestDriver {
               && p.appliedGeneratedTags[files[1]]?.year == "1948"
               && p.appliedGeneratedTags[files[1]]?.quality == 2)
 
-        // Manual segment & tag completed review check
+        // Manual segment & tag completed review check. A completed review has consumed every document page: the saved
+        // tags apply only to the exact pages a card was reviewed for (W49.proc-review-undo checkpoint 9), so pages C-D
+        // and E carry cards of their own; with only A-B's, C and D would be continuations of A's segment and A's card
+        // would no longer match it.
         p.mutatePostOCRProgress(sources: files) { progress in
             progress.manualSegmentAndTag = SavedManualSegmentAndTagReview(
                 filePaths: stdPaths,
@@ -466,7 +497,17 @@ enum TaggingFailureTestDriver {
                         pagePaths: [stdPaths[0], stdPaths[1]], year: "1949", month: "", day: "",
                         dateUncertain: false, sentWith: "", sentWithUncertain: false,
                         subjectTags: ["Manual Seg Tag"], quality: 3, standingDating: nil
-                    )
+                    ),
+                    SavedManualSegmentEntry(
+                        pagePaths: [stdPaths[2], stdPaths[3]], year: "1950", month: "", day: "",
+                        dateUncertain: false, sentWith: "", sentWithUncertain: false,
+                        subjectTags: ["Manual Seg Tag C"], quality: 3, standingDating: nil
+                    ),
+                    SavedManualSegmentEntry(
+                        pagePaths: [stdPaths[4]], year: "1951", month: "", day: "",
+                        dateUncertain: false, sentWith: "", sentWithUncertain: false,
+                        subjectTags: ["Manual Seg Tag E"], quality: 3, standingDating: nil
+                    ),
                 ],
                 completed: true
             )

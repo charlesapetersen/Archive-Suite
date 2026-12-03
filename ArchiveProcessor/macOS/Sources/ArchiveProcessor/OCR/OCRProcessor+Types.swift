@@ -105,6 +105,8 @@ struct SavedSegmentTags: Codable, Sendable {
     let entities: EntityResult?
     let dating: DateRoute.Decision?
     let fields: ItemFieldResult?
+    /// W49.proc-metadata-unified-apply: the one metadata call's enclosure proposal (nil from the separate calls).
+    var enclosure: UnifiedMetadata.Enclosure? = nil
 }
 
 struct ProcessFileFailure: Equatable {

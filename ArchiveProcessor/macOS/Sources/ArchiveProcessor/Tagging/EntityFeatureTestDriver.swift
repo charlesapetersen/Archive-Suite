@@ -41,10 +41,24 @@ enum EntityFeatureTestDriver {
     private final class Wire: @unchecked Sendable {
         let lock = NSLock()
         var tagging = 0
+        /// W49.proc-metadata-unified-apply: the one metadata call ("You are cataloguing one document"), which Process
+        /// Files makes in place of the tagging and dating trace calls off this Mac's models; and the page images each
+        /// one carried (none off the measured route).
+        var unified = 0
+        var unifiedImages: [Int] = []
         var entity: [String] = []
         /// Reply by a marker word in the document's text.
         var taggingReply: [String: String] = [:]
         var entityReply: [String: String] = [:]
+
+        func reset() { lock.withLock { tagging = 0; unified = 0; unifiedImages = []; entity = [] } }
+
+        /// Every document asked once by the one metadata call, text only (no page images off the measured route), and
+        /// no separate tagging call.
+        func oneTextCallEach(_ count: Int) -> Bool {
+            lock.withLock { unified == count && unifiedImages.allSatisfy { $0 == 0 } && tagging == 0 }
+        }
+        var calls: String { lock.withLock { "unified \(unified) images \(unifiedImages) tagging \(tagging) entity \(entity)" } }
     }
 
     static func run() async {
@@ -289,17 +303,29 @@ enum EntityFeatureTestDriver {
         })
     }
 
-    /// Every request answered by `wire`: the tagging and the names prompt told apart by their first words, the
-    /// document by the marker word nearest the start of the prompt (its own text comes first in both).
+    /// Every request answered by `wire`: the one metadata call, the tagging and the names prompt told apart by their
+    /// first words, the document by the marker word nearest the start of the prompt (its own text comes first in all
+    /// three).
     private static func install(_ wire: Wire) {
         NetworkSession.testTransport = { request in
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            let prompt = ((body?["messages"] as? [[String: Any]])?.first?["content"] as? String) ?? ""
-            // The document's own text comes first in both prompts; the tagging prompt's neighbour context follows.
+            let message = (body?["messages"] as? [[String: Any]])?.first?["content"]
+            // A string, or (the one call on the measured route) the page images then the prompt text.
+            let prompt = UnifiedMetadataStub.text(of: message) ?? ""
+            // The document's own text comes first in every prompt; the neighbour context follows.
             let marker = ["DOCL", "DOCR", "DOCV", "DOCH", "DOCF"]
                 .compactMap { m in prompt.range(of: m).map { (m, $0.lowerBound) } }
                 .min { $0.1 < $1.1 }?.0 ?? ""
             let content: String = wire.lock.withLock {
+                if UnifiedMetadataStub.isUnified(message) {
+                    wire.unified += 1
+                    let images = UnifiedMetadataStub.imageCount(message)
+                    wire.unifiedImages.append(images)
+                    // The names come from this reply only where the call read the page images (the measured route);
+                    // elsewhere the dedicated names call below still answers them.
+                    return UnifiedMetadataStub.compose(tagging: wire.taggingReply[marker] ?? "{}",
+                                                       names: images > 0 ? wire.entityReply[marker] : nil)
+                }
                 if prompt.contains("You are a metadata tagging assistant") {
                     wire.tagging += 1
                     return wire.taggingReply[marker] ?? "{}"
@@ -386,57 +412,62 @@ enum EntityFeatureTestDriver {
         }
         guard let route = OpenRouterRoute.catalog.first else { check("5 an OpenRouter route", false); return }
 
-        // A cloud route, names ranked: extracted on the letters the policy allows.
+        // A cloud route on a direct key (no gateway, so not the measured route), names ranked: the one metadata call
+        // (W49.proc-metadata-unified-apply) tags each document from its text alone, and the dedicated names call still
+        // runs on the letters the policy allows, its `format` the one call's `kind`.
         let (cloud, cloudOut) = processor(gateway: nil, ranked: true, out: "cloud")
         check("5 five segments", cloud.segments.count == 5, "\(cloud.segments.count)")
         await cloud.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
                                         outputDirectory: tmp)
-        check("5 cloud: every document tagged once", wire.tagging == 5, "\(wire.tagging)")
-        check("5 cloud: the entity call on the letters the policy allows (L, V, F), not the report or the hand",
+        check("5 cloud: every document asked once by the one metadata call, text only, no separate tagging call",
+              wire.oneTextCallEach(5), wire.calls)
+        check("5 cloud: the dedicated entity call on the letters the policy allows (L, V, F), not the report or the hand",
               wire.entity.sorted() == ["DOCF", "DOCL", "DOCV"], "\(wire.entity)")
         let l = fields(cloud, cloudOut["L"])
-        check("5 L: the catalogue holds the quoted sender, recipients and measured route",
+        check("5 L: the catalogue holds the quoted sender, recipients and the names call's route",
               l?.senders?.value == ["Alice Green"] && l?.recipients?.value == ["Charles Brown", "Edith Black"]
               && l?.senders?.evidence?.first?.quote == "Alice Green"
               && l?.senders?.evidence?.first?.route == "OpenRouter · \(route.model.displayName)")
-        check("5 R: the report author comes from tagging",
+        check("5 R: the report author comes from the one call's sender",
               fields(cloud, cloudOut["R"])?.senders?.value == ["Report Author"])
         check("5 V: Vision text supplies recipients and no sender",
               fields(cloud, cloudOut["V"])?.senders == nil
               && fields(cloud, cloudOut["V"])?.recipients?.value == ["Charles Brown", "Edith Black"])
-        check("5 H: Vision handwriting keeps the tagging reply's recipient only",
+        check("5 H: Vision handwriting keeps the one call's recipient only",
               fields(cloud, cloudOut["H"])?.senders == nil
               && fields(cloud, cloudOut["H"])?.recipients?.value == ["Tagging Recipient"])
-        check("5 F: an unusable entity reply leaves the tagging reply's sender",
+        // A direct key keeps the dedicated names call, so F's unusable reply to it is still the case under test.
+        check("5 F: an unusable entity reply leaves the one call's sender",
               fields(cloud, cloudOut["F"])?.senders?.value == ["Tagging Sender"])
 
-        // A cloud route, names not ranked: no entity call (walkthrough 2026-11-13); the tagging call's sender only where
+        // A cloud route, names not ranked: no entity call (walkthrough 2026-11-13); the one call's sender only where
         // a model read the text.
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (unranked, unrankedOut) = processor(gateway: nil, ranked: false, out: "cloudunranked")
         await unranked.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
                                            outputDirectory: tmp)
-        check("5 cloud, names not ranked: tagged, no entity call", wire.tagging == 5 && wire.entity.isEmpty,
-              "\(wire.tagging) \(wire.entity)")
+        check("5 cloud, names not ranked: one metadata call each, no entity call",
+              wire.oneTextCallEach(5) && wire.entity.isEmpty, wire.calls)
         let ul = fields(unranked, unrankedOut["L"]), uv = fields(unranked, unrankedOut["V"])
         check("5 cloud, names not ranked: the model's sender is kept and Vision's is withheld",
               ul?.senders?.value == ["Tagging Sender"] && uv?.senders == nil
               && uv?.recipients?.value == ["Tagging Recipient"] && uv?.sendingPlaces?.value == ["Tagging Place"]
               && fields(unranked, unrankedOut["H"])?.senders == nil)
 
-        // This Mac's model, names not ranked: no entity call at all; ranked: typed pages only.
+        // This Mac's model, names not ranked: no entity call at all; ranked: typed pages only. A model on this Mac keeps
+        // the separate tagging call (W49.proc-metadata-unified-apply), so no one metadata call here.
         let local = GatewayConfig(baseURL: "http://127.0.0.1:1234/v1", modelID: "qwen3-vl-8b", displayName: "Qwen3-VL 8B",
                                   localModel: true)
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (mac, macOut) = processor(gateway: local, ranked: false, out: "mac")
         await mac.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "",
                                       outputDirectory: tmp)
-        check("5 Mac, names not ranked: tagged, no entity call", wire.tagging == 5 && wire.entity.isEmpty,
-              "\(wire.tagging) \(wire.entity)")
+        check("5 Mac, names not ranked: tagged by the separate call, no one metadata call, no entity call",
+              wire.tagging == 5 && wire.unified == 0 && wire.entity.isEmpty, wire.calls)
         check("5 Mac, names not ranked: the model's sender is kept and Vision's is withheld",
               fields(mac, macOut["L"])?.senders?.value == ["Tagging Sender"]
               && fields(mac, macOut["V"])?.senders == nil)
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (macRanked, macRankedOut) = processor(gateway: local, ranked: true, out: "macranked")
         await macRanked.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "",
                                             outputDirectory: tmp)
@@ -446,20 +477,20 @@ enum EntityFeatureTestDriver {
               fields(macRanked, macRankedOut["L"])?.senders?.evidence?.first?.route == "this Mac · Qwen3-VL 8B")
 
         // "No names" on the Names card (the sheet stores it for the whole stage): no entity call on any route.
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (noNames, noNamesOut) = processor(gateway: nil, ranked: true, out: "nonames", noNames: true)
         await noNames.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
                                           outputDirectory: tmp)
-        check("5 No names: the tagging reply is kept without an entity call",
-              wire.tagging == 5 && wire.entity.isEmpty
+        check("5 No names: the one call's sender is kept without an entity call",
+              wire.oneTextCallEach(5) && wire.entity.isEmpty
               && fields(noNames, noNamesOut["L"])?.senders?.value == ["Tagging Sender"])
 
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (low, lowOut) = processor(gateway: nil, ranked: true, out: "low", lowConfidence: true)
         await low.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
                                       outputDirectory: tmp)
-        check("5 local opt-in sends no paid names call and keeps Vision’s tagging recipient",
-              wire.tagging == 5 && wire.entity.isEmpty && fields(low, lowOut["H"])?.senders == nil
+        check("5 local opt-in sends no paid names call and keeps Vision’s one-call recipient",
+              wire.oneTextCallEach(5) && wire.entity.isEmpty && fields(low, lowOut["H"])?.senders == nil
               && fields(low, lowOut["H"])?.recipients?.value == ["Tagging Recipient"])
         check("5 only PDFs and catalogue working state are written",
               low.outputURLMap.values.allSatisfy { !fm.fileExists(atPath:
@@ -544,7 +575,8 @@ enum EntityFeatureTestDriver {
         let ranked = [SettingsKey.priorities.rawValue: ResolvedSetting(value: .strings(["reading", "names"]))]
         // A cloud route, names ranked: extracted on the letters the policy allows.
         let (cloud, cloudStaging, cloudConfig) = await session("live", settings: ranked)
-        check("6 Live: every document tagged once", wire.tagging == 5, "\(wire.tagging)")
+        check("6 Live: every document asked once by the one metadata call, text only (a key route)",
+              wire.oneTextCallEach(5), wire.calls)
         check("6 Live: the entity call on L, V and F, not the report or the hand",
               wire.entity.sorted() == ["DOCF", "DOCL", "DOCV"], "\(wire.entity)")
         let l = fields(cloud, "L")
@@ -592,10 +624,10 @@ enum EntityFeatureTestDriver {
 
         // Names not ranked: no call (walkthrough 2026-11-13); the tagging call's sender only where a model read the
         // text, also after a manifest reload (it is kept in the retained catalogue tags).
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (unranked, unrankedStaging, unrankedConfig) = await session("unranked")
-        check("6 Live, names not ranked: tagged, no entity call", wire.tagging == 5 && wire.entity.isEmpty,
-              "\(wire.tagging) \(wire.entity)")
+        check("6 Live, names not ranked: one metadata call each, no entity call",
+              wire.oneTextCallEach(5) && wire.entity.isEmpty, wire.calls)
         let ul = fields(unranked, "L"), uv = fields(unranked, "V")
         check("6 Live, names not ranked: only the model's sender is kept",
               namesInCatalogue(ul, "senders") == ["Tagging Sender"] && namesInCatalogue(uv, "senders") == nil
@@ -607,19 +639,19 @@ enum EntityFeatureTestDriver {
               && reloadedUnranked.liveProcessor._entityTestRetainedCatalogueTags("V") != nil
               && reloadedUnranked.liveProcessor._entityTestRetainedCatalogueTags("L")?.authorName == "Tagging Sender")
 
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (none, _, _) = await session("nonames", settings: ranked.merging([
             SettingsSheetModel.overrideKey("entities").rawValue: ResolvedSetting(value: .string("none"))]) { a, _ in a })
-        check("6 Live, No names: the tagging reply is kept without an entity call",
-              wire.tagging == 5 && wire.entity.isEmpty && namesInCatalogue(fields(none, "L"), "senders") == ["Tagging Sender"])
+        check("6 Live, No names: the one call's sender is kept without an entity call",
+              wire.oneTextCallEach(5) && wire.entity.isEmpty && namesInCatalogue(fields(none, "L"), "senders") == ["Tagging Sender"])
 
         let low = ranked.merging([SettingsKey.lowConfidenceNames.rawValue: ResolvedSetting(value: .bool(true))]) { a, _ in a }
-        wire.lock.withLock { wire.tagging = 0; wire.entity = [] }
+        wire.reset()
         let (offline, staging, cfg) = await session("offline", settings: low, mode: .none)
         check("6 Live: OCR-only mode keeps no separate name list",
               offline.liveProcessor._entityTestRetainedEntities("H") == nil
               && namesInCatalogue(fields(offline, "H"), "senders") == nil
-              && wire.tagging == 0 && wire.entity.isEmpty)
+              && wire.tagging == 0 && wire.entity.isEmpty && wire.lock.withLock { wire.unified } == 0)
         let reloadedOffline = CaptureSession()
         reloadedOffline.liveProcessor._recoveryTestLoadManifest(stagingDir: staging, config: cfg)
         check("6 Live: an OCR-only manifest keeps no local names on reload",

@@ -918,6 +918,27 @@ struct OCRResult: Codable {
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed
         return copy
     }
+
+    /// W49.proc-metadata-unified-apply — this result with the one metadata call's enclosure proposal as its model
+    /// marker (`enclosure` and `ocrEnclosure`), so every later segmentation of the run, its proposal baseline included,
+    /// reads the relation as it reads an OCR `[enclosure]` marker. Only on a document start, as the marker; any other
+    /// page is returned unchanged.
+    func proposingEnclosure() -> OCRResult {
+        guard classification == .documentStart, ocrClassification == classification else { return self }
+        var copy = OCRResult(text: text, classification: classification, rotationDegrees: rotationDegrees,
+                             errorMessage: errorMessage, errorCode: errorCode, enclosure: true,
+                             ocrClassification: .some(ocrClassification), ocrEnclosure: .some(true),
+                             secondReader: secondReader, pageReader: pageReader, imported: imported,
+                             readingCodes: readingCodes, newspaperLayout: newspaperLayout, readPoorly: readPoorly,
+                             imageCorrectionApplied: imageCorrectionApplied)
+        copy.noSecondReaderAvailable = noSecondReaderAvailable
+        copy.rotationUnsure = rotationUnsure
+        copy.comparativeRotationFailed = comparativeRotationFailed
+        copy.flaggedPDFPages = flaggedPDFPages
+        copy.visionLineConfidence = visionLineConfidence
+        copy.visionPhotoRetryFailed = visionPhotoRetryFailed
+        return copy
+    }
 }
 
 /// W41.app-ocr-default — who read a page the run's own model did not, and why: a page Gemini refused

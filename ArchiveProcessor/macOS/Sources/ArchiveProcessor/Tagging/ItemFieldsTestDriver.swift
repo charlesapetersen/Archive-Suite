@@ -13,13 +13,16 @@ import PDFKit
 ///   1. Parsing a reply as the bench does (`item_fields.parse` and `by_definition`), and the marked text.
 ///   2. The fill policy: which fields fill on which kinds; an all-capitals title in title case on the header.
 ///   3. Catalogue field values, fallbacks and evidence.
-///   4. End to end through `performTaggingPhase` on a remote gateway: the call made with the page images and the
-///      measured model, eligible values in the catalogue fields, and the PDF headers. The direct provider and
-///      a run without a catalogue record skip that call.
+///   4. End to end through `performTaggingPhase` on a remote gateway: the one metadata call
+///      (W49.proc-metadata-unified-apply) made with the page images and the measured model, its item fields' eligible
+///      values in the catalogue fields, and the PDF headers. A direct provider makes the one call text only and takes
+///      no item fields from it; a run without a catalogue record takes none either. A model on this Mac keeps the
+///      separate calls and the Mac item-field route.
 ///   5. The page-2 header lines (SPEC §2-page PDF): written at render time and by the after-the-call rewrite, read
 ///      back by Core's parser with every other line and the body unchanged.
 ///   6. The Cost Estimate (W49.proc-fix-s041, suspect S-041): a term for every kind of call part 4's runs made (the
-///      dating route's two and the item fields') and none for a kind they did not, and its figures for W40.d1's runs.
+///      date, now from the one call, the image pass, and the item fields, now from the one call on the measured route)
+///      and none for a kind they did not, and its figures for W40.d1's runs.
 @MainActor
 enum ItemFieldsTestDriver {
     nonisolated static let envKey = "ITEM_FIELDS_TEST"
@@ -316,10 +319,25 @@ enum ItemFieldsTestDriver {
         var macRequests: [(model: String, images: Int, ok: Bool)] = []
         var mlxInFlight = 0
         var mlxPeak = 0
-        /// The dating route's trace and image calls (`DateRoute.run`).
+        /// W49.proc-metadata-unified-apply: per one-metadata-call request: the marker, the model, the image count.
+        var unified: [(marker: String, model: String, images: Int)] = []
+        /// The dating route's separate trace call (a model on this Mac only) and its image pass (`DateRoute.run`).
         var trace = 0
         var image = 0
         var other = 0
+    }
+
+    /// The stand-in tagging reply for a document, by its marker.
+    nonisolated private static func taggingReply(_ marker: String) -> String {
+        marker == "DOCA" ? #"{"year": "1967", "format": "newspaper article", "publication_name": "Tagging Paper"}"#
+            : #"{"year": "1958", "format": "letter", "recipient_location": "Tagging Place"}"#
+    }
+
+    /// The stand-in gateway item-field reply for a document, by its marker.
+    nonisolated private static func itemFieldReply(_ marker: String) -> String {
+        marker == "DOCA"
+            ? #"{"kind": "newspaper article", "title": "SENATE ACTS ON THE BUDGET", "byline": ["Mary Jones"], "publication": "The Sun", "publication_date": "1967-03-02", "recipient_place": []}"#
+            : #"{"kind": "letter", "title": null, "byline": [], "publication": null, "publication_date": null, "recipient_place": ["Boston, MA"]}"#
     }
 
     private static func install(_ wire: Wire) {
@@ -340,10 +358,20 @@ enum ItemFieldsTestDriver {
             let images = parts.filter { $0["type"] as? String == "image_url" }.count
             let marker = ["DOCA", "DOCL"].first { text.contains($0) } ?? ""
             let content: String = wire.lock.withLock {
+                // W49.proc-metadata-unified-apply: the one call, identified by its own text only (the part before the
+                // neighbours, which name the other document), answered with that document's tagging and item-field
+                // replies composed into one, and the old stand-in trace reply.
+                if UnifiedMetadataStub.isUnified(message) {
+                    let own = text.range(of: "The documents next to it").map { String(text[..<$0.lowerBound]) } ?? text
+                    let doc = ["DOCA", "DOCL"].first { own.contains($0) } ?? ""
+                    wire.unified.append((marker: doc, model: body?["model"] as? String ?? "",
+                                         images: UnifiedMetadataStub.imageCount(message)))
+                    return UnifiedMetadataStub.compose(tagging: taggingReply(doc), trace: "{}",
+                                                       itemFields: itemFieldReply(doc))
+                }
                 if text.contains("You are a metadata tagging assistant") {
                     wire.tagging += 1
-                    return marker == "DOCA" ? #"{"year": "1967", "format": "newspaper article", "publication_name": "Tagging Paper"}"#
-                        : #"{"year": "1958", "format": "letter", "recipient_location": "Tagging Place"}"#
+                    return taggingReply(marker)
                 }
                 if text.contains("You are labelling catalogue fields") {
                     let model = body?["model"] as? String ?? ""
@@ -362,9 +390,7 @@ enum ItemFieldsTestDriver {
                             : #"{"kind":"newsletter","byline":["Unused"],"publication_date":"1967-03-02"}"#
                     }
                     wire.fields.append((marker, model, images))
-                    return marker == "DOCA"
-                        ? #"{"kind": "newspaper article", "title": "SENATE ACTS ON THE BUDGET", "byline": ["Mary Jones"], "publication": "The Sun", "publication_date": "1967-03-02", "recipient_place": []}"#
-                        : #"{"kind": "letter", "title": null, "byline": [], "publication": null, "publication_date": null, "recipient_place": ["Boston, MA"]}"#
+                    return itemFieldReply(marker)
                 }
                 if text.contains("You are dating a document") { wire.trace += 1 }
                 else if text.contains("These are the first pages of one archival document") { wire.image += 1 }
@@ -465,8 +491,17 @@ enum ItemFieldsTestDriver {
         let fileCount = docs.reduce(0) { $0 + $1.1 }
         /// Part 6: the run's calls by kind against the estimate for its settings, then the counts cleared.
         func estimateCovers(_ label: String, gateway: GatewayConfig?, readsCatalogueFacts: Bool) {
-            let (trace, image, fields) = wire.lock.withLock { (wire.trace, wire.image, wire.fields.count) }
-            wire.lock.withLock { wire.trace = 0; wire.image = 0 }
+            // W49.proc-metadata-unified-apply: the date now comes from the one call (a separate trace call only on a
+            // model on this Mac), and on the measured route the one call, read with the page images, also gives the
+            // item fields when the run reads catalogue facts. So the calls that gave the date are the trace calls plus
+            // the one calls, and those that gave item fields the separate item-field calls plus the measured one calls.
+            let (traceCalls, image, fieldCalls, unifiedCalls) = wire.lock.withLock {
+                (wire.trace, wire.image, wire.fields.count, wire.unified)
+            }
+            wire.lock.withLock { wire.trace = 0; wire.image = 0; wire.unified = [] }
+            let measuredUnified = unifiedCalls.filter { $0.model == UnifiedMetadata.gatewayModel && $0.images > 0 }.count
+            let trace = traceCalls + unifiedCalls.count
+            let fields = fieldCalls + (readsCatalogueFacts ? measuredUnified : 0)
             let measured = DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false)
             let e = CostEstimator.estimate(fileCount: fileCount, model: route.model, enableTagging: true,
                                            sendPreviousImage: false, contextCharCount: 0, useGateway: gateway != nil,
@@ -476,15 +511,26 @@ enum ItemFieldsTestDriver {
                 : docs * (CostEstimator.estimatedDateTraceInputTokens * route.model.inputCostPer1M
                           + CostEstimator.estimatedDateTraceOutputTokens * route.model.outputCostPer1M) / 1_000_000
             let imageTerm = measured ? docs * CostEstimator.dateImageShare * CostEstimator.gatewayDateImageCallCost : 0
-            check("6 \(label): the trace call made (\(trace)) is priced", trace > 0 && traceTerm > 0,
+            // TODO(W49.proc-metadata-unified-apply): cost terms — `traceTerm` is still the separate trace call's price;
+            // once the estimator prices the one call, compare the calls that gave the date to that term instead.
+            check("6 \(label): a call that gave the date (\(trace): trace or one call) is priced", trace > 0 && traceTerm > 0,
                   "\(trace) \(traceTerm)")
+            // TODO(W49.proc-metadata-unified-apply): cost terms — `datingCost` is still the trace term plus the image
+            // pass's; once the one call carries the date, `datingCost` should be the image pass alone (or the
+            // estimator's new split).
             check("6 \(label): an image pass made (\(image)) has its term, none where none is made",
                   (image > 0) == (imageTerm > 0) && abs(e.datingCost - traceTerm - imageTerm) < 1e-12,
                   "\(image) \(e.datingCost) \(traceTerm) \(imageTerm)")
-            check("6 \(label): an item-field call made (\(fields)) has its term, none where none is made",
+            // TODO(W49.proc-metadata-unified-apply): cost terms — `itemFieldCost` is still priced by the page as the
+            // separate item-field call was; once the measured one call is priced, compare `fields` (measured one
+            // calls that gave item fields) to that call's term.
+            check("6 \(label): a call that gave item fields (\(fields): item-field or measured one call) has its term, "
+                  + "none where none is made",
                   (fields > 0) == (e.itemFieldCost > 0)
                   && (fields == 0 || abs(e.itemFieldCost - Double(fileCount) * CostEstimator.gatewayItemFieldPageCost) < 1e-12),
                   "\(fields) \(e.itemFieldCost)")
+            // TODO(W49.proc-metadata-unified-apply): cost terms — add the one call's term here if the estimator
+            // gives it a field of its own.
             check("6 \(label): both are in the total", abs(e.totalStandard - e.ocrCost - e.classificationCost - e.taggingCost
                   - e.collectionCost - e.rotationCost - e.datingCost - e.itemFieldCost) < 1e-12)
         }
@@ -493,18 +539,27 @@ enum ItemFieldsTestDriver {
         check("4 two segments", g.segments.count == 2, "\(g.segments.count)")
         await g.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "",
                                     outputDirectory: tmp)
-        let calls = wire.lock.withLock { wire.fields }
+        let (calls, unifiedCalls, gTagging, gTrace) = wire.lock.withLock {
+            (wire.fields, wire.unified, wire.tagging, wire.trace)
+        }
         estimateCovers("gateway", gateway: gw, readsCatalogueFacts: true)
-        check("4 gateway: one item-field call per document, on the measured model, with every page's image",
-              calls.count == 2 && calls.allSatisfy { $0.1 == ItemFieldExtractor.gatewayModel }
-              && calls.first { $0.0 == "DOCA" }?.2 == 2 && calls.first { $0.0 == "DOCL" }?.2 == 1, "\(calls)")
+        // W49.proc-metadata-unified-apply: the one call replaces the tagging, trace and item-field calls on the gateway.
+        // Every page's image is sent here because each document is within the call's cap (first 8 + last 2 pages).
+        check("4 gateway: one metadata call per document, on the measured model, with every page's image (capped 8+2)",
+              unifiedCalls.count == 2 && unifiedCalls.allSatisfy { $0.model == UnifiedMetadata.gatewayModel }
+              && unifiedCalls.first { $0.marker == "DOCA" }?.images == 2
+              && unifiedCalls.first { $0.marker == "DOCL" }?.images == 1,
+              "\(unifiedCalls)")
+        check("4 gateway: no separate tagging, trace or item-field call",
+              calls.isEmpty && gTagging == 0 && gTrace == 0, "\(calls) \(gTagging) \(gTrace)")
         let article = fields(g, gSources["A"])
-        check("4 A: the catalogue holds the article's fields and its title as read",
+        check("4 A: the catalogue holds the article's fields from the one call and its title as read",
               article?.publication?.value == "The Sun" && article?.byline?.value == ["Mary Jones"]
               && article?.publicationDate?.value?.date.wireValue == "1967-03-02"
               && article?.title?.value == "SENATE ACTS ON THE BUDGET"
               && article?.documentKind?.value == "newspaper article"
-              && article?.publication?.evidence?.first?.route == "Gateway · " + ItemFieldExtractor.gatewayModel)
+              && article?.publication?.evidence?.first?.route == "Gateway · " + UnifiedMetadata.gatewayModel,
+              "\(String(describing: article))")
         func header(_ name: String) -> PDFPageHeader? {
             guard let u = gOut[name], let page = PDFDocument(url: u)?.page(at: 1) else { return nil }
             return PDFHeaderParser.parse(page).header
@@ -525,29 +580,42 @@ enum ItemFieldsTestDriver {
             !fm.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("json").path)
         })
 
-        // Both a run with no catalogue and a direct provider skip the item-field call.
+        // Both a run with no catalogue and a direct provider take no item fields. The stand-in answers the one call
+        // with the item-field reply composed in on every route, so these show the run does not take them from it.
         wire.lock.withLock { wire.fields = [] }
         let (off, _, _) = processor(gateway: gw, out: "ineligible", keepsCatalogue: false)
         await off.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
-        check("4 no catalogue: no item-field call", wire.lock.withLock { wire.fields.isEmpty })
+        let offUnified = wire.lock.withLock { wire.unified }
+        check("4 no catalogue: no item-field call; the one call is still made per document on the measured model",
+              wire.lock.withLock { wire.fields.isEmpty } && offUnified.count == 2
+              && offUnified.allSatisfy { $0.model == UnifiedMetadata.gatewayModel }, "\(offUnified)")
         estimateCovers("no catalogue", gateway: gw, readsCatalogueFacts: false)
         let (key, keySources, _) = processor(gateway: nil, out: "key")
         await key.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key", outputDirectory: tmp)
+        let keyUnified = wire.lock.withLock { wire.unified }
         estimateCovers("a key route", gateway: nil, readsCatalogueFacts: true)
+        check("4 a key route: one metadata call per document, text only, on the run's own model",
+              keyUnified.count == 2 && keyUnified.allSatisfy { $0.images == 0 && $0.model != UnifiedMetadata.gatewayModel }
+              && Set(keyUnified.map(\.marker)) == ["DOCA", "DOCL"], "\(keyUnified)")
         let keyFields = fields(key, keySources["A"])
         let keyHeader = PDFDocument(url: tmp.appendingPathComponent("key/A0.pdf"))?.page(at: 1)
             .flatMap { PDFHeaderParser.parse($0).header }
         check("4 a key route: no item-field lines", keyHeader != nil && keyHeader?.itemFields.isEmpty == true)
-        check("4 a key route: no item-field call, the tagging call's publication kept",
+        // The one reply's publication reaches the catalogue as a tag fact (no evidence); its title, an item field,
+        // does not.
+        check("4 a key route: no item-field call or item fields, the one call's publication kept as a tag fact",
               wire.lock.withLock { wire.fields.isEmpty } && keyFields?.title == nil
-              && keyFields?.publication?.value == "Tagging Paper" && keyFields?.publication?.evidence == nil)
+              && keyFields?.publication?.value == "The Sun" && keyFields?.publication?.evidence == nil,
+              "\(String(describing: keyFields))")
 
         let macGateway = GatewayConfig(baseURL: "http://127.0.0.1:8080/v1", modelID: "tagging-model",
                                        displayName: "Mac", localModel: true)
         let (mac, macSources, _) = processor(gateway: macGateway, out: "mac")
         await mac.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "test-key",
                                       outputDirectory: tmp)
-        let (macRequests, mlxPeak) = wire.lock.withLock { (wire.macRequests, wire.mlxPeak) }
+        let (macRequests, mlxPeak, macUnified) = wire.lock.withLock { (wire.macRequests, wire.mlxPeak, wire.unified) }
+        check("4 Mac route: a model on this Mac keeps the separate calls, no one metadata call",
+              macUnified.isEmpty, "\(macUnified)")
         check("4 the local tagger and item-field models share one server slot", mlxPeak == 1, "\(mlxPeak)")
         check("4 Mac route: two exact loopback requests per document, Vision text only on 4B",
               macRequests.map(\.model) == Array(repeating: [ItemFieldExtractor.macImageModel,

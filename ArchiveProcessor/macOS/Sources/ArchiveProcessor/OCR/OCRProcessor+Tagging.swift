@@ -1901,6 +1901,19 @@ extension OCRProcessor {
                 itemFieldInput(for: segment, jobBySource: jobBySource, useConvertedImage: route.isMac)
             }
         }
+        // W49.proc-metadata-unified-apply: the one metadata call reads each document's pages, its neighbours and (on the
+        // measured route) its page images; nil for a label or a document with no text, which make no call.
+        let unified = UnifiedMetadata.applies(gateway: gateway)
+        let unifiedInputs: [UnifiedMetadata.Input?] = (0..<total).map { i in
+            let seg = snapshot[i]
+            guard unified, !seg.isBox, !seg.isFolder, !seg.combinedText.isEmpty, !seg.pdfURLs.isEmpty else { return nil }
+            let near = datingInputs[i]?.near
+                ?? DateRoute.neighbours(of: i, in: snapshot) { $0.pdfURLs.first?.lastPathComponent }
+            let pages = seg.pdfURLs.map { url in
+                (url: url, rotation: jobBySource[url].flatMap { jobs[$0].result?.rotationDegrees } ?? 0)
+            }
+            return UnifiedMetadata.Input(texts: seg.texts, near: near, pages: pages)
+        }
         let itemFieldStatus = itemFieldRoute?.isMac == true && itemFieldInputs.contains { $0 != nil }
             ? "  " + ItemFieldExtractor.macCost : ""
         if !itemFieldStatus.isEmpty { statusMessage += itemFieldStatus }
@@ -1932,6 +1945,7 @@ extension OCRProcessor {
                     return "\($0.standardizedFileURL.path):\(rotation)"
                 }
             }
+            if unifiedInputs[i] != nil { context.append(UnifiedMetadata.progressMark) }
             return Self.taggingProgressKey(segment: snapshot[i], context: context, provider: provider, model: model)
         }
         let keys = Set(progressKeys)
@@ -1953,25 +1967,31 @@ extension OCRProcessor {
         // only exists once that cover's result has been applied. Results arrive out of order, so an
         // enclosure's write is deferred until the pool drains, then applied from `finalTagsBySeg`.
         var finalTagsBySeg: [Int: GeneratedTags] = [:]
-        var deferredEnclosures: [(index: Int, raw: GeneratedTags, entities: EntityResult?,
-                                  dating: DateRoute.Decision?, fields: ItemFieldResult?)] = []
+        var deferredEnclosures: [(index: Int, response: SavedSegmentTags)] = []
 
         // One segment: its tags, then its date (W46.date-route), then its names when the policy runs the feature on it
         // (the reply's `format` says whether it is correspondence). Mac-tagged segments skip every call.
-        // Then its item fields, on the assigned gateway or Mac route.
-        let work: @Sendable (Int) async -> (Int, GeneratedTags, EntityResult?, DateRoute.Decision?,
-                                            ItemFieldResult?) = { i in
-            if !macSubjectsBySeg[i].isEmpty {
-                return (i, GeneratedTags(subjectTags: macSubjectsBySeg[i]), nil, nil, nil)   // Mac-tagged → no LLM
+        // Then its item fields, on the assigned gateway or Mac route. W49.proc-metadata-unified-apply: off this Mac's
+        // models, one call answers the tags and the date (and, on the measured route, the names and item fields).
+        let work: @Sendable (Int) async -> (Int, SavedSegmentTags) = { i in
+            if !macSubjectsBySeg[i].isEmpty {   // Mac-tagged → no LLM
+                return (i, SavedSegmentTags(tags: GeneratedTags(subjectTags: macSubjectsBySeg[i]), entities: nil,
+                                            dating: nil, fields: nil))
             }
             if let attempt = attempts[i] {
                 if let failure = attempt.failure {
                     await MainActor.run { self.recordTaggingCallFailure(failure, segment: snapshot[i]) }
                 }
-                let kept = attempt.response
-                return (i, kept.tags, kept.entities, kept.dating, kept.fields)
+                return (i, attempt.response)
             }
-            if let kept = reused[i] { return (i, kept.tags, kept.entities, kept.dating, kept.fields) }   // already bought
+            if let kept = reused[i] { return (i, kept) }   // already bought
+            if let uin = unifiedInputs[i] {
+                return (i, await self.unifiedSegment(
+                    uin, segment: snapshot[i], backend: datingBackend, vocabulary: vocabulary, dayFirst: dayFirst,
+                    datingInput: datingInputs[i], imageEveryDocument: imageEveryDocument,
+                    itemFieldRoute: itemFieldInputs[i] == nil ? nil : itemFieldRoute, itemFieldInput: itemFieldInputs[i],
+                    names: entityBase[i], readsNames: wantsNameAndFieldReads, localNameEligible: localNameEligible[i]))
+            }
             let (tags, failure) = await generator.generateTagsReporting(
                 for: snapshot[i], nearbySegments: nearbyBySeg[i],
                 provider: provider, model: model, thinkingLevel: nil,
@@ -1992,29 +2012,28 @@ extension OCRProcessor {
             guard wantsNameAndFieldReads, !Task.isCancelled, case .run(let run) = EntityRunPolicy.decide(inputs),
                   !run.usesLocalFinder || (localNameEligible[i]
                       && !snapshot[i].combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else {
-                return (i, tags, nil, dating, fields)
+                return (i, SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields))
             }
             let names = await EntityExtractor.extract(text: snapshot[i].combinedText, decision: run,
                                                       provider: provider, model: model, apiKey: apiKey,
                                                       gatewayConfig: gateway)
-            return (i, tags, names, dating, fields)
+            return (i, SavedSegmentTags(tags: tags, entities: names, dating: dating, fields: fields))
         }
 
         // Tag segments concurrently (bounded pool) instead of one-at-a-time. Each call is small,
         // text-only, and independent, so overlapping the network round-trips is a big speedup.
         // Tagging is a simple text→JSON task, so we skip thinking (`thinkingLevel: nil`).
         var completed = 0
-        await withTaskGroup(of: (Int, GeneratedTags, EntityResult?, DateRoute.Decision?,
-                                 ItemFieldResult?).self) { group in
+        await withTaskGroup(of: (Int, SavedSegmentTags).self) { group in
             var next = 0
             while next < maxConcurrent {
                 let i = next
                 group.addTask { await work(i) }
                 next += 1
             }
-            for await (i, rawTags, names, dating, fields) in group {
+            for await (i, response) in group {
                 if Task.isCancelled { break }
-                let response = SavedSegmentTags(tags: rawTags, entities: names, dating: dating, fields: fields)
+                let (rawTags, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
                 let failure = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }?.reason
                 staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(response: response, failure: failure)
                 // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
@@ -2024,8 +2043,10 @@ extension OCRProcessor {
                    Self.answeredForResume(names: names, dating: dating, fields: fields) {
                     persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
                 }
-                if Self.validCoverIndex(of: i, in: snapshot) != nil {
-                    deferredEnclosures.append((i, rawTags, names, dating, fields))
+                // W49.proc-metadata-unified-apply: a document the one call proposes was sent with the one before it
+                // waits too; whether that relation holds is settled in folder order once every reply is in.
+                if Self.validCoverIndex(of: i, in: snapshot) != nil || response.enclosure?.proposesSentWithPrevious == true {
+                    deferredEnclosures.append((i, response))
                 } else {
                     finalTagsBySeg[i] = await applyGeneratedTags(rawTags, toSegmentAt: i, in: snapshot,
                                                            outputDirectory: outputDirectory,
@@ -2047,17 +2068,61 @@ extension OCRProcessor {
         }
         // Same cancellation contract as the pool: a cancelled run writes nothing further.
         guard !Task.isCancelled else { return }
-        for (i, raw, names, dating, fields) in deferredEnclosures.sorted(by: { $0.index < $1.index }) {
+        var related = snapshot
+        for (i, response) in deferredEnclosures.sorted(by: { $0.index < $1.index }) {
             guard !Task.isCancelled else { return }
+            if response.enclosure?.proposesSentWithPrevious == true { proposeEnclosure(at: i, in: &related) }
+            let (raw, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
             // A cover that was never applied (absent from `finalTagsBySeg`) yields NO sent-with date —
             // never a neighbour's.
-            let cover = Self.validCoverIndex(of: i, in: snapshot).flatMap { finalTagsBySeg[$0] }
-            finalTagsBySeg[i] = await applyGeneratedTags(raw, toSegmentAt: i, in: snapshot,
+            let cover = Self.validCoverIndex(of: i, in: related).flatMap { finalTagsBySeg[$0] }
+            finalTagsBySeg[i] = await applyGeneratedTags(raw, toSegmentAt: i, in: related,
                                                    outputDirectory: outputDirectory,
                                                    runConfig: runConfig, coverTags: cover ?? GeneratedTags(),
                                                    entities: names, dating: dating, folderDate: folderDates[i],
                                                    itemFields: fields, taggingSenderWithheld: senderWithheld[i])
         }
+    }
+    /// W49.proc-metadata-unified-apply — the one metadata call proposed that segment `i` was sent with the one before
+    /// it, in words the texts hold (closing W37.dual-date's reader limit: the proposal no longer needs the OCR prompt's
+    /// `[enclosure]` marker). It becomes a relation as that marker does in `DocumentSegmenter.segment`: only on a
+    /// document start with no relation of its own, after a document (never a box or folder label) in the same folder,
+    /// chained to the one covering letter. The page's result carries it as its model marker
+    /// (`OCRResult.proposingEnclosure`), so a later segmentation of the run, and its review, keep it; the owner can
+    /// clear it there as any proposal.
+    func proposeEnclosure(at i: Int, in related: inout [DocumentSegment]) {
+        guard i > 0, i < related.count, related[i].enclosureOf == nil, !related[i].isBox, !related[i].isFolder,
+              !related[i - 1].isBox, !related[i - 1].isFolder,
+              let first = related[i].pdfURLs.first, let before = related[i - 1].pdfURLs.first,
+              first.deletingLastPathComponent() == before.deletingLastPathComponent(),
+              let job = jobs.firstIndex(where: { $0.sourceURL == first }),
+              let result = jobs[job].result, result.classification == .documentStart else { return }
+        let proposed = result.proposingEnclosure()
+        guard proposed.enclosure == true else { return }
+        let cover = related[i - 1].enclosureOf ?? (i - 1)
+        jobs[job].result = proposed
+        related[i].enclosureOf = cover
+        if i < segments.count, segments[i].pdfURLs == related[i].pdfURLs { segments[i].enclosureOf = cover }
+    }
+    /// W49.proc-metadata-unified-apply — one document through the one metadata call (`UnifiedMetadata.settle`); a
+    /// failed call is reported as a failed tagging call was, and a Mac item-field route (a Local Agent run) still makes
+    /// its own calls.
+    nonisolated func unifiedSegment(_ input: UnifiedMetadata.Input, segment: DocumentSegment, backend: DateRoute.Backend,
+                                    vocabulary: [String], dayFirst: Bool, datingInput: DateRoute.Input?,
+                                    imageEveryDocument: Bool, itemFieldRoute: ItemFieldPolicy.Route?,
+                                    itemFieldInput: ItemFieldExtractor.Input?, names base: EntityRunPolicy.Inputs,
+                                    readsNames: Bool, localNameEligible: Bool) async -> SavedSegmentTags {
+        var gatewayFields = false
+        if case .gateway = itemFieldRoute { gatewayFields = true }
+        let (saved, failure) = await UnifiedMetadata.settle(
+            input, combinedText: segment.combinedText, backend: backend, vocabulary: vocabulary, dayFirst: dayFirst,
+            datingInput: datingInput, imageEveryDocument: imageEveryDocument, gatewayItemFields: gatewayFields,
+            names: readsNames ? base : nil, localNameEligible: localNameEligible)
+        if let failure { await MainActor.run { self.recordTaggingCallFailure(failure, segment: segment) } }
+        guard let itemFieldRoute, itemFieldRoute.isMac, let itemFieldInput, !Task.isCancelled else { return saved }
+        return SavedSegmentTags(tags: saved.tags, entities: saved.entities, dating: saved.dating,
+                                fields: await ItemFieldExtractor.extract(itemFieldInput, via: itemFieldRoute),
+                                enclosure: saved.enclosure)
     }
     /// W49.proc-unified-pipeline-1 — whether a segment's names, dating and item-field results are answers worth keeping
     /// for a resume: none is a failed call (the dating route reads a failed trace call as an unparsed reply, and a failed

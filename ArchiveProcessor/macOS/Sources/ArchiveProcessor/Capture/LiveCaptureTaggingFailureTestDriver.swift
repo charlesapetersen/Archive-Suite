@@ -17,6 +17,9 @@ enum LiveCaptureTaggingFailureTestDriver {
         private(set) var macModels: [String] = []
         private(set) var pageRequests = 0
         private(set) var fieldRequests = 0
+        /// W49.proc-metadata-unified-apply: the one metadata calls, and those that carried page images.
+        private(set) var unifiedRequests = 0
+        private(set) var unifiedWithImages = 0
 
         func respond(to request: URLRequest) throws -> (Data, URLResponse) {
             guard let url = request.url,
@@ -34,6 +37,25 @@ enum LiveCaptureTaggingFailureTestDriver {
                     "choices": [["message": ["content": text], "finish_reason": "stop"]],
                 ])
                 return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            // The one metadata call (the measured route: page images on the measured model; then, if that fails, the
+            // same prompt text only on the gateway's own model) stands in for the tagging and item-field calls.
+            if url.host == "gateway.test", UnifiedMetadataStub.isUnified(messages.first?["content"]) {
+                let prompt = UnifiedMetadataStub.text(of: messages.first?["content"]) ?? ""
+                guard prompt.contains("CONTROL-MEMO") != prompt.contains("REFUSED-MEMO") else {
+                    statuses.append(0)
+                    throw URLError(.badServerResponse)
+                }
+                unifiedRequests += 1
+                if UnifiedMetadataStub.imageCount(messages.first?["content"]) > 0 { unifiedWithImages += 1 }
+                let status = prompt.contains("REFUSED-MEMO") ? 500 : 200
+                statuses.append(status)
+                let tags = #"{"year":"1918","subject_tags":["War Department","Military Intelligence"],"format":"memo"}"#
+                let bodyData = status == 500 ? Data(#"{"error":{"message":"synthetic tagging refusal"}}"#.utf8)
+                    : try JSONSerialization.data(withJSONObject: [
+                        "choices": [["message": ["content": UnifiedMetadataStub.compose(tagging: tags)]]]])
+                return (bodyData, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
+                    headerFields: status == 200 ? ["x-litellm-response-cost": "0.003"] : nil)!)
             }
             if url.host == "gateway.test", json["model"] as? String == ItemFieldExtractor.gatewayModel {
                 fieldRequests += 1
@@ -180,7 +202,8 @@ enum LiveCaptureTaggingFailureTestDriver {
             lines.append("\(id) session status: \(session.statusMessage)")
         }
         let requests = await gateway.statuses
-        let expectedRequests = macFields ? [200] : [200, 500]
+        // The refused document's measured call fails, and so does its text-only retry on the gateway's own model.
+        let expectedRequests = macFields ? [200] : [200, 500, 500]
         guard requests == expectedRequests else { throw ProbeError("unexpected gateway responses \(requests)") }
         if macFields {
             let localCalls = await gateway.macModels
@@ -195,15 +218,19 @@ enum LiveCaptureTaggingFailureTestDriver {
             let reported = paidBeforeFinish.filter { $0.request?.basis == .reported }
             let pageRequests = await gateway.pageRequests
             let fieldRequests = await gateway.fieldRequests
+            let unified = await gateway.unifiedRequests, withImages = await gateway.unifiedWithImages
             let reportedUSD = reported.reduce(0) { $0 + $1.usd }
-            guard pageRequests == 2, fieldRequests == 2, paidBeforeFinish.count == 6, reported.count == 5,
-                  abs(reportedUSD - 0.010) < 1e-9,
+            // Two page reads ($0.003 each) and the control's one metadata call ($0.003) are reported; the refused
+            // document's two failed attempts are unresolved. No separate item-field call is made.
+            guard pageRequests == 2, fieldRequests == 0, unified == 3, withImages == 2, paidBeforeFinish.count == 5,
+                  reported.count == 3, abs(reportedUSD - 0.009) < 1e-9,
                   paidBeforeFinish.contains(where: { $0.request?.basis == .unresolved && $0.usd > 0 })
             else {
                 throw ProbeError("Live Capture billing before Finish: \(pageRequests) page reads, \(fieldRequests) field reads,"
+                                 + " \(unified) metadata calls (\(withImages) with images),"
                                  + " \(paidBeforeFinish.count) ledger entries, \(reported.count) reported at \(reportedUSD)")
             }
-            lines.append("Live Capture recorded both page reads, both tagging attempts, and both item field calls before Finish.")
+            lines.append("Live Capture recorded both page reads and all three metadata call attempts before Finish.")
         } else if !paidBeforeFinish.isEmpty {
             throw ProbeError("Local model requests appeared in the paid ledger")
         }

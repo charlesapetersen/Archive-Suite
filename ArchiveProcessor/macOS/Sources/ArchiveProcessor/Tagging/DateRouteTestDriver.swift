@@ -600,10 +600,14 @@ enum DateRouteTestDriver {
         var images: [[Int]] = []
         /// W47.item-fields-build's calls (answered "{}"), counted apart from the dating calls.
         var itemFields = 0
+        /// W49.proc-metadata-unified-apply: the one metadata calls that carried page images (the measured route).
+        var unifiedWithImages = 0
         var models: Set<String> = []
         var taggingReply: [String: String] = [:]
         var traceReply: [String: String] = [:]
         var imageReply: [Int: String] = [:]
+        /// W49.proc-metadata-unified-apply: the enclosure object each document's one call answers with.
+        var enclosureReply: [String: [String: Any]] = [:]
         /// The gateway does not serve the measured model: a 404 for it.
         var refuseMeasured = false
     }
@@ -622,6 +626,19 @@ enum DateRouteTestDriver {
             }
             let content: String = wire.lock.withLock {
                 if let model = body?["model"] as? String { wire.models.insert(model) }
+                // W49.proc-metadata-unified-apply: the one metadata call answers for the tagging and trace calls, from
+                // the same per-document replies; it is counted as both (one call per document).
+                if UnifiedMetadataStub.isUnified(message?["content"]) {
+                    let prompt = UnifiedMetadataStub.text(of: message?["content"]) ?? ""
+                    let marker = markers.compactMap { m in prompt.range(of: m).map { (m, $0.lowerBound) } }
+                        .min { $0.1 < $1.1 }?.0 ?? ""
+                    wire.tagging += 1
+                    wire.trace.append(marker)
+                    if UnifiedMetadataStub.imageCount(message?["content"]) > 0 { wire.unifiedWithImages += 1 }
+                    return UnifiedMetadataStub.compose(tagging: wire.taggingReply[marker] ?? "{}",
+                                                       trace: wire.traceReply[marker],
+                                                       enclosure: wire.enclosureReply[marker])
+                }
                 if let parts = message?["content"] as? [[String: Any]] {
                     // W47.item-fields-build's call sends the page images too; it is not the dating image pass.
                     if (parts.last?["text"] as? String)?.hasPrefix("You are labelling catalogue fields") == true {
@@ -826,7 +843,8 @@ enum DateRouteTestDriver {
         wire.imageReply = [120: #"{"dates": [{"quote": "RECEIVED APR 4 1961", "page": 1, "where": "stamp", "kind": "stamped", "year": 1961}, {"quote": "March 30, 1961", "page": 1, "where": "dateline", "kind": "typed", "year": 1961, "month": 3}], "document_date": {"year": 1961, "month": 3, "quote": "March 30, 1961"}}"#,
                            110: #"{"dates": [{"quote": "Rec'd MAR 9 1947", "page": 1, "where": "stamp", "kind": "stamped", "year": 1947}], "document_date": {"year": 1947, "quote": "March 3, 1947"}}"#]
 
-        func processor(gateway: GatewayConfig?, out: String, imageEvery: Bool = false) -> (OCRProcessor, [URL], [String: URL]) {
+        func processor(gateway: GatewayConfig?, out: String, imageEvery: Bool = false,
+                       ocrMarker: Bool = true) -> (OCRProcessor, [URL], [String: URL]) {
             let outDir = tmp.appendingPathComponent(out, isDirectory: true)
             try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
             let p = OCRProcessor()
@@ -837,7 +855,7 @@ enum DateRouteTestDriver {
             p.jobs = texts.enumerated().map { i, t in
                 var job = OCRJob(sourceURL: files[i])
                 job.result = OCRResult(text: t, classification: .documentStart, errorMessage: nil, errorCode: nil,
-                                       enclosure: i == 1)
+                                       enclosure: ocrMarker && i == 1)
                 job.classification = .documentStart
                 return job
             }
@@ -872,8 +890,9 @@ enum DateRouteTestDriver {
         check("3 five segments, E an enclosure of A", g.segments.count == 5 && g.segments[1].enclosureOf == 0,
               "\(g.segments.map(\.enclosureOf))")
         await g.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
-        check("3 gateway: every document tagged and dated once", wire.tagging == 5 && wire.trace.sorted() == markers.sorted(),
-              "\(wire.tagging) \(wire.trace)")
+        check("3 gateway: every document tagged and dated by one call, with its page images",
+              wire.tagging == 5 && wire.trace.sorted() == markers.sorted() && wire.unifiedWithImages == 5,
+              "\(wire.tagging) \(wire.trace) \(wire.unifiedWithImages)")
         check("3 gateway: the image pass only on the documents whose text has no year (B C D E, not A)",
               wire.images.map { $0.first ?? 0 }.sorted() == [120, 130, 140, 150], "\(wire.images)")
         check("3 gateway: the dating calls ask for the measured model", wire.models.contains(DateRoute.gatewayModel))
@@ -1004,7 +1023,7 @@ enum DateRouteTestDriver {
             let url = ContainerFileStore.containerFileURL(in: dir)
             return (url, try? Data(contentsOf: url))
         }
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (fd, _, _) = processor(gateway: gw, out: "folderdate")
         let fdDir = tmp.appendingPathComponent("folderdate", isDirectory: true)
         let fdPDFs = markers.map { fdDir.appendingPathComponent("\($0).pdf") }
@@ -1048,7 +1067,7 @@ enum DateRouteTestDriver {
               before != nil && (try? Data(contentsOf: containerURL)) == before)
 
         // A new output written into a folder with runs takes no folder date: its name was never in them.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (fresh, freshFiles, _) = processor(gateway: gw, out: "freshfolder")
         _ = withFolderRuns(tmp.appendingPathComponent("freshfolder", isDirectory: true))
         await fresh.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
@@ -1057,7 +1076,7 @@ enum DateRouteTestDriver {
               freshC.contains("1947") && !freshC.contains("1966"), "\(freshC)")
 
         // The switch on: the image pass on A too, for its stamp; A's text year stands.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (every, eFiles, _) = processor(gateway: gw, out: "every", imageEvery: true)
         await every.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         let ea = applied(every, eFiles[0]), ead = decision(every, eFiles[0])
@@ -1068,23 +1087,25 @@ enum DateRouteTestDriver {
 
         // A gateway that does not serve the measured model: the trace asked again on the gateway's own model, no image
         // pass, no interval, the route named as the gateway's own.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.refuseMeasured = true }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0; wire.refuseMeasured = true }
         let (other, oFiles2, _) = processor(gateway: gw, out: "othergw")
         await other.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         wire.lock.withLock { wire.refuseMeasured = false }
         let oc = applied(other, oFiles2[3]), ocd = decision(other, oFiles2[3])
         check("3 gateway without the measured model: dated on its own model, no image call, no interval",
-              wire.trace.count == 5 && wire.images.isEmpty && oc.contains("1947") && oc.contains("Date Uncertain")
+              wire.trace.count == 5 && wire.images.isEmpty && wire.unifiedWithImages == 0
+              && oc.contains("1947") && oc.contains("Date Uncertain")
               && ocd?.measured == false && ocd?.route == "Gateway · Gateway"
               && ocd?.imageNote == DateRoute.imageNoRoute, "\(wire.trace) \(wire.images) \(oc)")
         check("3 the decision names the measured route", cd?.route == "Gateway · gemini-3.7-flash")
 
         // A direct key: no measured image route, so step 2 is skipped and says so; the trace call takes the run's route.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (direct, dFiles, dOut) = processor(gateway: nil, out: "direct")
         await direct.performTaggingPhase(provider: .openrouter, model: route.model, apiKey: "test-key",
                                          outputDirectory: tmp)
-        check("3 direct key: dated once each, no image call", wire.trace.count == 5 && wire.images.isEmpty,
+        check("3 direct key: dated once each, text only, no image call",
+              wire.trace.count == 5 && wire.images.isEmpty && wire.unifiedWithImages == 0,
               "\(wire.trace) \(wire.images)")
         let db = applied(direct, dFiles[2]), dbd = decision(direct, dFiles[2])
         check("3 direct key: B falls to the neighbour estimate, Date Uncertain, no interval shown",
@@ -1095,13 +1116,41 @@ enum DateRouteTestDriver {
               && noDateLines(dOut, "DOCB"),
               "\(String(describing: filed(direct, dFiles[2]).evidence))")
 
+        // W49.proc-metadata-unified-apply (closes W37.dual-date's reader limit): a reader that marked no enclosure (Apple
+        // Vision, Mistral, pre-read text). E's one call says it was sent with A, in words its text holds; B says so in
+        // words no text holds. E becomes A's enclosure, as the OCR marker made it; B stays a document of its own.
+        wire.lock.withLock {
+            wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0
+            wire.enclosureReply = [
+                "DOCE": ["announces": false, "sent_with_previous": true, "sent_with_quote": "Enclosed: the list",
+                         "confidence": 0.9],
+                "DOCB": ["announces": false, "sent_with_previous": true, "sent_with_quote": "Attached to the letter above",
+                         "confidence": 0.8]]
+        }
+        let (prop, pFiles, _) = processor(gateway: gw, out: "proposal", ocrMarker: false)
+        check("3 proposal: no relation before tagging (no OCR marker)", prop.segments.allSatisfy { $0.enclosureOf == nil })
+        await prop.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
+        wire.lock.withLock { wire.enclosureReply = [:] }
+        let pe = applied(prop, pFiles[1])
+        check("3 proposal: E, sent with A in its own words, becomes A's enclosure and takes Sent With A's date",
+              prop.segments[1].enclosureOf == 0 && pe.contains("Sent With 1947-03-03") && pe.contains("Date Uncertain")
+                && decision(prop, pFiles[1])?.evidenceClass == .inherited, "\(prop.segments.map(\.enclosureOf)) \(pe)")
+        check("3 proposal: B's words are in no text, so no relation and no Sent With",
+              prop.segments[2].enclosureOf == nil && !applied(prop, pFiles[2]).contains { $0.hasPrefix("Sent With") })
+        check("3 proposal: E's page carries the proposal as its model marker",
+              prop.jobs[1].result?.enclosure == true && prop.jobs[1].result?.ocrEnclosure == true
+                && prop.jobs[2].result?.enclosure == nil)
+        prop.rebuildSegments(files: pFiles)
+        check("3 proposal: a rebuilt segmentation keeps E's relation and no other",
+              prop.segments.map(\.enclosureOf) == [nil, 0, nil, nil, nil], "\(prop.segments.map(\.enclosureOf))")
+
         check("3 the gateway and direct routes write no standalone segment JSON",
               (Array(gOut.values) + Array(dOut.values)).allSatisfy { pdf in
                   !fm.fileExists(atPath: pdf.deletingPathExtension().appendingPathExtension("json").path)
               })
 
         // 5. The manual tagging sheet's auto-date: the route on each card (no tagging call, no date-only prompt).
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (sheet, sFiles, sOut) = processor(gateway: gw, out: "sheet")
         let sheetRun = Task {
             await sheet.performManualTaggingPhase(mode: .autoDate, provider: .gemini, model: route.model,
@@ -1170,7 +1219,7 @@ enum DateRouteTestDriver {
               && filed(sheet, sFiles[3]).date == "1948" && noDateLines(sOut, "DOCC"), "\(sc)")
 
         // 5. The manual segment card's auto-date: the route on the card's pages and on confirmed earlier documents.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (card, cardFiles, _) = processor(gateway: gw, out: "card")
         card.manualSegAutoDate = true
         card.manualSegModel = route.model
@@ -1200,7 +1249,7 @@ enum DateRouteTestDriver {
         check("5 card: a typed date carries none of the route's evidence", card.manualSegDraftTags.standingDating == nil)
 
         // W47.ct-folder-date-live: the sheet and the card on files tagged in place, in the folder runs of part 3.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = [] }
+        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0 }
         let (ms, _, _) = processor(gateway: gw, out: "sheetfolder")
         let msDir = tmp.appendingPathComponent("sheetfolder", isDirectory: true)
         let msPDFs = markers.map { msDir.appendingPathComponent("\($0).pdf") }
@@ -1348,6 +1397,10 @@ enum DateRouteTestDriver {
             "DOCA": #"{"year": 1947, "lo": 1947, "hi": 1947, "date_uncertain": false, "evidence": {"neighbour": "self", "quote": "March 3, 1947"}}"#,
             "DOCB": #"{"year": 1947, "lo": 1946, "hi": 1948, "date_uncertain": true, "evidence": {"neighbour": "P1", "quote": "March 3, 1947"}}"#,
             "DOCC": #"{"year": 1947, "lo": 1946, "hi": 1949, "date_uncertain": true, "evidence": {"neighbour": "P1", "quote": "March 3, 1947"}}"#,
+            // W49.proc-metadata-unified-apply: D's and E's one call reads the tagging reply's 1950-05-09 too (their phone
+            // years win, so no date is routed for them).
+            "DOCD": #"{"year": 1950, "lo": 1950, "hi": 1950, "date_uncertain": false, "evidence": {"neighbour": "self", "quote": "May 9, 1950"}}"#,
+            "DOCE": #"{"year": 1950, "lo": 1950, "hi": 1950, "date_uncertain": false, "evidence": {"neighbour": "self", "quote": "May 9, 1950"}}"#,
         ]
         wire.imageReply = [120: #"{"dates": [{"quote": "RECEIVED APR 4 1961", "page": 1, "where": "stamp", "kind": "stamped", "year": 1961}, {"quote": "March 30, 1961", "page": 1, "where": "dateline", "kind": "typed", "year": 1961, "month": 3}], "document_date": {"year": 1961, "month": 3, "quote": "March 30, 1961"}}"#]
 
@@ -1408,8 +1461,9 @@ enum DateRouteTestDriver {
             return PDFHeaderParser.parse(page).header?.dateEvidence
         }
 
-        check("6 Live: tagged five times, dated three (not D or E, whose phone years win)",
-              wire.tagging == 5 && wire.trace.sorted() == ["DOCA", "DOCB", "DOCC"], "\(wire.tagging) \(wire.trace)")
+        check("6 Live: one metadata call each, with its page image, dated three (not D or E, whose phone years win)",
+              wire.tagging == 5 && wire.unifiedWithImages == 5 && ["A", "B", "C"].allSatisfy { dating($0) != nil }
+                && dating("D") == nil && dating("E") == nil, "\(wire.tagging) \(wire.unifiedWithImages) \(wire.trace)")
         check("6 Live: the image pass on B and C only, as the measured model",
               wire.images.map { $0.first ?? 0 }.sorted() == [120, 130] && wire.models.contains(DateRoute.gatewayModel),
               "\(wire.images)")
@@ -1446,10 +1500,10 @@ enum DateRouteTestDriver {
             guard let field, case .value(let value) = field.current else { return nil }
             return value
         }
-        check("6 Live: an item-field call per document, with its provenance in the staged catalogue",
-              wire.lock.withLock { wire.itemFields } == 5
+        check("6 Live: item fields from each document's one call, with its provenance in the staged catalogue",
+              wire.lock.withLock { wire.itemFields } == 0
               && ["A", "B", "C", "D", "E"].allSatisfy {
-                  kind($0)?.evidence.first?.route == "Gateway · " + ItemFieldExtractor.gatewayModel
+                  kind($0)?.evidence.first?.route == "Gateway · " + UnifiedMetadata.gatewayModel
               }, "\(wire.itemFields)")
         check("6 Live: staging writes no standalone segment JSON",
               !((try? fm.contentsOfDirectory(atPath: staging.path)) ?? []).contains {
@@ -1478,10 +1532,10 @@ enum DateRouteTestDriver {
         }
         s.liveProcessor.applyRotationReviewAndFinalize()
         let done = await settle { !s.liveProcessor.isFinalizing }
-        check("6 Live: only B and C repeat the image pass on rotation; tagging, trace and item fields are reused",
+        check("6 Live: only B and C repeat the image pass on rotation; the one metadata call is reused",
               done && wire.lock.withLock {
                   wire.images.compactMap(\.first).sorted() == [60, 120, 120, 130]
-                      && wire.trace.count == 3 && wire.itemFields == 5 && wire.tagging == 5
+                      && wire.trace.count == 5 && wire.itemFields == 0 && wire.tagging == 5
               }, "\(wire.images)")
         check("6 Live: B keeps its date when the refreshed image reply cannot be read",
               dating("B") == before
