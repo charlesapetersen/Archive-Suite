@@ -101,6 +101,10 @@ final class ArchiveLibrary: ObservableObject {
     /// (W49.reader-catalogue-scale).
     var cataloguePass: ReaderCatalogueScan?
     var cataloguePublishes: UInt64 = 0
+    /// `filesRevision` when `files` last held exactly `cataloguePass`'s rows, so a revision may patch them.
+    var catalogueRowsRevision: UInt64?
+    /// Called once the catalogue list has caught up with a `reviseCatalogue` request.
+    var catalogueCatchUpWaiters: [@MainActor () -> Void] = []
     /// Where the catalogue list is saved for the next launch's warm start. Nil keeps every catalogue launch cold.
     let catalogueCacheWriter: ReaderCatalogueCacheWriter?
 

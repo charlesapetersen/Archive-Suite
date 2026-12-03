@@ -321,6 +321,132 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         try await waitUntil { third.phase.isSettled && third.files.count == 2 }
     }
 
+    // MARK: - W49.reader-catalogue-edit-patch
+
+    /// A companion named in another normal form than the PDF the walk listed (a name written NFC by one tool and
+    /// reported NFD by another) must still have its PDF read again: the reader keys its reads by the walk's bytes.
+    func testARevisionRereadsAPDFWhoseCompanionIsNamedInAnotherNormalForm() throws {
+        let root = try makeRoot()
+        let composed = "P\u{00E4}pste.pdf", decomposed = "Pa\u{0308}pste.pdf"
+        let identity = try item("Staging.pdf", subjects: ["Alpha"], in: root)
+        // Rename by bytes, so the names on disk are composed (Foundation would decompose them).
+        for suffix in ["", ".archivesuite.json"] {
+            XCTAssertEqual(rename(root.path + "/Staging.pdf" + suffix, root.path + "/" + composed + suffix), 0)
+        }
+        let instance = UUID()
+        let first = run(root, instance)
+        let listed = try XCTUnwrap(first.candidates.first)
+        XCTAssertTrue(listed.relativePath.utf8.elementsEqual(composed.utf8), "precondition: the walk lists NFC bytes")
+        XCTAssertEqual(first.rows.first?.subjects, ["Alpha"])
+
+        try companion(for: identity, subjects: ["Alpha", "Edited"])
+            .write(to: ExactFileURL.make(root.path + "/" + composed + ".archivesuite.json"))
+        let companionEvent = try XCTUnwrap(ReaderCatalogueScan.revise(
+            first, root: root, paths: [root.path + "/" + decomposed + ".archivesuite.json"], subtrees: [],
+            isCancelled: { false }))
+        XCTAssertEqual(companionEvent.rows.first?.subjects, ["Alpha", "Edited"], "the edited companion is read again")
+        XCTAssertEqual(companionEvent.rereadPaths.map { Array($0.utf8) }, [Array(composed.utf8)])
+
+        // The PDF itself named in the other form keeps the listed spelling: one row, still read.
+        let pdfEvent = try XCTUnwrap(ReaderCatalogueScan.revise(
+            companionEvent, root: root, paths: [root.path + "/" + decomposed], subtrees: [], isCancelled: { false }))
+        XCTAssertEqual(pdfEvent.rows.count, 1)
+        XCTAssertTrue(try XCTUnwrap(pdfEvent.candidates.first).relativePath.utf8.elementsEqual(composed.utf8))
+        XCTAssertEqual(pdfEvent.rows.first?.subjects, ["Alpha", "Edited"])
+        XCTAssertNotNil(try pdfEvent.snapshot?.facts(at: composed).file.get())
+    }
+
+    /// New rows merged into the listed order land where a full pass puts them, however many arrive at once.
+    func testARevisionMergesManyNewRowsInListOrder() throws {
+        let root = try makeRoot()
+        for name in ["B", "D", "F"] { _ = try item("Box/\(name).pdf", subjects: [name], in: root) }
+        let instance = UUID()
+        let first = run(root, instance)
+        for name in ["A", "C", "E", "G", "item 10", "item 9"] { _ = try item("Box/\(name).pdf", subjects: [name], in: root) }
+        let revised = try XCTUnwrap(ReaderCatalogueScan.revise(
+            first, root: root, paths: [], subtrees: [root.appendingPathComponent("Box").path], isCancelled: { false }))
+        let full = run(root, instance)
+        XCTAssertEqual(revised.rows.map(\.path), full.rows.map(\.path))
+        XCTAssertEqual(revised.rows.map(\.name), ["A.pdf", "B.pdf", "C.pdf", "D.pdf", "E.pdf", "F.pdf", "G.pdf",
+                                                  "item 9.pdf", "item 10.pdf"])
+    }
+
+    /// A one-companion revision patches the rows it made again rather than replacing the whole list, so the
+    /// row index survives and the list hears of those rows alone; additions and removals are patched too.
+    func testARevisionPatchesOnlyTheRowsItChanged() async throws {
+        let root = try makeRoot()
+        let a = try item("Box/A.pdf", subjects: ["Alpha"], in: root)
+        _ = try item("Box/B.pdf", subjects: ["Beta"], in: root)
+        try plainPDF("Box/C.pdf", in: root)
+        let capture = WatcherCapture()
+        let library = ArchiveLibrary(minimumRootRescanInterval: 0, libraryIndexURL: nil, catalogueCacheDirectory: nil,
+                                     defaults: fixtureDefaults()) { _, handler in
+            let watcher = EmittingWatcher(handler: handler)
+            capture.latest = watcher
+            return watcher
+        }
+        library.start(scope: root, markerGUID: UUID(), catalogueInstance: UUID())
+        try await waitUntil { library.phase.isSettled && library.files.count == 3 }
+        let walks = library.rootScanStartsForTesting
+        _ = library.takeChange()
+        func path(_ name: String) throws -> String { try XCTUnwrap(library.files.first { $0.name == name }).path }
+        let aPath = try path("A.pdf"), bPath = try path("B.pdf")
+
+        try companion(for: a, subjects: ["Alpha", "Live"]).write(to: companionURL("Box/A.pdf", in: root))
+        capture.latest?.emit(CorpusWatchRequest(paths: [companionURL("Box/A.pdf", in: root).path]))
+        try await waitUntil { library.files.first?.subjects == ["Alpha", "Live"] }
+        let edited = library.takeChange()
+        XCTAssertEqual(try XCTUnwrap(edited.rows, "a patch, not the whole library").keys.map(\.string), [aPath])
+        XCTAssertNotNil(library.rowIndex, "the row index is kept")
+
+        for name in ["B.pdf", "B.pdf.archivesuite.json"] {
+            try FileManager.default.removeItem(at: root.appendingPathComponent("Box/" + name))
+        }
+        _ = try item("Box/AA.pdf", subjects: ["Added"], in: root)
+        capture.latest?.emit(CorpusWatchRequest(paths: [bPath, root.appendingPathComponent("Box/AA.pdf").path]))
+        try await waitUntil { library.files.map(\.name) == ["A.pdf", "AA.pdf", "C.pdf"] }
+        let moved = library.takeChange()
+        XCTAssertEqual(Set(try XCTUnwrap(moved.rows).keys.map(\.string)), [bPath, try path("AA.pdf")])
+        let full = run(root, try XCTUnwrap(library.catalogueReader).rootInstanceID)
+        XCTAssertEqual(library.files.map(\.path), full.rows.map(\.path))
+        XCTAssertEqual(library.files.map(\.subjects), full.rows.map(\.subjects))
+        XCTAssertEqual(library.rootScanStartsForTesting, walks, "revisions, not walks")
+    }
+
+    /// The second of two quick edits to one field goes in the moment the first save reports done, and must be
+    /// based on what the first wrote, not refused as a conflict with it.
+    func testABackToBackEditOfOneFieldBuildsOnTheFirst() async throws {
+        let root = try makeRoot()
+        _ = try RootMarker.ensure(at: root, kind: .reader, name: "Scratch")
+        _ = try item("Box/A.pdf", subjects: ["Alpha"], in: root)
+        let defaults = fixtureDefaults()
+        let model = NavigationModel(defaults: defaults, indexer: ContentIndexer(url: scratch.appendingPathComponent("index.sqlite")),
+                                    thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        let key = try XCTUnwrap(ReaderRootIdentity.legacyCatalogueKey(for: root))
+        defaults.set(UUID().uuidString, forKey: key)
+        defaults.set(true, forKey: key + ".enabled")
+        model.startLibrary(root)
+        try await waitUntil {
+            model.library.usesCatalogue && model.catalogueReader != nil && model.library.phase.isSettled
+                && model.library.files.first?.isCatalogue == true
+        }
+        let path = try XCTUnwrap(model.library.files.first).path
+        final class Second: @unchecked Sendable { var started = false }
+        let second = Second()
+        let observation = model.$catalogueEditSaving.dropFirst().filter { !$0 }.first().sink { _ in
+            Task { @MainActor in
+                model.applyEdit(.addSubject("Beta"), paths: [path])
+                second.started = true
+            }
+        }
+        defer { observation.cancel() }
+        model.applyEdit(.addSubject("Gamma"), paths: [path])
+        try await waitUntil { second.started && !model.catalogueEditSaving }
+        XCTAssertEqual(model.library.files.first?.subjects, ["Alpha", "Gamma", "Beta"])
+        XCTAssertEqual(model.catalogueEditFailures, [])
+    }
+
     // MARK: - At size
 
     /// A thousand catalogued PDFs: a revision for one changed companion must cost a small part of a pass.

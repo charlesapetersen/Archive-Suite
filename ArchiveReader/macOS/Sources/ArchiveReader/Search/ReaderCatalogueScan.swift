@@ -16,6 +16,15 @@ struct ReaderCatalogueScan: Sendable {
     let candidates: [Candidate]
     /// The paths a revision read again; empty for a full pass, which read them all.
     var rereadPaths: Set<String> = []
+    /// What a revision changed against the previous pass's rows: each row made again or new (by its path), and
+    /// each row gone (nil). Every other row is the previous pass's own. Nil for a full pass, which replaces them all
+    /// (W49.reader-catalogue-edit-patch).
+    var rowChanges: [RowChange]?
+
+    struct RowChange: Sendable {
+        let path: String
+        let row: ArchiveFile?
+    }
 
     /// One PDF the inventory holds, with the file facts its row shows.
     struct Candidate: Sendable {
@@ -91,13 +100,25 @@ struct ReaderCatalogueScan: Sendable {
               previous.candidates.count == previous.rows.count else { return nil }
         return CorpusWalker.withDatalessMaterializationDisabled { () -> Self? in
             let before = CorpusRootFingerprint.capture(root)
-            var candidates: [String: Candidate] = [:]
-            var previousIndex: [String: Int] = [:]
+            // Keyed by the path's bytes, as the reader keys its reads: Swift's `String` equality is canonical, so
+            // an NFC event path would find an NFD row and then name, for reading again, a spelling the reader
+            // does not hold (W49.reader-catalogue-edit-patch).
+            var candidates: [UTF8Key: Candidate] = [:]
+            var previousIndex: [UTF8Key: Int] = [:]
+            // Each inventory spelling by its canonical form, for an event path spelled otherwise than the walk.
+            var spellings: [String: [String]] = [:]
             candidates.reserveCapacity(previous.candidates.count)
             previousIndex.reserveCapacity(previous.candidates.count)
             for (index, candidate) in previous.candidates.enumerated() {
-                candidates[candidate.relativePath] = candidate
-                previousIndex[candidate.relativePath] = index
+                candidates[UTF8Key(candidate.relativePath)] = candidate
+                previousIndex[UTF8Key(candidate.relativePath)] = index
+                spellings[candidate.relativePath, default: []].append(candidate.relativePath)
+            }
+            /// The inventory's own spellings of `path`: itself when listed byte for byte, else every listed path
+            /// canonically equal to it (normally one), else none.
+            func listed(_ path: String) -> [String] {
+                if candidates[UTF8Key(path)] != nil { return [path] }
+                return (spellings[path] ?? []).filter { candidates[UTF8Key($0)] != nil }
             }
             var reread = Set<String>()
             // Folders whose previous rows are void (re-listed, or gone); applied once, at the end.
@@ -111,7 +132,7 @@ struct ReaderCatalogueScan: Sendable {
             /// refuses together: when one link goes, the other may read again, and no event names it. Only the
             /// link that went is named, so its going asks for a full pass.
             func mayBeHardLinked(_ relativePath: String) -> Bool {
-                guard let index = previousIndex[relativePath],
+                guard let index = previousIndex[UTF8Key(relativePath)],
                       case .failure(.invalid(.pdf))? = previous.rows[index].catalogueFacts?.file else { return false }
                 return true
             }
@@ -127,7 +148,7 @@ struct ReaderCatalogueScan: Sendable {
                     guard scan.isClean, scan.vanishedMidScan == 0 else { return false }
                     for entry in scan.entries where entry.url.pathExtension.lowercased() == "pdf" {
                         guard let path = relativePath(of: entry.url, under: rootPath) else { return false }
-                        candidates[path] = Candidate(entry, relativePath: path)
+                        candidates[UTF8Key(path)] = Candidate(entry, relativePath: path)
                         reread.insert(path)
                     }
                     return true
@@ -145,11 +166,13 @@ struct ReaderCatalogueScan: Sendable {
             for path in paths.sorted() {
                 guard !isCancelled() else { return nil }
                 guard !folders.contains(where: { CorpusWatchRequest.contains(path, under: $0) }) else { continue }
-                guard let relativePath = relative(path) else { return nil }
+                guard let eventPath = relative(path) else { return nil }
+                // A PDF the inventory lists under another spelling of the same name keeps the listed spelling.
+                let relativePath = listed(eventPath).first ?? eventPath
                 if relativePath.hasSuffix(companionSuffix) {
                     // A companion names its PDF: read the PDF again if the inventory holds it.
                     let pdf = String(relativePath.dropLast(companionSuffix.count))
-                    if candidates[pdf] != nil { reread.insert(pdf) }
+                    reread.formUnion(listed(pdf))
                     continue
                 }
                 let url = ExactFileURL.make(path)
@@ -159,14 +182,15 @@ struct ReaderCatalogueScan: Sendable {
                 case .file(let fingerprint, let links) where url.pathExtension.lowercased() == "pdf":
                     // A new hard link changes a second path's read too, and no event names that path.
                     guard links == 1 else { return nil }
-                    candidates[relativePath] = Candidate(CorpusFingerprintEntry(url: url, fingerprint: fingerprint),
-                                                         relativePath: relativePath)
+                    let listedURL = candidates[UTF8Key(relativePath)]?.url ?? url
+                    candidates[UTF8Key(relativePath)] = Candidate(
+                        CorpusFingerprintEntry(url: listedURL, fingerprint: fingerprint), relativePath: relativePath)
                     reread.insert(relativePath)
                 case .file, .other, .vanished:
                     // Not a PDF the walk would list (a symlink or a folder link included), or gone. A gone path
                     // may have been a folder, so whatever was listed under it goes too.
                     guard !mayBeHardLinked(relativePath) else { return nil }
-                    candidates[relativePath] = nil
+                    candidates[UTF8Key(relativePath)] = nil
                     cleared.insert(relativePath)
                 case .failed:
                     return nil
@@ -174,17 +198,19 @@ struct ReaderCatalogueScan: Sendable {
             }
             guard !isCancelled() else { return nil }
             if !cleared.isEmpty {
-                candidates = candidates.filter { reread.contains($0.key) || !Self.isUnder($0.key, anyOf: cleared) }
+                candidates = candidates.filter {
+                    reread.contains($0.key.string) || !Self.isUnder($0.key.string, anyOf: cleared)
+                }
             }
-            // The previous order holds for every row still listed; only new rows need a place.
-            var ordered: [Candidate] = []
-            ordered.reserveCapacity(candidates.count)
+            // The previous order holds for every row still listed; only new rows need a place, merged in one pass.
+            var kept: [Candidate] = []
+            kept.reserveCapacity(candidates.count)
             for candidate in previous.candidates {
-                if let kept = candidates[candidate.relativePath] { ordered.append(kept) }
+                if let still = candidates[UTF8Key(candidate.relativePath)] { kept.append(still) }
             }
-            for added in Self.ordered(candidates.values.filter { previousIndex[$0.relativePath] == nil }) {
-                ordered.insert(added, at: insertionIndex(of: added, in: ordered))
-            }
+            let ordered = Self.merged(kept, Self.ordered(candidates.values.filter {
+                previousIndex[UTF8Key($0.relativePath)] == nil
+            }))
             let revised = reader.snapshot(revising: snapshot,
                                           inventory: .init(relativePDFPaths: ordered.map(\.relativePath),
                                                            isComplete: previous.walkIsComplete),
@@ -197,16 +223,28 @@ struct ReaderCatalogueScan: Sendable {
             // A row read again, new, or depending on another file's facts is made again; any other row's facts
             // depend only on its own unchanged read, so the previous row stands.
             let readAt = Date()
+            let rereadKeys = Set(reread.map(UTF8Key.init))
+            var changes: [RowChange] = []
+            var stillListed = Set<Int>()
+            stillListed.reserveCapacity(ordered.count)
             let rows = ordered.map { candidate -> ArchiveFile in
-                if !reread.contains(candidate.relativePath), let index = previousIndex[candidate.relativePath],
+                let index = previousIndex[UTF8Key(candidate.relativePath)]
+                if let index { stillListed.insert(index) }
+                if !rereadKeys.contains(UTF8Key(candidate.relativePath)), let index,
                    Self.standsAlone(previous.rows[index]) {
                     return previous.rows[index]
                 }
-                return row(candidate, snapshot: revised, provenance: .disk(readAt: readAt))
+                let made = row(candidate, snapshot: revised, provenance: .disk(readAt: readAt))
+                changes.append(.init(path: made.path, row: made))
+                return made
+            }
+            for (index, old) in previous.rows.enumerated() where !stillListed.contains(index) {
+                changes.append(.init(path: old.path, row: nil))
             }
             var result = Self(reader: reader, snapshot: revised, rows: rows, health: health, rootStability: .heldStill,
                               rootPath: rootPath, walkIsComplete: previous.walkIsComplete, candidates: ordered)
             result.rereadPaths = reread
+            result.rowChanges = changes
             return result
         }
     }
@@ -278,15 +316,23 @@ struct ReaderCatalogueScan: Sendable {
         candidates.sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
     }
 
-    private static func insertionIndex(of candidate: Candidate, in ordered: [Candidate]) -> Int {
-        var low = 0, high = ordered.count
-        let path = candidate.url.path
-        while low < high {
-            let middle = (low + high) / 2
-            if ordered[middle].url.path.localizedStandardCompare(path) == .orderedAscending { low = middle + 1 }
-            else { high = middle }
+    /// `kept` (in list order) with `added` (sorted the same way) merged in: O(N + M), where inserting each new
+    /// row in turn was O(M·N). A new row goes before any listed row it does not follow, as an insertion did.
+    static func merged(_ kept: [Candidate], _ added: [Candidate]) -> [Candidate] {
+        guard !added.isEmpty else { return kept }
+        var result: [Candidate] = []
+        result.reserveCapacity(kept.count + added.count)
+        var i = 0, j = 0
+        while i < kept.count, j < added.count {
+            if kept[i].url.path.localizedStandardCompare(added[j].url.path) == .orderedAscending {
+                result.append(kept[i]); i += 1
+            } else {
+                result.append(added[j]); j += 1
+            }
         }
-        return low
+        result.append(contentsOf: kept[i...])
+        result.append(contentsOf: added[j...])
+        return result
     }
 
     /// One row per candidate, in the candidates' order.

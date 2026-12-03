@@ -342,9 +342,9 @@ extension NavigationModel {
             // `completed` hears of every save that started, a refused one included, so a caller waiting on it
             // (the Tags window, W40.tag-window-reader) is never left waiting.
             guard let self else { completed?([]); return }
-            self.catalogueEditSaving = false
             self.catalogueLastSaveChanged = 0
             guard self.catalogueReader?.rootInstanceID == reader.rootInstanceID, self.library.usesCatalogue else {
+                self.catalogueEditSaving = false
                 self.catalogueHistoryRootID = nil
                 self.refreshCatalogueEditHistory()
                 completed?([])
@@ -356,12 +356,22 @@ extension NavigationModel {
                 self.catalogueHistory = heads
                 // FSEvents drops the Reader's own writes, so the list is revised for the companions written; a
                 // write whose result is uncertain may have left either state, which only a full pass settles.
+                // The save stays in progress until the revised list and snapshot are published: an edit made
+                // before then would be based on the record this save replaced, and refused as a conflict with
+                // itself (W49.reader-catalogue-edit-patch). A list that has not caught up within the bound lets
+                // the next edit go ahead, so a stalled pass cannot leave editing switched off.
+                let finish = CatalogueSaveFinish { [weak self] in
+                    self?.catalogueEditSaving = false
+                    completed?(result.verifiedPaths)
+                }
+                var catchingUp = false
                 if result.uncertain > 0 {
                     self.library.rescan()
                 } else if !result.changedPaths.isEmpty {
+                    catchingUp = true
                     self.library.reviseCatalogue(relativePaths: result.changedPaths.map {
                         CatalogueRecord.companionFilename(forPDFFilename: $0)
-                    })
+                    }, caughtUp: { finish.fire() })
                 }
                 self.catalogueEditFailures = result.failures
                 self.catalogueLastSaveChanged = result.changed
@@ -370,8 +380,17 @@ extension NavigationModel {
                 if let r = result.reversal, result.changed > 0 {
                     self.tagChangeReversed(group: r.group, by: r.by, redo: r.redo)
                 }
-                completed?(result.verifiedPaths)
+                if catchingUp {
+                    let bound = Self.catalogueCatchUpBound
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(bound))
+                        finish.fire()
+                    }
+                } else {
+                    finish.fire()
+                }
             case .failure:
+                self.catalogueEditSaving = false
                 self.catalogueHistoryRootID = nil
                 self.refreshCatalogueEditHistory()
                 self.library.rescan()
@@ -380,6 +399,9 @@ extension NavigationModel {
             }
         }
     }
+
+    /// How long a save waits for the list to catch up with it before the next edit may start.
+    static let catalogueCatchUpBound: Double = 15
 
     func reportCatalogue(_ message: String) {
         catalogueEditFeedback = message
@@ -611,5 +633,17 @@ private struct CatalogueActionResult: Sendable {
         if let firstFailure = failures.first { result += " " + firstFailure }
         if pending > 0 { result += " Undo history is incomplete for \(pending) catalogue record(s)." }
         return result
+    }
+}
+
+/// What a catalogue save does once the list has caught up with it (or the bound has passed), at most once.
+@MainActor
+final class CatalogueSaveFinish {
+    private var body: (@MainActor () -> Void)?
+    init(_ body: @escaping @MainActor () -> Void) { self.body = body }
+    func fire() {
+        let run = body
+        body = nil
+        run?()
     }
 }

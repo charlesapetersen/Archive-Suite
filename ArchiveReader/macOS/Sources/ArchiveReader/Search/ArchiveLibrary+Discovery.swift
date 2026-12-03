@@ -46,7 +46,10 @@ extension ArchiveLibrary {
         catalogueSnapshot = nil
         cataloguePass = nil
         cataloguePublishes &+= 1
+        catalogueRowsRevision = nil
         replaceFiles([])
+        // The old root's list will never catch up; each waiter checks the root it saved under.
+        fireCatalogueCatchUpWaiters()
         verifiedWrites.removeAll()      // no override may leak across roots
         lastSettled = nil
         lastRootScanStartedAt = nil
@@ -141,14 +144,40 @@ extension ArchiveLibrary {
     /// `OwnEvent` and drops: the written root-relative paths go through the same revision as an event batch
     /// (`startCatalogueRevision`), which falls back to a full pass whenever it declines. Without a catalogue
     /// pass to revise, this is `rescan()` (W49.reader-catalogue-edit-revise).
-    func reviseCatalogue(relativePaths: [String]) {
+    ///
+    /// `caughtUp` is called once the list and snapshot include the revision (or the full pass it fell back to)
+    /// and no other catalogue work is queued or running, so that an edit made after it is based on what was
+    /// written rather than on the record the save replaced (W49.reader-catalogue-edit-patch). Without a pass
+    /// to revise, it is called at once.
+    func reviseCatalogue(relativePaths: [String], caughtUp: (@MainActor () -> Void)? = nil) {
         guard usesCatalogue, let rootPath = cataloguePass?.rootPath, !relativePaths.isEmpty else {
             rescan()
+            caughtUp?()
             return
         }
         let prefix = rootPath == "/" ? "/" : rootPath + "/"
         pendingWatchRequest.merge(CorpusWatchRequest(paths: CorpusWatchPathSet(relativePaths.map { prefix + $0 })))
+        if let caughtUp { catalogueCatchUpWaiters.append(caughtUp) }
         drainWatchWork()
+        noteCatalogueProgress()
+    }
+
+    /// Whether no catalogue pass or revision is running, queued or waiting to start.
+    var catalogueIsCaughtUp: Bool {
+        inFlight == nil && !watchWorkInFlight && pendingWatchRequest.isEmpty && !queuedRootRescan
+    }
+
+    /// Hand the list to every `reviseCatalogue` waiter once it has caught up.
+    func noteCatalogueProgress() {
+        guard catalogueIsCaughtUp else { return }
+        fireCatalogueCatchUpWaiters()
+    }
+
+    func fireCatalogueCatchUpWaiters() {
+        guard !catalogueCatchUpWaiters.isEmpty else { return }
+        let waiters = catalogueCatchUpWaiters
+        catalogueCatchUpWaiters = []
+        for waiter in waiters { waiter() }
     }
 
     /// The journal-unavailable fallback. There is intentionally no periodic timer competing with the
@@ -470,6 +499,8 @@ extension ArchiveLibrary {
                 let phase = DiscoveryHealth.phase(after: pass.health, root: pass.rootStability,
                                                   finishedAt: Date(), lastSettled: self.lastSettled)
                 self.publishFinishedPass(pass.rows, next: phase, generation: generation)
+                self.catalogueRowsRevision = self.filesRevision
+                self.noteCatalogueProgress()
             }
         }
         thread.name = "ArchiveReader.CatalogueScan"
@@ -539,11 +570,22 @@ extension ArchiveLibrary {
         watchCancellation = nil
         if let revised, publishes == cataloguePublishes, inFlight == nil {
             adoptCataloguePass(revised, cache: cache, savingAfter: 30)
-            ReaderStages.measure("library.apply (catalogue batch)") { replaceFiles(revised.rows) }
+            // Only the rows the revision made again, so the row index and the presentation are patched rather
+            // than rebuilt for every row (W49.reader-catalogue-edit-patch). The patch applies only to the rows
+            // of the pass it revised; anything else on screen takes the whole list.
+            ReaderStages.measure("library.apply (catalogue batch)") {
+                if let changes = revised.rowChanges, catalogueRowsRevision == filesRevision {
+                    commit(changes.map { ($0.path, $0.row) })
+                } else {
+                    replaceFiles(revised.rows)
+                }
+            }
+            catalogueRowsRevision = filesRevision
         } else {
             requestRootRescan(urgent: false)
         }
         drainWatchWork()
+        noteCatalogueProgress()
     }
 
     /// Hand a pass to another thread. Split out of `beginScan` so the DEBUG stall hook above can defer
