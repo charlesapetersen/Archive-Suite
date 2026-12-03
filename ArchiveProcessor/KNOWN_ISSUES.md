@@ -8,13 +8,12 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 file whose first line is `#if DEBUG`, as well as the three driver suffixes; the twelve files it missed are guarded and
 listed in `release-driver-allowlist.txt`. (accepted: fixed by W49.proc-driver-lint-suffixes)
 
-## Two seam checks are red or blind at `aa730f05c` (2026-12-02)
+## FIXED (2026-12-02) — Three seam checks were red or blind at `aa730f05c`
 
-- `scripts/check-page-reader-seam.sh` exits 1 because the manual-review `ocr` status property matches its reader-call
-  pattern, so `scripts/test-page-reader.sh` is red on main; the health gate does not run it. `scripts/check-local-model-seam.sh`
-  exempts the whole `OCR/SearchableArchival.swift` file, whose `run(_ qpdf: URL, …)` launches any URL and now has a second
-  production caller (`PDFNoteLinkWriter`); it has no caller check for it. `scripts/check-pipeline-seam.sh` does not cover the
-  manual-review, Live Capture and adoption filers, which build their catalogue record themselves. (queued: W49.proc-seam-checks-1202)
+`check-page-reader-seam.sh` no longer counts a compared or coalesced `ocr` property, so `test-page-reader.sh` is green;
+`check-local-model-seam.sh` limits `SearchableArchival.run` and extensions of that type to their reviewed files; and
+`check-pipeline-seam.sh` records why the manual-review, Live Capture and adoption filers are out of its scope and fails
+a catalogue filer outside the reviewed list. Each has a `--self-test`. (accepted: fixed by W49.proc-seam-checks-1202)
 
 ## FIXED (2026-12-01) — Processor release-driver and tag-vocabulary gate failures
 

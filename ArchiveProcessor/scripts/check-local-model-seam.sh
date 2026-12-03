@@ -4,9 +4,27 @@
 # production source starts a child process outside the reviewed files, runs a binary through LocalAgentClient outside
 # the reviewed callers, names the managed Python/MLX runtime or its worker outside the supervisor, makes a second
 # supervisor, or bundles another Python worker. Test drivers and contracts (DEBUG-only, *TestDriver.swift /
-# *Contract.swift) are skipped. Pure shell, $0, instant. Also run by scripts/test-local-models.sh.
+# *Contract.swift) are skipped. Out of scope: those DEBUG-only drivers and contracts, which launch processes on purpose,
+# and `packages/VisionOCRKit`, which starts its own reading processes outside the app's sources. Pure shell, $0, instant.
+# Also run by scripts/test-local-models.sh.
+#
+# `--self-test` plants, in a scratch copy, a `SearchableArchival.run` of python3 in an unlisted file and a bare `run(`
+# from an unlisted `extension SearchableArchival`, and demands the check fail on each (W49.proc-seam-checks-1202).
 set -uo pipefail
-cd "$(dirname "$0")/../macOS/Sources/ArchiveProcessor"
+script="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+if [ "${1:-}" = "--self-test" ]; then
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    cp -R "$(dirname "$script")/../macOS/Sources/ArchiveProcessor" "$tmp/" || exit 2
+    LOCAL_MODEL_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null || { echo "✗ self-test: clean copy does not pass"; exit 1; }
+    printf 'func plantedServer(_ module: String, _ b: PDFChildBudget) throws {\n    _ = try SearchableArchival.run(URL(fileURLWithPath: "/usr/bin/python3"), ["-m", module], budget: b)\n}\n' \
+        > "$tmp/ArchiveProcessor/PlantedServer.swift"
+    if LOCAL_MODEL_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: an unlisted SearchableArchival.run caller passed"; exit 1; fi
+    printf 'extension SearchableArchival {\n    static func planted(_ b: PDFChildBudget) throws { _ = try run(URL(fileURLWithPath: "/usr/bin/python3"), [], budget: b) }\n}\n' \
+        > "$tmp/ArchiveProcessor/PlantedServer.swift"
+    if LOCAL_MODEL_SEAM_ROOT="$tmp/ArchiveProcessor" bash "$script" >/dev/null; then echo "✗ self-test: an unlisted SearchableArchival extension passed"; exit 1; fi
+    echo "✓ local-model seam self-test: catches an unlisted SearchableArchival.run caller and extension"; exit 0
+fi
+cd "${LOCAL_MODEL_SEAM_ROOT:-$(dirname "$script")/../macOS/Sources/ArchiveProcessor}" || exit 2
 seam="LocalModels/LocalModelSupervisor.swift"
 files=()
 while IFS= read -r -d '' f; do files+=("$f"); done < <(find . -name '*.swift' ! -name '*TestDriver.swift' \
@@ -34,6 +52,13 @@ hits=$(code '(^|[^[:alnum:]_])(runAsync|runProcess)([^[:alnum:]_]|$)' \
                print
            }')
 [ -n "$hits" ] && fail "a binary is run through LocalAgentClient outside its reviewed callers (models go through $seam):" "$hits"
+
+# 2b. SearchableArchival.run launches whatever URL it is given, so, as for LocalAgentClient, only reviewed callers may
+#     reach it: its own file, and PDFNoteLinkWriter's qpdf note-link patch and read. An extension of the type elsewhere
+#     could call it unqualified, so one outside those files fails too.
+hits=$(code 'SearchableArchival\.run[[:space:]]*\(|extension[[:space:]]+SearchableArchival([^[:alnum:]_]|$)' \
+       | grep -vE '^\./(OCR/SearchableArchival|OCR/PDFNoteLinkWriter)\.swift:' || true)
+[ -n "$hits" ] && fail "SearchableArchival.run is reached outside its reviewed callers (it runs any binary; qpdf only):" "$hits"
 
 # 3. The managed runtime and its worker are named only by the supervisor: its interpreter, uv, the worker script, a
 #    model server's module started by argument, and the worker's environment.

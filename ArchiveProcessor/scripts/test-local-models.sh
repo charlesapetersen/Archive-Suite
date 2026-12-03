@@ -40,4 +40,4 @@ fi
 
 cat "$report"
 grep -q '^ALL PASS$' "$report" || exit 1
-"$PWD/scripts/check-local-model-seam.sh"
+"$PWD/scripts/check-local-model-seam.sh" && "$PWD/scripts/check-local-model-seam.sh" --self-test

@@ -38,4 +38,4 @@ fi
 
 cat "$report"
 grep -q '^ALL PASS$' "$report"
-"$PWD/scripts/check-pipeline-seam.sh"
+"$PWD/scripts/check-pipeline-seam.sh" && "$PWD/scripts/check-pipeline-seam.sh" --self-test

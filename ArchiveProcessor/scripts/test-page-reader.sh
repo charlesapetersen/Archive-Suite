@@ -49,4 +49,5 @@ else
     echo "FAIL journeys differ from $golden (diff above: < this run, > golden)"; status=1
 fi
 "$PWD/scripts/check-page-reader-seam.sh" || status=1
+"$PWD/scripts/check-page-reader-seam.sh" --self-test || status=1
 exit $status
