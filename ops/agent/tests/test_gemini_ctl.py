@@ -156,6 +156,123 @@ class GeminiCtlTests(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertIn("already claimed", r.stderr)
 
+    def _init_temp_repo(self):
+        """Create a temp git repo with a bare `origin` remote so cleanup tests never touch the real repo."""
+        origin = self.root / "origin.git"
+        repo = self.root / "repo"
+        subprocess.run(["/usr/bin/git", "init", "--bare", "-b", "main", str(origin)], check=True, capture_output=True)
+        subprocess.run(["/usr/bin/git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True)
+        (repo / "README.md").write_text("init\n", encoding="utf-8")
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "add", "README.md"], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "remote", "add", "origin", str(origin)], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(repo), "push", "-u", "origin", "main"], check=True, capture_output=True)
+        self.env["ARCHIVE_SUITE_REPO"] = str(repo)
+        return repo
+
+    def test_cleanup_removes_merged_and_keeps_dirty_or_unmerged(self):
+        repo = self._init_temp_repo()
+
+        # 1. Clean worktree pushed to origin/main (even while local main has not fast-forwarded yet)
+        wt_merged = self.wt_root / "suite-wt-gemini-merged-1"
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "gemini-merged-1", str(wt_merged), "HEAD"],
+            check=True, capture_output=True,
+        )
+        (wt_merged / "merged.txt").write_text("ok\n", encoding="utf-8")
+        subprocess.run(["/usr/bin/git", "-C", str(wt_merged), "add", "merged.txt"], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(wt_merged), "commit", "-m", "merged change"], check=True, capture_output=True)
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(wt_merged), "push", "origin", "HEAD:main"],
+            check=True, capture_output=True,
+        )
+
+        # 2. Dirty worktree (must be kept)
+        wt_dirty = self.wt_root / "suite-wt-gemini-dirty-2"
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "gemini-dirty-2", str(wt_dirty), "HEAD"],
+            check=True, capture_output=True,
+        )
+        (wt_dirty / "uncommitted.txt").write_text("wip\n", encoding="utf-8")
+
+        # 3. Clean worktree with unmerged commit (must be kept)
+        wt_unmerged = self.wt_root / "suite-wt-gemini-unmerged-3"
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "gemini-unmerged-3", str(wt_unmerged), "HEAD"],
+            check=True, capture_output=True,
+        )
+        (wt_unmerged / "unpushed.txt").write_text("local only\n", encoding="utf-8")
+        subprocess.run(["/usr/bin/git", "-C", str(wt_unmerged), "add", "unpushed.txt"], check=True)
+        subprocess.run(["/usr/bin/git", "-C", str(wt_unmerged), "commit", "-m", "unpushed"], check=True, capture_output=True)
+
+        # 4. Non-gemini slot worktree (must never be touched)
+        wt_slot = self.wt_root / "slot-1"
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "wt/slot-1", str(wt_slot), "HEAD"],
+            check=True, capture_output=True,
+        )
+
+        # Refuses explicit non-gemini worktree
+        bad = self._run("cleanup", str(wt_slot))
+        self.assertEqual(bad.returncode, 2)
+        self.assertTrue(wt_slot.is_dir())
+
+        # Sweep removes only wt_merged and deletes its local branch
+        res = self._run("cleanup", "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(len(data["removed"]), 1)
+        self.assertEqual(Path(data["removed"][0]["worktree"]).name, "suite-wt-gemini-merged-1")
+        self.assertTrue(data["removed"][0]["branch_deleted"])
+        self.assertFalse(wt_merged.exists())
+        br_check = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "rev-parse", "--verify", "--quiet", "refs/heads/gemini-merged-1"],
+            capture_output=True,
+        )
+        self.assertNotEqual(br_check.returncode, 0)
+
+        # Dirty, unmerged, and slot worktrees remain intact
+        self.assertTrue(wt_dirty.is_dir())
+        self.assertTrue(wt_unmerged.is_dir())
+        self.assertTrue(wt_slot.is_dir())
+        reasons = {Path(s["worktree"]).name: s["reason"] for s in data["skipped"]}
+        self.assertEqual(reasons["suite-wt-gemini-dirty-2"], "dirty working tree")
+        self.assertIn("unmerged commits", reasons["suite-wt-gemini-unmerged-3"])
+
+        # Explicit cleanup on dirty worktree returns non-zero
+        explicit_dirty = self._run("cleanup", str(wt_dirty))
+        self.assertEqual(explicit_dirty.returncode, 1)
+
+    def test_stop_auto_cleans_finished_gemini_worktrees(self):
+        repo = self._init_temp_repo()
+        wt_done = self.wt_root / "suite-wt-gemini-done-1"
+        subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", "gemini-done-1", str(wt_done), "HEAD"],
+            check=True, capture_output=True,
+        )
+        r_start = self._run("start", "--ttl", "600", "--why", "cleanup test")
+        self.assertEqual(r_start.returncode, 0, r_start.stderr)
+
+        r_stop = self._run("stop", "--json")
+        self.assertEqual(r_stop.returncode, 0, r_stop.stderr)
+        out = json.loads(r_stop.stdout)
+        self.assertTrue(out["lease_removed"])
+        self.assertEqual(len(out["removed"]), 1)
+        self.assertEqual(Path(out["removed"][0]["worktree"]).name, "suite-wt-gemini-done-1")
+        self.assertFalse(wt_done.exists())
+
+    def test_dispatch_auto_removes_empty_noop_worktree(self):
+        self._init_temp_repo()
+        self._write_status(claude_5h=20.0, claude_wk=50.0)
+        # fake_claude prints and exits 0 without touching any files -> empty worktree should be removed immediately.
+        r = self._run("dispatch", "W49.noop-test", "--agent", "claude", "--brief", "Check only")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertTrue(out["worktree_removed"])
+        self.assertFalse(Path(out["worktree"]).exists())
+
 
 if __name__ == "__main__":
     unittest.main()

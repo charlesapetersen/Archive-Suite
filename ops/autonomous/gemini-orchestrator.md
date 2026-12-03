@@ -5,9 +5,11 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
 ## 0. Standing rules (never violate)
 
 1. Read `~/Claude/CLAUDE.md`, `Archive Suite/CLAUDE.md`, and the touched app's `CLAUDE.md` before editing code.
-2. **Worktree-first:** Never edit, build, or commit in the primary checkout (`/Users/cp1/Claude/Archive Suite`). Create a
+2. **Worktree-first & immediate cleanup:** Never edit, build, or commit in the primary checkout (`/Users/cp1/Claude/Archive Suite`). Create a
    fresh worktree in `/Users/cp1/Claude/.worktrees/archive-suite/suite-wt-gemini-<slug>-<stamp>` from `HEAD`/`origin/main`,
-   run `xcodegen generate` there when touching an app, and remove your clean worktree after pushing (never `--force`).
+   run `xcodegen generate` there when touching an app, and immediately remove the clean, merged worktree and its local branch right after
+   `publish-main` via `ops/agent/gemini-ctl cleanup <worktree>` (never `--force`). `gemini-ctl dispatch` also auto-removes empty
+   no-op/failed worktrees, and `gemini-ctl stop` sweeps any remaining clean, merged `suite-wt-gemini-*` worktrees.
 3. **Always coordinate through `ops/agent/gemini-ctl` and Agent Manager guardrails:**
    - Start with `ops/agent/gemini-ctl start` to acquire the self-expiring `~/.local/state/archive-autonomous/paused-for-gemini`
      TTL lease (default 30m). Agent Manager lets any in-flight worker finish and starts no new sessions while the lease is active,
@@ -48,11 +50,17 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
   ```
   `gemini-ctl dispatch` checks read-only `claims/`, verifies live `status.json` ceilings (`claude` 5h < 88%, `codex` 5h < 30%,
   weekly < 95%, non-expired tokens), strips API keys, creates an isolated `suite-wt-gemini-*` worktree, logs output to
-  `~/.local/state/archive-autonomous/gemini-runs/`, and prints a JSON summary so Gemini can perform **cross-family review**
-  before publishing.
+  `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and prints a JSON summary so Gemini can perform
+  **cross-family review** before publishing.
+- **Clean up finished worktrees immediately after publishing:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" cleanup [worktree-path]
+  ```
+  Safely removes the specified `suite-wt-gemini-*` worktree (or sweeps all of them when omitted) and deletes its local branch only when the
+  working tree is clean and `HEAD` is already merged into `origin/main` (never `--force`; dirty or unmerged worktrees are kept and reported).
 - **Stop (instant handback to Agent Manager):**
-  - Say *"Stop orchestrating"*, run `"/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop`, OR run
-    `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" resume "Archive Suite"`.
+  - Say *"Stop orchestrating"*, run `"/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop` (which also auto-cleans any finished
+    `suite-wt-gemini-*` worktrees), OR run `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" resume "Archive Suite"`.
   - If you simply close the chat, the `paused-for-gemini` lease auto-expires after 30 minutes and Agent Manager resumes automatically.
 - **24/7 Fallback & Future 3rd Agent:** Whenever Gemini is idle or stopped (or if Google AI Ultra is cancelled), Agent Manager runs
   Claude + Codex 24/7 with zero changes. First-class unattended `agy -p` integration is queued in `Agent Manager/QUEUE.md` as

@@ -5,10 +5,14 @@ Implements Owner Option 3 (2026-12-02):
 - `start` / `renew` / `stop` / `status`: manage the self-expiring `<state>/paused-for-gemini`
   lease that hands Archive Suite cleanly between Gemini (interactive Antigravity) and
   Agent Manager (24/7 daemon). If Gemini stops, crashes, sleeps, or runs out of quota, the
-  lease expires automatically and Agent Manager resumes with zero manual cleanup.
+  lease expires automatically and Agent Manager resumes with zero manual cleanup. `stop` also
+  sweeps any clean, already-merged `suite-wt-gemini-*` worktrees and their local branches.
+- `cleanup`: safely removes one or all clean, already-merged `suite-wt-gemini-*` worktrees
+  and their local branches (never `--force`, never touches dirty or unmerged worktrees).
 - `dispatch`: safely launches unmodified official `claude -p` or `codex exec` workers in an
   isolated linked worktree after verifying active claims, live subscription ceilings, stripped
-  API keys (subscription-only), and run logging. Never touches `~/.local/state/.../claims/`
+  API keys (subscription-only), and run logging. Auto-removes empty no-op worktrees when a
+  worker exits with zero commits and no dirty files. Never touches `~/.local/state/.../claims/`
   for writing (read-only check only, avoiding schema conflicts with Agent Manager).
 
 Stdlib only, Python 3.9+.
@@ -198,6 +202,171 @@ def active_gemini_worktrees(wt_root=None):
     if not root.is_dir():
         return []
     return sorted(str(p) for p in root.glob("suite-wt-gemini-*") if p.is_dir())
+
+
+def is_gemini_worktree_path(path, wt_root=None):
+    """Return True iff `path` is a direct `suite-wt-gemini-*` child of `worktree_root()`."""
+    root = (wt_root or worktree_root()).resolve()
+    try:
+        resolved = Path(path).expanduser().resolve()
+    except OSError:
+        return False
+    return resolved.parent == root and resolved.name.startswith("suite-wt-gemini-")
+
+
+def resolve_base_ref(repo):
+    """Return 'origin/main' if present in `repo`, else 'main', else None."""
+    for ref in ("origin/main", "main"):
+        res = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "rev-parse", "--verify", "--quiet", ref],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return ref
+    return None
+
+
+def cleanup_worktree(repo, wt_path, wt_root=None):
+    """Safely remove a single clean, already-merged `suite-wt-gemini-*` worktree and its branch.
+
+    Never uses `--force`. Skips dirty worktrees, unmerged commits, or any path outside
+    `<worktree_root>/suite-wt-gemini-*`.
+    """
+    path = Path(wt_path).expanduser()
+    if not is_gemini_worktree_path(path, wt_root=wt_root):
+        return {
+            "worktree": str(path),
+            "removed": False,
+            "reason": "not a suite-wt-gemini-* worktree under worktree root",
+        }
+    resolved = path.resolve()
+    if not resolved.is_dir():
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": "worktree directory does not exist",
+        }
+
+    # 1. Refuse if working tree has any modified, staged, or untracked files.
+    st_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(resolved), "status", "--porcelain"],
+        capture_output=True,
+        text=True,
+    )
+    if st_res.returncode != 0:
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": f"git status failed: {st_res.stderr.strip() or 'not a git worktree'}",
+        }
+    if st_res.stdout.strip():
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": "dirty working tree",
+        }
+
+    # 2. Check HEAD and ensure it is already merged into origin/main (or main).
+    head_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(resolved), "rev-parse", "--verify", "HEAD"],
+        capture_output=True,
+        text=True,
+    )
+    if head_res.returncode != 0 or not head_res.stdout.strip():
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": "could not resolve worktree HEAD",
+        }
+    head_sha = head_res.stdout.strip()
+
+    base_ref = resolve_base_ref(repo)
+    if not base_ref:
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": "could not resolve origin/main or main",
+        }
+    anc_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(repo), "merge-base", "--is-ancestor", head_sha, base_ref],
+        capture_output=True,
+        text=True,
+    )
+    if anc_res.returncode != 0:
+        return {
+            "worktree": str(resolved),
+            "removed": False,
+            "reason": f"unmerged commits ahead of {base_ref}",
+        }
+
+    # Record branch before removing worktree.
+    br_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(resolved), "symbolic-ref", "--quiet", "--short", "HEAD"],
+        capture_output=True,
+        text=True,
+    )
+    branch = br_res.stdout.strip() if br_res.returncode == 0 else None
+
+    # 3. Remove worktree cleanly (never --force).
+    rm_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(repo), "worktree", "remove", str(resolved)],
+        capture_output=True,
+        text=True,
+    )
+    if rm_res.returncode != 0:
+        return {
+            "worktree": str(resolved),
+            "branch": branch,
+            "removed": False,
+            "reason": f"git worktree remove failed: {rm_res.stderr.strip()}",
+        }
+
+    # 4. Delete the local branch if it is not main/master and points to the verified merged SHA.
+    branch_deleted = False
+    if branch and branch not in ("main", "master"):
+        del_res = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "branch", "-d", branch],
+            capture_output=True,
+            text=True,
+        )
+        if del_res.returncode == 0:
+            branch_deleted = True
+        elif base_ref == "origin/main":
+            # Branch was verified an ancestor of origin/main even if local main hasn't fast-forwarded yet.
+            upd_res = subprocess.run(
+                ["/usr/bin/git", "-C", str(repo), "update-ref", "-d", f"refs/heads/{branch}", head_sha],
+                capture_output=True,
+                text=True,
+            )
+            branch_deleted = upd_res.returncode == 0
+
+    return {
+        "worktree": str(resolved),
+        "branch": branch,
+        "removed": True,
+        "branch_deleted": branch_deleted,
+        "merged_into": base_ref,
+    }
+
+
+def cleanup_worktrees(repo, targets=None, wt_root=None):
+    """Clean up specified or all clean, merged `suite-wt-gemini-*` worktrees and prune metadata."""
+    paths = list(targets) if targets is not None else active_gemini_worktrees(wt_root=wt_root)
+    removed = []
+    skipped = []
+    for p in paths:
+        res = cleanup_worktree(repo, p, wt_root=wt_root)
+        if res.get("removed"):
+            removed.append(res)
+        else:
+            skipped.append(res)
+    subprocess.run(
+        ["/usr/bin/git", "-C", str(repo), "worktree", "prune"],
+        capture_output=True,
+        text=True,
+    )
+    return {"removed": removed, "skipped": skipped}
 
 
 def read_manager_status(mgr_state=None):
@@ -427,17 +596,60 @@ def cmd_renew(args):
 
 def cmd_stop(args):
     st = suite_state_dir()
-    removed = clear_lease(st)
-    worktrees = active_gemini_worktrees()
-    if removed:
+    repo = repo_dir()
+    removed_lease = clear_lease(st)
+    cleaned = cleanup_worktrees(repo)
+    if args.json:
+        print(json.dumps({
+            "lease_removed": removed_lease,
+            "removed": cleaned["removed"],
+            "skipped": cleaned["skipped"],
+        }, indent=2, sort_keys=True))
+        return 0
+    if removed_lease:
         print("Gemini orchestration stopped (paused-for-gemini removed). Agent Manager resumes automatically.")
     else:
         print("Gemini orchestration was not active (no paused-for-gemini file). Agent Manager is in control.")
-    if worktrees:
-        print(f"Note: {len(worktree_list := worktrees)} Gemini worktree(s) remain on disk:")
-        for w in worktree_list:
-            print(f"  - {w}")
-        print("Remove clean finished worktrees with `git worktree remove <path>` (never --force).")
+    if cleaned["removed"]:
+        print(f"Cleaned up {len(cleaned['removed'])} finished Gemini worktree(s):")
+        for item in cleaned["removed"]:
+            br = f" (branch {item['branch']} deleted)" if item.get("branch_deleted") else ""
+            print(f"  - {item['worktree']}{br}")
+    if cleaned["skipped"]:
+        print(f"Kept {len(cleaned['skipped'])} Gemini worktree(s) (not clean/merged):")
+        for item in cleaned["skipped"]:
+            print(f"  - {item['worktree']} ({item['reason']})")
+    return 0
+
+
+def cmd_cleanup(args):
+    repo = repo_dir()
+    explicit = args.paths if args.paths else None
+    if explicit:
+        for p in explicit:
+            if not is_gemini_worktree_path(p):
+                print(
+                    f"Refused: {p} is not a suite-wt-gemini-* worktree under {worktree_root()}",
+                    file=sys.stderr,
+                )
+                return 2
+    cleaned = cleanup_worktrees(repo, targets=explicit)
+    if args.json:
+        print(json.dumps(cleaned, indent=2, sort_keys=True))
+    else:
+        if cleaned["removed"]:
+            print(f"Removed {len(cleaned['removed'])} finished Gemini worktree(s):")
+            for item in cleaned["removed"]:
+                br = f" (branch {item['branch']} deleted)" if item.get("branch_deleted") else ""
+                print(f"  - {item['worktree']}{br}")
+        if cleaned["skipped"]:
+            print(f"Skipped {len(cleaned['skipped'])} Gemini worktree(s):")
+            for item in cleaned["skipped"]:
+                print(f"  - {item['worktree']} ({item['reason']})")
+        if not cleaned["removed"] and not cleaned["skipped"]:
+            print("No Gemini worktrees to clean up.")
+    if explicit and cleaned["skipped"]:
+        return 1
     return 0
 
 
@@ -554,6 +766,17 @@ def cmd_dispatch(args):
         capture_output=True, text=True,
     ).stdout.strip()
 
+    # Auto-remove empty worktrees (no commits ahead of main and clean working tree) so failed/no-op runs never pile up.
+    worktree_removed = False
+    if not status_out and not commits_out:
+        clean_res = cleanup_worktree(repo, wt_path)
+        worktree_removed = bool(clean_res.get("removed"))
+        if worktree_removed:
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(repo), "worktree", "prune"],
+                capture_output=True, text=True,
+            )
+
     result = {
         "tag": tag,
         "agent": args.agent,
@@ -561,6 +784,7 @@ def cmd_dispatch(args):
         "timed_out": timed_out,
         "elapsed_seconds": elapsed,
         "worktree": str(wt_path),
+        "worktree_removed": worktree_removed,
         "branch": branch,
         "log": str(log_path),
         "commits_ahead_of_main": commits_out.splitlines() if commits_out else [],
@@ -589,8 +813,14 @@ def build_parser():
     p_renew.add_argument("--json", action="store_true")
     p_renew.set_defaults(func=cmd_renew)
 
-    p_stop = sub.add_parser("stop", help="Release paused-for-gemini lease and hand back to Agent Manager.")
+    p_stop = sub.add_parser("stop", help="Release paused-for-gemini lease, auto-clean finished Gemini worktrees, and hand back to Agent Manager.")
+    p_stop.add_argument("--json", action="store_true")
     p_stop.set_defaults(func=cmd_stop)
+
+    p_clean = sub.add_parser("cleanup", help="Safely remove finished (clean & merged) suite-wt-gemini-* worktrees and their local branches.")
+    p_clean.add_argument("paths", nargs="*", help="Optional specific suite-wt-gemini-* worktree path(s) to clean up; omit to sweep all.")
+    p_clean.add_argument("--json", action="store_true")
+    p_clean.set_defaults(func=cmd_cleanup)
 
     p_status = sub.add_parser("status", help="Show active controller, lease TTL, claims, quotas, and top queue.")
     p_status.add_argument("--json", action="store_true")
