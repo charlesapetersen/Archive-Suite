@@ -145,10 +145,10 @@ extension ArchiveLibrary {
     /// (`startCatalogueRevision`), which falls back to a full pass whenever it declines. Without a catalogue
     /// pass to revise, this is `rescan()` (W49.reader-catalogue-edit-revise).
     ///
-    /// `caughtUp` is called once the list and snapshot include the revision (or the full pass it fell back to)
-    /// and no other catalogue work is queued or running, so that an edit made after it is based on what was
-    /// written rather than on the record the save replaced (W49.reader-catalogue-edit-patch). Without a pass
-    /// to revise, it is called at once.
+    /// `caughtUp` is called once the published list and snapshot cover these paths: a revision that took this
+    /// request, or a full pass begun after it, has been adopted. An edit made after that is based on what was
+    /// written rather than on the record the save replaced (W49.reader-catalogue-edit-patch). Other work queued
+    /// behind it does not hold it up. Without a pass to revise, it is called at once.
     func reviseCatalogue(relativePaths: [String], caughtUp: (@MainActor () -> Void)? = nil) {
         guard usesCatalogue, let rootPath = cataloguePass?.rootPath, !relativePaths.isEmpty else {
             rescan()
@@ -157,27 +157,25 @@ extension ArchiveLibrary {
         }
         let prefix = rootPath == "/" ? "/" : rootPath + "/"
         pendingWatchRequest.merge(CorpusWatchRequest(paths: CorpusWatchPathSet(relativePaths.map { prefix + $0 })))
-        if let caughtUp { catalogueCatchUpWaiters.append(caughtUp) }
+        catalogueRequestSerial &+= 1
+        if let caughtUp { catalogueCatchUpWaiters.append((catalogueRequestSerial, caughtUp)) }
         drainWatchWork()
-        noteCatalogueProgress()
     }
 
-    /// Whether no catalogue pass or revision is running, queued or waiting to start.
-    var catalogueIsCaughtUp: Bool {
-        inFlight == nil && !watchWorkInFlight && pendingWatchRequest.isEmpty && !queuedRootRescan
-    }
-
-    /// Hand the list to every `reviseCatalogue` waiter once it has caught up.
-    func noteCatalogueProgress() {
-        guard catalogueIsCaughtUp else { return }
-        fireCatalogueCatchUpWaiters()
+    /// The published list now covers every `reviseCatalogue` request up to `serial`: call their waiters.
+    func noteCatalogueCovered(through serial: UInt64) {
+        catalogueCoveredSerial = max(catalogueCoveredSerial, serial)
+        guard catalogueCatchUpWaiters.contains(where: { $0.serial <= catalogueCoveredSerial }) else { return }
+        let due = catalogueCatchUpWaiters.filter { $0.serial <= catalogueCoveredSerial }
+        catalogueCatchUpWaiters.removeAll { $0.serial <= catalogueCoveredSerial }
+        for waiter in due { waiter.body() }
     }
 
     func fireCatalogueCatchUpWaiters() {
         guard !catalogueCatchUpWaiters.isEmpty else { return }
         let waiters = catalogueCatchUpWaiters
         catalogueCatchUpWaiters = []
-        for waiter in waiters { waiter() }
+        for waiter in waiters { waiter.body() }
     }
 
     /// The journal-unavailable fallback. There is intentionally no periodic timer competing with the
@@ -469,6 +467,8 @@ extension ArchiveLibrary {
         // of a root has none, so it starts from the saved cache, whose rows it also shows at once.
         let memory = cataloguePass?.snapshot?.memory
         let writer = catalogueCacheWriter
+        // The walk reads every file after this point, so it covers every save requested so far.
+        let covers = catalogueRequestSerial
         let loadsWarm = cataloguePass == nil && files.isEmpty
         let thread = Thread { [weak self] in
             let warm = loadsWarm ? writer.flatMap { ReaderCatalogueCache.load(from: $0.directory, instance: instance) } : nil
@@ -500,7 +500,7 @@ extension ArchiveLibrary {
                                                   finishedAt: Date(), lastSettled: self.lastSettled)
                 self.publishFinishedPass(pass.rows, next: phase, generation: generation)
                 self.catalogueRowsRevision = self.filesRevision
-                self.noteCatalogueProgress()
+                self.noteCatalogueCovered(through: covers)
             }
         }
         thread.name = "ArchiveReader.CatalogueScan"
@@ -538,6 +538,7 @@ extension ArchiveLibrary {
         watchWorkInFlight = true
         let rootGeneration = self.rootGeneration
         let publishes = cataloguePublishes
+        let covers = catalogueRequestSerial   // every request merged so far is in `request`
         let cancellation = CorpusWatchCancellation()
         watchCancellation = cancellation
         let writes = catalogueCacheWriter != nil
@@ -555,7 +556,8 @@ extension ArchiveLibrary {
                     await ReaderCataloguePairMemory.shared.remember(snapshot.rememberablePairs(at: revised.rereadPaths),
                                                                     instance: snapshot.rootInstanceID)
                 }
-                self?.finishCatalogueRevision(revised, cache: cache, rootGeneration: rootGeneration, publishes: publishes)
+                self?.finishCatalogueRevision(revised, cache: cache, rootGeneration: rootGeneration, publishes: publishes,
+                                              covers: covers)
             }
         }
         thread.name = "ArchiveReader.CatalogueRevision"
@@ -564,7 +566,7 @@ extension ArchiveLibrary {
     }
 
     func finishCatalogueRevision(_ revised: ReaderCatalogueScan?, cache: ReaderCatalogueCache?,
-                                         rootGeneration: UInt64, publishes: UInt64) {
+                                         rootGeneration: UInt64, publishes: UInt64, covers: UInt64) {
         guard rootGeneration == self.rootGeneration else { return }
         watchWorkInFlight = false
         watchCancellation = nil
@@ -581,11 +583,11 @@ extension ArchiveLibrary {
                 }
             }
             catalogueRowsRevision = filesRevision
+            noteCatalogueCovered(through: covers)
         } else {
             requestRootRescan(urgent: false)
         }
         drainWatchWork()
-        noteCatalogueProgress()
     }
 
     /// Hand a pass to another thread. Split out of `beginScan` so the DEBUG stall hook above can defer

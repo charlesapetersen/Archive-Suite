@@ -413,6 +413,25 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         XCTAssertEqual(library.rootScanStartsForTesting, walks, "revisions, not walks")
     }
 
+    /// A save's waiter hears as soon as the revision carrying its paths is published, not when the whole library
+    /// next falls idle: here a full pass is queued behind it and held back by the rescan interval.
+    func testASavesWaiterIsNotHeldUpByLaterQueuedWork() async throws {
+        let root = try makeRoot()
+        let a = try item("Box/A.pdf", subjects: ["Alpha"], in: root)
+        let library = ArchiveLibrary(minimumRootRescanInterval: 3_600, libraryIndexURL: nil, catalogueCacheDirectory: nil,
+                                     defaults: fixtureDefaults()) { _, handler in EmittingWatcher(handler: handler) }
+        library.start(scope: root, markerGUID: UUID(), catalogueInstance: UUID())
+        try await waitUntil { library.phase.isSettled && library.files.count == 1 && library.catalogueSnapshot != nil }
+        try companion(for: a, subjects: ["Alpha", "Saved"]).write(to: companionURL("Box/A.pdf", in: root))
+        final class Heard: @unchecked Sendable { var subjects: [String]?? }
+        let heard = Heard()
+        library.reviseCatalogue(relativePaths: [CatalogueRecord.companionFilename(forPDFFilename: "Box/A.pdf")],
+                                caughtUp: { heard.subjects = .some(library.files.first?.subjects) })
+        library.requestRootRescan(urgent: false)   // queued, and not due for an hour
+        try await waitUntil { heard.subjects != nil }
+        XCTAssertEqual(heard.subjects, .some(["Alpha", "Saved"]), "the waiter sees the revised list")
+    }
+
     /// The second of two quick edits to one field goes in the moment the first save reports done, and must be
     /// based on what the first wrote, not refused as a conflict with it.
     func testABackToBackEditOfOneFieldBuildsOnTheFirst() async throws {

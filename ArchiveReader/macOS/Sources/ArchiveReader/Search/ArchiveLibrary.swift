@@ -103,8 +103,10 @@ final class ArchiveLibrary: ObservableObject {
     var cataloguePublishes: UInt64 = 0
     /// `filesRevision` when `files` last held exactly `cataloguePass`'s rows, so a revision may patch them.
     var catalogueRowsRevision: UInt64?
-    /// Called once the catalogue list has caught up with a `reviseCatalogue` request.
-    var catalogueCatchUpWaiters: [@MainActor () -> Void] = []
+    /// `reviseCatalogue` requests, numbered; the highest the published list covers; and each request's waiter.
+    var catalogueRequestSerial: UInt64 = 0
+    var catalogueCoveredSerial: UInt64 = 0
+    var catalogueCatchUpWaiters: [(serial: UInt64, body: @MainActor () -> Void)] = []
     /// Where the catalogue list is saved for the next launch's warm start. Nil keeps every catalogue launch cold.
     let catalogueCacheWriter: ReaderCatalogueCacheWriter?
 
