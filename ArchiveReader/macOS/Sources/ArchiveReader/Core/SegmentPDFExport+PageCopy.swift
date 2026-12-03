@@ -3,7 +3,10 @@ import Foundation
 import PDFKit
 
 extension SegmentPDFExport {
-    static func makePDF(_ pages: [Page], identity: CataloguePDFIdentity, companion: CatalogueRecord) throws -> Data {
+    /// The combined PDF, and how many synthesized note links were left out because the export
+    /// does not include the note page they point to.
+    static func makePDF(_ pages: [Page], identity: CataloguePDFIdentity, companion: CatalogueRecord) throws
+        -> (pdf: Data, strippedNoteLinks: Int) {
         let headers: [String?] = pages.indices.map { index in
             let page = pages[index]
             if let header = page.header, !header.isEmpty { return header }
@@ -43,10 +46,12 @@ extension SegmentPDFExport {
             guard outputIndices.updateValue(index, forKey: SourcePage(path: UTF8Key(page.sourcePath), index: page.sourceIndex)) == nil
             else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
         }
+        var stripped: [Int: Set<Int>] = [:]
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
             guard let inserted = merged.page(at: index) else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
-            try rebindLinks(page, inserted, using: outputIndices, in: merged)
+            let removed = try rebindLinks(page, inserted, using: outputIndices, in: merged)
+            if !removed.isEmpty { stripped[index] = removed }
         }
         guard let bytes = merged.dataRepresentation(), let reloaded = PDFDocument(data: bytes),
               let cg = reloaded.documentRef, let observed = CataloguePDFIdentity.identity(in: cg),
@@ -61,10 +66,18 @@ extension SegmentPDFExport {
             let path = UTF8Key(page.sourcePath)
             guard let actual = reloaded.page(at: index),
                   autoreleasepool(invoking: {
-                      samePage(page.original, actual) { outputIndices[SourcePage(path: path, index: $0)] }
+                      samePage(page.original, actual, without: stripped[index] ?? []) {
+                          outputIndices[SourcePage(path: path, index: $0)]
+                      }
                   }) else { throw Failure.pageChanged(page.sourcePath, page.sourceIndex) }
         }
-        return bytes
+        return (bytes, stripped.values.reduce(0) { $0 + $1.count })
+    }
+
+    static func strippedNoteLinkWarning(_ count: Int) -> String? {
+        guard count > 0 else { return nil }
+        let links = count == 1 ? "1 note link points" : "\(count) note links point"
+        return "\(links) to a page outside this export. The copy leaves \(count == 1 ? "it" : "them") out; the source PDFs keep \(count == 1 ? "it" : "them")."
     }
 
     private static func canPair(_ image: Page, _ text: Page) -> Bool {
@@ -84,22 +97,32 @@ extension SegmentPDFExport {
     }
 
     /// PDFKit can retain a source page destination on copy. Resolve it against the exact
-    /// approved source-to-output map once every page is in place.
+    /// approved source-to-output map once every page is in place. A note link the Processor
+    /// added (`archivesuite-note-*`) whose note page is not exported is removed from the copy;
+    /// any other link to a missing page refuses the export. Returns the removed links' positions
+    /// in the source page's annotation list.
     private static func rebindLinks(_ page: Page, _ inserted: PDFPage, using indices: [SourcePage: Int],
-                                    in output: PDFDocument) throws {
+                                    in output: PDFDocument) throws -> Set<Int> {
         let originals = page.original.annotations
         let copies = inserted.annotations
         let error = Failure.pageChanged(page.sourcePath, page.sourceIndex)
         guard originals.count == copies.count else { throw error }
         let path = UTF8Key(page.sourcePath)
-        for (original, copy) in zip(originals, copies) where original.type == "Link" {
+        var removed: Set<Int> = []
+        for (position, (original, copy)) in zip(originals, copies).enumerated() where original.type == "Link" {
             guard let destination = inlineDestination(original) else { continue }
             guard let source = page.original.document, let destinationPage = destination.page,
                   destinationPage.document === source else { throw error }
             let index = source.index(for: destinationPage)
             guard (0..<source.pageCount).contains(index) else { throw error }
             guard let outputIndex = indices[SourcePage(path: path, index: index)], let target = output.page(at: outputIndex)
-            else { throw Failure.missingLinkTarget(page.sourcePath, page.sourceIndex, index) }
+            else {
+                guard isSynthesizedNoteLink(original) else {
+                    throw Failure.missingLinkTarget(page.sourcePath, page.sourceIndex, index)
+                }
+                removed.insert(position)
+                continue
+            }
             let rebound = PDFDestination(page: target, at: destination.point)
             rebound.zoom = destination.zoom
             if original.action is PDFActionGoTo {
@@ -108,19 +131,29 @@ extension SegmentPDFExport {
                 copy.destination = rebound
             }
         }
+        for position in removed { inserted.removeAnnotation(copies[position]) }
+        return removed
+    }
+
+    /// `PDFNoteLinkWriter` names each link it adds `archivesuite-note-<uuid>`.
+    static func isSynthesizedNoteLink(_ annotation: PDFAnnotation) -> Bool {
+        guard annotation.type == "Link", let name = annotation.value(forAnnotationKey: .name) as? String else { return false }
+        return name.hasPrefix("archivesuite-note-")
     }
 
     private static func inlineDestination(_ annotation: PDFAnnotation) -> PDFDestination? {
         (annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination
     }
 
-    private static func samePage(_ source: PDFPage, _ target: PDFPage, outputIndex: (Int) -> Int?) -> Bool {
+    private static func samePage(_ source: PDFPage, _ target: PDFPage, without stripped: Set<Int>,
+                                 outputIndex: (Int) -> Int?) -> Bool {
         let boxes: [PDFDisplayBox] = [.mediaBox, .cropBox, .bleedBox, .trimBox, .artBox]
+        let kept = source.annotations.enumerated().filter { !stripped.contains($0.offset) }.map(\.element)
         guard source.rotation == target.rotation, source.string == target.string,
               boxes.allSatisfy({ source.bounds(for: $0) == target.bounds(for: $0) }),
-              source.annotations.count == target.annotations.count,
+              kept.count == target.annotations.count,
               let drawn = render(source), let copied = render(target), sameRaster(drawn, copied) else { return false }
-        return zip(source.annotations, target.annotations).allSatisfy { before, after in
+        return zip(kept, target.annotations).allSatisfy { before, after in
             // A form's interactive fields depend on the source catalogue. Page-local annotations
             // and internal links can be verified after copying, including the remapped page index.
             // PDFKit may add an appearance stream. The rendered page must still match.

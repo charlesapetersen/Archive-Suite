@@ -58,7 +58,7 @@ extension SegmentPDFExport {
     /// Copy only the requested finished documents, in the approved order. Preserve the source's
     /// physical orientation and record approved view rotation in the new catalogue.
     static func prepare(draft: ManualReviewDraft, selectedDocuments: Set<UUID>, root: URL,
-                        protectedFolders: [URL]) throws -> Draft {
+                        protectedFolders: [URL], budget: Budget = .standard) throws -> Draft {
         let documents = draft.state.orderedDocuments.filter { selectedDocuments.contains($0.id) && $0.finished }
         guard draft.kind == .pdfs, !documents.isEmpty, documents.count == selectedDocuments.count else {
             throw Failure.reviewSelection
@@ -73,8 +73,8 @@ extension SegmentPDFExport {
         let markerSources = draft.sources.filter { scopeIDs.contains($0.id) }
         guard sources.count == sourceIDs.count, markerSources.count == scopeIDs.count,
               Set(sources.map { UTF8Key($0.relativePath) }).count == sources.count else { throw Failure.reviewSelection }
-        let pageLimit = 1000
-        let byteLimit: Int64 = 256 * 1024 * 1024
+        let pageLimit = budget.pages
+        let byteLimit = budget.bytes
         let count = documents.reduce(0) { total, document in
             total + draft.state.pages(in: document.id).reduce(0) { $0 + $1.physicalIndices.count }
         }
@@ -82,7 +82,7 @@ extension SegmentPDFExport {
         var remaining = byteLimit
         for source in sources {
             guard source.fingerprint.byteCount > 0, source.fingerprint.byteCount <= remaining else {
-                throw Failure.reviewByteBudget
+                throw Failure.reviewByteBudget(byteLimit)
             }
             remaining -= source.fingerprint.byteCount
         }
@@ -261,12 +261,13 @@ extension SegmentPDFExport {
                              "draftRevision": draft.revision, "unavailableInputCount": draft.skippedInputs.count],
         ], options: [.sortedKeys])
         let verified = try CatalogueRecord(json: companion)
-        let pdf = try makePDF(pages, identity: identity, companion: verified)
+        let made = try makePDF(pages, identity: identity, companion: verified)
+        if let notice = strippedNoteLinkWarning(made.strippedNoteLinks) { warnings.append(notice) }
         let checks = adoptedObservations
         let legacy = inputs.compactMapValues(\.legacy)
         let order = documents.map { DocumentKey.reviewed($0.id) }
         return Draft(ranges: preview(pages, documents: logicalDocuments, order: order), pageCount: pages.count,
-                     documentCount: records.count, pdf: pdf, companion: companion,
+                     documentCount: records.count, pdf: made.pdf, companion: companion,
                      protection: SegmentExportDestination.Protection(folders: protectedFolders), warnings: warnings) {
             try verifyReviewSources(sourceProofs, catalogue: checks, legacy: legacy, root: root, rootID: rootID)
         }

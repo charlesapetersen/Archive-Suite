@@ -50,7 +50,7 @@ enum SegmentPDFExport {
         case selection
         case reviewSelection
         case reviewBudget(Int)
-        case reviewByteBudget
+        case reviewByteBudget(Int64)
         case unreadable(String)
         case catalogue(String)
         case pageChanged(String, Int)
@@ -67,7 +67,8 @@ enum SegmentPDFExport {
             case .selection: "Select at least two PDF segments in the archive list."
             case .reviewSelection: "Select finished documents with verified pages to export."
             case .reviewBudget(let pages): "Export up to \(pages) PDF pages at a time. Choose fewer documents."
-            case .reviewByteBudget: "Export from up to 256 MB of source PDFs at a time. Choose fewer documents."
+            case .reviewByteBudget(let bytes):
+                "Export from up to \(bytes / (1024 * 1024)) MB of source PDFs at a time. Choose fewer documents."
             case .unreadable(let path): "“\(path)” is unavailable, changed, protected, or could not be read as a PDF."
             case .catalogue(let path): "Reader could not verify the catalogue record or document owner for “\(path)”."
             case .pageChanged(let path, let page): "Reader could not preserve page \(page + 1) of “\(path)”."
@@ -81,6 +82,14 @@ enum SegmentPDFExport {
             case .destinationChanged: "The chosen export folder or its saved files changed. Confirm the destination again."
             }
         }
+    }
+
+    /// What one export may read and copy. The source bytes are held in memory until the copy is saved.
+    struct Budget: Sendable {
+        var pages = 1000
+        var bytes: Int64 = 256 * 1024 * 1024
+
+        static let standard = Budget()
     }
 
     private struct Source {
@@ -128,7 +137,7 @@ enum SegmentPDFExport {
     }
 
     static func prepare(_ selected: [ArchiveFile], within library: [ArchiveFile], root: URL,
-                        adopted: Bool, protectedFolders: [URL]) throws -> Draft {
+                        adopted: Bool, protectedFolders: [URL], budget: Budget = .standard) throws -> Draft {
         guard selected.count >= 2, selected.allSatisfy({ $0.fileType == "PDF" && $0.tags.itemType == nil }) else {
             throw Failure.selection
         }
@@ -147,6 +156,7 @@ enum SegmentPDFExport {
             let snapshot = try adopted ? catalogueSnapshot(root: root, paths: paths) : nil
             let adjacent = adopted ? [] : adjacentSegments(ordered, within: library)
             let corrections = adopted ? [:] : ContentIndexer.userFields(of: ordered)
+            var remaining = budget
             let sources = try zip(ordered, paths).map { row, path in
                 try Task.checkCancellation()
                 let record: CatalogueRecord?
@@ -157,7 +167,8 @@ enum SegmentPDFExport {
                     record = nil
                 }
                 return try open(row, path: path, rootPrefix: prefix, record: record,
-                                followsPrevious: adjacent.contains(row.path), corrections: corrections[row.path] ?? [:])
+                                followsPrevious: adjacent.contains(row.path), corrections: corrections[row.path] ?? [:],
+                                budget: &remaining, limit: budget)
             }
             return try assemble(sources, snapshot: snapshot, rootName: root.lastPathComponent,
                                 protectedFolders: protectedFolders + [root])
@@ -196,7 +207,8 @@ enum SegmentPDFExport {
     }
 
     private static func open(_ row: ArchiveFile, path: String, rootPrefix: String, record: CatalogueRecord?,
-                             followsPrevious: Bool, corrections: [CheckableField: String]) throws -> Source {
+                             followsPrevious: Bool, corrections: [CheckableField: String],
+                             budget remaining: inout Budget, limit: Budget) throws -> Source {
         let unavailable = Failure.unreadable(path)
         let canonical = row.url.resolvingSymlinksInPath()
         guard let canonicalPath = ReaderCatalogueScan.relativePath(of: canonical, under: rootPrefix),
@@ -210,6 +222,9 @@ enum SegmentPDFExport {
               before.st_flags & UInt32(SF_DATALESS) == 0, before.st_size > 0,
               row.contentIdentity.map({ $0.inode == before.st_ino && $0.size == before.st_size }) ?? true
         else { throw unavailable }
+        // Check the size before reading, so a large selection cannot exhaust memory.
+        guard Int64(before.st_size) <= remaining.bytes else { throw Failure.reviewByteBudget(limit.bytes) }
+        remaining.bytes -= Int64(before.st_size)
         var data = Data()
         var digest = SHA256()
         while data.count < before.st_size {
@@ -225,6 +240,8 @@ enum SegmentPDFExport {
               before.st_mtimespec.tv_nsec == after.st_mtimespec.tv_nsec,
               let pdf = PDFDocument(data: data), !pdf.isEncrypted, pdf.allowsCopying, pdf.pageCount > 0,
               let cg = pdf.documentRef, cg.numberOfPages == pdf.pageCount else { throw unavailable }
+        guard pdf.pageCount <= remaining.pages else { throw Failure.reviewBudget(limit.pages) }
+        remaining.pages -= pdf.pageCount
         if let record {
             let identity = CataloguePDFIdentity(fileID: record.fileID, contentRevision: record.contentRevision)
             guard CataloguePDFIdentity.identity(in: cg) == identity, pdf.pageCount == record.pages.count else {
@@ -342,10 +359,11 @@ enum SegmentPDFExport {
             "segmentExport": ["schema": 1, "rootName": rootName, "createdAt": ISO8601DateFormatter().string(from: Date())],
         ], options: [.sortedKeys])
         let verified = try CatalogueRecord(json: companion)
-        let pdf = try makePDF(pages, identity: identity, companion: verified)
+        let made = try makePDF(pages, identity: identity, companion: verified)
         return Draft(ranges: preview(pages, documents: documents, order: documentOrder), pageCount: pages.count, documentCount: records.count,
-                     pdf: pdf, companion: companion,
-                     protection: SegmentExportDestination.Protection(folders: protectedFolders))
+                     pdf: made.pdf, companion: companion,
+                     protection: SegmentExportDestination.Protection(folders: protectedFolders),
+                     warnings: strippedNoteLinkWarning(made.strippedNoteLinks).map { [$0] } ?? [])
     }
 }
 

@@ -224,6 +224,94 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
+    /// W49.reader-segment-export-budget: a partial-book export drops a Processor note link whose
+    /// note page is not exported, says so, and still refuses any other link to a missing page.
+    func testPartialExportStripsOutOfRangeNoteLinksOnly() throws {
+        try withScratch { root, destination in
+            func exportFirstPage(_ name: String, link: String) throws -> SegmentPDFExport.Draft {
+                let book = try source(name, bytes: twoPagesWithLink(link), in: root)
+                let intake = try ReaderManualReviewIntake.make(root: root, inventory: .init(used: [book.name], skipped: []),
+                                                               reader: nil)
+                let input = try XCTUnwrap(intake.sources.first)
+                let body = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [0])
+                let notes = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [1])
+                var review = ManualReviewDraft(kind: .pdfs, root: root, sources: [input], pages: [body, notes])
+                try review.apply(.start(body.id))
+                try review.apply(.endDocument)
+                review.editCard { $0.pendingSubject = "Housing" }
+                try review.apply(.saveCard)
+                let document = try XCTUnwrap(review.state.orderedDocuments.first)
+                return try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
+                                                    protectedFolders: [root])
+            }
+            let note = "/NM (archivesuite-note-\(UUID().uuidString.lowercased())) /Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]"
+            let draft = try exportFirstPage("Book.pdf", link: note)
+            XCTAssertEqual(draft.pageCount, 1)
+            XCTAssertTrue(draft.warnings.contains(SegmentPDFExport.strippedNoteLinkWarning(1)!), "\(draft.warnings)")
+            let output = try XCTUnwrap(PDFDocument(data: draft.pdf))
+            XCTAssertEqual(output.page(at: 0)?.annotations.filter { $0.type == "Link" }.count, 0)
+            XCTAssertNoThrow(try SegmentExportDestination.publishReviewed(draft,
+                proof: SegmentExportDestination.freeze(draft, parent: destination, name: "Partial"), parent: destination))
+
+            XCTAssertThrowsError(try exportFirstPage("Other.pdf", link: "/Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]")) {
+                guard case SegmentPDFExport.Failure.missingLinkTarget(_, 0, 1) = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+        }
+    }
+
+    /// W49.reader-segment-export-budget: the list path checks the page and byte budget before
+    /// it copies, as Manual Review does.
+    func testSegmentListExportEnforcesPageAndByteBudget() throws {
+        try withScratch { root, _ in
+            let bytes = TestPDFBuilder.textPDFData(pages: ["Hello"], pairs: false)
+            let rows = try [source("1.pdf", bytes: bytes, in: root), source("2.pdf", bytes: bytes, in: root)]
+            func prepare(pages: Int, bytes: Int64) throws -> SegmentPDFExport.Draft {
+                try SegmentPDFExport.prepare(rows, within: rows, root: root, adopted: false, protectedFolders: [root],
+                                             budget: .init(pages: pages, bytes: bytes))
+            }
+            let size = Int64(bytes.count)
+            XCTAssertThrowsError(try prepare(pages: 1, bytes: size * 2)) {
+                guard case SegmentPDFExport.Failure.reviewBudget(1) = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            XCTAssertThrowsError(try prepare(pages: 2, bytes: size * 2 - 1)) {
+                guard case SegmentPDFExport.Failure.reviewByteBudget(size * 2 - 1) = $0 else { return XCTFail("Wrong error \($0)") }
+            }
+            XCTAssertEqual(try prepare(pages: 2, bytes: size * 2).pageCount, 2)
+            XCTAssertEqual(SegmentPDFExport.Budget.standard.pages, 1000)
+            XCTAssertEqual(SegmentPDFExport.Budget.standard.bytes, 256 * 1024 * 1024)
+        }
+    }
+
+    private func twoPagesWithLink(_ link: String) -> Data {
+        func stream(_ contents: String) -> String {
+            "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"
+        }
+        return pdf([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 5 0 R /Annots [8 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 6 0 R >>",
+            stream("BT /F1 14 Tf 20 360 Td (Body text with a note 1) Tj ET"),
+            stream("BT /F1 14 Tf 20 360 Td (1 The note itself.) Tj ET"),
+            "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>",
+            "<< /Type /Annot /Subtype /Link /Rect [100 100 130 130] \(link) >>",
+        ])
+    }
+
+    private func pdf(_ objects: [String]) -> Data {
+        var pdf = "%PDF-1.4\n"
+        var offsets: [Int] = []
+        for (index, object) in objects.enumerated() {
+            offsets.append(pdf.utf8.count)
+            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
+        }
+        let xref = pdf.utf8.count
+        pdf += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
+        pdf += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(pdf.utf8)
+    }
+
     /// A conventional GoTo pointing at a real indirect page object. PDFKit's serializer for a
     /// newly created GoTo on a Quartz-built source can emit an unresolved target in this fixture.
     private func continuationWithInternalLink() -> Data {
@@ -247,17 +335,7 @@ final class SegmentPDFExportTests: XCTestCase {
             "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>",
             "<< /Type /Annot /Subtype /Link /Rect [100 100 130 130] /A << /S /GoTo /D [4 0 R /XYZ 30 300 null] >> >>",
         ]
-        var pdf = "%PDF-1.4\n"
-        var offsets: [Int] = []
-        for (index, object) in objects.enumerated() {
-            offsets.append(pdf.utf8.count)
-            pdf += "\(index + 1) 0 obj\n\(object)\nendobj\n"
-        }
-        let xref = pdf.utf8.count
-        pdf += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
-        for offset in offsets { pdf += String(format: "%010d 00000 n \n", offset) }
-        pdf += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
-        return Data(pdf.utf8)
+        return pdf(objects)
     }
 
     private func withScratch(_ body: (URL, URL) throws -> Void) throws {

@@ -20,6 +20,11 @@ struct SegmentExportSheet: View {
             Text("\(draft.pageCount) PDF pages across \(draft.documentCount) \(draft.documentCount == 1 ? "document" : "documents"), in filename order.")
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("ar.segmentExport.summary")
+            ForEach(Array(draft.warnings.enumerated()), id: \.offset) { item in
+                Label(item.element, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ar.segmentExport.warning.\(item.offset)")
+            }
             List(draft.ranges) { range in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(rangeTitle(range))
