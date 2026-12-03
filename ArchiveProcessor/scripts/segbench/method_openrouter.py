@@ -116,6 +116,10 @@ FARMSHARE = {
     "fs-seg-4b": ("seg-4b", "Qwen3.5 4B, fine-tuned", "FarmShare L40S vLLM", "bf16", "4B dense", 3),
     "fs-seg-2b": ("seg-2b", "Qwen3.5 2B, fine-tuned", "FarmShare L40S vLLM", "bf16", "2B dense", 1.5),
     "fs-seg-date-2b": ("seg-date-2b", "Qwen3.5 2B, segmentation + dating", "FarmShare L40S vLLM", "bf16", "2B dense", 1.5),
+    # W47.wh-seg-kit-c3: candidate c3 teachers on Colab (seg_kit_c3_teacher.py packs their c3 requests)
+    "colab-qwen3.5-27b-c3": ("Qwen/Qwen3.5-27B-FP8", "Qwen3.5 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
+    "colab-qwen3.6-27b-c3": ("Qwen/Qwen3.6-27B-FP8", "Qwen3.6 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
+    "colab-qwen3.8-27b-c3": ("Qwen/Qwen3.8-27B-FP8", "Qwen3.8 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
 }
 
 

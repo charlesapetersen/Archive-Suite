@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 DRIVE_ROOT = Path(os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/ArchiveSuite-Colab"))
@@ -54,7 +55,7 @@ def install_deps(selected_packs: list[str]) -> None:
     for pname in selected_packs:
         pdir = DRIVE_ROOT / "packs" / pname
         ptype, meta = pack_type(pdir)
-        if ptype == "vllm-ocr":
+        if ptype in ("vllm-ocr", "vllm-seg"):
             need_vllm = True
             if meta.get("needs_mineru"):
                 need_mineru = True
@@ -145,6 +146,75 @@ def run_vllm_ocr_pack(pack_dir: Path, res_dir: Path) -> None:
                 subprocess.check_call([sys.executable, str(runners / "family_run.py"), manifest], env=run_env)
     if failed:
         raise RuntimeError(f"Pilot candidates needing inspection: {', '.join(failed)}")
+
+
+def wait_for_server(proc: subprocess.Popen, url: str, timeout_s: int) -> bool:
+    import urllib.request  # noqa: PLC0415
+
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        if proc.poll() is not None:
+            return False
+        try:
+            with urllib.request.urlopen(url + "/health", timeout=10) as r:
+                if r.status == 200:
+                    return True
+        except OSError:
+            pass
+        time.sleep(10)
+    return False
+
+
+def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
+    """W47.wh-seg-kit-c3: each candidate's segmentation windows (seg_kit_c3_teacher.py pack) against its own vLLM
+    server, sent by the bench's institutional-compute/cluster_seg.py run (resumable: a rerun skips answered windows).
+    A candidate whose server will not start or whose run fails is recorded and the next one still runs."""
+    cfg = json.loads((pack_dir / "pack-type.json").read_text())
+    code = Path("/content/seg_runners") / pack_dir.name
+    if code.exists():
+        shutil.rmtree(code)
+    shutil.copytree(pack_dir / "segbench", code)
+    url = "http://127.0.0.1:8000"
+    vllm_bin = shutil.which("vllm")
+    failed = []
+    for c in cfg["candidates"]:
+        key, model = c["key"], c["model"]
+        print(f"=== Segmentation candidate {key} ({model}) ===", flush=True)
+        serve = ([vllm_bin, "serve", model] if vllm_bin else
+                 [sys.executable, "-m", "vllm.entrypoints.openai.api_server", "--model", model])
+        serve += ["--port", "8000", "--max-model-len", str(c.get("max_model_len", 32768)),
+                  "--limit-mm-per-prompt", json.dumps({"image": 8}), *c.get("args", [])]
+        with (res_dir / f"{key}-vllm.log").open("a") as log:
+            proc = subprocess.Popen(serve, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                if not wait_for_server(proc, url, 3600):
+                    print(f"!!! {key}: the vLLM server did not come up (see {key}-vllm.log)", flush=True)
+                    failed.append(key)
+                    continue
+                # cluster_seg.py reads <pack>/images: one shared image set, linked beside each candidate's requests
+                local = Path("/content/seg_packs") / pack_dir.name / key
+                if local.exists():
+                    shutil.rmtree(local)
+                local.mkdir(parents=True)
+                for name in ("windows.jsonl", "pack.json"):
+                    shutil.copy2(pack_dir / key / name, local / name)
+                (local / "images").symlink_to(pack_dir / "images", target_is_directory=True)
+                env = dict(os.environ, IC_SEG_KEY=key, PYTHONPATH=str(code))
+                r = subprocess.run([sys.executable, str(code / "institutional-compute" / "cluster_seg.py"), "run",
+                                    "--pack", str(local), "--out", str(res_dir), "--label", key,
+                                    "--model", model, "--url", url, "--concurrency", str(c.get("concurrency", 8)),
+                                    "--warmup"], env=env)
+                if r.returncode:
+                    failed.append(key)
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+    if failed:
+        raise RuntimeError(f"Segmentation candidates needing inspection: {', '.join(failed)}")
 
 
 def run_yolo_marks_pack(pack_dir: Path, res_dir: Path) -> None:
@@ -241,6 +311,8 @@ def main() -> int:
         print(f">>> Starting pack {pname} (type={ptype}) -> {rdir}", flush=True)
         if ptype == "vllm-ocr":
             run_vllm_ocr_pack(pdir, rdir)
+        elif ptype == "vllm-seg":
+            run_vllm_seg_pack(pdir, rdir)
         elif ptype == "yolo-marks":
             run_yolo_marks_pack(pdir, rdir)
         else:
