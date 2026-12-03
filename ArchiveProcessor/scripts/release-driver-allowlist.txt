@@ -1,9 +1,19 @@
+# Test-only files grandfathered inside the Processor app target (scripts/lint-release-drivers.sh).
+# Each must sit whole in #if DEBUG … #endif. Remove a line when its file migrates to ArchiveProcessorTests;
+# never add one: new tests go in ArchiveProcessorTests.
+# OCR/VisionPhotoRetryOverlapContract.swift (added 2026-12-01) was grandfathered the day before this list existed.
+# The *Tests, *Test, *Fixture, *Probe, *LiveDriver and ProcessorUITestConfiguration entries were added by
+# W49.proc-driver-lint-suffixes (2026-12-02), when the lint began covering them; they predate it.
 macOS/Sources/ArchiveProcessor/Adoption/AdoptionTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/BatchResumeTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/CollectionOrganizeTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/DualDateTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/FileRelayTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/LabelGemmaVerifyTestDriver.swift
+macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryFinalizeTests.swift
+macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryLateTests.swift
+macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryRelaunchTest.swift
+macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryReviewTests.swift
 macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/LiveCaptureTaggingFailureTestDriver.swift
 macOS/Sources/ArchiveProcessor/Capture/LiveCaptureTestDriver.swift
@@ -16,6 +26,7 @@ macOS/Sources/ArchiveProcessor/Capture/USBMuxBridgeTestDriver.swift
 macOS/Sources/ArchiveProcessor/LocalModels/LocalModelSupervisorContract.swift
 macOS/Sources/ArchiveProcessor/LocalModels/ManagedLocalOCRContract.swift
 macOS/Sources/ArchiveProcessor/Models/ProcessingHistoryTestDriver.swift
+macOS/Sources/ArchiveProcessor/Models/ProcessorUITestConfiguration.swift
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelContract.swift
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelWiringContract.swift
 macOS/Sources/ArchiveProcessor/OCR/BatchClosedJournalAppendContract.swift
@@ -35,6 +46,8 @@ macOS/Sources/ArchiveProcessor/OCR/IncrementalSkipTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/InstitutionalComputeImportTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/LocalAgentTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/LocalModelsTestDriver.swift
+macOS/Sources/ArchiveProcessor/OCR/MessageJourneyFixture.swift
+macOS/Sources/ArchiveProcessor/OCR/MoneyJourneyFixture.swift
 macOS/Sources/ArchiveProcessor/OCR/NetworkSessionTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/NewspaperLayoutTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/OCRCascadeTestDriver.swift
@@ -44,14 +57,19 @@ macOS/Sources/ArchiveProcessor/OCR/OCRRefusalFallbackTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/OpenRouterTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/OutputFileSafetyContract.swift
 macOS/Sources/ArchiveProcessor/OCR/OutputMeasureTestDriver.swift
+macOS/Sources/ArchiveProcessor/OCR/PageReaderLiveDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/PageReaderTestDriver.swift
+macOS/Sources/ArchiveProcessor/OCR/PaidBatchUITestFixture.swift
 macOS/Sources/ArchiveProcessor/OCR/ProviderErrorTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/ReadQualityFlagTestDriver.swift
+macOS/Sources/ArchiveProcessor/OCR/ResumeReviewGatesProbe.swift
 macOS/Sources/ArchiveProcessor/OCR/RetryBackendTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/RetryPruneIdentityContract.swift
 macOS/Sources/ArchiveProcessor/OCR/RotationRuleTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/RunQuitResumeContract.swift
 macOS/Sources/ArchiveProcessor/OCR/StaleRunResultIdentityContract.swift
+macOS/Sources/ArchiveProcessor/OCR/TextLayerCatalogueRecoveryTests.swift
+macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift
 macOS/Sources/ArchiveProcessor/OCR/TextLayerTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/VisionHybridTestDriver.swift
 macOS/Sources/ArchiveProcessor/OCR/VisionPhotoRetryContract.swift

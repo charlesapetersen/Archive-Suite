@@ -2,12 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## The release-driver lint does not see twelve guarded files in the app target (2026-12-02)
+## FIXED (2026-12-02) — The release-driver lint did not see twelve guarded files in the app target
 
-- `scripts/lint-release-drivers.sh` checks only `*TestDriver`, `*ProofDriver` and `*Contract` files. Twelve whole-file
-  `#if DEBUG` files (5,345 lines; `*Tests`, `*Test`, `*Fixture`, `*Probe`, `*LiveDriver` and `ProcessorUITestConfiguration`)
-  are never checked for their guard, and a new file with one of those suffixes passes the no-new-inline-driver rule. Found by
-  the 2026-12-02 architecture review ([record](../old/W49.proc-arch-review-20261202.md)). (queued: W49.proc-driver-lint-suffixes)
+`scripts/lint-release-drivers.sh` now checks every `*Tests`, `*Test`, `*Fixture`, `*Probe` and `*LiveDriver` file and any
+file whose first line is `#if DEBUG`, as well as the three driver suffixes; the twelve files it missed are guarded and
+listed in `release-driver-allowlist.txt`. (accepted: fixed by W49.proc-driver-lint-suffixes)
 
 ## Two seam checks are red or blind at `aa730f05c` (2026-12-02)
 

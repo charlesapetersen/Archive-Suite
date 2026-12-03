@@ -732,7 +732,8 @@ Capture/                       Live Capture core (Tier-2):
                                folder; `ProcessFilesTree` (collect, overlap refusal, the level map offered at Start).
   LiveCaptureTestDriver·ProcessFilesTestDriver·FileRelayTestDriver.swift   Headless env-gated end-to-end
                                test drivers (live-staging / Process-Files GUI / FileRelay invariants).
-                               Every `*TestDriver`/`*ProofDriver`/`*Contract` file is wrapped in `#if DEBUG`
+                               Every `*TestDriver`/`*ProofDriver`/`*Contract`/`*Tests`/`*Test`/`*Fixture`/
+                               `*Probe`/`*LiveDriver` file, and any file opening `#if DEBUG`, is wrapped in `#if DEBUG`
                                and dispatched from ContentView only in Debug (W40.a5); scripts build Debug.
                                `scripts/lint-release-drivers.sh` (a gate step) fails a new file without it.
   LiveCaptureRecoveryTestDriver.swift   $0/no-OCR headless self-test (`LIVECAPTURE_RECOVERYTEST=1`) of the

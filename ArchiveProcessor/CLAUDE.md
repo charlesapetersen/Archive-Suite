@@ -231,7 +231,8 @@ plus a **live smoke test** if the OCR/tagging/PDF path changed. Release only whe
 **Verify findings before acting:** a second agent tries to refute each (default "not a bug").
 
 **Env-gated drivers are Debug-only (W40.a5):** every `*TestDriver.swift`, `SegmentationProofDriver.swift`,
-`*Contract.swift`, their `ContentView` dispatch and `NetworkSession.activeTestTransport`'s stub branch sit whole in
+`*Contract.swift`, every other test-only file (`*Tests`, `*Test`, `*Fixture`, `*Probe`, `*LiveDriver`, or any file whose
+first line is `#if DEBUG`), their `ContentView` dispatch and `NetworkSession.activeTestTransport`'s stub branch sit whole in
 `#if DEBUG`, and a new driver too (`scripts/lint-release-drivers.sh` fails one without); scripts run Debug.
 `nm <Release binary> | swift demangle | grep -E 'TestDriver|Contract'` must print nothing.
 
