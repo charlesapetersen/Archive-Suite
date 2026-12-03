@@ -12,7 +12,7 @@ teacher's replies to the prompts written here (`target`), which is why selection
 The four rules the audit asked for (2026-12-02):
   * Holdout. The 22 collections the W41 split held out (`prior_split == "holdout"`) are never selected; the shipped 2B
     never trained on them either, so `train_seg.py check` can score both on them. Their windows are listed in
-    `holdout.jsonl`.
+    `holdout.jsonl`, and a training window holding a byte-identical copy of any held-out page is dropped too.
   * Duplicates. A window whose page SHA-256 run repeats an earlier window's is dropped, and so is a window in a folder
     that is a copy: each page fingerprint belongs to the first folder (sorted) holding it, and a window with a page
     owned by another folder goes.
@@ -118,7 +118,10 @@ def select(rows, windows, vision_share):
     held = {collection(r) for r in holdout}
     if held & {collection(r) for r in pool}:
         raise ValueError("a held-out collection has training windows")
-    kept, dropped = dedup(pool)
+    held_pages = {p["sha256"] for r in holdout for p in r["pages"]}
+    clean = [r for r in pool if not any(p["sha256"] in held_pages for p in r["pages"])]
+    kept, dropped = dedup(clean)
+    dropped["copy of a held-out page"] = len(pool) - len(clean)
     by = defaultdict(list)
     for r in kept:
         by[collection(r)].append(r)
@@ -186,12 +189,16 @@ def labelled_target(c3_reply, c1_reply, tags, kinds, nums):
     """(target, mask, why) for one window, the relabel rule (fixed before the relabel answers):
     a gap's c3 answer is trained on when it agrees with the tag, or when it is an article split the rule made: c3 says
     new, the same teacher on c1 says continue and the tag says continue (the tags, like c1, keep an issue whole). Any
-    other gap is masked (`train_seg.mask_target`: no loss on its answer). Page kinds are the tags' (a box or folder
+    other gap is masked (`train_seg.mask_target`: no loss on its answer); with no usable c1 reply (None, or one that
+    does not parse) no gap can be an article split. Page kinds are the tags' (a box or folder
     photo is a fact of the capture). `tags` are corpus labels.jsonl's "new"/"cont" per gap. The target text is
     `target()`'s."""
     nums = list(nums)
     t = json.loads(target(c3_reply, nums))
-    c1 = decisions(c1_reply, nums)
+    try:
+        c1 = decisions(c1_reply, nums) if c1_reply is not None else [None] * (len(nums) - 1)
+    except ValueError:            # a c1 reply that does not parse only withholds the article-split exception
+        c1 = [None] * (len(nums) - 1)
     pages = [{"page": n, "kind": k} for n, k in zip(nums, kinds)]
     text = '{"pages": ' + json.dumps(pages, ensure_ascii=False) + ', "boundaries": ['
     mask, why = [], Counter()
@@ -213,7 +220,8 @@ def labelled_target(c3_reply, c1_reply, tags, kinds, nums):
 
 MAX_MASKED = 2            # a window with more masked gaps than this is dropped: its teacher answer is mostly noise
 STUDENT = {"model": "Qwen/Qwen3.5-2B", "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",   # the shipped 2B's base
-           "pip": ["transformers==5.17.0", "peft==0.21.2", "accelerate", "pillow", "flash-linear-attention"],
+           "pip": ["transformers==5.17.0", "peft==0.21.2", "accelerate==1.15.0", "pillow==11.3.0",
+                   "flash-linear-attention==0.6.0"],   # W46.seg-general-train's run-environment.json
            "train": {"rank": 16, "lr": 1e-4, "accum": 8, "save_every": 100}}   # W46.seg-general-train's settings
 
 
@@ -296,12 +304,12 @@ def cmd_train_data(a):
     for r in rows:
         c1, c3 = both_prompts(r)
         a1, a3 = got.get(request_key("c1", r, c1)), got.get(request_key("c3", r, c3))
-        if not (a1 and a3):
-            why["no answer"] += 1
+        if not a3:
+            why["no c3 answer"] += 1
             continue
         nums = r["window"]
         try:
-            text, mask, w = labelled_target(a3["result"], a1["result"], [tags[(r["box"], n)] for n in nums[:-1]],
+            text, mask, w = labelled_target(a3["result"], a1["result"] if a1 else None, [tags[(r["box"], n)] for n in nums[:-1]],
                                             [p["kind"] for p in r["pages"]], nums)
         except ValueError:
             why["unusable reply"] += 1

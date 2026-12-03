@@ -185,7 +185,7 @@ def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
         serve += ["--port", "8000", "--max-model-len", str(c.get("max_model_len", 32768)),
                   "--limit-mm-per-prompt", json.dumps({"image": 8}), *c.get("args", [])]
         with (res_dir / f"{key}-vllm.log").open("a") as log:
-            proc = subprocess.Popen(serve, stdout=log, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen(serve, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             try:
                 if not wait_for_server(proc, url, 3600):
                     print(f"!!! {key}: the vLLM server did not come up (see {key}-vllm.log)", flush=True)
@@ -207,14 +207,39 @@ def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
                 if r.returncode:
                     failed.append(key)
             finally:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=120)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+                stop_server(proc)
     if failed:
         raise RuntimeError(f"Segmentation candidates needing inspection: {', '.join(failed)}")
+
+
+def gpu_used_mib() -> int:
+    out = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], text=True)
+    return max(int(x) for x in out.split())
+
+
+def stop_server(proc: subprocess.Popen) -> None:
+    """Stop a vLLM server and its engine processes (its own session), then wait for the GPU memory to come back
+    before the next candidate's server claims 90% of it."""
+    import signal  # noqa: PLC0415
+
+    for sig, wait in ((signal.SIGTERM, 120), (signal.SIGKILL, 30)):
+        try:
+            os.killpg(proc.pid, sig)
+        except ProcessLookupError:
+            break
+        try:
+            proc.wait(timeout=wait)
+            break
+        except subprocess.TimeoutExpired:
+            continue
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)   # any engine child left behind
+    except ProcessLookupError:
+        pass
+    t0 = time.time()
+    while time.time() - t0 < 300 and gpu_used_mib() > 2048:
+        time.sleep(5)
+    print(f"GPU memory in use after the server stopped: {gpu_used_mib()} MiB", flush=True)
 
 
 def file_sha256(path: Path) -> str:
@@ -229,7 +254,6 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
     a frozen pack (freeze.json: every file's SHA-256, checked after the copy to the runtime disk). Adapters only come
     back; the Mac merges and converts. A rerun resumes an unfinished seed from its resume.pt and skips a finished
     one. As run_seg_general.ipynb did for W46.seg-general-train, unattended."""
-    cfg = json.loads((pack_dir / "pack-type.json").read_text())
     freeze = json.loads((pack_dir / "freeze.json").read_text())
     input_id = file_sha256(pack_dir / "freeze.json")
     local = Path("/content") / pack_dir.name
@@ -241,6 +265,9 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
             shutil.copyfile(pack_dir / rel, dst)
             if file_sha256(dst) != digest:
                 raise RuntimeError(f"pack digest mismatch: {rel}")
+            if rel == "images.tar":
+                (local / "unpacked").unlink(missing_ok=True)
+    cfg = json.loads((local / "pack-type.json").read_text())   # the verified copy
     if not (local / "unpacked").exists():
         subprocess.check_call(["tar", "-xf", str(local / "images.tar"), "-C", str(local)])
         (local / "unpacked").touch()
@@ -253,13 +280,13 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
     for seed in cfg["seeds"]:
         out = res_dir / f"seed-{seed}"
         out.mkdir(parents=True, exist_ok=True)
+        if (out / "train.json").exists():
+            print(f"seed {seed}: already trained", flush=True)
+            continue
         setting = out / "run-environment.json"
         if setting.exists() and json.loads(setting.read_text()) != env:
             raise RuntimeError(f"seed {seed}: resuming under different training packages")
         setting.write_text(json.dumps(env, indent=2))
-        if (out / "train.json").exists():
-            print(f"seed {seed}: already trained", flush=True)
-            continue
         print(f"=== seed {seed} ===", flush=True)
         subprocess.check_call([sys.executable, str(local / "train_seg.py"), "train", "--data", str(local / "train"),
                                "--images", str(local / "images"), "--model", cfg["model"], "--revision",

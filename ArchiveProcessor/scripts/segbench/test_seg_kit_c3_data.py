@@ -49,6 +49,13 @@ class Selection(unittest.TestCase):
         self.assertTrue(0.6 < share < 0.9, share)
         self.assertEqual(sel, K.select(rows, 120, 0.75)[0])     # deterministic
 
+    def test_copy_of_a_held_out_page_dropped(self):
+        held = row("h", 1, split="holdout", coll="Held/z")
+        leak = row("t", 1, coll="T/x", shas=["h-3"] + [f"t{k}" for k in range(6)])
+        sel, _, rep = K.select([held, leak, row("u", 1, coll="T/x")], 10, 0.75)
+        self.assertEqual([r["box"] for r in sel], ["u"])
+        self.assertEqual(rep["deduplicated"]["copy of a held-out page"], 1)
+
     def test_holdout_collection_in_pool_refused(self):
         with self.assertRaises(ValueError):
             K.select([row("a", 1, coll="C/x"), row("b", 1, split="holdout", coll="C/x")], 10, 0.75)
@@ -107,6 +114,12 @@ class RelabelRule(unittest.TestCase):
         # the same text target() writes when the kinds agree
         same, _, _ = K.labelled_target(c3, c1, tags, ["document"] * 5, self.NUMS)
         self.assertEqual(same, K.target(c3, self.NUMS))
+
+    def test_no_usable_c1_masks_the_article_split(self):
+        c3 = reply(["new", "new", "continue", "new"], self.NUMS)
+        for c1 in (None, "not json"):
+            _, _, why = K.labelled_target(c3, c1, ["new", "cont", "new", "cont"], ["document"] * 5, self.NUMS)
+            self.assertEqual(why, {"agrees with the tag": 1, "masked": 3})
 
     def test_mask_ranges_cover_whole_objects(self):
         c3 = reply(["continue"] * 4, self.NUMS)
