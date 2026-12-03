@@ -20693,3 +20693,8 @@ the same three lines and landing them separately would silently revert part of t
   (6) `PendingRunFingerprint.sha256Hex` (`PendingRunFingerprintTests`).
   Deleted the replaced value-only cases from `LocalModelsTestDriver`, `DateRouteTestDriver`, `AdoptionTestDriver`, `TextLayerNoteLinkTests`, and `SegmentationEngineTestDriver` while keeping all E2E app contracts. Verified: `ArchiveProcessorUnit` 42/42 XCTests pass, full `ArchiveProcessor` Debug build green, `lint-release-drivers.sh` green. No migration written: nothing to migrate.
   <!-- /W49.proc-value-rules-unit -->
+- [x] **`W49.manual-review-ui-responsiveness` — Add Cancel button for in-flight Manual Review Vision/export and move per-keystroke `ManualReviewStore.save` off `@MainActor` [S]** · §TIER 5 — product work (lane: core) (uses: build) — SHIPPED 2026-12-02.
+  (1) Added `ManualReviewSaveCoordinator` actor in `ArchiveCore` to debounce (250ms) and serialize `ManualReviewStore.save` off `@MainActor` while preserving strict monotonic revision ordering, with explicit `flush()` before export/prepare/confirm/close and `syncPersistedRevision(_:)` on post-commit reload.
+  (2) Stored `activeTask` in `ManualReviewEditor`, surfaced a working Cancel button (`manualReview.cancel` in the toolbar and `manualReview.preview.cancel` in the preview sheet) while `busy`, and handled `CancellationError` cleanly.
+  (3) Verified with `swift test` in `packages/ArchiveCore` (243/243 Swift Testing tests + all `ArchiveCoreUITests` pass, including `ManualReviewSaveCoordinatorTests`). No migration written: nothing to migrate.
+  <!-- /W49.manual-review-ui-responsiveness -->

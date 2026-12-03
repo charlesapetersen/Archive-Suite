@@ -40,6 +40,8 @@ public struct ManualReviewEditor: View {
     @State private var preview: ManualReviewPreview?
     @State private var results: [String] = []
     @State private var busy = false
+    @State private var activeTask: Task<Void, Never>?
+    @State private var saver: ManualReviewSaveCoordinator
     @State private var selected: Set<UUID> = []
     @State private var bulkText = ""
     @State private var marker: Marker?
@@ -78,6 +80,7 @@ public struct ManualReviewEditor: View {
                 archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)? = nil,
                 close: @escaping () -> Void) {
         _draft = State(initialValue: draft)
+        _saver = State(initialValue: ManualReviewSaveCoordinator(store: store, persistedRevision: draft.revision))
         self.store = store
         self.root = root
         self.metadata = metadata
@@ -101,7 +104,15 @@ public struct ManualReviewEditor: View {
                 if let refresh {
                     Button("Review Updated Fields…") { prepare(refresh) }.disabled(busy || draft.state.card != nil)
                 }
-                Button("Close", action: close).keyboardShortcut(.cancelAction).disabled(busy)
+                if busy {
+                    ProgressView().controlSize(.small)
+                    Button("Cancel") { cancelActiveTask() }
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("manualReview.cancel")
+                }
+                Button("Close") { closeAfterFlush() }
+                    .keyboardShortcut(busy ? nil : .cancelAction)
+                    .disabled(busy)
             }
             if let error {
                 Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.red)
@@ -516,13 +527,23 @@ public struct ManualReviewEditor: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.frame(minHeight: 160, idealHeight: 260, maxHeight: 480)
             HStack {
-                Button("Cancel") { preview = nil }.keyboardShortcut(.cancelAction).disabled(busy)
+                Button("Cancel") {
+                    if busy {
+                        cancelActiveTask()
+                    } else {
+                        preview = nil
+                    }
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("manualReview.preview.cancel")
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 Button("Confirm") {
                     run {
+                        try await saver.flush()
                         results = try await proposed.confirm()
                         let latest = try store.open(draft.id)
+                        await saver.syncPersistedRevision(latest.revision)
                         if latest.revision != draft.revision { draft = latest }
                         preview = nil
                     }
@@ -551,9 +572,14 @@ public struct ManualReviewEditor: View {
         do {
             try edit(&next)
             if next.revision != draft.revision {
-                try store.save(next, replacing: draft.revision)
                 draft = next
                 selected.formIntersection(ready)
+                let coordinator = saver
+                Task {
+                    await coordinator.enqueue(next) { message in
+                        Task { @MainActor in self.error = message }
+                    }
+                }
             }
             if !keepError { error = nil }
         } catch { self.error = error.localizedDescription }
@@ -563,6 +589,7 @@ public struct ManualReviewEditor: View {
         let snapshot = draft
         let ids = targets
         run {
+            try await saver.flush()
             let proposal = try await action(snapshot, ids)
             if proposal != nil {
                 preview = proposal
@@ -570,12 +597,32 @@ public struct ManualReviewEditor: View {
         }
     }
 
+    private func closeAfterFlush() {
+        run {
+            try await saver.flush()
+            close()
+        }
+    }
+
+    private func cancelActiveTask() {
+        activeTask?.cancel()
+    }
+
     private func run(_ body: @escaping @MainActor () async throws -> Void) {
         error = nil
         busy = true
-        Task { @MainActor in
-            defer { busy = false }
-            do { try await body() } catch { self.error = error.localizedDescription }
+        activeTask = Task { @MainActor in
+            defer {
+                busy = false
+                activeTask = nil
+            }
+            do {
+                try await body()
+            } catch is CancellationError {
+                self.error = "Operation cancelled."
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 }
