@@ -1816,12 +1816,17 @@ final class LiveCaptureProcessor: ObservableObject {
                                                  readsCatalogueFacts: true, macEnabled: config.macItemFields) {
             gatewayFields = true
         }
+        // B8: a Clear during the one call ends the session; its later calls (image pass, names) are not made.
+        let generation = clearGeneration
         return await UnifiedMetadata.settle(
             UnifiedMetadata.Input(texts: segment.texts, near: [], pages: pages), combinedText: segment.combinedText,
             backend: backend, vocabulary: config.tagVocabulary, dayFirst: dayFirst, datingInput: dating,
             imageEveryDocument: settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false,
             gatewayItemFields: gatewayFields, names: liveEntityInputs(results: results, config: config),
-            localNameEligible: true)
+            localNameEligible: true, proceed: { [weak self] in await self?.isGeneration(generation) ?? false })
+    }
+
+    private func isGeneration(_ generation: Int) -> Bool { clearGeneration == generation
     }
 
     /// W47.ct-folder-date-live — the confirmed date of the folder run a Live document is in, by the rule Process Files

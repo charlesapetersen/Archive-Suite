@@ -305,7 +305,8 @@ enum UnifiedMetadata {
     // MARK: What each part of the reply becomes
 
     /// The reply's date as a trace reply (`DateRoute.parseTrace`), its source and quote as the evidence it cites. A reply
-    /// with no date object reads as an unanswered trace, so the rule's explicit year stands without the model's flag.
+    /// with no date object reads as an unanswered trace, so the rule's explicit year stands without the model's flag;
+    /// like a failed trace call, it is not kept for a resume (`answeredForResume`), which asks the call again.
     static func trace(_ r: Reply) -> DateRoute.Trace {
         guard let d = r.date else { return DateRoute.Trace() }
         var js: [String: Any] = [:]
@@ -438,16 +439,18 @@ enum UnifiedMetadata {
     /// fields, so a resume asks again. Elsewhere the reply had no images: names keep their dedicated call, which measured
     /// better text only (`segbench-results/metadata-unified-lead.md`); a Mac item-field route is the caller's. `names`
     /// nil: no names are read. `failure` is why the call gave no reply, reported as a failed tagging call was.
+    /// `proceed` is asked before each later call (the image pass, the dedicated names call): Live Capture's Clear ends
+    /// a session the calls would otherwise still spend on.
     static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
                        dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
-                       gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?,
-                       localNameEligible: Bool) async -> (saved: SavedSegmentTags, failure: String?) {
+                       gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?, localNameEligible: Bool,
+                       proceed: @Sendable () async -> Bool = { true }) async -> (saved: SavedSegmentTags, failure: String?) {
         let answer = await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
         let reply = parse(answer.raw)
         let failure = answer.failure ?? (reply == nil ? "the reply was not the tag JSON" : nil)
         let tags = reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
         var dating: DateRoute.Decision? = nil
-        if let datingInput, !Task.isCancelled {
+        if let datingInput, !Task.isCancelled, await proceed() {
             // An unanswered call reads as an unparsed trace: the rule's explicit year stands (08-dating.md, "Fallback").
             dating = await DateRoute.run(datingInput, trace: reply.map(trace) ?? DateRoute.Trace(),
                                          measured: answer.measured, context: context(text: input.text, near: input.near),
@@ -460,11 +463,11 @@ enum UnifiedMetadata {
                 fields = ItemFieldResult(route: route, outcome: .read(itemReading(reply)))
             } else {
                 fields = ItemFieldResult(route: route, outcome: .failed(answer.measured
-                    ? "the reply was not a JSON object" : "the call failed"))
+                    ? "the reply was not a JSON object" : "the image call failed"))
             }
         }
         let proposal = reply.flatMap { enclosure($0, text: input.text, near: input.near) }
-        guard var inputs = base, !Task.isCancelled else {
+        guard var inputs = base, !Task.isCancelled, await proceed() else {
             return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
                     failure)
         }
@@ -476,9 +479,8 @@ enum UnifiedMetadata {
                     failure)
         }
         let found: EntityResult
-        if !run.usesLocalFinder, backend.measured {
-            found = reply.map { EntityResult(decision: run, outcome: .extracted(names($0, text: input.text))) }
-                ?? EntityResult(decision: run, outcome: .failed("the call failed"))
+        if !run.usesLocalFinder, answer.measured, let reply {
+            found = EntityResult(decision: run, outcome: .extracted(names(reply, text: input.text)))
         } else {
             found = await EntityExtractor.extract(text: combinedText, decision: run, provider: backend.provider,
                                                   model: backend.model, apiKey: backend.apiKey,

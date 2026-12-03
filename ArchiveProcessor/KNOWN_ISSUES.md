@@ -654,10 +654,11 @@ Advanced › Lower-scoring and experimental choices, off by default.
 
 ## ⚠️ LIMITATION (W49.proc-pipeline-prune-apply, 2026-11-25): what the owner's pipeline simplifications leave open
 
-- **A collection's day-first date order does not reach the trace and tagging calls.** (The Reader's folder-date
-  confirmation reads it since W49.reader-folder-date-day-first.) Where the route finds a year
-  but no dated form, the tagging call's month and day can still be a month-first reading (queued:
-  W49.proc-metadata-unified-apply, which puts the order into the one metadata call).
+- **A collection's day-first date order reaches the one metadata call (W49.proc-metadata-unified-apply, 2026-12-03),
+  but not a model on this Mac's separate tagging and trace calls**, nor the manual auto-date's trace. (The Reader's
+  folder-date confirmation reads it since W49.reader-folder-date-day-first.) There, where the route finds a year but no
+  dated form, the tagging call's month and day can still be a month-first reading (asked:
+  W49.proc-metadata-unified-mac-owner-ok).
 
 ## FIXED (W40.fix-processor-merged-classification-stale, 2026-11-23) — The Files pane left merged PDF classifications stale
 
@@ -1647,9 +1648,13 @@ Runtime evidence and the final unattended rerun are under `verification/evidence
 
 ## ⚠️ LIMITATION (W37.dual-date, 2026-10-06): where enclosure dates are and are not produced
 
-- **Enclosure proposals come only from the OCR prompt's `[enclosure]` marker**, so Mistral, Apple Vision and
-  pre-OCRed classification-only runs propose none; the owner can still type a sent-with date in the manual
-  tag sheet. Nothing checks that the covering unit is actually a letter. W49.proc-metadata-consolidate (2026-11-24) measured a text-only enclosure proposal inside one unified metadata call on Gemini 3.8 Flash: 29 of 299 documents announce an enclosure and 4 are proposed as sent with the document before them, every quote in the text (`segbench-results/metadata-unified.md`). (queued: W49.proc-metadata-unified-apply, behind W49.proc-metadata-consolidate-lead)
+- **Enclosure proposals come from the OCR prompt's `[enclosure]` marker and, since W49.proc-metadata-unified-apply
+  (2026-12-03), from the one metadata call's quoted "sent with the document before" answer**, so Mistral, Apple Vision
+  and pre-OCRed classification-only runs propose them too, on every tagging route but a model on this Mac, which keeps the
+  separate calls: the open-model unified row (Qwen3.6 27B) fell below the separate calls on sender and title
+  (`segbench-results/metadata-unified.md`). On that route a reader that writes no marker still proposes none; the owner
+  can type a sent-with date in the manual tag sheet. Live Capture keeps no enclosure relations. Nothing checks that the
+  covering unit is actually a letter. (asked: W49.proc-metadata-unified-mac-owner-ok)
 - **The manual sheet can now re-point an enclosure at another earlier letter** (or point a non-enclosure at one, or
   clear it) via the Covering letter picker, updating the sent-with date and catalogue companion
   `enclosedWith` while preventing self-links, forward links, label links, and chains. (accepted: fixed,

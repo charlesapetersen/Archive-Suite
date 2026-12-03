@@ -446,7 +446,8 @@ struct OCRView: View {
                                                    usesLocalAgent: useLocalAgent),
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
             readsCatalogueFacts: !preOCRedInput,
-            namesCallShare: namesCallShare
+            namesCallShare: namesCallShare,
+            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? currentGatewayConfig : nil)
         ).addingOCR(readersDelta)
     }
 

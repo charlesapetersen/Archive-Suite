@@ -844,7 +844,7 @@ enum DateRouteTestDriver {
                            110: #"{"dates": [{"quote": "Rec'd MAR 9 1947", "page": 1, "where": "stamp", "kind": "stamped", "year": 1947}], "document_date": {"year": 1947, "quote": "March 3, 1947"}}"#]
 
         func processor(gateway: GatewayConfig?, out: String, imageEvery: Bool = false,
-                       ocrMarker: Bool = true) -> (OCRProcessor, [URL], [String: URL]) {
+                       marker: Int? = 1) -> (OCRProcessor, [URL], [String: URL]) {
             let outDir = tmp.appendingPathComponent(out, isDirectory: true)
             try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
             let p = OCRProcessor()
@@ -855,7 +855,7 @@ enum DateRouteTestDriver {
             p.jobs = texts.enumerated().map { i, t in
                 var job = OCRJob(sourceURL: files[i])
                 job.result = OCRResult(text: t, classification: .documentStart, errorMessage: nil, errorCode: nil,
-                                       enclosure: ocrMarker && i == 1)
+                                       enclosure: i == marker)
                 job.classification = .documentStart
                 return job
             }
@@ -1116,33 +1116,51 @@ enum DateRouteTestDriver {
               && noDateLines(dOut, "DOCB"),
               "\(String(describing: filed(direct, dFiles[2]).evidence))")
 
-        // W49.proc-metadata-unified-apply (closes W37.dual-date's reader limit): a reader that marked no enclosure (Apple
-        // Vision, Mistral, pre-read text). E's one call says it was sent with A, in words its text holds; B says so in
-        // words no text holds. E becomes A's enclosure, as the OCR marker made it; B stays a document of its own.
+        // W49.proc-metadata-unified-apply (closes W37.dual-date's reader limit): E's reader marked no enclosure (Apple
+        // Vision, Mistral and pre-read text mark none); B's did, as E's. E's one call says it was sent with A, in words its
+        // text holds; D says so in words no text holds. E becomes A's enclosure, as the OCR marker made it, and B, sent
+        // with E's letter, is re-pointed to the one covering letter; D stays a document of its own.
         wire.lock.withLock {
             wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0
             wire.enclosureReply = [
                 "DOCE": ["announces": false, "sent_with_previous": true, "sent_with_quote": "Enclosed: the list",
                          "confidence": 0.9],
-                "DOCB": ["announces": false, "sent_with_previous": true, "sent_with_quote": "Attached to the letter above",
+                "DOCD": ["announces": false, "sent_with_previous": true, "sent_with_quote": "Attached to the letter above",
                          "confidence": 0.8]]
         }
-        let (prop, pFiles, _) = processor(gateway: gw, out: "proposal", ocrMarker: false)
-        check("3 proposal: no relation before tagging (no OCR marker)", prop.segments.allSatisfy { $0.enclosureOf == nil })
+        let (prop, pFiles, _) = processor(gateway: gw, out: "proposal", marker: 2)
+        check("3 proposal: before tagging only B's OCR marker relates it (to E)",
+              prop.segments.map(\.enclosureOf) == [nil, nil, 1, nil, nil], "\(prop.segments.map(\.enclosureOf))")
         await prop.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
         wire.lock.withLock { wire.enclosureReply = [:] }
-        let pe = applied(prop, pFiles[1])
+        let pe = applied(prop, pFiles[1]), pb = applied(prop, pFiles[2])
         check("3 proposal: E, sent with A in its own words, becomes A's enclosure and takes Sent With A's date",
               prop.segments[1].enclosureOf == 0 && pe.contains("Sent With 1947-03-03") && pe.contains("Date Uncertain")
                 && decision(prop, pFiles[1])?.evidenceClass == .inherited, "\(prop.segments.map(\.enclosureOf)) \(pe)")
-        check("3 proposal: B's words are in no text, so no relation and no Sent With",
-              prop.segments[2].enclosureOf == nil && !applied(prop, pFiles[2]).contains { $0.hasPrefix("Sent With") })
+        check("3 proposal: B is re-pointed to the one covering letter and takes its date, not E's",
+              prop.segments[2].enclosureOf == 0 && pb.contains("Sent With 1947-03-03"), "\(pb)")
+        check("3 proposal: D's words are in no text, so no relation and no Sent With",
+              prop.segments[4].enclosureOf == nil && !applied(prop, pFiles[4]).contains { $0.hasPrefix("Sent With") })
         check("3 proposal: E's page carries the proposal as its model marker",
               prop.jobs[1].result?.enclosure == true && prop.jobs[1].result?.ocrEnclosure == true
-                && prop.jobs[2].result?.enclosure == nil)
+                && prop.jobs[4].result?.enclosure == nil)
         prop.rebuildSegments(files: pFiles)
-        check("3 proposal: a rebuilt segmentation keeps E's relation and no other",
-              prop.segments.map(\.enclosureOf) == [nil, 0, nil, nil, nil], "\(prop.segments.map(\.enclosureOf))")
+        check("3 proposal: a rebuilt segmentation keeps both relations, chained to A, and no other",
+              prop.segments.map(\.enclosureOf) == [nil, 0, 0, nil, nil], "\(prop.segments.map(\.enclosureOf))")
+        var offered = prop.segments
+        offered[4].coverCandidates = [3]
+        prop.proposeEnclosure(at: 4, in: &offered)
+        check("3 proposal: a relation review dropped (covers offered to the owner) is never proposed back",
+              offered[4].enclosureOf == nil && prop.jobs[4].result?.enclosure == nil)
+        var unrelated = prop.segments
+        unrelated[1].enclosureOf = nil
+        prop.proposeEnclosure(at: 1, in: &unrelated)
+        check("3 proposal: a page whose marker review already judged is never proposed again", unrelated[1].enclosureOf == nil)
+        var afterRemoved = prop.segments
+        prop.removedSourceURLs = [pFiles[3]]
+        prop.proposeEnclosure(at: 4, in: &afterRemoved)
+        prop.removedSourceURLs = []
+        check("3 proposal: none across a removed page", afterRemoved[4].enclosureOf == nil && prop.jobs[4].result?.enclosure == nil)
 
         check("3 the gateway and direct routes write no standalone segment JSON",
               (Array(gOut.values) + Array(dOut.values)).allSatisfy { pdf in
@@ -1811,6 +1829,286 @@ enum DateRouteTestDriver {
               newFolderSnap.values[SettingsKey.numericDatesDayFirst.rawValue]?.value.bool == true
                 && newFolderSnap.values[SettingsKey.numericDatesDayFirst.rawValue]?.layer == nil,
               "\(String(describing: newFolderSnap.values[SettingsKey.numericDatesDayFirst.rawValue]))")
+    }
+}
+
+// MARK: - 7. W49.proc-metadata-unified-apply
+
+/// W49.proc-metadata-unified-apply — section 7 of `scripts/test-date-route.sh` (run by `DateRouteTestDriver`): the one
+/// metadata call's prompt against the bench's own renderings (`segbench/fixtures/metadata-unified-app-cases.json`,
+/// written by `test_metadata_unified_app.py write`, path in `UNIFIED_METADATA_CASES`), its window, and what each part
+/// of a reply becomes: the tags, the date as a trace with the sent text as its context, the checked names, the item
+/// fields with their definitions applied, and the enclosure proposal. Pure: no network, no file but the fixture.
+@MainActor
+enum UnifiedMetadataTestDriver {
+    private static var lines: [String] = []
+
+    private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+        lines.append("\(ok ? "PASS" : "FAIL"): 7 \(name)\(ok || detail.isEmpty ? "" : " — \(detail)")")
+    }
+
+    private static func near(_ label: String, _ text: String) -> DateRoute.Neighbour {
+        let dist = label.hasPrefix("P") ? Int(label.dropFirst()) ?? 1 : -(Int(label.dropFirst()) ?? 1)
+        return DateRoute.Neighbour(label: label, dist: dist, text: text, file: label + ".pdf")
+    }
+
+    /// The section's lines, each PASS or FAIL.
+    static func run(casesPath: String?) -> [String] {
+        lines = []
+        cases(casesPath)
+        window()
+        reply()
+        dating()
+        enclosure()
+        return lines
+    }
+
+    private static func cases(_ path: String?) {
+        guard let path, let data = FileManager.default.contents(atPath: path),
+              let js = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let cases = js["cases"] as? [[String: Any]], !cases.isEmpty else {
+            check("the bench's rendered prompts are readable", false, path ?? "UNIFIED_METADATA_CASES not set")
+            return
+        }
+        for c in cases {
+            let id = c["id"] as? String ?? "?"
+            let ns = ((c["near"] as? [[String]]) ?? []).map { near($0[0], $0[1]) }
+            let got = UnifiedMetadata.prompt(text: c["text"] as? String ?? "", near: ns,
+                                             dayFirst: c["day_first"] as? Bool ?? false)
+            let want = c["prompt"] as? String ?? ""
+            let at = zip(got.unicodeScalars, want.unicodeScalars).enumerated().first { $0.element.0 != $0.element.1 }?.offset
+            check("\(id): prompt byte for byte", got == want,
+                  "first difference at \(at.map(String.init) ?? "the end"); lengths \(got.count)/\(want.count)")
+        }
+    }
+
+    private static func window() {
+        let short = String(repeating: "a", count: 8000)
+        check("window: 8,000 characters sent whole", UnifiedMetadata.window(short) == short)
+        let long = String(repeating: "h", count: 6000) + String(repeating: "m", count: 1) + String(repeating: "t", count: 2000)
+        let w = UnifiedMetadata.window(long)
+        check("window: 8,001 characters as head 6,000 + marker + tail 2,000",
+              w == String(repeating: "h", count: 6000) + UnifiedMetadata.omission + String(repeating: "t", count: 2000))
+        let vocab = UnifiedMetadata.prompt(text: "x", near: [], dayFirst: false, vocabulary: ["Budget", "Labor"])
+        check("vocabulary: the subject rule names the list, the measured rule is gone",
+              vocab.contains("controlled vocabulary: [\"Budget\", \"Labor\"]")
+                && !vocab.contains(UnifiedMetadata.subjectRule))
+        check("order: a day-first collection reads day before month",
+              UnifiedMetadata.prompt(text: "x", near: [], dayFirst: true).contains("this collection reads day before month."))
+    }
+
+    static let letter = "ACME WORKS\nBoston, Massachusetts\nMarch 3, 1947\n\nMr. John Smith\n12 Elm Street\nSalem, Oregon\n\n"
+        + "Dear Mr. Smith,\nI enclose a copy of the report.\n\nSincerely,\nMary Jones"
+
+    static let fullReply = """
+        ```json
+        {"kind": "letter", "title": {"value": "Not a title", "quote": null}, "byline": [{"name": "Mary Jones", "quote": "Mary Jones"}],
+         "publication": {"value": "The Globe", "quote": null}, "publication_date": {"value": "1947-03-03", "quote": "March 3, 1947"},
+         "sender": [{"name": "Mary Jones", "quote": "Mary Jones"}, {"name": "unknown", "quote": null}],
+         "recipient": [{"name": "John Smith", "quote": "Mr. John Smlth"}, {"name": "Jane Roe", "quote": "Jane Roe"}],
+         "sending_place": [{"name": "Boston, Massachusetts", "quote": "Boston, Massachusetts"}],
+         "recipient_place": [{"name": "Salem, Oregon", "quote": "Salem, Oregon"}],
+         "date": {"year": 1947, "month": 3, "day": 3, "lo": 1947, "hi": 1947, "date_uncertain": false, "source": "self", "quote": "March 3, 1947"},
+         "subject_tags": ["steel production", "OCR Poor", "labor contracts"],
+         "enclosure": {"announces": true, "announces_quote": "I enclose a copy of the report", "sent_with_previous": false,
+                       "sent_with_quote": null, "confidence": 0.1}}
+        ```
+        """
+
+    private static func reply() {
+        guard let r = UnifiedMetadata.parse("<think>first</think>" + fullReply) else {
+            check("a fenced reply after a thinking block parses", false)
+            return
+        }
+        check("a fenced reply after a thinking block parses", true)
+        check("no JSON, or JSON with none of the fields, is no reply",
+              UnifiedMetadata.parse("sorry") == nil && UnifiedMetadata.parse("{\"error\": \"quota\"}") == nil)
+        check("an unknown kind reads as other", UnifiedMetadata.parse("{\"kind\": \"diary\"}")?.kind == "other")
+
+        let t = UnifiedMetadata.tags(r, vocabulary: [])
+        check("tags: date, subjects without OCR Poor, kind, names and places",
+              t.year == "1947" && t.month == GeneratedTags.monthTag(3) && t.day == "Day 3" && !t.dateUncertain
+                && t.subjectTags == ["steel production", "labor contracts"] && t.format == "letter"
+                && t.authorName == "Mary Jones" && t.recipientName == "John Smith; Jane Roe"
+                && t.authorLocation == "Boston, Massachusetts" && t.recipientLocation == "Salem, Oregon"
+                && t.publicationName == "The Globe",
+              "\(t.year ?? "-") \(t.month ?? "-") \(t.day ?? "-") \(t.subjectTags) \(t.authorName ?? "-") \(t.recipientName ?? "-")")
+        let held = UnifiedMetadata.tags(r, vocabulary: ["Labor Contracts"])
+        check("tags: subjects held to the collection's vocabulary", held.subjectTags == ["Labor Contracts"],
+              "\(held.subjectTags)")
+        let undated = UnifiedMetadata.tags(UnifiedMetadata.parse("{\"kind\": \"memo\", \"date\": {\"year\": null}}")!,
+                                           vocabulary: [])
+        check("tags: no year is Date Uncertain", undated.year == nil && undated.dateUncertain)
+
+        let names = UnifiedMetadata.names(r, text: letter)
+        check("names: the unknown sender dropped, each quote checked in the sent text (one at edit distance 1)",
+              names.senders.map(\.name) == ["Mary Jones"] && names.senders.first?.evidence == .quoted(distance: 0)
+                && names.recipients.first?.evidence == .quoted(distance: 1)
+                && names.recipients.last?.evidence == .inferred(why: EntityExtractor.quoteNotInText),
+              "\(names.recipients.map(\.evidence))")
+        let longLetter = letter + "\n" + String(repeating: "Body text of the long letter. ", count: 400) + "\nYours,\nPeter Quill"
+        let tail = UnifiedMetadata.names(UnifiedMetadata.parse("{\"sender\": [{\"name\": \"Peter Quill\", \"quote\": \"Peter Quill\"}]}")!,
+                                         text: longLetter)
+        check("names: a signature in the last 2,000 characters of a long letter is quoted",
+              tail.senders.first?.evidence == .quoted(distance: 0))
+
+        let f = UnifiedMetadata.itemReading(r)
+        check("item fields: a letter keeps no title, byline, publication or issue date; its recipient place stays",
+              f.kind == "letter" && f.title == nil && f.byline.isEmpty && f.publication == nil && f.publicationDate == nil
+                && f.recipientPlace == ["Salem, Oregon"], "\(f)")
+        let article = UnifiedMetadata.parse("""
+            {"kind": "newspaper article", "title": {"value": "MILL STRIKE ENDS", "quote": "MILL STRIKE ENDS"},
+             "byline": [{"name": "Ann Lee", "quote": "By Ann Lee"}], "publication": {"value": "The Globe", "quote": "THE GLOBE"},
+             "publication_date": {"value": "1951-5-2", "quote": "May 2, 1951"}}
+            """)!
+        let a = ItemFieldResult(route: "r", outcome: .read(UnifiedMetadata.itemReading(article))).filled
+        check("item fields: a published piece fills title, byline, publication and issue date through the fill verdicts",
+              a?.title == "MILL STRIKE ENDS" && a?.byline == ["Ann Lee"] && a?.publication == "The Globe"
+                && a?.publicationDate == "1951-05-02" && a?.quotes["byline"] == "By Ann Lee", "\(String(describing: a))")
+    }
+
+    private static func dating() {
+        let filler = String(repeating: "Minutes of the meeting continued. ", count: 150)
+        let text = filler + "\nSigned at Boston, June 4, 1958."
+        let input = DateRoute.Input(text: text, near: [], pages: [])
+        let reply = UnifiedMetadata.parse("""
+            {"date": {"year": 1958, "month": 6, "day": 4, "lo": 1958, "hi": 1958, "date_uncertain": false, "source": "self",
+             "quote": "June 4, 1958"}}
+            """)!
+        let tr = UnifiedMetadata.trace(reply)
+        check("date: the reply's date reads as a trace with its own quote",
+              tr.parsed && tr.year == 1958 && !tr.uncertain && tr.evidence?["neighbour"] == "self"
+                && tr.evidence?["quote"] == "June 4, 1958")
+        let ctx = UnifiedMetadata.context(text: text, near: [])
+        let d = DateRoute.decide(text: input.text, near: [], trace: tr, image: nil, imageNote: DateRoute.imageNotNeeded,
+                                 context: ctx)
+        check("date: a quote past the trace's 3,000 characters is checked against the window this call sent",
+              d.check.verdict == "valid" && d.year == 1958 && d.evidenceClass == .text && !d.dateUncertain
+                && d.month == 6 && d.day == 4 && d.context == ctx,
+              "\(d.check.verdict) \(d.check.reason) \(String(describing: d.year)) \(d.evidenceClass)")
+        let without = DateRoute.decide(text: input.text, near: [], trace: tr, image: nil, imageNote: DateRoute.imageNotNeeded)
+        check("date: the trace's own context would not hold it", without.check.verdict == "unsupported")
+
+        let ns = [near("P1", "Dear Sir,\nWashington, May 2, 1947\nThe enclosed report.")]
+        let est = UnifiedMetadata.parse("""
+            {"date": {"year": 1947, "month": null, "lo": 1946, "hi": 1948, "date_uncertain": true, "source": "P1",
+             "quote": "May 2, 1947"}}
+            """)!
+        let e = DateRoute.decide(text: "An undated list of names.", near: ns, trace: UnifiedMetadata.trace(est), image: nil,
+                                 imageNote: DateRoute.imageNoRoute,
+                                 context: UnifiedMetadata.context(text: "An undated list of names.", near: ns))
+        check("date: a neighbour's year with its quote is an estimate, Date Uncertain",
+              e.year == 1947 && e.evidenceClass == .estimate && e.dateUncertain && e.sourceFile == "P1.pdf",
+              "\(String(describing: e.year)) \(e.evidenceClass) \(e.check.reason)")
+        let bad = UnifiedMetadata.parse("""
+            {"date": {"year": 1949, "lo": 1949, "hi": 1949, "date_uncertain": true, "source": "P1", "quote": "May 2, 1949"}}
+            """)!
+        let b = DateRoute.decide(text: "An undated list of names.", near: ns, trace: UnifiedMetadata.trace(bad), image: nil,
+                                 imageNote: DateRoute.imageNoRoute,
+                                 context: UnifiedMetadata.context(text: "An undated list of names.", near: ns))
+        check("date: a quote not in the neighbour gives no year", b.year == nil && b.check.verdict == "unsupported")
+    }
+
+    private static func enclosure() {
+        let ns = [near("P1", "Dear Dr. Brown,\nI am sending you the budget memo with this letter.\nYours, A. Smith")]
+        let text = "MEMORANDUM\nTo: Budget Committee\nSubject: 1952 estimates"
+        let sent = UnifiedMetadata.parse("""
+            {"enclosure": {"announces": false, "sent_with_previous": true,
+             "sent_with_quote": "I am sending you the budget memo with this letter", "confidence": 0.8}}
+            """)!
+        let p = UnifiedMetadata.enclosure(sent, text: text, near: ns)
+        check("enclosure: sent with P1 in P1's words is proposed", p?.proposesSentWithPrevious == true && p?.confidence == 0.8)
+        let unquoted = UnifiedMetadata.parse("""
+            {"enclosure": {"announces": true, "announces_quote": "I enclose the minutes", "sent_with_previous": true,
+             "sent_with_quote": "P1", "confidence": 0.9}}
+            """)!
+        let u = UnifiedMetadata.enclosure(unquoted, text: text, near: ns)
+        check("enclosure: words the texts do not hold propose nothing",
+              u?.announces == true && u?.announcesQuoted == false && u?.proposesSentWithPrevious == false)
+        let first = UnifiedMetadata.enclosure(sent, text: text, near: [])
+        check("enclosure: the first document in a folder is never sent with a previous one",
+              first?.proposesSentWithPrevious == false)
+        check("enclosure: no object is no proposal",
+              UnifiedMetadata.enclosure(UnifiedMetadata.parse("{\"kind\": \"memo\"}")!, text: text, near: ns) == nil)
+    }
+}
+
+/// W49.proc-metadata-unified-apply — what the headless drivers' stand-in gateways answer the one metadata call with:
+/// their fixtures still hold one reply per old call (tagging, dating trace, names, item fields), and this composes them
+/// into the one reply, so a driver's expectations about what each part becomes still hold. A tagging reply that is not
+/// the tag JSON (a refusal, an error body) is returned as it is, so the call fails as that tagging call did.
+enum UnifiedMetadataStub {
+    static let opening = "You are cataloguing one document"
+
+    /// The request is the one metadata call: its text (a string, or the last part after the page images).
+    static func isUnified(_ content: Any?) -> Bool { text(of: content)?.hasPrefix(opening) == true }
+
+    static func text(of content: Any?) -> String? {
+        if let s = content as? String { return s }
+        return ((content as? [[String: Any]])?.last?["text"]) as? String
+    }
+
+    /// The page images the request carries.
+    static func imageCount(_ content: Any?) -> Int {
+        ((content as? [[String: Any]]) ?? []).filter { $0["image_url"] != nil }.count
+    }
+
+    private static func object(_ s: String?) -> [String: Any]? {
+        guard let s, let data = s.data(using: .utf8) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    private static func named(_ v: Any?) -> [[String: Any]] {
+        if let s = v as? String { return s.isEmpty ? [] : [["name": s, "quote": NSNull()]] }
+        return ((v as? [Any]) ?? []).compactMap { item in
+            if let s = item as? String { return ["name": s, "quote": NSNull()] }
+            return item as? [String: Any]
+        }
+    }
+
+    private static func valued(_ v: Any?, quote: Any?) -> Any {
+        guard let v, !(v is NSNull) else { return NSNull() }
+        return ["value": v, "quote": quote ?? NSNull()]
+    }
+
+    /// One reply from the old calls' replies (each nil when that call would not have been made or answered).
+    static func compose(tagging: String?, trace: String? = nil, names: String? = nil, itemFields: String? = nil,
+                        enclosure: [String: Any]? = nil) -> String {
+        let tag = object(tagging)
+        if let tagging, tag?["subject_tags"] == nil, tag?["year"] == nil { return tagging }
+        let t = tag ?? [:]
+        let tr = object(trace.map(DateRoute.stripReasoning))
+        let n = object(names)
+        let f = object(itemFields) ?? [:]
+        let q = f["quotes"] as? [String: Any] ?? [:]
+        var out: [String: Any] = [:]
+        out["kind"] = f["kind"] ?? t["format"] ?? NSNull()
+        out["title"] = valued(f["title"], quote: q["title"])
+        out["byline"] = named(f["byline"]).enumerated().map { i, b -> [String: Any] in
+            var b = b
+            if i == 0, b["quote"] == nil || b["quote"] is NSNull { b["quote"] = q["byline"] ?? NSNull() }
+            return b
+        }
+        out["publication"] = valued(f["publication"] ?? t["publication_name"], quote: q["publication"])
+        out["publication_date"] = valued(f["publication_date"], quote: q["publication_date"])
+        out["sender"] = n.map { named($0["sender"]) } ?? named(t["author_name"])
+        out["recipient"] = n.map { named($0["recipient"]) } ?? named(t["recipient_name"])
+        out["sending_place"] = n.map { named($0["sending_place"]) } ?? named(t["author_location"])
+        out["recipient_place"] = f["recipient_place"].map(named) ?? named(t["recipient_location"])
+        out["subject_tags"] = t["subject_tags"] ?? []
+        if let tr {
+            var d: [String: Any] = [:]
+            for k in ["year", "lo", "hi", "date_uncertain"] { d[k] = tr[k] ?? NSNull() }
+            let ev = tr["evidence"] as? [String: Any]
+            d["source"] = ev?["neighbour"] ?? (ev?["quote"] != nil ? "self" : NSNull())
+            d["quote"] = ev?["quote"] ?? ev?["region"] ?? NSNull()
+            d["month"] = t["month"].flatMap { GeneratedTags.stringField($0) }.flatMap(GeneratedTags.monthNumber) ?? NSNull()
+            d["day"] = t["day"].flatMap { GeneratedTags.stringField($0) }.flatMap(GeneratedTags.dayNumber) ?? NSNull()
+            out["date"] = d
+        }
+        if let enclosure { out["enclosure"] = enclosure }
+        let data = (try? JSONSerialization.data(withJSONObject: out, options: [.sortedKeys])) ?? Data("{}".utf8)
+        return String(data: data, encoding: .utf8) ?? "{}"
     }
 }
 #endif

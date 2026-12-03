@@ -64,8 +64,8 @@ enum ProcessingHistoryTestDriver {
         // --- cost matches the pre-run estimator's math ---
         let expected = CostEstimator.estimate(
             fileCount: 10, model: model, enableTagging: true,
-            sendPreviousImage: false, contextCharCount: 0).totalStandard
-        check("standard cost > 0 and equals the estimator", r.cost > 0 && abs(r.cost - expected) < 1e-9)
+            sendPreviousImage: false, contextCharCount: 0, oneMetadataCall: true).totalStandard
+        check("standard cost > 0 and equals the estimator (the one metadata call, W49.proc-metadata-unified-apply)", r.cost > 0 && abs(r.cost - expected) < 1e-9)
 
         // --- modeLabel + batch cost branch ---
         check("standard modeLabel", snapshot(fileCount: 3).makeRun(succeeded: 3).modeLabel == "Standard")
@@ -88,7 +88,7 @@ enum ProcessingHistoryTestDriver {
         let mixedImages = CostEstimator.estimate(
             fileCount: 4, model: model, enableTagging: true,
             sendPreviousImage: false, contextCharCount: 0,
-            readsCatalogueFacts: true, namesCallShare: 157.0 / 299)
+            readsCatalogueFacts: true, namesCallShare: 157.0 / 299, oneMetadataCall: true)
         let mixedPages = CostEstimator.estimateDirectPDFPages(pageCount: 7, model: model)
         let mixedExpected = mixedImages.totalBatch + mixedPages.totalStandard
         check("mixed batch adds names on the image route only",
@@ -169,7 +169,7 @@ enum ProcessingHistoryTestDriver {
         let hybridExpected = CostEstimator.estimate(
             fileCount: 10, model: model, enableTagging: true,
             sendPreviousImage: false, contextCharCount: 0, rotationMode: .llmSingle,
-            visionTextOnly: true).totalStandard
+            visionTextOnly: true, oneMetadataCall: true).totalStandard
         check("Vision hybrid history prices only text work and labels both backends",
               hybridRun.cost > 0 && abs(hybridRun.cost - hybridExpected) < 1e-9
               && hybridRun.providerLabel == "Apple Vision + \(LLMProvider.gemini.rawValue)"

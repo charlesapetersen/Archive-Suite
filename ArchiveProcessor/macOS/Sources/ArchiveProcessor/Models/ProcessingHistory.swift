@@ -165,7 +165,8 @@ struct RunHistorySnapshot {
                 && DateRoute.measuredRoute(gateway: gatewayConfig, usesLocalAgent: localAgent != nil),
             dateImageEveryDocument: dateImageEveryDocument,
             readsCatalogueFacts: readsCatalogueFacts,
-            namesCallShare: namesCallShare
+            namesCallShare: namesCallShare,
+            oneMetadataCall: UnifiedMetadata.applies(gateway: gatewayConfig)
         )
     }
 

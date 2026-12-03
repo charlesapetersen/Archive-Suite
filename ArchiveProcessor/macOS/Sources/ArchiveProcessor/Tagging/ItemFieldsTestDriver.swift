@@ -503,34 +503,42 @@ enum ItemFieldsTestDriver {
             let trace = traceCalls + unifiedCalls.count
             let fields = fieldCalls + (readsCatalogueFacts ? measuredUnified : 0)
             let measured = DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false)
+            let one = UnifiedMetadata.applies(gateway: gateway)
             let e = CostEstimator.estimate(fileCount: fileCount, model: route.model, enableTagging: true,
                                            sendPreviousImage: false, contextCharCount: 0, useGateway: gateway != nil,
-                                           measuredRoute: measured, readsCatalogueFacts: readsCatalogueFacts)
+                                           measuredRoute: measured, readsCatalogueFacts: readsCatalogueFacts,
+                                           oneMetadataCall: one)
             let docs = CostEstimator.estimatedDocuments(fileCount)
-            let traceTerm = measured ? docs * CostEstimator.gatewayDateTraceCallCost
-                : docs * (CostEstimator.estimatedDateTraceInputTokens * route.model.inputCostPer1M
-                          + CostEstimator.estimatedDateTraceOutputTokens * route.model.outputCostPer1M) / 1_000_000
             let imageTerm = measured ? docs * CostEstimator.dateImageShare * CostEstimator.gatewayDateImageCallCost : 0
-            // TODO(W49.proc-metadata-unified-apply): cost terms — `traceTerm` is still the separate trace call's price;
-            // once the estimator prices the one call, compare the calls that gave the date to that term instead.
-            check("6 \(label): a call that gave the date (\(trace): trace or one call) is priced", trace > 0 && traceTerm > 0,
-                  "\(trace) \(traceTerm)")
-            // TODO(W49.proc-metadata-unified-apply): cost terms — `datingCost` is still the trace term plus the image
-            // pass's; once the one call carries the date, `datingCost` should be the image pass alone (or the
-            // estimator's new split).
-            check("6 \(label): an image pass made (\(image)) has its term, none where none is made",
-                  (image > 0) == (imageTerm > 0) && abs(e.datingCost - traceTerm - imageTerm) < 1e-12,
-                  "\(image) \(e.datingCost) \(traceTerm) \(imageTerm)")
-            // TODO(W49.proc-metadata-unified-apply): cost terms — `itemFieldCost` is still priced by the page as the
-            // separate item-field call was; once the measured one call is priced, compare `fields` (measured one
-            // calls that gave item fields) to that call's term.
-            check("6 \(label): a call that gave item fields (\(fields): item-field or measured one call) has its term, "
-                  + "none where none is made",
-                  (fields > 0) == (e.itemFieldCost > 0)
-                  && (fields == 0 || abs(e.itemFieldCost - Double(fileCount) * CostEstimator.gatewayItemFieldPageCost) < 1e-12),
-                  "\(fields) \(e.itemFieldCost)")
-            // TODO(W49.proc-metadata-unified-apply): cost terms — add the one call's term here if the estimator
-            // gives it a field of its own.
+            if one {
+                // The one call is priced in the tagging term: on the measured route its page images at the item-field
+                // call's per-page price plus the trace call's price for the text; elsewhere by its prompt's tokens.
+                let oneTerm = measured
+                    ? CostEstimator.unifiedImagePages(fileCount) * CostEstimator.gatewayItemFieldPageCost
+                        + docs * CostEstimator.gatewayDateTraceCallCost
+                    : docs * (CostEstimator.estimatedUnifiedInputTokens * route.model.inputCostPer1M
+                              + CostEstimator.estimatedUnifiedOutputTokens * route.model.outputCostPer1M) / 1_000_000
+                check("6 \(label): the one call made (\(unifiedCalls.count)) is priced in the tagging term, no trace call",
+                      !unifiedCalls.isEmpty && traceCalls == 0 && oneTerm > 0 && abs(e.taggingCost - oneTerm) < 1e-12,
+                      "\(unifiedCalls.count) \(traceCalls) \(e.taggingCost) \(oneTerm)")
+                check("6 \(label): an image pass made (\(image)) has its term, the dating term nothing else",
+                      (image > 0) == (imageTerm > 0) && abs(e.datingCost - imageTerm) < 1e-12,
+                      "\(image) \(e.datingCost) \(imageTerm)")
+                check("6 \(label): item fields (\(fields)) cost nothing apart, no separate item-field call",
+                      fieldCalls == 0 && e.itemFieldCost == 0, "\(fieldCalls) \(e.itemFieldCost)")
+            } else {
+                let traceTerm = measured ? docs * CostEstimator.gatewayDateTraceCallCost
+                    : docs * (CostEstimator.estimatedDateTraceInputTokens * route.model.inputCostPer1M
+                              + CostEstimator.estimatedDateTraceOutputTokens * route.model.outputCostPer1M) / 1_000_000
+                check("6 \(label): a trace call made (\(trace)) is priced", trace > 0 && traceTerm > 0, "\(trace) \(traceTerm)")
+                check("6 \(label): an image pass made (\(image)) has its term, none where none is made",
+                      (image > 0) == (imageTerm > 0) && abs(e.datingCost - traceTerm - imageTerm) < 1e-12,
+                      "\(image) \(e.datingCost) \(traceTerm) \(imageTerm)")
+                check("6 \(label): an item-field call made (\(fields)) has its term, none where none is made",
+                      (fields > 0) == (e.itemFieldCost > 0)
+                      && (fields == 0 || abs(e.itemFieldCost - Double(fileCount) * CostEstimator.gatewayItemFieldPageCost) < 1e-12),
+                      "\(fields) \(e.itemFieldCost)")
+            }
             check("6 \(label): both are in the total", abs(e.totalStandard - e.ocrCost - e.classificationCost - e.taggingCost
                   - e.collectionCost - e.rotationCost - e.datingCost - e.itemFieldCost) < 1e-12)
         }

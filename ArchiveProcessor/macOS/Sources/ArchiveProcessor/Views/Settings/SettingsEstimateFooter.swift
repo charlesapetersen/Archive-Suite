@@ -102,7 +102,8 @@ struct SettingsEstimateFooter: View {
             imageTokenProvider: useGateway ? gatewayUpstreamProvider : nil, gatewayRotation: gatewayRotation,
             measuredRoute: DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false),
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
-            readsCatalogueFacts: !preOCRedInput, namesCallShare: namesCallShare)
+            readsCatalogueFacts: !preOCRedInput, namesCallShare: namesCallShare,
+            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? gateway : nil))
         let time = TimeEstimator.estimate(
             fileCount: 1000, model: model, rotationMode: rotationMode,
             sequentialOCR: false, enableTagging: tagging,

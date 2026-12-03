@@ -204,7 +204,9 @@ Respond with ONLY the JSON object.
 
 **Source:** `TagGenerator.swift` — `generateTags(for:...)`
 
-Used to generate metadata tags (date, subject, format, author, etc.) for a document segment.
+Used to generate metadata tags (date, subject, format, author, etc.) for a document segment. **Since
+W49.proc-metadata-unified-apply only on a model on this Mac** (a local gateway); every other route tags through the one
+metadata call (§11).
 
 ```
 You are a metadata tagging assistant for a historical archive.
@@ -277,7 +279,10 @@ date through the dating route (§9), so no path writes a year without evidence. 
 
 **Source:** `EntityExtractor.swift` — `prompt(text:)` (W46.ent-feature)
 
-A second, dedicated call after the tagging call, on correspondence only (the tagging reply's `format` is a letter,
+Since W49.proc-metadata-unified-apply this call runs only where the one metadata call (§11) had no page images: a model
+on this Mac, a direct key or a Local Agent, or a measured call that fell back to text (text-only replies lost the recipient
+against it, `segbench-results/metadata-unified-lead.md`). On the measured route the names come from §11's reply, checked
+the same way. A second, dedicated call after the tagging call, on correspondence only (the tagging reply's `format` is a letter,
 memo or telegram) and only where `EntityRunPolicy` allows it: on every route only when the collection ranks names
 (owner, walkthrough 2026-11-13), on this Mac's model only when every page is typed or printed, never on handwriting read
 by Apple Vision, and never the sender from Apple Vision text (where the call does not run, the sidecar leaves out the
@@ -309,7 +314,10 @@ Rules:
 
 **Source:** `DateRoute.swift` — `traceTemplate`, `tracePrompt(text:near:)`, `imagePrompt` (W46.date-route)
 
-A dedicated dating call after the tagging call, on every document with text (never a box or folder label, nor a
+**The trace call, since W49.proc-metadata-unified-apply, only on a model on this Mac and on the manual auto-date paths**
+(the tagging sheet's prefetch and the manual segment card); everywhere else the one metadata call (§11) gives the date,
+read as a trace reply by the same route and evidence check, with what that call sent as the context. The image pass is
+unchanged. A dedicated dating call after the tagging call, on every document with text (never a box or folder label, nor a
 document whose Live Capture phone or Mac-card year wins), in Process Files, Live Capture's automatic tagging and the manual auto-date
 (the tagging sheet's prefetch and the manual segment card, W46.date-route-other-paths). Its reply replaces the tagging call's date by the route of
 `execution-plans/processing-review/13-stage-rules/08-dating.md` §3: a year a rule candidate in the document's own text
@@ -367,7 +375,9 @@ Use null for an unknown month or year, and "document_date": null if the pages do
 
 **Source:** `ItemFieldExtractor.swift` — `template`, `prompt(texts:)` (W47.item-fields-build)
 
-A dedicated call after the tagging and dating calls, on every document with text (never a box or folder label, nor a
+Since W49.proc-metadata-unified-apply the gateway half of this call is the one metadata call (§11), which sends the same
+page images; the Mac's two local calls below are unchanged (a Local Agent or local-gateway run). A dedicated call after the
+tagging and dating calls, on every document with text (never a box or folder label, nor a
 Mac-tagged or human-tagged segment), only on a remote gateway (the measured route: Gemini 3.7 Flash, temperature 0, low
 reasoning, 8,192 tokens) and only with sidecars on. It sends every page's image (the first 8 and the last 2 of a longer
 document, upright, 1,600 px on the long side) and the pages' text, each under `[page i of n]`, cut at 16,000
@@ -405,6 +415,82 @@ OCR text:
 ---
 {text}
 ---
+```
+
+## 11. The One Metadata Call (tags, date, names, item fields, enclosure)
+
+**Source:** `UnifiedMetadata.swift` — `template`, `prompt(text:near:dayFirst:vocabulary:)`, `settle` (W49.proc-metadata-unified-apply)
+
+One call after OCR per document with text (never a box or folder label, nor a Mac-tagged or human-tagged segment), in
+Process Files and Live Capture's automatic tagging, on every route but a model on this Mac (which keeps §5, §8, §9's trace
+and §10). The bench's lead request (`segbench/metadata_unified.lead_prompt`; `test_metadata_unified_app.py` compares the
+template and renderings byte for byte), measured GO with page images (`segbench-results/metadata-unified-lead.md`).
+
+- **Text:** every page, trimmed, a blank line between; up to 8,000 characters whole, else the first 6,000 and the last
+  2,000 around the omission marker `[... middle of document omitted ...]` (owner, 2026-11-25), so a long letter's
+  signature is read.
+- **Neighbours:** up to three documents either side (labels skipped), P3 P2 P1 N1 N2 N3, each its first two pages'
+  opening: P1 1,500 characters (the enclosure question reads it), the others 600; below them the year a rule finds in
+  each one's first 600 characters. Live Capture sends none.
+- **Order:** `{order}` is "day before month" when the collection's numeric dates are day first (`numericDatesDayFirst`),
+  else "month before day".
+- **Vocabulary:** a collection's controlled vocabulary replaces the subject_tags rule with "2 to 6 tags chosen ONLY from
+  this controlled vocabulary: [...]. Use only tags from this list that are relevant to the document. Do not invent new
+  tags." (not measured; the reply is held to the list as before).
+- **Route:** on a remote gateway (the measured route) Gemini 3.7 Flash, temperature 0, reasoning low, 8,192 tokens, with
+  the page images first (all, or the first 8 and the last 2, upright, 1,600 px); if that call fails the same prompt goes
+  text only to the gateway's own model. On a direct key or a Local Agent, text only on the run's own route.
+- **The reply:** `kind` is the tags' format; the subjects are held to the vocabulary and never `OCR Poor`; the date is
+  read as a trace reply (§9's route and `DateRoute.evidenceCheck`, against what this call sent), then the image pass
+  where the text has no year; on the measured route the names (`EntityExtractor.evidence`, `EntityRunPolicy`) and the
+  item fields (`ItemFieldPolicy`); elsewhere the names keep §8's call. A `sent_with_previous` answer whose quote is in the
+  document's or P1's text becomes an enclosure relation as the OCR `[enclosure]` marker does (W37.dual-date), unless
+  review already judged the page's relation.
+
+```
+You are cataloguing one document from an archive for a researcher who will check every value against the text. The text was read from photographs by machine OCR and may contain recognition errors. The document may be in any language and from any country or period; do not assume a country, language, period or subject that the text does not show.
+
+The document's OCR text (id "self"). When shortened, the omission marker separates two excerpts. Quote each piece of text evidence from its own excerpt. Read the page images too if they are attached.
+---
+{text}
+---
+
+The documents next to it in the same folder, in folder order, each headed by its id (P1 is just before this document, N1 just after; P1 is given at more length):
+{near}
+Dates a rule found printed in the nearby documents (id, year, the line):
+{rule_dates}
+
+Reply with JSON only, in this form:
+{"kind": one of "letter", "memo", "telegram", "newspaper article", "magazine article", "journal article", "newsletter", "clipping", "report", "speech", "press release", "photograph", "other",
+ "title": {"value": "...", "quote": "..."} or null,
+ "byline": [{"name": "...", "quote": "..."}],
+ "publication": {"value": "...", "quote": "..."} or null,
+ "publication_date": {"value": "YYYY-MM-DD" or "YYYY-MM" or "YYYY", "quote": "..."} or null,
+ "sender": [{"name": "...", "quote": "..."}],
+ "recipient": [{"name": "...", "quote": "..."}],
+ "sending_place": [{"name": "...", "quote": "..."}],
+ "recipient_place": [{"name": "...", "quote": "..."}],
+ "date": {"year": 4-digit number or null, "month": 1-12 or null, "day": 1-31 or null, "lo": year, "hi": year,
+          "date_uncertain": true or false, "source": "self" or a neighbour's id, "quote": "..."},
+ "subject_tags": ["...", ...],
+ "enclosure": {"announces": true or false, "announces_quote": "..." or null,
+               "sent_with_previous": true or false, "sent_with_quote": "..." or null, "confidence": 0 to 1}}
+
+Definitions.
+- kind: what the document is. "clipping" is a printed cutting whose kind of periodical cannot be told.
+- title: the title or headline the document itself states, OCR errors corrected (a memo's subject line counts; a report's title page). null for a letter, telegram or note, and when no title is printed. A letterhead (the sender's organisation printed at the top) is not a title.
+- byline: the authors credited on a published piece or a report (an author line), without titles or honorifics. A report, press release or speech that names no person as its author: the organisation that issued it. An unsigned newspaper or magazine piece: []. [] for correspondence (its sender is not a byline).
+- publication: the newspaper, magazine, journal or newsletter the piece was printed in, as named in its masthead, running head, or a note written on the clipping. null when not stated, or when the document was not printed in one (a letterhead is not a publication; a column's or section's name is not the publication).
+- publication_date: the issue date printed with the piece (masthead, running head, or a note on the clipping). null when not stated, and always null for a letter, memo or telegram (its own date is not a publication date).
+- sender: for a letter, memo or telegram, the person who wrote or signed it (a signature, a typed name under the closing, a "From" line); if no person is named as its writer, the organisation it comes from. Typists' initials and enclosures are not senders. [] for other kinds.
+- recipient: for a letter, memo or telegram, the person or people it is addressed to (the inside address, a "To" line, the salutation), each addressee listed. Copies are not recipients. [] for other kinds.
+- sending_place: for a letter, memo or telegram, where it was sent from, as the letterhead, dateline or address writes it. recipient_place: where the addressee is, from the inside address, a "To" line or an envelope. Give each place as its town or city followed by the larger place the document names with it (the state or corresponding province, or the country if no state or province is written), and nothing the document does not write: never a place inferred from an institution's name or from other documents. [] when none is written or the document is not correspondence.
+- name (in byline, sender, recipient): the person's full name as the document gives it, without titles or honorifics, OCR errors corrected; an organisation by its name.
+- date: when this document was written or sent. If it prints its own date, give that date, quote it from "self", and set lo = hi = year and date_uncertain false. Otherwise estimate the year from the nearby documents: quote the nearby text that carries the year, give that document's id as source, set lo and hi to an interval you are 90% sure holds the year; month and day stay null unless this document prints them. date_uncertain is true whenever the year does not come from this document's own text (source is not "self"). If nothing supports any year, give year, lo, hi, source and quote as null. A date merely mentioned in the text (an event, a reply to an earlier letter) is not the document's date. For an ambiguous all-numeric date, this collection reads {order}. If only one number can be the month, use that number as the month.
+- subject_tags: 2 to 6 subject tags naming what the document is about, specific enough to find it again (a field, an issue, an institution's work, an event), in the document's own terms; not broad words such as "politics" or "history", and not the document's kind, date or people.
+- enclosure: announces is true when this document says that it sends something with it (an enclosure, an attachment, a copy sent along), with the words that say so. sent_with_previous is true when this document was sent WITH P1, as its enclosure or attachment (a report, memo, list, clipping or someone else's letter that P1's writer sent along); false when it is simply the next item in the folder, such as a reply, a later letter or an unrelated paper. Most documents were not sent with the one before them: answer true only when the words of P1 or of this document show it (P1 announcing an enclosure that this document is, or this document saying it goes with P1); a shared subject, correspondent or date is not enough. sent_with_quote is those words, copied from the text (not an id), or null. confidence is how sure you are that it was sent with P1.
+- quote (every "quote" field): the words the value was read from, copied character for character from the OCR text of the document it cites, recognition errors included; null when the value is not written there (for example only a role is written and you know who held it). A date's quote must contain its year.
+- Use null or [] for a field the document does not let you fill. If attached images supply a value absent from the OCR, leave its OCR quote null. Use only the supplied evidence, not general knowledge.
 ```
 
 ---

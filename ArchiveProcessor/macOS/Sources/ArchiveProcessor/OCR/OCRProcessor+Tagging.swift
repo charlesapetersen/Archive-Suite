@@ -2087,22 +2087,30 @@ extension OCRProcessor {
     /// it, in words the texts hold (closing W37.dual-date's reader limit: the proposal no longer needs the OCR prompt's
     /// `[enclosure]` marker). It becomes a relation as that marker does in `DocumentSegmenter.segment`: only on a
     /// document start with no relation of its own, after a document (never a box or folder label) in the same folder,
-    /// chained to the one covering letter. The page's result carries it as its model marker
-    /// (`OCRResult.proposingEnclosure`), so a later segmentation of the run, and its review, keep it; the owner can
-    /// clear it there as any proposal.
+    /// chained to the one covering letter, and never where a judgement on the page's relation already stands: the OCR's
+    /// own marker (kept or dropped by review), a cover the owner named or left blank in review (owner call 33), a dropped
+    /// relation's offered covers, a manual Sent with, or a removed page before it (as `currentSegments` drops a marker
+    /// across one). The page's result carries it as its model marker (`OCRResult.proposingEnclosure`), so a later
+    /// segmentation of the run, and its review, keep it; the owner can clear it there as any proposal. A later
+    /// enclosure that named this document its cover is re-pointed to the one covering letter, as the segmenter chains.
     func proposeEnclosure(at i: Int, in related: inout [DocumentSegment]) {
-        guard i > 0, i < related.count, related[i].enclosureOf == nil, !related[i].isBox, !related[i].isFolder,
-              !related[i - 1].isBox, !related[i - 1].isFolder,
+        guard i > 0, i < related.count, related[i].enclosureOf == nil, related[i].coverCandidates.isEmpty,
+              !related[i].isBox, !related[i].isFolder, !related[i - 1].isBox, !related[i - 1].isFolder,
               let first = related[i].pdfURLs.first, let before = related[i - 1].pdfURLs.first,
               first.deletingLastPathComponent() == before.deletingLastPathComponent(),
+              effectiveEnclosureCovers[first.path] == nil, enclosureDateReviews[first]?.manual == nil,
               let job = jobs.firstIndex(where: { $0.sourceURL == first }),
-              let result = jobs[job].result, result.classification == .documentStart else { return }
+              job == 0 || !removedSourceURLs.contains(jobs[job - 1].sourceURL),
+              let result = jobs[job].result, result.classification == .documentStart,
+              result.enclosure != true, result.ocrEnclosure != true else { return }
         let proposed = result.proposingEnclosure()
         guard proposed.enclosure == true else { return }
         let cover = related[i - 1].enclosureOf ?? (i - 1)
         jobs[job].result = proposed
-        related[i].enclosureOf = cover
-        if i < segments.count, segments[i].pdfURLs == related[i].pdfURLs { segments[i].enclosureOf = cover }
+        for k in i..<related.count where k == i || related[k].enclosureOf == i {
+            related[k].enclosureOf = cover
+            if k < segments.count, segments[k].pdfURLs == related[k].pdfURLs { segments[k].enclosureOf = cover }
+        }
     }
     /// W49.proc-metadata-unified-apply — one document through the one metadata call (`UnifiedMetadata.settle`); a
     /// failed call is reported as a failed tagging call was, and a Mac item-field route (a Local Agent run) still makes

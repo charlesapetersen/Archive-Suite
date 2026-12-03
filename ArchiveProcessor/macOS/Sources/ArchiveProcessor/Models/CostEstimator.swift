@@ -109,6 +109,21 @@ struct CostEstimator {
     /// documents of 627 pages (`segbench-results/item-fields-retruth.md`, "Spend"), so it is priced by the page.
     static let gatewayItemFieldPageCost = 1.00 / 627
 
+    // W49.proc-metadata-unified-apply: the one metadata call that replaces the tagging and trace calls (and, on the
+    // measured route, the names and item-field calls). An estimate, not yet measured as one call: on the measured route
+    // the item-field call's per-page price for the same page images (first eight and last two at 1,600 px) plus the
+    // trace call's for the text, neighbours and reply; elsewhere tokens from the prompt's size (~1,700 of template, up
+    // to 8,000 characters of the document and 4,500 of neighbours, ~4,500 tokens) and a JSON reply with its quotes.
+    static let estimatedUnifiedInputTokens: Double = 4500
+    static let estimatedUnifiedOutputTokens: Double = 600
+
+    /// The pages the one call sends a document's images of: all of them, or the first eight and the last two.
+    static func unifiedImagePages(_ fileCount: Int) -> Double {
+        let documents = estimatedDocuments(fileCount)
+        let perDocument = Double(fileCount) / documents
+        return documents * min(perDocument, Double(ItemFieldExtractor.headPages + ItemFieldExtractor.tailPages))
+    }
+
     // One names call on the run's text route. The 8,000-character prompt a cloud route sends (W47.wh-ent-8k-apply)
     // averaged 1,134 input tokens on Gemini 3.8 Flash (924 at 3,000), whose reasoning averaged 870 tokens there (770
     // at 3,000; ent-8k-paired.md). Allow 100 for the JSON reply.
@@ -186,7 +201,9 @@ struct CostEstimator {
         /// records them in the catalogue (Live Capture always; Process Files unless the input is pre-read text).
         readsCatalogueFacts: Bool = false,
         /// Fraction of tagged documents expected to make the names call (`EntityRunPolicy.estimatedCallShare`).
-        namesCallShare: Double = 0
+        namesCallShare: Double = 0,
+        /// The run tags through the one metadata call (`UnifiedMetadata.applies`: not a model on this Mac).
+        oneMetadataCall: Bool = false
     ) -> CostEstimate {
         // Apple Vision is an in-process macOS framework. It never calls a provider and the V1 backend
         // exposes only transcription / source-tag copying, so every estimated dollar component is $0.
@@ -228,7 +245,27 @@ struct CostEstimator {
         var datingCost: Double = 0
         var itemFieldCost: Double = 0
         var namesCost: Double = 0
-        if enableTagging {
+        if enableTagging, oneMetadataCall {
+            // W49.proc-metadata-unified-apply: one call per document in `taggingCost`; the dating image pass stays apart.
+            let estimatedSegments = estimatedDocuments(fileCount)
+            if measuredRoute {
+                taggingCost = unifiedImagePages(fileCount) * gatewayItemFieldPageCost
+                    + estimatedSegments * gatewayDateTraceCallCost
+                let imageShare = dateImageEveryDocument ? 1.0 : dateImageShare
+                datingCost = estimatedSegments * imageShare * gatewayDateImageCallCost
+            } else {
+                let rates = model.provider == .mistral
+                    ? LLMTextClient.mistralTextRates : (input: model.inputCostPer1M, output: model.outputCostPer1M)
+                taggingCost = estimatedSegments * (estimatedUnifiedInputTokens * rates.input
+                    + estimatedUnifiedOutputTokens * rates.output) / 1_000_000
+                if readsCatalogueFacts, namesCallShare > 0 {
+                    // The text-only reply keeps the dedicated names call.
+                    let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0 : 0
+                    namesCost = estimatedSegments * namesCallShare * (estimatedNamesInputTokens * rates.input
+                        + (estimatedNamesOutputTokens + reasoning) * rates.output) / 1_000_000
+                }
+            }
+        } else if enableTagging {
             let estimatedSegments = estimatedDocuments(fileCount)
             let tagInput = estimatedSegments * estimatedTaggingInputTokens
             let tagOutput = estimatedSegments * estimatedTaggingOutputTokens

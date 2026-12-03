@@ -528,6 +528,8 @@ Tagging/                       Finder-tag writing + segmentation (Tier-2 — wri
   MacOSTagger.swift            Fresh-write ADAPTER over `ArchiveCore.CoordinatedTagWriter`; writes Finder tags
                                (subjects/date/Quality/color + trailing Unread) — no direct `setResourceValue` here.
   TagGenerator.swift           LLM tag generation (subjects + date) from OCR text.
+  UnifiedMetadata.swift        W49.proc-metadata-unified-apply: the one post-OCR metadata call (tags, date, names,
+                               item fields, enclosure proposal) off this Mac's models; prompts.md §11.
   EntityExtractor.swift        W46.ent-feature: the names call (sender, recipients, sending place), its evidence check
                                (quote in the document's own text, ed2 on 5+ letters, else inferred), and
                                `EntityRunPolicy` (correspondence only, only when names rank;
