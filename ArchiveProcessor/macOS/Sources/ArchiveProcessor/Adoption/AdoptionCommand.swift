@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 /// The adoption tool's headless entry (`scripts/adopt-archive.sh`), one step per launch (W49.corpus-adoption-tool).
 /// Started only by `ARCHIVE_ADOPT`; in normal use it does nothing. Each step writes its report into the state folder

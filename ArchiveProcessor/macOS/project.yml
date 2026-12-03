@@ -132,6 +132,8 @@ targets:
       - Tests/ArchiveProcessorTests
     dependencies:
       - package: ProcessorCore
+      - package: ArchiveCore
+        product: ArchiveCore
     settings:
       base:
         SWIFT_VERSION: "6.0"

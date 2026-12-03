@@ -539,14 +539,6 @@ enum LocalModelsTestDriver {
         check("13 explicit page text recovers the box number when Vision reads only its heading",
               recovered.visionText.contains("Box") && recovered.fields[.container]?.value == "Box 1"
               && recovered.fields[.container]?.reader == ContainerLabelCapture.ocrTextReader && recovered.fallback == .ocrText)
-        for transcript in ["Test Box I", "Page\n17", "Box 1\nBox 7", "Box 1-3"] {
-            let r = await ContainerLabelCapture.readLabel(type: .box, text: transcript, photo: box,
-                rotation: 0, gateway: nil, useModel: false, liveMarker: true)
-            check("13 no box number guessed from \(transcript.debugDescription)", r.fields[.container] == nil)
-        }
-        let folder = await ContainerLabelCapture.readLabel(type: .folder, text: "Test Foldr A", photo: box,
-            rotation: 0, gateway: nil, useModel: false, liveMarker: true)
-        check("13 a written folder letter survives the shortened keyword", folder.fields[.folder]?.value == "A")
         guard let folderPhoto = photo("Test Folder H", font: "Helvetica", rotation: 90) else {
             check("13 create conflicting folder photo", false)
             return

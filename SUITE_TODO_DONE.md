@@ -20683,3 +20683,13 @@ the same three lines and landing them separately would silently revert part of t
   (2) Captured `unreadScanPages` from both `generateOutput` and `mergeDocumentPDFs` onto `StagedSegment.unreadScanNotes` (Codable, preserved across resume), surfaced in `recordSessionInCollections` run-log notes (`unreadScanFilingNote`) and `executePlans` Finish summary (`OCRProcessor.unreadScanSuffix`, keeping the `⚠️` invariant); captured `mergeDocumentPDFs` `unreadScanPages` in `ProcessorManualReviewFiling` (`Item.unreadScanPages`, `FileResult.unreadScanPages`/`message`, `CommitResult.unreadScanWarning`) and `ProcessorManualReviewWindow` preview warnings.
   (3) Verified with `TEXTLAYER_CATALOGUE_ONLY=notelinks bash ArchiveProcessor/scripts/test-text-layer.sh` (`ALL PASS` + veraPDF PDF/A-2b pass on both kept PDFs) and `ArchiveProcessor/scripts/test-recovery.sh` (`ALL PASS`). No migration written: nothing to migrate.
   <!-- /W49.proc-s074-notice-live -->
+- [x] **W49.proc-value-rules-unit — Move the 2026-12-02 range's value-only rules into `ProcessorCore` and test them in `ArchiveProcessorTests` [M]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — SHIPPED 2026-12-02.
+  Added `ArchiveCore` dependency to `ProcessorCore` (`Package.swift` + `project.yml`) and moved all six value-only rules into `ProcessorCore`:
+  (1) `ContainerMarkerNumber.explicitMarkerNumber` (`ContainerMarkerNumberTests`);
+  (2) `CollectionFolderMatcher.existingCollection` (`CollectionFolderMatcherTests`);
+  (3) `AdoptionManifest` + `AdoptionProposalRules.proposal(from:colours:review:)` (`AdoptionProposalTests`);
+  (4) `PrintedNoteLinks` core types and `find(in:unread:)` split cleanly from Vision `read(...)` (`PrintedNoteLinksTests`);
+  (5) `WindowPromptID`, `WindowPromptTemplates`, and `WindowPromptRenderer` (`WindowPromptRendererTests`);
+  (6) `PendingRunFingerprint.sha256Hex` (`PendingRunFingerprintTests`).
+  Deleted the replaced value-only cases from `LocalModelsTestDriver`, `DateRouteTestDriver`, `AdoptionTestDriver`, `TextLayerNoteLinkTests`, and `SegmentationEngineTestDriver` while keeping all E2E app contracts. Verified: `ArchiveProcessorUnit` 42/42 XCTests pass, full `ArchiveProcessor` Debug build green, `lint-release-drivers.sh` green. No migration written: nothing to migrate.
+  <!-- /W49.proc-value-rules-unit -->

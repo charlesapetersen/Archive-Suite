@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 // MARK: - The provider-neutral window segmenter (W36.seg-opt-engine)
 //
@@ -75,73 +76,6 @@ enum WindowLayout {
             for i in w.lowerBound..<(w.upperBound - 1) { cov[i] += 1 }
         }
         return cov
-    }
-}
-
-// MARK: - Prompt
-
-enum WindowPromptRenderer {
-    /// The prompt for one window. `pageNumbers` are the run's page numbers (1-based), `texts` their OCR text.
-    static func render(_ id: WindowPromptID, pageNumbers nums: [Int], texts: [String], maxText: Int) -> String {
-        let textBlock = zip(nums, texts).map { "--- page \($0) ---\n\(pageText($1, maxText: maxText))" }
-            .joined(separator: "\n")
-        let gaps = nums.dropLast().map { "[\($0), \($0 + 1)]" }.joined(separator: ", ")
-        var values: [String: String] = ["k": "\(nums.count)", "texts": textBlock, "gaps": gaps,
-                                        "max_text": "\(maxText)"]
-        switch id {
-        case .w1:
-            values["files"] = nums.map { "- \(fileName($0))  (page \($0))" }.joined(separator: "\n")
-        case .g2:
-            values["pages"] = nums.map(String.init).joined(separator: ", ")
-        case .g2t:
-            values["pages"] = nums.map(String.init).joined(separator: ", ")
-            values["a"] = nums.first.map(String.init) ?? ""
-            values["b"] = nums.last.map(String.init) ?? ""
-        case .c1, .c3:
-            values["files"] = nums.map { "- \(fileName($0))  (page \($0))" }.joined(separator: "\n")
-            values["pages"] = nums.map(String.init).joined(separator: ", ")
-        }
-        return format(id.template, values)
-    }
-
-    /// `method_window.py` `fname`: the file name w1 tells `claude -p` to read.
-    static func fileName(_ n: Int) -> String {
-        let digits = String(n)
-        return "page-\(String(repeating: "0", count: max(0, 4 - digits.count)))\(digits).jpg"
-    }
-
-    /// `method_window.py` `page_text`: trimmed, "(no text found)" when empty, cut at `maxText` code points.
-    static func pageText(_ raw: String, maxText: Int) -> String {
-        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty { return "(no text found)" }
-        let scalars = t.unicodeScalars
-        guard scalars.count > maxText else { return t }
-        var cut = String.UnicodeScalarView()
-        cut.append(contentsOf: scalars.prefix(maxText))
-        return String(cut) + " [...]"
-    }
-
-    /// Python `str.format` for named fields: `{{` and `}}` are literal braces, `{name}` is replaced. One pass,
-    /// so a page text that contains `{k}` is never itself substituted.
-    static func format(_ template: String, _ values: [String: String]) -> String {
-        var out = ""
-        var i = template.startIndex
-        while i < template.endIndex {
-            let c = template[i]
-            let next = template.index(after: i)
-            if c == "{" || c == "}", next < template.endIndex, template[next] == c {
-                out.append(c)
-                i = template.index(after: next)
-            } else if c == "{", let close = template[next...].firstIndex(of: "}"),
-                      let value = values[String(template[next..<close])] {
-                out += value
-                i = template.index(after: close)
-            } else {
-                out.append(c)
-                i = next
-            }
-        }
-        return out
     }
 }
 

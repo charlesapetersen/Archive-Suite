@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 // MARK: - The corpus-trained 2B on this Mac (W41.app-local-seg)
 

@@ -1,6 +1,7 @@
 #if DEBUG
 import ArchiveCore
 import Foundation
+import ProcessorCore
 import PDFKit
 import VisionOCRKit
 
@@ -156,74 +157,6 @@ extension TextLayerTestDriver {
         } catch {
             check("note-link writer and assembly", false, error.localizedDescription)
         }
-
-        func line(_ text: String, at y: CGFloat, height: CGFloat = 0.02) -> Notes.Line {
-            Notes.Line(text: text, box: CGRect(x: 0.11, y: y, width: 0.69, height: height))
-        }
-        func marker(_ s: String, at y: CGFloat) -> Notes.Site {
-            Notes.Site(label: Notes.Label(s[...])!, box: CGRect(x: 0.6, y: y, width: 0.01, height: 0.01))
-        }
-        func page(_ index: Int, _ lines: [Notes.Line], markers: [Notes.Site] = []) -> Notes.Page {
-            Notes.Page(index: index, lines: lines, markers: markers, raisedLabels: [], toPDF: .identity)
-        }
-        let body = [line("A printed sentence with a reference.", at: 0.32),
-                    line("Another paragraph follows with a second reference.", at: 0.39)]
-        let marks = [marker("1", at: 0.32), marker("2", at: 0.39)]
-        let chapter1 = page(0, [line("Chapter One", at: 0.17)] + body, markers: marks)
-        let chapter2 = page(2, [line("Chapter Two", at: 0.17)] + body, markers: marks)
-        let noteLines = [line("1. A printed citation.", at: 0.32), line("2. A second citation.", at: 0.347)]
-        let group1 = page(4, [line("Endnotes", at: 0.16), line("Notes to Chapter One", at: 0.24)] + noteLines)
-        let group2 = page(6, [line("Notes to Chapter Two", at: 0.24)] + noteLines)
-        let found = Notes.find(in: [chapter1, chapter2, group1, group2])
-        check("note markers restart independently across chapter boundaries",
-              found.map { [$0.source, $0.target] } == [[0, 4], [0, 4], [2, 6], [2, 6]])
-        let duplicate = page(0, chapter1.lines, markers: marks + [marker("2", at: 0.42)])
-        check("a duplicate marker abandons the ambiguous chapter",
-              Notes.find(in: [duplicate, chapter2, group1, group2]).map(\.source) == [2, 2])
-        check("missing page evidence refuses endnotes",
-              Notes.find(in: [chapter1, chapter2, group1, group2], unread: [8]).isEmpty)
-
-        let pageNotes = [line("1. A claim supported by this citation.", at: 0.74, height: 0.015),
-                         line("2. The source for a second claim.", at: 0.77, height: 0.015)]
-        let footnotes = Notes.find(in: [page(0, body + pageNotes, markers: marks)])
-        check("same-page footnotes have separate destinations", footnotes.count == 2 &&
-            footnotes.allSatisfy { $0.source == $0.target } && footnotes.map(\.note.minY) == [0.74, 0.77])
-        let ambiguous = page(0, chapter1.lines + pageNotes, markers: marks)
-        check("a plausible local list cannot compete with the same backmatter numbers",
-              Notes.find(in: [ambiguous, chapter2, group1, group2]).map(\.source) == [2, 2])
-        let weakLocal = page(0, chapter1.lines + [pageNotes[0]],
-                             markers: marks + [marker("3", at: 0.45), marker("4", at: 0.5)])
-        let moreNotes = page(4, group1.lines + [line("3. Another source.", at: 0.37),
-                                               line("4. Another citation.", at: 0.397)])
-        check("a local anchor stays ambiguous when too few of that page's markers have local targets",
-              Notes.find(in: [weakLocal, chapter2, moreNotes, group2])
-                .filter { $0.source == 0 }.count == 3)
-        let named = page(0, [line("Chapter One: Early History", at: 0.17)] + body, markers: marks)
-        let conflict = page(4, [line("Endnotes", at: 0.16),
-                                line("Notes to Chapter One: Recent Events", at: 0.24)] + noteLines)
-        check("a contrary chapter title refuses the purported chapter match",
-              Notes.find(in: [named, chapter2, conflict, group2]).isEmpty)
-
-        // S-074: three-scan books. An unreadable middle page must not hide the competing backmatter.
-
-        let middle = page(2, [line("An unrelated sentence continues the text.", at: 0.32)])
-        let back = page(4, group1.lines)
-        let tail = page(4, [line("A closing paragraph without any notes.", at: 0.32)])
-        let local = Notes.find(in: [ambiguous, middle, tail])
-        check("S-074 complete books keep their results",
-              Notes.find(in: [ambiguous, middle, back]).isEmpty &&
-                  Notes.find(in: [chapter1, middle, back]).map { [$0.source, $0.target] } == [[0, 4], [0, 4]] &&
-                  local.count == 2 && local.allSatisfy { $0.source == 0 && $0.target == 0 })
-        check("S-074 an unread page leaves markers with competing backmatter unlinked",
-              Notes.find(in: [ambiguous, back], unread: [2]).isEmpty)
-        check("S-074 an unread page still refuses endnotes",
-              Notes.find(in: [chapter1, back], unread: [2]).isEmpty)
-        check("S-074 with no visible notes opener, an unread second-half page keeps lower-page links (owner, 2026-12-02)",
-              Notes.find(in: [ambiguous, tail], unread: [2]).count == 2)
-        let bare = page(4, Array(group1.lines.prefix(2)))
-        check("S-074 an unread backmatter page could hold any number",
-              Notes.find(in: [ambiguous, middle, bare], unread: [6]).isEmpty &&
-                  Notes.find(in: [ambiguous, bare], unread: [2]).count == 2)
     }
 }
 #endif

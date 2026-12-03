@@ -32,10 +32,10 @@ import Foundation
 /// g2t is g2 for a window sent without its images (W46.seg-text-tier-app): `seg_window_gateway.py` `request` for an
 /// arm ending `-t`, which drops the images and their "Page n:" parts and replaces g2's one paragraph about the images.
 /// It is built from g2 here, so the two cannot drift; the engine test compares it with the bench's rendering.
-enum WindowPromptID: String, Sendable {
+public enum WindowPromptID: String, Sendable {
     case w1, g2, c1, g2t, c3
 
-    var template: String {
+    public var template: String {
         switch self {
         case .w1: return WindowPromptTemplates.w1
         case .g2: return WindowPromptTemplates.g2
@@ -46,29 +46,29 @@ enum WindowPromptID: String, Sendable {
     }
 }
 
-enum WindowPromptTemplates {
+public enum WindowPromptTemplates {
     /// `seg_window_gateway.py` `OLD_PARA` and `NEW_PARA`, verbatim.
-    static let imageParagraph = """
+    public static let imageParagraph = """
         The
         {k} images above are consecutive photographs from that stream, each introduced by its page number.
         Answer from the images. The OCR text below is automatic and has errors; the image wins when they
         disagree.
         """
-    static let textParagraph = """
+    public static let textParagraph = """
         This
         window holds {k} consecutive photographs from that stream, pages {a} to {b}. The photographs are not shown: answer
         from the OCR text below alone. It is automatic and has errors.
         """
 
     /// g2 with its image paragraph replaced; the paragraph occurs once in g2 (the engine test checks it).
-    static let g2t = g2.replacingOccurrences(of: imageParagraph, with: textParagraph)
+    public static let g2t = g2.replacingOccurrences(of: imageParagraph, with: textParagraph)
 
     /// `magazine_rule.py` `RULE10_G1` and `RULE10_G2`, verbatim: rule 10 of c1 (and g1), and of g2.
-    static let rule10FullMagazine = """
+    public static let rule10FullMagazine = """
         10. A full magazine is ONE document, cover to end; its articles are not separate clippings.
 
         """
-    static let rule10ArticleWithinIssue = """
+    public static let rule10ArticleWithinIssue = """
         10. A magazine or newsletter issue is split by article. Its cover or contents page (masthead, issue
            date, table of contents) is one document; each article or editorial inside the issue starts a new one,
            and a later page of the same article continues it. An advertisement photographed between two pages of
@@ -79,9 +79,9 @@ enum WindowPromptTemplates {
 
     /// c1 with rule 10 replaced; the full-magazine rule occurs once in c1 and the new one once in g2 (the engine test
     /// checks both).
-    static let c3 = c1.replacingOccurrences(of: rule10FullMagazine, with: rule10ArticleWithinIssue)
+    public static let c3 = c1.replacingOccurrences(of: rule10FullMagazine, with: rule10ArticleWithinIssue)
 
-    static let w1 = #"""
+    public static let w1 = #"""
 You are helping an archivist split a stream of page photographs into documents.
 
 The photographs were taken one after another while working through an archive box, in box order.
@@ -149,7 +149,7 @@ cue is unambiguous, about 0.6 when you are close to guessing.
 
 """#
 
-    static let g2 = #"""
+    public static let g2 = #"""
 You are helping an archivist split a stream of page photographs into documents.
 
 The photographs were taken one after another while working through an archive box, in box order. The
@@ -230,7 +230,7 @@ the cue is unambiguous, about 0.6 when you are close to guessing.
 
 """#
 
-    static let c1 = #"""
+    public static let c1 = #"""
 You are helping an archivist split a stream of page photographs into documents.
 
 The photographs were taken one after another while working through an archive box, in box order. The
@@ -310,4 +310,72 @@ with its kind; "boundaries" has one entry for every gap between consecutive page
 the cue is unambiguous, about 0.6 when you are close to guessing.
 
 """#
+}
+
+
+// MARK: - Prompt
+
+public enum WindowPromptRenderer {
+    /// The prompt for one window. `pageNumbers` are the run's page numbers (1-based), `texts` their OCR text.
+    public static func render(_ id: WindowPromptID, pageNumbers nums: [Int], texts: [String], maxText: Int) -> String {
+        let textBlock = zip(nums, texts).map { "--- page \($0) ---\n\(pageText($1, maxText: maxText))" }
+            .joined(separator: "\n")
+        let gaps = nums.dropLast().map { "[\($0), \($0 + 1)]" }.joined(separator: ", ")
+        var values: [String: String] = ["k": "\(nums.count)", "texts": textBlock, "gaps": gaps,
+                                        "max_text": "\(maxText)"]
+        switch id {
+        case .w1:
+            values["files"] = nums.map { "- \(fileName($0))  (page \($0))" }.joined(separator: "\n")
+        case .g2:
+            values["pages"] = nums.map(String.init).joined(separator: ", ")
+        case .g2t:
+            values["pages"] = nums.map(String.init).joined(separator: ", ")
+            values["a"] = nums.first.map(String.init) ?? ""
+            values["b"] = nums.last.map(String.init) ?? ""
+        case .c1, .c3:
+            values["files"] = nums.map { "- \(fileName($0))  (page \($0))" }.joined(separator: "\n")
+            values["pages"] = nums.map(String.init).joined(separator: ", ")
+        }
+        return format(id.template, values)
+    }
+
+    /// `method_window.py` `fname`: the file name w1 tells `claude -p` to read.
+    public static func fileName(_ n: Int) -> String {
+        let digits = String(n)
+        return "page-\(String(repeating: "0", count: max(0, 4 - digits.count)))\(digits).jpg"
+    }
+
+    /// `method_window.py` `page_text`: trimmed, "(no text found)" when empty, cut at `maxText` code points.
+    public static func pageText(_ raw: String, maxText: Int) -> String {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return "(no text found)" }
+        let scalars = t.unicodeScalars
+        guard scalars.count > maxText else { return t }
+        var cut = String.UnicodeScalarView()
+        cut.append(contentsOf: scalars.prefix(maxText))
+        return String(cut) + " [...]"
+    }
+
+    /// Python `str.format` for named fields: `{{` and `}}` are literal braces, `{name}` is replaced. One pass,
+    /// so a page text that contains `{k}` is never itself substituted.
+    public static func format(_ template: String, _ values: [String: String]) -> String {
+        var out = ""
+        var i = template.startIndex
+        while i < template.endIndex {
+            let c = template[i]
+            let next = template.index(after: i)
+            if c == "{" || c == "}", next < template.endIndex, template[next] == c {
+                out.append(c)
+                i = template.index(after: next)
+            } else if c == "{", let close = template[next...].firstIndex(of: "}"),
+                      let value = values[String(template[next..<close])] {
+                out += value
+                i = template.index(after: close)
+            } else {
+                out.append(c)
+                i = next
+            }
+        }
+        return out
+    }
 }

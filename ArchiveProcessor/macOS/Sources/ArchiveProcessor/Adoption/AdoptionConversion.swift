@@ -2,6 +2,7 @@ import ArchiveCore
 import CryptoKit
 import Darwin
 import Foundation
+import ProcessorCore
 
 /// Step 2 of adoption: files each accepted manifest entry into a separate derived archive as a catalogue pair, with
 /// its matched original in the Preservation folder (W49.corpus-adoption-tool). The source is only ever read. Each

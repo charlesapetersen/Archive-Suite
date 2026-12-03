@@ -1,6 +1,7 @@
 import ArchiveCore
 import CoreGraphics
 import Foundation
+import ProcessorCore
 
 /// Step 1 of adoption: a read-only walk of a source tree that proposes every fact with its rule and evidence and
 /// routes anything uncertain to review (W49.corpus-adoption-tool). It opens files only for reading, never asks a
@@ -151,75 +152,7 @@ enum AdoptionInventory {
     /// The facets the old archive carried, read by the suite's own tag grammar. Raw tokens stay in the entry.
     static func proposal(from tags: DocumentTags, colours: AdoptionManifest.ColourPreset,
                          review: inout [AdoptionManifest.Reason]) -> AdoptionManifest.Proposal {
-        var proposal = AdoptionManifest.Proposal()
-        let label = tags.finderLabel
-        let fromColour = colours.colours.type(forLabel: tags.labelNumber)
-        // Owner, 2026-12-01 (pilot review): under a colour preset, a bare text tag naming one of its colours
-        // (`Red`, `Purple`, Finder's exact spelling) means that colour's type, even with no Finder label set.
-        // Only adoption reads it so; the shared parser keeps such a word as a subject (a "Red Scare" file).
-        // A word matching the file's own label never reaches here: the parser already folded it into the label.
-        let words = tags.subjects.compactMap { word in
-            ItemType.allCases.first { colours.colours.colour(for: $0)?.tokenName == word }.map { (word, $0) }
-        }
-        let fromWords = Set(words.map(\.1))
-        if let token = tags.itemTypeToken, let type = ItemType(token: token) {
-            proposal.itemType = .init(value: type.rawValue.lowercased(), rule: "tag", evidence: token)
-            // Another type tag the parser set aside (`Box` beside `Folder`) disagrees just as a colour can.
-            let demoted = tags.subjects.contains { ItemType(token: $0) != nil }
-            if demoted || (fromColour.map { $0 != type } ?? false) || fromWords.contains(where: { $0 != type }) {
-                review.append(.typeConflict)
-            }
-        } else if let fromColour, let label {
-            proposal.itemType = .init(value: fromColour.rawValue.lowercased(), rule: "colour:" + colours.rawValue,
-                                      evidence: "Finder colour \(label.tokenName)")
-            if fromWords.contains(where: { $0 != fromColour }) { review.append(.typeConflict) }
-        } else if fromWords.count == 1, let type = fromWords.first {
-            proposal.itemType = .init(value: type.rawValue.lowercased(), rule: "colour-word:" + colours.rawValue,
-                                      evidence: "text tag " + Array(Set(words.map(\.0))).sorted().joined(separator: ", "))
-        } else if fromWords.count > 1 {
-            // `Red` beside `Purple` with nothing else to decide: no type is proposed, and a reviewer chooses.
-            review.append(.typeConflict)
-        }
-        if let label {
-            proposal.colour = .init(value: label.tokenName.lowercased(), rule: "finder-label",
-                                    evidence: "label \(label.rawValue)")
-        }
-
-        // A Year supersedes a Decade (SPEC/tag-format.md); a Month needs its Year and a Day its Month.
-        let full = tags.year.flatMap { ArchiveDate(year: $0, month: tags.month?.number, day: tags.day) }
-        let date = full ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
-        if let date {
-            var tokens = [tags.yearToken, tags.monthToken, tags.dayToken].compactMap { $0 }
-            if tags.year == nil, let decade = tags.decadeToken { tokens.append(decade) }
-            if tags.year != nil, let decade = tags.decadeToken { tokens.append("\(decade) superseded") }
-            proposal.documentDate = .init(value: date.wireValue, uncertain: tags.dateUncertain,
-                                          checked: tags.checkedFields.contains(.date), rule: "date-tags",
-                                          evidence: tokens.joined(separator: ", "))
-        }
-        let partial = (tags.monthToken != nil && tags.year == nil)
-            || (tags.dayToken != nil && (tags.month == nil || tags.year == nil))
-            || (tags.year != nil && full == nil)
-            || (tags.dateUncertain && date == nil)
-        if partial { review.append(.dateIncomplete) }
-        if let sent = tags.sentWith {
-            proposal.sentWith = .init(value: sent.wireValue, uncertain: tags.sentWithUncertain,
-                                      checked: tags.checkedFields.contains(.sentWith), rule: "sent-with-tag",
-                                      evidence: tags.sentWithToken ?? "")
-        }
-        if tags.dateIsAmbiguous { review.append(.dateAmbiguous) }
-        if tags.subjects.contains(where: { DocumentTags.parseQuality($0) != nil }) { review.append(.qualityConflict) }
-        // A colour word that agrees with the proposed type is not also a subject; the entry's raw tags keep it. A word
-        // that lost a conflict, or that proposed nothing, stays a subject, so the reviewer and the derived record see it.
-        let proposed = proposal.itemType.flatMap { fact in ItemType.allCases.first { $0.rawValue.lowercased() == fact.value } }
-        proposal.subjects = tags.subjects.filter { word in !words.contains { $0.0 == word && $0.1 == proposed } }
-        if let state = tags.readState {
-            proposal.readState = .init(value: state.rawValue.lowercased(), rule: "tag", evidence: state.rawValue)
-        }
-        if let quality = tags.quality {
-            proposal.quality = .init(value: quality, rule: "tag", evidence: tags.qualityToken ?? "Q\(quality)")
-        }
-        proposal.ocrPoor = tags.hasPoorOCR
-        return proposal
+        AdoptionProposalRules.proposal(from: tags, colours: colours, review: &review)
     }
 
     private static func match(_ pdf: URL, path: String, root: URL, originals: URL,

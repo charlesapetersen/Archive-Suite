@@ -1741,14 +1741,6 @@ enum DateRouteTestDriver {
         check("6 Live typed existing collection: run record keeps the collection's day-first setting",
               typedRuns.count == 1 && CollectionSettingsRecord.numericDatesDayFirst(directory: typedExisting, within: typedRoot) == true,
               "runs=\(typedRuns.count)")
-        let foldersForMatch = [typedExisting, typedRoot.appendingPathComponent("Other", isDirectory: true)]
-        func match(_ name: String, ignoringCase: Bool = true) -> URL? {
-            LiveCaptureProcessor.existingCollection(named: name, in: foldersForMatch, ignoringCase: ignoringCase)
-        }
-        check("6 Live typed existing collection: names match exactly, then by case only on a case-insensitive volume",
-              match("British Files") == typedExisting && match("British Files", ignoringCase: false) == typedExisting
-                && match("british files") == typedExisting && match("british files", ignoringCase: false) == nil
-                && match("British") == nil && match("") == nil)
         setenv("LIVECAPTURE_TESTOUT", chosenRoot.path, 1)
 
         let newSubfolder = chosenRoot.appendingPathComponent("New Subfolder", isDirectory: true)

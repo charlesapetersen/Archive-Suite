@@ -1,6 +1,7 @@
 import ArchiveCore
 import CoreGraphics
 import Foundation
+import ProcessorCore
 
 /// Step 3 of adoption: reads the derived archive back the way the Reader does and compares every converted entry
 /// with its manifest proposal and its untouched source (W49.corpus-adoption-tool). Read-only on both trees.

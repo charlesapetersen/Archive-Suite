@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 import UserNotifications
 import CryptoKit
 import ArchiveCore
@@ -106,13 +107,7 @@ extension OCRProcessor {
 
     nonisolated static func pendingRunFingerprintV2(_ run: PendingRun) -> String? {
         guard let config = run.runtimeConfig else { return nil }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? encoder.encode(PendingRunIdentityV2(run: run, runtimeConfig: config)) else {
-            return nil
-        }
-        let digest = SHA256.hash(data: data)
-        return digest.map { String(format: "%02x", $0) }.joined()
+        return PendingRunFingerprint.sha256Hex(PendingRunIdentityV2(run: run, runtimeConfig: config))
     }
 
     /// Canonical identity for the evolving paid-batch lifecycle journal. The original batch

@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 // MARK: - Segmentation approach (W36.seg-opt-engine)
 

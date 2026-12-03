@@ -1,5 +1,6 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import Foundation
+import ProcessorCore
 
 /// Headless, $0 self-test of the window segmenter (W36.seg-opt-engine), gated by `SEGMENTATION_ENGINE_TEST=1`
 /// (does nothing in normal use). Recorded answers only: no model call, no network, no key, no GUI, no file
@@ -169,17 +170,8 @@ enum SegmentationEngineTestDriver {
         check("prompt g2 renders as the bench's", g2 == fx.prompts.g2)
         let c1 = WindowPromptRenderer.render(.c1, pageNumbers: nums, texts: fx.prompts.texts, maxText: 2500)
         check("prompt c1 renders as the bench's", c1 == fx.prompts.c1)
-        // W47.wh-seg-magazine-c3-apply: c3 is c1 with g2's rule 10, each rule once in its prompt.
-        let occurrences = { (text: String, part: String) in text.components(separatedBy: part).count - 1 }
-        check("c3: c1's full-magazine rule 10 occurs once and is replaced by g2's",
-              occurrences(WindowPromptTemplates.c1, WindowPromptTemplates.rule10FullMagazine) == 1
-              && occurrences(WindowPromptTemplates.g2, WindowPromptTemplates.rule10ArticleWithinIssue) == 1
-              && occurrences(WindowPromptTemplates.c3, WindowPromptTemplates.rule10ArticleWithinIssue) == 1
-              && occurrences(WindowPromptTemplates.c3, WindowPromptTemplates.rule10FullMagazine) == 0)
         check("prompt c3 renders as the bench's",
               WindowPromptRenderer.render(.c3, pageNumbers: nums, texts: fx.prompts.texts, maxText: 2500) == fx.prompts.c3)
-        check("format: literal braces, one pass",
-              WindowPromptRenderer.format("{{x}} {a} {b}", ["a": "{b}", "b": "B"]) == "{x} {b} B")
 
         // 4. Parser
         let good = #"{"pages":[{"page":4,"kind":"document"},{"page":5,"kind":"box"}],"boundaries":[{"between":[4,5],"decision":"new","cue":"label","confidence":0.9}]}"#

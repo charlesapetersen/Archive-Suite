@@ -1,6 +1,7 @@
 import ArchiveCore
 import CoreGraphics
 import Foundation
+import ProcessorCore
 import PDFKit
 import VisionOCRKit
 

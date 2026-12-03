@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 import AppKit
 import ArchiveCore
 import CryptoKit
@@ -4086,9 +4087,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// The existing collection folder a typed name refers to: an exact match first, else, on a case-insensitive volume
     /// (where it is the same folder on disk), one differing only in case. Nil for an empty name or a new collection.
     nonisolated static func existingCollection(named name: String, in folders: [URL], ignoringCase: Bool) -> URL? {
-        guard !name.isEmpty else { return nil }
-        return folders.first { $0.lastPathComponent == name }
-            ?? (ignoringCase ? folders.first { $0.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame } : nil)
+        CollectionFolderMatcher.existingCollection(named: name, in: folders, ignoringCase: ignoringCase)
     }
 
     nonisolated private static func candidateName(segments: [StagedSegment]) -> String {

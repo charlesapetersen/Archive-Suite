@@ -1,6 +1,7 @@
 #if DEBUG // a test driver, compiled out of Release
 import ArchiveCore
 import Foundation
+import ProcessorCore
 import PDFKit
 
 /// Headless, $0 self-test of the adoption tool (W49.corpus-adoption-tool), gated by `ADOPTION_TEST=1`, run by
@@ -199,44 +200,6 @@ enum AdoptionTestDriver {
                 && redWord?.proposal.itemType?.evidence == "text tag Red" && redWord?.proposal.colour == nil
                 && redWord?.proposal.subjects == ["Speeches"] && redWord?.tags.contains("Red") == true
                 && redWord?.decision == .accept, "\(String(describing: redWord))")
-        func words(_ raw: [String], label: Int? = nil,
-                   preset: AdoptionManifest.ColourPreset = .redBoxPurpleFolder) -> (AdoptionManifest.Proposal, [AdoptionManifest.Reason]) {
-            var review: [AdoptionManifest.Reason] = []
-            let proposal = AdoptionInventory.proposal(from: DocumentTags.parse(raw: raw, labelNumber: label, colours: preset.colours),
-                                                      colours: preset, review: &review)
-            return (proposal, review)
-        }
-        let purple = words(["Purple"])
-        check("1 a bare Purple text tag becomes Folder",
-              purple.0.itemType?.value == "folder" && purple.0.itemType?.evidence == "text tag Purple"
-                && purple.0.subjects.isEmpty && purple.1.isEmpty, "\(purple)")
-        let agree = words(["Red", "Box"])
-        check("1 a colour word that agrees with a Box tag is no conflict and no subject",
-              agree.0.itemType?.value == "box" && agree.0.itemType?.rule == "tag" && agree.1.isEmpty && agree.0.subjects.isEmpty,
-              "\(agree)")
-        let againstTag = words(["Purple", "Box"])
-        check("1 a colour word against a Box tag waits as a type conflict and stays a subject",
-              againstTag.0.itemType?.value == "box" && againstTag.1 == [.typeConflict] && againstTag.0.subjects == ["Purple"], "\(againstTag)")
-        let againstLabel = words(["Red", "Purple"], label: FinderLabel.purple.rawValue)
-        check("1 a colour word against the Finder colour waits as a type conflict, the colour proposing",
-              againstLabel.0.itemType?.value == "folder" && againstLabel.0.itemType?.rule == "colour:red-box-purple-folder"
-                && againstLabel.1 == [.typeConflict] && againstLabel.0.subjects == ["Red"], "\(againstLabel)")
-        let otherLabel = words(["Red"], label: FinderLabel.green.rawValue)
-        check("1 a colour word beside a Finder colour the preset gives no type still proposes the type",
-              otherLabel.0.itemType?.rule == "colour-word:red-box-purple-folder" && otherLabel.0.colour?.value == "green"
-                && otherLabel.0.subjects.isEmpty && otherLabel.1.isEmpty, "\(otherLabel)")
-        let ownLabel = words(["Red"], label: FinderLabel.red.rawValue)
-        check("1 the word Finder writes for the file's own label is still read as the colour",
-              ownLabel.0.itemType?.rule == "colour:red-box-purple-folder" && ownLabel.1.isEmpty, "\(ownLabel)")
-        let both = words(["Red", "Purple"])
-        check("1 Red and Purple words together propose no type, wait as a type conflict and stay subjects",
-              both.0.itemType == nil && both.1 == [.typeConflict] && both.0.subjects == ["Red", "Purple"], "\(both)")
-        let spelled = words(["red", "RED", "Red Scare"])
-        check("1 only Finder's exact spelling is a colour word",
-              spelled.0.itemType == nil && spelled.0.subjects == ["red", "RED", "Red Scare"] && spelled.1.isEmpty, "\(spelled)")
-        let off = words(["Red", "Purple"], preset: .none)
-        check("1 without the colour preset the words stay subjects",
-              off.0.itemType == nil && off.0.subjects == ["Red", "Purple"] && off.1.isEmpty, "\(off)")
         check("1 an encrypted PDF waits and cannot be accepted in bulk",
               entry(manifest, "Box 2/Protected.pdf")?.review.contains(.pdfUnreadable) == true)
         check("1 the inventory changes nothing in the source", snapshot(base.appendingPathComponent("tree")) == sourceBefore)

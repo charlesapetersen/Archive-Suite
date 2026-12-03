@@ -14,7 +14,12 @@ let package = Package(
     products: [
         .library(name: "ProcessorCore", targets: ["ProcessorCore"]),
     ],
+    dependencies: [
+        .package(path: "../../packages/ArchiveCore"),
+    ],
     targets: [
-        .target(name: "ProcessorCore"),
+        .target(name: "ProcessorCore", dependencies: [
+            .product(name: "ArchiveCore", package: "ArchiveCore"),
+        ]),
     ]
 )

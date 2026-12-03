@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 /// Sends the voter's prompt (c3, c1 with the article-within-issue rule since W47.wh-seg-magazine-c3-apply) on stdin and attaches the window's JPEGs in page order.
 struct CodexWindowTransport: WindowTransport {

@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 /// The optional label classifier of adoption (W49.proc-backfill-classify-optin, owner calls 21 and 31). An archive
 /// without the owner's tags or colour marks has its box and folder photos read as documents; this pass finds them.

@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 /// Step 4 of adoption: the old label backfill, moved here (owner call 31). Each converted Box or Folder file's label
 /// is read from its matched original image and proposed as the derived directory's container runs, through the
