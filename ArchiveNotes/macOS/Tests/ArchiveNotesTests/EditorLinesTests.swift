@@ -770,6 +770,63 @@ struct EditorLinesTests {
         }
     }
 
+    /// W49.notes-editor-typing-attrs — Return at offset 0 above a leading table or footnote definition left a source
+    /// newline there, so prose typed on the new line was written as source and lost its formatting.
+    @Test(arguments: ["| Page | Note |\n| --- | --- |\n| 42 | scanned |", "[^1]: Box 17"])
+    func returnAtTheStartOfALeadingSourceBlockStartsProse(_ block: String) throws {
+        let (tv, storage) = try editor(block)
+        caret(tv, at: 0)
+        tv.insertNewline(nil)
+        #expect(storage.attribute(.noteVerbatimMarkdown, at: 0, effectiveRange: nil) == nil)
+        caret(tv, at: 0)
+        type(tv, "Before")
+        tv.setSelectedRange(NSRange(location: 0, length: 6))
+        EditorFormatting.toggleBold(tv, fontSize: 14)
+        let saved = MarkdownBridge.serialize(storage)
+        #expect(saved == "**Before**\n\n" + block)
+        // Reopened, prose before a source block gains an empty line (S-078), so only the saved text is compared.
+        let reopened = MarkdownBridge.parse(markdown: saved)
+        #expect(MarkdownBridge.serialize(reopened) == saved)
+        #expect(reopened.attribute(.noteVerbatimMarkdown, at: 0, effectiveRange: nil) == nil)
+    }
+
+    /// W49.notes-editor-typing-attrs — typing after `<sup>`/`<sub>` text continued the script, with no way out.
+    @Test func typingAfterSuperscriptLeavesIt() throws {
+        let (tv, storage) = try editor("x<sup>2</sup> and H<sub>2</sub>")
+        type(tv, "O")
+        caret(tv, at: 2)
+        type(tv, " y")
+        #expect(MarkdownBridge.serialize(storage) == "x<sup>2</sup> y and H<sub>2</sub>O")
+        #expect(storage.attribute(.superscript, at: storage.length - 1, effectiveRange: nil) == nil)
+        caret(tv, at: 0)
+        tv.setSelectedRange(NSRange(location: 1, length: 0))
+        type(tv, "a")
+        #expect(MarkdownBridge.serialize(storage) == "xa<sup>2</sup> y and H<sub>2</sub>O")
+    }
+
+    @Test func typingInsideSuperscriptStaysInIt() throws {
+        let (tv, storage) = try editor("x<sup>23</sup> 10<sup>th</sup>")
+        caret(tv, at: 2)
+        type(tv, "a")
+        #expect(MarkdownBridge.serialize(storage) == "x<sup>2a3</sup> 10<sup>th</sup>")
+        tv.setSelectedRange(NSRange(location: 1, length: 3))
+        type(tv, "4")
+        tv.setSelectedRange(NSRange(location: storage.length - 2, length: 2))
+        type(tv, "st")
+        #expect(MarkdownBridge.serialize(storage) == "x<sup>4</sup> 10<sup>st</sup>")
+    }
+
+    /// Retyping a leading footnote definition's first line keeps it a definition (W49 review of the fix above).
+    @Test func retypingALeadingFootnoteDefinitionKeepsItSource() throws {
+        let (tv, storage) = try editor("[^1]: Box 17\n    continued")
+        let line = (storage.string as NSString).range(of: "[^1]: Box 17")
+        try #require(line.location == 0)
+        tv.setSelectedRange(line)
+        tv.deleteBackward(nil)
+        type(tv, "[^1]: Box 18")
+        #expect(MarkdownBridge.serialize(storage) == "[^1]: Box 18\n    continued")
+    }
+
     @Test func editedFootnoteLabelsStillSaveAndNavigate() throws {
         let (tv, storage) = try editor("See[^old].\n\n[^old]: Box 17")
         let reference = (storage.string as NSString).range(of: "[^old]")

@@ -51,6 +51,21 @@ extension EditorTextView {
             typingAttributes = attributes
             return
         }
+        if sel.length == 0,
+           sel.location < storage.length,
+           storage.attribute(.noteVerbatimMarkdown, at: sel.location, effectiveRange: nil) as? Bool == true,
+           sel.location == 0
+               || storage.attribute(.noteVerbatimMarkdown, at: sel.location - 1, effectiveRange: nil) as? Bool != true {
+            // Return at the start of a source block opens a line of prose above it. At offset 0 AppKit took the
+            // block's own attributes for the newline, so text typed on that line was written as source and lost
+            // its formatting (W49.notes-editor-typing-attrs).
+            insertStyled(NSAttributedString(string: "\n", attributes: [
+                .noteBlockKind: BlockKind.plain,
+                .font: NSFont.systemFont(ofSize: configuredFontSize),
+                .foregroundColor: NSColor.textColor
+            ]), replacementRange: sel)
+            return
+        }
         let paraRange = (string as NSString).paragraphRange(for: sel)
         let kind = EditorFormatting.blockKind(at: paraRange, in: self)
         if case .heading? = kind {

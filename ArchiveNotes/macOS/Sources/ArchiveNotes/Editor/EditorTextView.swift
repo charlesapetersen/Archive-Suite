@@ -594,12 +594,19 @@ final class EditorTextView: NSTextView {
             clean.removeValue(forKey: .noteInlineHTMLID)
             clean.removeValue(forKey: .noteHTMLLineBreak)
             clean.removeValue(forKey: .noteChipLineEnd)
-            if clean[.noteFootnoteDefinition] != nil, !isEditingFootnoteMarker(.noteFootnoteDefinition) {
+            if clean[.noteFootnoteDefinition] != nil, !isEditingInsideRun(.noteFootnoteDefinition) {
                 clean.removeValue(forKey: .noteFootnoteDefinition)
             }
-            if clean[.noteFootnoteReference] != nil, !isEditingFootnoteMarker(.noteFootnoteReference) {
+            if clean[.noteFootnoteReference] != nil, !isEditingInsideRun(.noteFootnoteReference) {
                 clean.removeValue(forKey: .noteFootnoteReference)
                 if clean.removeValue(forKey: .baselineOffset) != nil { clean[.foregroundColor] = NSColor.textColor }
+            }
+            // `<sup>`/`<sub>` text continues only inside it; typed after it, the caret had no way out
+            // (W49.notes-editor-typing-attrs).
+            // Typed over a selection within the run, the text replaces script text and stays script.
+            if clean[.noteHTMLScript] != nil, !isEditingInsideRun(.noteHTMLScript, orSelectionWithin: true) {
+                clean.removeValue(forKey: .noteHTMLScript)
+                clean.removeValue(forKey: .superscript)
             }
             // On the empty last line, seeded from the newline before it, the line's own kind is on that newline
             // (W49.notes-keep-blank-lines). It is never typed onward.
@@ -612,11 +619,16 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    private func isEditingFootnoteMarker(_ key: NSAttributedString.Key) -> Bool {
+    private func isEditingInsideRun(_ key: NSAttributedString.Key, orSelectionWithin: Bool = false) -> Bool {
         let selected = selectedRange()
-        guard let storage = textStorage, selected.location > 0, selected.location <= storage.length else { return false }
+        guard let storage = textStorage else { return false }
         let full = NSRange(location: 0, length: storage.length)
         var marker = NSRange()
+        if orSelectionWithin, selected.length > 0, NSMaxRange(selected) <= storage.length {
+            return storage.attribute(key, at: selected.location, longestEffectiveRange: &marker, in: full) != nil
+                && NSMaxRange(selected) <= NSMaxRange(marker)
+        }
+        guard selected.location > 0, selected.location <= storage.length else { return false }
         return storage.attribute(key, at: selected.location - 1, longestEffectiveRange: &marker, in: full) != nil
             && selected.location > marker.location && NSMaxRange(selected) < NSMaxRange(marker)
     }

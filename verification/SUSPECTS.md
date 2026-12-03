@@ -1701,3 +1701,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** `ReOCRFlaggedFinder` counts folders it could not list, but the empty-result message prints only the scanned count, so a folder whose subfolders could not be read reports "No PDF … is flagged" as if the check were complete. The non-empty branch does report the count.
 - **Would confirm or clear it:** Use Find Flagged Files on a scratch folder holding an unflagged PDF and a subfolder made unreadable (`chmod 000`). Capture the message. Clear if it says some folders could not be read.
 - **Status:** `open` — scratch verification queued as `W49.proc-s077-verify`.
+
+### S-078 · Prose typed before a source block reopens with an extra empty line
+
+- **Raised:** 2026-12-02 · noticed during `W49.notes-editor-typing-attrs` (Claude Opus 5.5), editor round-trip test.
+- **Where:** `MarkdownBridge.parse` / `MarkdownSourceExtensions.Prepared.restoreSource` (a source block restored from its `<!-- … -->` placeholder).
+- **Suspected behaviour:** typing `Before`, Return, above a table gives `Before\n| Page |…` in the editor and saves `Before\n\n| Page |…`; reopened, the editor holds `Before\n\n| Page |…`, so an empty line appears between the prose and the table that the user did not type. Saving again writes the same text, so nothing accumulates.
+- **Would confirm or clear it:** In the styled editor, type a line above a table, save and reselect the note, and compare the editor text before and after. Clear if the reopened text has no extra line (or the extra newline is not shown as a line).
+- **Status:** `open` — verification queued as `W49.notes-s078-verify`.
