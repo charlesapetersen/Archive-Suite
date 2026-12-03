@@ -106,4 +106,81 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: .mixed))
         XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: nil))
     }
+
+    func testFootnoteRecoveryTwoUpSingleRuledTallBareAndContinuation() {
+        // 1. Single-footnote ruled page
+        let singleRuled = PrintedNoteLinks.Page(
+            index: 0,
+            lines: [
+                line("A body sentence with one footnote.", at: 0.25),
+                line("Another body sentence.", at: 0.30),
+                line("1. Single footnote below rule.", at: 0.80, height: 0.015),
+            ],
+            markers: [marker("1", at: 0.25)],
+            raisedLabels: [],
+            toPDF: .identity,
+            rules: [0.78]
+        )
+        let singleLinks = PrintedNoteLinks.find(in: [singleRuled])
+        XCTAssertEqual(singleLinks.count, 1)
+        XCTAssertEqual(singleLinks.first?.note.minY, 0.80)
+
+        // 2. Tall footnote block above y = 0.55 with bare "1 Text" anchor and wrapped numeric continuation
+        let tallBare = page(
+            0,
+            [
+                line("First paragraph with a reference.", at: 0.14),
+                line("Second paragraph with another reference.", at: 0.20),
+                line("1 Author, Complete Title (Boston, 1920).", at: 0.36, height: 0.015),
+                line("2 vols. covering the earlier period.", at: 0.385, height: 0.015),
+                line("3 Second footnote starts cleanly.", at: 0.42, height: 0.015),
+            ],
+            markers: [marker("1", at: 0.14), marker("3", at: 0.20)]
+        )
+        let tallLinks = PrintedNoteLinks.find(in: [tallBare])
+        XCTAssertEqual(tallLinks.count, 2)
+        XCTAssertEqual(tallLinks.map(\.note.minY), [0.36, 0.42])
+
+        // 3. Unnumbered continued footnote below gap followed by numbered footnote + star title note
+        let continued = page(
+            0,
+            [
+                line("Article Title with star.", at: 0.14),
+                line("Body paragraph with numbered reference.", at: 0.22),
+                line("continued from the previous page without a number.", at: 0.70, height: 0.015),
+                line("*This article grew out of a lecture.", at: 0.74, height: 0.015),
+                line("5. Later archival source.", at: 0.78, height: 0.015),
+            ],
+            markers: [marker("*", at: 0.14), marker("5", at: 0.22)]
+        )
+        let contLinks = PrintedNoteLinks.find(in: [continued])
+        XCTAssertEqual(contLinks.count, 2)
+        XCTAssertEqual(contLinks.map(\.note.minY), [0.74, 0.78])
+
+        // 4. 2-up / 2-column facing pages with independent footnotes per column
+        func colLine(_ text: String, x: CGFloat, y: CGFloat, h: CGFloat = 0.02) -> PrintedNoteLinks.Line {
+            PrintedNoteLinks.Line(text: text, box: CGRect(x: x, y: y, width: 0.38, height: h))
+        }
+        func colMarker(_ s: String, x: CGFloat, y: CGFloat) -> PrintedNoteLinks.Site {
+            PrintedNoteLinks.Site(label: PrintedNoteLinks.Label(s[...])!, box: CGRect(x: x, y: y, width: 0.01, height: 0.01))
+        }
+        let twoUp = page(
+            0,
+            [
+                colLine("Left page first line of body text.", x: 0.06, y: 0.20),
+                colLine("Right page first line of body text.", x: 0.56, y: 0.20),
+                colLine("Left page second line with mark.", x: 0.06, y: 0.24),
+                colLine("Right page second line with mark.", x: 0.56, y: 0.24),
+                colLine("Left page third line of body text.", x: 0.06, y: 0.28),
+                colLine("Right page third line of body text.", x: 0.56, y: 0.28),
+                colLine("1. Left page footnote text.", x: 0.06, y: 0.76, h: 0.015),
+                colLine("1. Right page footnote text.", x: 0.56, y: 0.76, h: 0.015),
+            ],
+            markers: [colMarker("1", x: 0.30, y: 0.24), colMarker("1", x: 0.80, y: 0.24)]
+        )
+        XCTAssertFalse(twoUp.isSingleColumn)
+        let twoUpLinks = PrintedNoteLinks.find(in: [twoUp])
+        XCTAssertEqual(twoUpLinks.count, 2)
+        XCTAssertEqual(twoUpLinks.map(\.note.minX), [0.06, 0.56])
+    }
 }

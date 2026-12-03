@@ -208,21 +208,37 @@ def build_swift_runner() -> Path:
     bin_dir.mkdir(parents=True, exist_ok=True)
     bin_path = bin_dir / "note_link_bench"
     core_swift = REPO / "ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PrintedNoteLinks.swift"
+    page_kind_swift = REPO / "ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PageKindName.swift"
     mac_swift = REPO / "ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PrintedNoteLinks.swift"
     driver_swift = HERE / "note_link_bench_driver.swift"
-    # Compile ProcessorCore module (just PrintedNoteLinks.swift)
+    # Compile ProcessorCore module (PrintedNoteLinks + PageKindName) and VisionOCRKit stub
     mod_dir = bin_dir / "mod"
     mod_dir.mkdir(exist_ok=True)
     core_obj = bin_dir / "ProcessorCore.o"
+    vision_stub = bin_dir / "VisionOCRKitStub.swift"
+    vision_obj = bin_dir / "VisionOCRKit.o"
+    vision_stub.write_text(
+        "import CoreGraphics\n"
+        "public enum TextLayer {\n"
+        "    public struct PositionedLine: Sendable { public let text: String; public let box: CGRect }\n"
+        "    public struct Lines: Sendable { public let lines: [PositionedLine] }\n"
+        "}\n"
+    )
     subprocess.run([
         "swiftc", "-O", "-emit-module", "-emit-object", "-parse-as-library",
+        "-module-name", "VisionOCRKit",
+        "-emit-module-path", str(mod_dir / "VisionOCRKit.swiftmodule"),
+        "-o", str(vision_obj), str(vision_stub),
+    ], check=True)
+    subprocess.run([
+        "swiftc", "-O", "-whole-module-optimization", "-emit-module", "-emit-object", "-parse-as-library",
         "-module-name", "ProcessorCore",
         "-emit-module-path", str(mod_dir / "ProcessorCore.swiftmodule"),
-        "-o", str(core_obj), str(core_swift),
+        "-o", str(core_obj), str(core_swift), str(page_kind_swift),
     ], check=True)
     subprocess.run([
         "swiftc", "-O", "-I", str(mod_dir),
-        "-o", str(bin_path), str(core_obj), str(mac_swift), str(driver_swift),
+        "-o", str(bin_path), str(core_obj), str(vision_obj), str(mac_swift), str(driver_swift),
         "-framework", "CoreGraphics", "-framework", "Foundation", "-framework", "Vision",
     ], check=True)
     return bin_path

@@ -135,10 +135,61 @@ public enum PrintedNoteLinks {
         return result
     }
 
+    /// Splits a 2-column or 2-up facing-page scan along its vertical gutter so each column can be
+    /// linked independently (W49.proc-footnote-links-recovery). Returns `[page]` when single-column,
+    /// or `[]` when a multi-column page has no clean 2-column gutter.
+    public static func splitColumns(in page: Page) -> [Page] {
+        if page.isSingleColumn { return [page] }
+        let body = page.lines.filter { $0.box.width >= 0.10 }
+        guard body.count >= 6 else { return [] }
+        var bestX: CGFloat?
+        var bestCrossing = Int.max
+        var bestDist = CGFloat.greatestFiniteMagnitude
+        for step in 36...64 {
+            let x = CGFloat(step) / 100.0
+            var left = 0, right = 0, crossing = 0
+            for line in body {
+                if line.box.maxX <= x + 0.012 { left += 1 }
+                else if line.box.minX >= x - 0.012 { right += 1 }
+                else { crossing += 1 }
+            }
+            guard left >= 3, right >= 3, crossing * 5 <= body.count else { continue }
+            let dist = abs(x - 0.5)
+            if crossing < bestCrossing || (crossing == bestCrossing && dist < bestDist) {
+                bestCrossing = crossing
+                bestDist = dist
+                bestX = x
+            }
+        }
+        guard let splitX = bestX else { return [] }
+        func half(_ isLeft: Bool) -> Page {
+            let keep: (CGRect) -> Bool = { box in
+                // Drop full-width spanning lines (e.g. centered page headers) from column-local matching.
+                if box.minX < splitX - 0.02 && box.maxX > splitX + 0.02 && box.width > 0.55 { return false }
+                return isLeft ? box.midX < splitX : box.midX >= splitX
+            }
+            return Page(
+                index: page.index,
+                lines: page.lines.filter { keep($0.box) },
+                markers: page.markers.filter { keep($0.box) },
+                raisedLabels: page.raisedLabels.filter { keep($0.box) },
+                toPDF: page.toPDF,
+                rules: page.rules
+            )
+        }
+        let halves = [half(true), half(false)].filter(\.isSingleColumn)
+        return halves.count == 2 ? halves : []
+    }
+
     private static func footnotes(in page: Page) -> [(Site, Site)] {
+        guard !page.markers.isEmpty else { return [] }
+        return splitColumns(in: page).flatMap { footnotesInColumn(in: $0) }
+    }
+
+    private static func footnotesInColumn(in page: Page) -> [(Site, Site)] {
         guard page.isSingleColumn, !page.markers.isEmpty, let i = footnoteStart(in: page) else { return [] }
         let body = page.markers.filter { $0.box.maxY < page.lines[i].box.minY }
-        let notes = localAnchors(in: page, from: i)
+        let notes = localAnchors(in: page, from: i, matchingBody: Set(body.map(\.label)))
         guard orderedUnique(notes), !body.isEmpty else { return [] }
         let anchors = Dictionary(uniqueKeysWithValues: notes.map { ($0.label, $0) })
         let matched = body.compactMap { marker -> (Site, Site)? in
@@ -148,28 +199,61 @@ public enum PrintedNoteLinks {
         return matched.count * 2 >= body.count && orderedUnique(matched.map(\.0)) ? matched : []
     }
 
-    private static func localAnchors(in page: Page, from index: Int) -> [Site] {
-        page.lines[index...].filter { $0.box.minY < 0.96 }.compactMap { anchor($0, in: page, allowRaised: true) }
+    private static func localAnchors(in page: Page, from index: Int, matchingBody: Set<Label>? = nil) -> [Site] {
+        let strict = page.lines[index...].filter { $0.box.minY < 0.96 }.compactMap {
+            anchor($0, in: page, allowRaised: true, allowBare: false)
+        }
+        if !strict.isEmpty && orderedUnique(strict) {
+            if let matchingBody, !strict.contains(where: { matchingBody.contains($0.label) }) {
+                // Fall through to bare-anchor check only if strict/raised anchors didn't match any body marker.
+            } else {
+                return strict
+            }
+        }
+        // Fallback for bare footnote anchors ("4 Text") while preventing wrapped numeric lines ("2 vols.")
+        // from poisoning orderedUnique: keep only bare anchors whose label appears in the body markers above.
+        let bare = page.lines[index...].filter { $0.box.minY < 0.96 }.compactMap {
+            anchor($0, in: page, allowRaised: true, allowBare: true)
+        }
+        if let matchingBody {
+            let filtered = bare.filter { matchingBody.contains($0.label) }
+            if !filtered.isEmpty && orderedUnique(filtered) { return filtered }
+        }
+        return !strict.isEmpty ? strict : bare
     }
 
     private static func footnoteStart(in page: Page) -> Int? {
-        guard let height = medianHeight(page.lines.filter { $0.box.midY > 0.1 && $0.box.midY < 0.55 }) else { return nil }
+        guard let height = medianHeight(page.lines.filter { $0.box.midY > 0.1 && $0.box.midY < 0.55 })
+                ?? medianHeight(page.lines.filter { $0.box.midY > 0.05 && $0.box.midY < 0.75 }) else { return nil }
         let ruled = page.rules.compactMap { y -> Int? in
             guard let i = page.lines.firstIndex(where: { $0.box.midY > y }), i > 0,
-                  abs(page.lines[i].box.minY - y) < height * 1.6,
-                  page.markers.contains(where: { $0.box.maxY < y }) else { return nil }
-            let labels = localAnchors(in: page, from: i)
-            return labels.count >= 2 && orderedUnique(labels) ? i : nil
+                  abs(page.lines[i].box.minY - y) < height * 2.0 else { return nil }
+            let aboveLabels = Set(page.markers.filter { $0.box.maxY < y }.map(\.label))
+            guard !aboveLabels.isEmpty else { return nil }
+            let labels = localAnchors(in: page, from: i, matchingBody: aboveLabels)
+            return !labels.isEmpty && orderedUnique(labels) &&
+                labels.contains(where: { aboveLabels.contains($0.label) }) ? i : nil
         }
         if !ruled.isEmpty { return Set(ruled).count == 1 ? ruled.first : nil }
         return page.lines.indices.dropFirst().first { i in
             let line = page.lines[i]
             let gap = line.box.minY - page.lines[i - 1].box.maxY
-            guard line.box.minY >= 0.55, line.box.minY < 0.95,
-                  anchor(line, in: page, allowRaised: true) != nil else { return false }
+            guard line.box.minY >= 0.30, line.box.minY < 0.95 else { return false }
+            let bodyHeight = medianHeight(Array(page.lines[..<i])) ?? height
+            let hasDirectAnchor = anchor(line, in: page, allowRaised: true, allowBare: true) != nil
+            let hasContinuedAnchor = !hasDirectAnchor && gap >= bodyHeight * 0.45 && line.box.height <= bodyHeight * 0.92 &&
+                page.lines[i..<min(page.lines.count, i + 6)].contains {
+                    anchor($0, in: page, allowRaised: true, allowBare: true) != nil
+                }
+            guard hasDirectAnchor || hasContinuedAnchor else { return false }
             // A gap alone also precedes an ordinary numbered list.
-            return (gap >= height * 0.3 && raisedLabel(for: line, in: page) != nil) ||
-                (gap >= height * 0.45 && line.box.height <= height * 0.92)
+            let separated = (gap >= bodyHeight * 0.3 && raisedLabel(for: line, in: page) != nil) ||
+                (gap >= bodyHeight * 0.45 && line.box.height <= bodyHeight * 0.92)
+            guard separated else { return false }
+            let aboveLabels = Set(page.markers.filter { $0.box.maxY < line.box.minY }.map(\.label))
+            let notes = localAnchors(in: page, from: i, matchingBody: aboveLabels)
+            return !aboveLabels.isEmpty && !notes.isEmpty && orderedUnique(notes) &&
+                notes.contains(where: { aboveLabels.contains($0.label) })
         }
     }
 
@@ -344,12 +428,19 @@ public enum PrintedNoteLinks {
         return set.count == 1 ? set.first : nil
     }
 
-    private static func anchor(_ line: Line, in page: Page, allowRaised: Bool) -> Site? {
+    private static func anchor(_ line: Line, in page: Page, allowRaised: Bool, allowBare: Bool = false) -> Site? {
         let text = line.text.trimmingCharacters(in: .whitespaces)
-        if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})[.)]\s+\S|([*†‡§])\s+\S/#),
+        if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})[.)]\s+\S|([*†‡§])\s*\S/#),
            let label = Label(match.1 ?? match.2 ?? "") {
             if allowRaised, let raised = raisedLabel(for: line, in: page), raised.label != label { return nil }
             return Site(label: label, box: line.box)
+        }
+        if allowBare {
+            if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})\s+[\p{L}"'“‘(\[]/#),
+               let label = Label(match.1) {
+                if allowRaised, let raised = raisedLabel(for: line, in: page), raised.label != label { return nil }
+                return Site(label: label, box: line.box)
+            }
         }
         guard allowRaised, let raised = raisedLabel(for: line, in: page) else { return nil }
         return Site(label: raised.label, box: line.box.union(raised.box))
