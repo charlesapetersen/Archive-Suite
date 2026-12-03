@@ -278,7 +278,10 @@ enum MarkdownStyler {
 
             if let previous, previous.intent != run.presentationIntent {
                 dropRawHTMLLineEnd(result)
-                let separator = previous.attrs[.noteBlockHTML] as? Bool == true ? "\n"
+                // A table or footnote definition is one newline from text before it too, as a Return typed there makes
+                // (S-078, W49.notes-s078-verify: it reopened a blank line away, an empty line the operator never typed).
+                let separator = previous.attrs[.noteBlockHTML] as? Bool == true
+                    || attrs[.noteSourcePlaceholder] as? Bool == true ? "\n"
                     : blockSeparator(from: previous.intent, to: run.presentationIntent)
                 let extra = extraBlankLines(after: previous, endLine: previousEndLine, before: run, attrs: attrs,
                                             sourceLines: sourceLines)

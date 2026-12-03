@@ -866,10 +866,10 @@ enum MarkdownBridge {
             // one, as a paragraph break and a hard break for each newline more (W49.notes-lines-after-html).
             let source = preservedSource(storage, range: piece)
             if !lines.isEmpty {
-                if previousEndsInVerbatim {
+                // A source block is one newline from the text on either side, so each newline past that one is an
+                // empty line, written as a blank line more (S-078, W49.notes-s078-verify: before one, it was lost).
+                if previousEndsInVerbatim || source == .markdown {
                     lines += String(repeating: "\n", count: max(breaks + 1, 2))
-                } else if source == .markdown {
-                    lines += String(repeating: "\n", count: max(breaks, 2))
                 } else {
                     lines += source == .html || previousEndsInOpenHTML ? "\n\n"
                         : previousEndsInBlockHTML ? emptyLines(max(breaks, 1), afterBlockHTML: true)

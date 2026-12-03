@@ -784,10 +784,46 @@ struct EditorLinesTests {
         EditorFormatting.toggleBold(tv, fontSize: 14)
         let saved = MarkdownBridge.serialize(storage)
         #expect(saved == "**Before**\n\n" + block)
-        // Reopened, prose before a source block gains an empty line (S-078), so only the saved text is compared.
         let reopened = MarkdownBridge.parse(markdown: saved)
+        #expect(reopened.string == storage.string)
         #expect(MarkdownBridge.serialize(reopened) == saved)
         #expect(reopened.attribute(.noteVerbatimMarkdown, at: 0, effectiveRange: nil) == nil)
+    }
+
+    /// S-078 (W49.notes-s078-verify) — a line typed above a table or footnote definition reopened with an empty line
+    /// between it and the block that the operator never typed: the prose-to-placeholder boundary was a paragraph's.
+    @Test(arguments: ["| Page | Note |\n| --- | --- |\n| 42 | scanned |", "[^1]: Box 17"])
+    func proseTypedAboveASourceBlockReopensAsTyped(_ block: String) throws {
+        let (tv, storage) = try editor(block)
+        caret(tv, at: 0)
+        tv.insertNewline(nil)
+        caret(tv, at: 0)
+        type(tv, "Before")
+        let typed = storage.string
+        #expect(typed == "Before\n" + block)
+        let saved = reselect(tv, storage)
+        #expect(saved == "Before\n\n" + block)
+        #expect(storage.string == typed)
+        #expect(reselect(tv, storage) == saved)
+
+        // One empty line typed between them is one empty line reopened, and saves the same.
+        caret(tv, at: 6)
+        tv.insertNewline(nil)
+        let spaced = storage.string
+        #expect(spaced == "Before\n\n" + block)
+        let savedSpaced = reselect(tv, storage)
+        #expect(savedSpaced == "Before\n\n\n" + block)
+        #expect(storage.string == spaced)
+        #expect(reselect(tv, storage) == savedSpaced)
+    }
+
+    /// S-078 — prose after a source block already reopened one newline from it; text on both sides stays as written.
+    @Test func proseAroundATableReopensAsTyped() throws {
+        let table = "| Page | Note |\n| --- | --- |\n| 42 | scanned |"
+        let markdown = "Before\n\n" + table + "\n\nAfter"
+        let reopened = MarkdownBridge.parse(markdown: markdown)
+        #expect(reopened.string == "Before\n" + table + "\nAfter")
+        #expect(MarkdownBridge.serialize(reopened) == markdown)
     }
 
     /// W49.notes-editor-typing-attrs — typing after `<sup>`/`<sub>` text continued the script, with no way out.
