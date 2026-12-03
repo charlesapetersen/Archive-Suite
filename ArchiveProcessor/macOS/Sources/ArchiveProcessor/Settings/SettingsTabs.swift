@@ -62,6 +62,7 @@ enum SettingsTabOwnership {
         add(.output, [
             SettingsKey.keepPreservationCopies.rawValue,
             SettingsKey.straightenReadingCopy.rawValue,
+            SettingsKey.linkPrintedNotes.rawValue,
             SettingsKey.searchableFor.rawValue,   // the PDF form; Advanced holds its per-format editor
             DefaultsKeys.pdfImageSizeMB, DefaultsKeys.textColumns, DefaultsKeys.outputImageFile,
             DefaultsKeys.exportedImageSizeMB, DefaultsKeys.rotationModeRaw, DefaultsKeys.reviewRotation,

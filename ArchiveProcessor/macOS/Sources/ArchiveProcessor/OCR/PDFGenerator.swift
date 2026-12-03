@@ -4,6 +4,7 @@ import PDFKit
 import CoreText
 import ImageIO
 import ArchiveCore
+import ProcessorCore
 import VisionOCRKit
 
 /// W37.dual-date — the optional source-document date lines of a newly generated PDF's OCR-text header
@@ -219,6 +220,17 @@ struct PDFGenerator {
                                  sourceDates: catalogueIdentity == nil ? sourceDates : nil, pageKind: pageKind,
                                  straightenedDegrees: straightened)
 
+        // W49.note-link-processing-cost: gate note-linking by pageKind (skip handwritten pages and container labels)
+        // and reuse already-computed Vision lines when present to avoid a redundant accurate Vision pass.
+        let effectiveLinkNotes = linkPrintedNotes
+            && PrintedNoteLinks.eligible(pageKind: pageKind.flatMap { PageKindName(rawValue: $0.rawValue) })
+            && pageKind?.rawValue != "photograph"
+            && result.classification != .boxLabel && result.classification != .folderLabel
+        let preLines: TextLayer.Lines? = searchable?.ink ?? searchable?.lines
+        let cachedNoteLines: [Int: [PrintedNoteLinks.Line]] = preLines.map {
+            [0: PrintedNoteLinks.lines(from: $0)]
+        } ?? [:]
+
         // The searchable form has no text page: its header goes to the XMP (`PDFHeaderCarrier`).
         var pageHeaders: [String?]?
         var compression: String?
@@ -229,7 +241,9 @@ struct PDFGenerator {
                                                         unplaced: layer.route == .unplaced, reading: result.text ?? "",
                                                         header: header.carried,
                                                         photographed: photographed ?? CompressedPage.isCameraPhoto(imageURL),
-                                                        catalogueIdentity: catalogueIdentity, linkPrintedNotes: linkPrintedNotes,
+                                                        catalogueIdentity: catalogueIdentity,
+                                                        linkPrintedNotes: effectiveLinkNotes,
+                                                        preReadLines: cachedNoteLines,
                                                         to: outputURL)
                 compression = written.why
                 if written.why == nil {
@@ -245,7 +259,8 @@ struct PDFGenerator {
         try Task.checkCancellation()
         let unread = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,
                                             catalogueIdentity: catalogueIdentity,
-                                            linkPrintedNotes: linkPrintedNotes && !outcome.isPlaceholder)
+                                            linkPrintedNotes: effectiveLinkNotes && !outcome.isPlaceholder,
+                                            preReadLines: cachedNoteLines)
         return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
                       formFallback: formFallback, compression: compression, unreadScanPages: unread)
     }
@@ -260,6 +275,7 @@ struct PDFGenerator {
     private func writeCompressedSearchable(_ image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?,
                                            unplaced: Bool, reading: String, header: String?, photographed: Bool,
                                            catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool,
+                                           preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
                                            to url: URL) -> (why: String?, note: String?, unreadPages: [Int]) {
         let missing = CompressedPage.missingTools
         guard missing.isEmpty else { return (missing.joined(separator: " and ") + " not found", nil, []) }
@@ -291,7 +307,9 @@ struct PDFGenerator {
         }
         do {
             let unread = try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,
-                                                      catalogueIdentity: catalogueIdentity, linkPrintedNotes: linkPrintedNotes)
+                                                      catalogueIdentity: catalogueIdentity,
+                                                      linkPrintedNotes: linkPrintedNotes,
+                                                      preReadLines: preReadLines)
             return (nil, note, unread)
         } catch {
             return (error.localizedDescription, nil, [])
@@ -311,10 +329,11 @@ struct PDFGenerator {
     /// Returns the scan pages the note-link pass could not read (`PDFNoteLinkWriter.linkedCandidate`).
     @discardableResult
     static func writeArchival(_ document: PDFDocument, to url: URL, pageHeaders: [String?]? = nil,
-                              catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false) throws -> [Int] {
+                              catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false,
+                              preReadLines: [Int: [PrintedNoteLinks.Line]] = [:]) throws -> [Int] {
         let count = document.pageCount
         return try writeQuartz(to: url, pageCount: count, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
-                        linkPrintedNotes: linkPrintedNotes) { context in
+                        linkPrintedNotes: linkPrintedNotes, preReadLines: preReadLines) { context in
             for index in 0..<count {
                 try Task.checkCancellation()
                 autoreleasepool { drawArchivalPage(document.page(at: index)?.pageRef, in: context) }
@@ -354,6 +373,7 @@ struct PDFGenerator {
     @discardableResult
     private static func writeQuartz(to url: URL, pageCount: Int, pageHeaders: [String?]?,
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,
+                                    preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
                                     draw: (CGContext) throws -> Void) throws -> [Int] {
         guard pageCount > 0, pageHeaders == nil || pageHeaders?.count == pageCount else { throw PDFError.writeFailed }
         let dir = try stagingDirectory(in: url.deletingLastPathComponent())
@@ -364,7 +384,8 @@ struct PDFGenerator {
                                                       expectedPages: pageCount, pageHeaders: pageHeaders,
                                                       catalogueIdentity: catalogueIdentity)
         let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
-        let output = linkPrintedNotes ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget)
+        let output = linkPrintedNotes
+            ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, preReadLines: preReadLines)
             : (url: candidate, unreadPages: [])
         try installArchival(output.url, at: url)
         return output.unreadPages

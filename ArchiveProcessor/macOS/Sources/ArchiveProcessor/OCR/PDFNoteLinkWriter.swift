@@ -58,9 +58,13 @@ enum PDFNoteLinkWriter {
     /// that could not be read, so the run can tell the user its note links may be incomplete (W49.proc-s074-unseen-opener).
     /// `read` is the scan reader; a check passes one that fails a chosen page.
     static func linkedCandidate(_ base: URL, budget: PDFChildBudget,
-                                read: (CGPDFPage, Int) throws -> PrintedNoteLinks.Page? = { try PrintedNoteLinks.read($0, index: $1) })
+                                preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
+                                read: ((CGPDFPage, Int) throws -> PrintedNoteLinks.Page?)? = nil)
         throws -> (url: URL, unreadPages: [Int]) {
         guard CompressedPage.qpdf != nil, let doc = PDFDocument(url: base), let ref = doc.documentRef else { return (base, []) }
+        let reader: (CGPDFPage, Int) throws -> PrintedNoteLinks.Page? = read ?? { scan, index in
+            try PrintedNoteLinks.read(scan, index: index, cachedLines: preReadLines[index])
+        }
         var unread: Set<Int> = []
         func unreadPages() -> [Int] { unread.sorted().map { $0 + 1 } }
         do {
@@ -69,7 +73,7 @@ enum PDFNoteLinkWriter {
                 try budget.check()
                 guard let scan = ref.page(at: index + 1) else { unread.insert(index); continue }
                 do {
-                    let page = try autoreleasepool { try read(scan, index) }
+                    let page = try autoreleasepool { try reader(scan, index) }
                     if let page { evidence.append(page) } else { unread.insert(index) }
                 } catch {
                     try Task.checkCancellation()

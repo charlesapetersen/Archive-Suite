@@ -1893,6 +1893,7 @@ extension OCRProcessor {
     func outputWriteRequest(imageURL: URL, source: URL, outputURL: URL, result: OCRResult, model: LLMModel,
                             runConfig: SessionProcessingConfig?) -> OutputWriteRequest {
         let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
+        let linkNotes = activeResolvedSettings?.values[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
         return OutputWriteRequest(
             imageURL: imageURL, source: source, outputURL: outputURL, result: result, model: model,
             gatewayName: runConfig.map { $0.gateway?.displayName } ?? currentGateway?.displayName,
@@ -1901,7 +1902,8 @@ extension OCRProcessor {
             localAgentModelName: runConfig.map { $0.localAgent?.provenanceModelName }
                 ?? currentLocalAgent?.provenanceModelName,
             pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns, textLayer: textLayerOptions,
-            copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL))
+            copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
+            linkPrintedNotes: linkNotes)
     }
 
     /// Write one output PDF (and, copying source tags, its tags). Off the main actor.

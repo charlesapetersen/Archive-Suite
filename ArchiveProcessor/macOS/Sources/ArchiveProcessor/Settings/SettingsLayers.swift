@@ -225,6 +225,8 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     static let readingFallback = SettingsKey(rawValue: "readingFallback")
     static let checkingMinutes = SettingsKey(rawValue: "checkingMinutes")
     static let straightenReadingCopy = SettingsKey(rawValue: "straightenReadingCopy")
+    /// W49.note-link-processing-cost: toggle for printed footnote/endnote link detection on output PDFs (on by default).
+    static let linkPrintedNotes = SettingsKey(rawValue: "linkPrintedNotes")
     /// Placement's one switch (note 05, the settings sheet's rules tab): handwritten text on the page image.
     static let placeHandOnImage = SettingsKey(rawValue: "placeHandOnImage")
     /// Dating's one switch (owner, 2026-11-12, W46.date-route-owner-ok (b)): the image pass on documents whose text
@@ -255,7 +257,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
-        .numericDatesDayFirst,
+        .numericDatesDayFirst, .linkPrintedNotes,
     ]
     static let catalog: [SettingsKey] = generalOnly + anyLayer
 
@@ -293,6 +295,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         case .checkingMinutes: return .double(skipped.checkingMinutes)
         // Owner call 6: straightening on by default, switchable off.
         case .straightenReadingCopy: return .bool(true)
+        case .linkPrintedNotes: return .bool(true)
         case .placeHandOnImage: return .bool(false)   // owner, 2026-11-24 (W49.proc-pipeline-prune-ok 1): opt-in, the text page is the default
         case .lowConfidenceNames: return .bool(false)
         case .dateLocalImage: return .bool(false)
@@ -342,6 +345,7 @@ extension SettingsKey {
         case .readingFallback: return "A page that fails goes to another reader"
         case .checkingMinutes: return "Minutes you will spend checking where documents begin"
         case .straightenReadingCopy: return "Straighten the copy you read"
+        case .linkPrintedNotes: return "Link printed footnotes and endnotes"
         case .placeHandOnImage: return "Place handwritten text on the page image"
         case .lowConfidenceNames: return "Find names on this Mac (low confidence)"
         case .dateLocalImage: return "Search page images for dates on this Mac (no measured gain)"

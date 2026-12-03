@@ -151,6 +151,9 @@ struct SettingsOutputTab: View {
                 HelpLabel("Straighten sloping pages", help: "The copy you read is turned so its lines run level. The preserved original is never changed.")
             }
             .id(SettingsSearchDestination.orientation)
+            LayeredToggle(key: .linkPrintedNotes) {
+                HelpLabel("Link printed footnotes and endnotes", help: "Detect printed footnote and endnote markers on typed or printed pages and add clickable PDF links. Handwritten pages and box/folder labels are skipped automatically.")
+            }
             Picker(selection: $rotationModeRaw) {
                 ForEach(RotationMode.allCases) { Text($0.displayName).tag($0.rawValue) }
             } label: {

@@ -2,16 +2,26 @@ import CoreGraphics
 import Foundation
 import ProcessorCore
 import Vision
+import VisionOCRKit
 
 extension PrintedNoteLinks {
-    /// Accurate Vision reads headings and note text. Fast Vision alone locates individual characters.
-    /// A word-sized box from the accurate request cannot establish that a digit was printed above the line.
-    static func read(_ page: CGPDFPage, index: Int) throws -> Page? {
+    /// Converts already-read `TextLayer.Lines` (normalized, top-left origin) into `PrintedNoteLinks.Line`s so
+    /// note-linking reuses the accurate Vision pass from searchable-PDF construction (W49.note-link-processing-cost).
+    static func lines(from vision: TextLayer.Lines) -> [Line] {
+        vision.lines.compactMap { pl -> Line? in
+            guard pl.box.width > 0, pl.box.height > 0, !pl.text.isEmpty else { return nil }
+            return Line(text: pl.text, box: pl.box)
+        }.sorted { precedes($0.box, $1.box) }
+    }
+
+    /// Accurate Vision reads headings and note text (skipped when `cachedLines` is reused from OCR/TextLayer).
+    /// Fast Vision locates individual superscript characters. Capped at 220 DPI / 2,600 px to halve peak bitmap RAM.
+    static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil) throws -> Page? {
         let crop = page.getBoxRect(.cropBox)
         let turned = page.rotationAngle % 180 != 0
         let size = turned ? CGSize(width: crop.height, height: crop.width) : crop.size
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
-        let scale = min(300.0 / 72.0, 3600 / max(size.width, size.height))
+        let scale = min(220.0 / 72.0, 2600 / max(size.width, size.height))
         let width = max(1, Int((size.width * scale).rounded())), height = max(1, Int((size.height * scale).rounded()))
         let bitmap = CGRect(x: 0, y: 0, width: width, height: height)
         // Quartz centers a smaller page without enlarging it. Orient the crop in PDF points
@@ -33,10 +43,11 @@ extension PrintedNoteLinks {
         context.drawPDFPage(page)
         guard let image = context.makeImage() else { return nil }
         let normalized = CGAffineTransform(a: CGFloat(width), b: 0, c: 0, d: -CGFloat(height), tx: 0, ty: CGFloat(height))
-        return try read(image, index: index, toPDF: normalized.concatenating(draw.inverted()))
+        return try read(image, index: index, toPDF: normalized.concatenating(draw.inverted()), cachedLines: cachedLines)
     }
 
-    static func read(_ image: CGImage, index: Int, toPDF: CGAffineTransform = .identity) throws -> Page {
+    static func read(_ image: CGImage, index: Int, toPDF: CGAffineTransform = .identity,
+                     cachedLines: [Line]? = nil) throws -> Page {
         func observations(_ mode: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
             try Task.checkCancellation()
             let request = VNRecognizeTextRequest()
@@ -48,12 +59,17 @@ extension PrintedNoteLinks {
             return request.results ?? []
         }
 
-        let lines = try observations(.accurate).compactMap { observation -> Line? in
-            guard let text = observation.topCandidates(1).first?.string else { return nil }
-            let box = readingBox(observation.boundingBox)
-            guard box.width > 0, box.height > 0 else { return nil }
-            return Line(text: text, box: box)
-        }.sorted { precedes($0.box, $1.box) }
+        let lines: [Line]
+        if let cachedLines, !cachedLines.isEmpty {
+            lines = cachedLines
+        } else {
+            lines = try observations(.accurate).compactMap { observation -> Line? in
+                guard let text = observation.topCandidates(1).first?.string else { return nil }
+                let box = readingBox(observation.boundingBox)
+                guard box.width > 0, box.height > 0 else { return nil }
+                return Line(text: text, box: box)
+            }.sorted { precedes($0.box, $1.box) }
+        }
         guard !lines.isEmpty else { return Page(index: index, lines: [], markers: [], raisedLabels: [], toPDF: toPDF) }
 
         var body: [Site] = []

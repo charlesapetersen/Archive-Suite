@@ -184,20 +184,23 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
             f"remote_tar = Path('/content') / {f'_up_{slug}.tar'!r}\n"
             "with remote_tar.open('wb') as out:\n"
-            "    for c in chunks:\n"
+            "    for idx, c in enumerate(chunks, 1):\n"
             "        out.write(c.read_bytes())\n"
             "        c.unlink()\n"
+            "        if idx % 50 == 0:\n"
+            "            print(f'assembled {idx}/{len(chunks)}', flush=True)\n"
             f"drive_packs = Path({drive_root!r}) / 'packs'\n"
             "drive_packs.mkdir(parents=True, exist_ok=True)\n"
             f"target = drive_packs / {pack_name!r}\n"
             "if target.exists():\n"
             "    shutil.rmtree(target)\n"
+            "print('extracting tar...', flush=True)\n"
             "with tarfile.open(remote_tar, 'r:') as tf:\n"
             "    tf.extractall(drive_packs)\n"
             "remote_tar.unlink()\n"
             "print('UPLOAD_EXTRACT_OK', target, flush=True)\n"
         )
-        proc = exec_code(colab_bin, session, extract_code, timeout=600, capture=True)
+        proc = exec_code(colab_bin, session, extract_code, timeout=0, capture=True)
         if "UPLOAD_EXTRACT_OK" not in proc.stdout:
             raise RuntimeError(f"Remote pack extraction failed:\n{proc.stdout}\n{proc.stderr}")
 

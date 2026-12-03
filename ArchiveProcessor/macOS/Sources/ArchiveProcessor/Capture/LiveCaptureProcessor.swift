@@ -1552,6 +1552,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // it, so every PDF write and the manifest write failed: the segment staged with no output, and the
         // next Finish blamed the output folder. Re-create it at the one point every segment write passes.
         ensureStagingDirectory(stagingDir)
+        let linkPrintedNotes = liveSettings(config)[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
 
         var outcome = await Task.detached(priority: .userInitiated) { () -> StagedSegment in
             Self.writeSegmentFiles(groupId: groupId, type: gType, collectionKey: collectionKey, order: gOrder,
@@ -1566,7 +1567,8 @@ final class LiveCaptureProcessor: ObservableObject {
                                    taggingMode: taggingMode,
                                    stampUnread: stampUnread, textLayer: textLayer,
                                    dateIsUserSet: dateIsUserSet, subjectsAreUserSet: subjectsAreUserSet,
-                                   keepPreservationCopies: keepPreservationCopies)
+                                   keepPreservationCopies: keepPreservationCopies,
+                                   linkPrintedNotes: linkPrintedNotes)
         }.value
 
         // B8: the off-main write itself can straddle a Clear. If the session was cleared while it ran, do NOT
@@ -2066,6 +2068,7 @@ final class LiveCaptureProcessor: ObservableObject {
         stampUnread: Bool,
         textLayer: PDFGenerator.TextLayerOptions = .standard,
         dateIsUserSet: Bool = false, subjectsAreUserSet: Bool = false, keepPreservationCopies: Bool = false,
+        linkPrintedNotes: Bool = true,
         tagWriter: @Sendable ([String], URL, String?, Bool) -> Bool = tagStagedArtifact
     ) -> StagedSegment {
         let fm = FileManager.default
@@ -2077,7 +2080,7 @@ final class LiveCaptureProcessor: ObservableObject {
         var layerNotes: [String] = []
         var unreadImageOnlyPages = 0
         var unreadScanNotes: [UnreadScanNotice] = []
-        let linkPerPage = Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: pages.count)
+        let linkPerPage = linkPrintedNotes && Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: pages.count)
         var cataloguePages: [(identity: CataloguePDFIdentity, page: ProcessorCatalogueRecord.SourcePage,
                               failed: Bool, quality: String?, intake: ProcessorPreservationFiling.Intake?)] = []
         // W3.cap-r1 — the app's OWN colour for this segment (the user's colour for a box/folder, if any;

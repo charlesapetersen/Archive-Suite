@@ -88,7 +88,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.writeLogFile, DefaultsKeys.liveProcessingMode, DefaultsKeys.readContainerLabels, DefaultsKeys.driveClientId,
             DefaultsKeys.localAgentTool, DefaultsKeys.localAgentBinaryPath, DefaultsKeys.localAgentModel,
             DefaultsKeys.offerExperimentalRoutes, AppAppearance.defaultsKey,
-        ] + [SettingsKey.straightenReadingCopy, .placeHandOnImage, .searchableFor, .dateImageEveryDocument, .dateLocalImage,
+        ] + [SettingsKey.straightenReadingCopy, .linkPrintedNotes, .placeHandOnImage, .searchableFor, .dateImageEveryDocument, .dateLocalImage,
              .lowConfidenceNames, .numericDatesDayFirst, .scanNewspapersDocLayoutYOLO, .staysOnMac, .noTraining,
              .keepPreservationCopies, .moneyHabit, .monthCeilingUSD, .batchCeilingUSD].map(\.rawValue)
             + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" }

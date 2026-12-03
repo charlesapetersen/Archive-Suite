@@ -90,6 +90,11 @@ public enum PrintedNoteLinks {
         }
     }
 
+    public static func eligible(pageKind: PageKindName?) -> Bool {
+        // W49.note-link-processing-cost: skip handwritten pages (no printed footnote/endnote links).
+        pageKind != .handwritten
+    }
+
     public static func find(in pages: [Page], unread: Set<Int> = []) -> [Link] {
         let ordered = pages.sorted { $0.index < $1.index }
         let notes = unread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: unread)

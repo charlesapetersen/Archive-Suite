@@ -98,4 +98,12 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertTrue(PrintedNoteLinks.find(in: [ambiguous, middle, bare], unread: [6]).isEmpty)
         XCTAssertEqual(PrintedNoteLinks.find(in: [ambiguous, bare], unread: [2]).count, 2)
     }
+
+    func testPageKindEligibility() {
+        XCTAssertFalse(PrintedNoteLinks.eligible(pageKind: .handwritten))
+        XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: .printed))
+        XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: .typewritten))
+        XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: .mixed))
+        XCTAssertTrue(PrintedNoteLinks.eligible(pageKind: nil))
+    }
 }
