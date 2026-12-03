@@ -1,0 +1,450 @@
+{
+  "date": "2026-12-03",
+  "bar": 0.98,
+  "modes": {
+    "verbalized": {
+      "label": "Verbalized JSON confidence (baseline)",
+      "dev_loo_checks_per_100": 74.05,
+      "dev_loo_boxes_at_98": 3,
+      "dev_auroc": 0.7709,
+      "frozen_threshold": 0.995,
+      "test_checks_per_100": 79.34,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.6485,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 152,
+          "checks_per_100": 75.24752475247524,
+          "unflagged_err": 0,
+          "auto_exact": 0.923469387755102,
+          "after_exact": 1.0,
+          "auroc": 0.6954954954954955,
+          "n_err": 6
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 127,
+          "checks_per_100": 85.23489932885906,
+          "unflagged_err": 0,
+          "auto_exact": 0.900709219858156,
+          "after_exact": 1.0,
+          "auroc": 0.7878205128205128,
+          "n_err": 6
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 129,
+          "checks_per_100": 64.5,
+          "unflagged_err": 0,
+          "auto_exact": 0.8839779005524862,
+          "after_exact": 1.0,
+          "auroc": 0.8320987654320988,
+          "n_err": 5
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 217,
+          "checks_per_100": 86.8,
+          "unflagged_err": 2,
+          "auto_exact": 0.7818930041152263,
+          "after_exact": 0.9753086419753086,
+          "auroc": 0.6329822251481237,
+          "n_err": 21
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 71,
+          "checks_per_100": 62.83185840707964,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.9868421052631579,
+          "n_err": 1
+        }
+      ]
+    },
+    "verbalized_disagree": {
+      "label": "Verbalized + window disagreement",
+      "dev_loo_checks_per_100": 74.05,
+      "dev_loo_boxes_at_98": 3,
+      "dev_auroc": 0.7684,
+      "frozen_threshold": 0.995,
+      "test_checks_per_100": 79.34,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.6498,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 152,
+          "checks_per_100": 75.24752475247524,
+          "unflagged_err": 0,
+          "auto_exact": 0.923469387755102,
+          "after_exact": 1.0,
+          "auroc": 0.6945945945945946,
+          "n_err": 6
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 127,
+          "checks_per_100": 85.23489932885906,
+          "unflagged_err": 0,
+          "auto_exact": 0.900709219858156,
+          "after_exact": 1.0,
+          "auroc": 0.7878205128205128,
+          "n_err": 6
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 129,
+          "checks_per_100": 64.5,
+          "unflagged_err": 0,
+          "auto_exact": 0.8839779005524862,
+          "after_exact": 1.0,
+          "auroc": 0.825925925925926,
+          "n_err": 5
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 217,
+          "checks_per_100": 86.8,
+          "unflagged_err": 2,
+          "auto_exact": 0.7818930041152263,
+          "after_exact": 0.9753086419753086,
+          "auroc": 0.6340794382269037,
+          "n_err": 21
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 71,
+          "checks_per_100": 62.83185840707964,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.993421052631579,
+          "n_err": 1
+        }
+      ]
+    },
+    "logprob_mean": {
+      "label": "Token logprob mean P(new)",
+      "dev_loo_checks_per_100": 70.24,
+      "dev_loo_boxes_at_98": 2,
+      "dev_auroc": 0.7195,
+      "frozen_threshold": 0.999865,
+      "test_checks_per_100": 73.83,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.6589,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 171,
+          "checks_per_100": 84.65346534653466,
+          "unflagged_err": 0,
+          "auto_exact": 0.9030612244897959,
+          "after_exact": 1.0,
+          "auroc": 0.7544398907103825,
+          "n_err": 8
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 75,
+          "checks_per_100": 50.33557046979866,
+          "unflagged_err": 2,
+          "auto_exact": 0.8581560283687943,
+          "after_exact": 0.9645390070921985,
+          "auroc": 0.7109375,
+          "n_err": 8
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 141,
+          "checks_per_100": 70.5,
+          "unflagged_err": 0,
+          "auto_exact": 0.7900552486187845,
+          "after_exact": 1.0,
+          "auroc": 0.7194616977225673,
+          "n_err": 6
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 195,
+          "checks_per_100": 78.0,
+          "unflagged_err": 2,
+          "auto_exact": 0.8065843621399177,
+          "after_exact": 0.9711934156378601,
+          "auroc": 0.6633027522935779,
+          "n_err": 20
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 73,
+          "checks_per_100": 64.60176991150442,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.8157894736842105,
+          "n_err": 1
+        }
+      ]
+    },
+    "logprob_mean_disagree": {
+      "label": "Token logprob mean + window disagreement",
+      "dev_loo_checks_per_100": 70.24,
+      "dev_loo_boxes_at_98": 2,
+      "dev_auroc": 0.7526,
+      "frozen_threshold": 0.999865,
+      "test_checks_per_100": 73.83,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.674,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 171,
+          "checks_per_100": 84.65346534653466,
+          "unflagged_err": 0,
+          "auto_exact": 0.9030612244897959,
+          "after_exact": 1.0,
+          "auroc": 0.7735655737704918,
+          "n_err": 8
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 75,
+          "checks_per_100": 50.33557046979866,
+          "unflagged_err": 2,
+          "auto_exact": 0.8581560283687943,
+          "after_exact": 0.9645390070921985,
+          "auroc": 0.73974609375,
+          "n_err": 8
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 141,
+          "checks_per_100": 70.5,
+          "unflagged_err": 0,
+          "auto_exact": 0.7900552486187845,
+          "after_exact": 1.0,
+          "auroc": 0.7660455486542443,
+          "n_err": 6
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 195,
+          "checks_per_100": 78.0,
+          "unflagged_err": 2,
+          "auto_exact": 0.8065843621399177,
+          "after_exact": 0.9711934156378601,
+          "auroc": 0.6779816513761467,
+          "n_err": 20
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 73,
+          "checks_per_100": 64.60176991150442,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.8157894736842105,
+          "n_err": 1
+        }
+      ]
+    },
+    "logprob_min_disagree": {
+      "label": "Token logprob min + window disagreement",
+      "dev_loo_checks_per_100": 70.78,
+      "dev_loo_boxes_at_98": 2,
+      "dev_auroc": 0.8122,
+      "frozen_threshold": 0.999842,
+      "test_checks_per_100": 76.03,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.6897,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 173,
+          "checks_per_100": 85.64356435643565,
+          "unflagged_err": 0,
+          "auto_exact": 0.9030612244897959,
+          "after_exact": 1.0,
+          "auroc": 0.8538251366120219,
+          "n_err": 8
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 73,
+          "checks_per_100": 48.993288590604024,
+          "unflagged_err": 2,
+          "auto_exact": 0.8581560283687943,
+          "after_exact": 0.9645390070921985,
+          "auroc": 0.79296875,
+          "n_err": 8
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 144,
+          "checks_per_100": 72.0,
+          "unflagged_err": 0,
+          "auto_exact": 0.7900552486187845,
+          "after_exact": 1.0,
+          "auroc": 0.8079710144927537,
+          "n_err": 6
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 202,
+          "checks_per_100": 80.8,
+          "unflagged_err": 2,
+          "auto_exact": 0.8065843621399177,
+          "after_exact": 0.9711934156378601,
+          "auroc": 0.6880733944954128,
+          "n_err": 20
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 74,
+          "checks_per_100": 65.48672566371681,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.9144736842105263,
+          "n_err": 1
+        }
+      ]
+    },
+    "logit_mean_disagree": {
+      "label": "Mean logit_diff + window disagreement",
+      "dev_loo_checks_per_100": 64.79,
+      "dev_loo_boxes_at_98": 2,
+      "dev_auroc": 0.8311,
+      "frozen_threshold": 0.999869,
+      "test_checks_per_100": 71.63,
+      "test_boxes_at_98": 1,
+      "test_auroc": 0.648,
+      "dev_loo": [
+        {
+          "name": "Dean",
+          "pages": 202,
+          "gaps": 191,
+          "flagged": 160,
+          "checks_per_100": 79.20792079207921,
+          "unflagged_err": 0,
+          "auto_exact": 0.9030612244897959,
+          "after_exact": 1.0,
+          "auroc": 0.8650956284153005,
+          "n_err": 8
+        },
+        {
+          "name": "Deaver",
+          "pages": 149,
+          "gaps": 136,
+          "flagged": 61,
+          "checks_per_100": 40.939597315436245,
+          "unflagged_err": 2,
+          "auto_exact": 0.8581560283687943,
+          "after_exact": 0.9645390070921985,
+          "auroc": 0.79638671875,
+          "n_err": 8
+        },
+        {
+          "name": "Herrnstein",
+          "pages": 200,
+          "gaps": 167,
+          "flagged": 136,
+          "checks_per_100": 68.0,
+          "unflagged_err": 0,
+          "auto_exact": 0.7900552486187845,
+          "after_exact": 1.0,
+          "auroc": 0.8571428571428571,
+          "n_err": 6
+        }
+      ],
+      "test": [
+        {
+          "name": "Stanton",
+          "pages": 250,
+          "gaps": 238,
+          "flagged": 187,
+          "checks_per_100": 74.8,
+          "unflagged_err": 2,
+          "auto_exact": 0.8065843621399177,
+          "after_exact": 0.9711934156378601,
+          "auroc": 0.6447247706422018,
+          "n_err": 20
+        },
+        {
+          "name": "RG165",
+          "pages": 113,
+          "gaps": 77,
+          "flagged": 73,
+          "checks_per_100": 64.60176991150442,
+          "unflagged_err": 0,
+          "auto_exact": 0.9310344827586207,
+          "after_exact": 1.0,
+          "auroc": 0.9605263157894737,
+          "n_err": 1
+        }
+      ]
+    }
+  }
+}
