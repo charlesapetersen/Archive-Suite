@@ -837,6 +837,8 @@ struct OCRResult: Codable {
     var readPoorly: ReadQualityFlag?
     /// Default-settings Vision confidence, used by the optional photo re-reading pilot.
     var visionLineConfidence: Double? = nil
+    /// The optional local Ovis photo reread failed and Apple Vision's reading was kept (W49.proc-s073-check).
+    var visionPhotoRetryFailed: Bool? = nil
     /// One-based source page numbers when this result combines the readings of a multi-page PDF.
     var flaggedPDFPages: [Int]? = nil
     /// The image corrector changed this text. The first reader still owns classification and rotation.
@@ -871,6 +873,7 @@ struct OCRResult: Codable {
         copy.text = text
         copy.readPoorly = nil
         copy.visionLineConfidence = nil
+        copy.visionPhotoRetryFailed = nil
         copy.pageReader = reader
         return copy
     }
@@ -912,6 +915,7 @@ struct OCRResult: Codable {
         copy.newspaperLayout = newspaperLayout
         copy.flaggedPDFPages = flaggedPDFPages
         copy.visionLineConfidence = visionLineConfidence
+        copy.visionPhotoRetryFailed = visionPhotoRetryFailed
         return copy
     }
 }

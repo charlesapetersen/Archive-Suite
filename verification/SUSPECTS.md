@@ -1667,7 +1667,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Evidence and limits:** Keeping Vision's text and counting failed or interrupted attempts toward the five-attempt limit are approved. The PDF should credit only the reader supplying its text. This suspect concerns the finished-run diagnostic.
 - **Would confirm or clear it:** Run the enabled Process Files pilot with an eligible scratch photo and a failing stand-in Ovis worker. After completion, inspect the summary and history beside an equivalent run with the pilot off. Clear if the attempted, failed reread is already visible. If handling is deliberately silent, refer the diagnostic choice through the existing decision procedure.
 - **First reproduction (2026-12-02):** Claude Opus 5.5 ran Process Files twice over three scratch photographs, pilot off and pilot on with a stand-in Ovis worker answering empty text. The stand-in received three rereads, yet the status line, every job, the history record and the page text were identical to the pilot-off run. No record calls the silence deliberate. [Probe and results](evidence/processor/W49.proc-s073-verify.md).
-- **Status:** `open` — independent Codex reproduction queued as `W49.proc-s073-check` before filing a fix.
+- **Status:** `fixed` by `W49.proc-s073-check` (2026-12-02): `OCRResult.visionPhotoRetryFailed` records failed optional Ovis rereads while keeping Apple Vision's text and the five-attempt limit; `runDoneMessage`, the optional run log, `ProcessingRun.failedPhotoRereadPages`, and `ProcessingHistoryView` surface the count. Verified in `VisionPhotoRetryContract` (`test-vision-photo-retry.sh`).
 
 ### S-074 · An unreadable page may let a backmatter reference jump to a competing local number
 

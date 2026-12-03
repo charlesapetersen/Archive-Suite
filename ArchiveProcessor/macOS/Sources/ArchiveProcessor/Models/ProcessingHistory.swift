@@ -51,6 +51,8 @@ struct ProcessingRun: Codable, Identifiable, Equatable {
     var newspaperRequests: Int? = nil
     /// Box and folder label requests through the gateway (including failed attempts); their charge is in `cost`.
     var labelReads: Int? = nil
+    /// Pages whose optional local Ovis photo reread failed and kept Apple Vision's text (W49.proc-s073-check).
+    var failedPhotoRereadPages: Int? = nil
 }
 
 /// Parameters captured at the START of a Process-Files run so the pipeline's completion tails can
@@ -228,7 +230,8 @@ struct RunHistorySnapshot {
     /// run's adds that model's page price less the run model's. `layouts` adds the newspaper requests beyond
     /// the one whole-page request already counted by the base or second-reader estimate.
     func makeRun(succeeded: Int, secondReaders: [SecondReader] = [], pageReaders: [PageReaderRecord] = [],
-                 rotationUnsure: Int = 0, readPoorly: Int = 0, layouts: [NewspaperLayoutRecord] = []) -> ProcessingRun {
+                 rotationUnsure: Int = 0, readPoorly: Int = 0, layouts: [NewspaperLayoutRecord] = [],
+                 failedPhotoRereads: Int = 0) -> ProcessingRun {
         let ok = max(0, min(succeeded, fileCount))
         let secondReaderCost = secondReaders.reduce(0) { $0 + ($1.estimatedCost ?? 0) }
         let routed = pageReaders.filter(\.isRouted)
@@ -254,7 +257,8 @@ struct RunHistorySnapshot {
             readPoorlyPages: readPoorly > 0 ? readPoorly : nil,
             newspaperPages: layouts.isEmpty ? nil : layouts.count,
             newspaperRequests: layouts.isEmpty ? nil : layouts.reduce(0) { $0 + $1.requests },
-            labelReads: labelCalls > 0 ? labelCalls : nil
+            labelReads: labelCalls > 0 ? labelCalls : nil,
+            failedPhotoRereadPages: failedPhotoRereads > 0 ? failedPhotoRereads : nil
         )
     }
 }

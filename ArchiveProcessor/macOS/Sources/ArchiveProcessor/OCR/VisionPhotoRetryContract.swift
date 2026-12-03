@@ -135,7 +135,28 @@ enum VisionPhotoRetryContract {
                 && saved.map(OCRProcessor.pendingRunIsSelfConsistent) == true
             throw CocoaError(.fileReadCorruptFile)
         }
-        check(reservedBeforeReading && failed.text == first.text, "Failed reread should keep Vision and consume a durable slot")
+        check(reservedBeforeReading && failed.text == first.text && failed.visionPhotoRetryFailed == true,
+              "Failed reread should keep Vision, consume a durable slot, and record visionPhotoRetryFailed")
+        let preserved = failed.with(classification: .documentStart, rotationDegrees: 90)
+        check(preserved.visionPhotoRetryFailed == true,
+              "visionPhotoRetryFailed should survive reclassification and rotation")
+        let doneProcessor = OCRProcessor()
+        var failedJob = OCRJob(sourceURL: pages[0])
+        failedJob.status = .succeeded
+        failedJob.result = preserved
+        doneProcessor.jobs = [failedJob]
+        let doneMsg = doneProcessor.runDoneMessage(succeeded: 1, failed: 0)
+        check(doneMsg.contains("Optional Ovis photo reread failed on 1 page; kept Apple Vision text."),
+              "Finished run summary should surface failed optional Ovis reread: \(doneMsg)")
+        let historySnapshot = RunHistorySnapshot(
+            startedAt: Date(), provider: .appleVision, gatewayConfig: nil, localAgent: nil,
+            imageTokenProvider: nil, model: model, visionTextProvider: nil, visionTextModel: nil,
+            batchMode: false, enableTagging: false, enableCollectionSegmentation: false,
+            preOCRedInput: false, reOCRMultiPagePDF: false, mixedReOCR: false,
+            sendPreviousImage: false, contextCharCount: 0, imageScale: 1, rotationMode: .off, fileCount: 1)
+        let histRun = historySnapshot.makeRun(succeeded: 1, failedPhotoRereads: 1)
+        check(histRun.failedPhotoRereadPages == 1 && historySnapshot.makeRun(succeeded: 1).failedPhotoRereadPages == nil,
+              "History record should store failed optional Ovis reread count only when nonzero")
         if var edited = OCRProcessor._testReadPendingRun(from: manifest) {
             edited.visionPhotoRetryIndices = []
             check(!OCRProcessor.pendingRunIsSelfConsistent(edited), "Removing a reservation must invalidate the fingerprint")

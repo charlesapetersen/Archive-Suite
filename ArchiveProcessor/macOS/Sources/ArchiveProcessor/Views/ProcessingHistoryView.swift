@@ -141,6 +141,9 @@ private struct ProcessingHistoryRow: View {
             if let n = run.readPoorlyPages, n > 0 {
                 Text("· \(n) \(n == 1 ? "page" : "pages") may have read poorly")
             }
+            if let n = run.failedPhotoRereadPages, n > 0 {
+                Text("· \(n) optional Ovis \(n == 1 ? "reread" : "rereads") failed")
+            }
         }
         .font(.caption).foregroundStyle(.primary)
     }

@@ -84,7 +84,10 @@ extension OCRProcessor {
         guard let reply = try? await read(imageURL, gateway), !Task.isCancelled,
               reply.errorMessage == nil, reply.errorCode == nil,
               let text = reply.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else { return vision }
+        else {
+            if !Task.isCancelled { vision.visionPhotoRetryFailed = true }
+            return vision
+        }
         return vision.keepingVisionMetadata(withLocalRereading: text, reader: PageReaderRecord(
             kind: kind.kind.rawValue, confidence: kind.confidence, reason: .lowVisionConfidence,
             provider: gateway.displayName, model: gateway.modelID))

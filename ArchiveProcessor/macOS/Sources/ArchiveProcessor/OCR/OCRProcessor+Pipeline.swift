@@ -1017,7 +1017,8 @@ extension OCRProcessor {
             pageReaders: jobs.compactMap { $0.result?.pageReader },
             rotationUnsure: jobs.filter { $0.result?.rotationUnsure == true }.count,
             readPoorly: FlaggedOCRPage.pages(in: jobs).count,
-            layouts: jobs.compactMap { $0.result?.newspaperLayout })
+            layouts: jobs.compactMap { $0.result?.newspaperLayout },
+            failedPhotoRereads: jobs.filter { $0.status == .succeeded && $0.result?.visionPhotoRetryFailed == true }.count)
         ProcessingHistoryStore.shared.record(run)
         activeRunHistory = nil
     }
@@ -1028,12 +1029,14 @@ extension OCRProcessor {
         let routed = jobs.filter { $0.result?.pageReader?.isRouted == true }.count
         let rotations = jobs.filter { $0.status == .succeeded }.compactMap(\.result)
         let failedVotes = rotations.filter { $0.comparativeRotationFailed == true }.count
+        let failedPhotoRereads = rotations.filter { $0.visionPhotoRetryFailed == true }.count
         let unsure = rotations.filter { $0.rotationUnsure == true }
         let leftUnturned = unsure.filter { $0.rotationDegrees % 360 == 0 }.count
         let turned = unsure.count - leftUnturned
         return "Done. \(succeeded) succeeded, \(failed) failed."
             + (secondRead == 0 ? "" : " \(secondRead) \(secondRead == 1 ? "page" : "pages") read by a second reader.")
             + (routed == 0 ? "" : " \(routed) \(routed == 1 ? "page" : "pages") read by the reader \(routed == 1 ? "its" : "their") kind chose.")
+            + (failedPhotoRereads == 0 ? "" : " Optional Ovis photo reread failed on \(failedPhotoRereads) \(failedPhotoRereads == 1 ? "page" : "pages"); kept Apple Vision text.")
             + (failedVotes == 0 ? "" : " Comparative rotation check failed on \(failedVotes) \(failedVotes == 1 ? "page" : "pages"). Apple Vision checked rotation instead.")
             + (leftUnturned == 0 ? "" : " \(leftUnturned) \(leftUnturned == 1 ? "page" : "pages") left unturned, rotation unsure.")
             + (turned == 0 ? "" : " \(turned) \(turned == 1 ? "page was" : "pages were") turned, rotation unsure.")
@@ -4324,6 +4327,13 @@ extension OCRProcessor {
             return "  \u{2022} \(job.sourceURL.lastPathComponent): " + notes.joined(separator: " ")
         }
         if !rotationRows.isEmpty { lines += ["", "Rotation warnings:"] + rotationRows }
+        let failedPhotoRereadRows = jobs.compactMap { job -> String? in
+            guard job.status == .succeeded, job.result?.visionPhotoRetryFailed == true else { return nil }
+            return "  \u{2022} \(job.sourceURL.lastPathComponent): Optional Ovis photo reread failed; kept Apple Vision text."
+        }
+        if !failedPhotoRereadRows.isEmpty {
+            lines += ["", "Optional Ovis photo reread warnings:"] + failedPhotoRereadRows
+        }
 
         lines += Self.taggingFailureLogLines(taggingFailureNames)
         if !textPageOnlyOutputs.isEmpty {
