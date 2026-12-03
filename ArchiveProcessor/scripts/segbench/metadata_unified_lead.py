@@ -51,9 +51,13 @@ TIMEOUT = 900
 LIMIT = re.compile(r"usage limit|session limit|rate.limit|out of credits|insufficient.quota|\b429\b|limit reached", re.I)
 MODELS = {   # slug: (route, model id, label)
     "fable-5.1": ("claude", "claude-fable-5-1", "Claude Fable 5.1"),
+    "opus-5.5": ("claude", "claude-opus-5-5", "Claude Opus 5.5"),
     "gpt-6.2-astra": ("codex", "gpt-6.2-astra", "GPT-6.2 Astra"),
     "haiku-4.5": ("claude", "claude-haiku-4-5-20251001", "Claude Haiku 4.5"),
     "gpt-6.1-terra": ("codex", "gpt-6.1-terra", "GPT-6.1 Terra"),
+    "gemini-4-hydrogen": ("agy", "Gemini 4 Hydrogen (Low)", "Gemini 4 Hydrogen"),
+    "gemini-4-neon": ("agy", "Gemini 4 Neon (Low)", "Gemini 4 Neon"),
+    "gemini-3.8-flash": ("aistudio", "gemini-3.8-flash", "Gemini 3.8 Flash"),
 }
 ARMS = {f"lead-{slug}-{media}": (slug, media) for slug in MODELS for media in ("text", "image")}
 PILOT_SEED = "20261130"
@@ -95,7 +99,8 @@ def images(d):
 
 def child_env(route):
     drop = {"claude": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"),
-            "codex": ("OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL")}[route]
+            "codex": ("OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"),
+            "agy": ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")}[route]
     return {k: v for k, v in os.environ.items() if k not in drop}
 
 
@@ -164,6 +169,114 @@ def ask_codex(model, prompt, jpegs):
         return answer.read_text(), usage, [model]
 
 
+def ask_agy(model, prompt, jpegs):
+    """Run Gemini via Antigravity CLI subscription (`agy`, $0 real money). Stages any 1,600 px page JPEGs in a
+    private temp directory and instructs the model to inspect them via `read_file` in page order before replying."""
+    with tempfile.TemporaryDirectory(prefix="metadata-lead-agy-") as folder:
+        paths = []
+        for i, (_, b) in enumerate(jpegs):
+            p = Path(folder, f"page-{i + 1:02d}.jpg")
+            p.write_bytes(b)
+            paths.append(str(p))
+        if paths:
+            img_lines = "\n".join(f"- Page {i + 1}: {p}" for i, p in enumerate(paths))
+            full_prompt = (
+                "First call `read_file` on EVERY attached page image below (in parallel if possible, in page order) "
+                "so you can read the actual photographs alongside the OCR text, then reply with ONLY the requested "
+                "JSON object and no other text or tool calls.\n\n"
+                f"Page images:\n{img_lines}\n\n{prompt}"
+            )
+        else:
+            full_prompt = "Do not call any tools. Reply with ONLY the requested JSON object.\n\n" + prompt
+        cmd = [
+            "agy", "--model", model, "--output-format", "json", "--disable-slash-commands",
+            "--dangerously-skip-permissions", "--add-dir", folder, f"-p={full_prompt}",
+        ]
+        r = subprocess.run(cmd, cwd=folder, env=child_env("agy"), capture_output=True, text=True, timeout=TIMEOUT)
+        raw_out = (r.stdout or "").strip()
+        if r.returncode != 0 or not raw_out:
+            text = (r.stdout[-2000:] + r.stderr[-2000:])
+            if LIMIT.search(text):
+                raise RuntimeError("limit")
+            raise RuntimeError(f"agy failed (exit {r.returncode}): {text[:200]}")
+        try:
+            js = json.loads(raw_out)
+        except ValueError:
+            # Handle trailing/leading log lines if any
+            lines = [ln for ln in raw_out.splitlines() if ln.strip().startswith("{")]
+            js = json.loads(lines[-1]) if lines else None
+        if not isinstance(js, dict) or js.get("status") != "SUCCESS":
+            text = raw_out[-2000:] + (r.stderr or "")[-2000:]
+            if LIMIT.search(text):
+                raise RuntimeError("limit")
+            raise RuntimeError(f"agy status={(js or {}).get('status')!r}")
+        return js.get("response"), js.get("usage"), [model]
+
+
+_aistudio_key = None
+
+
+def _get_aistudio_key():
+    global _aistudio_key
+    if _aistudio_key is None:
+        r = subprocess.run(
+            ["/usr/bin/security", "find-generic-password", "-s", "com.archiveprocessor.app", "-a", "Gemini", "-w"],
+            capture_output=True, text=True,
+        )
+        if r.returncode != 0 or not r.stdout.strip():
+            raise RuntimeError("no Gemini key in Keychain (com.archiveprocessor.app / Gemini)")
+        _aistudio_key = r.stdout.strip()
+    return _aistudio_key
+
+
+def ask_aistudio(model, prompt, jpegs):
+    """Run Gemini 3.8 Flash via personal AI Studio key (`com.archiveprocessor.app / Gemini`), low thinking,
+    temperature 0, images then text (~$0.65 total for 150 docs, well within $7 cap)."""
+    import ssl
+    import urllib.error
+    import urllib.request
+    parts = [{"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(b).decode()}} for _, b in jpegs]
+    parts.append({"text": prompt})
+    body = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": M.MAX_TOKENS,
+            "thinkingConfig": {"thinkingLevel": "low"},
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": _get_aistudio_key()},
+        method="POST",
+    )
+    ctx = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else None
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_text = e.read().decode("utf-8", errors="replace")[:500]
+        if e.code in (402, 429) or LIMIT.search(err_text):
+            raise RuntimeError("limit")
+        raise RuntimeError(f"aistudio HTTP {e.code}: {err_text[:200]}")
+    cands = data.get("candidates") or []
+    text = "".join(p.get("text", "") for p in ((cands[0].get("content") or {}).get("parts") or [])
+                   if not p.get("thought")) if cands else ""
+    u = data.get("usageMetadata") or {}
+    in_tok = u.get("promptTokenCount") or 0
+    out_tok = (u.get("candidatesTokenCount") or 0) + (u.get("thoughtsTokenCount") or 0)
+    est_usd = round((in_tok * 0.75 + out_tok * 3.75) / 1e6, 6)
+    usage = {
+        "input_tokens": in_tok,
+        "output_tokens": u.get("candidatesTokenCount") or 0,
+        "thinking_tokens": u.get("thoughtsTokenCount") or 0,
+        "est_cost_usd": est_usd,
+    }
+    return text, usage, [data.get("modelVersion") or model]
+
+
 def identity(d, arm):
     slug, media = ARMS[arm]
     route, model, _ = MODELS[slug]
@@ -211,7 +324,7 @@ def cmd_collect(a):
             continue
         todo.append((i, p, jpegs, meta))
     print(f"{a.arm}: {len(ids) - len(todo)} saved, {len(todo)} to ask", flush=True)
-    ask = ask_claude if route == "claude" else ask_codex
+    ask = {"claude": ask_claude, "codex": ask_codex, "agy": ask_agy, "aistudio": ask_aistudio}[route]
     stop = threading.Event()
     log = M.CACHE / "lead-calls.jsonl"
     log_lock = threading.Lock()

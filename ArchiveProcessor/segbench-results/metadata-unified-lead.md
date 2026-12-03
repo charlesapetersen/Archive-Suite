@@ -10,8 +10,12 @@ Models were chosen on merit before any call (owner, 2026-12-02; [item record](..
 |---|---|---|---|
 | Claude Fable 5.1, lead request, text only | lead-cloud-place-v1 | 150/150 | 0 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
 | Claude Haiku 4.5, lead request, text only | lead-cloud-place-v1 | 150/150 | 0 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | lead-cloud-place-v1 | 150/150 | 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | vision-pages-head-16000 | 150/150 | 0 |
 | Qwen3.6 27B FP8, unified call (Sherlock, thinking off) | vision-pages-head-16000 | 150/150 | 0 |
 
@@ -26,8 +30,12 @@ Models were chosen on merit before any call (owner, 2026-12-02; [item record](..
 | Gemini 3.7 Flash, the app's tagging call (gateway) | 68 | 0.904 / 0.746 / 0.817 | 0.859 / 0.833 / 0.846 | 0.634 / 0.722 / 0.675 | 0.779 |
 | Claude Fable 5.1, lead request, text only | 68 | 0.825 / 0.825 / 0.825 | 0.906 / 0.879 / 0.892 | 0.839 / 0.722 / 0.776 | 0.836 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | 68 | 0.859 / 0.873 / 0.866 | 0.896 / 0.909 / 0.902 | 0.839 / 0.722 / 0.776 | 0.866 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | 68 | 0.857 / 0.857 / 0.857 | 0.879 / 0.879 / 0.879 | 0.867 / 0.722 / 0.788 | 0.848 |
 | Claude Haiku 4.5, lead request, text only | 68 | 0.719 / 0.730 / 0.724 | 0.902 / 0.833 / 0.866 | 0.781 / 0.694 / 0.735 | 0.794 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | 68 | 0.844 / 0.857 / 0.850 | 0.879 / 0.879 / 0.879 | 0.722 / 0.722 / 0.722 | 0.833 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | 68 | 0.892 / 0.921 / 0.906 | 0.926 / 0.955 / 0.940 | 0.844 / 0.750 / 0.794 | 0.882 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | 68 | 0.875 / 0.889 / 0.882 | 0.910 / 0.924 / 0.917 | 0.871 / 0.750 / 0.806 | 0.836 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | 68 | 0.848 / 0.889 / 0.868 | 0.827 / 0.939 / 0.879 | 0.833 / 0.694 / 0.758 | 0.818 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | 68 | 0.766 / 0.778 / 0.772 | 0.814 / 0.864 / 0.838 | 0.867 / 0.722 / 0.788 | 0.848 |
 | Qwen3.6 27B FP8, unified call (Sherlock, thinking off) | 68 | 0.719 / 0.730 / 0.724 | 0.803 / 0.803 / 0.803 | 0.730 / 0.750 / 0.740 | 0.740 |
 
@@ -56,12 +64,24 @@ Entity reference coverage by field. Owner checks targeted particular disagreemen
 | Claude Fable 5.1, lead request, text and 1,600 px page images | sender | drafter and adjudicator (Claude Sonnet 5) | 3 / 1.000 | 65 / 0.860 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | recipient | drafter and adjudicator (Claude Sonnet 5) | 4 / 1.000 | 63 / 0.898 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | sending_place | drafter and adjudicator (Claude Sonnet 5) | 23 / 0.846 | 45 / 0.732 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | sender | drafter and adjudicator (Claude Sonnet 5) | 3 / 1.000 | 65 / 0.850 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | recipient | drafter and adjudicator (Claude Sonnet 5) | 4 / 1.000 | 63 / 0.873 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | sending_place | drafter and adjudicator (Claude Sonnet 5) | 23 / 0.846 | 45 / 0.750 |
 | Claude Haiku 4.5, lead request, text only | sender | drafter and adjudicator (Claude Sonnet 5) | 3 / 0.667 | 65 / 0.727 |
 | Claude Haiku 4.5, lead request, text only | recipient | drafter and adjudicator (Claude Sonnet 5) | 4 / 1.000 | 63 / 0.860 |
 | Claude Haiku 4.5, lead request, text only | sending_place | drafter and adjudicator (Claude Sonnet 5) | 23 / 0.692 | 45 / 0.762 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | sender | drafter and adjudicator (Claude Sonnet 5) | 3 / 1.000 | 65 / 0.843 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | recipient | drafter and adjudicator (Claude Sonnet 5) | 4 / 1.000 | 63 / 0.873 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | sending_place | drafter and adjudicator (Claude Sonnet 5) | 23 / 0.741 | 45 / 0.711 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | sender | outside reference families | 3 / 1.000 | 65 / 0.902 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | recipient | outside reference families | 4 / 1.000 | 63 / 0.938 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | sending_place | outside reference families | 23 / 0.846 | 45 / 0.762 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | sender | outside reference families | 3 / 0.667 | 65 / 0.893 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | recipient | outside reference families | 4 / 1.000 | 63 / 0.913 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | sending_place | outside reference families | 23 / 0.846 | 45 / 0.780 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | sender | outside reference families | 3 / 1.000 | 65 / 0.862 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | recipient | outside reference families | 4 / 1.000 | 63 / 0.874 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | sending_place | outside reference families | 23 / 0.846 | 45 / 0.700 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sender | outside reference families | 3 / 0.667 | 65 / 0.777 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient | outside reference families | 4 / 0.857 | 63 / 0.837 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sending_place | outside reference families | 23 / 0.846 | 45 / 0.750 |
@@ -85,6 +105,11 @@ Paired ed2 F1 differences (candidate minus comparator) with 95% document bootstr
 | Claude Fable 5.1, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.066 (-0.052 to +0.184, n 68) | -0.053 (-0.143 to +0.031, n 68) | -0.042 (-0.114 to +0.000, n 68) | +0.017 (+0.000 to +0.058, n 68) |
 | Claude Fable 5.1, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.076 (-0.029 to +0.189, n 68) | -0.030 (-0.118 to +0.050, n 68) | +0.000 (-0.085 to +0.086, n 68) | +0.000 (+0.000 to +0.000, n 68) |
 | Claude Fable 5.1, lead request, text and 1,600 px page images vs tagging | +0.049 (-0.039 to +0.143, n 68) | +0.056 (-0.008 to +0.136, n 68) | +0.101 (-0.047 to +0.253, n 68) | +0.086 (-0.009 to +0.190, n 68) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images vs historical 3k | +0.130 (+0.020 to +0.248, n 68) | -0.054 (-0.139 to +0.010, n 68) | -0.030 (-0.102 to +0.000, n 68) | +0.000 (+0.000 to +0.000, n 68) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images vs historical 3k repeat | +0.130 (+0.020 to +0.248, n 68) | -0.053 (-0.144 to +0.026, n 68) | -0.048 (-0.124 to +0.000, n 68) | -0.017 (-0.059 to +0.000, n 68) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.057 (-0.049 to +0.163, n 68) | -0.076 (-0.166 to +0.000, n 68) | -0.030 (-0.102 to +0.000, n 68) | +0.000 (+0.000 to +0.000, n 68) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.067 (-0.030 to +0.166, n 68) | -0.054 (-0.140 to +0.018, n 68) | +0.012 (-0.051 to +0.089, n 68) | -0.017 (-0.058 to +0.000, n 68) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images vs tagging | +0.040 (-0.064 to +0.148, n 68) | +0.033 (-0.027 to +0.106, n 68) | +0.113 (-0.036 to +0.261, n 68) | +0.069 (-0.024 to +0.168, n 68) |
 | Claude Haiku 4.5, lead request, text only vs historical 3k | -0.003 (-0.101 to +0.094, n 68) | -0.066 (-0.148 to +0.001, n 68) | -0.083 (-0.188 to +0.017, n 68) | -0.054 (-0.172 to +0.051, n 68) |
 | Claude Haiku 4.5, lead request, text only vs historical 3k repeat | -0.003 (-0.101 to +0.094, n 68) | -0.065 (-0.150 to +0.009, n 68) | -0.101 (-0.196 to -0.013, n 68) | -0.072 (-0.178 to +0.024, n 68) |
 | Claude Haiku 4.5, lead request, text only vs shipped cloud cap 8k | -0.076 (-0.163 to +0.006, n 68) | -0.089 (-0.179 to -0.016, n 68) | -0.083 (-0.188 to +0.017, n 68) | -0.054 (-0.172 to +0.051, n 68) |
@@ -95,6 +120,21 @@ Paired ed2 F1 differences (candidate minus comparator) with 95% document bootstr
 | Claude Haiku 4.5, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.050 (-0.047 to +0.152, n 68) | -0.076 (-0.165 to +0.000, n 68) | -0.096 (-0.238 to +0.041, n 68) | -0.015 (-0.138 to +0.103, n 68) |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.060 (-0.030 to +0.163, n 68) | -0.054 (-0.142 to +0.022, n 68) | -0.054 (-0.187 to +0.079, n 68) | -0.032 (-0.152 to +0.080, n 68) |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images vs tagging | +0.033 (-0.059 to +0.121, n 68) | +0.033 (-0.029 to +0.106, n 68) | +0.047 (-0.111 to +0.210, n 68) | +0.054 (-0.076 to +0.199, n 68) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images vs historical 3k | +0.179 (+0.062 to +0.301, n 68) | +0.008 (-0.046 to +0.063, n 68) | -0.024 (-0.100 to +0.042, n 68) | +0.034 (+0.000 to +0.089, n 68) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images vs historical 3k repeat | +0.179 (+0.062 to +0.301, n 68) | +0.009 (-0.059 to +0.078, n 68) | -0.042 (-0.123 to +0.028, n 68) | +0.017 (-0.040 to +0.076, n 68) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.106 (-0.005 to +0.215, n 68) | -0.015 (-0.080 to +0.049, n 68) | -0.024 (-0.100 to +0.042, n 68) | +0.034 (+0.000 to +0.089, n 68) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.116 (+0.018 to +0.223, n 68) | +0.008 (-0.051 to +0.070, n 68) | +0.018 (-0.030 to +0.091, n 68) | +0.017 (+0.000 to +0.056, n 68) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images vs tagging | +0.089 (+0.000 to +0.188, n 68) | +0.094 (+0.016 to +0.192, n 68) | +0.119 (-0.033 to +0.269, n 68) | +0.103 (+0.004 to +0.212, n 68) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images vs historical 3k | +0.155 (+0.042 to +0.280, n 68) | -0.015 (-0.064 to +0.029, n 68) | -0.012 (-0.038 to +0.000, n 68) | -0.013 (-0.039 to +0.000, n 68) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images vs historical 3k repeat | +0.155 (+0.042 to +0.280, n 68) | -0.014 (-0.079 to +0.043, n 68) | -0.030 (-0.079 to +0.000, n 68) | -0.030 (-0.078 to +0.000, n 68) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.082 (-0.031 to +0.196, n 68) | -0.038 (-0.105 to +0.022, n 68) | -0.012 (-0.038 to +0.000, n 68) | -0.013 (-0.039 to +0.000, n 68) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.092 (-0.006 to +0.199, n 68) | -0.015 (-0.076 to +0.044, n 68) | +0.030 (-0.066 to +0.137, n 68) | -0.030 (-0.097 to +0.000, n 68) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images vs tagging | +0.064 (-0.019 to +0.160, n 68) | +0.071 (-0.003 to +0.162, n 68) | +0.131 (-0.021 to +0.284, n 68) | +0.057 (-0.036 to +0.158, n 68) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images vs historical 3k | +0.141 (+0.024 to +0.266, n 68) | -0.053 (-0.116 to +0.018, n 68) | -0.061 (-0.152 to +0.000, n 68) | -0.030 (-0.097 to +0.000, n 68) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images vs historical 3k repeat | +0.141 (+0.024 to +0.266, n 68) | -0.052 (-0.129 to +0.029, n 68) | -0.078 (-0.175 to +0.000, n 68) | -0.047 (-0.127 to +0.000, n 68) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images vs shipped cloud cap 8k | +0.068 (-0.044 to +0.181, n 68) | -0.076 (-0.155 to -0.002, n 68) | -0.061 (-0.152 to +0.000, n 68) | -0.030 (-0.097 to +0.000, n 68) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images vs shipped cloud cap 8k repeat | +0.078 (-0.026 to +0.190, n 68) | -0.053 (-0.125 to +0.021, n 68) | -0.019 (-0.117 to +0.072, n 68) | -0.047 (-0.130 to +0.000, n 68) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images vs tagging | +0.051 (-0.046 to +0.156, n 68) | +0.033 (-0.059 to +0.138, n 68) | +0.082 (-0.054 to +0.220, n 68) | +0.039 (-0.070 to +0.151, n 68) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs historical 3k | +0.044 (-0.058 to +0.150, n 68) | -0.094 (-0.176 to -0.021, n 68) | -0.030 (-0.116 to +0.039, n 68) | +0.000 (-0.048 to +0.050, n 68) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs historical 3k repeat | +0.044 (-0.058 to +0.150, n 68) | -0.093 (-0.179 to -0.012, n 68) | -0.048 (-0.138 to +0.021, n 68) | -0.017 (-0.078 to +0.038, n 68) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) vs shipped cloud cap 8k | -0.028 (-0.124 to +0.069, n 68) | -0.117 (-0.205 to -0.037, n 68) | -0.030 (-0.116 to +0.039, n 68) | +0.000 (-0.048 to +0.050, n 68) |
@@ -128,12 +168,24 @@ Evidence on each call's actual input. EntityExtractor accepts exact quotes and n
 | Claude Fable 5.1, lead request, text and 1,600 px page images | sender | 51 / 8 | 0 / 0 | 0 / 0 | 4 / 1 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | recipient | 59 / 6 | 0 / 0 | 0 / 0 | 2 / 1 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | sending_place | 26 / 4 | 0 / 0 | 0 / 0 | 0 / 1 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | sender | 50 / 7 | 0 / 0 | 0 / 0 | 4 / 2 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | recipient | 57 / 7 | 0 / 0 | 0 / 0 | 2 / 1 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | sending_place | 26 / 3 | 0 / 0 | 0 / 0 | 0 / 1 |
 | Claude Haiku 4.5, lead request, text only | sender | 45 / 18 | 0 / 0 | 1 / 0 | 0 / 0 |
 | Claude Haiku 4.5, lead request, text only | recipient | 46 / 6 | 7 / 0 | 2 / 0 | 0 / 0 |
 | Claude Haiku 4.5, lead request, text only | sending_place | 25 / 7 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | sender | 49 / 8 | 0 / 0 | 2 / 0 | 3 / 2 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | recipient | 54 / 7 | 1 / 0 | 3 / 1 | 0 / 0 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | sending_place | 26 / 6 | 0 / 0 | 0 / 1 | 0 / 3 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | sender | 51 / 7 | 0 / 0 | 0 / 0 | 7 / 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | recipient | 58 / 5 | 0 / 0 | 0 / 0 | 6 / 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | sending_place | 27 / 3 | 0 / 0 | 0 / 0 | 0 / 2 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | sender | 51 / 8 | 0 / 0 | 0 / 0 | 5 / 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | recipient | 56 / 6 | 0 / 0 | 0 / 0 | 6 / 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | sending_place | 26 / 4 | 0 / 0 | 0 / 0 | 1 / 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | sender | 51 / 8 | 0 / 0 | 2 / 0 | 3 / 2 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | recipient | 58 / 12 | 0 / 0 | 4 / 1 | 1 / 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | sending_place | 25 / 3 | 0 / 1 | 0 / 0 | 0 / 1 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sender | 49 / 14 | 0 / 0 | 0 / 1 | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | recipient | 58 / 13 | 0 / 0 | 0 / 0 | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | sending_place | 26 / 4 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -173,6 +225,12 @@ Owner evidence uses the checked strata and the canonical rule: lower bound at le
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication | outside reference families | 34 | 33 / 31 | 0.868 (0.765 to 0.958) | too close (n 34) | too close | 20 / 12 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication_date | outside reference families | 23 | 18 / 18 | 1.000 (0.790 to 1.000) | too close (n 23) | too close | 27 / 26 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | recipient_place | outside reference families | 22 | 22 / 22 | 1.000 (0.851 to 1.000) | too close (n 22) | too close (n 26) | 4 / 4 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | kind | outside reference families | 39 | 39 / 39 | 1.000 (0.843 to 1.000) | too close (n 39) | too close | 107 / 104 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | title | outside reference families | 79 | 78 / 72 | 0.923 (0.840 to 0.955) | too close | too close | 1 / 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | byline | outside reference families | 21 | 22 / 20 | 0.902 (0.710 to 0.981) | too close (n 21) | too close | 25 / 24 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication | outside reference families | 34 | 33 / 31 | 0.939 (0.828 to 0.971) | too close (n 34) | too close | 16 / 13 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication_date | outside reference families | 23 | 18 / 18 | 1.000 (0.791 to 1.000) | too close (n 23) | too close | 26 / 25 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | recipient_place | outside reference families | 22 | 22 / 22 | 1.000 (0.851 to 1.000) | too close (n 22) | too close (n 26) | 4 / 4 |
 | Claude Haiku 4.5, lead request, text only | kind | outside reference families | 39 | 39 / 32 | 0.909 (0.730 to 0.950) | too close (n 39) | too close | 107 / 95 |
 | Claude Haiku 4.5, lead request, text only | title | outside reference families | 79 | 66 / 47 | 0.712 (0.599 to 0.799) | below the bar | too close | 0 / 0 |
 | Claude Haiku 4.5, lead request, text only | byline | outside reference families | 21 | 19 / 16 | 0.886 (0.667 to 0.959) | too close (n 21) | too close | 22 / 22 |
@@ -185,6 +243,24 @@ Owner evidence uses the checked strata and the canonical rule: lower bound at le
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication | outside reference families | 34 | 26 / 25 | 0.975 (0.796 to 0.976) | too close (n 34) | too close | 16 / 14 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication_date | outside reference families | 23 | 16 / 16 | 1.000 (0.781 to 1.000) | too close (n 23) | too close | 25 / 25 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | recipient_place | outside reference families | 22 | 22 / 20 | 0.910 (0.716 to 0.954) | too close (n 22) | too close (n 26) | 5 / 4 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | kind | drafter and adjudicator (Gemini 3.7 Flash) | 39 | 39 / 37 | 0.986 (0.830 to 0.986) | too close (n 39) | too close | 97 / 96 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | title | drafter and adjudicator (Gemini 3.7 Flash) | 79 | 78 / 75 | 0.962 (0.887 to 0.980) | fill | too close | 1 / 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | byline | drafter and adjudicator (Gemini 3.7 Flash) | 21 | 22 / 20 | 0.902 (0.710 to 0.981) | too close (n 21) | too close | 25 / 24 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication | drafter and adjudicator (Gemini 3.7 Flash) | 34 | 33 / 30 | 0.938 (0.808 to 0.938) | too close (n 34) | too close | 15 / 15 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 23 | 20 / 20 | 1.000 (0.807 to 1.000) | too close (n 23) | too close | 26 / 25 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 22 | 22 / 22 | 1.000 (0.851 to 1.000) | too close (n 22) | too close (n 26) | 4 / 4 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | kind | drafter and adjudicator (Gemini 3.7 Flash) | 39 | 39 / 37 | 0.986 (0.830 to 0.986) | too close (n 39) | too close | 97 / 96 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | title | drafter and adjudicator (Gemini 3.7 Flash) | 79 | 76 / 73 | 0.961 (0.891 to 0.972) | fill | too close | 1 / 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | byline | drafter and adjudicator (Gemini 3.7 Flash) | 21 | 23 / 21 | 0.938 (0.772 to 0.979) | too close (n 21) | too close | 25 / 24 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication | drafter and adjudicator (Gemini 3.7 Flash) | 34 | 34 / 32 | 0.960 (0.819 to 0.960) | too close (n 34) | too close | 16 / 14 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 23 | 20 / 20 | 1.000 (0.806 to 1.000) | too close (n 23) | too close | 27 / 26 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 22 | 22 / 22 | 1.000 (0.851 to 1.000) | too close (n 22) | too close (n 26) | 4 / 4 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | kind | drafter and adjudicator (Gemini 3.7 Flash) | 39 | 39 / 37 | 0.986 (0.830 to 0.986) | too close (n 39) | too close | 97 / 95 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | title | drafter and adjudicator (Gemini 3.7 Flash) | 79 | 78 / 74 | 0.949 (0.881 to 0.974) | fill | too close | 0 / 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | byline | drafter and adjudicator (Gemini 3.7 Flash) | 21 | 20 / 19 | 0.977 (0.791 to 0.977) | too close (n 21) | too close | 24 / 24 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication | drafter and adjudicator (Gemini 3.7 Flash) | 34 | 34 / 31 | 0.940 (0.799 to 0.940) | too close (n 34) | too close | 16 / 14 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication_date | drafter and adjudicator (Gemini 3.7 Flash) | 23 | 20 / 20 | 1.000 (0.807 to 1.000) | too close (n 23) | too close | 25 / 24 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | recipient_place | drafter and adjudicator (Gemini 3.7 Flash) | 22 | 22 / 21 | 0.962 (0.812 to 0.962) | too close (n 22) | too close (n 26) | 4 / 4 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | drafter and adjudicator (Gemini 3.7 Flash) | 39 | 39 / 37 | 0.986 (0.830 to 0.986) | too close (n 39) | too close | 97 / 94 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | drafter and adjudicator (Gemini 3.7 Flash) | 79 | 70 / 59 | 0.843 (0.746 to 0.902) | too close | too close | 0 / 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | drafter and adjudicator (Gemini 3.7 Flash) | 21 | 19 / 16 | 0.866 (0.651 to 0.956) | too close (n 21) | too close | 24 / 23 |
@@ -199,6 +275,9 @@ Owner evidence uses the checked strata and the canonical rule: lower bound at le
 | Qwen3.6 27B FP8, unified call (Sherlock, thinking off) | recipient_place | outside reference families | 22 | 21 / 19 | 0.907 (0.705 to 0.952) | too close (n 22) | too close (n 26) | 5 / 3 |
 
 - Gemini 3.7 Flash, the app's item-field call on the page images (gateway; drafter A) clears the evidence floor for title on the scored proposal panel.
+- Gemini 4 Hydrogen, lead request, text and 1,600 px page images clears the evidence floor for title on the scored proposal panel.
+- Gemini 4 Neon, lead request, text and 1,600 px page images clears the evidence floor for title on the scored proposal panel.
+- Gemini 3.8 Flash, lead request, text and 1,600 px page images clears the evidence floor for title on the scored proposal panel.
 
 Checked pairs answered / in scope by panel part for the unified arms. The JSON includes unknown labels, unchecked disputes and coverage for the comparators as well.
 
@@ -216,6 +295,12 @@ Checked pairs answered / in scope by panel part for the unified arms. The JSON i
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 0 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | title | 53 / 107 | 30 / 30 | 2 / 10 | 1 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 0 |
 | Claude Haiku 4.5, lead request, text only | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
 | Claude Haiku 4.5, lead request, text only | title | 53 / 107 | 30 / 30 | 2 / 10 | 0 |
 | Claude Haiku 4.5, lead request, text only | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
@@ -228,6 +313,24 @@ Checked pairs answered / in scope by panel part for the unified arms. The JSON i
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 2 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 1 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | title | 53 / 107 | 30 / 30 | 2 / 10 | 1 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | title | 53 / 107 | 30 / 30 | 2 / 10 | 1 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | title | 53 / 107 | 30 / 30 | 2 / 10 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication | 20 / 107 | 19 / 30 | 0 / 10 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication_date | 17 / 34 | 11 / 30 | 0 / 0 | 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | recipient_place | 26 / 65 | 0 / 0 | 3 / 8 | 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | 30 / 107 | 9 / 30 | 0 / 10 | 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | 53 / 107 | 30 / 30 | 2 / 10 | 0 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | 15 / 34 | 10 / 30 | 0 / 0 | 0 |
@@ -269,6 +372,18 @@ Paired on the owner-checked pairs both routes answered (right: the ed2 match, or
 | Claude Fable 5.1, lead request, text and 1,600 px page images | tagging call | publication | 27 | 9 | 0 | 3 | 0.004 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 13 | 2 | 3 | 0.007 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | tagging call | recipient_place | 26 | 3 | 0 | 0 | 0.250 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | kind | 38 | 1 | 0 | 0 | 1.000 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | title | 74 | 3 | 4 | 4 | 1.000 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | byline | 23 | 0 | 2 | 0 | 0.500 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | publication | 33 | 3 | 1 | 2 | 0.625 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | publication_date | 23 | 0 | 5 | 0 | 0.062 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | item-field call | recipient_place | 28 | 1 | 0 | 0 | 1.000 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | kind | 31 | 8 | 0 | 0 | 0.008 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | title | 5 | 72 | 1 | 7 | 0.000 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | byline | 17 | 6 | 1 | 1 | 0.125 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | publication | 27 | 9 | 0 | 3 | 0.004 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 13 | 2 | 3 | 0.007 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | tagging call | recipient_place | 26 | 3 | 0 | 0 | 0.250 |
 | Claude Haiku 4.5, lead request, text only | item-field call | kind | 31 | 1 | 7 | 0 | 0.070 |
 | Claude Haiku 4.5, lead request, text only | item-field call | title | 51 | 2 | 27 | 5 | 0.000 |
 | Claude Haiku 4.5, lead request, text only | item-field call | byline | 19 | 0 | 6 | 0 | 0.031 |
@@ -293,6 +408,42 @@ Paired on the owner-checked pairs both routes answered (right: the ed2 match, or
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | tagging call | publication | 22 | 8 | 5 | 4 | 0.581 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 11 | 2 | 5 | 0.022 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | tagging call | recipient_place | 24 | 2 | 2 | 1 | 1.000 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | kind | 37 | 0 | 1 | 1 | 1.000 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | title | 76 | 4 | 2 | 3 | 0.688 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | byline | 23 | 0 | 2 | 0 | 0.500 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | publication | 33 | 2 | 1 | 3 | 1.000 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | publication_date | 25 | 0 | 3 | 0 | 0.250 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | item-field call | recipient_place | 28 | 1 | 0 | 0 | 1.000 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | kind | 30 | 7 | 1 | 1 | 0.070 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | title | 5 | 75 | 1 | 4 | 0.000 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | byline | 17 | 6 | 1 | 1 | 0.125 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | publication | 24 | 11 | 3 | 1 | 0.057 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 15 | 2 | 1 | 0.002 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | tagging call | recipient_place | 26 | 3 | 0 | 0 | 0.250 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | kind | 37 | 0 | 1 | 1 | 1.000 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | title | 75 | 4 | 3 | 3 | 1.000 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | byline | 23 | 0 | 2 | 0 | 0.500 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | publication | 34 | 3 | 0 | 2 | 0.250 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | publication_date | 25 | 0 | 3 | 0 | 0.250 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | item-field call | recipient_place | 28 | 1 | 0 | 0 | 1.000 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | kind | 30 | 7 | 1 | 1 | 0.070 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | title | 6 | 73 | 0 | 6 | 0.000 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | byline | 17 | 6 | 1 | 1 | 0.125 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | publication | 26 | 11 | 1 | 1 | 0.006 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 15 | 2 | 1 | 0.002 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | tagging call | recipient_place | 26 | 3 | 0 | 0 | 0.250 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | kind | 37 | 0 | 1 | 1 | 1.000 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | title | 76 | 4 | 2 | 3 | 0.688 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | byline | 23 | 0 | 2 | 0 | 0.500 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | publication | 33 | 3 | 1 | 2 | 0.625 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | publication_date | 25 | 0 | 3 | 0 | 0.250 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | item-field call | recipient_place | 27 | 1 | 1 | 0 | 1.000 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | kind | 30 | 7 | 1 | 1 | 0.070 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | title | 6 | 74 | 0 | 5 | 0.000 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | byline | 17 | 6 | 1 | 1 | 0.125 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | publication | 25 | 11 | 2 | 1 | 0.022 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | publication_date | 10 | 15 | 2 | 1 | 0.002 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | tagging call | recipient_place | 26 | 2 | 0 | 1 | 0.500 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | item-field call | kind | 37 | 0 | 1 | 1 | 1.000 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | item-field call | title | 62 | 3 | 16 | 4 | 0.004 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | item-field call | byline | 19 | 0 | 6 | 0 | 0.031 |
@@ -346,6 +497,12 @@ By part (drafted truth; filled / right / truth filled):
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication | 25 / 16 / 20 | 28 / 27 / 29 | 0 / 0 / 0 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | publication_date | 18 / 18 / 23 | 27 / 26 / 28 | - |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | recipient_place | 24 / 24 / 24 | - | 2 / 2 / 2 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | kind | 106 / 104 / 106 | 30 / 29 / 30 | 10 / 10 / 10 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | title | 49 / 45 / 49 | 29 / 26 / 29 | 1 / 1 / 1 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | byline | 24 / 22 / 24 | 23 / 22 / 22 | - |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication | 21 / 17 / 20 | 28 / 27 / 29 | 0 / 0 / 0 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | publication_date | 17 / 17 / 23 | 27 / 26 / 28 | - |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | recipient_place | 24 / 24 / 24 | - | 2 / 2 / 2 |
 | Claude Haiku 4.5, lead request, text only | kind | 106 / 93 / 106 | 30 / 25 / 30 | 10 / 9 / 10 |
 | Claude Haiku 4.5, lead request, text only | title | 39 / 30 / 49 | 27 / 17 / 29 | 0 / 0 / 1 |
 | Claude Haiku 4.5, lead request, text only | byline | 19 / 17 / 24 | 22 / 21 / 22 | - |
@@ -358,6 +515,24 @@ By part (drafted truth; filled / right / truth filled):
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication | 17 / 14 / 20 | 25 / 25 / 29 | 0 / 0 / 0 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | publication_date | 15 / 15 / 23 | 26 / 26 / 28 | - |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | recipient_place | 24 / 22 / 24 | - | 3 / 2 / 2 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | kind | 98 / 95 / 98 | 28 / 28 / 28 | 10 / 10 / 10 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | title | 48 / 46 / 49 | 30 / 28 / 29 | 1 / 1 / 1 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | byline | 24 / 22 / 24 | 23 / 22 / 22 | - |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication | 20 / 17 / 20 | 28 / 28 / 29 | 0 / 0 / 0 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | publication_date | 18 / 18 / 23 | 28 / 27 / 28 | - |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | recipient_place | 24 / 24 / 24 | - | 2 / 2 / 2 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | kind | 98 / 95 / 98 | 28 / 28 / 28 | 10 / 10 / 10 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | title | 48 / 45 / 49 | 28 / 27 / 29 | 1 / 1 / 1 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | byline | 25 / 23 / 24 | 23 / 22 / 22 | - |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication | 21 / 18 / 20 | 29 / 28 / 29 | 0 / 0 / 0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | publication_date | 19 / 19 / 23 | 28 / 27 / 28 | - |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | recipient_place | 24 / 24 / 24 | - | 2 / 2 / 2 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | kind | 98 / 94 / 98 | 28 / 28 / 28 | 10 / 10 / 10 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | title | 48 / 46 / 49 | 29 / 27 / 29 | 1 / 1 / 1 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | byline | 22 / 21 / 24 | 22 / 22 / 22 | - |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication | 21 / 17 / 20 | 29 / 28 / 29 | 0 / 0 / 0 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | publication_date | 17 / 17 / 23 | 28 / 27 / 28 | - |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | recipient_place | 24 / 23 / 24 | - | 2 / 2 / 2 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | kind | 98 / 94 / 98 | 28 / 27 / 28 | 10 / 10 / 10 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | title | 41 / 33 / 49 | 28 / 25 / 29 | 1 / 1 / 1 |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | byline | 20 / 18 / 24 | 23 / 21 / 22 | - |
@@ -380,8 +555,12 @@ Against the owner's Finder tags on the first page. A false year is a wrong year 
 | Gemini 3.7 Flash, the app's tagging call (gateway) | 135 | 100.0% | 84.4% | 93.3% | 3.7% | 23.7% | 79 / 77 (of 93) |
 | Claude Fable 5.1, lead request, text only | 135 | 100.0% | 85.9% | 95.6% | 2.2% | 23.7% | 84 / 81 (of 93) |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | 135 | 99.3% | 88.1% | 97.0% | 4.4% | 11.9% | 89 / 86 (of 93) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | 135 | 99.3% | 87.4% | 94.8% | 5.2% | 14.8% | 88 / 85 (of 93) |
 | Claude Haiku 4.5, lead request, text only | 135 | 91.9% | 80.0% | 85.9% | 6.7% | 23.0% | 81 / 78 (of 93) |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | 135 | 97.0% | 85.2% | 91.1% | 7.4% | 14.8% | 85 / 82 (of 93) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | 135 | 100.0% | 91.1% | 97.0% | 5.2% | 11.1% | 89 / 86 (of 93) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | 135 | 99.3% | 90.4% | 97.0% | 5.2% | 11.1% | 89 / 86 (of 93) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | 135 | 95.6% | 88.1% | 94.1% | 5.2% | 11.1% | 89 / 86 (of 93) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | 135 | 95.6% | 87.4% | 92.6% | 5.2% | 16.3% | 86 / 83 (of 93) |
 | Qwen3.6 27B FP8, unified call (Sherlock, thinking off) | 135 | 100.0% | 87.4% | 94.8% | 8.1% | 14.1% | 87 / 81 (of 93) |
 
@@ -392,8 +571,12 @@ By truth class, year exact (Date Uncertain written):
 | Gemini 3.7 Flash, the app's tagging call (gateway) | 30/38 (12) | 2/9 (7) | 82/88 (13) |
 | Claude Fable 5.1, lead request, text only | 33/38 (12) | 2/9 (7) | 81/88 (13) |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | 32/38 (7) | 2/9 (6) | 85/88 (3) |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | 32/38 (8) | 2/9 (6) | 84/88 (6) |
 | Claude Haiku 4.5, lead request, text only | 29/38 (12) | 2/9 (6) | 77/88 (13) |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | 31/38 (8) | 2/9 (5) | 82/88 (7) |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | 33/38 (7) | 4/9 (5) | 86/88 (3) |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | 33/38 (7) | 3/9 (5) | 86/88 (3) |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | 32/38 (7) | 3/9 (5) | 84/88 (3) |
 | Gemini 3.8 Flash, unified call (AI Studio, thinking low) | 31/38 (8) | 3/9 (6) | 84/88 (8) |
 | Qwen3.6 27B FP8, unified call (Sherlock, thinking off) | 31/38 (10) | 3/9 (3) | 84/88 (6) |
 
@@ -401,8 +584,12 @@ Paired exact years against the tagger, before the separate trace would set the f
 
 - **Claude Fable 5.1, lead request, text only:** both right 111, only unified 5, only tagging 3, neither 16; p 0.727. Years given 146: from the document itself 117, from a neighbour 29 (Date Uncertain on 29 of them), other source 0; no year 4. Quote in the cited text 146, carrying the year 128, both 128 of 146 with app rules (118 of 146 with the older literal check).
 - **Claude Fable 5.1, lead request, text and 1,600 px page images:** both right 113, only unified 6, only tagging 1, neither 15; p 0.125. Years given 146: from the document itself 126, from a neighbour 20 (Date Uncertain on 20 of them), other source 0; no year 4. Quote in the cited text 136, carrying the year 119, both 119 of 146 with app rules (110 of 146 with the older literal check).
+- **Claude Opus 5.5, lead request, text and 1,600 px page images:** both right 113, only unified 5, only tagging 1, neither 16; p 0.219. Years given 146: from the document itself 124, from a neighbour 22 (Date Uncertain on 22 of them), other source 0; no year 4. Quote in the cited text 138, carrying the year 124, both 124 of 146 with app rules (114 of 146 with the older literal check).
 - **Claude Haiku 4.5, lead request, text only:** both right 103, only unified 5, only tagging 11, neither 16; p 0.210. Years given 134: from the document itself 116, from a neighbour 18 (Date Uncertain on 18 of them), other source 0; no year 16. Quote in the cited text 130, carrying the year 122, both 119 of 134 with app rules (110 of 134 with the older literal check).
 - **Claude Haiku 4.5, lead request, text and 1,600 px page images:** both right 110, only unified 5, only tagging 4, neither 16; p 1.000. Years given 138: from the document itself 123, from a neighbour 15 (Date Uncertain on 15 of them), other source 0; no year 12. Quote in the cited text 121, carrying the year 124, both 111 of 138 with app rules (101 of 138 with the older literal check).
+- **Gemini 4 Hydrogen, lead request, text and 1,600 px page images:** both right 113, only unified 10, only tagging 1, neither 11; p 0.012. Years given 148: from the document itself 125, from a neighbour 23 (Date Uncertain on 23 of them), other source 0; no year 2. Quote in the cited text 134, carrying the year 116, both 116 of 148 with app rules (105 of 148 with the older literal check).
+- **Gemini 4 Neon, lead request, text and 1,600 px page images:** both right 113, only unified 9, only tagging 1, neither 12; p 0.021. Years given 148: from the document itself 125, from a neighbour 23 (Date Uncertain on 23 of them), other source 0; no year 2. Quote in the cited text 134, carrying the year 117, both 117 of 148 with app rules (108 of 148 with the older literal check).
+- **Gemini 3.8 Flash, lead request, text and 1,600 px page images:** both right 112, only unified 7, only tagging 2, neither 14; p 0.180. Years given 140: from the document itself 124, from a neighbour 15 (Date Uncertain on 15 of them), other source 1; no year 10. Quote in the cited text 124, carrying the year 118, both 109 of 140 with app rules (101 of 140 with the older literal check).
 - **Gemini 3.8 Flash, unified call (AI Studio, thinking low):** both right 113, only unified 5, only tagging 1, neither 16; p 0.219. Years given 137: from the document itself 116, from a neighbour 21 (Date Uncertain on 21 of them), other source 0; no year 13. Quote in the cited text 136, carrying the year 129, both 128 of 137 with app rules (119 of 137 with the older literal check).
 - **Qwen3.6 27B FP8, unified call (Sherlock, thinking off):** both right 110, only unified 8, only tagging 4, neither 13; p 0.388. Years given 150: from the document itself 122, from a neighbour 28 (Date Uncertain on 27 of them), other source 0; no year 0. Quote in the cited text 149, carrying the year 135, both 135 of 150 with app rules (124 of 150 with the older literal check).
 
@@ -410,12 +597,16 @@ Paired exact years against the tagger, before the separate trace would set the f
 
 - **Claude Fable 5.1, lead request, text only:** of 150 documents (149 with a P1), announces an enclosure 20 (literal quote 20, normalized quote 20); sent with P1 3 (literal quote 3, normalized quote 3); confidence median 0.05, at least 0.5 on 14, at least 0.9 on 11. Cue words in the quotes: announces: other words 7, announces: attach 4, announces: enclose / enclosure 4, announces: send / sending 3, sent with P1: other words 2, announces: inclose 1, announces: copy / copies 1, sent with P1: enclose / enclosure 1.
 - **Claude Fable 5.1, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 22 (literal quote 19, normalized quote 19); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.05, at least 0.5 on 19, at least 0.9 on 17. Cue words in the quotes: announces: other words 9, announces: attach 5, announces: enclose / enclosure 4, announces: send / sending 2, announces: inclose 1, sent with P1: other words 1, announces: copy / copies 1, sent with P1: enclose / enclosure 1.
+- **Claude Opus 5.5, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 22 (literal quote 18, normalized quote 18); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.03, at least 0.5 on 2, at least 0.9 on 1. Cue words in the quotes: announces: other words 8, announces: enclose / enclosure 6, announces: attach 4, announces: send / sending 2, announces: inclose 1, sent with P1: other words 1, announces: copy / copies 1, sent with P1: enclose / enclosure 1.
 - **Claude Haiku 4.5, lead request, text only:** of 150 documents (149 with a P1), announces an enclosure 17 (literal quote 15, normalized quote 17); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.04, at least 0.5 on 30, at least 0.9 on 24. Cue words in the quotes: announces: attach 4, announces: enclose / enclosure 4, announces: other words 4, announces: send / sending 3, announces: inclose 1, sent with P1: other words 1, announces: accompany 1, sent with P1: enclose / enclosure 1.
 - **Claude Haiku 4.5, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 21 (literal quote 14, normalized quote 15); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.01, at least 0.5 on 26, at least 0.9 on 23. Cue words in the quotes: announces: enclose / enclosure 7, announces: attach 6, announces: other words 5, announces: send / sending 3, sent with P1: other words 1, sent with P1: enclose / enclosure 1.
+- **Gemini 4 Hydrogen, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 20 (literal quote 15, normalized quote 16); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.95, at least 0.5 on 129, at least 0.9 on 129. Cue words in the quotes: announces: other words 8, announces: attach 4, announces: enclose / enclosure 4, announces: send / sending 2, announces: inclose 1, sent with P1: other words 1, announces: copy / copies 1, sent with P1: enclose / enclosure 1.
+- **Gemini 4 Neon, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 21 (literal quote 16, normalized quote 16); sent with P1 2 (literal quote 2, normalized quote 2); confidence median 0.00, at least 0.5 on 13, at least 0.9 on 13. Cue words in the quotes: announces: other words 9, announces: enclose / enclosure 5, announces: attach 4, announces: send / sending 2, announces: inclose 1, sent with P1: other words 1, sent with P1: enclose / enclosure 1.
+- **Gemini 3.8 Flash, lead request, text and 1,600 px page images:** of 150 documents (149 with a P1), announces an enclosure 21 (literal quote 13, normalized quote 13); sent with P1 3 (literal quote 3, normalized quote 3); confidence median 0.00, at least 0.5 on 4, at least 0.9 on 3. Cue words in the quotes: announces: enclose / enclosure 8, announces: attach 6, announces: other words 4, announces: send / sending 2, sent with P1: other words 2, announces: inclose 1, sent with P1: enclose / enclosure 1.
 - **Gemini 3.8 Flash, unified call (AI Studio, thinking low):** of 150 documents (149 with a P1), announces an enclosure 17 (literal quote 16, normalized quote 16); sent with P1 3 (literal quote 3, normalized quote 3); confidence median 0.00, at least 0.5 on 3, at least 0.9 on 3. Cue words in the quotes: announces: enclose / enclosure 6, announces: attach 5, announces: other words 3, sent with P1: other words 2, announces: send / sending 2, announces: inclose 1, sent with P1: enclose / enclosure 1.
 - **Qwen3.6 27B FP8, unified call (Sherlock, thinking off):** of 150 documents (149 with a P1), announces an enclosure 22 (literal quote 21, normalized quote 22); sent with P1 3 (literal quote 3, normalized quote 3); confidence median 0.90, at least 0.5 on 149, at least 0.9 on 149. Cue words in the quotes: announces: attach 5, announces: enclose / enclosure 5, announces: other words 5, announces: send / sending 4, sent with P1: other words 2, announces: inclose 1, announces: copy / copies 1, announces: herewith 1, sent with P1: enclose / enclosure 1.
 
-Subject tags (no truth; the prompt asks for 2 to 6): Claude Fable 5.1, lead request, text only mean 5.32 a document, in range on 150 of 150; Claude Fable 5.1, lead request, text and 1,600 px page images mean 5.56 a document, in range on 150 of 150; Claude Haiku 4.5, lead request, text only mean 4.44 a document, in range on 149 of 150; Claude Haiku 4.5, lead request, text and 1,600 px page images mean 4.51 a document, in range on 150 of 150; Gemini 3.8 Flash, unified call (AI Studio, thinking low) mean 4.03 a document, in range on 146 of 150; Qwen3.6 27B FP8, unified call (Sherlock, thinking off) mean 5.08 a document, in range on 150 of 150.
+Subject tags (no truth; the prompt asks for 2 to 6): Claude Fable 5.1, lead request, text only mean 5.32 a document, in range on 150 of 150; Claude Fable 5.1, lead request, text and 1,600 px page images mean 5.56 a document, in range on 150 of 150; Claude Opus 5.5, lead request, text and 1,600 px page images mean 4.94 a document, in range on 150 of 150; Claude Haiku 4.5, lead request, text only mean 4.44 a document, in range on 149 of 150; Claude Haiku 4.5, lead request, text and 1,600 px page images mean 4.51 a document, in range on 150 of 150; Gemini 4 Hydrogen, lead request, text and 1,600 px page images mean 4.67 a document, in range on 150 of 150; Gemini 4 Neon, lead request, text and 1,600 px page images mean 4.67 a document, in range on 150 of 150; Gemini 3.8 Flash, lead request, text and 1,600 px page images mean 4.11 a document, in range on 150 of 150; Gemini 3.8 Flash, unified call (AI Studio, thinking low) mean 4.03 a document, in range on 146 of 150; Qwen3.6 27B FP8, unified call (Sherlock, thinking off) mean 5.08 a document, in range on 150 of 150.
 
 ## Cost and latency
 
@@ -432,8 +623,12 @@ Separate historical ledgers. The tagging and item calls come from the 299-docume
 
 - Claude Fable 5.1, lead request, text only: no matched cost ledger in this score.
 - Claude Fable 5.1, lead request, text and 1,600 px page images: no matched cost ledger in this score.
+- Claude Opus 5.5, lead request, text and 1,600 px page images: no matched cost ledger in this score.
 - Claude Haiku 4.5, lead request, text only: no matched cost ledger in this score.
 - Claude Haiku 4.5, lead request, text and 1,600 px page images: no matched cost ledger in this score.
+- Gemini 4 Hydrogen, lead request, text and 1,600 px page images: no matched cost ledger in this score.
+- Gemini 4 Neon, lead request, text and 1,600 px page images: no matched cost ledger in this score.
+- Gemini 3.8 Flash, lead request, text and 1,600 px page images: no matched cost ledger in this score.
 - Gemini 3.8 Flash, unified call (AI Studio, thinking low): 299 successful calls, $1.0273 accounted at list price, 3.68 s mean and 3.46 s median. At that rate, the projected cost is $3.44 per 1,000 calls.
 - Qwen3.6 27B FP8, unified call (Sherlock, thinking off): no matched cost ledger in this score.
 - Historical 3k: $10.51 per 1,000 documents, 19.4 s of sequential calls per document, both projected. Assumes tagging, trace and item fields on every document, and the entity call on 138/299. Dating images are outside this scenario.
@@ -448,8 +643,12 @@ All lead arms ran on the Claude and ChatGPT subscriptions (a one-item exception 
 |---|---|---|---|---|---|---|---|
 | Claude Fable 5.1, lead request, text only | 150 | claude-fable-5-1 | 0.0 | 2 | 473 | $118 | 7.9 / 6.9 |
 | Claude Fable 5.1, lead request, text and 1,600 px page images | 150 | claude-fable-5-1 | 2.3 | 2 | 463 | $223 | 8.7 / 7.9 |
+| Claude Opus 5.5, lead request, text and 1,600 px page images | 150 | claude-opus-5-5 | 2.3 | 2 | 399 | $91 | 7.3 / 7.1 |
 | Claude Haiku 4.5, lead request, text only | 150 | claude-haiku-4-5-20251001 | 0.0 | 2419 | 8913 | $50 | 72.8 / 70.9 |
 | Claude Haiku 4.5, lead request, text and 1,600 px page images | 150 | claude-haiku-4-5-20251001 | 2.3 | 10 | 8096 | $55 | 68.0 / 67.1 |
+| Gemini 4 Hydrogen, lead request, text and 1,600 px page images | 150 | Gemini 4 Hydrogen (Low) | 2.3 | 20348 | 1120 | not reported | 12.7 / 12.0 |
+| Gemini 4 Neon, lead request, text and 1,600 px page images | 150 | Gemini 4 Neon (Low) | 2.3 | 19426 | 1484 | not reported | 21.4 / 20.4 |
+| Gemini 3.8 Flash, lead request, text and 1,600 px page images | 150 | gemini-3.8-flash | 2.3 | 5478 | 274 | not reported | 5.8 / 5.1 |
 
 Claude input tokens are what the CLI reports after its prompt cache, so they understate the request. Historical Gemini 3.8 Flash at list price: $3.44 per 1,000 documents (metadata-unified.md).
 

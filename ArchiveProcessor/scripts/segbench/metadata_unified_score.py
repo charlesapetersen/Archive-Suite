@@ -73,8 +73,12 @@ ARM_NAMES = {
     "unified-qwen3.6-27b": ("Qwen3.6 27B FP8, unified call (Sherlock, thinking off)", "qwen", M.HISTORICAL_WINDOW),
 }
 # W49.proc-metadata-consolidate-lead: the revised lead request on the same Vision text, subscription routes, effort low
-LEAD_MODELS = {"fable-5.1": ("Claude Fable 5.1", "claude"), "gpt-6.2-astra": ("GPT-6.2 Astra", "gpt"),
-               "haiku-4.5": ("Claude Haiku 4.5", "claude"), "gpt-6.1-terra": ("GPT-6.1 Terra", "gpt")}
+LEAD_MODELS = {"fable-5.1": ("Claude Fable 5.1", "claude"), "opus-5.5": ("Claude Opus 5.5", "claude"),
+               "gpt-6.2-astra": ("GPT-6.2 Astra", "gpt"),
+               "haiku-4.5": ("Claude Haiku 4.5", "claude"), "gpt-6.1-terra": ("GPT-6.1 Terra", "gpt"),
+               "gemini-4-hydrogen": ("Gemini 4 Hydrogen", "gemini"),
+               "gemini-4-neon": ("Gemini 4 Neon", "gemini"),
+               "gemini-3.8-flash": ("Gemini 3.8 Flash", "gemini")}
 for _slug, (_label, _family) in LEAD_MODELS.items():
     for _media, _words in (("text", "text only"), ("image", "text and 1,600 px page images")):
         ARM_NAMES[f"lead-{_slug}-{_media}"] = (f"{_label}, lead request, {_words}", _family, M.LEAD_WINDOW)
