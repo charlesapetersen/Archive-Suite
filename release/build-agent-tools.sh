@@ -95,8 +95,16 @@ if not der or int.from_bytes(trailer[:4], "little") != len(der):
     sys.exit("Invalid MCPB signature length.")
 signature.write_bytes(der)
 PY
-/usr/bin/openssl smime -verify -binary -inform DER -in "$WORK/signature.der" \
-  -content "$WORK/unsigned.zip" -noverify -nointern -certfile "$CERT" -out /dev/null
+if [ -n "${MCPB_SIGN_INTERMEDIATE:-}" ] || [ -n "${MCPB_SIGN_CA_BUNDLE:-}" ]; then
+  VERIFY_CERTS="$WORK/verify-certs.pem"
+  cat "$CERT" ${MCPB_SIGN_INTERMEDIATE:+"$MCPB_SIGN_INTERMEDIATE"} > "$VERIFY_CERTS"
+  /usr/bin/openssl smime -verify -binary -inform DER -in "$WORK/signature.der" \
+    -content "$WORK/unsigned.zip" -CAfile "${MCPB_SIGN_CA_BUNDLE:-/etc/ssl/cert.pem}" \
+    -certfile "$VERIFY_CERTS" -out /dev/null
+else
+  /usr/bin/openssl smime -verify -binary -inform DER -in "$WORK/signature.der" \
+    -content "$WORK/unsigned.zip" -noverify -nointern -certfile "$CERT" -out /dev/null
+fi
 
 install -d -m 755 "$DEST" "$DEST/archive-suite"
 install -m 755 "$BIN" "$DEST/archivesuite"

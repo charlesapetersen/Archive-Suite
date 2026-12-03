@@ -28,7 +28,7 @@ enum ArchiveMCP {
 
     static func run(service: ReadService, allowWrites: Bool) async throws {
         let transport = try MCPStdio()
-        let server = Server(name: "Archive Suite", version: "1.1",
+        let server = Server(name: "Archive Suite", version: "1.0",
                             capabilities: .init(prompts: .init(), resources: .init(), tools: .init()))
 
         await server.withMethodHandler(ListTools.self) { params in

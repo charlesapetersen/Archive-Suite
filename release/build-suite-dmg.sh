@@ -130,7 +130,29 @@ for a in "${APPS[@]}"; do
   python3 "$ROOT/release/audit-macos-app.py" "${audit_inputs[@]}" || exit 1
 done
 if [ "$AUDIT_ONLY" = 1 ]; then
-  echo "✓ Signed Release app audit passed"
+  AUDIT_STAGE="$(mktemp -d)"
+  trap 'rm -rf "$AUDIT_STAGE"' EXIT
+  if ! SIGN_IDENTITY="$SIGN_IDENTITY" "$ROOT/release/build-agent-tools.sh" "$VER" "$AUDIT_STAGE/Agent Tools"; then
+    echo "✗ Agent Tools build or signing failed" >&2
+    exit 1
+  fi
+  CLI_BIN="$AUDIT_STAGE/Agent Tools/archivesuite"
+  [ -x "$CLI_BIN" ] || { echo "✗ Agent Tools missing executable archivesuite"; exit 1; }
+  ARCHS="$(lipo -info "$CLI_BIN" 2>&1 || true)"
+  if ! grep -q "arm64" <<<"$ARCHS" || ! grep -q "x86_64" <<<"$ARCHS"; then
+    echo "✗ archivesuite is not a universal binary (arm64 + x86_64): $ARCHS"; exit 1
+  fi
+  codesign --verify --strict "$CLI_BIN" || { echo "✗ archivesuite signature invalid"; exit 1; }
+  CS_INFO="$(codesign -dvv "$CLI_BIN" 2>&1 || true)"
+  if ! grep -qE "flags=.*runtime" <<<"$CS_INFO"; then
+    echo "✗ archivesuite does not have hardened runtime enabled"; exit 1
+  fi
+  [ -f "$AUDIT_STAGE/Agent Tools/ArchiveSuite.mcpb" ] || { echo "✗ Agent Tools missing ArchiveSuite.mcpb"; exit 1; }
+  [ -f "$AUDIT_STAGE/Agent Tools/archive-suite/SKILL.md" ] || { echo "✗ Agent Tools missing archive-suite/SKILL.md"; exit 1; }
+  if [ ! -d "$AUDIT_STAGE/Agent Tools/Notices" ] || [ -z "$(ls -A "$AUDIT_STAGE/Agent Tools/Notices" 2>/dev/null)" ]; then
+    echo "✗ Agent Tools missing third-party Notices"; exit 1
+  fi
+  echo "✓ Signed Release app + Agent Tools audit passed"
   exit 0
 fi
 

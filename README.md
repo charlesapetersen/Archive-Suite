@@ -37,7 +37,7 @@ Sonoma or later. Each app includes its third-party notices under
 route: the earlier DMGs were built for private use and have been withdrawn, and no public release is
 posted yet. When one is, it will appear on the
 [Releases page](https://github.com/charlesapetersen/Archive-Suite/releases) as a single DMG holding
-all three apps.
+all three apps plus **Agent Tools**.
 
 In any macOS app, choose **Help ▸ Check for Updates…** to look for a newer
 Archive Suite release. The check runs on demand and sends a public GitHub
@@ -103,7 +103,7 @@ settings and ask for the scope list at `archivesuite://scopes`, or provide a sel
 
 **Build the Agent Tools folder from source.** Install the official packager with
 `npm install -g @anthropic-ai/mcpb@2.1.2`, then run
-`release/build-agent-tools.sh 1.1.0 /path/to/agent-tools` in a worktree. The builder stages a
+`release/build-agent-tools.sh 1.0.0 /path/to/agent-tools` in a worktree. The builder stages a
 universal macOS executable, the signed extension, the Skill, and license notices. Its default
 local signing identity and PEM files come from `ops/setup-signing-cert.sh`. Distribution builds
 can set `SIGN_IDENTITY` for macOS and `MCPB_SIGN_CERT`, `MCPB_SIGN_KEY`, and optionally

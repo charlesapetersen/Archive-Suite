@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "archive-suite",
   "display_name": "Archive Suite",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "description": "Search and cite PDFs, stored OCR, notes and extracts from selected local Archive Suite scopes.",
   "author": { "name": "Archive Suite" },
   "compatibility": { "platforms": ["darwin"] },
