@@ -2,6 +2,21 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## The release-driver lint does not see twelve guarded files in the app target (2026-12-02)
+
+- `scripts/lint-release-drivers.sh` checks only `*TestDriver`, `*ProofDriver` and `*Contract` files. Twelve whole-file
+  `#if DEBUG` files (5,345 lines; `*Tests`, `*Test`, `*Fixture`, `*Probe`, `*LiveDriver` and `ProcessorUITestConfiguration`)
+  are never checked for their guard, and a new file with one of those suffixes passes the no-new-inline-driver rule. Found by
+  the 2026-12-02 architecture review ([record](../old/W49.proc-arch-review-20261202.md)). (queued: W49.proc-driver-lint-suffixes)
+
+## Two seam checks are red or blind at `aa730f05c` (2026-12-02)
+
+- `scripts/check-page-reader-seam.sh` exits 1 because the manual-review `ocr` status property matches its reader-call
+  pattern, so `scripts/test-page-reader.sh` is red on main; the health gate does not run it. `scripts/check-local-model-seam.sh`
+  exempts the whole `OCR/SearchableArchival.swift` file, whose `run(_ qpdf: URL, …)` launches any URL and now has a second
+  production caller (`PDFNoteLinkWriter`); it has no caller check for it. `scripts/check-pipeline-seam.sh` does not cover the
+  manual-review, Live Capture and adoption filers, which build their catalogue record themselves. (queued: W49.proc-seam-checks-1202)
+
 ## FIXED (2026-12-01) — Processor release-driver and tag-vocabulary gate failures
 
 The Improve OCR preservation driver's Swift imports are inside its debug guard. The tag-vocabulary
