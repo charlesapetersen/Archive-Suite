@@ -427,6 +427,34 @@ final class LocalModelSupervisor {
         }
     }
 
+    /// Serializes an async request to an external loopback server on this Mac (such as Ollama or LM Studio,
+    /// `OpenAICompatibleClient.streamLocally` with `managed == nil`) against managed MLX workers
+    /// (W49.proc-s071-check / S-071): waits for any active read or stage to finish, unloads any resident MLX worker,
+    /// holds the supervisor's exclusivity turn while `body` runs, and releases it when `body` returns or throws.
+    func withExternalServerTurn<T: Sendable>(
+        named name: String,
+        _ body: @Sendable () async throws -> T
+    ) async throws -> T {
+        let started = generation
+        while busy || removing || stage != nil {
+            guard started == generation else { throw Failure.stopped }
+            try await wait()
+        }
+        guard started == generation else { throw Failure.stopped }
+        busy = true
+        idle?.cancel()
+        idle = nil
+        defer { release() }
+        try await unload()
+        try Task.checkCancellation()
+        guard started == generation else { throw Failure.stopped }
+        note("external server \(name)")
+        defer { note("external server end \(name)") }
+        let value = try await body()
+        guard started == generation else { throw Failure.stopped }
+        return value
+    }
+
     /// Synchronous off-main bridge for `withExternalModel` (used by `PDFGenerator.handPlacement`, S-059).
     /// Must never be called on the main thread (the supervisor is `@MainActor`).
     nonisolated static func runExternalModelSync<T: Sendable>(

@@ -515,7 +515,6 @@ Every `W46.settings-*` item has shipped; their entries are in `SUITE_TODO_DONE.m
 
 
 
-- [ ] **W49.proc-s071-check — Fix S-071: coordinate Ovis photo rereads with held external handwriting-server requests [S]** (lane: processor) (uses: build,machine) — **Owner, 2026-12-02 (Decision 3 lean 2-step rule):** Codex Astra found S-071 and Claude Opus 5.5 already reproduced overlap on fresh and resumed scratch runs (`W49.proc-s071-verify`); skip redundant 3rd-session re-verification and fix directly (unpinned from Codex). Route Ovis photo rereads and own-server handwriting turns through the local-model supervisor's exclusivity lock so both do not hold heavy local RAM concurrently (or ask owner only if a real UX trade-off prevents serialization). Keep `ArchiveProcessor/scripts/test-vision-photo-retry-overlap.sh` as the regression test and update `verification/SUSPECTS.md` (S-071 → `fixed`). [Evidence](verification/evidence/processor/W49.proc-s071-verify.md).
 
 
 

@@ -222,7 +222,11 @@ struct OpenAICompatibleClient: Sendable {
         body["stream"] = true
         let request = try makeRequest(body: body, timeoutInterval: requestTimeout)
         do {
-            guard let managed else { return try await stream(request) }
+            guard let managed else {
+                return try await LocalModelSupervisor.serving.withExternalServerTurn(named: modelID) {
+                    try await stream(request)
+                }
+            }
             return try await LocalModelSupervisor.serving.withEndpoint(managed) { url, secret in
                 try await stream(Self.pointed(request, at: url, secret: secret))
             }
