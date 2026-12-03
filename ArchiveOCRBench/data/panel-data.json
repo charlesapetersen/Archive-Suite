@@ -31817,6 +31817,15 @@
     "exact": 52,
     "within1": 58,
     "on_page": 56
+   },
+   {
+    "arm": "colab:gemini-3.8-flash",
+    "variant": "image",
+    "n": 118,
+    "exact": 51,
+    "within1": 58,
+    "on_page": 55,
+    "name": "Gemini 3.8 Flash (Ultra plan in Colab, 2,400 px; 118 of the 122)"
    }
   ],
   "retrieval": [
@@ -71546,6 +71555,55 @@
      "lo": 93.3,
      "hi": 97.3,
      "seconds": 0.178,
+     "usd_per_page": 0.0
+    }
+   },
+   {
+    "id": "vision=paddle>llm1-38",
+    "name": "Vision and PP-LCNet agree, else Gemini 3.8 Flash (Ultra plan in Colab; held-out pages only)",
+    "all": null,
+    "owner96": null,
+    "public": null,
+    "L1": null,
+    "L4": null,
+    "L7": null,
+    "N1": null,
+    "N4": null,
+    "N5": null,
+    "heldout": {
+     "n": 476,
+     "exact": 464,
+     "axis": 8,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 97.5,
+     "lo": 95.6,
+     "hi": 98.6,
+     "seconds": 0.776,
+     "usd_per_page": 0.0
+    },
+    "heldout_replaced": {
+     "n": 76,
+     "exact": 68,
+     "axis": 4,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 89.5,
+     "lo": 80.6,
+     "hi": 94.6,
+     "seconds": 3.003,
+     "usd_per_page": 0.0
+    },
+    "heldout_boxes": {
+     "n": 400,
+     "exact": 396,
+     "axis": 4,
+     "flip": 0,
+     "abstain": 0,
+     "pct": 99.0,
+     "lo": 97.5,
+     "hi": 99.6,
+     "seconds": 0.353,
      "usd_per_page": 0.0
     }
    }

@@ -70,6 +70,8 @@ Flash through the owner's Google AI Ultra subscription on the owner's personal G
 Colab under the Ultra plan. Not OpenRouter and no API key: no money is spent. This is an owner
 exception to the project's plan-route rule for this item only. Keep the scoring labels and saved
 replies local, and record the model revision that answered.
+Discharged on 2026-12-03. All 240 requests answered on the Ultra plan in Colab, revision
+`google/gemini-3.8-flash`, $0; results in `ArchiveProcessor/segbench-results/model-sweep-owner-gemini.md`.
 
 ## How this file works
 

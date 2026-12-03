@@ -104,6 +104,10 @@ CACHED_MAC8 = DI.PACK / "mac" / f"{QWEN8}-{SIDE8}"
 ON_GEMINI8 = "gemini3.7-flash-gw+8b-image"        # Gemini's trace replies, the 8B as step 2
 ON_QWEN8 = "qwen3.6-27b+8b-image"                 # the 27B's trace replies, the 8B as step 2
 BASE8 = {ON_GEMINI8: GEMINI, ON_QWEN8: QWEN}
+# W46.model-sweep-owner-gemini: Gemini 3.8 Flash as step 2 on Gemini 3.7's trace replies, its replies to the same
+# image requests (DU.image_body, model swapped) made on the owner's Ultra plan in Colab ($0; colab/gemini_ultra_pack.py).
+ULTRA38 = CACHE / "image-38-ultra"
+ON_GEMINI38U = "gemini3.7-flash-gw+3.8-ultra-image"
 _lock = threading.Lock()
 
 
@@ -953,6 +957,8 @@ def replies(model, d):
     """(trace raw or None, image rec or None) for one document under one model."""
     if model in BASE8:
         return replies(BASE8[model], d)[0], mac8_image(d)
+    if model == ON_GEMINI38U:
+        return replies(GEMINI, d)[0], load(ULTRA38 / (d["id"].replace(":", "_") + ".json"))
     if model == GEMINI:
         t, im = load(trace_dest(d)), load(image_dest(d))
         return (t or {}).get("text") if t else None, im

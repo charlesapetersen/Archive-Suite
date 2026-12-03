@@ -73,7 +73,7 @@ Always pull work top-to-bottom from `ops/agent/queue.sh`:
    - Confirmed 1.0 S1/S2 audit fixes, Processor suspects (`S-068/071/072/073/077`, `W49.proc-s074-notice-live`), and 1.0 `Agent Tools` DMG fixes (`W51.agent-scale-and-cancel`, `W51.agent-dmg-audit-and-version`) using the **lean 2-step verify+fix rule** (batch 2–4 small same-app bugs into one build/test cycle when practical).
    - Pre-RC cross-family delta architecture review (`W49.proc-arch-review`, `4dca78be..HEAD`).
    - `W49.proc-metadata-consolidate-lead` (Claude panel + partial GPT) → `W49.proc-metadata-unified-apply`.
-   - `W46.model-sweep-owner-gemini` (scoring once Ultra/Colab pack finishes; automated GPU/Colab packs can now run click-free via `ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py` under Option B, 2026-12-02).
+   - Automated GPU/Colab packs can run click-free via `ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py` under Option B (2026-12-02).
    - `W50.rc-android-release` (final Drive smoke once owner signs in), `W50.rc-docs-sync`, `W50.rc-clean-vm-smoke`,
      `W50.rc-reverify` (cross-family sign-off), and `W50.rc-release-kit`.
 2. **1.1 queue items (ONLY when every `TIER RC` item is claimed or waiting on an owner action / quota reset):**

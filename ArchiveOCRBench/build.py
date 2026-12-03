@@ -66,6 +66,7 @@ DATING_TRACEABLE = RESULTS / "date-traceable.json"  # W46.date-traceable: date_t
 DATING_TRACEABLE_PAID = RESULTS / "date-traceable-paid.json"  # W46.date-traceable-paid: date_traceable_gateway.py score
 DATING_ENCLOSURE = RESULTS / "date-enclosure.json"  # W46.date-enclosure: date_enclosure.py score
 DATING_IMAGE = RESULTS / "date-image.json"  # W46.date-image: date_image.py score
+MODEL_SWEEP_OWNER = RESULTS / "model-sweep-owner-gemini.json"  # W46.model-sweep-owner-gemini: 3.8 Flash, Ultra plan
 DATING_UNDATED = RESULTS / "date-undated.json"  # W46.date-undated: date_undated.py score
 PUBLIC = RESULTS / "bench-corpus"  # W43.corpus-build: corpus/routes.py report, the public strata
 CHURRO_OVERLAP = PUBLIC / "churro-overlap.json"  # W46.ocr-churro-overlap: page-level image-hash overlap with CHURRO-DS test
@@ -264,6 +265,11 @@ def dating_image():
         arm, variant = key.rsplit("|", 1)
         rows.append({"arm": arm, "name": IMAGE_ARMS.get(arm, arm), "variant": variant, "n": v["n"], "exact": v["exact"],
                      "within1": v["within1"], "on_page": v["on_page"]})
+    if MODEL_SWEEP_OWNER.exists():   # Gemini 3.8 Flash on the same requests, the 118 of the 122 the route can read
+        ip = json.loads(MODEL_SWEEP_OWNER.read_text())["dating"]["image_panel"]["3.8"]
+        rows.append({"arm": "colab:gemini-3.8-flash", "variant": "image", "n": ip["n"], "exact": ip["exact"],
+                     "within1": ip["within1"], "on_page": ip["on_page"],
+                     "name": f"Gemini 3.8 Flash (Ultra plan in Colab, 2,400 px; {ip['n']} of the 122)"})
     ret = d["retrieval"]["summary"]
     retrieval = [{"cls": c, **{a: [ret[c][a]["exact"], ret[c][a]["within1"], ret[c][a]["n"]]
                                for a in ("prev", "near", "nn1", "knn")}}
@@ -1673,6 +1679,10 @@ def rotation():
               "heldout": "held out: 119 owner pages", "heldout_replaced": "held out: the 19 the 96's draw replaced",
               "heldout_boxes": "held out: 100 locked-box pages"}
     rows = [{"id": k, "name": v["name"], **{g: v.get(g) for g in groups}} for k, v in d["routes"].items()]
+    if MODEL_SWEEP_OWNER.exists():   # the held-out cloud rule with Gemini 3.8 Flash's answers in place of 3.7's
+        b = json.loads(MODEL_SWEEP_OWNER.read_text())["rotation"]["routes"]["3.8"]["bench"]
+        rows.append({"id": "vision=paddle>llm1-38", "name": "Vision and PP-LCNet agree, else Gemini 3.8 Flash (Ultra plan "
+                     "in Colab; held-out pages only)", **{g: b.get(g) for g in groups}})
     return {"groups": groups, "rows": rows, "meta": d["bench_meta"], "note": d["bench_note"]}
 
 
