@@ -50,6 +50,20 @@ final class LiveCaptureProcessor: ObservableObject {
         return sources.isEmpty ? nil : sources.reduce(0) { $0 + $1.source.fingerprint.byteCount }
     }
 
+    /// W49.proc-s074-notice-live — scan pages whose printed-note link pass could not read the image,
+    /// carried on a staged segment through resume into the collection run log and Finish summary.
+    struct UnreadScanNotice: Codable, Equatable, Sendable {
+        let name: String
+        let pages: [Int]
+    }
+
+    /// W49.proc-s074-notice-live — whether per-page `generateOutput` should run printed-note linking.
+    /// Multi-page merged segments defer note linking to `mergeDocumentPDFs` so per-page writes do not run
+    /// redundant Vision passes or bake premature same-page links before merged backmatter exists.
+    nonisolated static func linkPrintedNotesPerPage(doMerge: Bool, pageCount: Int) -> Bool {
+        !(doMerge && pageCount > 1)
+    }
+
     /// A staged, fully-processed segment awaiting end-of-session finalization (this is the manifest).
     struct StagedSegment: Codable {
         let groupId: String
@@ -80,6 +94,8 @@ final class LiveCaptureProcessor: ObservableObject {
         var pdfLayerLogNotes: [String]? = nil
         /// Pages whose original scans were embedded after Gemini failed with no second reader available.
         var unreadImageOnlyPageCount: Int? = nil
+        /// W49.proc-s074-notice-live — scan pages the printed-note link pass could not read.
+        var unreadScanNotes: [UnreadScanNotice]? = nil
         /// Validated initial records, in PDF order, frozen before the initial filing attempt.
         var catalogueRecords: [Data]? = nil
         var preservationCopies: [ProcessorPreservationFiling]? = nil
@@ -2010,6 +2026,8 @@ final class LiveCaptureProcessor: ObservableObject {
         var untaggedOutputs: [URL] = []
         var layerNotes: [String] = []
         var unreadImageOnlyPages = 0
+        var unreadScanNotes: [UnreadScanNotice] = []
+        let linkPerPage = Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: pages.count)
         var cataloguePages: [(identity: CataloguePDFIdentity, page: ProcessorCatalogueRecord.SourcePage,
                               failed: Bool, quality: String?, intake: ProcessorPreservationFiling.Intake?)] = []
         // W3.cap-r1 — the app's OWN colour for this segment (the user's colour for a box/folder, if any;
@@ -2039,7 +2057,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
                 pdfImageMB: pdfImageMB, textColumns: textColumns, textLayer: textLayer,
                 // W42.stroke-weight-processor: a live capture is the phone's photo.
-                photographed: true, catalogueIdentity: identity),
+                photographed: true, catalogueIdentity: identity, linkPrintedNotes: linkPerPage),
                 fm.fileExists(atPath: stagedPDF.path) else { continue }
             // W23.h5 — the PDF exists, but does it hold the SCAN? `.placeholder` means it doesn't, so this
             // page's source photo is the only copy of the image and finalize must keep it.
@@ -2048,6 +2066,11 @@ final class LiveCaptureProcessor: ObservableObject {
             if type == .document, output.imagePage == .embedded, filesUnreadPageAsImage(page.result) {
                 unreadImageOnlyPages += 1
                 notes.insert("filed image-only: the first reader failed and no second reader was available", at: 0)
+            }
+            if !output.unreadScanPages.isEmpty {
+                unreadScanNotes.append(UnreadScanNotice(name: page.sourceURL.lastPathComponent, pages: output.unreadScanPages))
+                let list = output.unreadScanPages.map(String.init).joined(separator: ", ")
+                notes.append("note links incomplete: scan page\(output.unreadScanPages.count == 1 ? "" : "s") \(list) could not be read")
             }
             if !notes.isEmpty {
                 layerNotes.append("\(page.sourceURL.lastPathComponent): \(notes.joined(separator: "; "))")
@@ -2086,8 +2109,13 @@ final class LiveCaptureProcessor: ObservableObject {
             let base = pdfURLs[0].deletingPathExtension().lastPathComponent
             let mergedURL = stagingDir.appendingPathComponent(base + "_merged.pdf")
             do {
-                try pdfGen.mergeDocumentPDFs(sourcePDFs: pdfURLs, outputURL: mergedURL,
-                                             catalogueIdentity: mergedIdentity)
+                let mergedUnread = try pdfGen.mergeDocumentPDFs(sourcePDFs: pdfURLs, outputURL: mergedURL,
+                                                                catalogueIdentity: mergedIdentity)
+                unreadScanNotes = mergedUnread.isEmpty ? [] : [UnreadScanNotice(name: mergedURL.lastPathComponent, pages: mergedUnread)]
+                if !mergedUnread.isEmpty {
+                    let list = mergedUnread.map(String.init).joined(separator: ", ")
+                    layerNotes.append("\(mergedURL.lastPathComponent): note links incomplete: scan page\(mergedUnread.count == 1 ? "" : "s") \(list) could not be read")
+                }
                 // The per-page PDFs are about to be deleted, so a tag failure recorded against one of them is
                 // moot — the merged file replaces them and carries its own verdict. Drop them BEFORE tagging
                 // the merged output so the warning only ever names artifacts that still exist.
@@ -2164,6 +2192,7 @@ final class LiveCaptureProcessor: ObservableObject {
                              untaggedOutputs: untaggedOutputs,
                              pdfLayerLogNotes: layerNotes.isEmpty ? nil : layerNotes,
                              unreadImageOnlyPageCount: unreadImageOnlyPages > 0 ? unreadImageOnlyPages : nil,
+                             unreadScanNotes: unreadScanNotes.isEmpty ? nil : unreadScanNotes,
                              catalogueRecords: catalogueRecords, preservationCopies: preservationCopies)
     }
 
@@ -2861,6 +2890,7 @@ final class LiveCaptureProcessor: ObservableObject {
         var counts: [String: Int] = [:]
         var layerNotes: [String: [String]] = [:]
         var unreadImageOnlyPages: [String: Int] = [:]
+        var unreadScans: [String: [UnreadScanNotice]] = [:]
         var labelCalls = 0
         var labelDollars = 0.0
         for plan in plans {
@@ -2871,6 +2901,9 @@ final class LiveCaptureProcessor: ObservableObject {
             for seg in filedSegments {
                 if let notes = seg.pdfLayerLogNotes { layerNotes[key, default: []].append(contentsOf: notes) }
                 unreadImageOnlyPages[key, default: 0] += seg.unreadImageOnlyPageCount ?? 0
+                if let scans = seg.unreadScanNotes, !scans.isEmpty {
+                    unreadScans[key, default: []].append(contentsOf: scans)
+                }
                 guard let usd = labelCharge(seg.groupId) else { continue }
                 labelCalls += 1
                 labelDollars += usd
@@ -2883,6 +2916,9 @@ final class LiveCaptureProcessor: ObservableObject {
             guard let count = counts[key], count > 0 else { continue }
             let snapshot = Self.liveRunSnapshot(store: store, folder: folder, run: runConfig, session: sessionSettings)
             var notes = layerNotes[key] ?? []
+            if let scans = unreadScans[key], !scans.isEmpty {
+                notes.insert(Self.unreadScanFilingNote(scans), at: 0)
+            }
             if let unread = unreadImageOnlyPages[key], unread > 0 {
                 // Put the count first so it survives the run log's per-page detail limit.
                 notes.insert(Self.imageOnlyFilingNote(pageCount: unread), at: 0)
@@ -3543,6 +3579,7 @@ final class LiveCaptureProcessor: ObservableObject {
         var filedExports = Set<URL>()
         var totalSegments = 0
         var unreadImageOnlyPages = 0
+        var unreadScanOutputs: [UnreadScanNotice] = []
         // Move one file; returns true iff it actually LANDED at the destination — so a segment can tell
         // whether ALL of its authoritative PDF outputs were filed (the gate for deleting its source photo).
         func doMove(_ src: URL, to dest: URL) -> Bool {
@@ -3676,6 +3713,9 @@ final class LiveCaptureProcessor: ObservableObject {
                     }
                     filedGroupIds.insert(seg.groupId)
                     unreadImageOnlyPages += seg.unreadImageOnlyPageCount ?? 0
+                    if let scans = seg.unreadScanNotes, !scans.isEmpty {
+                        unreadScanOutputs.append(contentsOf: scans)
+                    }
                     if let first = landed.first { firstPDFs[seg.groupId] = FiledPDF(folder: plan.folder, fileName: first) }
                 }
             }
@@ -3686,9 +3726,17 @@ final class LiveCaptureProcessor: ObservableObject {
             summary += " ⚠️ " + imageOnlyFilingNote(pageCount: unreadImageOnlyPages)
                 + " To try again, add the filed PDF in Process Files and choose Processing → Improve OCR."
         }
+        if !unreadScanOutputs.isEmpty {
+            summary += OCRProcessor.unreadScanSuffix(unreadScanOutputs.map { ($0.name, $0.pages) })
+        }
         return FinalizeOutcome(summary: summary, failedMoves: failedMoves, movedFiles: movedFiles,
                                filedGroupIds: filedGroupIds, allFiled: allFiled, firstPDFs: firstPDFs,
                                filedNames: filedNames, filedExports: filedExports)
+    }
+
+    /// W49.proc-s074-notice-live — per-folder run-log line when note-link scanning could not read one or more scan pages.
+    nonisolated static func unreadScanFilingNote(_ outputs: [UnreadScanNotice]) -> String {
+        OCRProcessor.unreadScanSuffix(outputs.map { ($0.name, $0.pages) }).trimmingCharacters(in: .whitespaces)
     }
 
     /// W49.proc-fix-s045 — the Finish warning for filed documents whose tagging call failed, each named with its reason.
@@ -3969,6 +4017,18 @@ final class LiveCaptureProcessor: ObservableObject {
         }
         let o = executePlans(mapped, fm: fm, requireCatalogue: false)
         return (o.movedFiles, o.failedMoves, o.filedGroupIds, o.allFiled)
+    }
+
+    /// W49.proc-s074-notice-live — exercise `executePlans` finish summary with optional `unreadScanNotes`.
+    nonisolated static func _testFinalizeUnreadSummary(
+        folder: URL, pdfURL: URL, unreadScanNotes: [UnreadScanNotice]?
+    ) -> String {
+        let seg = StagedSegment(groupId: "s074", type: CaptureGroupType.document.rawValue,
+                                collectionKey: "s074", order: 0, pdfURLs: [pdfURL],
+                                imageURLs: [], boxLabelText: nil, pagesComplete: true,
+                                unreadScanNotes: unreadScanNotes)
+        let plan = MovePlan(folder: folder, name: "Doc", appending: false, segments: [seg])
+        return executePlans([plan], requireCatalogue: false).summary
     }
 
     /// Legacy staging-manifest migration (KNOWN_ISSUES #1 — "rotation review skips legacy-manifest segments").

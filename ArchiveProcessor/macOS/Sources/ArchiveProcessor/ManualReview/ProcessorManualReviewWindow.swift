@@ -225,7 +225,11 @@ struct ProcessorManualReviewWindow: View {
             }.joined(separator: "\n")
             return ([item.filename, labels, details].filter { !$0.isEmpty }.joined(separator: " · ")) + "\n" + originals
         }
-        let warnings = continued ? ["Resume the previously approved export as shown below. New draft edits can be exported after it finishes."] : []
+        var warnings = continued ? ["Resume the previously approved export as shown below. New draft edits can be exported after it finishes."] : []
+        let unreadPreview = preview.items.compactMap { $0.unreadScanPages.isEmpty ? nil : ($0.filename, $0.unreadScanPages) }
+        if !unreadPreview.isEmpty {
+            warnings.append(OCRProcessor.unreadScanSuffix(unreadPreview).trimmingCharacters(in: .whitespaces))
+        }
         return ManualReviewPreview(title: "Export Reviewed Photos", rows: rows, warnings: warnings) {
             let saved = try store.open(draft.id)
             guard saved.revision == draft.revision else { throw ManualReviewError.staleDraft }

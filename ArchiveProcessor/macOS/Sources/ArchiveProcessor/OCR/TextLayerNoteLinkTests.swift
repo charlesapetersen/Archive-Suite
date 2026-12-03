@@ -104,6 +104,50 @@ extension TextLayerTestDriver {
             recorder.recordUnreadScans(complete.unreadPages, forSource: input)
             check("S-074 notice: a later complete write of the same output clears it",
                   recorded && recorder.unreadScanOutputs.isEmpty)
+            // W49.proc-s074-notice-live: Live Capture skips per-page linking when merging multiple pages,
+            // and both Live Capture and Manual Review surface unread scan pages only for incomplete reads.
+            check("S-074 live: per-page note linking is disabled iff doMerge && pageCount > 1",
+                  !LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 2)
+                      && !LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 5)
+                      && LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 1)
+                      && LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: false, pageCount: 3))
+            let liveWork = FileManager.default.temporaryDirectory.appendingPathComponent("s074-live-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: liveWork, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: liveWork) }
+            let livePDF1 = liveWork.appendingPathComponent("staged1.pdf")
+            let livePDF2 = liveWork.appendingPathComponent("staged2.pdf")
+            try FileManager.default.copyItem(at: source, to: livePDF1)
+            try FileManager.default.copyItem(at: source, to: livePDF2)
+            let liveIncompleteSummary = LiveCaptureProcessor._testFinalizeUnreadSummary(
+                folder: liveWork.appendingPathComponent("out-incomplete"), pdfURL: livePDF1,
+                unreadScanNotes: [.init(name: "001_merged.pdf", pages: incomplete.unreadPages)])
+            let liveCompleteSummary = LiveCaptureProcessor._testFinalizeUnreadSummary(
+                folder: liveWork.appendingPathComponent("out-complete"), pdfURL: livePDF2,
+                unreadScanNotes: nil)
+            let liveLogNote = LiveCaptureProcessor.unreadScanFilingNote([.init(name: "001_merged.pdf", pages: incomplete.unreadPages)])
+            check("S-074 live: finish summary and run note report unread scan pages and stay clean when complete",
+                  liveIncompleteSummary.contains("⚠️")
+                      && liveIncompleteSummary.contains("001_merged.pdf: PDF page 3")
+                      && liveLogNote.contains("001_merged.pdf: PDF page 3")
+                      && !liveCompleteSummary.contains("⚠️")
+                      && !liveCompleteSummary.contains("note links"))
+            let manualIncomplete = ProcessorManualReviewFiling.CommitResult(
+                files: [.init(id: UUID(), filename: "00001 Letter.pdf", status: .filed,
+                              message: ProcessorManualReviewFiling.unreadScanNotice(for: incomplete.unreadPages),
+                              unreadScanPages: incomplete.unreadPages)],
+                markerWarning: nil)
+            let manualComplete = ProcessorManualReviewFiling.CommitResult(
+                files: [.init(id: UUID(), filename: "00001 Letter.pdf", status: .filed,
+                              message: ProcessorManualReviewFiling.unreadScanNotice(for: complete.unreadPages),
+                              unreadScanPages: complete.unreadPages)],
+                markerWarning: nil)
+            check("S-074 manual review: commit result reports unread scan pages and stays clean when complete",
+                  manualIncomplete.complete
+                      && (manualIncomplete.files.first?.message?.contains("scan page 3") ?? false)
+                      && (manualIncomplete.unreadScanWarning?.contains("00001 Letter.pdf: PDF page 3") ?? false)
+                      && manualComplete.complete
+                      && manualComplete.files.first?.message == nil
+                      && manualComplete.unreadScanWarning == nil)
             if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
                 let dir = URL(fileURLWithPath: keep)
                 try FileManager.default.copyItem(at: linked, to: dir.appendingPathComponent("note-links.pdf"))

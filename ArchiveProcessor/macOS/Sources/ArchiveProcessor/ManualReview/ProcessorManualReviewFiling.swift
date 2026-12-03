@@ -36,6 +36,7 @@ enum ProcessorManualReviewFiling {
         let folder: String?
         let marker: Marker?
         let pages: [PageOrigin]
+        var unreadScanPages: [Int] = []
 
         var physicalPageCount: Int { pages.count * 2 }
     }
@@ -71,6 +72,7 @@ enum ProcessorManualReviewFiling {
         let filename: String
         let status: Status
         var message: String? = nil
+        var unreadScanPages: [Int] = []
     }
 
     struct CommitResult: Sendable {
@@ -79,6 +81,19 @@ enum ProcessorManualReviewFiling {
         var complete: Bool {
             markerWarning == nil && files.allSatisfy { $0.status == .filed || $0.status == .alreadyFiled }
         }
+        /// W49.proc-s074-notice-live — non-nil when any filed PDF had scan pages the note-link pass could not read.
+        var unreadScanWarning: String? {
+            let unread = files.compactMap { $0.unreadScanPages.isEmpty ? nil : ($0.filename, $0.unreadScanPages) }
+            guard !unread.isEmpty else { return nil }
+            return OCRProcessor.unreadScanSuffix(unread).trimmingCharacters(in: .whitespaces)
+        }
+    }
+
+    /// W49.proc-s074-notice-live — per-file message when note-link scanning missed one or more scan pages, else nil.
+    static func unreadScanNotice(for pages: [Int]) -> String? {
+        guard !pages.isEmpty else { return nil }
+        let list = pages.map(String.init).joined(separator: ", ")
+        return "Note links may be incomplete or go to the wrong note: scan page\(pages.count == 1 ? "" : "s") \(list) could not be read"
     }
 
     fileprivate struct PreparedFile: Codable, Sendable {
@@ -262,7 +277,9 @@ enum ProcessorManualReviewFiling {
                     ledger.receipts.insert(file.id)
                     try ProcessorManualReviewJournal.save(ledger, to: preview.resultJournal)
                 }
-                results.append(.init(id: item.id, filename: item.filename, status: published ? .alreadyFiled : .filed))
+                results.append(.init(id: item.id, filename: item.filename, status: published ? .alreadyFiled : .filed,
+                                     message: Self.unreadScanNotice(for: item.unreadScanPages),
+                                     unreadScanPages: item.unreadScanPages))
             }
 
             var markerWarning: String?
@@ -441,7 +458,8 @@ enum ProcessorManualReviewFiling {
             verifiedSources.append(source)
         }
 
-        try PDFGenerator().mergeDocumentPDFs(sourcePDFs: partURLs, outputURL: prepared, catalogueIdentity: identity)
+        let unreadScanPages = try PDFGenerator().mergeDocumentPDFs(
+            sourcePDFs: partURLs, outputURL: prepared, catalogueIdentity: identity)
         guard let pdf = PDFDocument(url: prepared), pdf.pageCount == sourcePages.count * 2,
               pdf.documentRef.flatMap(CataloguePDFIdentity.identity(in:)) == identity else {
             throw ProcessorManualReviewFailure.invalidPreparedPDF(filename)
@@ -457,7 +475,7 @@ enum ProcessorManualReviewFiling {
             preservation: preservation
         )
         return (Item(id: group.id, filename: filename, fields: group.fields, box: box, folder: folder,
-                     marker: group.marker, pages: provenance),
+                     marker: group.marker, pages: provenance, unreadScanPages: unreadScanPages),
                 PreparedFile(id: identity.fileID, pdf: pdfProof, sources: verifiedSources,
                              record: record, preservation: preservation))
     }

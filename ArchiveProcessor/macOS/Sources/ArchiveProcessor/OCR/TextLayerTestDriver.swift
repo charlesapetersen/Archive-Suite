@@ -59,10 +59,14 @@ enum TextLayerTestDriver {
         }
         let reading = memo.joined(separator: "\n")
         let catalogueMode = ProcessInfo.processInfo.environment["TEXTLAYER_CATALOGUE_ONLY"]
-        if catalogueMode == "1" || catalogueMode == "preservation" {
+        if catalogueMode == "1" || catalogueMode == "preservation" || catalogueMode == "notelinks" {
             let legacy = dir.appendingPathComponent("jpeg.pdf")
             guard await write(jpeg, reading: reading, kind: .typewritten, rotation: 0, to: legacy) != nil else {
                 check("8 source PDF fixture written", false)
+                return
+            }
+            if catalogueMode == "notelinks" {
+                noteLinkChecks(in: dir, source: legacy)
                 return
             }
             if catalogueMode == "1" {
