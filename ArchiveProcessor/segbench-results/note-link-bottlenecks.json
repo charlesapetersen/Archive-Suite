@@ -1,0 +1,81 @@
+{
+  "total_gt_markers": 144,
+  "total_fn_gt": 60,
+  "total_en_gt": 84,
+  "shipped_correct_links": 7,
+  "perceptual": {
+    "missed_by_vision_fast": 34,
+    "dropped_height": 48,
+    "dropped_leading": 5,
+    "detected_by_shipped": 48,
+    "dropped_prefix_short": 4,
+    "dropped_baseline": 5
+  },
+  "stage_losses": {
+    "fn_start_or_bare_anchor": 29,
+    "fn_anchor_unrecovered_in_accurate_lines": 16,
+    "en_chapter_lock_or_50pct_gate": 45,
+    "en_anchor_missing_in_backmatter": 1,
+    "blocked_by_isSingleColumn": 41,
+    "en_no_isolated_notes_opener": 39
+  },
+  "recovery_potential": {
+    "oracle_markers_fn_strict": 15,
+    "fix_fn_start_and_bare_anchor": 29,
+    "fix_en_no_chapter_lock_article_or_flexible": 44,
+    "fix_2up_or_2col": 41,
+    "fix_en_opener_and_no_chapter_lock": 39
+  },
+  "works": [
+    {
+      "key": "54JDZGRD",
+      "layout": "1-col footnotes",
+      "gt_markers": 13,
+      "detected": 0,
+      "shipped_links": 0,
+      "bm_openers": 0,
+      "bm_anchors_strict": 0,
+      "bm_anchors_bare": 5
+    },
+    {
+      "key": "SPCEX6ZG",
+      "layout": "1-col endnotes",
+      "gt_markers": 45,
+      "detected": 19,
+      "shipped_links": 0,
+      "bm_openers": 1,
+      "bm_anchors_strict": 44,
+      "bm_anchors_bare": 44
+    },
+    {
+      "key": "4U98S3TL",
+      "layout": "whole-book footnotes",
+      "gt_markers": 42,
+      "detected": 15,
+      "shipped_links": 7,
+      "bm_openers": 0,
+      "bm_anchors_strict": 20,
+      "bm_anchors_bare": 20
+    },
+    {
+      "key": "B78DWR9G",
+      "layout": "2-up endnotes",
+      "gt_markers": 39,
+      "detected": 12,
+      "shipped_links": 0,
+      "bm_openers": 0,
+      "bm_anchors_strict": 3,
+      "bm_anchors_bare": 188
+    },
+    {
+      "key": "UBSMGH6J",
+      "layout": "no-note control",
+      "gt_markers": 5,
+      "detected": 2,
+      "shipped_links": 0,
+      "bm_openers": 0,
+      "bm_anchors_strict": 11,
+      "bm_anchors_bare": 11
+    }
+  ]
+}
