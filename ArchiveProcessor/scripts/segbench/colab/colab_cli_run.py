@@ -145,32 +145,44 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
 
     slug = sanitize_session(pack_name, "pk")
     with tempfile.TemporaryDirectory(prefix="colab-upload-") as tmpdir:
-        tar_path = Path(tmpdir) / f"{pack_name}.tar.gz"
-        with tarfile.open(tar_path, "w:gz") as tf:
-            tf.add(local_pack, arcname=pack_name)
-        total_bytes = tar_path.stat().st_size
         chunk_names: list[str] = []
-        with tar_path.open("rb") as fh:
-            idx = 0
-            while True:
-                buf = fh.read(CHUNK_BYTES)
-                if not buf and idx > 0:
-                    break
-                chunk_name = f"_up_{slug}_{idx:04d}.part"
-                chunk_local = Path(tmpdir) / chunk_name
-                chunk_local.write_bytes(buf)
+        total_bytes = 0
+        buf = bytearray()
+
+        def flush_chunk(data: bytes) -> None:
+            nonlocal total_bytes
+            idx = len(chunk_names)
+            chunk_name = f"_up_{slug}_{idx:04d}.part"
+            chunk_local = Path(tmpdir) / chunk_name
+            chunk_local.write_bytes(data)
+            try:
                 run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
-                chunk_names.append(chunk_name)
-                idx += 1
-                if not buf:
-                    break
+            finally:
+                chunk_local.unlink(missing_ok=True)
+            chunk_names.append(chunk_name)
+            total_bytes += len(data)
+
+        class _ChunkStream:
+            def write(self, b: bytes) -> int:
+                buf.extend(b)
+                while len(buf) >= CHUNK_BYTES:
+                    flush_chunk(bytes(buf[:CHUNK_BYTES]))
+                    del buf[:CHUNK_BYTES]
+                return len(b)
+
+        # Stream an uncompressed tar directly into 16 MiB chunks (peak temp disk = 16 MiB, fast for JPEGs).
+        with tarfile.open(fileobj=_ChunkStream(), mode="w|") as tf:
+            tf.add(local_pack, arcname=pack_name)
+        if buf or not chunk_names:
+            flush_chunk(bytes(buf))
+            buf.clear()
         print(f"Uploaded {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
 
         extract_code = (
             "import os, shutil, tarfile\n"
             "from pathlib import Path\n"
             f"chunks = [Path('/content') / n for n in {chunk_names!r}]\n"
-            f"remote_tar = Path('/content') / {f'_up_{slug}.tar.gz'!r}\n"
+            f"remote_tar = Path('/content') / {f'_up_{slug}.tar'!r}\n"
             "with remote_tar.open('wb') as out:\n"
             "    for c in chunks:\n"
             "        out.write(c.read_bytes())\n"
@@ -180,7 +192,7 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             f"target = drive_packs / {pack_name!r}\n"
             "if target.exists():\n"
             "    shutil.rmtree(target)\n"
-            "with tarfile.open(remote_tar, 'r:gz') as tf:\n"
+            "with tarfile.open(remote_tar, 'r:') as tf:\n"
             "    tf.extractall(drive_packs)\n"
             "remote_tar.unlink()\n"
             "print('UPLOAD_EXTRACT_OK', target, flush=True)\n"
