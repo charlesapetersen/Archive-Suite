@@ -217,6 +217,58 @@ def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
         raise RuntimeError(f"Segmentation candidates needing inspection: {', '.join(failed)}")
 
 
+def file_sha256(path: Path) -> str:
+    import hashlib  # noqa: PLC0415
+
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
+    """W47.wh-seg-kit-c3: LoRA-train the Mac 2B (institutional-compute/train_seg.py train --resume) once per seed on
+    a frozen pack (freeze.json: every file's SHA-256, checked after the copy to the runtime disk). Adapters only come
+    back; the Mac merges and converts. A rerun resumes an unfinished seed from its resume.pt and skips a finished
+    one. As run_seg_general.ipynb did for W46.seg-general-train, unattended."""
+    cfg = json.loads((pack_dir / "pack-type.json").read_text())
+    freeze = json.loads((pack_dir / "freeze.json").read_text())
+    input_id = file_sha256(pack_dir / "freeze.json")
+    local = Path("/content") / pack_dir.name
+    local.mkdir(parents=True, exist_ok=True)
+    for rel, digest in freeze["files"].items():
+        dst = local / rel
+        if not dst.exists() or file_sha256(dst) != digest:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(pack_dir / rel, dst)
+            if file_sha256(dst) != digest:
+                raise RuntimeError(f"pack digest mismatch: {rel}")
+    if not (local / "unpacked").exists():
+        subprocess.check_call(["tar", "-xf", str(local / "images.tar"), "-C", str(local)])
+        (local / "unpacked").touch()
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *cfg["pip"]])
+    from importlib.metadata import version  # noqa: PLC0415
+
+    env = {name.split("=")[0]: version(name.split("=")[0]) for name in ("torch", *cfg["pip"])}
+    print("training stack:", env, flush=True)
+    t = cfg["train"]
+    for seed in cfg["seeds"]:
+        out = res_dir / f"seed-{seed}"
+        out.mkdir(parents=True, exist_ok=True)
+        setting = out / "run-environment.json"
+        if setting.exists() and json.loads(setting.read_text()) != env:
+            raise RuntimeError(f"seed {seed}: resuming under different training packages")
+        setting.write_text(json.dumps(env, indent=2))
+        if (out / "train.json").exists():
+            print(f"seed {seed}: already trained", flush=True)
+            continue
+        print(f"=== seed {seed} ===", flush=True)
+        subprocess.check_call([sys.executable, str(local / "train_seg.py"), "train", "--data", str(local / "train"),
+                               "--images", str(local / "images"), "--model", cfg["model"], "--revision",
+                               cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
+                               "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
+                               "--lr", str(t["lr"]), "--accum", str(t["accum"]),
+                               *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])])
+
+
 def run_yolo_marks_pack(pack_dir: Path, res_dir: Path) -> None:
     cfg = json.loads((pack_dir / "pack-type.json").read_text())
     local_pack = Path("/content/yolo_packs") / pack_dir.name
@@ -313,6 +365,8 @@ def main() -> int:
             run_vllm_ocr_pack(pdir, rdir)
         elif ptype == "vllm-seg":
             run_vllm_seg_pack(pdir, rdir)
+        elif ptype == "seg-train":
+            run_seg_train_pack(pdir, rdir)
         elif ptype == "yolo-marks":
             run_yolo_marks_pack(pdir, rdir)
         else:

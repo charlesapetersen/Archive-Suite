@@ -176,6 +176,185 @@ def target(reply, nums):
                       ensure_ascii=False)
 
 
+def decisions(reply, nums):
+    from method_window import parse_answer
+    got = parse_answer(reply, list(nums))
+    return [got["boundaries"][x]["decision"] for x in nums[:-1]]
+
+
+def labelled_target(c3_reply, c1_reply, tags, kinds, nums):
+    """(target, mask, why) for one window, the relabel rule (fixed before the relabel answers):
+    a gap's c3 answer is trained on when it agrees with the tag, or when it is an article split the rule made: c3 says
+    new, the same teacher on c1 says continue and the tag says continue (the tags, like c1, keep an issue whole). Any
+    other gap is masked (`train_seg.mask_target`: no loss on its answer). Page kinds are the tags' (a box or folder
+    photo is a fact of the capture). `tags` are corpus labels.jsonl's "new"/"cont" per gap. The target text is
+    `target()`'s."""
+    nums = list(nums)
+    t = json.loads(target(c3_reply, nums))
+    c1 = decisions(c1_reply, nums)
+    pages = [{"page": n, "kind": k} for n, k in zip(nums, kinds)]
+    text = '{"pages": ' + json.dumps(pages, ensure_ascii=False) + ', "boundaries": ['
+    mask, why = [], Counter()
+    for i, (g, d1, tag) in enumerate(zip(t["boundaries"], c1, tags)):
+        if i:
+            text += ", "
+        piece = json.dumps(g, ensure_ascii=False)
+        truth = "new" if tag == "new" else "continue"
+        if g["decision"] == truth:
+            why["agrees with the tag"] += 1
+        elif g["decision"] == "new" and d1 == "continue" and truth == "continue":
+            why["article split"] += 1
+        else:
+            why["masked"] += 1
+            mask.append([len(text), len(text) + len(piece)])
+        text += piece
+    return text + "]}", mask, why
+
+
+MAX_MASKED = 2            # a window with more masked gaps than this is dropped: its teacher answer is mostly noise
+STUDENT = {"model": "Qwen/Qwen3.5-2B", "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",   # the shipped 2B's base
+           "pip": ["transformers==5.17.0", "peft==0.21.2", "accelerate", "pillow", "flash-linear-attention"],
+           "train": {"rank": 16, "lr": 1e-4, "accum": 8, "save_every": 100}}   # W46.seg-general-train's settings
+
+
+def request_key(prompt_id, row, prompt):
+    return hashlib.sha256(json.dumps([prompt_id, row["box"], row["window"], prompt]).encode()).hexdigest()
+
+
+def both_prompts(row):
+    """(c1, c3) requests for a window, on the same page text."""
+    from seg_magazine_c3_refit import c3_prompt
+    nums = row["window"]
+    texts = [vision_text(p["sha256"]) for p in row["pages"]] if row["text"] == "vision" else [None] * len(nums)
+    c1 = corpus.window_prompt(nums, texts)
+    return c1, c3_prompt(c1)
+
+
+def cmd_relabel_pack(a):
+    """The teacher's c3 and c1 requests for every selected window, packed as seg_kit_c3_teacher's vllm-seg pack."""
+    from concurrent.futures import ThreadPoolExecutor
+    import shutil
+    import time
+    import method_openrouter as R
+    import seg_kit_c3_teacher as T
+    rows = read_rows(a.selection / "selected.jsonl")
+    unread = {p["sha256"] for r in rows if r["text"] == "vision" for p in r["pages"]
+              if not (VISION / f"{p['sha256']}.txt").exists()}
+    if unread:
+        raise SystemExit(f"{len(unread)} Vision pages are not read yet: run `ocr` first")
+    if a.teacher not in T.CANDIDATES:
+        raise SystemExit(f"{a.teacher} is not a checked candidate ({T.CANDIDATES})")
+    tmp = a.out.with_name(a.out.name + ".tmp")
+    if a.out.exists() or tmp.exists():
+        raise SystemExit(f"{a.out} (or its .tmp) exists")
+    root = Path(corpus.JPEGS)
+    pages = {}
+    for r in rows:
+        for p in r["pages"]:
+            pages.setdefault((r["box"], p["n"]), (p["jpeg"], p["sha256"]))
+
+    def write(item):
+        (box, n), (jpeg, digest) = item
+        if sha256(root / jpeg) != digest:
+            raise ValueError(f"source JPEG changed: {jpeg}")
+        dst = tmp / "images" / box / f"{n}.jpg"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(R.image_jpeg(root / jpeg, 1024))
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(write, sorted(pages.items())))
+    reqs = []
+    for r in rows:
+        for pid, prompt in zip(("c1", "c3"), both_prompts(r)):
+            reqs.append({"box": r["box"], "window": r["window"], "prompt_id": pid,
+                         "cache_key": request_key(pid, r, prompt), "prompt": prompt})
+    d = tmp / a.teacher
+    d.mkdir()
+    write_rows(d / "windows.jsonl", reqs)
+    (d / "pack.json").write_text(json.dumps({
+        "key": a.teacher, "model": R.entry(a.teacher)[0], "side": 1024, "max_tokens": R.MAX_TOKENS,
+        "prompt_ids": ["c1", "c3"], "selected_sha256": sha256(a.selection / "selected.jsonl"), "pages": len(pages),
+        "windows": len(reqs), "made": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1))
+    for rel in T.support_modules():
+        dst = tmp / "segbench" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(T.HERE / rel, dst)
+    (tmp / "pack-type.json").write_text(json.dumps({"pack_type": "vllm-seg", "tag": "W47.wh-seg-kit-c3",
+        "candidates": [{"key": a.teacher, "model": R.entry(a.teacher)[0], **T.VLLM[a.teacher]}]}, indent=1) + "\n")
+    tmp.rename(a.out)
+    print(f"{len(reqs)} requests ({len(rows)} windows x c1, c3), {len(pages)} images -> {a.out}")
+
+
+def cmd_train_data(a):
+    """train.jsonl from the teacher's relabel answers (`labelled_target`), the student's prompt the teacher's c3."""
+    import random
+    sys_path_ic()
+    from cluster_seg import answer_lines
+    rows = read_rows(a.selection / "selected.jsonl")
+    got = {r["cache_key"]: r for r in answer_lines(a.answers) if r.get("status") == "ok"}
+    tags = {(g["folder_id"], g["n"]): g["tag"] for g in read_rows(Path(corpus.CACHE) / "labels.jsonl")}
+    out, why, gaps = [], Counter(), Counter()
+    for r in rows:
+        c1, c3 = both_prompts(r)
+        a1, a3 = got.get(request_key("c1", r, c1)), got.get(request_key("c3", r, c3))
+        if not (a1 and a3):
+            why["no answer"] += 1
+            continue
+        nums = r["window"]
+        try:
+            text, mask, w = labelled_target(a3["result"], a1["result"], [tags[(r["box"], n)] for n in nums[:-1]],
+                                            [p["kind"] for p in r["pages"]], nums)
+        except ValueError:
+            why["unusable reply"] += 1
+            continue
+        if w["masked"] > MAX_MASKED:
+            why["too many masked gaps"] += 1
+            continue
+        gaps.update(w)
+        why["kept"] += 1
+        out.append({"box": r["box"], "window": nums, "text": r["text"], "prompt": c3, "target": text,
+                    "target_mask": mask})
+    random.Random(SEED).shuffle(out)
+    a.out.mkdir(mode=0o700, parents=True)
+    write_rows(a.out / "train.jsonl", out)
+    summary = {"windows": len(out), "windows_by_outcome": dict(why), "gaps": dict(gaps),
+               "text": dict(Counter(x["text"] for x in out)), "answers_sha256": sha256(a.answers),
+               "selected_sha256": sha256(a.selection / "selected.jsonl"), "max_masked": MAX_MASKED}
+    (a.out / "data.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print(json.dumps(summary, indent=1))
+
+
+def cmd_train_pack(a):
+    """The frozen seg-train pack for Colab: images.tar of the pages train.jsonl uses (the relabel pack's 1024 px
+    JPEGs), the training rows, train_seg.py, pack-type.json and freeze.json (every file's SHA-256)."""
+    import shutil
+    import tarfile
+    rows = read_rows(a.data / "train.jsonl")
+    tmp = a.out.with_name(a.out.name + ".tmp")
+    if a.out.exists() or tmp.exists():
+        raise SystemExit(f"{a.out} (or its .tmp) exists")
+    (tmp / "train").mkdir(parents=True)
+    used = sorted({(r["box"], n) for r in rows for n in r["window"]})
+    with tarfile.open(tmp / "images.tar", "x") as tar:
+        for box, n in used:
+            tar.add(a.relabel / "images" / box / f"{n}.jpg", arcname=f"images/{box}/{n}.jpg")
+    shutil.copy2(a.data / "train.jsonl", tmp / "train" / "train.jsonl")
+    shutil.copy2(a.data / "data.json", tmp / "train" / "data.json")
+    shutil.copy2(Path(__file__).resolve().parent / "institutional-compute" / "train_seg.py", tmp / "train_seg.py")
+    (tmp / "pack-type.json").write_text(json.dumps({"pack_type": "seg-train", "tag": "W47.wh-seg-kit-c3",
+                                                    "seeds": a.seeds, **STUDENT}, indent=1) + "\n")
+    files = {str(p.relative_to(tmp)): sha256(p) for p in sorted(tmp.rglob("*")) if p.is_file()}
+    (tmp / "freeze.json").write_text(json.dumps({"files": files}, indent=1) + "\n")
+    tmp.rename(a.out)
+    print(f"{len(rows)} windows, {len(used)} images, seeds {a.seeds} -> {a.out}")
+
+
+def sys_path_ic():
+    import sys
+    p = str(Path(__file__).resolve().parent / "institutional-compute")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+
 def cmd_select(a):
     summary = json.loads((a.recipes / "summary.json").read_text())
     if sha256(a.recipes / "recipes.jsonl") != summary["recipe_sha256"]:
@@ -246,6 +425,22 @@ def main():
     r.add_argument("--selection", type=Path, default=CACHE / "selection")
     r.add_argument("--out", type=Path)
     r.set_defaults(command=cmd_prompts)
+    t = sub.add_parser("relabel-pack")
+    t.add_argument("--selection", type=Path, default=CACHE / "selection")
+    t.add_argument("--teacher", required=True)
+    t.add_argument("--out", type=Path, default=CACHE / "seg-kit-c3-relabel")
+    t.set_defaults(command=cmd_relabel_pack)
+    u = sub.add_parser("train-data")
+    u.add_argument("--selection", type=Path, default=CACHE / "selection")
+    u.add_argument("--answers", type=Path, required=True, help="the relabel run's answers.jsonl")
+    u.add_argument("--out", type=Path, default=CACHE / "train-data")
+    u.set_defaults(command=cmd_train_data)
+    v = sub.add_parser("train-pack")
+    v.add_argument("--data", type=Path, default=CACHE / "train-data")
+    v.add_argument("--relabel", type=Path, default=CACHE / "seg-kit-c3-relabel")
+    v.add_argument("--seeds", type=int, nargs="+", default=[41, 47])
+    v.add_argument("--out", type=Path, default=CACHE / "seg-kit-c3-train")
+    v.set_defaults(command=cmd_train_pack)
     args = cli.parse_args()
     out = getattr(args, "out", None)
     for root in (corpus.CS.CORPUS, corpus.JPEGS):

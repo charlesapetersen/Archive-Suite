@@ -85,5 +85,36 @@ class PromptAndTarget(unittest.TestCase):
             K.target(json.dumps({"pages": ok, "boundaries": []}), [1, 2])
 
 
+def reply(decisions, nums, kind="document"):
+    return json.dumps({"pages": [{"page": n, "kind": kind} for n in nums],
+                       "boundaries": [{"between": [n, n + 1], "decision": d, "cue": f"cue {n}", "confidence": 0.9}
+                                      for n, d in zip(nums, decisions)]})
+
+
+class RelabelRule(unittest.TestCase):
+    NUMS = [1, 2, 3, 4, 5]
+
+    def test_agree_article_split_and_mask(self):
+        c3 = reply(["new", "new", "continue", "new"], self.NUMS)
+        c1 = reply(["new", "continue", "continue", "new"], self.NUMS)
+        tags = ["new", "cont", "new", "cont"]          # gap 3|4: c3 continue vs tag new; 4|5: new vs cont, c1 new
+        text, mask, why = K.labelled_target(c3, c1, tags, ["folder"] + ["document"] * 4, self.NUMS)
+        self.assertEqual(why, {"agrees with the tag": 1, "article split": 1, "masked": 2})
+        obj = json.loads(text)
+        self.assertEqual(obj["pages"][0]["kind"], "folder")
+        masked = [json.loads(text[lo:hi]) for lo, hi in mask]
+        self.assertEqual([g["between"] for g in masked], [[3, 4], [4, 5]])
+        # the same text target() writes when the kinds agree
+        same, _, _ = K.labelled_target(c3, c1, tags, ["document"] * 5, self.NUMS)
+        self.assertEqual(same, K.target(c3, self.NUMS))
+
+    def test_mask_ranges_cover_whole_objects(self):
+        c3 = reply(["continue"] * 4, self.NUMS)
+        text, mask, why = K.labelled_target(c3, c3, ["new"] * 4, ["document"] * 5, self.NUMS)
+        self.assertEqual(why, {"masked": 4})
+        for lo, hi in mask:
+            self.assertEqual((text[lo], text[hi - 1]), ("{", "}"))
+
+
 if __name__ == "__main__":
     unittest.main()

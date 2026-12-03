@@ -206,7 +206,7 @@ def cmd_train(a):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
     from peft import LoraConfig, get_peft_model
-    torch.manual_seed(SEED)
+    torch.manual_seed(a.seed)   # the LoRA initialisation and dropout; the window order below
     data = Path(a.data)
     rows = [json.loads(l) for l in (data / "train.jsonl").read_text().splitlines()]
     if a.max_windows:
@@ -232,7 +232,7 @@ def cmd_train(a):
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     resume = out / "resume.pt"
     signature = {k: getattr(a, k) for k in ("model", "revision", "epochs", "rank", "lr", "accum",
-                                            "max_len", "max_windows", "input_id")}
+                                            "max_len", "max_windows", "input_id", "seed")}
     start, step, elapsed, prior_peak = 0, 0, 0, 0
     if a.resume:
         signature["data_sha256"] = sha256_of(data / "train.jsonl")
@@ -244,7 +244,7 @@ def cmd_train(a):
     t0, seen, run_loss, run_n = time.time() - elapsed, start, 0.0, 0
     for epoch in range(math.ceil(a.epochs)):
         order = list(range(len(rows)))
-        random.Random(SEED + epoch).shuffle(order)
+        random.Random(a.seed + epoch).shuffle(order)
         if epoch + 1 > a.epochs:
             order = order[:int(len(rows) * (a.epochs - epoch))]
         for k, i in enumerate(order):
@@ -280,7 +280,7 @@ def cmd_train(a):
     temp = out / "train.tmp"
     temp.write_text(json.dumps({"model": a.model, "revision": a.revision, "windows": len(rows),
                                 "windows_seen": seen, "epochs": a.epochs, "rank": a.rank, "lr": a.lr,
-                                "accum": a.accum, "steps": step, "wall_s": round(time.time() - t0),
+                                "accum": a.accum, "seed": a.seed, "steps": step, "wall_s": round(time.time() - t0),
                                 "device": dev, "input_id": a.input_id,
                                 "adapter_sha256": adapter_digests,
                                 "cuda_peak_bytes": max(prior_peak, torch.cuda.max_memory_allocated())
@@ -930,6 +930,7 @@ def main():
     p.add_argument("--max-len", type=int, default=16384); p.add_argument("--save-every", type=int, default=0)
     p.add_argument("--revision"); p.add_argument("--input-id", help="verified input pack digest")
     p.add_argument("--resume", action="store_true", help="persist and resume one CUDA epoch without skipping windows")
+    p.add_argument("--seed", type=int, default=SEED, help="LoRA initialisation and window order (W47.wh-seg-kit-c3: a second seed)")
     p = sub.add_parser("merge"); p.add_argument("--adapter", required=True); p.add_argument("--out", required=True)
     p = sub.add_parser("check")
     p.add_argument("--run", action="append", required=True, help="NAME=DIR[,DIR]: one scored run, its cluster_seg.py run dirs (answers.jsonl); repeat a NAME for a second run")
