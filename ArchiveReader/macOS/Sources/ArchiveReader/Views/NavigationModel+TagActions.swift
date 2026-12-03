@@ -194,7 +194,9 @@ extension NavigationModel {
 
     func refreshUndoHistoryStage() {
         // While a batch runs, its own step is not offered yet and an older one must not be undone under it.
-        if tagBatch != nil {
+        // Catalogue Mode edits the companions, never Finder tags, so the tag ledger offers nothing there
+        // (W49.reader-catalogue-undo-guard: its undo wrote onto an adopted PDF's tags behind the list).
+        if tagBatch != nil || library.usesCatalogue {
             undoGroups = []; redoGroups = []
         } else if let root = rootStore.root {
             // MAIN, and the JPEGS tree whose read state Reader also changes (W40.reader-jpeg-read).
@@ -263,7 +265,7 @@ extension NavigationModel {
     /// Apply the inverse of every line of `batch` (one ledger group): an undo of a forward action or a redo,
     /// or (`redo`) a redo of an undo.
     func reverse(_ batch: [AuditLedger.Entry], redo: Bool, then: (@MainActor () -> Void)?) {
-        guard let group = batch.first?.group else { then?(); return }
+        guard !library.usesCatalogue, let group = batch.first?.group else { then?(); return }
         let verb = redo ? "redo" : "undo", undone = redo ? "redone" : "undone"
         // Reserve durably before the first inverse. An append failure must never allow a later
         // relaunch to replay a non-idempotent occurrence addition.

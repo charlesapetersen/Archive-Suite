@@ -212,7 +212,7 @@ struct ArchiveReaderCommands: Commands {
                 get: { nav?.library.usesCatalogue ?? false },
                 set: { nav?.setCatalogueMode($0) }
             ))
-            .disabled(nav?.rootStore.root == nil || nav?.catalogueEditSaving == true)
+            .disabled(nav?.rootStore.root == nil || nav?.catalogueEditSaving == true || nav?.tagBatch != nil)
             Button(ReaderCommand.saveSearch.title) { nav?.showingSaveDialog = true }
                 .disabled(nav == nil)
             Button("Review Documents…") { nav?.showingManualReview = true }

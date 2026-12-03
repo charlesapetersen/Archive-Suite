@@ -33,10 +33,14 @@ extension NavigationModel {
         configureContentIndex(for: url)
         let resolved = resolvedLibraryRoot(url)
         library.start(scope: url, markerGUID: resolved.markerGUID, catalogueInstance: resolved.catalogueInstance)
+        // The tag ledger's Undo and Redo follow the mode at once (W49.reader-catalogue-undo-guard).
+        refreshUndoHistory()
     }
 
     func setCatalogueMode(_ enabled: Bool) {
-        guard let root = rootStore.root, let key = cataloguePreferenceKey(for: root) else { return }
+        // A running tag batch keeps writing Finder tags off the main actor; it finishes in the mode it began in.
+        guard !refuseWhileTagBatchRuns(),
+              let root = rootStore.root, let key = cataloguePreferenceKey(for: root) else { return }
         defaults.set(enabled, forKey: key + ".enabled")
         if defaults.string(forKey: key) == nil {
             defaults.set(UUID().uuidString, forKey: key)

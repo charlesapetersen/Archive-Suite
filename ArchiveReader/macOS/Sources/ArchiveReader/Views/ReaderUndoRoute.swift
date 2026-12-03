@@ -16,9 +16,15 @@ struct ReaderUndoRoute {
     /// The window's undo manager, which its container edits are registered on.
     let windowUndo: UndoManager?
 
-    /// The tag ledger's undo is open to the window in front (the list's, or the document window's file).
-    var tagCanUndo: Bool { nav != nil ? (nav?.undoDepth ?? 0) > 0 : (docTags?.canUndo ?? false) }
-    var tagCanRedo: Bool { nav != nil ? (nav?.redoDepth ?? 0) > 0 : (docTags?.canRedo ?? false) }
+    /// The tag ledger's undo is open to the window in front (the list's, or the document window's file). Never in
+    /// Catalogue Mode, which does not edit Finder tags (W49.reader-catalogue-undo-guard).
+    var tagCanUndo: Bool {
+        !tagLedgerOff && (nav != nil ? (nav?.undoDepth ?? 0) > 0 : (docTags?.canUndo ?? false))
+    }
+    var tagCanRedo: Bool {
+        !tagLedgerOff && (nav != nil ? (nav?.redoDepth ?? 0) > 0 : (docTags?.canRedo ?? false))
+    }
+    private var tagLedgerOff: Bool { tagModel?.library.usesCatalogue ?? false }
     var tagModel: NavigationModel? { nav ?? docTags?.navigation }
     /// The container and item-field edits made in the window in front (`ContainerHistory`).
     var containerUndoStep: ContainerHistory.Step? { tagModel?.containerUndo(on: windowUndo) }
