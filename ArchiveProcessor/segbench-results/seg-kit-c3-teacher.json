@@ -1,0 +1,119 @@
+{
+ "tag": "W47.wh-seg-kit-c3",
+ "observed": [
+  {
+   "route": "colab-qwen3.5-27b-c3",
+   "box": "Sasha",
+   "known gaps": 175,
+   "right": 116,
+   "gap accuracy": 0.6628571428571428,
+   "false splits": 59,
+   "false merges": 0,
+   "pages exact": 0.12643678160919541,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.6-27b-c3",
+   "box": "Sasha",
+   "known gaps": 175,
+   "right": 152,
+   "gap accuracy": 0.8685714285714285,
+   "false splits": 22,
+   "false merges": 1,
+   "pages exact": 0.47126436781609193,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.8-27b-c3",
+   "box": "Sasha",
+   "known gaps": 175,
+   "right": 146,
+   "gap accuracy": 0.8342857142857143,
+   "false splits": 27,
+   "false merges": 2,
+   "pages exact": 0.3333333333333333,
+   "failed windows": 3
+  },
+  {
+   "route": "colab-qwen3.5-27b-c3",
+   "box": "IllustratedReview",
+   "known gaps": 146,
+   "right": 129,
+   "gap accuracy": 0.8835616438356164,
+   "false splits": 15,
+   "false merges": 2,
+   "pages exact": 0.7619047619047619,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.6-27b-c3",
+   "box": "IllustratedReview",
+   "known gaps": 146,
+   "right": 131,
+   "gap accuracy": 0.8972602739726028,
+   "false splits": 14,
+   "false merges": 1,
+   "pages exact": 0.7619047619047619,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.8-27b-c3",
+   "box": "IllustratedReview",
+   "known gaps": 146,
+   "right": 131,
+   "gap accuracy": 0.8972602739726028,
+   "false splits": 14,
+   "false merges": 1,
+   "pages exact": 0.7959183673469388,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.5-27b-c3",
+   "box": "SC0122",
+   "known gaps": 188,
+   "right": 187,
+   "gap accuracy": 0.9946808510638298,
+   "false splits": 1,
+   "false merges": 0,
+   "pages exact": 0.9217877094972067,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.6-27b-c3",
+   "box": "SC0122",
+   "known gaps": 188,
+   "right": 185,
+   "gap accuracy": 0.9840425531914894,
+   "false splits": 3,
+   "false merges": 0,
+   "pages exact": 0.9050279329608939,
+   "failed windows": 0
+  },
+  {
+   "route": "colab-qwen3.8-27b-c3",
+   "box": "SC0122",
+   "known gaps": 188,
+   "right": 186,
+   "gap accuracy": 0.9893617021276596,
+   "false splits": 2,
+   "false merges": 0,
+   "pages exact": 0.9217877094972067,
+   "failed windows": 1
+  }
+ ],
+ "fit": {
+  "colab-qwen3.5-27b-c3": false,
+  "colab-qwen3.6-27b-c3": false,
+  "colab-qwen3.8-27b-c3": false
+ },
+ "pooled": {
+  "colab-qwen3.5-27b-c3": 0.8487229862475442,
+  "colab-qwen3.6-27b-c3": 0.9194499017681729,
+  "colab-qwen3.8-27b-c3": 0.9096267190569745
+ },
+ "teacher": null,
+ "bar": {
+  "IllustratedReview": 0.726,
+  "Sasha": 0.897
+ }
+}
