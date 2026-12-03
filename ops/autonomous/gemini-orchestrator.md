@@ -25,7 +25,7 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
      Zero OAuth token extraction, zero model proxies, zero third-party wrappers, zero account pooling.
    - Keep Gemini orchestration owner-initiated and bounded (no runaway tight retry loops). On any rate-limit or quota error,
      stop immediately (`ops/agent/gemini-ctl stop`) and hand back to Agent Manager.
-5. **Never spend >$7 real money** without asking; never touch the real corpus (`~/Desktop/Google Drive/Archival Photos/`).
+5. **Paid items & $7 rule (owner, 2026-12-02):** It is always fine to pull `paid` items; check with the owner before spending >$7 real money. Never touch the real corpus (`~/Desktop/Google Drive/Archival Photos/`).
 6. **No production material (owner, 2026-08-01):** No migration paths or backward-compatible parsing; state
    `No migration written: nothing to migrate.` in the commit body (until `1.0.0-beta.1` enters production use).
 7. **Same-commit doc sync:** Move shipped entries from `SUITE_TODO.md` to the END of `SUITE_TODO_DONE.md`
@@ -78,7 +78,7 @@ Always pull work top-to-bottom from `ops/agent/queue.sh`:
      `W50.rc-reverify` (cross-family sign-off), and `W50.rc-release-kit`.
 2. **1.1 queue items (ONLY when every `TIER RC` item is claimed or waiting on an owner action / quota reset):**
    - Never pull 1.1 or 2.0 items ahead of runnable `TIER RC` work.
-   - Never pull `paid` or `W50.v2-release` items without explicit owner approval.
+   - Paid items are always fine to pull (check with the owner only if real-money spend would exceed $7). Never pull `W50.v2-release` items without explicit owner approval.
 
 ## 3. Verification bar
 
