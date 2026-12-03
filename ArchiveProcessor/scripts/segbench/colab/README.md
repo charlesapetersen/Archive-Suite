@@ -21,7 +21,23 @@ My Drive/ArchiveSuite-Colab/
 
 Every image in `datasets/` is SHA-256-verified byte-for-byte against the frozen Sherlock/FarmShare manifests so Colab runs are 100% comparable with earlier measurements.
 
-## Per-pack workflow
+## Per-pack workflow (click-free CLI — preferred, owner-authorized 2026-12-02)
+
+Requires `google-colab-cli` (`uv tool install google-colab-cli` + one-time `colab auth` on the personal Google AI Ultra account).
+
+1. **Stage a pack on the Mac:**
+   ```bash
+   python3 ArchiveProcessor/scripts/segbench/colab/colab_pack.py pack ~/.local/state/archive-autonomous/artifacts/<PACK_DIR>
+   ```
+2. **Upload, run on Colab, download results, stop runtime, and fetch in one command (zero clicks):**
+   ```bash
+   python3 ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py run <PACK_NAME> --gpu L4 --tag <ITEM_TAG>
+   ```
+   - Use `--gpu A100` or `--gpu H100` for 27B FP8 models or large sweeps (`--high-mem` is added automatically for multi-shape GPUs).
+   - `colab_cli_run.py` mounts Drive via `colab drivemount`, uploads the pack via `colab upload`, executes `run_pack_remote.py` (`--timeout 0`), downloads `results/<PACK_NAME>/` via `colab download`, always runs `colab stop` in `finally:`, and invokes `colab_pack.py fetch` when `--tag` is given.
+   - Use `colab_cli_run.py check` to verify auth/balance (`colab usage`), or `upload` / `download` for CPU-only Drive transfers.
+
+## Per-pack workflow (browser notebook fallback)
 
 1. **Stage a pack on the Mac:**
    ```bash

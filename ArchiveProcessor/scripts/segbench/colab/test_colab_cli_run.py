@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Offline $0 unit tests for colab_cli_run.py (fake google-colab-cli stub)."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CLI_RUN = HERE / "colab_cli_run.py"
+
+
+class ColabCliRunTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.dest = self.root / "ArchiveSuite-Colab"
+        self.pack_dir = self.dest / "packs" / "demo-pack"
+        self.pack_dir.mkdir(parents=True)
+        (self.pack_dir / "candidates.json").write_text('[{"key": "m1", "model": "demo"}]\n')
+        self.calls_log = self.root / "colab-calls.log"
+        self.fake_results_tar = self.root / "fake-results.tar.gz"
+        fake_res_src = self.root / "fake-res-src" / "demo-pack"
+        fake_res_src.mkdir(parents=True)
+        (fake_res_src / "status.json").write_text('{"state": "done", "done": 3, "total": 3}\n')
+        with tarfile.open(self.fake_results_tar, "w:gz") as tf:
+            tf.add(fake_res_src, arcname="demo-pack")
+
+        self.stub = self.root / "fake-colab"
+        self._write_stub(usage_rc=0, exec_fail_on=None)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _write_stub(self, usage_rc: int = 0, exec_fail_on: str | None = None) -> None:
+        script = f"""#!/usr/bin/env python3
+import shutil, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+with open({str(self.calls_log)!r}, "a") as f:
+    f.write(" ".join(args) + "\\n")
+
+cmd = args[0] if args else ""
+if cmd == "usage":
+    if {usage_rc} != 0:
+        sys.stderr.write("OAuth token expired\\n")
+        raise SystemExit({usage_rc})
+    print("Current balance: 500.00 compute units")
+    raise SystemExit(0)
+if cmd == "download":
+    # args: download -s <sess> <remote> <local>
+    local_dst = Path(args[-1])
+    shutil.copy2({str(self.fake_results_tar)!r}, local_dst)
+    raise SystemExit(0)
+if cmd == "exec" and {exec_fail_on!r} and {exec_fail_on!r} in " ".join(args):
+    sys.stderr.write("Simulated remote failure\\n")
+    raise SystemExit(1)
+raise SystemExit(0)
+"""
+        self.stub.write_text(script)
+        self.stub.chmod(0o755)
+
+    def _run(self, *args: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+        env = dict(os.environ, CLUSTER_COLAB=str(self.stub))
+        if env_extra:
+            env.update(env_extra)
+        return subprocess.run([sys.executable, str(CLI_RUN), *args], capture_output=True, text=True, env=env)
+
+    def test_check_ok_and_fail(self) -> None:
+        r = self._run("check")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("500.00 compute units", r.stdout)
+
+        self._write_stub(usage_rc=1)
+        r2 = self._run("check")
+        self.assertNotEqual(r2.returncode, 0)
+        self.assertIn("OAuth token expired", r2.stdout)
+
+    def test_run_full_lifecycle_l4_and_a100(self) -> None:
+        r = self._run("run", "demo-pack", "--gpu", "L4", "--dest", str(self.dest))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        calls = self.calls_log.read_text().splitlines()
+        self.assertTrue(any(c.startswith("new -s as-demo-pack --gpu L4") and "--high-mem" not in c for c in calls), calls)
+        self.assertTrue(any(c.startswith("drivemount -s as-demo-pack /content/drive") for c in calls), calls)
+        self.assertTrue(any(c.startswith("upload -s as-demo-pack ") for c in calls), calls)
+        self.assertTrue(any("--env PACK_NAME=demo-pack" in c and "run_pack_remote.py" in c for c in calls), calls)
+        self.assertTrue(any(c.startswith("download -s as-demo-pack ") for c in calls), calls)
+        self.assertTrue(calls[-1] == "stop -s as-demo-pack", calls)
+        self.assertTrue((self.dest / "results" / "demo-pack" / "status.json").is_file())
+
+        # A100 requests --high-mem by default
+        self.calls_log.unlink()
+        r2 = self._run("run", "demo-pack", "--gpu", "A100", "--no-upload", "--no-download", "--dest", str(self.dest))
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        calls2 = self.calls_log.read_text().splitlines()
+        self.assertTrue(any("new -s as-demo-pack --gpu A100 --high-mem" == c for c in calls2), calls2)
+
+    def test_stop_runs_even_on_remote_failure(self) -> None:
+        self._write_stub(usage_rc=0, exec_fail_on="run_pack_remote.py")
+        r = self._run("run", "demo-pack", "--gpu", "L4", "--dest", str(self.dest))
+        self.assertNotEqual(r.returncode, 0)
+        calls = self.calls_log.read_text().splitlines()
+        self.assertIn("stop -s as-demo-pack", calls)
+
+
+if __name__ == "__main__":
+    unittest.main()

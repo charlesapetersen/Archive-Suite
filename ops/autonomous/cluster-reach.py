@@ -41,6 +41,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,7 @@ STATE = os.environ.get("AGENT_STATE") or os.path.expanduser("~/.local/state/arch
 REPO = os.environ.get("AGENT_REPO") or os.path.normpath(os.path.join(HERE, "..", ".."))
 PLAN = os.environ.get("AUTONOMOUS_PLAN") or os.path.join(REPO, ".maintenance", "AUTONOMOUS_PLAN.md")
 SSH = os.environ.get("CLUSTER_SSH") or "/usr/bin/ssh"          # the tests point this at a stub
+COLAB = os.environ.get("CLUSTER_COLAB") or shutil.which("colab") or os.path.expanduser("~/.local/bin/colab")
 GTIMEOUT = "/opt/homebrew/bin/gtimeout"
 CACHE_SECONDS = 300
 BOX_ITEM = "W46.box-collect"
@@ -61,17 +63,16 @@ BATCH_WAIT_DAYS = 5
 # waiting on the cluster, not on the owner (ops/agent/hooks.py cluster_submitted), so this ask is what brings it back.
 BATCH_COLLECT_DAYS = 1
 
-# name -> (display name, control socket, login). Sherlock and Colab entries name them for messages only: both are PREP_ONLY.
+# name -> (display name, control socket, login). Sherlock stays PREP_ONLY; Colab uses `google-colab-cli` (`colab usage`).
 CLUSTERS = {
     "farmshare": ("FarmShare", "~/.ssh/cm-farmshare", "cp1@login.farmshare.stanford.edu"),
     "sherlock": ("Sherlock", "~/.ssh/cm-sherlock", "cp1@login.sherlock.stanford.edu"),
     "colab": ("Google Colab", "", ""),
 }
-# Clusters no engine session may contact at all (Sherlock: owner 2026-10-22, execution-plans/sherlock-access.md;
-# Google Colab: owner 2026-11-27, execution-plans/colab-access.md, default for future GPU work under Google AI Ultra).
-# Their items are offered for Mac-side preparation only, with no preflight; the session stops at a ready-to-submit
-# hold (plan-edit.sh hold) and an owner-started session runs/submits. preflight() refuses them, so nothing here can SSH.
-PREP_ONLY = {"sherlock", "colab"}
+# Clusters no engine session may contact at all (Sherlock: owner 2026-10-22, execution-plans/sherlock-access.md).
+# Google Colab was moved out of PREP_ONLY on 2026-12-02 (Option B: automated via `google-colab-cli` when `colab usage`
+# answers; execution-plans/colab-access.md). Sherlock items are offered for Mac-side preparation only, with no preflight.
+PREP_ONLY = {"sherlock"}
 MARKER = re.compile(r"\(cluster:\s*([A-Za-z]+)\s*\)")
 LEDGER_STATES = ("submitted", "finished", "in-box")
 UNREACHABLE = re.compile(r"^cluster ([a-z]+) not reachable")
@@ -86,11 +87,27 @@ def cluster_of(text):
 
 
 def preflight(name):
-    """(ok, why): one bounded remote `hostname; id -un; pwd` through the existing master."""
+    """(ok, why): bounded preflight (`colab usage` for Colab, existing SSH master for FarmShare)."""
     if name not in CLUSTERS:
         return False, "unknown cluster %r" % name
     if name in PREP_ONLY:
         return False, "%s is never contacted by the engine; an owner-started session submits" % CLUSTERS[name][0]
+    if name == "colab":
+        if not (os.path.isfile(COLAB) and os.access(COLAB, os.X_OK)):
+            return False, "google-colab-cli not found at %s; install via `uv tool install google-colab-cli`" % COLAB
+        cmd = [COLAB, "usage"]
+        if os.access(GTIMEOUT, os.X_OK):
+            cmd = [GTIMEOUT, "--foreground", "-k", "3", "15"] + cmd
+        try:
+            p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+                               timeout=25)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return False, "colab preflight failed: %s" % type(e).__name__
+        if p.returncode != 0:
+            tail = " ".join((p.stderr or p.stdout).split())[-160:]
+            return False, "colab auth expired or unreachable (exit %d%s); run `colab auth`" % (
+                p.returncode, ": " + tail if tail else "")
+        return True, "colab usage ok: " + " ".join(p.stdout.split())[:120]
     _, socket, host = CLUSTERS[name]
     socket = os.path.expanduser(socket)
     if not os.path.exists(socket):
@@ -195,10 +212,17 @@ def ask_text(rows, today):
                          % (label, submit, "" if submit == 1 else "s", collect))
     if not parts:
         return None
+    has_colab = "colab" in counts
+    has_ssh = any(k != "colab" for k in counts)
+    if has_colab and not has_ssh:
+        how = "run `colab auth` in Terminal, execution-plans/colab-access.md"
+    elif has_colab and has_ssh:
+        how = "open the SSH master with Duo (execution-plans/farmshare-access.md) and run `colab auth` (execution-plans/colab-access.md)"
+    else:
+        how = "open the SSH master with Duo, execution-plans/farmshare-access.md"
     # `- **[…]**` opens an entry under both of hooks.py report_entries() rules, so the ask is always its own entry.
-    return ("- **[Cluster login]** (%s) — please log in so cluster work can go on (open the SSH master with Duo, "
-            "execution-plans/farmshare-access.md). %s. Cluster items are skipped until the login answers; "
-            "this asks at most once a day." % (today, "; ".join(parts)))
+    return ("- **[Cluster login]** (%s) — please log in so cluster work can go on (%s). %s. Cluster items are skipped "
+            "until the login answers; this asks at most once a day." % (today, how, "; ".join(parts)))
 
 
 def ask(rows, today=None):

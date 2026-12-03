@@ -6,13 +6,19 @@ The [standing materials-access grant](../OWNER_AUTHORIZATIONS.md#archive-materia
 
 Use the owner’s personal Google account for Colab and private Drive, as recorded in the shared workspace guide.
 
-## Rules (same discipline as Sherlock)
+## Rules (automated CLI execution — owner-authorized 2026-12-02, Option B)
 
-- **No unattended engine session drives Colab.** The engine prepares a pack on the Mac (with the same size-and-necessity
-  review in `execution-plans/items/<TAG>.md`, `plan-edit.sh hold TAG ...`, and `$0` dry-run checks). The owner's session
-  stages the pack, runs `run_pack.ipynb` on Colab, downloads `results/<PACK_NAME>/`, and runs `colab_pack.py fetch`
-  to release the item for engine scoring. Follow the [runner guide](../ArchiveProcessor/scripts/segbench/colab/README.md)
-  for the Mac staging folder and temporary upload handoffs.
+- **Automated click-free execution via `google-colab-cli`.** Both interactive Gemini orchestration and unattended
+  Agent Manager sessions may run Google Colab packs automatically using
+  `ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py` (`colab new` + `colab drivemount` + `colab upload` +
+  `colab exec` + `colab download` + `colab stop` + `colab_pack.py fetch`), provided `cluster-reach.py check colab`
+  (`colab usage`) passes. No browser clicks or download prompts are needed.
+- **Same size-and-necessity discipline as Sherlock.** Before running a pack, write the size-and-necessity review in
+  `execution-plans/items/<TAG>.md` and run `$0` dry-run checks. Always stop the Colab runtime (`colab stop`, enforced
+  in `colab_cli_run.py`'s `finally:` block) when finished or on error so idle GPUs never burn compute units.
+- **Auth expiry handling.** If `colab usage` fails (OAuth token expired), `cluster-reach.py` blocks `(cluster: colab)`
+  items and `upkeep` writes a once-a-day `[Cluster login]` Daemon Report entry asking the owner to run `colab auth`
+  in Terminal. Sherlock remains strictly `PREP_ONLY` (never contacted by unattended sessions).
 - **Exact comparability.** `datasets/public895/` and `datasets/truth99/` on Google Drive hold the exact SHA-256-verified
   JPEG bytes from `open-sweep-20261019` and `truth96-20261020`, and `run_pack.ipynb` invokes the same `family_run.py` /
   `boxes_run.py` runner with the same 3-page pilot gate, greedy decoding, context limits, and per-page resume-safe JSONL
@@ -26,6 +32,7 @@ Use the owner’s personal Google account for Colab and private Drive, as record
 ## Tooling & tests
 
 - `ArchiveProcessor/scripts/segbench/colab/colab_pack.py` — `stage-datasets`, `pack`, `fetch`.
-- `ArchiveProcessor/scripts/segbench/colab/run_pack.ipynb` — ready-to-run notebook.
-- `ArchiveProcessor/scripts/segbench/colab/test_colab_pack.py` — `$0` unit tests (manifest rewrite, SHA-256 guard,
-  no-clobber fetch).
+- `ArchiveProcessor/scripts/segbench/colab/colab_cli_run.py` — click-free `google-colab-cli` orchestrator (`check`, `run`, `upload`, `download`).
+- `ArchiveProcessor/scripts/segbench/colab/run_pack_remote.py` — remote runner script invoked by `colab_cli_run.py` via `colab exec`.
+- `ArchiveProcessor/scripts/segbench/colab/run_pack.ipynb` — interactive browser fallback notebook.
+- `ArchiveProcessor/scripts/segbench/colab/test_colab_pack.py` & `test_colab_cli_run.py` — `$0` unit tests.

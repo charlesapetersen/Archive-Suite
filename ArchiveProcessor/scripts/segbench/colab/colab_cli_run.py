@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Click-free Google Colab CLI orchestrator for Archive Suite packs.
+
+Owner-authorized 2026-12-02 (Option B: interactive Gemini orchestration + unattended
+Agent Manager sessions via official `google-colab-cli`).
+
+Commands:
+  colab_cli_run.py check
+      Verify `google-colab-cli` (`colab`) is installed and authenticated (`colab usage`).
+
+  colab_cli_run.py run PACK_NAME [--gpu L4|A100|H100|T4|none] [--high-mem|--no-high-mem]
+                                 [--session NAME] [--dest DIR] [--tag TAG]
+                                 [--artifact DIR] [--no-upload] [--no-download]
+                                 [--no-release] [--keep-session]
+      1. Provision a named Colab runtime (`colab new`) and mount Drive (`colab drivemount`).
+      2. Upload `<dest>/packs/<PACK_NAME>` to Drive via `colab upload` (unless `--no-upload`).
+      3. Execute `run_pack_remote.py` with `PACK_NAME` (`colab exec --timeout 0`).
+      4. Download Drive `results/<PACK_NAME>` to `<dest>/results/<PACK_NAME>` via `colab download`
+         (unless `--no-download`).
+      5. Always stop the Colab runtime (`colab stop`) in `finally:` unless `--keep-session`.
+      6. If `--tag TAG` is supplied, invoke `colab_pack.py fetch` to import results and release TAG.
+
+  colab_cli_run.py upload PACK_NAME [--dest DIR] [--session NAME]
+      Upload `<dest>/packs/<PACK_NAME>` to `My Drive/ArchiveSuite-Colab/packs/<PACK_NAME>`
+      using a short-lived CPU session (no GPU compute units burned).
+
+  colab_cli_run.py download PACK_NAME [--dest DIR] [--session NAME] [--tag TAG] [--no-release]
+      Download `My Drive/ArchiveSuite-Colab/results/<PACK_NAME>` to `<dest>/results/<PACK_NAME>`
+      using a short-lived CPU session, and optionally run `colab_pack.py fetch`.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_DEST = Path.home() / "Library" / "Application Support" / "Archive Suite" / "ArchiveSuite-Colab"
+DEFAULT_DRIVE_ROOT = "/content/drive/MyDrive/ArchiveSuite-Colab"
+VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
+SINGLE_SHAPE_GPUS = {"L4", "G4"}
+
+
+def find_colab_bin() -> str:
+    env_bin = os.environ.get("CLUSTER_COLAB") or os.environ.get("COLAB_BIN")
+    if env_bin:
+        return env_bin
+    found = shutil.which("colab")
+    if found:
+        return found
+    local_bin = os.path.expanduser("~/.local/bin/colab")
+    if os.path.isfile(local_bin) and os.access(local_bin, os.X_OK):
+        return local_bin
+    return "colab"
+
+
+def sanitize_session(pack_name: str, prefix: str = "as") -> str:
+    slug = re.sub(r"[^a-zA-Z0-9-]+", "-", pack_name).strip("-").lower()
+    return f"{prefix}-{slug[:24] or 'pack'}"
+
+
+def run_cmd(cmd: list[str], *, check: bool = True, capture: bool = False, timeout: int | None = None) -> subprocess.CompletedProcess:
+    print(f"+ {' '.join(cmd)}", flush=True)
+    return subprocess.run(
+        cmd,
+        check=check,
+        text=True,
+        capture_output=capture,
+        timeout=timeout,
+    )
+
+
+def colab_check(colab_bin: str) -> tuple[bool, str]:
+    if not (os.path.isfile(colab_bin) and os.access(colab_bin, os.X_OK)) and shutil.which(colab_bin) is None:
+        return False, f"google-colab-cli not found at {colab_bin}; install with `uv tool install google-colab-cli`"
+    try:
+        proc = subprocess.run(
+            [colab_bin, "usage"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=25,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"colab usage failed: {type(exc).__name__}"
+    if proc.returncode != 0:
+        tail = " ".join((proc.stderr or proc.stdout).split())[-160:]
+        return False, f"colab usage exited {proc.returncode}" + (f": {tail}" if tail else "")
+    summary = " ".join(proc.stdout.split())[:160]
+    return True, summary or "colab usage ok"
+
+
+def start_session(colab_bin: str, session: str, gpu: str, high_mem: bool) -> None:
+    cmd = [colab_bin, "new", "-s", session]
+    if gpu and gpu.lower() != "none":
+        cmd += ["--gpu", gpu.upper()]
+        if high_mem and gpu.upper() not in SINGLE_SHAPE_GPUS:
+            cmd.append("--high-mem")
+    elif high_mem:
+        cmd.append("--high-mem")
+    run_cmd(cmd)
+    run_cmd([colab_bin, "drivemount", "-s", session, "/content/drive"])
+
+
+def stop_session(colab_bin: str, session: str) -> None:
+    try:
+        run_cmd([colab_bin, "stop", "-s", session], check=False, timeout=60)
+    except Exception as exc:
+        print(f"WARN: failed to stop session {session}: {exc}", file=sys.stderr, flush=True)
+
+
+def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> None:
+    local_pack = dest / "packs" / pack_name
+    if not local_pack.is_dir():
+        raise SystemExit(f"ERROR: Staged pack folder not found: {local_pack}")
+
+    with tempfile.TemporaryDirectory(prefix="colab-upload-") as tmpdir:
+        tar_path = Path(tmpdir) / f"{pack_name}.tar.gz"
+        with tarfile.open(tar_path, "w:gz") as tf:
+            tf.add(local_pack, arcname=pack_name)
+        remote_tar = f"/content/_upload_{sanitize_session(pack_name, 'pk')}.tar.gz"
+        run_cmd([colab_bin, "upload", "-s", session, str(tar_path), remote_tar])
+
+        extract_code = (
+            "import os, shutil, tarfile\n"
+            "from pathlib import Path\n"
+            f"drive_packs = Path({drive_root!r}) / 'packs'\n"
+            "drive_packs.mkdir(parents=True, exist_ok=True)\n"
+            f"target = drive_packs / {pack_name!r}\n"
+            "if target.exists():\n"
+            "    shutil.rmtree(target)\n"
+            f"with tarfile.open({remote_tar!r}, 'r:gz') as tf:\n"
+            "    tf.extractall(drive_packs)\n"
+            f"os.remove({remote_tar!r})\n"
+            "print('Uploaded pack to', target, flush=True)\n"
+        )
+        run_cmd([colab_bin, "exec", "-s", session, "--timeout", "300", extract_code])
+
+
+def download_results_from_session(colab_bin: str, session: str, dest: Path, pack_name: str, drive_root: str) -> Path:
+    remote_tar = f"/content/_results_{sanitize_session(pack_name, 'rs')}.tar.gz"
+    pack_code = (
+        "import tarfile\n"
+        "from pathlib import Path\n"
+        f"res_dir = Path({drive_root!r}) / 'results' / {pack_name!r}\n"
+        "if not res_dir.is_dir():\n"
+        "    raise SystemExit(f'Missing Drive results dir: {res_dir}')\n"
+        f"with tarfile.open({remote_tar!r}, 'w:gz') as tf:\n"
+        f"    tf.add(res_dir, arcname={pack_name!r})\n"
+        f"print('Packed results:', res_dir, '->', {remote_tar!r}, flush=True)\n"
+    )
+    run_cmd([colab_bin, "exec", "-s", session, "--timeout", "600", pack_code])
+
+    local_results_root = dest / "results"
+    local_results_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="colab-download-") as tmpdir:
+        local_tar = Path(tmpdir) / f"{pack_name}-results.tar.gz"
+        run_cmd([colab_bin, "download", "-s", session, remote_tar, str(local_tar)])
+        with tarfile.open(local_tar, "r:gz") as tf:
+            # Safe extraction: refuse path traversal outside local_results_root.
+            root_resolved = local_results_root.resolve()
+            for member in tf.getmembers():
+                member_path = (local_results_root / member.name).resolve()
+                if not str(member_path).startswith(str(root_resolved) + os.sep) and member_path != root_resolved:
+                    raise RuntimeError(f"Refusing unsafe archive member: {member.name}")
+            tf.extractall(local_results_root)
+
+    run_cmd([colab_bin, "exec", "-s", session, "--timeout", "60", f"import os; os.remove({remote_tar!r})"], check=False)
+    return local_results_root / pack_name
+
+
+def maybe_fetch(results_dir: Path, tag: str | None, artifact: Path | None, no_release: bool) -> None:
+    if not tag:
+        return
+    cmd = [sys.executable, str(HERE / "colab_pack.py"), "fetch", str(results_dir), tag]
+    if artifact:
+        cmd += ["--artifact", str(artifact)]
+    if no_release:
+        cmd.append("--no-release")
+    run_cmd(cmd)
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    colab_bin = find_colab_bin()
+    ok, msg = colab_check(colab_bin)
+    print(msg)
+    return 0 if ok else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    colab_bin = find_colab_bin()
+    ok, msg = colab_check(colab_bin)
+    if not ok:
+        print(f"ERROR: {msg}", file=sys.stderr)
+        return 1
+    print(f"Colab preflight ok: {msg}", flush=True)
+
+    session = args.session or sanitize_session(args.pack_name)
+    runner_script = HERE / "run_pack_remote.py"
+    if not runner_script.is_file():
+        raise SystemExit(f"ERROR: Missing remote runner script: {runner_script}")
+
+    high_mem = args.high_mem if args.high_mem is not None else (args.gpu.upper() not in SINGLE_SHAPE_GPUS)
+    started = False
+    results_dir: Path | None = None
+    try:
+        start_session(colab_bin, session, args.gpu, high_mem)
+        started = True
+        if not args.no_upload:
+            upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+        run_cmd(
+            [
+                colab_bin,
+                "exec",
+                "-s",
+                session,
+                "--timeout",
+                "0",
+                "--env",
+                f"PACK_NAME={args.pack_name}",
+                "--env",
+                f"DRIVE_ROOT={args.drive_root}",
+                "-f",
+                str(runner_script),
+            ]
+        )
+        if not args.no_download:
+            results_dir = download_results_from_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+    finally:
+        if started and not args.keep_session:
+            stop_session(colab_bin, session)
+
+    if results_dir is not None:
+        maybe_fetch(results_dir, args.tag, args.artifact, args.no_release)
+    return 0
+
+
+def cmd_upload(args: argparse.Namespace) -> int:
+    colab_bin = find_colab_bin()
+    ok, msg = colab_check(colab_bin)
+    if not ok:
+        print(f"ERROR: {msg}", file=sys.stderr)
+        return 1
+    session = args.session or sanitize_session(args.pack_name, "up")
+    started = False
+    try:
+        start_session(colab_bin, session, "none", False)
+        started = True
+        upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+    finally:
+        if started:
+            stop_session(colab_bin, session)
+    return 0
+
+
+def cmd_download(args: argparse.Namespace) -> int:
+    colab_bin = find_colab_bin()
+    ok, msg = colab_check(colab_bin)
+    if not ok:
+        print(f"ERROR: {msg}", file=sys.stderr)
+        return 1
+    session = args.session or sanitize_session(args.pack_name, "dl")
+    started = False
+    results_dir: Path | None = None
+    try:
+        start_session(colab_bin, session, "none", False)
+        started = True
+        results_dir = download_results_from_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
+    finally:
+        if started:
+            stop_session(colab_bin, session)
+    if results_dir is not None:
+        maybe_fetch(results_dir, args.tag, args.artifact, args.no_release)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    p_check = sub.add_parser("check", help="Verify google-colab-cli is installed and authenticated")
+    p_check.set_defaults(func=cmd_check)
+
+    p_run = sub.add_parser("run", help="Upload, execute, download, stop runtime, and optionally fetch a pack")
+    p_run.add_argument("pack_name", help="Exact staged pack folder name under packs/")
+    p_run.add_argument("--gpu", default="L4", choices=VALID_GPUS, help="GPU variant (default: L4; use A100/H100 for 27B)")
+    p_run.add_argument("--high-mem", dest="high_mem", action="store_true", default=None, help="Request High-RAM shape")
+    p_run.add_argument("--no-high-mem", dest="high_mem", action="store_false", help="Do not request High-RAM shape")
+    p_run.add_argument("--session", default=None, help="Named Colab session (default derived from pack name)")
+    p_run.add_argument("--dest", type=Path, default=DEFAULT_DEST, help="Local ArchiveSuite-Colab staging folder")
+    p_run.add_argument("--drive-root", default=DEFAULT_DRIVE_ROOT, help="Mounted Drive root path on Colab")
+    p_run.add_argument("--tag", default=None, help="Item tag for automatic `colab_pack.py fetch` after download")
+    p_run.add_argument("--artifact", type=Path, default=None, help="Optional artifact dir override for fetch")
+    p_run.add_argument("--no-upload", action="store_true", help="Skip uploading local pack (reuse Drive pack)")
+    p_run.add_argument("--no-download", action="store_true", help="Skip downloading Drive results")
+    p_run.add_argument("--no-release", action="store_true", help="Pass --no-release to colab_pack.py fetch")
+    p_run.add_argument("--keep-session", action="store_true", help="Leave Colab runtime running after exit")
+    p_run.set_defaults(func=cmd_run)
+
+    p_up = sub.add_parser("upload", help="Upload a staged pack to Drive using a CPU session")
+    p_up.add_argument("pack_name")
+    p_up.add_argument("--session", default=None)
+    p_up.add_argument("--dest", type=Path, default=DEFAULT_DEST)
+    p_up.add_argument("--drive-root", default=DEFAULT_DRIVE_ROOT)
+    p_up.set_defaults(func=cmd_upload)
+
+    p_dl = sub.add_parser("download", help="Download Drive results using a CPU session and optionally fetch")
+    p_dl.add_argument("pack_name")
+    p_dl.add_argument("--session", default=None)
+    p_dl.add_argument("--dest", type=Path, default=DEFAULT_DEST)
+    p_dl.add_argument("--drive-root", default=DEFAULT_DRIVE_ROOT)
+    p_dl.add_argument("--tag", default=None)
+    p_dl.add_argument("--artifact", type=Path, default=None)
+    p_dl.add_argument("--no-release", action="store_true")
+    p_dl.set_defaults(func=cmd_download)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -242,15 +242,15 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   is much better. No new arm, prompt, route or training row takes it as input. Results already scored stay as they are. A set
   chosen by the ABBYY text (W46.date-image's unprinted-year documents: the year is not in the ABBYY text) says so
   where it is reported. Images already follow the JPEG-originals rule (2026-10-22).
-- ⛔ **Future GPU cluster work defaults to Google Colab (owner, 2026-11-27); Sherlock stays as fallback (owner, 2026-10-22).**
+- ⛔ **Future GPU cluster work defaults to Google Colab (owner, 2026-11-27; automated CLI Option B, 2026-12-02); Sherlock stays as fallback (owner, 2026-10-22).**
   File new GPU cluster items with `(cluster: colab)` alone (Google AI Ultra plan: A100/H100 80 GB or L4 24 GB + High-RAM;
-  `ArchiveProcessor/scripts/segbench/colab/colab_pack.py` and `run_pack.ipynb`; [`execution-plans/colab-access.md`](execution-plans/colab-access.md)).
-  Neither Colab nor Sherlock is contacted by unattended engine sessions (`cluster-reach.py` `PREP_ONLY`; `.claude/hooks/no-sherlock.sh`
-  refuses Sherlock under `ARCHIVE_UNATTENDED=1`): the engine does Mac-side preparation (pack, scorer, size-and-necessity review
-  in `execution-plans/items/<TAG>.md`, dry-run), then hands over with `ops/autonomous/plan-edit.sh .maintenance/AUTONOMOUS_PLAN.md
-  hold TAG 'ready to submit: …'` and a Daemon Report mention (no decision). The owner's session runs on Colab (or submits
-  a Sherlock fallback batch per [`execution-plans/sherlock-access.md`](execution-plans/sherlock-access.md)), fetches results,
-  marks `finished`, and releases the item for engine scoring. FarmShare only with explicit per-run owner approval.
+  `ArchiveProcessor/scripts/segbench/colab/colab_pack.py`, `colab_cli_run.py`, and `run_pack.ipynb`; [`execution-plans/colab-access.md`](execution-plans/colab-access.md)).
+  Both interactive Gemini orchestration and unattended engine sessions may run Colab packs automatically via `colab_cli_run.py`
+  (`google-colab-cli`) whenever `cluster-reach.py check colab` (`colab usage`) passes, after writing the size-and-necessity
+  review in `execution-plans/items/<TAG>.md` and running `$0` dry-run checks. If `colab` auth expires, `cluster-reach.py`
+  skips `(cluster: colab)` items and asks once a day for `colab auth`. Sherlock remains strictly `PREP_ONLY` (`.claude/hooks/no-sherlock.sh`
+  refuses Sherlock under `ARCHIVE_UNATTENDED=1`): unattended sessions do Mac-side preparation and hold for an owner-started
+  Sherlock batch ([`execution-plans/sherlock-access.md`](execution-plans/sherlock-access.md)). FarmShare only with explicit per-run owner approval.
 - ⛔ **Every Sherlock job is reviewed for size and necessity before it is submitted (owner, 2026-10-22).** The
   preparing session writes, in `execution-plans/items/<TAG>.md` before its hand-over: (1) the question and the route,
   default or recommendation the answer could change; (2) why results in hand do not settle it; (3) the job count and

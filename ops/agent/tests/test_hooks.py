@@ -346,6 +346,40 @@ class Cluster(Fixture):
         self.assertEqual(self.ssh_calls(), 0)
         self.assertIn("nothing to ask", self.upkeep())
 
+    def test_colab_uses_colab_cli_preflight_and_asks_on_expired_auth(self):
+        # Owner, 2026-12-02 (Option B): Colab is no longer PREP_ONLY; it preflights via `colab usage`
+        # (stubbed by CLUSTER_COLAB) and writes a once-a-day `colab auth` ask when unreachable.
+        items = "- [ ] **G.run — Colab sweep** (lane: segbench) (uses: light) (cluster: colab)\n"
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", PLAN.replace("- [ ] **A.four", items + "- [ ] **A.four"))
+        colab_calls = os.path.join(self.tmp, "colab-calls")
+        colab_bin = os.path.join(self.tmp, "fake-colab")
+        with open(colab_bin, "w") as f:
+            f.write("#!/bin/sh\necho \"$@\" >> %s\necho 'Current balance: 800.00 compute units'\nexit 0\n"
+                    % shlex.quote(colab_calls))
+        os.chmod(colab_bin, 0o755)
+        r = self.hook("queue", CLUSTER_SSH=self.ssh, CLUSTER_COLAB=colab_bin)
+        self.assertIn(r.returncode, (0, 3), r.stderr)
+        got = {d["tag"]: d for d in self.jsonl(r.stdout)}
+        self.assertEqual(got["G.run"]["status"], "ok", got["G.run"])
+        # Cached on second call
+        self.hook("queue", CLUSTER_SSH=self.ssh, CLUSTER_COLAB=colab_bin)
+        with open(colab_calls) as f:
+            self.assertEqual(len(f.read().splitlines()), 1)
+
+        # Now expire auth and clear cache
+        os.remove(os.path.join(self.state, "cluster-reach", "colab.json"))
+        with open(colab_bin, "w") as f:
+            f.write("#!/bin/sh\necho 'OAuth expired' >&2\nexit 1\n")
+        os.chmod(colab_bin, 0o755)
+        r2 = self.hook("queue", CLUSTER_SSH=self.ssh, CLUSTER_COLAB=colab_bin)
+        got2 = {d["tag"]: d for d in self.jsonl(r2.stdout)}
+        self.assertEqual(got2["G.run"]["status"], "blocked", got2["G.run"])
+        self.assertTrue(got2["G.run"]["reason"].startswith("cluster colab not reachable"))
+        up = self.hook("upkeep", CLUSTER_SSH=self.ssh, CLUSTER_COLAB=colab_bin)
+        self.assertEqual(up.returncode, 0, up.stdout + up.stderr)
+        self.assertIn("colab auth", self.report())
+        self.assertIn("Google Colab: 1 item ready to submit", self.report())
+
     def test_a_submitted_sherlock_hold_waits_on_the_cluster_not_the_owner(self):
         # Owner, 2026-10-31: two running Sherlock packs showed as needing him. Once its jobs are marked submitted, a
         # held cluster item is not a question; the batch request asks for the collect session a day later.
