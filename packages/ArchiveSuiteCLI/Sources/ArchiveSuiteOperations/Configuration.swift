@@ -169,9 +169,25 @@ struct Storage: Sendable {
     }
 
     func acquireLock() throws -> FileHandle {
+        try acquireNamedLock("lock")
+    }
+
+    func acquireScopeLock(_ scope: UUID) throws -> FileHandle {
+        try acquireNamedLock("lock-\(scope.uuidString)")
+    }
+
+    func acquireAllLocks(scopes: [UUID]) throws -> [FileHandle] {
+        var handles: [FileHandle] = [try acquireLock()]
+        for scope in Set(scopes).sorted(by: { $0.uuidString < $1.uuidString }) {
+            handles.append(try acquireScopeLock(scope))
+        }
+        return handles
+    }
+
+    private func acquireNamedLock(_ name: String) throws -> FileHandle {
         try prepare(config)
         try prepare(cache)
-        let path = config.appendingPathComponent("lock").path
+        let path = config.appendingPathComponent(name).path
         let fd = open(path, O_RDWR | O_CREAT | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw ReadFailure.unavailable }
         let lock = FileHandle(fileDescriptor: fd, closeOnDealloc: true)

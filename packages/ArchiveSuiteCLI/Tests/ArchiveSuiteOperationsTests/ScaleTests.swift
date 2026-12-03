@@ -71,4 +71,37 @@ struct ScaleTests {
         #expect(try !fixture.cacheContains("excludedscaletoken"))
         print("CLI scale: \(count) scratch PDFs, cold \(coldTime), warm \(warmTime), one added PDF \(deltaTime), cold index \(indexBefore.count) bytes")
     }
+
+    @Test func coldWarmAndIncrementalAdoptedScratchIndex() throws {
+        guard let raw = ProcessInfo.processInfo.environment["ARCHIVE_CLI_SCALE_FIXTURE_COUNT"] else { return }
+        let count = try #require(Int(raw))
+        try #require((1...102_000).contains(count))
+        let fixture = try Fixture()
+        _ = try fixture.marker(fixture.archive)
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let sample = try fixture.writePDF("Sample.pdf", text: "adopted scale common text", identity: identity)
+        try fixture.writeCompanion(for: sample, identity: identity, title: "Adopted Scale Sample")
+        for number in 1..<count {
+            let directory = fixture.archive.appendingPathComponent("Batch-\(number / 1000)")
+            if number == 1 || number.isMultiple(of: 1000) { try fixture.makeDirectory(directory) }
+            let target = directory.appendingPathComponent("Document-\(number).pdf")
+            try FileManager.default.copyItem(at: sample, to: target)
+        }
+        let scope = try #require(fixture.configure([fixture.archiveGrant(mode: "adopted")]).first)
+        let memoryURL = fixture.service.storage.catalogueMemoryURL(scope)
+        let request: ReadRequest = .archiveSearch(scope: scope, query: "adopted", tag: nil,
+                                                 date: nil, container: nil, page: .init())
+        let clock = ContinuousClock()
+        let coldStart = clock.now
+        _ = try fixture.result(request)
+        let coldTime = coldStart.duration(to: clock.now)
+        let memoryBefore = try Data(contentsOf: memoryURL)
+        let warmStart = clock.now
+        _ = try fixture.result(request)
+        let warmTime = warmStart.duration(to: clock.now)
+        let memoryAfter = try Data(contentsOf: memoryURL)
+        #expect(memoryAfter.count == memoryBefore.count)
+        #expect(warmTime < coldTime)
+        print("CLI adopted scale: \(count) scratch PDFs, cold \(coldTime), warm \(warmTime), memory \(memoryBefore.count) bytes")
+    }
 }

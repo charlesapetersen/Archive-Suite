@@ -118,7 +118,7 @@ final class SearchIndex {
         }
     }
 
-    func store(ref: String, stamp: String, payload: Data, lookup: String, body: String) throws {
+    func store(ref: String, stamp: String, payload: @autoclosure () throws -> Data, lookup: String, body: String) throws {
         let same = try use("SELECT 1 FROM records WHERE ref = ? AND stamp = ? AND lookup = ?") { statement in
             try Self.bind(ref, 1, statement)
             try Self.bind(stamp, 2, statement)
@@ -126,6 +126,7 @@ final class SearchIndex {
             return try Self.row(statement)
         }
         if same { return }
+        let payloadData = try payload()
         let rowID = try use("""
             INSERT INTO records VALUES (?, ?, ?, ?)
             ON CONFLICT(ref) DO UPDATE SET stamp = excluded.stamp, payload = excluded.payload, lookup = excluded.lookup
@@ -133,7 +134,7 @@ final class SearchIndex {
             """) { statement in
             try Self.bind(ref, 1, statement)
             try Self.bind(stamp, 2, statement)
-            let result = payload.withUnsafeBytes {
+            let result = payloadData.withUnsafeBytes {
                 sqlite3_bind_blob(statement, 3, $0.baseAddress, Int32($0.count), Self.transient)
             }
             try Self.bind(lookup, 4, statement)
@@ -220,6 +221,35 @@ extension Storage {
         cache.appendingPathComponent(scope.uuidString + ".sqlite3")
     }
 
+    func catalogueMemoryURL(_ scope: UUID) -> URL {
+        cache.appendingPathComponent(scope.uuidString + ".catalogue-memory.json")
+    }
+
+    func catalogueMemory(scope: UUID) -> CatalogueReader.ReadMemory? {
+        let url = catalogueMemoryURL(scope)
+        let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        guard (try? Self.checkPrivate(fd, type: S_IFREG)) != nil,
+              let data = try? LocalFiles.read(fd, limit: 64 * 1024 * 1024) else { return nil }
+        return try? JSONDecoder().decode(CatalogueReader.ReadMemory.self, from: data)
+    }
+
+    func saveCatalogueMemory(_ memory: CatalogueReader.ReadMemory, scope: UUID) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(memory) else { return }
+        let url = catalogueMemoryURL(scope)
+        if let existing = try? Data(contentsOf: url), existing == data { return }
+        let temp = cache.appendingPathComponent(UUID().uuidString + ".tmp")
+        let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { return }
+        defer { close(fd); unlink(temp.path) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+        guard (try? handle.write(contentsOf: data)) != nil else { return }
+        _ = rename(temp.path, url.path)
+    }
+
     func verifiedIndex(scope: UUID, signature: String, visible: Set<String>) throws -> SearchIndex {
         func existing() throws -> SearchIndex? {
             let index = try SearchIndex(indexURL(scope))
@@ -231,7 +261,7 @@ extension Storage {
         } catch is IndexFailure {
             // The next open starts from the currently visible inventory.
         }
-        try retire(scope: scope)
+        try retireIndex(scope: scope)
         let index = try SearchIndex(indexURL(scope))
         try index.setSignature(signature)
         return index
@@ -255,16 +285,28 @@ extension Storage {
         try retire(scope: scope)
     }
 
-    func retire(scope: UUID) throws {
+    private func retireIndex(scope: UUID) throws {
         let prefix = scope.uuidString + ".sqlite3"
         try withCacheDirectory { fd in
             for suffix in ["", "-journal", "-wal", "-shm"] { try removeCacheFile(prefix + suffix, in: fd) }
         }
     }
 
+    func retire(scope: UUID) throws {
+        try retireIndex(scope: scope)
+        try withCacheDirectory { fd in
+            try removeCacheFile(scope.uuidString + ".catalogue-memory.json", in: fd)
+        }
+    }
+
     func retireAll() throws {
         try withCacheDirectory { fd in
             for name in try LocalFiles.entries(fd) {
+                if name.hasSuffix(".catalogue-memory.json") {
+                    let stem = String(name.dropLast(".catalogue-memory.json".count))
+                    if UUID(uuidString: stem) != nil { try removeCacheFile(name, in: fd) }
+                    continue
+                }
                 let parts = name.components(separatedBy: ".sqlite3")
                 guard parts.count == 2, ["", "-journal", "-wal", "-shm"].contains(parts[1]),
                       UUID(uuidString: parts[0]) != nil else { continue }

@@ -15,6 +15,7 @@ actor MCPStdio: Transport {
     private let inputQueue = DispatchQueue(label: "archivesuite.mcp.stdin")
     private var stream: AsyncThrowingStream<Data, Error>?
     private var activeID: ID?
+    private var activeTask: Task<Void, Never>?
     private var sentReply: CheckedContinuation<Void, Never>?
     private var prepared: ReadService.PreparedRead?
     private var imageResponse = false
@@ -64,6 +65,7 @@ actor MCPStdio: Transport {
     }
 
     func send(_ data: Data) async throws {
+        guard activeID != nil else { return }
         let limit = imageResponse ? Wire.imageWireLimit : Wire.textLimit
         defer { finishReply() }
         do {
@@ -91,12 +93,15 @@ actor MCPStdio: Transport {
         prepared = nil
         imageResponse = false
         activeID = nil
-        sentReply?.resume()
+        let reply = sentReply
         sentReply = nil
+        reply?.resume()
     }
 
     private func finish() {
         stopped = true
+        activeTask?.cancel()
+        activeTask = nil
         finishReply()
         try? input.fileHandleForWriting.close()
     }
@@ -167,6 +172,16 @@ actor MCPStdio: Transport {
         }
     }
 
+    private static let cancelledMethod = "notifications/cancelled"
+
+    private static func cancelledRequestID(from params: [String: Value]) -> ID? {
+        switch params["requestId"] {
+        case .string(let value): return .string(value)
+        case .int(let value): return .number(value)
+        default: return nil
+        }
+    }
+
     private func handle(_ data: Data) async throws {
         guard let frame = try? JSONDecoder().decode(Frame.self, from: data), frame.jsonrpc == "2.0",
               try Wire.encode(frame.id).count <= 512 else {
@@ -174,8 +189,17 @@ actor MCPStdio: Transport {
             return
         }
         guard let id = frame.id else {
-            if frame.method == InitializedNotification.name, initialized {
-                try await forward(frame)
+            if frame.method == Self.cancelledMethod {
+                if let target = Self.cancelledRequestID(from: frame.params), target == activeID {
+                    activeTask?.cancel()
+                    activeTask = nil
+                    finishReply()
+                }
+                return
+            }
+            if frame.method == InitializedNotification.name {
+                if let prior = activeTask { await prior.value }
+                if initialized { try await forward(frame) }
             }
             return
         }
@@ -194,13 +218,33 @@ actor MCPStdio: Transport {
             return
         }
 
-        activeID = id
-        try await forward(frame)
-        // The response may already have been sent while the pipe write was suspended.
-        if activeID != nil {
-            await withCheckedContinuation { sentReply = $0 }
+        if let prior = activeTask {
+            await prior.value
         }
         if frame.method == Initialize.name { initialized = true }
+        activeID = id
+        try await forward(frame)
+        if activeID == id {
+            activeTask = Task { [weak self] in
+                guard let self else { return }
+                await self.waitForReply(id: id)
+            }
+        }
+    }
+
+    private func waitForReply(id: ID) async {
+        guard activeID == id, !Task.isCancelled else { return }
+        await withCheckedContinuation { continuation in
+            if activeID != id || Task.isCancelled {
+                continuation.resume()
+            } else {
+                sentReply = continuation
+            }
+        }
+    }
+
+    private func finishReplyIfActive(id: ID) {
+        if activeID == id { finishReply() }
     }
 
     private func pump() async {

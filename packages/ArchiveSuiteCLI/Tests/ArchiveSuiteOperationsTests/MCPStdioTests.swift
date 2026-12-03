@@ -758,7 +758,7 @@ struct MCPStdioTests {
         let id = try client.beginRequest("tools/call", ["name": "render_page", "arguments": render])
         try client.waitForOutput()
         // The image exceeds the unread pipe's capacity. Its publication is still in progress.
-        try home.expectGrantLocked()
+        try home.expectGrantLocked(scope: scope)
         let revoke = try MCPClient(home: home, arguments: ["config", "replace"])
         try revoke.send(Data("[]".utf8))
         try revoke.closeInput()
@@ -787,6 +787,26 @@ struct MCPStdioTests {
         #expect(rows.only?["label"] as? String == "First folder")
         let cursor = try #require(page["nextCursor"] as? String)
         #expect(try client.call("notes_folders", ["scope": scope, "cursor": cursor]).toolError() == "too_large")
+        try client.finish()
+    }
+
+    @Test func notificationsCancelledAcceptsCancellationAndServesSubsequentRequests() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        _ = try fixture.writePDF("Cancel.pdf", text: "cancellation smoke text")
+        let scope = try #require(try home.configure([fixture.archiveGrant()]).first)
+        let client = try MCPClient.connect(home)
+        // Send a notifications/cancelled frame (for an unknown or in-flight request) and verify the server
+        // handles it cleanly and continues serving subsequent requests.
+        let cancelFrame = try JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0",
+            "method": "notifications/cancelled",
+            "params": ["requestId": "req-cancel-test", "reason": "client cancelled"],
+        ]) + Data([10])
+        try client.send(cancelFrame)
+        let reply = try client.call("archive_search", ["scope": scope, "query": "cancellation"]).toolJSON()
+        let rows = try #require(reply["rows"] as? [[String: Any]])
+        #expect(rows.count == 1)
         try client.finish()
     }
 
@@ -822,8 +842,9 @@ private struct ScratchMCPHome {
         return config.compactMap { $0["id"] as? String }
     }
 
-    func expectGrantLocked() throws {
-        let path = url.appendingPathComponent("Library/Application Support/ArchiveSuiteCLI/lock").path
+    func expectGrantLocked(scope: String? = nil) throws {
+        let name = scope.map { "lock-\($0)" } ?? "lock"
+        let path = url.appendingPathComponent("Library/Application Support/ArchiveSuiteCLI/\(name)").path
         let fd = open(path, O_RDONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
         try #require(fd >= 0)
         defer { close(fd) }

@@ -28,11 +28,20 @@ public struct ReadService: Sendable {
     public func replaceConfiguration(_ data: Data) throws {
         guard data.count <= Wire.requestLimit else { throw ReadFailure.tooLarge }
         guard let inputs = try? GrantInput.decode(data) else { throw ReadFailure.invalidRequest }
-        try storage.withLock {
+        let currentScopes = try storage.withLock { (try storage.load()?.grants ?? []).map(\.id) }
+        let locks = try storage.acquireAllLocks(scopes: currentScopes)
+        try withExtendedLifetime(locks) {
             let current = try storage.load() ?? .empty
             let replacement = try current.replacing(with: inputs, storage: storage)
-            try storage.retireAll()
-            try storage.save(replacement)
+            let extraScopes = Set(replacement.grants.map(\.id)).subtracting(currentScopes)
+            var allLocks = locks
+            for scope in extraScopes.sorted(by: { $0.uuidString < $1.uuidString }) {
+                allLocks.append(try storage.acquireScopeLock(scope))
+            }
+            try withExtendedLifetime(allLocks) {
+                try storage.retireAll()
+                try storage.save(replacement)
+            }
         }
     }
 }
@@ -63,10 +72,10 @@ extension ReadService {
 
     package func prepare(_ request: ReadRequest, format: ReadFormat,
                          fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws -> PreparedRead {
-        let lock = try storage.acquireLock()
-        guard var configuration = try storage.load() else { throw ReadFailure.notFound }
-        configuration.desktop = desktop
         let (scope, kind) = request.target
+        let lock = try storage.acquireScopeLock(scope)
+        guard var configuration = try storage.withLock({ try storage.load() }) else { throw ReadFailure.notFound }
+        configuration.desktop = desktop
         let grant = try configuration.grant(scope, kind: kind)
         let result: Data
         do {
@@ -83,7 +92,9 @@ extension ReadService {
             }
             throw error
         }
-        try fenceOtherScopes(configuration, except: scope)
+        if kind == .archive {
+            try fenceNotesScopes(configuration, except: scope)
+        }
         return PreparedRead(bytes: result, lock: lock)
     }
 
@@ -116,17 +127,17 @@ extension ReadService {
                         visibility: Visibility, fits: @escaping @Sendable (Data) throws -> Bool) throws -> Data {
         switch request {
         case let .archiveSearch(_, query, tag, date, container, page):
-            return try ArchiveView(visibility, configuration: configuration, fits: fits)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .search(query: query, tag: tag, date: date, container: container,
                         page: page, format: format, storage: storage)
         case let .archiveGet(_, ref, page, cursor):
-            return try ArchiveView(visibility, configuration: configuration, fits: fits)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .get(ref, page: page, cursor: cursor, format: format, storage: storage)
         case let .renderPage(_, ref, page, maxPixels):
             return try ArchiveView(visibility, configuration: configuration, metadata: false)
                 .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
         case let .archiveStats(_, breakdown, page):
-            return try ArchiveView(visibility, configuration: configuration, fits: fits)
+            return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .stats(breakdown: breakdown, page: page, format: format, storage: storage)
         case let .notesSearch(_, query, kind, folder, page):
             return try NotesView(visibility, configuration: configuration, fits: fits)
@@ -140,21 +151,17 @@ extension ReadService {
         }
     }
 
-    private func fenceOtherScopes(_ configuration: Configuration, except scope: UUID) throws {
+    /// Fence only Notes scopes whose cached excerpts may reference a changed archive scope,
+    /// avoiding full-corpus walks across unrelated archive scopes.
+    private func fenceNotesScopes(_ configuration: Configuration, except scope: UUID) throws {
         try CorpusWalker.withDatalessMaterializationDisabled {
-            for grant in configuration.grants where grant.id != scope && configuration.selects(grant) {
-                try storage.fence(scope: grant.id) { index in
-                    if try index.refs().isEmpty { return true }
-                    guard !grant.input.excluded, let visibility = try? Visibility(grant, in: configuration)
-                    else { return false }
-                    switch grant.input.kind {
-                    case .archive:
-                        guard let archive = try? ArchiveView(visibility, configuration: configuration, metadata: false)
-                        else { return false }
-                        return try archive.cacheIsCurrent(index)
-                    case .notes:
-                        guard let notes = try? NotesView(visibility, configuration: configuration)
-                        else { return false }
+            for grant in configuration.grants where grant.id != scope && grant.input.kind == .notes && configuration.selects(grant) {
+                let notesLock = try storage.acquireScopeLock(grant.id)
+                try withExtendedLifetime(notesLock) {
+                    try storage.fence(scope: grant.id) { index in
+                        if try index.refs().isEmpty { return true }
+                        guard !grant.input.excluded, let visibility = try? Visibility(grant, in: configuration),
+                              let notes = try? NotesView(visibility, configuration: configuration) else { return false }
                         return try notes.cacheIsCurrent(index)
                     }
                 }
@@ -192,11 +199,11 @@ extension ReadService {
     /// Only the owner command invokes the hand-off. Its destination comes from a fresh, scoped read.
     public func handoff(_ target: HandoffTarget, scope: UUID, ref: String, pageIndex: Int? = nil,
                         launch: (URL) throws -> Void) throws {
-        try storage.withLock {
-            guard let configuration = try storage.load() else { throw ReadFailure.notFound }
+        let lock = try storage.acquireScopeLock(scope)
+        try withExtendedLifetime(lock) {
+            guard let configuration = try storage.withLock({ try storage.load() }) else { throw ReadFailure.notFound }
             let kind: GrantInput.Kind = target == .archive ? .archive : .notes
             let visibility = try Visibility(configuration.grant(scope, kind: kind), in: configuration)
-            try fenceOtherScopes(configuration, except: scope)
             let link: URL
             switch target {
             case .archive:

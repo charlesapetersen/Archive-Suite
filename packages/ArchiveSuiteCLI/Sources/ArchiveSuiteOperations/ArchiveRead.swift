@@ -134,7 +134,8 @@ struct ArchiveView {
     private let fits: @Sendable (Data) throws -> Bool
 
     init(_ visibility: Visibility, configuration: Configuration, metadata: Bool = true,
-         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws {
+         fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText,
+         storage: Storage? = nil) throws {
         self.visibility = visibility
         self.configuration = configuration
         self.fits = fits
@@ -161,7 +162,14 @@ struct ArchiveView {
         self.occurrences = occurrences
         if adopted && metadata {
             let reader = try Self.catalogueReader(visibility)
-            let snapshot = reader.snapshot(.init(relativePDFPaths: inventory.pdfs.map(\.relative), isComplete: inventory.complete))
+            let remembered = storage?.catalogueMemory(scope: visibility.grant.id)
+            let snapshot = reader.snapshot(
+                .init(relativePDFPaths: inventory.pdfs.map(\.relative), isComplete: inventory.complete),
+                remembering: remembered
+            )
+            if let memory = snapshot.memory {
+                storage?.saveCatalogueMemory(memory, scope: visibility.grant.id)
+            }
             for occurrence in occurrences {
                 if let file = try? snapshot.facts(at: occurrence.pdf.relative).file.get(),
                    file.revision.companionSHA256.base64EncodedString() != occurrence.companion {
@@ -434,12 +442,14 @@ extension ArchiveView {
             var matches: [String: (title: String, date: String?)] = [:]
             try index.transaction {
                 for occurrence in occurrences {
-                    let (text, stamp) = try indexedText(occurrence, index: index)
-                    let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
-                    try index.store(ref: occurrence.ref, stamp: stamp, payload: Wire.encode(text),
-                                    lookup: detail.lookup, body: text.body)
-                    if detail.matches(tag: tag, date: dateRange, container: container) {
-                        matches[occurrence.ref] = (detail.title, detail.date)
+                    try autoreleasepool {
+                        let (text, stamp) = try indexedText(occurrence, index: index)
+                        let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
+                        try index.store(ref: occurrence.ref, stamp: stamp, payload: try Wire.encode(text),
+                                        lookup: detail.lookup, body: text.body)
+                        if detail.matches(tag: tag, date: dateRange, container: container) {
+                            matches[occurrence.ref] = (detail.title, detail.date)
+                        }
                     }
                 }
             }
@@ -470,23 +480,25 @@ extension ArchiveView {
             var withContainers = 0
             try index.transaction {
                 for occurrence in occurrences {
-                    let (text, stamp) = try indexedText(occurrence, index: index)
-                    let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
-                    try index.store(ref: occurrence.ref, stamp: stamp, payload: Wire.encode(text),
-                                    lookup: detail.lookup, body: text.body)
-                    health[text.health, default: 0] += 1
-                    if detail.catalogueAvailable { catalogueAvailable += 1 }
-                    if !detail.tags.isEmpty { withTags += 1 }
-                    if detail.date != nil { withDates += 1 }
-                    if !detail.containers.isEmpty { withContainers += 1 }
-                    let groups: [String]
-                    switch breakdown {
-                    case .tags: groups = detail.tags
-                    case .dates: groups = [detail.date].compactMap { $0 }
-                    case .containers:
-                        groups = detail.containers.map { "\($0.key): \($0.value)" }
+                    try autoreleasepool {
+                        let (text, stamp) = try indexedText(occurrence, index: index)
+                        let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
+                        try index.store(ref: occurrence.ref, stamp: stamp, payload: try Wire.encode(text),
+                                        lookup: detail.lookup, body: text.body)
+                        health[text.health, default: 0] += 1
+                        if detail.catalogueAvailable { catalogueAvailable += 1 }
+                        if !detail.tags.isEmpty { withTags += 1 }
+                        if detail.date != nil { withDates += 1 }
+                        if !detail.containers.isEmpty { withContainers += 1 }
+                        let groups: [String]
+                        switch breakdown {
+                        case .tags: groups = detail.tags
+                        case .dates: groups = [detail.date].compactMap { $0 }
+                        case .containers:
+                            groups = detail.containers.map { "\($0.key): \($0.value)" }
+                        }
+                        for value in Set(groups) { values[value, default: 0] += 1 }
                     }
-                    for value in Set(groups) { values[value, default: 0] += 1 }
                 }
             }
             let rows: [[String: Any]] = values.keys.sorted().map { ["value": $0, "count": values[$0]!] }

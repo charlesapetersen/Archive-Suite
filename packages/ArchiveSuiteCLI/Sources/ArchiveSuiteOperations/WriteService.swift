@@ -11,9 +11,9 @@ extension ReadService {
     package func prepareWrite(_ request: ArchiveWriteRequest, allowWrites: Bool, format: ReadFormat = .json,
                               fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) async throws -> PreparedRead {
         guard allowWrites, desktop == nil else { throw ReadFailure.readOnly }
-        let lock = try storage.acquireLock()
-        guard let configuration = try storage.load() else { throw ReadFailure.notFound }
         let (scope, action) = request.target
+        let lock = try storage.acquireScopeLock(scope)
+        guard let configuration = try storage.withLock({ try storage.load() }) else { throw ReadFailure.notFound }
         let grant = try configuration.grant(scope, kind: action.kind)
         guard grant.input.writeActions?.contains(action) == true else { throw ReadFailure.readOnly }
         let encoder = PageEncoder(format: format, key: configuration.key, binding: "", fits: fits)
