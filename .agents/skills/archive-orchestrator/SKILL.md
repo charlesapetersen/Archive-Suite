@@ -1,0 +1,57 @@
+---
+name: archive-orchestrator
+description: Start, run, check, or stop interactive Gemini orchestration of Archive Suite via ops/agent/gemini-ctl, safely coordinating with Agent Manager's self-expiring paused-for-gemini lease and dispatching bounded headless Claude/Codex workers with cross-family review. Use when the user says "start orchestrating Archive Suite", "stop orchestrating", "orchestrator status", or asks Gemini to direct a sprint through TIER RC.
+---
+
+# Archive Suite Interactive Gemini Orchestrator
+
+Use this skill whenever the user asks to **start**, **stop**, or **check** Gemini orchestration of Archive Suite (`/Users/cp1/Claude/Archive Suite`).
+
+Always follow [gemini-orchestrator.md](/Users/cp1/Claude/Archive%20Suite/ops/autonomous/gemini-orchestrator.md), `~/Claude/CLAUDE.md`, and `Archive Suite/CLAUDE.md`.
+
+## Quick Commands (`ops/agent/gemini-ctl`)
+
+All control and safe worker dispatch goes through the single script `/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl`:
+
+- **Start orchestrating:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" start --why "interactive sprint"
+  ```
+  Acquires/renews the self-expiring `~/.local/state/archive-autonomous/paused-for-gemini` lease (default 30m TTL). Agent Manager finishes any in-flight session cleanly and starts no new Archive Suite sessions while the lease is live. If this chat stops, crashes, sleeps, or hits quota, the lease expires automatically and Agent Manager resumes 24/7 work.
+
+- **Check status:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" status
+  ```
+  Shows who is steering (`gemini` vs `agent-manager`), lease time remaining, live claims, Claude/Codex quota ceilings, and top runnable queue items.
+
+- **Renew lease during a multi-step sprint:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" renew --ttl 1800
+  ```
+
+- **Dispatch a headless Claude or Codex worker safely:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent claude|codex --brief-file <path>
+  ```
+  Automatically checks read-only `claims/`, enforces live subscription ceilings (`claude` 5h < 88%, `codex` 5h < 30%, weekly < 95%, non-expired tokens), strips all API keys (subscription-only), creates an isolated linked worktree under `~/Claude/.worktrees/archive-suite/suite-wt-gemini-*`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, and returns a JSON summary for Gemini to review.
+
+- **Stop orchestrating (hand back immediately to Agent Manager):**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop
+  ```
+  Removes `paused-for-gemini` and reports any remaining `suite-wt-gemini-*` worktrees so you can clean them up cleanly (`git worktree remove <path>`, never `--force`).
+
+## Orchestration Loop (Strict Rules)
+
+1. **Always start with `gemini-ctl start`** and inspect the top `TIER RC` queue items and live quota headroom. Never pull 1.1/2.0 items ahead of runnable `TIER RC` work (Option 4B).
+2. **Never collide with active claims:** If an item is listed under `Live claims`, leave it alone until Agent Manager's in-flight worker finishes.
+3. **Dispatch or execute directly:**
+   - Dispatch bounded Claude/Codex workers via `gemini-ctl dispatch` when they have quota headroom and the task benefits from a fresh worker worktree.
+   - Use Gemini directly for planning, cross-family diff review, triage, docs/queue hygiene, and overflow work when Claude/Codex are capped or have an expired token.
+   - Batch 2–3 small same-app bugs into one build/test cycle when practical.
+4. **Cross-family review before publishing:** Inspect every worker's diff and test results in its worktree. Only publish clean, verified commits via `publish-main` from a linked worktree, then tick the item with `ops/autonomous/plan-edit.sh` and remove the clean worktree.
+5. **Respect ToS and rate limits strictly:**
+   - Use only unmodified official Antigravity / `claude -p` / `codex exec` binaries on the owner's single account.
+   - Never run a tight retry loop on rate-limit or quota errors — if Gemini or both workers hit limits, run `gemini-ctl stop` immediately and report status cleanly to the user.
+6. **Always end with `gemini-ctl stop`** when the sprint or user request finishes so Agent Manager resumes 24/7 work without waiting for the 30m lease TTL.

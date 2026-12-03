@@ -1,69 +1,68 @@
 # Gemini Orchestrator Playbook — Archive Suite
 
-Owner-authorized 2026-11-27; **updated 2026-12-02 (Neon review, Decision 2 Option 2)**. Use this playbook in an
-interactive Antigravity session (Google AI Ultra plan) so Gemini can actively direct Archive Suite work — including
-dispatching bounded headless Claude (`claude -p`) and Codex (`codex exec`) workers through Agent Manager's safety
-guardrails — while keeping Agent Manager as the 24/7 overnight and fallback engine whenever Gemini is idle, runs out
-of usage, or is cancelled.
+Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini orchestrator now + `AM.add-gemini-agy-worker` queued in `Agent Manager`)**. Use this playbook in an interactive Antigravity session (Google AI Ultra plan) so Gemini can actively direct Archive Suite work — including dispatching bounded headless Claude (`claude -p`) and Codex (`codex exec`) workers through `ops/agent/gemini-ctl` — while keeping Agent Manager as the 24/7 overnight and fail-safe engine whenever Gemini stops, runs out of usage, or is cancelled.
 
 ## 0. Standing rules (never violate)
 
 1. Read `~/Claude/CLAUDE.md`, `Archive Suite/CLAUDE.md`, and the touched app's `CLAUDE.md` before editing code.
 2. **Worktree-first:** Never edit, build, or commit in the primary checkout (`/Users/cp1/Claude/Archive Suite`). Create a
-   fresh worktree in `/Users/cp1/Claude/.worktrees/archive-suite/suite-wt-gemini-<slug>-<stamp>` from `origin/main`,
-   run `xcodegen generate` there when touching an app, and remove your worktree after pushing.
-3. **Always respect Agent Manager's safety guardrails:**
-   - Never bypass `~/.local/state/archive-autonomous/claims/` (check live claims before picking or dispatching any item).
-   - Run every Xcode build, VM test, or local ML model under `/Users/cp1/Claude/Agent Manager/bin/heavy-lock` (or check
-     `~/.local/state/archive-autonomous/heavy/` so you never collide with an active build/VM run).
-   - Never pass `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to headless `claude -p` or `codex exec` workers (subscription-only).
-   - Publish **only** via `env -u GIT_EDITOR /Users/cp1/.local/libexec/agent-workflow publish-main` from a clean linked
-     worktree (runs the mandatory secrets scan and fast-forward pushes to `main`). Never force-push or bypass hooks.
-4. **Never spend >$7 real money** without asking; never touch the real corpus (`~/Desktop/Google Drive/Archival Photos/`).
-5. **No production material (owner, 2026-08-01):** No migration paths or backward-compatible parsing; state
+   fresh worktree in `/Users/cp1/Claude/.worktrees/archive-suite/suite-wt-gemini-<slug>-<stamp>` from `HEAD`/`origin/main`,
+   run `xcodegen generate` there when touching an app, and remove your clean worktree after pushing (never `--force`).
+3. **Always coordinate through `ops/agent/gemini-ctl` and Agent Manager guardrails:**
+   - Start with `ops/agent/gemini-ctl start` to acquire the self-expiring `~/.local/state/archive-autonomous/paused-for-gemini`
+     TTL lease (default 30m). Agent Manager lets any in-flight worker finish and starts no new sessions while the lease is active,
+     and automatically clears expired leases to resume 24/7 work if Gemini crashes, sleeps, or hits quota.
+   - Never write custom files inside `~/.local/state/archive-autonomous/claims/` (read-only check only; `gemini-ctl` enforces this).
+   - Run every Xcode build, VM test, or local ML model under `/Users/cp1/Claude/Agent Manager/bin/heavy-lock`.
+   - Never pass `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `GOOGLE_API_KEY` to workers
+     (subscription-only; `gemini-ctl dispatch` strips them automatically).
+   - Publish **only** via `/Users/cp1/.local/libexec/agent-workflow publish-main` (with `env -u GIT_EDITOR -u GIT_PAGER -u GIT_SSL_CAINFO`
+     until `workflow/publish.py` discards those vars) from a clean linked worktree. Never force-push or bypass hooks.
+4. **Terms-of-Service & anti-abuse hygiene:**
+   - Run only unmodified official clients (Antigravity Desktop/CLI, `claude -p`, `codex exec`) on the owner's single account.
+     Zero OAuth token extraction, zero model proxies, zero third-party wrappers, zero account pooling.
+   - Keep Gemini orchestration owner-initiated and bounded (no runaway tight retry loops). On any rate-limit or quota error,
+     stop immediately (`ops/agent/gemini-ctl stop`) and hand back to Agent Manager.
+5. **Never spend >$7 real money** without asking; never touch the real corpus (`~/Desktop/Google Drive/Archival Photos/`).
+6. **No production material (owner, 2026-08-01):** No migration paths or backward-compatible parsing; state
    `No migration written: nothing to migrate.` in the commit body (until `1.0.0-beta.1` enters production use).
-6. **Same-commit doc sync:** Move shipped entries from `SUITE_TODO.md` to the END of `SUITE_TODO_DONE.md`
+7. **Same-commit doc sync:** Move shipped entries from `SUITE_TODO.md` to the END of `SUITE_TODO_DONE.md`
    (append-only, `· §<section>`, closing `<!-- /<TAG> -->`), update `verification/SUSPECTS.md` and `KNOWN_ISSUES.md`
    in the same commit.
-7. **Mark complete in the live plan:** After `publish-main` succeeds, run:
+8. **Mark complete in the live plan:** After `publish-main` succeeds, run:
    `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/plan-edit.sh" "/Users/cp1/Claude/Archive Suite/.maintenance/AUTONOMOUS_PLAN.md" complete <TAG> <SHA> "<summary>"`.
-8. **Owner gates & holds:** Never guess on an open owner gate (`*-owner-ok`) or `(needs: owner)` hold. Ask before
+9. **Owner gates & holds:** Never guess on an open owner gate (`*-owner-ok`) or `(needs: owner)` hold. Ask before
    building speculative compatibility layers or queueing multi-item R&D campaigns.
 
-## 1. Two operating modes (Option 2 + Option 1 fallback)
+## 1. Starting, running, and stopping
 
-### Mode 1 — Active Gemini Orchestration (owner interactive)
-When you want Gemini to steer a working block directly:
-1. Check live daemon state:
-   ```bash
-   /usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" status
-   bash "/Users/cp1/Claude/Archive Suite/ops/agent/queue.sh"
-   ```
-2. Optionally pause Agent Manager's automatic Archive Suite scheduling (only with owner confirmation) while Gemini
-   dispatches workers directly — OR run alongside Agent Manager by respecting `claims/` and `heavy-lock`.
-3. **Dispatching headless Claude / Codex workers safely:**
-   - Check live subscription headroom first (`~/.local/state/agent-manager/status.json`); respect Claude's 5-hour start
-     ceiling (`claude_start_below_percent`, default 88%) and Codex's weekly limit.
-   - Give each worker its own isolated worktree (`suite-wt-<slug>-<stamp>`) and a tight, self-contained brief naming the
-     exact files, acceptance test, and `publish-main` rule.
-   - Use `/opt/homebrew/bin/claude -p --permission-mode default ...` or
-     `/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex exec ...` with API-key
-     env vars stripped (`env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY`) and heavy commands wrapped in `bin/heavy-lock`.
-   - Use Gemini itself for triage, cross-family review of Claude/Codex diffs, and overflow execution when Claude or
-     Codex hit usage limits.
-4. Before ending an interactive session, ensure all worktrees are cleaned up and Agent Manager is unpaused so overnight
-   execution resumes automatically.
-
-### Mode 2 — Side-by-side / Overnight Fallback (Agent Manager active)
-Whenever Gemini is not actively steering (or if Gemini usage runs out / subscription is cancelled), **Agent Manager
-runs Claude + Codex 24/7 with zero changes**. If Gemini joins side-by-side while Agent Manager is busy on
-`mac-heavy-lock`, pick only unclaimed `light`-only items in strict priority order.
+- **Start (in Antigravity chat or Terminal):**
+  - Say *"Start orchestrating Archive Suite"* (uses `.agents/skills/archive-orchestrator/SKILL.md`), or run:
+    ```bash
+    "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" start --why "interactive sprint"
+    ```
+  - For a longer bounded sprint, pair with `/goal` in Antigravity and renew the lease each cycle (`gemini-ctl renew`).
+- **Dispatch headless workers safely:**
+  ```bash
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent claude|codex --brief-file <path>
+  ```
+  `gemini-ctl dispatch` checks read-only `claims/`, verifies live `status.json` ceilings (`claude` 5h < 88%, `codex` 5h < 30%,
+  weekly < 95%, non-expired tokens), strips API keys, creates an isolated `suite-wt-gemini-*` worktree, logs output to
+  `~/.local/state/archive-autonomous/gemini-runs/`, and prints a JSON summary so Gemini can perform **cross-family review**
+  before publishing.
+- **Stop (instant handback to Agent Manager):**
+  - Say *"Stop orchestrating"*, run `"/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" stop`, OR run
+    `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" resume "Archive Suite"`.
+  - If you simply close the chat, the `paused-for-gemini` lease auto-expires after 30 minutes and Agent Manager resumes automatically.
+- **24/7 Fallback & Future 3rd Agent:** Whenever Gemini is idle or stopped (or if Google AI Ultra is cancelled), Agent Manager runs
+  Claude + Codex 24/7 with zero changes. First-class unattended `agy -p` integration is queued in `Agent Manager/QUEUE.md` as
+  `AM.add-gemini-agy-worker` once the owner installs the official `agy` CLI.
 
 ## 2. Strict Priority Order (owner, 2026-12-02, Option 4B)
 
 Always pull work top-to-bottom from `ops/agent/queue.sh`:
 1. **`TIER RC` (1.0 Release Candidate path — ALWAYS FIRST):**
-   - Active 1.0 bug fixes (`S-068`, `S-071`, `S-072`, `S-073`, `S-077`, `W49.proc-s074-notice-live`, `W49.preservation-check-raw-streams`) using the **lean 2-step verify+fix rule** (batch 2–4 small same-app bugs into one build/test cycle when practical).
+   - Confirmed 1.0 S1/S2 audit fixes, Processor suspects (`S-068/071/072/073/077`, `W49.proc-s074-notice-live`), and 1.0 `Agent Tools` DMG fixes (`W51.agent-scale-and-cancel`, `W51.agent-dmg-audit-and-version`) using the **lean 2-step verify+fix rule** (batch 2–4 small same-app bugs into one build/test cycle when practical).
    - Pre-RC cross-family delta architecture review (`W49.proc-arch-review`, `4dca78be..HEAD`).
    - `W49.proc-metadata-consolidate-lead` (Claude panel + partial GPT) → `W49.proc-metadata-unified-apply`.
    - `W46.model-sweep-owner-gemini` (scoring once owner runs the staged Ultra/Colab pack).
@@ -82,5 +81,5 @@ Always pull work top-to-bottom from `ops/agent/queue.sh`:
   a failing test or survive a cross-family refute-check.
 - **Swift changes (`build`):** Clean Debug build (`-derivedDataPath ./build/DD`), zero new warnings, headless tests
   passing, and `ArchiveProcessor/scripts/lint-release-drivers.sh` green (no new `#if DEBUG` drivers in app target).
-- **Python / ops / docs (`light`):** Run relevant `pytest` / proof scripts, `check-tracker-sync.sh`, and
+- **Python / ops / docs (`light`):** Run relevant `unittest` / proof scripts, `check-tracker-sync.sh`, and
   `context-budget.sh`.

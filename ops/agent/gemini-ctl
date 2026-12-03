@@ -1,0 +1,620 @@
+#!/usr/bin/env python3
+"""Control and safe worker-dispatch CLI for interactive Gemini orchestration of Archive Suite.
+
+Implements Owner Option 3 (2026-12-02):
+- `start` / `renew` / `stop` / `status`: manage the self-expiring `<state>/paused-for-gemini`
+  lease that hands Archive Suite cleanly between Gemini (interactive Antigravity) and
+  Agent Manager (24/7 daemon). If Gemini stops, crashes, sleeps, or runs out of quota, the
+  lease expires automatically and Agent Manager resumes with zero manual cleanup.
+- `dispatch`: safely launches unmodified official `claude -p` or `codex exec` workers in an
+  isolated linked worktree after verifying active claims, live subscription ceilings, stripped
+  API keys (subscription-only), and run logging. Never touches `~/.local/state/.../claims/`
+  for writing (read-only check only, avoiding schema conflicts with Agent Manager).
+
+Stdlib only, Python 3.9+.
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DEFAULT_REPO = Path("/Users/cp1/Claude/Archive Suite")
+DEFAULT_SUITE_STATE = Path(os.path.expanduser("~/.local/state/archive-autonomous"))
+DEFAULT_MANAGER_STATE = Path(os.path.expanduser("~/.local/state/agent-manager"))
+DEFAULT_WORKTREE_ROOT = Path("/Users/cp1/Claude/.worktrees/archive-suite")
+DEFAULT_HEAVY_LOCK = Path("/Users/cp1/Claude/Agent Manager/bin/heavy-lock")
+
+GEMINI_PAUSE_FILE = "paused-for-gemini"
+DEFAULT_TTL_SECONDS = 1800
+MIN_TTL_SECONDS = 120
+MAX_TTL_SECONDS = 7200
+
+CLAUDE_5H_CEILING = 88.0
+CODEX_5H_CEILING = 30.0
+WEEKLY_CEILING = 95.0
+
+API_KEY_VARS = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+)
+
+CLAUDE_BIN_CANDIDATES = (
+    "/opt/homebrew/bin/claude",
+    "/usr/local/bin/claude",
+    os.path.expanduser("~/.local/bin/claude"),
+)
+CODEX_BIN_CANDIDATES = (
+    os.path.expanduser("~/.local/bin/codex"),
+    "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "/opt/homebrew/bin/codex",
+)
+
+TAG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+def suite_state_dir():
+    return Path(os.environ.get("ARCHIVE_SUITE_STATE", str(DEFAULT_SUITE_STATE))).expanduser()
+
+
+def manager_state_dir():
+    return Path(os.environ.get("AGENT_MANAGER_STATE", str(DEFAULT_MANAGER_STATE))).expanduser()
+
+
+def repo_dir():
+    env_repo = os.environ.get("ARCHIVE_SUITE_REPO")
+    if env_repo:
+        return Path(env_repo).expanduser()
+    # Derive from script location (<repo>/ops/agent/gemini-ctl) if inside a repo checkout.
+    here = Path(__file__).resolve().parent.parent.parent
+    if (here / "SUITE_TODO.md").exists():
+        return here
+    return DEFAULT_REPO
+
+
+def worktree_root():
+    return Path(os.environ.get("ARCHIVE_SUITE_WORKTREE_ROOT", str(DEFAULT_WORKTREE_ROOT))).expanduser()
+
+
+def lease_path(state=None):
+    return (state or suite_state_dir()) / GEMINI_PAUSE_FILE
+
+
+def read_lease(state=None, now=None):
+    """Return dict with lease state (`active`, `exists`, `remaining`, `expires_at`, `by`, `why`)."""
+    now = time.time() if now is None else float(now)
+    path = lease_path(state)
+    if not path.exists():
+        return {"exists": False, "active": False, "remaining": 0.0, "expires_at": None, "by": None, "why": None}
+    data = {}
+    try:
+        raw = path.read_text(encoding="utf-8").strip()
+        if raw:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                data = parsed
+    except (OSError, ValueError):
+        data = {}
+    expires = data.get("expires_at")
+    if not isinstance(expires, (int, float)) or isinstance(expires, bool):
+        try:
+            expires = path.stat().st_mtime + DEFAULT_TTL_SECONDS
+        except OSError:
+            return {"exists": False, "active": False, "remaining": 0.0, "expires_at": None, "by": None, "why": None}
+    remaining = max(0.0, float(expires) - now)
+    return {
+        "exists": True,
+        "active": remaining > 0,
+        "remaining": remaining,
+        "expires_at": float(expires),
+        "started_at": data.get("started_at"),
+        "by": data.get("by", "gemini"),
+        "why": data.get("why"),
+    }
+
+
+def write_lease(ttl_seconds, why=None, state=None, now=None):
+    now = time.time() if now is None else float(now)
+    ttl = max(MIN_TTL_SECONDS, min(MAX_TTL_SECONDS, int(ttl_seconds)))
+    st = state or suite_state_dir()
+    st.mkdir(parents=True, exist_ok=True)
+    prior = read_lease(st, now=now)
+    started_at = prior.get("started_at") if prior.get("active") and prior.get("started_at") else now
+    payload = {
+        "schema": 1,
+        "by": "gemini",
+        "pid": os.getpid(),
+        "started_at": started_at,
+        "renewed_at": now,
+        "ttl_seconds": ttl,
+        "expires_at": now + ttl,
+        "why": why or prior.get("why") or "interactive Gemini orchestration",
+    }
+    path = lease_path(st)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return payload
+
+
+def clear_lease(state=None):
+    path = lease_path(state)
+    if path.exists():
+        path.unlink()
+        return True
+    return False
+
+
+def pid_alive(pid):
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def active_claims(state=None):
+    """Read-only inspection of `<state>/claims/*/owner.json`."""
+    claims_dir = (state or suite_state_dir()) / "claims"
+    if not claims_dir.is_dir():
+        return []
+    found = []
+    for entry in sorted(claims_dir.iterdir()):
+        if not entry.is_dir():
+            continue
+        owner_file = entry / "owner.json"
+        rec = {}
+        if owner_file.is_file():
+            try:
+                rec = json.loads(owner_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                rec = {"unreadable": True}
+        pid = rec.get("child") or rec.get("pid")
+        live = True if rec.get("unreadable") or not owner_file.exists() else pid_alive(pid)
+        found.append({
+            "tag": entry.name,
+            "agent": rec.get("agent") or rec.get("subscription"),
+            "pid": pid,
+            "live": live,
+            "worktree": rec.get("worktree"),
+        })
+    return found
+
+
+def active_gemini_worktrees(wt_root=None):
+    root = wt_root or worktree_root()
+    if not root.is_dir():
+        return []
+    return sorted(str(p) for p in root.glob("suite-wt-gemini-*") if p.is_dir())
+
+
+def read_manager_status(mgr_state=None):
+    path = (mgr_state or manager_state_dir()) / "status.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def summarize_quotas(status_data):
+    """Extract subscription state and 5h/weekly used_percent for claude and codex."""
+    out = {}
+    if not isinstance(status_data, dict):
+        return out
+    subs = (status_data.get("pool") or {}).get("subs") or {}
+    usage_list = status_data.get("usage") or []
+    by_provider = {u.get("provider"): u for u in usage_list if isinstance(u, dict)}
+    for agent in ("claude", "codex"):
+        sub = subs.get(agent) or {}
+        prov = by_provider.get(agent) or {}
+        session_pct = None
+        weekly_pct = sub.get("used_percent")
+        best_session_read = -1.0
+        best_weekly_read = -1.0
+        for w in prov.get("windows") or []:
+            if not isinstance(w, dict) or w.get("reset_passed"):
+                continue
+            pct = w.get("used_percent")
+            if not isinstance(pct, (int, float)):
+                continue
+            read_at = float(w.get("read_at") or 0.0)
+            role = w.get("role")
+            if role == "session" and read_at >= best_session_read:
+                session_pct = float(pct)
+                best_session_read = read_at
+            elif role == "weekly" and read_at >= best_weekly_read:
+                weekly_pct = float(pct)
+                best_weekly_read = read_at
+        token_expired = any(
+            isinstance(r, dict) and r.get("token_expired")
+            for r in (prov.get("readings") or [])
+        )
+        out[agent] = {
+            "state": sub.get("state") or "unknown",
+            "why": sub.get("why"),
+            "session_percent": session_pct,
+            "weekly_percent": float(weekly_pct) if isinstance(weekly_pct, (int, float)) else None,
+            "token_expired": token_expired,
+        }
+    return out
+
+
+def quota_refusal(agent, quotas):
+    """Return refusal reason string if `agent` should not be dispatched right now, else None."""
+    info = quotas.get(agent)
+    if not info:
+        return None
+    if info.get("state") == "stopped":
+        return f"{agent} is stopped in Agent Manager ({info.get('why') or 'limit reached'})"
+    if info.get("token_expired"):
+        return f"{agent} login token is expired in Agent Manager status; re-sign-in before dispatching"
+    wk = info.get("weekly_percent")
+    if isinstance(wk, (int, float)) and wk >= WEEKLY_CEILING:
+        return f"{agent} weekly usage is at {wk:.0f}% (ceiling {WEEKLY_CEILING:.0f}%)"
+    sess = info.get("session_percent")
+    ceiling = CLAUDE_5H_CEILING if agent == "claude" else CODEX_5H_CEILING
+    if isinstance(sess, (int, float)) and sess >= ceiling:
+        return f"{agent} 5-hour window is at {sess:.0f}% (start ceiling {ceiling:.0f}%)"
+    return None
+
+
+def top_queue_items(repo, limit=6):
+    script = repo / "ops" / "agent" / "queue.sh"
+    if not script.is_file():
+        return []
+    try:
+        res = subprocess.run(
+            ["/bin/bash", str(script)],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if res.returncode != 0:
+        return []
+    raw = res.stdout.strip()
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return parsed[:limit]
+    except ValueError:
+        pass
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    return lines[:limit]
+
+
+def find_agent_binary(agent):
+    override = os.environ.get("GEMINI_CTL_CLAUDE" if agent == "claude" else "GEMINI_CTL_CODEX")
+    if override and os.access(override, os.X_OK):
+        return override
+    candidates = CLAUDE_BIN_CANDIDATES if agent == "claude" else CODEX_BIN_CANDIDATES
+    for c in candidates:
+        if os.access(c, os.X_OK):
+            return c
+    return shutil.which(agent)
+
+
+def scrubbed_env(extra=None):
+    env = dict(os.environ)
+    for key in API_KEY_VARS:
+        env.pop(key, None)
+    # Prevent Claude/Codex nested-session env leaks.
+    for key in list(env):
+        if key.startswith("CLAUDECODE"):
+            env.pop(key, None)
+    if extra:
+        env.update(extra)
+    return env
+
+
+def slugify(tag):
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", tag).strip("-")[:48] or "item"
+
+
+def build_worker_command(agent, binary, prompt_text, worktree_path):
+    if agent == "claude":
+        return [
+            binary,
+            "-p",
+            prompt_text,
+            "--permission-mode",
+            "default",
+            "--output-format",
+            "text",
+        ]
+    return [
+        binary,
+        "exec",
+        "-C",
+        str(worktree_path),
+        "--full-auto",
+        prompt_text,
+    ]
+
+
+def cmd_status(args):
+    st = suite_state_dir()
+    mgr = manager_state_dir()
+    repo = repo_dir()
+    lease = read_lease(st)
+    claims = active_claims(st)
+    quotas = summarize_quotas(read_manager_status(mgr))
+    owner_pause = (st / "paused-for-owner").exists()
+    worktrees = active_gemini_worktrees()
+    queue = top_queue_items(repo, limit=6)
+    controller = "gemini" if lease["active"] else ("owner-paused" if owner_pause else "agent-manager")
+    summary = {
+        "controller": controller,
+        "lease": lease,
+        "owner_paused": owner_pause,
+        "claims": claims,
+        "quotas": quotas,
+        "gemini_worktrees": worktrees,
+        "top_queue": queue,
+    }
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+        return 0
+    if lease["active"]:
+        mins = max(1, int((lease["remaining"] + 59) // 60))
+        print(f"Controller: Gemini orchestrator (lease active, ~{mins}m remaining; why: {lease.get('why')})")
+    elif owner_pause:
+        print("Controller: Paused by owner (paused-for-owner)")
+    else:
+        print("Controller: Agent Manager (24/7 daemon active)")
+    if quotas:
+        parts = []
+        for a, q in quotas.items():
+            s = f"{q['session_percent']:.0f}%" if q.get("session_percent") is not None else "?"
+            w = f"{q['weekly_percent']:.0f}%" if q.get("weekly_percent") is not None else "?"
+            extra = " [TOKEN EXPIRED]" if q.get("token_expired") else ""
+            parts.append(f"{a}={q['state']} (5h:{s}, wk:{w}){extra}")
+        print("Quotas:     " + " | ".join(parts))
+    live_claims = [c for c in claims if c["live"]]
+    print(f"Live claims: {len(live_claims)}" + (
+        " (" + ", ".join(f"{c['tag']}:{c['agent'] or '?'}" for c in live_claims) + ")" if live_claims else ""
+    ))
+    if worktrees:
+        print(f"Gemini worktrees ({len(worktrees)}): " + ", ".join(Path(w).name for w in worktrees))
+    if queue:
+        print("Top queue items:")
+        for item in queue[:5]:
+            if isinstance(item, dict):
+                print(f"  - {item.get('tag')} ({item.get('lane') or '?'}; uses:{item.get('uses') or '?'})")
+            else:
+                print(f"  - {item}")
+    return 0
+
+
+def cmd_start(args):
+    st = suite_state_dir()
+    payload = write_lease(args.ttl, why=args.why, state=st)
+    mins = int(payload["ttl_seconds"] // 60)
+    print(f"Gemini orchestration started (paused-for-gemini lease set for {mins}m).")
+    print("Agent Manager will let any in-flight worker finish and start no new Archive Suite sessions.")
+    print("Stop anytime with `gemini-ctl stop` (or lease auto-expires back to Agent Manager).")
+    return cmd_status(argparse.Namespace(json=args.json))
+
+
+def cmd_renew(args):
+    st = suite_state_dir()
+    payload = write_lease(args.ttl, why=args.why, state=st)
+    mins = int(payload["ttl_seconds"] // 60)
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    else:
+        print(f"Gemini lease renewed for {mins}m.")
+    return 0
+
+
+def cmd_stop(args):
+    st = suite_state_dir()
+    removed = clear_lease(st)
+    worktrees = active_gemini_worktrees()
+    if removed:
+        print("Gemini orchestration stopped (paused-for-gemini removed). Agent Manager resumes automatically.")
+    else:
+        print("Gemini orchestration was not active (no paused-for-gemini file). Agent Manager is in control.")
+    if worktrees:
+        print(f"Note: {len(worktree_list := worktrees)} Gemini worktree(s) remain on disk:")
+        for w in worktree_list:
+            print(f"  - {w}")
+        print("Remove clean finished worktrees with `git worktree remove <path>` (never --force).")
+    return 0
+
+
+def cmd_dispatch(args):
+    tag = args.tag.strip()
+    if not TAG_RE.fullmatch(tag):
+        print(f"Refused: invalid tag {tag!r}", file=sys.stderr)
+        return 2
+    if args.brief_file:
+        prompt_text = Path(args.brief_file).read_text(encoding="utf-8").strip()
+    elif args.brief:
+        prompt_text = args.brief.strip()
+    else:
+        print("Refused: provide --brief or --brief-file", file=sys.stderr)
+        return 2
+    if not prompt_text:
+        print("Refused: brief is empty", file=sys.stderr)
+        return 2
+
+    st = suite_state_dir()
+    mgr = manager_state_dir()
+    repo = repo_dir()
+
+    # 1. Check live Agent Manager claims (read-only) so we never collide on an active item.
+    for c in active_claims(st):
+        if c["tag"] == tag and c["live"]:
+            print(f"Refused: {tag} is already claimed by a live Agent Manager session (pid={c['pid']}).", file=sys.stderr)
+            return 3
+
+    # 2. Check live subscription quota ceilings unless explicitly bypassed in dry-run.
+    quotas = summarize_quotas(read_manager_status(mgr))
+    refusal = quota_refusal(args.agent, quotas)
+    if refusal and not args.ignore_quota:
+        print(f"Refused: {refusal}", file=sys.stderr)
+        return 4
+
+    # 3. Verify unmodified official CLI binary exists.
+    binary = find_agent_binary(args.agent)
+    if not binary:
+        print(f"Refused: official {args.agent} CLI binary not found on PATH or standard locations.", file=sys.stderr)
+        return 5
+
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime())
+    slug = slugify(tag)
+    branch = f"gemini-{slug}-{stamp}"
+    wt_path = worktree_root() / f"suite-wt-gemini-{slug}-{stamp}"
+    runs_dir = st / "gemini-runs"
+    log_path = runs_dir / f"{stamp}-{slug}-{args.agent}.log"
+
+    env = scrubbed_env({
+        "ARCHIVE_ORCHESTRATED_BY": "gemini",
+        "ARCHIVE_ORCHESTRATED_TAG": tag,
+    })
+    cmd = build_worker_command(args.agent, binary, prompt_text, wt_path)
+
+    if args.dry_run:
+        out = {
+            "dry_run": True,
+            "tag": tag,
+            "agent": args.agent,
+            "binary": binary,
+            "worktree": str(wt_path),
+            "branch": branch,
+            "log": str(log_path),
+            "api_keys_present": [k for k in API_KEY_VARS if k in env],
+            "argv": cmd,
+            "quotas": quotas.get(args.agent),
+        }
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+
+    # Refresh lease so Agent Manager stays yielded while this worker runs.
+    write_lease(max(args.ttl, args.timeout + 300), why=f"dispatch {tag} ({args.agent})", state=st)
+    wt_path.parent.mkdir(parents=True, exist_ok=True)
+    runs_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create isolated linked worktree from local HEAD (never edits primary checkout).
+    add_res = subprocess.run(
+        ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(wt_path), "HEAD"],
+        capture_output=True,
+        text=True,
+    )
+    if add_res.returncode != 0:
+        print(f"Failed to create worktree: {add_res.stderr.strip()}", file=sys.stderr)
+        return 6
+
+    t0 = time.monotonic()
+    rc = 1
+    timed_out = False
+    try:
+        with open(log_path, "w", encoding="utf-8") as lf:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(wt_path),
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                timeout=args.timeout,
+            )
+            rc = proc.returncode
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        rc = 124
+
+    elapsed = round(time.monotonic() - t0, 1)
+    # Summarize git state inside the worker's worktree for Gemini cross-family review.
+    status_out = subprocess.run(
+        ["/usr/bin/git", "-C", str(wt_path), "status", "--short"],
+        capture_output=True, text=True,
+    ).stdout.strip()
+    commits_out = subprocess.run(
+        ["/usr/bin/git", "-C", str(wt_path), "log", "--oneline", "HEAD@{0}", "^main"],
+        capture_output=True, text=True,
+    ).stdout.strip()
+
+    result = {
+        "tag": tag,
+        "agent": args.agent,
+        "exit_code": rc,
+        "timed_out": timed_out,
+        "elapsed_seconds": elapsed,
+        "worktree": str(wt_path),
+        "branch": branch,
+        "log": str(log_path),
+        "commits_ahead_of_main": commits_out.splitlines() if commits_out else [],
+        "dirty_files": status_out.splitlines() if status_out else [],
+    }
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0 if rc == 0 else rc
+
+
+def build_parser():
+    p = argparse.ArgumentParser(
+        prog="gemini-ctl",
+        description="Start/stop interactive Gemini orchestration and safely dispatch Claude/Codex workers.",
+    )
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    p_start = sub.add_parser("start", help="Acquire/renew paused-for-gemini lease and print live status.")
+    p_start.add_argument("--ttl", type=int, default=DEFAULT_TTL_SECONDS, help="Lease TTL in seconds (default 1800).")
+    p_start.add_argument("--why", default=None, help="Short reason recorded in the lease.")
+    p_start.add_argument("--json", action="store_true", help="Print status as JSON.")
+    p_start.set_defaults(func=cmd_start)
+
+    p_renew = sub.add_parser("renew", help="Renew the paused-for-gemini lease TTL.")
+    p_renew.add_argument("--ttl", type=int, default=DEFAULT_TTL_SECONDS)
+    p_renew.add_argument("--why", default=None)
+    p_renew.add_argument("--json", action="store_true")
+    p_renew.set_defaults(func=cmd_renew)
+
+    p_stop = sub.add_parser("stop", help="Release paused-for-gemini lease and hand back to Agent Manager.")
+    p_stop.set_defaults(func=cmd_stop)
+
+    p_status = sub.add_parser("status", help="Show active controller, lease TTL, claims, quotas, and top queue.")
+    p_status.add_argument("--json", action="store_true")
+    p_status.set_defaults(func=cmd_status)
+
+    p_disp = sub.add_parser("dispatch", help="Safely run an unmodified Claude/Codex worker in an isolated worktree.")
+    p_disp.add_argument("tag", help="Queue item tag (e.g. W49.notes-preview-s055).")
+    p_disp.add_argument("--agent", choices=("claude", "codex"), required=True)
+    p_disp.add_argument("--brief", default=None, help="Inline task prompt.")
+    p_disp.add_argument("--brief-file", default=None, help="Path to file containing task prompt.")
+    p_disp.add_argument("--ttl", type=int, default=DEFAULT_TTL_SECONDS)
+    p_disp.add_argument("--timeout", type=int, default=1800, help="Worker timeout in seconds (default 1800).")
+    p_disp.add_argument("--dry-run", action="store_true", help="Verify guardrails and print planned argv without running.")
+    p_disp.add_argument("--ignore-quota", action="store_true", help="Bypass quota refusal (testing only).")
+    p_disp.set_defaults(func=cmd_dispatch)
+
+    return p
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
