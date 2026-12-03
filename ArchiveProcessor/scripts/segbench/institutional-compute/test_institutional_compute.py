@@ -1780,5 +1780,45 @@ class Check(unittest.TestCase):
             self.assertIn("states no licence", r.stderr)
 
 
+class TrainSegLoraTargets(unittest.TestCase):
+    """W47.wh-seg-kit-c3: LoRA adapts attention in all 24 Qwen3.5 layers (18 Gated DeltaNet, 6 full) and every MLP."""
+
+    LINEAR = ("in_proj_qkv", "in_proj_z", "in_proj_a", "in_proj_b", "out_proj")
+    FULL = ("q_proj", "k_proj", "v_proj", "o_proj")
+
+    def names(self):
+        out = ["model.visual.blocks.0.mlp.linear_fc1.weight", "model.visual.blocks.0.attn.proj.weight",
+               "mtp.layers.0.mlp.down_proj.weight", "lm_head.weight"]
+        for i in range(24):
+            p = f"model.language_model.layers.{i}."
+            if i % 4 == 3:
+                out += [p + f"self_attn.{k}.weight" for k in self.FULL] + [p + "self_attn.q_norm.weight"]
+            else:
+                out += [p + f"linear_attn.{k}.weight" for k in self.LINEAR] + [p + "linear_attn.A_log",
+                                                                                p + "linear_attn.conv1d.weight"]
+            out += [p + f"mlp.{k}.weight" for k in ("gate_proj", "up_proj", "down_proj")]
+        return out
+
+    def test_every_layer_adapts_attention_and_mlp(self):
+        import train_seg as T
+        layers = T.lora_layers(self.names())
+        self.assertEqual(sorted(layers), list(range(24)))
+        for i, kinds in layers.items():
+            self.assertEqual(kinds, {"self_attn" if i % 4 == 3 else "linear_attn", "mlp"}, i)
+
+    def test_projections_only(self):
+        import re
+        import train_seg as T
+        hits = {n for n in self.names() if re.fullmatch(T.LORA_TARGETS, n.removesuffix(".weight"))}
+        self.assertEqual(len(hits), 18 * 5 + 6 * 4 + 24 * 3)
+        self.assertFalse(any("visual" in n or "mtp" in n or "norm" in n or "conv1d" in n for n in hits))
+
+    def test_old_targets_missed_deltanet(self):
+        import train_seg as T
+        old = r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$"
+        layers = T.lora_layers(self.names(), old)
+        self.assertEqual(sum("linear_attn" in k or "self_attn" in k for k in layers.values()), 6)
+
+
 if __name__ == '__main__':
     unittest.main()

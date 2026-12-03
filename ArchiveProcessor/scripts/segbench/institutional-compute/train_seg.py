@@ -180,6 +180,28 @@ def load_resume(path, model, opt, sched, signature):
     return saved["cursor"]
 
 
+# LoRA on the language model's attention and MLP projections; the vision tower stays frozen. Qwen3.5 is a hybrid: 18
+# of its 24 layers are Gated DeltaNet (`linear_attn.in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj`), 6 full
+# attention (`self_attn.q_proj|k_proj|v_proj|o_proj`). Before W47.wh-seg-kit-c3 only the full-attention names were
+# listed, so 18 layers' attention was never adapted (only their MLP was).
+LORA_TARGETS = (r".*language_model.*\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)"
+                r"|linear_attn\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)"
+                r"|mlp\.(gate_proj|up_proj|down_proj))$")
+
+
+def lora_layers(names, targets=LORA_TARGETS):
+    """{layer index: the set of adapted module kinds} for weight or module names, as PEFT's full-match regex picks them."""
+    import re
+    out = {}
+    for n in names:
+        n = n.removesuffix(".weight")
+        if re.fullmatch(targets, n):
+            m = re.search(r"\.layers\.(\d+)\.(self_attn|linear_attn|mlp)\.", n)
+            if m:
+                out.setdefault(int(m.group(1)), set()).add(m.group(2))
+    return out
+
+
 def cmd_train(a):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -200,10 +222,8 @@ def cmd_train(a):
     model.to(dev)
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
-    # LoRA on the language model's attention and MLP projections; the vision tower stays frozen.
-    targets = r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$"
     model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05,
-                                             target_modules=targets, task_type="CAUSAL_LM"))
+                                             target_modules=LORA_TARGETS, task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=0.0)
     steps = math.ceil(len(rows) * a.epochs / a.accum)
