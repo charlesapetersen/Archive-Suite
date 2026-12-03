@@ -1497,7 +1497,11 @@ scratch set to OneDrive after W40.reader-prose-more finished, with `MOVED-2026-1
 the owner backed up the finished 5.10 GB Archive Processor user-route audit in
 `2026-11-29-Claude-project-backup/w40-route-audit`, with its own `MOVED-2026-11-29.md`. On 30 Nov the owner confirmed
 moving `Archive-Suite-backup-2026-11-30` to OneDrive. Its `MOVED-2026-11-30.md` lists 52,760 KiB of finished Sherlock
-OCR benchmark outputs and job accounting from `sherlock-results/` for the 895-page and 96-page comparisons).
+OCR benchmark outputs and job accounting from `sherlock-results/` for the 895-page and 96-page comparisons; 2 Dec:
+moved `2026-12-02-Long-Term-Storage-Backup` (with `MOVED-2026-12-02.md`) to OneDrive when retiring `Long term storage`,
+including the ten Oct 2026 `FarmShare-*` folders (~6.5 GB, including the 8-bit MLX `date-2b-8bit` and `seg-date-2b-8bit`
+builds) and the pre-rewrite `Preserved Bundles/` backups (330 MB); private `owner-answers/` and `On-Sherlock.md` moved
+to `.maintenance/`).
 The walkthrough moves what is movable now (`~/Claude/CLAUDE.md`, "The walkthrough", step 7). Sessions cannot
 read OneDrive (macOS blocks `~/Library/CloudStorage`), so an item that needs a moved folder reports it and asks the
 owner to copy it back to its original path, rather than failing or downloading it again. Sizes 29 Oct; each when nothing open reads it:
