@@ -58,6 +58,9 @@ enum DateRouteTestDriver {
         await localImage()
         await endToEnd()
         await liveCapture()
+        let unified = UnifiedMetadataTestDriver.run(casesPath: env["UNIFIED_METADATA_CASES"])
+        lines += unified
+        failures += unified.filter { $0.hasPrefix("FAIL") }.count
         lines.append(failures == 0 ? "ALL PASS" : "FAILURES \(failures)")
         let text = lines.joined(separator: "\n") + "\n"
         if let out = env["DATE_ROUTE_TEST_OUT"] {

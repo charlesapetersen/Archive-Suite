@@ -833,6 +833,9 @@ enum DateRoute {
         /// The route that answered the trace call, and whether it is the measured one (the interval is shown only then).
         var route = ""
         var measured = false
+        /// W49.proc-metadata-unified-apply: what the one metadata call sent, when it gave the trace; a later re-decision
+        /// (the numeric order at Finish, a Live image refresh) checks the quote against the same text.
+        var context: [String: String]? = nil
     }
 
     /// One document's route. `traceRaw` is nil when the call failed; `image` nil when the pass was not sent.
@@ -848,22 +851,27 @@ enum DateRoute {
     static func redatedForNumericOrder(_ decision: Decision, text: String, dayFirst: Bool) -> Decision {
         guard decision.evidenceClass == .text else { return decision }
         var updated = Self.$dayFirst.withValue(dayFirst) {
-            decide(text: text, near: [], trace: decision.trace, image: decision.image, imageNote: decision.imageNote)
+            decide(text: text, near: [], trace: decision.trace, image: decision.image, imageNote: decision.imageNote,
+                   context: decision.context)
         }
         updated.route = decision.route
         updated.measured = decision.measured
         return updated
     }
 
+    /// `context` is what the call that gave `tr` sent, by the ids it may cite (the trace prompt's by default; the one
+    /// metadata call's window and neighbour openings, W49.proc-metadata-unified-apply).
     static func decide(text: String, near: [Neighbour], trace tr: Trace, image: ImageReading?,
-                       imageNote: String, allowStampFallback: Bool = true) -> Decision {
+                       imageNote: String, allowStampFallback: Bool = true,
+                       context sent: [String: String]? = nil) -> Decision {
         let cands = candidates(text)
         let own = Set(cands.map(\.year))
-        let check = tr.parsed ? evidenceCheck(year: tr.year, evidence: tr.evidence, context: context(text: text, near: near))
+        let check = tr.parsed ? evidenceCheck(year: tr.year, evidence: tr.evidence,
+                                              context: sent ?? context(text: text, near: near))
             : Check(verdict: "none", reason: "unparsed")
         let cited: String? = tr.evidence.map { $0["neighbour"] ?? "self" }
         var d = Decision(year: nil, month: nil, dateUncertain: true, evidenceClass: .none, step: nil, trace: tr,
-                         check: check, cited: cited, image: image, imageNote: imageNote)
+                         check: check, cited: cited, image: image, imageNote: imageNote, context: sent)
         let selfText = scalarPrefix(text, textChars)
 
         func explicitText(_ y: Int) {

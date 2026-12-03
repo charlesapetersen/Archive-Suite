@@ -60,6 +60,22 @@ extension DateRoute {
 
     static func run(_ input: Input, backend: Backend, imageEveryDocument: Bool) async -> Decision {
         let (raw, measured) = await trace(tracePrompt(text: input.text, near: input.near), backend: backend)
+        return await route(input, trace: parseTrace(raw), measured: measured, context: nil, backend: backend,
+                           imageEveryDocument: imageEveryDocument)
+    }
+
+    /// W49.proc-metadata-unified-apply: the route on the one metadata call's date, read as a trace reply with the
+    /// text that call sent as its evidence context, then the image pass where step 2 runs, as after a trace call.
+    static func run(_ input: Input, trace: Trace, measured: Bool, context: [String: String], backend: Backend,
+                    imageEveryDocument: Bool, dayFirst: Bool) async -> Decision {
+        await DateRoute.$dayFirst.withValue(dayFirst) {
+            await route(input, trace: trace, measured: measured, context: context, backend: backend,
+                        imageEveryDocument: imageEveryDocument)
+        }
+    }
+
+    private static func route(_ input: Input, trace: Trace, measured: Bool, context: [String: String]?,
+                              backend: Backend, imageEveryDocument: Bool) async -> Decision {
         let hasCandidate = !candidates(input.text).isEmpty
         var image: ImageReading? = nil
         var note = imageNotNeeded
@@ -70,7 +86,8 @@ extension DateRoute {
                 (image, note) = await readPageImages(input.pages, gateway: backend.gateway!)
             }
         }
-        var d = decide(text: input.text, near: input.near, traceRaw: raw, image: image, imageNote: note)
+        var d = decide(text: input.text, near: input.near, trace: trace, image: image, imageNote: note,
+                       context: context)
         d.route = measured ? backend.label : backend.ownLabel
         d.measured = measured
         return d
@@ -97,7 +114,8 @@ extension DateRoute {
         guard canRefreshLiveImage(previous) else { return nil }
         let (image, note) = await readPageImages(input.pages, gateway: gateway, requireCompleteResponse: true)
         guard note == imageSent else { return nil }
-        var decision = decide(text: input.text, near: input.near, trace: previous.trace, image: image, imageNote: note)
+        var decision = decide(text: input.text, near: input.near, trace: previous.trace, image: image, imageNote: note,
+                              context: previous.context)
         decision.route = previous.route
         decision.measured = previous.measured
         return decision
