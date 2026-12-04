@@ -155,7 +155,7 @@ struct SettingsOutputTab: View {
                 HelpLabel("Link printed footnotes and endnotes", help: "Detect printed footnote and endnote markers on typed or printed pages and add clickable PDF links. Handwritten pages and box/folder labels are skipped automatically.")
             }
             LayeredToggle(key: .exportTablesAsCSV) {
-                HelpLabel("Export form and table pages as CSV", help: "When a processed page contains a Markdown or HTML table (or a multi-column form/table layout), also write a sibling UTF-8 CSV file alongside the output PDF.")
+                HelpLabel("Export form and table pages as CSV", help: "When the text read from a page holds a table (set out with | dividers or as an HTML table), a CSV file of it is saved beside the PDF, under the same name. A multi-page document gets one CSV. Columns that are only lined up on the page are not detected.")
             }
             Picker(selection: $rotationModeRaw) {
                 ForEach(RotationMode.allCases) { Text($0.displayName).tag($0.rawValue) }

@@ -2399,7 +2399,9 @@ extension OCRProcessor {
                         localAgentModelName: currentLocalAgent?.provenanceModelName,
                         pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns,
                         textLayer: textLayerOptions, copySourceTags: passSourceTags,
-                        catalogueIdentity: catalogueWriteIdentity(for: r.outputURL)))
+                        catalogueIdentity: catalogueWriteIdentity(for: r.outputURL),
+                        exportTablesAsCSV: exportsTablesAsCSV,   // W49.proc-table-csv-verify (S-085)
+                        ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: r.outputURL))))
                 }
             } else if !toGenerate.isEmpty {
                 let model = pending.model
@@ -2415,12 +2417,15 @@ extension OCRProcessor {
                 let layerOptions = textLayerOptions
                 let identities = Dictionary(toGenerate.compactMap { g in catalogueWriteIdentity(for: g.outputURL).map { (g.outputURL, $0) } },
                                             uniquingKeysWith: { first, _ in first })
-                let regen: (failed: Set<URL>, placeholders: Set<URL>, unreadScans: [URL: [Int]])
+                let exportCSV = exportsTablesAsCSV   // W49.proc-table-csv-verify (S-085)
+                let ownedCSVs = writtenTableCSVs
+                let regen: (failed: Set<URL>, placeholders: Set<URL>, unreadScans: [URL: [Int]], csvs: [URL: TableCSVWrite])
                     = await PDFGenerator.runWorker(priority: .utility) { [toGenerate] in
                     let gen = PDFGenerator()
                     var failed = Set<URL>()
                     var placeholders = Set<URL>()
                     var unreadScans: [URL: [Int]] = [:]   // W49.proc-s074-unseen-opener
+                    var csvs: [URL: TableCSVWrite] = [:]
                     for g in toGenerate {
                         guard !Task.isCancelled else { break }
                         do {
@@ -2434,11 +2439,17 @@ extension OCRProcessor {
                                               catalogueIdentity: identities[g.outputURL])
                             if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
                             unreadScans[g.outputURL] = outcome.unreadScanPages
+                            if exportCSV {
+                                csvs[g.outputURL] = Self.writeTableCSV(
+                                    text: g.result.text, beside: g.outputURL,
+                                    owned: identities[g.outputURL] != nil
+                                        || ownedCSVs.contains(TableCSVExporter.csvURL(for: g.outputURL)))
+                            }
                         } catch {
                             failed.insert(g.outputURL)
                         }
                     }
-                    return (failed, placeholders, unreadScans)
+                    return (failed, placeholders, unreadScans, csvs)
                 }
                 guard !Task.isCancelled else { return }
                 failedRegenURLs = regen.failed
@@ -2447,6 +2458,7 @@ extension OCRProcessor {
                 }
                 for r in restores {
                     if let pages = regen.unreadScans[r.outputURL] { recordUnreadScans(pages, forSource: r.sourceURL) }
+                    if let csv = regen.csvs[r.outputURL] { recordTableCSV(csv, beside: r.outputURL, forSource: r.sourceURL) }
                 }
             }
             // Apply the (cheap) state updates back on the main actor.
@@ -4309,6 +4321,11 @@ extension OCRProcessor {
                 lines.append("  \u{2022} \(entry.name): PDF page\(entry.pages.count == 1 ? "" : "s") "
                            + entry.pages.map(String.init).joined(separator: ", "))
             }
+        }
+        if !tableCSVFailures.isEmpty {   // W49.proc-table-csv-verify (S-085)
+            lines.append("")
+            lines.append("Input files whose table CSV could not be written (the PDF was written):")
+            for entry in tableCSVFailures { lines.append("  \u{2022} \(entry.name): \(entry.reason)") }
         }
         let rotationRows = jobs.compactMap { job -> String? in
             guard job.status == .succeeded, let result = job.result else { return nil }

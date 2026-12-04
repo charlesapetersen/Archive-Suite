@@ -54,6 +54,33 @@ public enum TableCSVExporter {
         return nil
     }
 
+    /// W49.proc-table-csv-verify: the CSV that goes with an output PDF, beside it under the same name.
+    public static func csvURL(for pdf: URL) -> URL {
+        pdf.deletingPathExtension().appendingPathExtension("csv")
+    }
+
+    /// W49.proc-table-csv-verify (S-085): one CSV for a merged document, its pages' tables in page order. A page whose
+    /// first row repeats the first page's header (a table continued over the page) gives its rows only. Nil when no page
+    /// has a table.
+    public static func combine(_ pages: [String]) -> String? {
+        let tables = pages.map { $0.hasPrefix("\u{FEFF}") ? String($0.dropFirst()) : $0 }.filter { !$0.isEmpty }
+        guard let first = tables.first else { return nil }
+        let header = first.prefix { $0 != "\n" }
+        // A header with a quoted field may hold a line break: never cut one.
+        let dropsHeader = !header.contains("\"")
+        var out = first.hasSuffix("\n") ? first : first + "\n"
+        for table in tables.dropFirst() {
+            var body = Substring(table)
+            if dropsHeader, body.prefix(while: { $0 != "\n" }) == header {
+                body = body.dropFirst(header.count).drop(while: { $0 == "\n" })
+            }
+            guard !body.isEmpty else { continue }
+            out += String(body)
+            if !body.hasSuffix("\n") { out += "\n" }
+        }
+        return out
+    }
+
     /// RFC 4180 CSV serialization (double-quote fields containing `,`, `"`, `\n`, or `\r`).
     public static func serializeCSV(_ rows: [[String]], includeBOM: Bool = false) -> String {
         let prefix = includeBOM ? "\u{FEFF}" : ""

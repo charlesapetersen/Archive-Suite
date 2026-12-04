@@ -1,6 +1,7 @@
 import ArchiveCore
 import Foundation
 import PDFKit
+import ProcessorCore
 
 extension OCRProcessor {
     nonisolated static var pendingCatalogueURL: URL {
@@ -332,10 +333,11 @@ extension OCRProcessor {
             let document = ProcessorCatalogueRecord.Document(id: documentID, ownerFileID: ownerID,
                                                              fields: belongsToOwner ? fields : nil, enclosedWith: cover)
             let destination: URL
-            let exports: [ProcessorCatalogueRun.Export]
+            var exports: [ProcessorCatalogueRun.Export]
             if let artifacts = planned[pdf], let target = artifacts.first(where: { $0.source == pdf })?.destination {
                 destination = target
                 exports = artifacts.filter { $0.source != pdf }.map { .init(prepared: $0.source, destination: $0.destination) }
+                reserved.formUnion(artifacts.map { OutputFileSafety.pathKey($0.destination) })
             } else {
                 let desired = try catalogueOutputFolder(for: first, in: run.outputRoot)
                     .appendingPathComponent(pdf.lastPathComponent)
@@ -352,6 +354,13 @@ extension OCRProcessor {
                     optional.append(.init(prepared: image, destination: target))
                 }
                 exports = optional
+            }
+            // W49.proc-table-csv-verify (S-084): the working PDF's table CSV is filed beside it, as an optional export.
+            let csv = TableCSVExporter.csvURL(for: pdf)
+            if (try? FileManager.default.attributesOfItem(atPath: csv.path))?[.type] as? FileAttributeType == .typeRegular {
+                let target = OutputFileSafety.reserveUniqueDestination(
+                    preferred: TableCSVExporter.csvURL(for: destination), reservedPaths: &reserved)
+                exports.append(.init(prepared: csv, destination: target))
             }
             guard exports.allSatisfy({ run.contains($0.prepared) }) else { throw CocoaError(.fileWriteInvalidFileName) }
             return DraftFile(pdf: pdf, sources: sources, destination: destination, identity: identity,

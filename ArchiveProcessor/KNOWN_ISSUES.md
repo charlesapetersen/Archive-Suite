@@ -7,10 +7,8 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible
 ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 
-- Export tables as CSV: on an ordinary run the `.csv` is written into the catalogue working folder and removed with it,
-  so nothing reaches the output folder; the resume rebuild, Live Capture, manual review and merged documents write no
-  CSV; a failed CSV write is silent; the Settings text's "multi-column form/table layout" detection cannot run because
-  the app passes the exporter text only. (queued: W49.proc-table-csv-verify)
+- Export tables as CSV: Live Capture writes no CSV (Process Files files one beside each PDF). (queued:
+  W49.proc-table-csv-live-capture)
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)

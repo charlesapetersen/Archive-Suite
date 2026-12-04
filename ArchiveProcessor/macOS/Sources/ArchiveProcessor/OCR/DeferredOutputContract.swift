@@ -61,7 +61,8 @@ enum DeferredOutputContract {
         config.visionTextLLM = nil
 
         func pendingRun(_ processor: OCRProcessor, files: [URL], output: URL,
-                        completed: [String: OCRResult] = [:], paths: [String: String]? = nil) -> OCRProcessor.PendingRun? {
+                        completed: [String: OCRResult] = [:], paths: [String: String]? = nil,
+                        settings: ResolvedSettingsSnapshot? = nil) -> OCRProcessor.PendingRun? {
             var run = OCRProcessor.PendingRun(
                 provider: .appleVision, model: model, thinkingLevel: nil, fileURLs: files, outputDirectory: output,
                 enableTagging: false, enableCollectionSegmentation: false,
@@ -71,6 +72,7 @@ enum DeferredOutputContract {
                 localAgent: nil,
                 runtimeConfig: processor.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil, runConfig: config))
             run.completedOutputPaths = paths
+            run.resolvedSettings = settings
             run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(run)
             guard OCRProcessor.pendingRunIsSelfConsistent(run),
                   OCRProcessor._testWritePendingRun(run, to: manifest) else { return nil }
@@ -440,6 +442,150 @@ enum DeferredOutputContract {
         check("S-057: standalone retryOne honours runConfig.keepPreservationCopies over live general setting",
               s57ImageOK && s57OffOK && !s57OffHasPres && s57OnOK && s57OnHasPres,
               "img=\(s57ImageOK) offOK=\(s57OffOK) offPres=\(s57OffHasPres) onOK=\(s57OnOK) onPres=\(s57OnHasPres)")
+
+        // 9. W49.proc-table-csv-verify (S-084, S-085): with Export tables as CSV on, each filed PDF whose reading holds
+        // a table has its CSV beside it in the output folder: on a held write, on a resume rebuild and for a merged
+        // document (one CSV, the per-page ones not filed). A failed CSV write is named in the run's summary.
+        let csvOn = ResolvedSettingsSnapshot(
+            runID: UUID(), resolvedAt: Date(), collectionID: nil, projectID: nil, projectName: nil, macMemoryGB: 16,
+            values: [SettingsKey.exportTablesAsCSV.rawValue: ResolvedSetting(
+                value: .bool(true), layer: .general, source: nil, layerName: nil)])
+        func table(_ n: Int, _ classification: DocumentClassification = .documentStart) -> OCRResult {
+            OCRResult(text: "Ledger \(n)\n\n| Item | Amount |\n| --- | --- |\n| Paper \(n) | \(n)0 |\n| Ink \(n) | \(n)5 |",
+                      classification: classification, errorMessage: nil, errorCode: nil)
+        }
+        func csvs(in folder: URL) -> [String] {
+            let all = fm.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+            return all.filter { $0.pathExtension == "csv" }.map(\.lastPathComponent).sorted()
+        }
+        func csvText(beside pdf: URL?) -> String? {
+            pdf.flatMap { try? String(contentsOf: $0.deletingPathExtension().appendingPathExtension("csv"), encoding: .utf8) }
+        }
+        func endRun(_ processor: OCRProcessor) {
+            processor.catalogueRunLease = nil
+            try? fm.removeItem(at: manifest)
+            try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+        }
+
+        // A held write, filed: the CSV is filed beside its PDF, not left in the working folder.
+        let csvHeldOut = root.appendingPathComponent("csv-held", isDirectory: true)
+        try? fm.createDirectory(at: csvHeldOut, withIntermediateDirectories: true)
+        let ch = OCRProcessor()
+        ch.taggingMode = .none
+        ch.rotationMode = .off
+        ch.activeResolvedSettings = csvOn
+        let csvPages = Array(pages[0...1])
+        if await ch.beginCatalogueRun(outputRoot: csvHeldOut, sources: csvPages),
+           let csvRun = pendingRun(ch, files: csvPages, output: csvHeldOut, settings: csvOn) {
+            ch.activePendingRun = csvRun
+            ch.jobs = csvPages.map { OCRJob(sourceURL: $0) }
+            ch.defersOutputWrites = true
+            for i in 0..<2 {
+                _ = await ch.handleOCRResult(table(i + 1), index: i, jobID: ch.jobs[i].id, url: csvPages[i], model: model,
+                                             outputDirectory: csvHeldOut, runConfig: config)
+            }
+            // The second page's CSV cannot be written: a folder holds its name in the working folder.
+            let blocked = ch.outputURLMap[csvPages[1]]?.deletingPathExtension().appendingPathExtension("csv")
+            if let blocked { try? fm.createDirectory(at: blocked, withIntermediateDirectories: true) }
+            await ch.materializeDeferredOutputs()
+            let moves = await ch.finishCatalogueRun(organizing: false, preOCRed: false, exportingImages: false,
+                                                    stampsUnread: false)
+            let filed = moves?.values.first { $0.lastPathComponent == "p01.pdf" }
+            check("S-084: a held write's table CSV is filed beside its PDF in the output folder",
+                  csvText(beside: filed) == "Item,Amount\nPaper 1,10\nInk 1,15\n" && csvs(in: csvHeldOut) == ["p01.csv"],
+                  "\(csvs(in: csvHeldOut)) — \(ch.statusMessage)")
+            check("S-085: a table CSV that cannot be written is named in the run's summary, and its PDF is still filed",
+                  ch.tableCSVFailures.map(\.name) == ["p02.jpg"] && moves?.count == 2
+                    && OCRProcessor.tableCSVSuffix(ch.tableCSVFailures).contains("p02.jpg"),
+                  "\(ch.tableCSVFailures) — \(String(describing: moves))")
+        } else {
+            check("S-084: the CSV run is set up in scratch", false)
+        }
+        endRun(ch)
+
+        // A resume rebuilds its missing output with its CSV.
+        let csvResumeOut = root.appendingPathComponent("csv-resume", isDirectory: true)
+        try? fm.createDirectory(at: csvResumeOut, withIntermediateDirectories: true)
+        let cb = OCRProcessor()
+        cb.taggingMode = .none
+        cb.rotationMode = .off
+        cb.activeResolvedSettings = csvOn
+        if await cb.beginCatalogueRun(outputRoot: csvResumeOut, sources: [pages[2]]),
+           let working = cb.catalogueRun?.workingRoot,
+           pendingRun(cb, files: [pages[2]], output: csvResumeOut, completed: ["0": table(3)],
+                      paths: ["0": working.appendingPathComponent("p03.pdf").path], settings: csvOn) != nil {
+            cb.catalogueRunLease = nil
+            let cr = OCRProcessor()
+            await cr.resumeRun(apiKey: "")
+            check("S-085: a resume rebuild writes the table CSV and files it",
+                  csvText(beside: cr.outputURLMap[pages[2]]) == "Item,Amount\nPaper 3,30\nInk 3,35\n"
+                    && csvs(in: csvResumeOut) == ["p03.csv"],
+                  "\(csvs(in: csvResumeOut)) — \(cr.statusMessage)")
+        } else {
+            check("S-085: the CSV resume is set up in scratch", false)
+        }
+        endRun(cb)
+
+        // A merged document: one CSV for the filed PDF, holding each page's rows; no per-page CSV is filed.
+        let csvMergeOut = root.appendingPathComponent("csv-merge", isDirectory: true)
+        try? fm.createDirectory(at: csvMergeOut, withIntermediateDirectories: true)
+        let cm = OCRProcessor()
+        cm.taggingMode = .none
+        cm.rotationMode = .off
+        cm.activeResolvedSettings = csvOn
+        let csvPair = Array(pages[2...3])
+        if await cm.beginCatalogueRun(outputRoot: csvMergeOut, sources: csvPair),
+           let csvMergeRun = pendingRun(cm, files: csvPair, output: csvMergeOut, settings: csvOn) {
+            cm.activePendingRun = csvMergeRun
+            cm.jobs = csvPair.map { OCRJob(sourceURL: $0) }
+            cm.defersOutputWrites = true
+            for i in 0..<2 {
+                _ = await cm.handleOCRResult(table(i + 3, i == 0 ? .documentStart : .documentContinuation), index: i,
+                                             jobID: cm.jobs[i].id, url: csvPair[i], model: model,
+                                             outputDirectory: csvMergeOut, runConfig: config)
+            }
+            await cm.materializeDeferredOutputs()
+            await cm.performDocumentMerging(files: csvPair, outputDirectory: csvMergeOut, runConfig: config)
+            let moves = await cm.finishCatalogueRun(organizing: false, preOCRed: false, exportingImages: false,
+                                                    stampsUnread: false)
+            check("S-085: a merged document gets one CSV with every page's rows, and no per-page CSV is filed",
+                  moves?.count == 1
+                    && csvText(beside: moves?.values.first) == "Item,Amount\nPaper 3,30\nInk 3,35\nPaper 4,40\nInk 4,45\n"
+                    && csvs(in: csvMergeOut).count == 1,
+                  "\(csvs(in: csvMergeOut)) — \(cm.statusMessage)")
+        } else {
+            check("S-085: the CSV merge is set up in scratch", false)
+        }
+        endRun(cm)
+
+        // Outside a catalogue run, a merge reads and retires only the CSVs this run wrote: a file of a page CSV's name
+        // that was already in the output folder is neither copied into the merged CSV nor removed.
+        let csvPlainOut = root.appendingPathComponent("csv-plain", isDirectory: true)
+        try? fm.createDirectory(at: csvPlainOut, withIntermediateDirectories: true)
+        let userCSV = csvPlainOut.appendingPathComponent("p03.csv")
+        try? Data("Mine,Not the app's\n".utf8).write(to: userCSV)
+        let cp = OCRProcessor()
+        cp.taggingMode = .none
+        cp.rotationMode = .off
+        cp.activeResolvedSettings = csvOn
+        cp.jobs = csvPair.map { OCRJob(sourceURL: $0) }
+        let plainReadings = [OCRResult(text: "Ledger 3, no table on this page", classification: .documentStart,
+                                       errorMessage: nil, errorCode: nil), table(4, .documentContinuation)]
+        for i in 0..<2 {
+            _ = await cp.handleOCRResult(plainReadings[i], index: i, jobID: cp.jobs[i].id, url: csvPair[i], model: model,
+                                         outputDirectory: csvPlainOut, runConfig: config)
+        }
+        let plainParts = csvPair.compactMap { cp.outputURLMap[$0] }
+        await cp.performDocumentMerging(files: csvPair, outputDirectory: csvPlainOut, runConfig: config)
+        let plainMerged = cp.outputURLMap[csvPair[0]]
+        check("a merge outside a catalogue run neither reads nor removes a CSV it did not write",
+              plainParts.map(\.lastPathComponent) == ["p03.pdf", "p04.pdf"] && plainMerged != nil
+                && !plainParts.contains { $0 == plainMerged }
+                && (try? String(contentsOf: userCSV, encoding: .utf8)) == "Mine,Not the app's\n"
+                && csvText(beside: plainMerged) == "Item,Amount\nPaper 4,40\nInk 4,45\n"
+                && csvs(in: csvPlainOut) == ["p03.csv", "p03_merged.csv"],
+              "\(plainParts.map(\.lastPathComponent)) → \(plainMerged?.lastPathComponent ?? "nil"); \(csvs(in: csvPlainOut))"
+                + " — \(cp.statusMessage)")
 
         finish(results)
     }

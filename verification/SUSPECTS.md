@@ -1756,7 +1756,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+OCR.swift:1944-1947, :610`; `OCR/OCRProcessor+Catalogue.swift:343-354, :211`.
 - **Suspected behaviour:** the CSV is written beside `r.outputURL`, which on every fresh run is under `catalogueRun.workingRoot`; filing copies the PDF and image exports only and removes the working root, so a normal run with the toggle on leaves no CSV in the output folder.
 - **Would confirm it:** a catalogue check beside `TextLayerCatalogueRecoveryTests`: write through `writeOutput` with `exportTablesAsCSV` and a pipe table, run `finishCatalogueRun`, look for the `.csv` beside the filed PDF. Clear if it is there.
-- **Status:** `open` — `W49.proc-table-csv-verify`.
+- **Status:** `fixed` by `W49.proc-table-csv-verify` (2026-12-04, Claude Opus 5.5): reproduced on unpatched code in `DeferredOutputContract` section 9 (no CSV in the output folder after filing). The working PDF's CSV is now filed beside its PDF as an optional catalogue export, its name reserved with the others.
 
 ### S-085 · Only `writeOutput` writes the CSV, a failed CSV write is silent, and the help text promises layout detection
 
@@ -1764,7 +1764,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Pipeline.swift:2395-2402, :2427`; `OCR/OCRProcessor+Types.swift:55`; `OCR/OCRProcessor+Tagging.swift:2607-2609`; `OCR/OCRProcessor+OCR.swift:1946` (`try?`); `Views/Settings/SettingsOutputTab.swift:157-158`.
 - **Suspected behaviour:** the resume rebuild, Live Capture, manual review and the merged document write no CSV, per-page CSVs are orphaned when the merge deletes per-page PDFs, a write failure or abstention leaves no signal, and the geometric (layout) path can never run because the app passes no lines.
 - **Would confirm it:** after `resumeRun` with `exportTablesAsCSV` in the pending run's settings, `deferredOutputs[url]?.request.exportTablesAsCSV` is false today. Clear if true and the merged PDF gets its CSV.
-- **Status:** `open` — `W49.proc-table-csv-verify`.
+- **Status:** `fixed` by `W49.proc-table-csv-verify` (2026-12-04, Claude Opus 5.5): reproduced on unpatched code (resume rebuild and merged document wrote none). The resume writes it, a merged document gets one CSV of its pages' tables, a failed write is named in the summary, and the help text says pipe and HTML tables only. Live Capture is `W49.proc-table-csv-live-capture`.
 
 ### S-086 · The Improve OCR Files shortcut can never open anything and says it queued them
 

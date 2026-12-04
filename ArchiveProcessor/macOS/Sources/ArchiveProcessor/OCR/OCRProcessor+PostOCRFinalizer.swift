@@ -488,6 +488,7 @@ extension OCRProcessor {
         // find it / the scan is missing.
         statusMessage += Self.outputWarningSuffix(untagged: untaggedOutputs, placeholders: placeholderOutputs)
         statusMessage += Self.unreadScanSuffix(unreadScanOutputs)   // W49.proc-s074-unseen-opener
+        statusMessage += Self.tableCSVSuffix(tableCSVFailures)   // W49.proc-table-csv-verify
         statusMessage += treeFallbackSuffix   // W47.ct-processor-intake
         statusMessage += catalogueFilingWarning
         if let note = containerLabelSpendNote { statusMessage += " " + note }   // W47.ct-label-cost

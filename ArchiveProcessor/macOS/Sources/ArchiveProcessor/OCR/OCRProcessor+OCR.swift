@@ -1894,7 +1894,6 @@ extension OCRProcessor {
                             runConfig: SessionProcessingConfig?) -> OutputWriteRequest {
         let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
         let linkNotes = activeResolvedSettings?.values[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
-        let exportCSV = activeResolvedSettings?.values[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
         return OutputWriteRequest(
             imageURL: imageURL, source: source, outputURL: outputURL, result: result, model: model,
             gatewayName: runConfig.map { $0.gateway?.displayName } ?? currentGateway?.displayName,
@@ -1904,7 +1903,13 @@ extension OCRProcessor {
                 ?? currentLocalAgent?.provenanceModelName,
             pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns, textLayer: textLayerOptions,
             copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
-            linkPrintedNotes: linkNotes, exportTablesAsCSV: exportCSV)
+            linkPrintedNotes: linkNotes, exportTablesAsCSV: exportsTablesAsCSV,
+            ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: outputURL)))
+    }
+
+    /// The run's Export tables as CSV setting, as it resolved when the run started (a resume reads the saved one).
+    var exportsTablesAsCSV: Bool {
+        activeResolvedSettings?.values[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
     }
 
     /// Write one output PDF (and, copying source tags, its tags). Off the main actor.
@@ -1941,9 +1946,9 @@ extension OCRProcessor {
                 outcome.tagWriteOK = OCRProcessor.writeOutputTags(sourceTags, to: r.outputURL, stampUnread: false)
                 outcome.tags = sourceTags
             }
-            if r.exportTablesAsCSV, let text = r.result.text, let table = TableCSVExporter.extract(text: text) {
-                let csvURL = r.outputURL.deletingPathExtension().appendingPathExtension("csv")
-                try? table.csv.write(to: csvURL, atomically: true, encoding: .utf8)
+            if r.exportTablesAsCSV {
+                outcome.tableCSV = writeTableCSV(text: r.result.text, beside: r.outputURL,
+                                                 owned: r.catalogueIdentity != nil || r.ownsTableCSV)
             }
             return outcome
         } catch {
@@ -1952,6 +1957,48 @@ extension OCRProcessor {
                    originalFileName, error.localizedDescription)
             return OutputWriteOutcome()
         }
+    }
+
+    /// W49.proc-table-csv-verify (S-084, S-085): writes the table in `text`, if it has one, as a CSV beside `pdf`
+    /// (`TableCSVExporter.csvURL`). The CSV's name is `owned` when it is this run's: beside a catalogue run's working
+    /// PDF (filing carries it to the output folder with its PDF), or a CSV this processor wrote (`writtenTableCSVs`).
+    /// An owned CSV from an earlier write is replaced, or removed when the new reading has no table; any other file of
+    /// that name is never replaced or removed.
+    nonisolated static func writeTableCSV(text: String?, beside pdf: URL, owned: Bool) -> TableCSVWrite {
+        guard let text, let table = TableCSVExporter.extract(text: text) else {
+            removeStaleTableCSV(beside: pdf, owned: owned)
+            return .noTable
+        }
+        return writeCSV(table.csv, beside: pdf, owned: owned)
+    }
+
+    /// Writes `csv` beside `pdf` under the rules of `writeTableCSV`.
+    nonisolated static func writeCSV(_ csv: String, beside pdf: URL, owned: Bool) -> TableCSVWrite {
+        let fm = FileManager.default
+        let csvURL = TableCSVExporter.csvURL(for: pdf)
+        var isDirectory: ObjCBool = false
+        let exists = fm.fileExists(atPath: csvURL.path, isDirectory: &isDirectory)
+        let isLink = (try? fm.destinationOfSymbolicLink(atPath: csvURL.path)) != nil
+        if (exists || isLink) && (!owned || isDirectory.boolValue || isLink) {
+            return .failed("a file named \(csvURL.lastPathComponent) is already there")
+        }
+        do {
+            try Data(csv.utf8).write(to: csvURL, options: .atomic)
+            return .written
+        } catch {
+            // The earlier CSV, if this run's, no longer matches the PDF.
+            removeStaleTableCSV(beside: pdf, owned: owned)
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// An owned CSV that no longer matches its PDF is removed, so it is never filed or read with it.
+    nonisolated static func removeStaleTableCSV(beside pdf: URL, owned: Bool) {
+        guard owned else { return }
+        let csvURL = TableCSVExporter.csvURL(for: pdf)
+        guard let type = (try? FileManager.default.attributesOfItem(atPath: csvURL.path))?[.type] as? FileAttributeType,
+              type == .typeRegular else { return }
+        try? FileManager.default.removeItem(at: csvURL)
     }
 
     /// Record one output write on the main actor. `jobIndex` is the row the write is for, or nil when that row is
@@ -1973,6 +2020,7 @@ extension OCRProcessor {
             }
             if let imagePage = written.imagePage { recordImagePage(imagePage, forSource: sourceURL) }
             recordUnreadScans(written.unreadScanPages, forSource: sourceURL)
+            if let csv = written.tableCSV { recordTableCSV(csv, beside: r.outputURL, forSource: sourceURL) }
             if let layer = written.layer {
                 recordTextLayer(layer, formFallback: written.formFallback, compression: written.compression,
                                 compressedNote: written.compressedNote, forSource: sourceURL)

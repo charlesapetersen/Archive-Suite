@@ -2,6 +2,7 @@ import Foundation
 import ArchiveCore
 import UserNotifications
 import PDFKit
+import ProcessorCore
 import os
 import VisionOCRKit
 
@@ -212,6 +213,28 @@ extension OCRProcessor {
         unreadScanOutputs.removeAll { $0.name == name }
         if !pages.isEmpty { unreadScanOutputs.append((name, pages)) }
     }
+    /// W49.proc-table-csv-verify (S-085): record one output's CSV write: the CSVs this processor wrote, and the
+    /// input whose CSV failed (a later write of the same output replaces the entry).
+    func recordTableCSV(_ write: TableCSVWrite, beside pdf: URL, forSource source: URL) {
+        let csv = TableCSVExporter.csvURL(for: pdf)
+        let name = source.lastPathComponent
+        tableCSVFailures.removeAll { $0.name == name }
+        switch write {
+        case .written: writtenTableCSVs.insert(csv)
+        case .noTable: writtenTableCSVs.remove(csv)
+        case .failed(let reason):
+            writtenTableCSVs.remove(csv)
+            tableCSVFailures.append((name, reason))
+        }
+    }
+    /// The end-of-run note for CSVs that could not be written.
+    nonisolated static func tableCSVSuffix(_ failures: [(name: String, reason: String)]) -> String {
+        guard !failures.isEmpty else { return "" }
+        let n = failures.count
+        let named = failures.prefix(3).map { "\($0.name): \($0.reason)" }.joined(separator: "; ")
+            + (n > 3 ? "; +\(n - 3) more" : "")
+        return " ⚠️ The table CSV for \(n) output PDF\(n == 1 ? "" : "s") could not be written (\(named))."
+    }
     /// Insert-once / remove semantics for the two warning records, order-preserving. Pure + `static`
     /// so the headless driver can prove the self-healing without standing up a processor.
     /// Two inputs with the SAME basename from different folders collapse to one entry — deliberate:
@@ -237,6 +260,7 @@ extension OCRProcessor {
         textPageOnlyOutputs.removeAll { gone.contains($0.name) }
         searchableFormNotes.removeAll { gone.contains($0.name) }
         unreadScanOutputs.removeAll { gone.contains($0.name) }
+        tableCSVFailures.removeAll { gone.contains($0.name) }
         let goneSources = Set(sources.map(\.standardizedFileURL))
         taggingCallFailures.removeAll { goneSources.contains($0.source.standardizedFileURL) }
     }
@@ -247,6 +271,7 @@ extension OCRProcessor {
         textPageOnlyOutputs = []
         searchableFormNotes = []
         unreadScanOutputs = []
+        tableCSVFailures = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
     }
@@ -2601,12 +2626,39 @@ extension OCRProcessor {
                     }
                 }
 
+                // W49.proc-table-csv-verify (S-085): one CSV for the merged document, its pages' tables in page order, read
+                // only from CSVs this run wrote: in a catalogue run's working folder, or ones it recorded writing. In a
+                // catalogue run the pages' CSVs stay in the working folder and only the merged document's is filed;
+                // outside one, a page's CSV goes with its PDF. Any other file of a page CSV's name is not read or touched.
+                let pageCSVs = sourcePDFs.map(TableCSVExporter.csvURL(for:)).filter {
+                    catalogueRun?.contains($0) == true || writtenTableCSVs.contains($0)
+                }
+                var mergedCSVWritten = false
+                if exportsTablesAsCSV,
+                   let combined = TableCSVExporter.combine(pageCSVs.compactMap { try? String(contentsOf: $0, encoding: .utf8) }) {
+                    let mergedCSV = TableCSVExporter.csvURL(for: mergedURL)
+                    switch Self.writeCSV(combined, beside: mergedURL,
+                                         owned: catalogueRun?.contains(mergedCSV) == true || writtenTableCSVs.contains(mergedCSV)) {
+                    case .written:
+                        writtenTableCSVs.insert(mergedCSV)
+                        mergedCSVWritten = true
+                    case .failed(let reason):
+                        tableCSVFailures.removeAll { $0.name == segment.pdfURLs[0].lastPathComponent }
+                        tableCSVFailures.append((segment.pdfURLs[0].lastPathComponent, reason))
+                    case .noTable: break
+                    }
+                }
                 // Retire component PDFs ONLY after tag transfer returned successfully. A read/write/
                 // verification failure leaves both the components and merged recovery copy in place,
                 // and the unchanged outputURLMap keeps the run retryable instead of silently losing tags.
+                // A page's CSV goes with it once the merged document's holds its rows.
                 if catalogueRun == nil {
                     for pdfURL in sourcePDFs {
                         try? FileManager.default.removeItem(at: pdfURL)
+                    }
+                    for csv in pageCSVs where mergedCSVWritten {
+                        try? FileManager.default.removeItem(at: csv)
+                        writtenTableCSVs.remove(csv)
                     }
                 }
 

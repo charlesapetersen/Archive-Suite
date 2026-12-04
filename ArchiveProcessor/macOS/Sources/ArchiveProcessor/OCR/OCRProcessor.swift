@@ -414,6 +414,10 @@ class OCRProcessor: ObservableObject {
     /// merged document, its first page's), with the output's 1-based page numbers (`recordUnreadScans`). Owner,
     /// 2026-12-02: the links are kept, and the user is told that the page failed and the links may be inadequate.
     var unreadScanOutputs: [(name: String, pages: [Int])] = []
+    /// W49.proc-table-csv-verify (S-085): outputs whose table CSV could not be written, by INPUT name, with the reason.
+    var tableCSVFailures: [(name: String, reason: String)] = []
+    /// The table CSVs this processor wrote, so a rewrite may replace them and a merge reads and retires only these.
+    var writtenTableCSVs: Set<URL> = []
     /// W49.proc-fix-s042 — documents whose tagging call failed (it threw after `NetworkSession`'s own retries, or the
     /// reply was not the tag JSON), named by their first page's INPUT file, with the reason. Such a document is still
     /// filed (its OCR text is the work) with the fallback tags and whatever the dating route found, so it is named in

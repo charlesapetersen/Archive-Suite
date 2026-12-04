@@ -84,12 +84,12 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
     }
 
     /// File a secondary export after the authoritative pair verifies. The working export is available
-    /// until the enclosing Finish commits its ledger.
+    /// until the enclosing Finish commits its ledger. An export is an image or a table CSV (W49.proc-table-csv-verify).
     func fileExport(_ source: URL, to export: URL) throws {
         let pdfParent = Array(relativePath.split(separator: "/").dropLast().map(String.init))
         let exportParent = try Self.relativeComponents(export.deletingLastPathComponent(), in: root)
-        guard exportParent == pdfParent,
-              ImageEncoding.acceptedImageExtensions.contains(export.pathExtension.lowercased()) else {
+        let kind = export.pathExtension.lowercased()
+        guard exportParent == pdfParent, ImageEncoding.acceptedImageExtensions.contains(kind) || kind == "csv" else {
             throw ItemFacts.Unavailable.invalid(.root)
         }
         let filer = try Self.filer(root: root, instance: rootInstanceID)

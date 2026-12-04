@@ -53,6 +53,8 @@ struct OutputWriteRequest: Sendable {
     var catalogueIdentity: CataloguePDFIdentity? = nil
     var linkPrintedNotes = true
     var exportTablesAsCSV = false
+    /// The output's CSV name is one this processor wrote before (`writtenTableCSVs`): a rewrite may replace it.
+    var ownsTableCSV = false
 }
 
 /// What one output write came to, carried back to the main actor.
@@ -68,6 +70,14 @@ struct OutputWriteOutcome: Sendable {
     var compressedNote: String?
     /// The output's scan pages the note-link pass could not read (`PDFGenerator.Output.unreadScanPages`).
     var unreadScanPages: [Int] = []
+    /// The table CSV the request asked for (`writeTableCSV`); nil when none was asked for.
+    var tableCSV: TableCSVWrite?
+}
+
+/// W49.proc-table-csv-verify: what one table-CSV write came to.
+enum TableCSVWrite: Equatable, Sendable {
+    case noTable, written
+    case failed(String)
 }
 
 /// W49.proc-unified-pipeline-2 — an output held back until the reviews are done, and the last Finder-tag write a

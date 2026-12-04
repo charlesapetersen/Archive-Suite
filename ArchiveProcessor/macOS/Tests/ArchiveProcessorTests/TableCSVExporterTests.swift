@@ -67,4 +67,19 @@ final class TableCSVExporterTests: XCTestCase {
         ]
         XCTAssertNil(TableCSVExporter.extract(text: proseLines.map(\.text).joined(separator: "\n"), lines: proseLines))
     }
+
+    /// W49.proc-table-csv-verify (S-085): a merged document's CSV holds its pages' tables in page order; a repeated
+    /// header row is given once, a quoted header is never cut, and pages with no table add nothing.
+    func testMergedDocumentCSVCombinesPagesInOrder() {
+        XCTAssertNil(TableCSVExporter.combine([]))
+        XCTAssertNil(TableCSVExporter.combine(["", ""]))
+        XCTAssertEqual(TableCSVExporter.combine(["Item,Amount\nPaper,10\n", "", "Item,Amount\nInk,15\n"]),
+                       "Item,Amount\nPaper,10\nInk,15\n")
+        XCTAssertEqual(TableCSVExporter.combine(["Name,Date\nA,1958", "\u{FEFF}Box,Folder\n1,2\n"]),
+                       "Name,Date\nA,1958\nBox,Folder\n1,2\n", "a different table keeps its own header")
+        XCTAssertEqual(TableCSVExporter.combine(["\"Line\none\",B\nx,y\n", "\"Line\none\",B\nz,w\n"]),
+                       "\"Line\none\",B\nx,y\n\"Line\none\",B\nz,w\n")
+        XCTAssertEqual(TableCSVExporter.csvURL(for: URL(fileURLWithPath: "/tmp/out/memo_merged.pdf")).path,
+                       "/tmp/out/memo_merged.csv")
+    }
 }
