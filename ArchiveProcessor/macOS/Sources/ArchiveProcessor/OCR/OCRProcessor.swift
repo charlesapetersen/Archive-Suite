@@ -7,6 +7,9 @@ import ProcessorCore
 @MainActor
 class OCRProcessor: ObservableObject {
     @Published var jobs: [OCRJob] = []
+    /// W49.proc-run-queue: background FIFO queue for batches added while a run is active.
+    let runQueue = ProcessingQueueStore()
+    var onRunFinishedForQueue: (() -> Void)?
     @Published var isProcessing = false {
         didSet {
             if !isProcessing {
@@ -14,6 +17,11 @@ class OCRProcessor: ObservableObject {
                 paidRequestScope = nil
             }
             updateRunActivity()
+            if oldValue && !isProcessing {
+                DispatchQueue.main.async { [weak self] in
+                    self?.onRunFinishedForQueue?()
+                }
+            }
         }
     }
     /// W49.proc-resume-standard-runs: while a run works App Nap is held off, and in its main OCR pass idle sleep too, so

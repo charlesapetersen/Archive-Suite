@@ -594,6 +594,7 @@ struct OCRView: View {
             // Warm the system-tag suggestions if a manual tagging mode is already selected.
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
             ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
+            processor.onRunFinishedForQueue = { advanceRunQueueIfReady() }
 #if DEBUG
             // XCUITest cannot reliably hand a Finder file promise to the AppKit drop receiver in a
             // headless guest. Feed the scratch URL through the exact same URL admission method instead.
@@ -615,6 +616,7 @@ struct OCRView: View {
         .onChange(of: taggingModeRaw) { _, _ in
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
             ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
+            processor.onRunFinishedForQueue = { advanceRunQueueIfReady() }
         }
         .onChange(of: droppedFiles) { _, files in
             // Recompute the multi-page-PDF flag off the main render path (opens PDFs once per change,
@@ -1347,13 +1349,14 @@ struct OCRView: View {
     }
 
     private var canAddFiles: Bool {
-        !processor.isProcessing && !isInReviewMode && !checkingInputLocation && treeQuestion == nil
+        !isInReviewMode && !checkingInputLocation && treeQuestion == nil
     }
 
     private var filePanel: some View {
         // The header stays put above the list, so Add Files… and Clear are in reach at any scroll position
         // (it scrolled away with 60 files; W40.fix-processor-visual-polish).
         VStack(alignment: .leading, spacing: 12) {
+            ProcessingQueueBar(store: processor.runQueue)
             HStack {
                 Text("Files")
                     .font(.title2)
@@ -1854,8 +1857,23 @@ struct OCRView: View {
         inputLocationCheck = Task {
             defer { inputLocationCheck = nil }
             guard await CloudDriveWarning.confirmUse(of: urls),
-                  generation == intakeGeneration, !processor.isProcessing, !isInReviewMode else { return }
+                  generation == intakeGeneration, !isInReviewMode else { return }
+            if processor.isProcessing {
+                // W49.proc-run-queue: enqueue files dropped or added while a run is active.
+                processor.runQueue.enqueue(urls, activeURLs: droppedFiles)
+                return
+            }
             admitCheckedURLs(urls, sortAll: sortAll)
+        }
+    }
+
+    private func advanceRunQueueIfReady() {
+        guard !processor.isProcessing, !isInReviewMode, !processor.stopWhenPagesSaved,
+              !processor.quitWhenPagesSaved, let next = processor.runQueue.dequeueNext() else { return }
+        droppedFiles = []
+        admitCheckedURLs(next.urls, sortAll: true)
+        if canStartProcessing {
+            startProcessing()
         }
     }
 
