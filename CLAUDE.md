@@ -203,19 +203,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   what the user would lose; it does not finalize the withholding. Until the owner answers, the feature stays as it was
   before the item. This covers a feature already shipped that a new figure would take away. Withholdings decided before
   this rule are listed for his review by `W47.withheld-review`. Record: `13-stage-rules/14-owner-calls.md` call 13.
-- ✅ **The W46 processing review's paid arms are released (owner, 2026-10-21).** The paid-benchmarking hold below
-  no longer covers the review's items (`execution-plans/processing-review/10-gap-audit.md` §5). Route order: the **Stanford AI API
-  gateway** first (`https://aiapi-prod.stanford.edu/v1`, the Processor's gateway key in Keychain, account `Gateway`),
-  ahead of the Claude and ChatGPT plan routes and ahead of personal keys. It is real money on a Stanford PTA: up to its
-  $50 a month may go to the review, none for its own sake. Personal keys only for what the gateway cannot serve (Azure, Textract, Document AI checks;
-  one Gemini 3.7-against-3.8 Flash check on the 96). The
-  $7-per-item rule still applies. **Owner, 2026-11-28:** use models already offered by the Stanford relay.
-  Do not draft or submit requests to add models. For the new-model sweep, check other supported routes
-  when a model is absent from the relay (`W46.model-sweep`).
-  **No direct Gemini key (owner, 2026-11-13 walkthrough):** the Processor's own Gemini key (AI Studio prepay) is empty
-  and will not be topped up; no bench or review work plans on it. Use Gemini models already available through the relay.
-  Under `W46.model-sweep`, also screen Gemini models available through OpenRouter or a comparable hosted service
-  on public benchmark inputs. The app still offers its Gemini-key route to users.
+- ✅ **W46 paid arms released (owner, 2026-10-21; 2026-11-13/28):** Stanford AI API gateway first (`$50/mo`, `$7/item` cap; use existing relay models only, no direct AI Studio Gemini prepay key). Full routing & `W46.model-sweep` wording: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
 - **Lean 2-step bug verification & cross-family milestone reviews (owner, 2026-12-02):** For suspects, one independent session writes a failing test on unpatched code and fixes the bug in the same session (skip redundant 3rd `-check` sessions once a test proves the defect). Pair two different model families at milestones/RC (`W49.proc-arch-review`, `W50.rc-reverify`) and for `W46.measure-review` refute-checks.
 - **Ask before speculative compatibility layers or multi-item R&D campaigns (owner, 2026-12-02):** Get owner sign-off before building optional compatibility/mirror systems or queueing multi-item R&D/training chains.
 - **Archive materials access (owner, 2026-11-29).** All access short of online publication is approved, including sharing privately with students and uploading to private Colab without reconfirmation. [Standing grant](OWNER_AUTHORIZATIONS.md#archive-materials-access).
@@ -242,24 +230,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   is much better. No new arm, prompt, route or training row takes it as input. Results already scored stay as they are. A set
   chosen by the ABBYY text (W46.date-image's unprinted-year documents: the year is not in the ABBYY text) says so
   where it is reported. Images already follow the JPEG-originals rule (2026-10-22).
-- ⛔ **Future GPU cluster work defaults to Google Colab (owner, 2026-11-27; automated CLI Option B, 2026-12-02); Sherlock stays as fallback (owner, 2026-10-22).**
-  File new GPU cluster items with `(cluster: colab)` alone (Google AI Ultra plan: A100/H100 80 GB or L4 24 GB + High-RAM;
-  `ArchiveProcessor/scripts/segbench/colab/colab_pack.py`, `colab_cli_run.py`, and `run_pack.ipynb`; [`execution-plans/colab-access.md`](execution-plans/colab-access.md)).
-  Both interactive Gemini orchestration and unattended engine sessions may run Colab packs automatically via `colab_cli_run.py`
-  (`google-colab-cli`) whenever `cluster-reach.py check colab` (`colab usage`) passes, after writing the size-and-necessity
-  review in `execution-plans/items/<TAG>.md` and running `$0` dry-run checks. If `colab` auth expires, `cluster-reach.py`
-  skips `(cluster: colab)` items and asks once a day for `colab auth`. Sherlock remains strictly `PREP_ONLY` (`.claude/hooks/no-sherlock.sh`
-  refuses Sherlock under `ARCHIVE_UNATTENDED=1`): unattended sessions do Mac-side preparation and hold for an owner-started
-  Sherlock batch ([`execution-plans/sherlock-access.md`](execution-plans/sherlock-access.md)). FarmShare only with explicit per-run owner approval.
-- ⛔ **Every Sherlock job is reviewed for size and necessity before it is submitted (owner, 2026-10-22).** The
-  preparing session writes, in `execution-plans/items/<TAG>.md` before its hand-over: (1) the question and the route,
-  default or recommendation the answer could change; (2) why results in hand do not settle it; (3) the job count and
-  a GPU-hour estimate from a pilot, and why a smaller sample, split or reader set would not do (a public set's training
-  split, a whole mirror or a full grid is the ceiling, not the plan); (4) the verdict, useful now or nice-to-have. The owner's session reads it before
-  submitting. Focus on what is really useful now: a nice-to-have item, Sherlock or not, goes behind
-  `W46.nice-to-have` (`(blocked-on: W46.nice-to-have)`; `SUITE_TODO.md` §"Nice-to-have, end of project"), which the
-  owner opens once the useful work is done. A cluster-only reader counts as useful now: many users of the kit will
-  have a cluster like Sherlock.
+- ⛔ **GPU cluster work defaults to Google Colab (`(cluster: colab)`, `colab_cli_run.py`); Sherlock stays `PREP_ONLY` fallback (`no-sherlock.sh`); every cluster job requires a size-and-necessity review in `execution-plans/items/<TAG>.md` + `$0` dry-run first.** Full rules: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
 - **Paid hosted benchmarking:** open-weight models first; a paid hosted bench run goes behind a full price estimate
   and the $7 rule. A session that defers a paid run adds a line to
   [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the same commit, so none is lost.

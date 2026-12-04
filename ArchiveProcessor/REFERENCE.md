@@ -1141,3 +1141,57 @@ Verbatim as they stood in `CLAUDE.md` before the 2026-11-25 budget pass; `CLAUDE
   the phone has no secret. The ChatGPT plan route sends `store: false`; only a completed response answers.
   **Mac and phone sign in to the same Google account**, the Mac before Start (a mid-session sign-in waits for the
   next session; owner-accepted, A5). The iPhone uses the relay only by an explicit Cloud choice, never on its own.
+
+
+## Rules compacted from ArchiveProcessor/CLAUDE.md (W40.token-fix, 2026-12-03)
+
+- **Built-in models** are the REFERENCE.md §LLM Provider & Model Selection lists (`Models/ProviderModels.swift`);
+  don't silently add others. OpenRouter's benched routes (`OpenRouterRoute.catalog`, makers' endpoints in
+  `makerRoutes`) stay pinned as benched (`provider.order`, `allow_fallbacks: false`, open models at their
+  `quantizations`, temp 0) and stand for their maker's model (`LLMModel.measuredModel`). Any other image model in the
+  listing, or any id typed in Manage custom models, is unpinned (`OpenRouterRoute.unpinned`: no provider order,
+  OpenRouter's fallbacks on), marked not measured, always `data_collection: "deny"`; a typed id
+  with no listed price is `LLMModel.unpriced` (no estimate, no ceiling, the note says so); an id neither listed nor
+  typed gets no client. `max_price` is the price the run's estimate showed (`OpenRouterRoute.ceiling`); segmentation's
+  OpenRouter voter keeps the bench's prices. Claude 4.7+ refuse a `budget_tokens`. Price sources, key-only routing:
+  REFERENCE.md §"OCR, Live Capture and Releasing rules — full wording".
+- **LAN security — accepted risk (owner, 2026-07-18):** plaintext HTTP + persistent bearer token; no TLS/AEAD, no
+  companion changes, no packet-capture harness — **do not re-promote LANSEC-5/6/7 or the crypto redesign.** It rests
+  on the shipped mitigations, which stay: high-entropy `lanToken` + failed-auth backoff, header-first admission,
+  connection/memory caps, `constantTimeEquals`, both receivers' `isSafeGroupId` path-traversal guard. Untrusted Wi-Fi: USB
+  (either phone) or Drive relay; LAN only on a trusted network. The Drive-relay code never authenticates the LAN server. Pairing is QR-only. Record: `KNOWN_ISSUES.md` §"Live Capture LAN channel".
+- **Finish-window rules**, each load-bearing (`KNOWN_ISSUES.md` §"REFERENCE: the shared Processing pane during a
+  finish"): `retryFailed` itself refuses every Live retry while `isFinalizing`, not only the view. A finish is
+  **held** (`proceedToFinishIfReady`) while a per-item sheet is up, so sheet targets live on `LiveCaptureProcessor` —
+  ⚠️ a view `@State` target compiles and silently disables the guard, untested. The scrim freezes the pointer only;
+  keyboard/VoiceOver rely on `.disabled`. An emptied Captured pane still offers Finish and Clear while
+  `hasUnfiledWork`; Finish is also `.disabled` on the narrower `canFinish`; the two gates stay separate. Failure
+  taxonomy is label-only (Tier-2): `labelStagedRecord(...)` is the ONE labeller and never changes a
+  finalize/deletion decision (that keys off `filedGroupIds` + `pagesComplete`).
+- `Tagging/` is Tier-2; `Segmentation/` is not (writes nothing). `WindowPrompts.swift` is verbatim from the bench
+  (a test compares byte for byte). `enclosureOf` uses the OCR `[enclosure]` marker, never adjacency. `PlanUsage`
+  reads its meter from the CLI stream; `PlanRunGate` pauses at a 90% five-hour meter; Claude/ChatGPT routes ask "key or
+  plan" only when both exist. A segmentation gap no window answer covered is flagged at 0 (contract:
+  `execution-plans/segmentation/04-options-build.md` Part 3 §2). Single sources: `DefaultsKeys` (defaults keys),
+  `LLMModel.openaiModels` (OpenAI IDs/pricing); `NetworkSession` is the request choke point; `ImageEncoding` output
+  is byte-identical across providers. `nonisolated(unsafe)` only for write-once statics. No Spotlight (W26.vocab).
+- **Env-gated drivers are Debug-only (W40.a5):** every `*TestDriver.swift`, `SegmentationProofDriver.swift`,
+  `*Contract.swift`, every other test-only file (`*Tests`, `*Test`, `*Fixture`, `*Probe`, `*LiveDriver`, or any file whose
+  first line is `#if DEBUG`), their `ContentView` dispatch and `NetworkSession.activeTestTransport`'s stub branch sit whole in
+  `#if DEBUG`, and a new driver too (`scripts/lint-release-drivers.sh` fails one without); scripts run Debug.
+  `nm <Release binary> | swift demangle | grep -E 'TestDriver|Contract'` must print nothing.
+- **New non-UI tests go in `ArchiveProcessorTests`, not a new driver:** pure logic moves to package `ProcessorCore`,
+  run by `xcodebuild test -scheme ArchiveProcessorUnit -only-testing:ArchiveProcessorTests`; a driver moves when next
+  touched. REFERENCE.md §"Unit tests (ProcessorCore)".
+- **Releasing (macOS DMG + GitHub release):**
+  - Releases ship in the combined Suite DMG, tagged `suite-vMAJOR.MINOR.PATCH` (root [`../CLAUDE.md`](../CLAUDE.md)
+    §*Releasing*); the bare `vX.Y.Z` tags (to `v3.8.2`) are this app's pre-merge history. `CFBundleShortVersionString` stays "1.0".
+    Owner-only distribution; bumps: REFERENCE.md §Releasing.
+  - Signed with the self-signed **`CODE_SIGN_IDENTITY: "Archive Suite Dev"`** (not ad-hoc), not notarized. The
+    target **declares no** `get-task-allow` / `disable-library-validation`; Debug sets `ENABLE_DEBUG_DYLIB: NO`
+    (W28.cert-fu2; valid with no app-hosted tests or previews); Release keeps hardened runtime, strict library validation and
+    `CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO`. **⛔ The Release signature must contain neither debug entitlement.**
+    Why: REFERENCE.md §Releasing.
+  - **Call `gh` by full path, `/opt/homebrew/bin/gh`** — a shadowing Python `gh` is first on `PATH`.
+  - The release build + DMG + `gh release` commands are in REFERENCE.md §Releasing (a Tier-3, owner-gated step).
+    The `.dmg` is a build artifact — never commit it (build under gitignored `build/` or `/tmp`).

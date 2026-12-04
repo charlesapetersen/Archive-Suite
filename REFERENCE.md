@@ -285,3 +285,38 @@ credential‑bearing: it held an OAuth client secret (since deactivated), and th
 doc might not be dead. `.gitignore` refuses `*.bundle` only inside this checkout; its real protection is living
 outside it. It is a read‑only archive, not a remote. What changed in the rewrite, the bundle's reference facts
 and how to read it: [`REFERENCE.md`](REFERENCE.md) §"The history rewrite — the full record".
+
+
+## Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)
+
+- ✅ **The W46 processing review's paid arms are released (owner, 2026-10-21).** The paid-benchmarking hold below
+  no longer covers the review's items (`execution-plans/processing-review/10-gap-audit.md` §5). Route order: the **Stanford AI API
+  gateway** first (`https://aiapi-prod.stanford.edu/v1`, the Processor's gateway key in Keychain, account `Gateway`),
+  ahead of the Claude and ChatGPT plan routes and ahead of personal keys. It is real money on a Stanford PTA: up to its
+  $50 a month may go to the review, none for its own sake. Personal keys only for what the gateway cannot serve (Azure, Textract, Document AI checks;
+  one Gemini 3.7-against-3.8 Flash check on the 96). The
+  $7-per-item rule still applies. **Owner, 2026-11-28:** use models already offered by the Stanford relay.
+  Do not draft or submit requests to add models. For the new-model sweep, check other supported routes
+  when a model is absent from the relay (`W46.model-sweep`).
+  **No direct Gemini key (owner, 2026-11-13 walkthrough):** the Processor's own Gemini key (AI Studio prepay) is empty
+  and will not be topped up; no bench or review work plans on it. Use Gemini models already available through the relay.
+  Under `W46.model-sweep`, also screen Gemini models available through OpenRouter or a comparable hosted service
+  on public benchmark inputs. The app still offers its Gemini-key route to users.
+- ⛔ **Future GPU cluster work defaults to Google Colab (owner, 2026-11-27; automated CLI Option B, 2026-12-02); Sherlock stays as fallback (owner, 2026-10-22).**
+  File new GPU cluster items with `(cluster: colab)` alone (Google AI Ultra plan: A100/H100 80 GB or L4 24 GB + High-RAM;
+  `ArchiveProcessor/scripts/segbench/colab/colab_pack.py`, `colab_cli_run.py`, and `run_pack.ipynb`; [`execution-plans/colab-access.md`](execution-plans/colab-access.md)).
+  Both interactive Gemini orchestration and unattended engine sessions may run Colab packs automatically via `colab_cli_run.py`
+  (`google-colab-cli`) whenever `cluster-reach.py check colab` (`colab usage`) passes, after writing the size-and-necessity
+  review in `execution-plans/items/<TAG>.md` and running `$0` dry-run checks. If `colab` auth expires, `cluster-reach.py`
+  skips `(cluster: colab)` items and asks once a day for `colab auth`. Sherlock remains strictly `PREP_ONLY` (`.claude/hooks/no-sherlock.sh`
+  refuses Sherlock under `ARCHIVE_UNATTENDED=1`): unattended sessions do Mac-side preparation and hold for an owner-started
+  Sherlock batch ([`execution-plans/sherlock-access.md`](execution-plans/sherlock-access.md)). FarmShare only with explicit per-run owner approval.
+- ⛔ **Every Sherlock job is reviewed for size and necessity before it is submitted (owner, 2026-10-22).** The
+  preparing session writes, in `execution-plans/items/<TAG>.md` before its hand-over: (1) the question and the route,
+  default or recommendation the answer could change; (2) why results in hand do not settle it; (3) the job count and
+  a GPU-hour estimate from a pilot, and why a smaller sample, split or reader set would not do (a public set's training
+  split, a whole mirror or a full grid is the ceiling, not the plan); (4) the verdict, useful now or nice-to-have. The owner's session reads it before
+  submitting. Focus on what is really useful now: a nice-to-have item, Sherlock or not, goes behind
+  `W46.nice-to-have` (`(blocked-on: W46.nice-to-have)`; `SUITE_TODO.md` §"Nice-to-have, end of project"), which the
+  owner opens once the useful work is done. A cluster-only reader counts as useful now: many users of the kit will
+  have a cluster like Sherlock.
