@@ -223,4 +223,64 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
         queue.pause(.reopened)
         return queue
     }
+
+    /// W49.proc-run-queue-windows: adds another saved queue's batches after this one's, as they were saved (their
+    /// labels, folders and order), leaving out any file a batch already here has. A batch with no file left is dropped.
+    public mutating func appendBatches(of other: ProcessingRunQueue,
+                                       identity: (URL) -> String = ProcessingRunQueue.pathIdentity) {
+        var seen = Set(waiting.flatMap { $0.urls.map(identity) })
+        for batch in other.waiting {
+            let fresh = batch.urls.filter { seen.insert(identity($0)).inserted }
+            guard !fresh.isEmpty else { continue }
+            let kept = Set(fresh)
+            waiting.append(Batch(id: batch.id, label: batch.label, urls: fresh, enqueuedAt: batch.enqueuedAt,
+                                 subfolders: batch.subfolders.filter { kept.contains($0.key) },
+                                 flatDotFolders: batch.flatDotFolders.filter { kept.contains($0.key) },
+                                 foldersBeyondDepth: batch.foldersBeyondDepth))
+        }
+        if other.isPaused, !isEmpty, !isPaused { pauseReason = other.pauseReason }
+    }
+}
+
+/// W49.proc-run-queue-windows: every window's queue is saved, each in its own file in the state folder
+/// (`processing_queue-<id>.json`). A window that opens restores every saved queue no open window is saving, so a
+/// second window's batches come back at the next launch, and a closed window's come back in the next window opened.
+public enum ProcessingQueueFiles {
+    public static let prefix = "processing_queue-"
+    public static let suffix = ".json"
+
+    public static func fileName(for id: UUID) -> String { prefix + id.uuidString + suffix }
+
+    public static func isQueueFile(_ name: String) -> Bool { name.hasPrefix(prefix) && name.hasSuffix(suffix) }
+
+    /// The saved queue files in `directory` that no open window saves to (`owned`), oldest first.
+    public static func unowned(in directory: URL, owned: Set<String>) -> [URL] {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
+        let files = names.filter { isQueueFile($0) && !owned.contains($0) }.map { directory.appendingPathComponent($0) }
+        func modified(_ url: URL) -> Date {
+            ((try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date) ?? .distantPast
+        }
+        return files.sorted { (modified($0), $0.lastPathComponent) < (modified($1), $1.lastPathComponent) }
+    }
+
+    /// The batches of every saved queue in `files` followed by `queued` (what the window held before it was saved),
+    /// paused when any saved queue is restored (nil when none is), and the files it read, which the window removes
+    /// once its own file is written. A file that cannot be read as a queue is left where it is.
+    public static func restore(_ files: [URL], before queued: ProcessingRunQueue,
+                               identity: (URL) -> String = ProcessingRunQueue.pathIdentity)
+        -> (queue: ProcessingRunQueue?, read: [URL]) {
+        var merged: ProcessingRunQueue?
+        var read: [URL] = []
+        for file in files {
+            guard let data = try? Data(contentsOf: file),
+                  (try? JSONDecoder().decode(ProcessingRunQueue.self, from: data)) != nil else { continue }
+            read.append(file)
+            guard let saved = ProcessingRunQueue.restored(from: data) else { continue }
+            if merged == nil { merged = saved } else { merged?.appendBatches(of: saved, identity: identity) }
+        }
+        guard var merged else { return (nil, read) }
+        merged.appendBatches(of: queued, identity: identity)
+        return (merged, read)
+    }
 }

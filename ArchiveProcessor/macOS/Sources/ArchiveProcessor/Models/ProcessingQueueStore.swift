@@ -6,28 +6,24 @@ import ProcessorCore
 /// and advance automatically one after another when each run finishes.
 ///
 /// W49.proc-run-queue-verify (S-081): the window's queue is saved beside the interrupted-run journal on every change
-/// and restored, paused, on launch (`persist(at:)`). Other processors (the test drivers make their own) keep theirs in
-/// memory only.
+/// and restored, paused, on launch (`persist(in:)`). W49.proc-run-queue-windows: every window saves its own file
+/// (`ProcessingQueueFiles`), and a window that opens restores every saved queue no open window is saving. Other
+/// processors (the test drivers make their own) keep theirs in memory only.
 @MainActor
 final class ProcessingQueueStore: ObservableObject {
     @Published private(set) var queue = ProcessingRunQueue() {
         didSet { if queue != oldValue { save() } }
     }
+    private let id = UUID()
     private var fileURL: URL?
-    /// The store that is saved, for the quit question: the first window's. A second window's queue is kept in memory.
-    private(set) static weak var persisted: ProcessingQueueStore?
-    /// Every window's queue, for the quit question.
+    /// Every window's queue, for the saved files they own and the quit question.
     private static let all = NSHashTable<ProcessingQueueStore>.weakObjects()
-    /// Batches waiting in windows whose queue is not saved.
-    static var unsavedBatchCount: Int {
-        all.allObjects.filter { $0 !== persisted }.reduce(0) { $0 + $1.batchCount }
-    }
+    /// The windows' queues that are saved.
+    static var saved: [ProcessingQueueStore] { all.allObjects.filter { $0.fileURL != nil } }
 
     init() {
         Self.all.add(self)
     }
-
-    static let fileName = "processing_queue.json"
 
     var waiting: [ProcessingRunQueue.Batch] { queue.waiting }
     var isPaused: Bool { queue.isPaused }
@@ -36,20 +32,18 @@ final class ProcessingQueueStore: ObservableObject {
     var batchCount: Int { queue.batchCount }
     var totalURLCount: Int { queue.totalURLCount }
 
-    /// Saves the queue at `url` from now on, first restoring what is saved there (paused). Only the first call counts.
-    func persist(at url: URL) {
-        guard fileURL == nil, Self.persisted == nil else { return }
-        if let data = try? Data(contentsOf: url), var merged = ProcessingRunQueue.restored(from: data) {
-            // Anything queued before this call goes after the saved batches.
-            for batch in queue.waiting {
-                merged.enqueue(urls: batch.urls, label: batch.label, subfolders: batch.subfolders,
-                               flatDotFolders: batch.flatDotFolders, foldersBeyondDepth: batch.foldersBeyondDepth)
-            }
-            queue = merged
-        }
-        fileURL = url
-        Self.persisted = self
+    /// Saves the queue in `directory` from now on, first restoring (paused) every queue saved there that no open
+    /// window is saving; anything queued before this call goes after the saved batches. Only the first call counts.
+    func persist(in directory: URL) {
+        guard fileURL == nil else { return }
+        let owned = Set(Self.saved.compactMap { $0.fileURL?.lastPathComponent })
+        let restored = ProcessingQueueFiles.restore(ProcessingQueueFiles.unowned(in: directory, owned: owned),
+                                                    before: queue, identity: ProcessFilesTree.fileIdentity)
+        fileURL = directory.appendingPathComponent(ProcessingQueueFiles.fileName(for: id))
+        if let merged = restored.queue { queue = merged }
         save()
+        // Only once this window's file holds them: a crash in between leaves them in both files, never in neither.
+        for file in restored.read { try? FileManager.default.removeItem(at: file) }
     }
 
     private func save() {

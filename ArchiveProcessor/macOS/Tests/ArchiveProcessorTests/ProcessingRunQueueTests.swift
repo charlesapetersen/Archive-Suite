@@ -144,4 +144,53 @@ final class ProcessingRunQueueTests: XCTestCase {
         q.clearWaiting()
         XCTAssertFalse(q.isPaused)
     }
+
+    /// W49.proc-run-queue-windows: two windows' saved queues both come back, in the window that opens first, oldest
+    /// first, with what that window queued before it was saved after them; a file another open window saves, or one
+    /// that is not a queue, is not taken.
+    func testEveryWindowsSavedQueueIsRestored() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("queue-windows-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        func save(_ q: ProcessingRunQueue, as name: String, age: TimeInterval) throws -> URL {
+            let url = dir.appendingPathComponent(name)
+            try XCTUnwrap(q.savedData()).write(to: url)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age)],
+                                                  ofItemAtPath: url.path)
+            return url
+        }
+        let p = (1...5).map { URL(fileURLWithPath: "/tmp/w/p\($0).jpg") }
+        var first = ProcessingRunQueue()
+        first.enqueue(urls: [p[0], p[1]], label: "Box 1", subfolders: [p[0]: "Box 1"])
+        var second = ProcessingRunQueue()
+        second.enqueue(urls: [p[2]], label: "Box 2")
+        second.enqueue(urls: [p[1]], label: "Again") // the first window has it: left out, and the batch with it
+        var owned = ProcessingRunQueue()
+        owned.enqueue(urls: [p[4]])
+        let firstFile = try save(first, as: ProcessingQueueFiles.fileName(for: UUID()), age: 60)
+        let secondFile = try save(second, as: ProcessingQueueFiles.fileName(for: UUID()), age: 30)
+        let ownedName = ProcessingQueueFiles.fileName(for: UUID())
+        _ = try save(owned, as: ownedName, age: 90)
+        let broken = dir.appendingPathComponent(ProcessingQueueFiles.fileName(for: UUID()))
+        try Data("not json".utf8).write(to: broken)
+        try Data("{}".utf8).write(to: dir.appendingPathComponent("pending_run.json"))
+
+        let files = ProcessingQueueFiles.unowned(in: dir, owned: [ownedName])
+        XCTAssertEqual(Set(files.map(\.lastPathComponent)),
+                       Set([firstFile, secondFile, broken].map(\.lastPathComponent)))
+        var queuedHere = ProcessingRunQueue()
+        queuedHere.enqueue(urls: [p[3], p[2]], label: "Dropped")
+        let restored = ProcessingQueueFiles.restore(files, before: queuedHere)
+        let queue = try XCTUnwrap(restored.queue)
+        XCTAssertEqual(queue.waiting.map(\.label), ["Box 1", "Box 2", "Dropped"])
+        XCTAssertEqual(queue.waiting.map(\.urls), [[p[0], p[1]], [p[2]], [p[3]]])
+        XCTAssertEqual(queue.waiting[0].subfolders, [p[0]: "Box 1"])
+        XCTAssertEqual(queue.waiting[0].id, first.waiting[0].id, "a batch keeps its identity")
+        XCTAssertEqual(queue.pauseReason, .reopened, "the restored queues wait for Resume Queue")
+        XCTAssertEqual(Set(restored.read), Set([firstFile, secondFile]), "an unreadable file is left where it is")
+
+        XCTAssertNil(ProcessingQueueFiles.restore([], before: queuedHere).queue, "nothing saved: nothing to restore")
+    }
 }

@@ -92,21 +92,16 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// W49.proc-run-queue-verify (S-081): the batches waiting in the queue, said at Quit. They are saved, and come back
-    /// paused when the app is opened again.
+    /// paused when the app is opened again. W49.proc-run-queue-windows: every window's, all of them saved.
     @MainActor private static var waitingQueueNote: String? {
-        var notes: [String] = []
-        if let store = ProcessingQueueStore.persisted, !store.isEmpty {
-            let batches = store.batchCount == 1 ? "1 batch" : "\(store.batchCount) batches"
-            let items = store.totalURLCount == 1 ? "1 file" : "\(store.totalURLCount) files"
-            notes.append("\(batches) (\(items)) waiting in the queue \(store.batchCount == 1 ? "is" : "are") saved. When "
-                + "you open Archive Processor again, the queue is listed, paused, until you choose Resume Queue.")
-        }
-        let unsaved = ProcessingQueueStore.unsavedBatchCount
-        if unsaved > 0 {
-            notes.append("\(unsaved == 1 ? "1 batch" : "\(unsaved) batches") queued in another window "
-                + "\(unsaved == 1 ? "is" : "are") not saved and will be dropped.")
-        }
-        return notes.isEmpty ? nil : notes.joined(separator: " ")
+        let stores = ProcessingQueueStore.saved
+        let batchCount = stores.reduce(0) { $0 + $1.batchCount }
+        guard batchCount > 0 else { return nil }
+        let urlCount = stores.reduce(0) { $0 + $1.totalURLCount }
+        let batches = batchCount == 1 ? "1 batch" : "\(batchCount) batches"
+        let items = urlCount == 1 ? "1 file" : "\(urlCount) files"
+        return "\(batches) (\(items)) waiting in the queue \(batchCount == 1 ? "is" : "are") saved. When "
+            + "you open Archive Processor again, the queue is listed, paused, until you choose Resume Queue."
     }
 
     @MainActor private func terminateWithWaitingQueue() -> NSApplication.TerminateReply {

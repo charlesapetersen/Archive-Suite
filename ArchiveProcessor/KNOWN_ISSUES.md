@@ -7,8 +7,6 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible
 ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 
-- The background processing queue is saved for the first window only: batches waiting in a second window are dropped
-  at Quit, which says so. (queued: W49.proc-run-queue-windows)
 - Export tables as CSV: on an ordinary run the `.csv` is written into the catalogue working folder and removed with it,
   so nothing reaches the output folder; the resume rebuild, Live Capture, manual review and merged documents write no
   CSV; a failed CSV write is silent; the Settings text's "multi-column form/table layout" detection cannot run because

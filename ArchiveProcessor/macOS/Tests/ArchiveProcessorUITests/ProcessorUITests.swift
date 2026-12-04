@@ -1381,11 +1381,16 @@ final class ProcessorUITests: XCTestCase {
         try png.write(to: page)
         relaunch(extra: ["-APUITestQueuedPath", page.path])
         XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the queued batch is shown")
-        XCTAssertTrue(FileManager.default.fileExists(
-            atPath: scratchRoot.appendingPathComponent("state/processing_queue.json").path), "the queue is saved")
+        // W49.proc-run-queue-windows: each window saves its own `processing_queue-<id>.json`.
+        func savedQueues() -> [String] {
+            ((try? FileManager.default.contentsOfDirectory(atPath: scratchRoot.appendingPathComponent("state").path))
+                ?? []).filter { $0.hasPrefix("processing_queue-") && $0.hasSuffix(".json") }
+        }
+        XCTAssertEqual(savedQueues().count, 1, "the queue is saved")
 
         relaunch()
         XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the saved queue comes back")
+        XCTAssertEqual(savedQueues().count, 1, "the reopened window saves the restored queue in its own file only")
         let note = element("ap.runQueue.note")
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         let noteText = (note.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? note.label
@@ -1406,8 +1411,7 @@ final class ProcessorUITests: XCTestCase {
         let gone = element("ap.ocr.dropZone").waitForNonExistence(timeout: 10)
         attachScreenshot("processor-queue-resumed")
         XCTAssertTrue(gone, "the batch's file is listed in place of the drop zone")
-        XCTAssertFalse(FileManager.default.fileExists(
-            atPath: scratchRoot.appendingPathComponent("state/processing_queue.json").path), "an empty queue is not saved")
+        XCTAssertEqual(savedQueues(), [], "an empty queue is not saved, and the restored file is gone")
     }
 
     func testCollectionAdvisorCanSaveAndApplyDefaultsAfterFolderTreeIntake() throws {

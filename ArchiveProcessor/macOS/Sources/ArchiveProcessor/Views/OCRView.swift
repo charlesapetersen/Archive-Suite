@@ -606,8 +606,7 @@ struct OCRView: View {
             }
 #endif
             if Self.savesRunQueue {
-                processor.runQueue.persist(
-                    at: OCRProcessor.pendingStateDirectoryFromEnvironment.appendingPathComponent(ProcessingQueueStore.fileName))
+                processor.runQueue.persist(in: OCRProcessor.pendingStateDirectoryFromEnvironment)
             }
             advanceRunQueueIfReady()
 #if DEBUG
