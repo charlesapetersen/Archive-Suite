@@ -19,7 +19,8 @@ extension SourceAnchor {
     public static func notePassage(sourceNoteId: UUID,
                             sourceBlockIndex: Int,
                             sourceTitle: String,
-                            sourceDateDisplay: String) -> SourceAnchor {
+                            sourceDateDisplay: String,
+                            sourceBlockId: UUID? = nil) -> SourceAnchor {
         let trimmedDate = sourceDateDisplay.trimmingCharacters(in: .whitespaces)
         let label = trimmedDate.isEmpty ? sourceTitle : "\(sourceTitle) — \(trimmedDate)"
         let url = DurableLink.notesOpen(id: sourceNoteId, block: sourceBlockIndex).url
@@ -28,7 +29,8 @@ extension SourceAnchor {
                             page: nil,
                             thumbRef: nil,
                             zoteroSelect: nil,
-                            noteRef: url.absoluteString)
+                            noteRef: url.absoluteString,
+                            sourceBlockId: sourceBlockId)
     }
 
     /// Parse `(id, block?)` out of a note-passage `noteRef`. Returns nil for a non-passage anchor

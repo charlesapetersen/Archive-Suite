@@ -8,15 +8,19 @@ public struct SourceAnchor: Sendable, Equatable {
     public var thumbRef: String?
     public var zoteroSelect: String?
     public var noteRef: String?
+    /// W49.notes-block-ids: optional stable UUID of the source block inside `noteRef` so
+    /// extracts survive block reordering or insertion in the source note.
+    public var sourceBlockId: UUID?
 
     public init(link: String? = nil, display: String? = nil, page: Int? = nil, thumbRef: String? = nil,
-                zoteroSelect: String? = nil, noteRef: String? = nil) {
+                zoteroSelect: String? = nil, noteRef: String? = nil, sourceBlockId: UUID? = nil) {
         self.link = link
         self.display = display
         self.page = page
         self.thumbRef = thumbRef
         self.zoteroSelect = zoteroSelect
         self.noteRef = noteRef
+        self.sourceBlockId = sourceBlockId
     }
 }
 
@@ -32,25 +36,56 @@ public struct Block: Sendable {
     }
 
     public var kind: Kind
+    /// W49.notes-block-ids: optional durable per-block GUID serialized as `id: <uuid>` in the
+    /// block header comment. Remains `nil` on legacy blocks until assigned so existing `.md`
+    /// files round-trip byte-for-byte unchanged.
+    public var blockId: UUID?
     public var source: SourceAnchor?
     public var markdown: String
     public var unknownHeaderFields: [(String, String)]
     /// The block was read from an incomplete or malformed header. Its markdown includes the raw opener.
     public var headerless = false
 
-    public init(kind: Kind, source: SourceAnchor? = nil, markdown: String,
+    public init(kind: Kind, blockId: UUID? = nil, source: SourceAnchor? = nil, markdown: String,
                 unknownHeaderFields: [(String, String)], headerless: Bool = false) {
         self.kind = kind
+        self.blockId = blockId
         self.source = source
         self.markdown = markdown
         self.unknownHeaderFields = unknownHeaderFields
         self.headerless = headerless
+    }
+
+    /// Returns a copy guaranteed to have a stable `blockId`, preserving any existing ID.
+    public func ensuringBlockId() -> (block: Block, id: UUID) {
+        if let existing = blockId { return (self, existing) }
+        let fresh = UUID()
+        var copy = self
+        copy.blockId = fresh
+        return (copy, fresh)
+    }
+
+    /// Resolves a target block index in `blocks`, preferring durable `blockId` and falling back
+    /// to the legacy 0-based `fallbackIndex` (`#block-<n>`) when `blockId` is absent or unmatched.
+    public static func resolveTargetIndex(
+        in blocks: [Block],
+        blockId: UUID?,
+        fallbackIndex: Int?
+    ) -> Int? {
+        if let blockId, let idx = blocks.firstIndex(where: { $0.blockId == blockId }) {
+            return idx
+        }
+        if let fallbackIndex, blocks.indices.contains(fallbackIndex) {
+            return fallbackIndex
+        }
+        return nil
     }
 }
 
 extension Block: Equatable {
     public static func == (lhs: Block, rhs: Block) -> Bool {
         lhs.kind == rhs.kind &&
+        lhs.blockId == rhs.blockId &&
         lhs.headerless == rhs.headerless &&
         lhs.source == rhs.source &&
         lhs.markdown == rhs.markdown &&
@@ -221,7 +256,8 @@ public enum BlockParser {
             page: source.page,
             thumbRef: source.thumbRef.map(sanitizedUnquotedHeaderFieldValue),
             zoteroSelect: source.zoteroSelect.map(sanitizedUnquotedHeaderFieldValue),
-            noteRef: source.noteRef.map(sanitizedUnquotedHeaderFieldValue)
+            noteRef: source.noteRef.map(sanitizedUnquotedHeaderFieldValue),
+            sourceBlockId: source.sourceBlockId
         )
     }
 
@@ -287,7 +323,7 @@ public enum BlockParser {
 
     private static func parseSegment(_ text: String) -> Block {
         guard let closeRange = text.range(of: "-->"),
-              let (kind, source, unknownFields) = parseHeader(text[..<closeRange.lowerBound]) else {
+              let (kind, blockId, source, unknownFields) = parseHeader(text[..<closeRange.lowerBound]) else {
             // The opener on the first line has no backslash, so unescaping leaves it alone.
             return Block(kind: .freeform, source: nil, markdown: unescapingHeaderLines(text),
                          unknownHeaderFields: [], headerless: true)
@@ -301,17 +337,19 @@ public enum BlockParser {
         }
         let markdown = mdStart < text.endIndex ? unescapingHeaderLines(String(text[mdStart...])) : ""
 
-        return Block(kind: kind, source: source, markdown: markdown, unknownHeaderFields: unknownFields)
+        return Block(kind: kind, blockId: blockId, source: source, markdown: markdown, unknownHeaderFields: unknownFields)
     }
 
-    private static func parseHeader(_ raw: Substring) -> (Block.Kind, SourceAnchor?, [(String, String)])? {
+    private static func parseHeader(_ raw: Substring) -> (Block.Kind, UUID?, SourceAnchor?, [(String, String)])? {
         let fieldLines = raw.dropFirst("<!--".count).split(whereSeparator: isLineBreak)
 
         var kind: Block.Kind = .freeform
+        var blockId: UUID?
         var link: String?, display: String?, thumbRef: String?, zoteroSel: String?, noteRef: String?
         var page: Int?
+        var sourceBlockId: UUID?
         var unknownFields: [(String, String)] = []
-        let knownBlockFields: Set<String> = ["link", "display", "page", "thumb", "zotero", "note"]
+        let knownBlockFields: Set<String> = ["id", "link", "display", "page", "thumb", "zotero", "note", "source_block_id"]
 
         for line in fieldLines {
             let fieldLine = line.trimmingCharacters(in: .whitespaces)
@@ -326,12 +364,14 @@ public enum BlockParser {
             } else if knownBlockFields.contains(key) {
                 let unq = unquote(val)
                 switch key {
-                case "link":    link = unq
-                case "display": display = unq
-                case "page":    page = Int(unq)
-                case "thumb":   thumbRef = unq
-                case "zotero":  zoteroSel = unq
-                case "note":    noteRef = unq
+                case "id":              blockId = UUID(uuidString: unq)
+                case "link":            link = unq
+                case "display":         display = unq
+                case "page":            page = Int(unq)
+                case "thumb":           thumbRef = unq
+                case "zotero":          zoteroSel = unq
+                case "note":            noteRef = unq
+                case "source_block_id": sourceBlockId = UUID(uuidString: unq)
                 default: break
                 }
             } else {
@@ -340,26 +380,31 @@ public enum BlockParser {
         }
 
         let hasSource = link != nil || display != nil || page != nil ||
-            thumbRef != nil || zoteroSel != nil || noteRef != nil
+            thumbRef != nil || zoteroSel != nil || noteRef != nil || sourceBlockId != nil
         let source: SourceAnchor? = hasSource
             ? SourceAnchor(link: link, display: display, page: page,
-                           thumbRef: thumbRef, zoteroSelect: zoteroSel, noteRef: noteRef)
+                           thumbRef: thumbRef, zoteroSelect: zoteroSel, noteRef: noteRef,
+                           sourceBlockId: sourceBlockId)
             : nil
 
-        return (kind, source, unknownFields)
+        return (kind, blockId, source, unknownFields)
     }
 
     private static func serializeHeader(_ block: Block) -> String {
         var parts: [String] = ["<!-- block: \(block.kind.rawValue)"]
 
+        if let id = block.blockId {
+            parts.append("     id: \(id.uuidString.lowercased())")
+        }
         if let source = block.source {
             let src = sanitizedHeaderSource(source)
-            if let v = src.link        { parts.append("     link: \(v)") }
-            if let v = src.display     { parts.append("     display: \(quote(v))") }
-            if let v = src.page        { parts.append("     page: \(v)") }
-            if let v = src.thumbRef    { parts.append("     thumb: \(v)") }
-            if let v = src.zoteroSelect { parts.append("     zotero: \(v)") }
-            if let v = src.noteRef     { parts.append("     note: \(v)") }
+            if let v = src.link          { parts.append("     link: \(v)") }
+            if let v = src.display       { parts.append("     display: \(quote(v))") }
+            if let v = src.page          { parts.append("     page: \(v)") }
+            if let v = src.thumbRef      { parts.append("     thumb: \(v)") }
+            if let v = src.zoteroSelect  { parts.append("     zotero: \(v)") }
+            if let v = src.noteRef       { parts.append("     note: \(v)") }
+            if let v = src.sourceBlockId { parts.append("     source_block_id: \(v.uuidString.lowercased())") }
         }
         for (k, v) in block.unknownHeaderFields {
             parts.append("     \(k): \(sanitizedUnquotedHeaderFieldValue(v))")

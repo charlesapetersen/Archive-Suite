@@ -40,6 +40,8 @@ struct NoteMetadataInspector: View {
     @FocusState private var focusedDate: DateRole?
     @State private var extractSources: [ExtractSourceUsage]?
     @State private var extractSourcesFailed = false
+    /// W49.notes-block-ids: reverse back-index of snapshot extracts derived from this note.
+    @State private var derivedExtracts: [DerivedExtractRef] = []
     @State private var roundupYear: Int?
     /// What produced the collections this note's linked PDFs sit in (W46.settings-reader-notes).
     @State private var collectionRecords: [CollectionSettingsRecord] = []
@@ -86,6 +88,10 @@ struct NoteMetadataInspector: View {
             } else {
                 roundupSection
                 Divider()
+                if !derivedExtracts.isEmpty {
+                    derivedExtractsSection
+                    Divider()
+                }
                 if !collectionRecords.isEmpty {
                     collectionRecordsSection
                     Divider()
@@ -105,6 +111,13 @@ struct NoteMetadataInspector: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
+        .task(id: item.id) {
+            guard item.kind == .note else {
+                derivedExtracts = []
+                return
+            }
+            derivedExtracts = await nav.model.extractsDerivedFrom(noteId: item.id)
+        }
         .onAppear { seed(from: item) }
         .onChange(of: item.id) {   // re-seed only on selection change (WYSIWYG typing)…
             applyDates()           // …after a field still being typed in reaches its own item
@@ -249,6 +262,35 @@ struct NoteMetadataInspector: View {
                 Text("Sources could not be loaded.").font(.caption).foregroundStyle(.primary)
             } else {
                 ProgressView("Loading sources…").controlSize(.small)
+            }
+        }
+    }
+
+    /// W49.notes-block-ids: "Extracts made from this note" reverse back-index section.
+    private var derivedExtractsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Extracts from this note (\(derivedExtracts.count))")
+                .font(.subheadline.bold())
+                .accessibilityIdentifier("an.detail.derivedExtracts")
+            ForEach(derivedExtracts) { ref in
+                Button {
+                    nav.model.openItem(id: ref.id, block: nil)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        Text(ref.title.isEmpty ? "Untitled extract" : ref.title)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer()
+                        if ref.passageCount > 1 {
+                            Text("\(ref.passageCount) passages")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.link)
             }
         }
     }
