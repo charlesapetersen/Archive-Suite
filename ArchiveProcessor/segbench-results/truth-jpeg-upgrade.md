@@ -19,11 +19,10 @@ truth is the owner's adjudication):
 
 Both the old and the new readings below are scored against the unchanged truth, so the comparison is fair.
 
-**Apple Vision here is a macOS 26.6 reading on both images (W46.vision-27-swap, 2026-11-04).** The JPEG originals were
-read on 2026-10-29, the PDF images on 2026-10-14, both before the 27.2 update of 2026-10-30. The bench's Vision route
-is now its 27.2 reading, so `truth_jpeg_upgrade.py score` reads the PDF side from the dated `vision-26.6` folder, and
-the Vision row below stays a same-OS comparison; read with the 27.2 PDF side, the change would be -0.070, 2.8 points
-of it the update (measurement review 2026-11-04, pass 8). Its 96-page means are the 26.6 bench's, not the current one.
+**Apple Vision here is now a macOS 27.2 reading on both images (W46.vision-27-rereads, 2026-12-04).** Both the JPEG
+originals (`ocr-panel-jpeg/vision-27.2/`) and the PDF images (`ocr-panel-local/vision-27.2/`) were read on macOS 27.2,
+so the Vision row below is a same-OS 27.2 comparison whose 96-page mean (`0.831`) matches the current bench. (The dated
+macOS 26.6 reading was `0.889 → 0.847`, `-0.042`, preserved in `vision-26.6/`.)
 
 ## What the PDF images cost per route
 
@@ -33,7 +32,7 @@ panel's score (`ocr_panel_score.score`, a failed page counting 0). The 96-page m
 
 | route | pages | PDF image | JPEG original | change | sharper: PDF → JPEG | upscaled: PDF → JPEG | 96-page mean: PDF → JPEG |
 |---|---|---|---|---|---|---|---|
-| apple-vision | 15 | 0.889 | 0.847 | -0.042 | 0.853 → 0.821 (10) | 0.961 → 0.898 (5) | 0.813 → 0.807 |
+| apple-vision | 15 | 0.916 | 0.835 | -0.081 | 0.900 → 0.868 (10) | 0.950 → 0.770 (5) | 0.831 → 0.818 |
 | qwen3-vl-8b-mlx4 | 15 | 0.939 | 0.937 | -0.002 | 0.911 → 0.915 (10) | 0.995 → 0.981 (5) | 0.897 → 0.896 |
 | lightonocr-3-4b-mlx8 | 15 | 0.933 | 0.920 | -0.013 | 0.904 → 0.898 (10) | 0.992 → 0.965 (5) | 0.891 → 0.889 |
 | qwen3.5-9b-mlx4 | 15 | 0.871 | 0.870 | -0.001 | 0.816 → 0.813 (10) | 0.980 → 0.983 (5) | 0.919 → 0.919 |
@@ -71,10 +70,10 @@ Added 2026-11-04 (W46.vision-27-swap); no figure above changed.
   and confirmed by grey correlation, seven named by the owner); the 18 without one are not in it. Chosen by whether an
   original exists, not by any route or by ABBYY text.
 - **Comparison.** Each route read both images with its panel settings at the 2,400 px ceiling and the same scorer;
-  Apple Vision on one OS build (26.6) for both. Only the five free or near-free routes were rerun; the rest still read
-  the PDF images (W46.truth-jpeg-rest).
+  Apple Vision on macOS 27.2 for both (re-read in `W46.vision-27-rereads`). Only the five free or near-free routes were
+  rerun; the rest still read the PDF images (W46.truth-jpeg-rest).
 - **Noise.** n is 15 pages (10 sharper, 5 upscaled), too few for an interval; the changes are given as means and no
   claim rests on a difference under about a point. Rerun floors: Apple Vision in `vision-27-reread.md` (measured on
   27.2), Gemini in `ocr-rerun-noise.md`; the MLX routes' was not measured here.
 - **Scope.** Whether the PDF images cost the bench anything on these 15 pages. It does not settle the 18 pages without
-  an original, the routes not rerun, or Vision on macOS 27.2.
+  an original or the routes not rerun.

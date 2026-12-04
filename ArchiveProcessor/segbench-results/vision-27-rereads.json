@@ -1,0 +1,130 @@
+{
+  "os": "macOS 27.2.1 (26B131), arm64",
+  "truth_jpeg_upgrade": {
+    "n": 15,
+    "vision_26_6": {
+      "pdf_mean": 0.889,
+      "jpeg_mean": 0.8468,
+      "delta": -0.0422
+    },
+    "vision_27_2": {
+      "pdf_mean": 0.9164,
+      "jpeg_mean": 0.8351,
+      "delta": -0.0812,
+      "sharper_n": 10,
+      "sharper_pdf": 0.8996,
+      "sharper_jpeg": 0.8676,
+      "upscaled_n": 5,
+      "upscaled_pdf": 0.9498,
+      "upscaled_jpeg": 0.7702,
+      "all96_pdf": 0.8307,
+      "all96_jpeg": 0.818
+    }
+  },
+  "enh_dewarp": {
+    "n": 96,
+    "raw_nes": 83.01,
+    "arms": {
+      "quad": {
+        "nes": {
+          "base": 83.01,
+          "arm": 83.0,
+          "delta": -0.0,
+          "ci_lo": -1.28,
+          "ci_hi": 1.59,
+          "p": 0.997
+        },
+        "bow_f1": {
+          "base": 85.17,
+          "arm": 85.36,
+          "delta": 0.19,
+          "ci_lo": -0.75,
+          "ci_hi": 1.35,
+          "p": 0.7852
+        }
+      },
+      "uvdoc": {
+        "nes": {
+          "base": 83.01,
+          "arm": 80.82,
+          "delta": -2.18,
+          "ci_lo": -4.89,
+          "ci_hi": 0.45,
+          "p": 0.1111
+        },
+        "bow_f1": {
+          "base": 85.17,
+          "arm": 83.25,
+          "delta": -1.92,
+          "ci_lo": -3.8,
+          "ci_hi": -0.11,
+          "p": 0.0375
+        }
+      },
+      "docres": {
+        "nes": {
+          "base": 83.01,
+          "arm": 67.54,
+          "delta": -15.46,
+          "ci_lo": -21.55,
+          "ci_hi": -9.74,
+          "p": 0.0001
+        },
+        "bow_f1": {
+          "base": 85.17,
+          "arm": 71.02,
+          "delta": -14.16,
+          "ci_lo": -19.87,
+          "ci_hi": -9.05,
+          "p": 0.0001
+        }
+      }
+    }
+  },
+  "enh_ocr_input": {
+    "n": 96,
+    "raw_nes": 83.01,
+    "arms": {
+      "shading": {
+        "nes": {
+          "base": 83.01,
+          "arm": 82.49,
+          "delta": -0.51,
+          "ci_lo": -1.37,
+          "ci_hi": 0.25,
+          "p": 0.2263
+        },
+        "bow_f1": {
+          "base": 85.17,
+          "arm": 85.29,
+          "delta": 0.12,
+          "ci_lo": -0.55,
+          "ci_hi": 0.82,
+          "p": 0.7358
+        }
+      }
+    },
+    "pruned_cluster_arms": [
+      "gcdrnet",
+      "sbb",
+      "docres-appearance",
+      "docres-deshadow",
+      "resshift-s1",
+      "resshift-s2",
+      "nafdpm-s1",
+      "nafdpm-s2"
+    ]
+  },
+  "dating_vision": {
+    "n_pages": 464,
+    "identical_texts": 8,
+    "changed_texts": 456,
+    "empty_26_6": 1,
+    "empty_27_2": 2,
+    "mean_words_26_6": 403.1,
+    "mean_words_27_2": 403.3,
+    "pages_with_4digit_year_26_6": 288,
+    "pages_with_4digit_year_27_2": 285
+  },
+  "elapsed_s": 112.4
+}
