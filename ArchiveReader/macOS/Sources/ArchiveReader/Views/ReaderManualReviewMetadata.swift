@@ -69,9 +69,9 @@ enum ReaderManualReviewMetadata {
         }
         let previewRevision = draft.revision
         if let mode {
-            let values = try await Task.detached(priority: .userInitiated) {
+            let values = try await ManualReviewWork.detached {
                 try prepareAdopted(picks, observations: observations, root: root, reader: mode, layout: main)
-            }.value
+            }
             let rows = values.results + values.plans.map { plan in
                 let edits = plan.edits.map { base, edit in
                     describe(edit) + " in " + base.pair.occurrence.relativePath
@@ -91,7 +91,7 @@ enum ReaderManualReviewMetadata {
         if picks.contains(where: { $0.page.rotation != 0 }) {
             notices.append("Draft rotations can be exported with a reviewed copy.")
         }
-        let plan = try await Task.detached(priority: .userInitiated) {
+        let plan = try await ManualReviewWork.detached {
             let values = try prepareLegacy(picks, observations: observations, root: root, layout: main)
             let items = try ReaderManualReviewSidecars.prepareItemFields(picks.compactMap { pick in
                 guard let bytes = observations[pick.source.id],
@@ -102,7 +102,7 @@ enum ReaderManualReviewMetadata {
                 return (pick.source, pick.fields)
             }, root: root)
             return (values, items)
-        }.value
+        }
         let values = plan.0
         let rows = plan.1.rows + values.results + values.plans.map { plan in
             let changes = (plan.delta.add.map { "add “\($0)”" } + plan.delta.remove.map { "remove “\($0)”" })
@@ -135,6 +135,7 @@ enum ReaderManualReviewMetadata {
         var conflicts: Set<EditKey> = []
         var checked: [UUID: Bool] = [:]
         for pick in picks {
+            try Task.checkCancellation()
             let source = pick.source
             let path = source.relativePath
             if checked[source.id] == nil {
@@ -263,6 +264,7 @@ enum ReaderManualReviewMetadata {
         var plans: [Legacy] = []
         var results: [String] = []
         for group in grouped.values {
+            try Task.checkCancellation()
             guard let head = group.first else { continue }
             let path = head.source.relativePath
             let url = root.appendingPathComponent(path)

@@ -26,9 +26,9 @@ struct ProcessorManualReviewWindow: View {
                     try await recoverPreview(draft, store: store)
                 }, read: { draft, page in
                     let workspace = try ProcessorManualReviewFiling.workspace()
-                    let reading = try await Task.detached(priority: .userInitiated) {
+                    let reading = try await ManualReviewWork.detached {
                         try await ProcessorManualReviewOCR.preview(draft: draft, page: page, workspace: workspace)
-                    }.value
+                    }
                     let suffix = reading.reused ? "Reused Apple Vision reading.\n\n" : ""
                     return suffix + (reading.text ?? reading.message ?? reading.status.textPageNotice ?? "")
                 }, close: {
@@ -156,9 +156,9 @@ struct ProcessorManualReviewWindow: View {
     private func makePreview(_ draft: ManualReviewDraft, groups: Set<UUID>,
                              store: ManualReviewStore) async throws -> ManualReviewPreview? {
         let workspace = try ProcessorManualReviewFiling.workspace()
-        let existing = try await Task.detached(priority: .userInitiated) {
+        let existing = try await ManualReviewWork.detached {
             try ProcessorManualReviewFiling.previews(draftID: draft.id, workspace: workspace, includingComplete: true)
-        }.value
+        }
         let keys = try Dictionary(uniqueKeysWithValues: groups.map { ($0, try draft.filingKey(for: $0)) })
         var alreadyFiled: [UUID: String] = [:]
         for previous in existing {
@@ -181,10 +181,10 @@ struct ProcessorManualReviewWindow: View {
         }
 
         guard let destination = chooseExportFolder() else { return nil }
-        let preview = try await Task.detached(priority: .userInitiated) {
+        let preview = try await ManualReviewWork.detached {
             try await ProcessorManualReviewFiling.prepare(draft: draft, groupIDs: remaining,
                                                           destination: destination, workspace: workspace)
-        }.value
+        }
         return proposal(preview, draft: draft, store: store, alreadyFiled: prior)
     }
 
@@ -202,9 +202,9 @@ struct ProcessorManualReviewWindow: View {
 
     private func recoverPreview(_ draft: ManualReviewDraft, store: ManualReviewStore) async throws -> ManualReviewPreview {
         let workspace = try ProcessorManualReviewFiling.workspace()
-        let outstanding = try await Task.detached(priority: .userInitiated) {
+        let outstanding = try await ManualReviewWork.detached {
             try ProcessorManualReviewFiling.previews(draftID: draft.id, workspace: workspace)
-        }.value
+        }
         if let interrupted = outstanding.first(where: \.publicationStarted) {
             return proposal(interrupted, draft: draft, store: store)
         }

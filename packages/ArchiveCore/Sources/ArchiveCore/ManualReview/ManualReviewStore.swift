@@ -47,7 +47,9 @@ public struct ManualReviewStore: Sendable {
         try lock { try decode(id, in: $0, checkHistory: true).draft }
     }
 
-    /// Do not publish the in-memory change to the editor until this expected-revision save succeeds.
+    /// Save only over the revision the caller last saw. The editor shows an edit before its debounced save lands
+    /// (`ManualReviewSaveCoordinator`), so it keeps a failed save's error on screen until dismissed and reloads the
+    /// saved draft after a stale-draft error (S-094).
     public func save(_ draft: ManualReviewDraft, replacing expected: UInt64?) throws {
         try lock { descriptor in
             let target = name(draft.id)

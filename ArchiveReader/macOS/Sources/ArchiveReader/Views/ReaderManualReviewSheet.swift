@@ -91,9 +91,9 @@ struct ReaderManualReviewSheet: View {
         guard model.rootStore.root == root, reader?.rootInstanceID == review.rootInstanceID else {
             throw ManualReviewError.staleDraft
         }
-        let fresh = try await Task.detached(priority: .userInitiated) {
+        let fresh = try await ManualReviewWork.detached {
             try ReaderManualReviewIntake.refreshedObservations(review, root: root, reader: reader)
-        }.value
+        }
         let rows = fresh.rows.isEmpty ? ["The filed values match this review’s saved reference."] : fresh.rows
         return ManualReviewPreview(title: "Use Current Archive Fields for Comparison", rows: rows,
             warnings: ["The review will keep your document fields and grouping. This updates the filed values used to check your next save."]) {
@@ -267,9 +267,9 @@ private enum ReaderManualReviewExport {
         let operationID = previous?.proof.id ?? UUID()
         let name = previous?.proof.name ?? "Reviewed documents \(operationID.uuidString.prefix(8))"
         let protecting = model.zoteroProtectedFolders([])
-        let proposed = try await Task.detached(priority: .userInitiated) {
+        let proposed = try await ManualReviewWork.detached {
             try SegmentPDFExport.prepare(draft: draft, selectedDocuments: remaining, root: root, protectedFolders: protecting)
-        }.value
+        }
         let proof = try SegmentExportDestination.freeze(proposed, parent: parent, name: name, operationID: operationID)
         let receipt = Receipt(documents: keys, proof: proof, bookmark: bookmark)
         receipts.append(receipt)

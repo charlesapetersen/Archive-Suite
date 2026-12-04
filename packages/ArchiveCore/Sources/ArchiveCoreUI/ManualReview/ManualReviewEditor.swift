@@ -37,6 +37,8 @@ public struct ManualReviewEditor: View {
     private let archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)?
     private let close: () -> Void
     @State private var error: String?
+    @State private var saveError: String?
+    @State private var reloading = false
     @State private var preview: ManualReviewPreview?
     @State private var results: [String] = []
     @State private var busy = false
@@ -80,7 +82,8 @@ public struct ManualReviewEditor: View {
                 archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)? = nil,
                 close: @escaping () -> Void) {
         _draft = State(initialValue: draft)
-        _saver = State(initialValue: ManualReviewSaveCoordinator(store: store, persistedRevision: draft.revision))
+        _saver = State(initialValue: ManualReviewSaveCoordinator(store: store, persistedRevision: draft.revision,
+                                                                 debounce: Self.saveDebounce))
         self.store = store
         self.root = root
         self.metadata = metadata
@@ -93,6 +96,17 @@ public struct ManualReviewEditor: View {
         self.archivedRotation = archivedRotation
         self.close = close
     }
+
+#if DEBUG
+    /// A UI test widens the debounce (`-ManualReviewSaveDebounceSeconds`) so an edit is reliably still unsaved
+    /// when the test quits.
+    private static var saveDebounce: Duration {
+        let seconds = UserDefaults.standard.double(forKey: "ManualReviewSaveDebounceSeconds")
+        return seconds > 0 ? .milliseconds(Int(seconds * 1000)) : .milliseconds(250)
+    }
+#else
+    private static let saveDebounce = Duration.milliseconds(250)
+#endif
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -117,6 +131,14 @@ public struct ManualReviewEditor: View {
             if let error {
                 Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.red)
                     .accessibilityIdentifier("manualReview.error")
+            }
+            if let saveError {
+                // Kept until dismissed: the next keystroke must not hide that an earlier edit was not saved.
+                HStack {
+                    Label(saveError, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                        .accessibilityIdentifier("manualReview.saveError")
+                    Button("Dismiss") { self.saveError = nil }
+                }
             }
             if !draft.skippedInputs.isEmpty {
                 DisclosureGroup("Unavailable inputs (\(draft.skippedInputs.count))") {
@@ -175,6 +197,14 @@ public struct ManualReviewEditor: View {
         .sheet(item: $marker) { proposed in markerSheet(proposed) }
         .sheet(item: $correction) { proposed in correctionSheet(proposed) }
         .sheet(item: $preview) { proposed in previewSheet(proposed) }
+        .onDisappear {
+            // A title-bar close or a quit skips the Close button's flush. The view is gone, so a failure is told
+            // in an alert rather than to it (S-094).
+            let coordinator = saver
+            Task { @MainActor in
+                do { try await coordinator.flush() } catch { ManualReviewQuit.alertUnsaved(error) }
+            }
+        }
     }
 
     private var sourceByID: [UUID: ManualReviewSource] {
@@ -255,6 +285,7 @@ public struct ManualReviewEditor: View {
                         let snapshot = draft
                         run {
                             let text = try await read(snapshot, page)
+                            try Task.checkCancellation()
                             reading[ReadingKey(page)] = text
                         }
                     }
@@ -540,7 +571,7 @@ public struct ManualReviewEditor: View {
                 if busy { ProgressView().controlSize(.small) }
                 Button("Confirm") {
                     run {
-                        try await saver.flush()
+                        try await flushSaves()
                         results = try await proposed.confirm()
                         let latest = try store.open(draft.id)
                         await saver.syncPersistedRevision(latest.revision)
@@ -568,6 +599,8 @@ public struct ManualReviewEditor: View {
     private func apply(_ command: ManualReviewDraft.Command) { update { try $0.apply(command) } }
 
     private func update(keepError: Bool = false, _ edit: (inout ManualReviewDraft) throws -> Void) {
+        // An edit made while a stale draft is being replaced would be built on the superseded state.
+        guard !reloading else { return }
         var next = draft
         do {
             try edit(&next)
@@ -576,8 +609,8 @@ public struct ManualReviewEditor: View {
                 selected.formIntersection(ready)
                 let coordinator = saver
                 Task {
-                    await coordinator.enqueue(next) { message in
-                        Task { @MainActor in self.error = message }
+                    await coordinator.enqueue(next) { error in
+                        Task { @MainActor in await self.saveFailed(error) }
                     }
                 }
             }
@@ -585,12 +618,49 @@ public struct ManualReviewEditor: View {
         } catch { self.error = error.localizedDescription }
     }
 
+    /// The error of a save the user may not have seen stays up until dismissed (S-094). After a stale-draft error,
+    /// another window has saved this review, so the editor shows that saved draft rather than keep editing a copy
+    /// that can no longer be saved.
+    private func saveFailed(_ failure: Error) async {
+        if (failure as? ManualReviewError) == .staleDraft, await reloadSaved() { return }
+        saveError = "This change was not saved: \(failure.localizedDescription)"
+    }
+
+    /// Reloads only when the saved draft is not the one this editor last saved. Revisions count edits, so another
+    /// window's draft can carry the same number as this one's; and a stale-draft error from elsewhere (the Reader's
+    /// archive root changed) leaves the saved draft as this editor saved it, with nothing to reload.
+    private func reloadSaved() async -> Bool {
+        guard !reloading else { return false }
+        reloading = true
+        defer { reloading = false }
+        let persisted = await saver.currentPersistedRevision()
+        guard let latest = try? store.open(draft.id), latest.revision != persisted else { return false }
+        await saver.reset(persistedRevision: latest.revision)
+        draft = latest
+        selected.formIntersection(ready)
+        saveError = "Another window changed this review. Its saved version is shown, without your latest change."
+        return true
+    }
+
+    private struct SaveFailureShown: Error {}
+
+    private func flushSaves() async throws {
+        do {
+            try await saver.flush()
+        } catch {
+            await saveFailed(error)
+            throw SaveFailureShown()
+        }
+    }
+
     private func prepare(_ action: @escaping Prepare) {
         let snapshot = draft
         let ids = targets
         run {
-            try await saver.flush()
+            try await flushSaves()
             let proposal = try await action(snapshot, ids)
+            // Cancel pressed while the action finished: open no preview (S-093).
+            try Task.checkCancellation()
             if proposal != nil {
                 preview = proposal
             }
@@ -599,7 +669,7 @@ public struct ManualReviewEditor: View {
 
     private func closeAfterFlush() {
         run {
-            try await saver.flush()
+            try await flushSaves()
             close()
         }
     }
@@ -620,7 +690,9 @@ public struct ManualReviewEditor: View {
                 try await body()
             } catch is CancellationError {
                 self.error = "Operation cancelled."
+            } catch is SaveFailureShown {
             } catch {
+                if (error as? ManualReviewError) == .staleDraft, await reloadSaved() { return }
                 self.error = error.localizedDescription
             }
         }

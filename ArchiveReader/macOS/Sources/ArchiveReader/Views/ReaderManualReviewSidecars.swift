@@ -55,9 +55,9 @@ enum ReaderManualReviewSidecars {
             guard let (dir, name) = ContainerCatalog.split(path, under: tree.path) else { return nil }
             return Marker(source: source, field: field, value: value, directory: dir, name: name)
         }
-        let plan = try await Task.detached(priority: .userInitiated) {
+        let plan = try await ManualReviewWork.detached {
             try prepareContainerFiles(marks, root: root, tree: tree.url)
-        }.value
+        }
         return ManualReviewPreview(title: "Save Labels to Existing Container Runs",
             rows: plan.rows, warnings: ["The preview uses the filed order and includes affected files outside this review. Undo is available in this Reader window."]) {
             guard try store.open(draft.id).revision == draft.revision, model.rootStore.root == root,
@@ -87,6 +87,7 @@ enum ReaderManualReviewSidecars {
         var plans: [ContainerPlan] = []
         var rows: [String] = []
         for (components, marks) in byDirectory.sorted(by: { $0.key.joined(separator: "/") < $1.key.joined(separator: "/") }) {
+            try Task.checkCancellation()
             let directory = try NavigationModel.containerDirectoryURL(tree, components)
             let names = try NavigationModel.fileNames(in: directory).sorted(by: ContainerOrder.precedes)
             var accepted: [Marker] = []

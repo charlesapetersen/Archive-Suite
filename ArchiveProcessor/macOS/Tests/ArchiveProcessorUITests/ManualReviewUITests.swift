@@ -59,7 +59,10 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 6))
         field.click()
         field.typeText("March 1958")
-        app.terminate()
+        // Quit as a user does: ⌘Q saves the edit still in its debounce (S-094). `terminate()` kills the app, which
+        // no save can outrun, so the edit was lost whenever the kill came within 250 ms of the last keystroke.
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 20), app.debugDescription)
         app.launch()
         openReview()
         let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", scratch.lastPathComponent + " ·")).firstMatch
@@ -116,5 +119,139 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertEqual(originals.count, 1)
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(originals.first)), original)
         XCTAssertEqual(try Data(contentsOf: photo), original)
+    }
+
+    /// S-093: Cancel while Export reads the photos with Apple Vision stops the preparation and opens no preview.
+    func testCancelDuringExportPreparationOpensNoPreview() throws {
+        continueAfterFailure = false
+        let review = try ReviewFixture(photos: 16, width: 2400, height: 3200)
+        defer { review.remove() }
+        let app = review.launch()
+        defer { app.terminate() }
+        review.open(app)
+        let vision = app.checkBoxes["Read remaining photos with Apple Vision before exporting"]
+        XCTAssertTrue(vision.waitForExistence(timeout: 8), app.debugDescription)
+        vision.click()
+        review.begin(app)
+        app.buttons["manualReview.start"].click()
+        let next = app.buttons["manualReview.continue"]
+        for _ in 1..<review.count {
+            XCTAssertTrue(next.waitForExistence(timeout: 6), app.debugDescription)
+            next.click()
+        }
+        app.buttons["manualReview.end"].click()
+        app.buttons["manualReview.saveCard"].click()
+        let export = app.buttons["Export Reviewed Copies…"]
+        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        export.click()
+        // The editor's identifier covers its children, so its busy Cancel is found by label.
+        let cancel = app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        cancel.click()
+        let preview = app.buttons["Confirm"].firstMatch
+        let cancelled = app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@",
+                                                             "Operation cancelled.", "Operation cancelled.")).firstMatch
+        // Unfixed, the preparation ran on and its preview opened once every photo was read, with no message.
+        XCTAssertTrue(cancelled.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertFalse(preview.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: review.output.path), [])
+    }
+
+    /// S-094: an edit typed just before ⌘Q, inside the save debounce, is still there after relaunch.
+    func testEditJustBeforeQuitIsSaved() throws {
+        continueAfterFailure = false
+        let review = try ReviewFixture(photos: 1, width: 100, height: 150)
+        defer { review.remove() }
+        // A 250 ms debounce is shorter than XCUITest's gap between two events, so the test widens it to make the
+        // quit land inside it every time.
+        let app = review.launch(["-ManualReviewSaveDebounceSeconds", "20"])
+        defer { app.terminate() }
+        review.open(app)
+        review.begin(app)
+        app.buttons["manualReview.start"].click()
+        app.buttons["manualReview.end"].click()
+        let field = app.textFields["manualReview.field.date"]
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.click()
+        field.typeText("March 1958")
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 20), app.debugDescription)
+        app.launch()
+        review.open(app)
+        let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", review.input.lastPathComponent + " ·"))
+            .firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10), app.debugDescription)
+        resume.click()
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        XCTAssertEqual(field.value as? String, "March 1958")
+    }
+}
+
+/// Scratch photos and an empty export folder for one Manual Review test, never the real corpus.
+@MainActor
+private struct ReviewFixture {
+    let input: URL
+    let output: URL
+    let count: Int
+
+    init(photos: Int, width: Int, height: Int) throws {
+        let temporary = FileManager.default.temporaryDirectory
+        input = temporary.appendingPathComponent("Manual-review-input-\(UUID().uuidString)", isDirectory: true)
+        output = temporary.appendingPathComponent("Manual-review-output-\(UUID().uuidString)", isDirectory: true)
+        count = photos
+        try FileManager.default.createDirectory(at: input, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        for index in 0..<photos {
+            let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            // Rows of bars give Apple Vision line-like shapes to work through.
+            for row in stride(from: height / 10, to: height - height / 10, by: max(height / 40, 4)) {
+                context.fill(CGRect(x: width / 10 + (row * (index + 3)) % max(width / 8, 1), y: row,
+                                    width: width * 3 / 5, height: max(height / 120, 1)))
+            }
+            let photo = input.appendingPathComponent(String(format: "%02d photo.jpg", index + 1))
+            let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(photo as CFURL,
+                UTType.jpeg.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, try XCTUnwrap(context.makeImage()), nil)
+            XCTAssertTrue(CGImageDestinationFinalize(destination))
+        }
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: input)
+        try? FileManager.default.removeItem(at: output)
+    }
+
+    func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication.archiveProcessorUITestApp()
+        app.launchArguments = UITestLaunch.arguments([
+            "-APUITestMode", "-APUITestManualReviewInput", input.path, "-APUITestManualReviewOutput", output.path
+        ] + extra)
+        app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
+        app.launch()
+        return app
+    }
+
+    func open(_ app: XCUIApplication) {
+        app.activate()
+        let file = app.menuBars.menuBarItems["File"]
+        XCTAssertTrue(file.waitForExistence(timeout: 10))
+        file.click()
+        let review = file.menuItems["Review Saved Photos…"]
+        XCTAssertTrue(review.waitForExistence(timeout: 6))
+        review.click()
+    }
+
+    func begin(_ app: XCUIApplication) {
+        let choose = app.buttons["Choose Photo Folder…"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+        choose.click()
+        let begin = app.buttons["manualReview.startPhotos"]
+        XCTAssertTrue(begin.waitForExistence(timeout: 8))
+        begin.click()
+        XCTAssertTrue(app.buttons["manualReview.start"].waitForExistence(timeout: 12), app.debugDescription)
     }
 }

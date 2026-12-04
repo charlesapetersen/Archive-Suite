@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveCoreUI
 
 /// W49.proc-resume-standard-runs: a quit while a Files run works. The run's finished pages are already in its
 /// manifest, so Resume Run continues after relaunch either way; what a quit can still lose is the pages being read at
@@ -29,6 +30,13 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let reply = runsAllowQuit(sender)
+        // S-094: a Manual Review edit still in its save debounce is saved before the app goes.
+        return reply == .terminateNow ? ManualReviewQuit.terminateReply(sender) : reply
+    }
+
+    @MainActor
+    private func runsAllowQuit(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if OCRProcessor.quitApproved { return .terminateNow }
         let running = OCRProcessor.processorsStillRunning
 #if DEBUG
@@ -71,7 +79,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
             running.forEach { $0.beginQuitWhenPagesSaved() }
             guard running.allSatisfy(\.quitWhenPagesSaved) else {
                 running.forEach { $0.quitWhenPagesSaved = false }
-                return applicationShouldTerminate(sender)
+                return runsAllowQuit(sender)
             }
             return .terminateCancel
         case (true, .alertSecondButtonReturn), (false, .alertFirstButtonReturn):

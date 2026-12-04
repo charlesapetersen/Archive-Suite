@@ -13,6 +13,7 @@ import ArchiveCore
 /// → Safety Protocol), and writes the archive root's `.archive-suite-root.json` identity marker once if absent.
 @main
 struct ArchiveReaderApp: App {
+    @NSApplicationDelegateAdaptor(ReaderAppDelegate.self) private var appDelegate
     // Observed so a size change (persisted on window close) re-evaluates `documentDefaultSize`, and the
     // next document window OPENS at that size — no open-small-then-resize flash (DV-1).
     @AppStorage(SettingsKey.viewerWinW) private var viewerWinW = 0.0

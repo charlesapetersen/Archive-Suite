@@ -44,7 +44,10 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.click()
         title.typeText("Housing report")
-        app.terminate()
+        // Quit as a user does: ⌘Q saves the edit still in its debounce (S-094). `terminate()` kills the app, which
+        // no save can outrun, so the edit was lost whenever the kill came within 250 ms of the last keystroke.
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 20), app.debugDescription)
         app.launch()
         review()
         let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", root.lastPathComponent + " ·")).firstMatch
