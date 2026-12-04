@@ -1716,7 +1716,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift:1870-1878` `advanceRunQueueIfReady`; `OCR/OCRProcessor+Pipeline.swift:3213-3214, :3230` `cancel()`; `OCR/OCRProcessor.swift:20-24`.
 - **Suspected behaviour:** `cancel()` clears both drain flags before `isProcessing` falls, and the advance runs on a later main-queue turn, so its Stop/Quit guard never holds. With a recovery record the popped batch replaces the file list and Resume Run replaces it again, so the batch is lost; without one the next batch starts right after Stop and abandons a pending quit.
 - **Would confirm it:** in `OCR/RunQuitResumeContract.swift`'s Stop-drain case, record `(stopWhenPagesSaved, quitWhenPagesSaved)` from `onRunFinishedForQueue`; today it sees `(false, false)`. Clear if the advance is declined after a Stop.
-- **Status:** `open` — verification queued as `W49.proc-run-queue-verify`.
+- **Status:** `fixed` by `W49.proc-run-queue-verify` (2026-12-04, Claude Opus 5.5): reproduced on unpatched code in `RunQuitResumeContract.queueHoldsAfterStop` with the view's old guard copied in ("advanced true, waiting 0"). `cancel()`, which every Stop, Stop Now, quit drain and failure stop ends in, now pauses the queue (`ProcessingRunQueue.pauseForStop`), and the advance also waits while an interrupted run or pending batch box holds Start; the bar says "Stop also pauses the queue".
 
 ### S-080 · The queue may advance while a run waits in manual tagging
 
@@ -1724,7 +1724,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Tagging.swift:865-866, :1348-1349`; `Views/OCRView.swift:1304-1306` `isInReviewMode`.
 - **Suspected behaviour:** the manual-tagging and manual segmentation-and-tagging pauses set `isProcessing = false`, which fires the advance; the guard checks `awaitingFinalReview` only. A batch queued during OCR is dequeued while the tagging sheet is up, the suspended run's list is wiped and `runProcessing` overwrites `processingTask`.
 - **Would confirm it:** a DEBUG contract that sets `isProcessing = true`, enqueues a scratch batch, then reproduces the pause and drains the main queue; the advance fires today. Clear if it is declined.
-- **Status:** `open` — `W49.proc-run-queue-verify`.
+- **Status:** `fixed` by `W49.proc-run-queue-verify` (2026-12-04, Claude Opus 5.5): reproduced on unpatched code by the same contract ("advanced true, waiting 0" with `awaitingManualTagging`). `OCRProcessor.runQueueConditions` holds the queue for every sheet a run waits on (final review, manual tagging, manual segmentation and tagging, document and flagged review, the retry decision, collection and box-folder confirmation).
 
 ### S-081 · Waiting batches are lost on Quit or relaunch
 
@@ -1732,7 +1732,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Models/ProcessingQueueStore.swift` (in-memory only); `ProcessorAppDelegate.swift:31-34`.
 - **Suspected behaviour:** `ProcessingRunQueue` is `Codable` and the DONE entry says "Codable persistence", but nothing saves or loads it, and Quit asks only about running processors; every waiting batch, including an idle paused queue, is dropped without a word.
 - **Would confirm it:** enqueue a batch while idle, quit, relaunch: the bar is empty. Clear if the queue is restored.
-- **Status:** `open` — `W49.proc-run-queue-verify`.
+- **Status:** `fixed` by `W49.proc-run-queue-verify` (2026-12-04, Claude Opus 5.5): confirmed by reading (no save or load existed). The window's queue is saved as `processing_queue.json` beside the interrupted-run journal on every change and restored paused on launch, so a reopened app starts nothing until Resume Queue; Quit says how many batches are waiting and that they are kept. Pinned by `ProcessingRunQueueTests.testSavedQueueComesBackPaused` and the VM test `ProcessorUITests.testSavedQueueComesBackPausedAndResumeQueueStartsIt`.
 
 ### S-082 · Resume Queue, and a declined advance, never restart the queue
 
@@ -1740,7 +1740,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Shared/ProcessingQueueBar.swift:22-24`; `Views/OCRView.swift:597, :619, :1881-1885`.
 - **Suspected behaviour:** the advance is wired only to the `isProcessing` true-to-false edge; Resume toggles `isPaused` only. Pause during a run, let it end, press Resume Queue: nothing starts. A dequeued folder that raises the subfolder question never auto-starts either.
 - **Would confirm it:** the VM XCUITest in the item. Clear if a run starts on Resume.
-- **Status:** `open` — `W49.proc-run-queue-verify`.
+- **Status:** `fixed` by `W49.proc-run-queue-verify` (2026-12-04, Claude Opus 5.5): confirmed by reading. The view re-runs the advance on any change to the queue or to what holds it (a run ending, a review, banner or intake question closing, Resume Queue); folders are read when dropped, so a dequeued batch never raises the subfolder question. Pinned by the contract's Resume check and the VM test above.
 
 ### S-083 · A folder re-dropped mid-run may be queued and read again
 
@@ -1748,7 +1748,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift:1863, :1872-1873`; `ProcessorCore/ProcessingRunQueue.swift:57-69`.
 - **Suspected behaviour:** the raw drop URL (a folder) is compared against the run's expanded file paths, so it never matches; the `EnqueueResult` is discarded; the advance clears the list before admitting, so `withoutRepeats` has nothing to compare. The queue re-reads, and may re-pay for, every page.
 - **Would confirm it:** `ProcessingRunQueueTests`: a folder `F` with `a.jpg`, `enqueue(urls: [F], activeURLs: [F/a.jpg])`; `addedCount` is 1 today. Clear if 0.
-- **Status:** `open` — `W49.proc-run-queue-verify`.
+- **Status:** `fixed` by `W49.proc-run-queue-verify` (2026-12-04, Claude Opus 5.5): reproduced on unpatched code by `ProcessingRunQueueTests.testRedroppedFolderOfActiveFilesIsARepeat` (`addedCount` 1, expected 0). A drop during a run now goes through the idle intake (cloud check, subfolder question, `ProcessFilesTree.collect`), and its files are compared by device and inode with the run's and the waiting batches'; the ones left out are named in the repeat note.
 
 ### S-084 · The table CSV may be written into the catalogue working folder and deleted with it
 

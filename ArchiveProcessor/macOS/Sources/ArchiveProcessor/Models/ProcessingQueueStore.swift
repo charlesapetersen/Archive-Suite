@@ -14,8 +14,18 @@ final class ProcessingQueueStore: ObservableObject {
         didSet { if queue != oldValue { save() } }
     }
     private var fileURL: URL?
-    /// The store that is saved, for the quit question.
+    /// The store that is saved, for the quit question: the first window's. A second window's queue is kept in memory.
     private(set) static weak var persisted: ProcessingQueueStore?
+    /// Every window's queue, for the quit question.
+    private static let all = NSHashTable<ProcessingQueueStore>.weakObjects()
+    /// Batches waiting in windows whose queue is not saved.
+    static var unsavedBatchCount: Int {
+        all.allObjects.filter { $0 !== persisted }.reduce(0) { $0 + $1.batchCount }
+    }
+
+    init() {
+        Self.all.add(self)
+    }
 
     static let fileName = "processing_queue.json"
 
@@ -28,7 +38,7 @@ final class ProcessingQueueStore: ObservableObject {
 
     /// Saves the queue at `url` from now on, first restoring what is saved there (paused). Only the first call counts.
     func persist(at url: URL) {
-        guard fileURL == nil else { return }
+        guard fileURL == nil, Self.persisted == nil else { return }
         if let data = try? Data(contentsOf: url), var merged = ProcessingRunQueue.restored(from: data) {
             // Anything queued before this call goes after the saved batches.
             for batch in queue.waiting {

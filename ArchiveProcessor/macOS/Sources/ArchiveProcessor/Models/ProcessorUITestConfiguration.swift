@@ -302,6 +302,13 @@ enum ProcessorUITestConfiguration {
     /// W40.d2: the images in `-APUITestInputImages <dir>`, in name order, admitted like a drop so the review-dialog
     /// journey runs the real Start on real photos. The VM runner fills the folder in the guest with copies of a
     /// rehearsal box; the UI-test runner could not hand the app files of its own. Never a corpus folder.
+    /// W49.proc-run-queue-verify: a scratch file put in the queue, paused, before the queue is restored, so a UI test
+    /// can quit and relaunch with a saved queue (a run in progress cannot be held open in the VM to queue behind).
+    static var queuedPath: URL? {
+        guard isActive else { return nil }
+        return urlValue(after: "-APUITestQueuedPath")
+    }
+
     static var droppedImages: [URL]? {
         guard isActive, let dir = urlValue(after: "-APUITestInputImages"),
               let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return nil }

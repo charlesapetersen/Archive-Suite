@@ -11,7 +11,7 @@ struct ProcessingQueueBar: View {
     /// W49.proc-run-queue-verify: what the queue is doing and what Stop does to it, in a line.
     private var note: String? {
         switch store.pauseReason {
-        case .stop: return "Paused because the run was stopped. Resume Queue starts the next batch."
+        case .stop: return "Paused because the run stopped. Resume Queue starts the next batch."
         case .reopened: return "Saved when Archive Processor last quit. Resume Queue starts the next batch."
         case .user: return "Paused. Resume Queue starts the next batch when no run is going."
         case nil: break
@@ -88,6 +88,7 @@ struct ProcessingQueueBar: View {
             .padding(.vertical, 8)
             .background(Color.secondary.opacity(0.08))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .accessibilityElement(children: .contain)   // its note and buttons keep their own identifiers
             .accessibilityIdentifier("ap.runQueue.bar")
         }
     }

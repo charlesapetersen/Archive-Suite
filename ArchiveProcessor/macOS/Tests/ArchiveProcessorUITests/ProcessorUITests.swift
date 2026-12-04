@@ -1372,6 +1372,44 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(limit.value as? String, "No limit")
     }
 
+    /// W49.proc-run-queue-verify (S-081, S-082): a waiting batch is saved, comes back paused after a quit and relaunch,
+    /// and Resume Queue starts it: it moves into the file list.
+    func testSavedQueueComesBackPausedAndResumeQueueStartsIt() throws {
+        let png = try XCTUnwrap(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGP4jwYYRrYAAID5/wEokJxdAAAAAElFTkSuQmCC"))
+        let page = inputDirectory.appendingPathComponent("queued-page.png")
+        try png.write(to: page)
+        relaunch(extra: ["-APUITestQueuedPath", page.path])
+        XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the queued batch is shown")
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: scratchRoot.appendingPathComponent("state/processing_queue.json").path), "the queue is saved")
+
+        relaunch()
+        XCTAssertTrue(element("ap.runQueue.bar").waitForExistence(timeout: 10), "the saved queue comes back")
+        let note = element("ap.runQueue.note")
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        let noteText = (note.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? note.label
+        XCTAssertTrue(noteText.contains("Saved when Archive Processor last quit"),
+                      "the reopened queue says it is paused: \(noteText)")
+        attachScreenshot("processor-queue-reopened")
+        let toggle = element("ap.runQueue.pauseToggle")
+        XCTAssertTrue(toggle.exists, "a reopened queue offers Resume Queue")
+        XCTAssertTrue([toggle.label, toggle.title, toggle.value as? String ?? ""].contains("Resume Queue"),
+                      "the toggle reads Resume Queue: \(toggle.label)")
+        toggle.click()
+        let started = element("ap.runQueue.bar").waitForNonExistence(timeout: 10)
+        if !started { attachScreenshot("processor-queue-not-resumed") }
+        XCTAssertTrue(started, "Resume Queue starts the batch; the bar says: "
+                      + (note.exists ? "\(note.label) | \(note.value as? String ?? "")" : "no note")
+                      + "; toggle: \(toggle.exists ? toggle.label : "gone")")
+        // The batch's file replaces the empty drop zone (and, with this launch's settings, its run may start at once).
+        let gone = element("ap.ocr.dropZone").waitForNonExistence(timeout: 10)
+        attachScreenshot("processor-queue-resumed")
+        XCTAssertTrue(gone, "the batch's file is listed in place of the drop zone")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: scratchRoot.appendingPathComponent("state/processing_queue.json").path), "an empty queue is not saved")
+    }
+
     func testCollectionAdvisorCanSaveAndApplyDefaultsAfterFolderTreeIntake() throws {
         let tree = inputDirectory.appendingPathComponent("Letters", isDirectory: true)
         let nested = tree.appendingPathComponent("Box 1/Folder 1", isDirectory: true)

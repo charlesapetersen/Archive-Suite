@@ -599,6 +599,12 @@ struct OCRView: View {
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
             ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
             // W49.proc-run-queue-verify (S-081): the queue is saved beside the interrupted-run journal.
+#if DEBUG
+            if let queued = ProcessorUITestConfiguration.queuedPath, processor.runQueue.isEmpty {
+                processor.runQueue.enqueue([queued])
+                processor.runQueue.togglePause()
+            }
+#endif
             if Self.savesRunQueue {
                 processor.runQueue.persist(
                     at: OCRProcessor.pendingStateDirectoryFromEnvironment.appendingPathComponent(ProcessingQueueStore.fileName))
@@ -628,7 +634,14 @@ struct OCRView: View {
         }
         // W49.proc-run-queue-verify (S-082): every change that can let the queue go on re-runs the advance: a run ending,
         // a review or banner closing, Resume Queue, a batch added or removed.
-        .onChange(of: runQueueTrigger) { _, _ in advanceRunQueueIfReady() }
+        // One main-queue turn later, as the first queue did: a review or tagging sheet closes by clearing its flag and
+        // resuming the run, which sets `isProcessing` again on its next turn; in between nothing would hold the queue.
+        .onChange(of: runQueueConditions) { _, _ in DispatchQueue.main.async { advanceRunQueueIfReady() } }
+        // The queue is its own observable object, which this view does not observe: Resume Queue and a batch added
+        // or removed arrive here (the publisher fires before the change lands, hence the same turn later).
+        .onReceive(processor.runQueue.$queue.removeDuplicates()) { _ in
+            DispatchQueue.main.async { advanceRunQueueIfReady() }
+        }
         .onChange(of: processor.isProcessing) { _, running in
             if running { lastRunFiles = Set(droppedFiles) }
         }
@@ -1898,19 +1911,16 @@ struct OCRView: View {
         return conditions
     }
 
-    private struct RunQueueTrigger: Equatable {
-        let conditions: ProcessingRunQueue.AdvanceConditions
-        let queue: ProcessingRunQueue
-    }
-
-    private var runQueueTrigger: RunQueueTrigger {
-        RunQueueTrigger(conditions: runQueueConditions, queue: processor.runQueue.queue)
-    }
-
     private func advanceRunQueueIfReady() {
         guard let next = processor.runQueue.advance(runQueueConditions) else { return }
+        let files = next.urls.filter { FileManager.default.fileExists(atPath: $0.path) }
         replaceFiles(with: [])
-        add(ProcessFilesTree.Intake(files: next.urls, subfolders: next.subfolders,
+        if files.count < next.urls.count {
+            let gone = next.urls.count - files.count
+            processor.statusMessage = "Queued batch “\(next.label)”: \(gone) file\(gone == 1 ? " is" : "s are") no longer "
+                + "where \(gone == 1 ? "it was" : "they were") and \(gone == 1 ? "was" : "were") left out."
+        }
+        add(ProcessFilesTree.Intake(files: files, subfolders: next.subfolders,
                                     foldersBeyondDepth: next.foldersBeyondDepth, flatDotFolders: next.flatDotFolders))
         if canStartProcessing {
             startProcessing()
@@ -1927,8 +1937,10 @@ struct OCRView: View {
     }
 
     private func add(_ given: ProcessFilesTree.Intake) {
-        if processor.isProcessing {
+        let conditions = processor.runQueueConditions
+        if conditions.runActive || conditions.runHeld {
             // W49.proc-run-queue: queued behind the run, without the files it or a waiting batch already has (S-083).
+            // A run waiting in manual tagging has `isProcessing` false, and its list is not to be added to either.
             let result = processor.runQueue.enqueue(given, activeURLs: droppedFiles)
             repeatedIntakeNote = result.skipped.isEmpty ? nil : Self.repeatedIntakeNote(result.skipped, queued: true)
             return
