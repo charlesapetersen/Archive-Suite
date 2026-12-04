@@ -32,9 +32,21 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
    (append-only, `· §<section>`, closing `<!-- /<TAG> -->`), update `verification/SUSPECTS.md` and `KNOWN_ISSUES.md`
    in the same commit.
 8. **Mark complete in the live plan:** After `publish-main` succeeds, run:
-   `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/plan-edit.sh" "/Users/cp1/Claude/Archive Suite/.maintenance/AUTONOMOUS_PLAN.md" complete <TAG> <SHA> "<summary>"`.
+   `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/plan-edit.sh" "/Users/cp1/Claude/Archive Suite/.maintenance/AUTONOMOUS_PLAN.md" complete <TAG> <SHA> "<summary>"`
+   (always pass the plan file path as `$1` — omitting it creates a stray `complete.lock` or `tick.lock` in the primary checkout).
 9. **Owner gates & holds:** Never guess on an open owner gate (`*-owner-ok`) or `(needs: owner)` hold. Ask before
    building speculative compatibility layers or queueing multi-item R&D campaigns.
+10. **Never leave Archive Suite parked or dirty on closeout (added 2026-12-04):**
+    - Every new open item added to `SUITE_TODO.md` (including 2.0-deferred items) MUST be mirrored as a checkbox line in
+      `.maintenance/AUTONOMOUS_PLAN.md` in the same session; verify with `bash ops/autonomous/check-handoff.sh --visibility`
+      before finishing (an unmirrored item trips `HEALTH GATE: RED — handoff` and causes Agent Manager to park the project
+      after 3 failed gate-fix sessions).
+    - Verify `git -C "/Users/cp1/Claude/Archive Suite" status -s` is completely clean (zero tracked edits, zero stray
+      `*.lock` files) so the health gate never goes inconclusive.
+    - After `gemini-ctl stop`, run `python3 "/Users/cp1/Claude/Agent Manager/manager.py" status` and confirm
+      `Archive Suite is alive` (not `parked`), check for any disk-space (`< 45 GB`) warnings (prune finished large Colab
+      packs like `packs/*-relabel`), and if Archive Suite was parked on an already-fixed gate issue, unpark cleanly via
+      `python3 "/Users/cp1/Claude/Agent Manager/manager.py" unpark "Archive Suite" --why "..." --by gemini && python3 "/Users/cp1/Claude/Agent Manager/manager.py" tick`.
 
 ## 1. Starting, running, and stopping
 
