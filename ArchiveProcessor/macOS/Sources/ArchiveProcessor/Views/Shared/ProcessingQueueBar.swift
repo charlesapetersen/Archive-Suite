@@ -5,6 +5,26 @@ import SwiftUI
 /// behind an active run (`W49.proc-run-queue`).
 struct ProcessingQueueBar: View {
     @ObservedObject var store: ProcessingQueueStore
+    /// What an unpaused queue waits for (`ProcessingRunQueue.wait`), nil when it is about to start its next batch.
+    var wait: ProcessingRunQueue.Wait?
+
+    /// W49.proc-run-queue-verify: what the queue is doing and what Stop does to it, in a line.
+    private var note: String? {
+        switch store.pauseReason {
+        case .stop: return "Paused because the run was stopped. Resume Queue starts the next batch."
+        case .reopened: return "Saved when Archive Processor last quit. Resume Queue starts the next batch."
+        case .user: return "Paused. Resume Queue starts the next batch when no run is going."
+        case nil: break
+        }
+        switch wait {
+        case .run: return "Starts when this run finishes. Stop also pauses the queue."
+        case .review: return "Starts when this run’s review is finished. Stop also pauses the queue."
+        case .recovery: return "Starts after the interrupted run or pending batch above is resumed or dismissed."
+        case .listedFiles: return "Starts after the files listed below are processed or cleared."
+        case .intake: return "Starts once the files being added are listed."
+        case nil: return nil
+        }
+    }
 
     var body: some View {
         if !store.isEmpty {
@@ -24,6 +44,7 @@ struct ProcessingQueueBar: View {
                     }
                     .buttonStyle(.link)
                     .font(.caption)
+                    .accessibilityIdentifier("ap.runQueue.pauseToggle")
 
                     Button("Clear") {
                         store.clearWaiting()
@@ -31,6 +52,13 @@ struct ProcessingQueueBar: View {
                     .buttonStyle(.link)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                }
+
+                if let note {
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("ap.runQueue.note")
                 }
 
                 ForEach(store.waiting.prefix(4)) { batch in

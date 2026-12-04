@@ -1,20 +1,34 @@
 import Foundation
 
 /// W49.proc-run-queue: pure FIFO background processing queue for Archive Processor.
-/// Holds batches of files/folders added while a run is already in progress, deduplicates
-/// against active and already-queued paths, supports reorder/remove/pause/clear, and
+/// Holds batches of files added while a run is already in progress, deduplicates them
+/// against active and already-queued files, supports reorder/remove/pause/clear, and
 /// serializes cleanly to JSON.
+///
+/// W49.proc-run-queue-verify: the advance decision lives here too (`advance(_:)`), so it is unit-tested rather than
+/// spread over the view. A Stop pauses the queue (S-079), a run waiting on a review or tagging sheet holds it (S-080),
+/// a saved queue comes back paused (S-081), and folders are expanded into their files before de-duplication (S-083).
 public struct ProcessingRunQueue: Equatable, Codable, Sendable {
     public struct Batch: Identifiable, Equatable, Codable, Sendable {
         public let id: UUID
         public let label: String
+        /// The batch's files, folders already expanded (`ProcessFilesTree.collect`).
         public let urls: [URL]
         public let enqueuedAt: Date
+        /// For each file from a folder read as a tree, its folder below the output folder.
+        public let subfolders: [URL: String]
+        public let flatDotFolders: [URL: String]
+        public let foldersBeyondDepth: [URL]
 
-        public init(id: UUID = UUID(), label: String? = nil, urls: [URL], enqueuedAt: Date = Date()) {
+        public init(id: UUID = UUID(), label: String? = nil, urls: [URL], enqueuedAt: Date = Date(),
+                    subfolders: [URL: String] = [:], flatDotFolders: [URL: String] = [:],
+                    foldersBeyondDepth: [URL] = []) {
             self.id = id
             self.urls = urls
             self.enqueuedAt = enqueuedAt
+            self.subfolders = subfolders
+            self.flatDotFolders = flatDotFolders
+            self.foldersBeyondDepth = foldersBeyondDepth
             if let label, !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 self.label = label
             } else if urls.count == 1 {
@@ -31,49 +45,100 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
         public let batch: Batch?
         public let addedCount: Int
         public let skippedDuplicateCount: Int
+        /// The files left out because the run or a waiting batch already has them, in the order given.
+        public let skipped: [URL]
+    }
+
+    /// Why the queue is paused. A Stop pauses it, so the run it ended is not followed by the next batch (S-079); a
+    /// queue saved when the app quit comes back paused, so a reopened app never starts a run nobody asked for (S-081).
+    public enum PauseReason: String, Codable, Sendable {
+        case user, stop, reopened
+    }
+
+    /// What the queue waits on before it may start its next batch.
+    public struct AdvanceConditions: Hashable, Sendable {
+        /// A run is processing.
+        public var runActive: Bool
+        /// A run is waiting on a sheet: final review, manual tagging, manual segmentation and tagging, and the like.
+        public var runHeld: Bool
+        /// A Stop or a quit waits for the pages being read.
+        public var draining: Bool
+        /// An interrupted run or a pending paid batch waits to be resumed or dismissed; Start waits on it too.
+        public var recoveryPending: Bool
+        /// A drop is being checked, a tree question is asked or a tree is being read.
+        public var intakeBusy: Bool
+        /// The file list holds files the last run did not take, which the next batch would replace.
+        public var listHasNewFiles: Bool
+
+        public init(runActive: Bool = false, runHeld: Bool = false, draining: Bool = false,
+                    recoveryPending: Bool = false, intakeBusy: Bool = false, listHasNewFiles: Bool = false) {
+            self.runActive = runActive
+            self.runHeld = runHeld
+            self.draining = draining
+            self.recoveryPending = recoveryPending
+            self.intakeBusy = intakeBusy
+            self.listHasNewFiles = listHasNewFiles
+        }
+    }
+
+    /// What a waiting, unpaused queue waits for, for the bar to say.
+    public enum Wait: Equatable, Sendable {
+        case run, review, recovery, listedFiles, intake
     }
 
     public private(set) var waiting: [Batch]
-    public var isPaused: Bool
+    public private(set) var pauseReason: PauseReason?
 
-    public init(waiting: [Batch] = [], isPaused: Bool = false) {
+    public init(waiting: [Batch] = [], pauseReason: PauseReason? = nil) {
         self.waiting = waiting
-        self.isPaused = isPaused
+        self.pauseReason = pauseReason
     }
 
+    public var isPaused: Bool { pauseReason != nil }
     public var isEmpty: Bool { waiting.isEmpty }
     public var batchCount: Int { waiting.count }
     public var totalURLCount: Int { waiting.reduce(0) { $0 + $1.urls.count } }
 
-    /// Enqueues a new batch of URLs, skipping any standardized path already present in
-    /// `activeURLs` or an existing waiting batch.
+    /// The default file identity: the standardized path. The app passes its device-and-inode identity.
+    public static func pathIdentity(_ url: URL) -> String { url.standardizedFileURL.path }
+
+    /// Enqueues a new batch of files, skipping any whose identity is already in `activeURLs`, in a waiting batch or
+    /// earlier in `urls`.
     @discardableResult
     public mutating func enqueue(
         urls: [URL],
         activeURLs: [URL] = [],
         label: String? = nil,
-        now: Date = Date()
+        now: Date = Date(),
+        subfolders: [URL: String] = [:],
+        flatDotFolders: [URL: String] = [:],
+        foldersBeyondDepth: [URL] = [],
+        identity: (URL) -> String = ProcessingRunQueue.pathIdentity
     ) -> EnqueueResult {
-        var seen = Set(activeURLs.map { $0.standardizedFileURL.path })
+        var seen = Set(activeURLs.map(identity))
         for b in waiting {
-            for u in b.urls { seen.insert(u.standardizedFileURL.path) }
+            for u in b.urls { seen.insert(identity(u)) }
         }
         var fresh: [URL] = []
-        var skipped = 0
+        var skipped: [URL] = []
         for u in urls {
-            let key = u.standardizedFileURL.path
-            if seen.insert(key).inserted {
+            if seen.insert(identity(u)).inserted {
                 fresh.append(u)
             } else {
-                skipped += 1
+                skipped.append(u)
             }
         }
         guard !fresh.isEmpty else {
-            return EnqueueResult(batch: nil, addedCount: 0, skippedDuplicateCount: skipped)
+            return EnqueueResult(batch: nil, addedCount: 0, skippedDuplicateCount: skipped.count, skipped: skipped)
         }
-        let batch = Batch(label: label, urls: fresh, enqueuedAt: now)
+        let kept = Set(fresh)
+        let batch = Batch(label: label, urls: fresh, enqueuedAt: now,
+                          subfolders: subfolders.filter { kept.contains($0.key) },
+                          flatDotFolders: flatDotFolders.filter { kept.contains($0.key) },
+                          foldersBeyondDepth: foldersBeyondDepth)
         waiting.append(batch)
-        return EnqueueResult(batch: batch, addedCount: fresh.count, skippedDuplicateCount: skipped)
+        return EnqueueResult(batch: batch, addedCount: fresh.count, skippedDuplicateCount: skipped.count,
+                             skipped: skipped)
     }
 
     /// Pops and returns the next waiting batch unless the queue is paused or empty.
@@ -82,11 +147,46 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
         return waiting.removeFirst()
     }
 
+    /// What holds an unpaused, non-empty queue back, or nil when it may start its next batch now.
+    public func wait(_ c: AdvanceConditions) -> Wait? {
+        if c.runActive || c.draining { return .run }
+        if c.runHeld { return .review }
+        if c.recoveryPending { return .recovery }
+        if c.intakeBusy { return .intake }
+        if c.listHasNewFiles { return .listedFiles }
+        return nil
+    }
+
+    public func canAdvance(_ c: AdvanceConditions) -> Bool {
+        !isPaused && !isEmpty && wait(c) == nil
+    }
+
+    /// The next batch to start, popped, when nothing holds the queue back.
+    public mutating func advance(_ c: AdvanceConditions) -> Batch? {
+        guard canAdvance(c) else { return nil }
+        return waiting.removeFirst()
+    }
+
+    public mutating func pause(_ reason: PauseReason = .user) {
+        pauseReason = reason
+    }
+
+    public mutating func resume() {
+        pauseReason = nil
+    }
+
+    /// A Stop (or any cancellation) ends the run: the batches behind it wait until Resume Queue (S-079).
+    public mutating func pauseForStop() {
+        guard !isEmpty else { return }
+        pauseReason = .stop
+    }
+
     /// Removes a specific waiting batch by ID.
     @discardableResult
     public mutating func remove(id: UUID) -> Bool {
         guard let idx = waiting.firstIndex(where: { $0.id == id }) else { return false }
         waiting.remove(at: idx)
+        if waiting.isEmpty { pauseReason = nil }
         return true
     }
 
@@ -101,5 +201,26 @@ public struct ProcessingRunQueue: Equatable, Codable, Sendable {
     /// Clears all waiting batches without affecting any active run.
     public mutating func clearWaiting() {
         waiting.removeAll()
+        pauseReason = nil
+    }
+
+    // MARK: - Saving (S-081)
+
+    /// The queue as saved, or nil when there is nothing to save (the file is then removed).
+    public func savedData() -> Data? {
+        guard !isEmpty else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try? encoder.encode(self)
+    }
+
+    /// A saved queue as the reopened app shows it: paused, so nothing starts until Resume Queue. Nil when the data is
+    /// not a queue or holds no batch.
+    public static func restored(from data: Data) -> ProcessingRunQueue? {
+        guard var queue = try? JSONDecoder().decode(ProcessingRunQueue.self, from: data), !queue.isEmpty else {
+            return nil
+        }
+        queue.pause(.reopened)
+        return queue
     }
 }

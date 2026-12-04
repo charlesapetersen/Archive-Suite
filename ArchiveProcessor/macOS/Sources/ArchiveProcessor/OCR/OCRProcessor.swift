@@ -9,7 +9,6 @@ class OCRProcessor: ObservableObject {
     @Published var jobs: [OCRJob] = []
     /// W49.proc-run-queue: background FIFO queue for batches added while a run is active.
     let runQueue = ProcessingQueueStore()
-    var onRunFinishedForQueue: (() -> Void)?
     @Published var isProcessing = false {
         didSet {
             if !isProcessing {
@@ -17,12 +16,19 @@ class OCRProcessor: ObservableObject {
                 paidRequestScope = nil
             }
             updateRunActivity()
-            if oldValue && !isProcessing {
-                DispatchQueue.main.async { [weak self] in
-                    self?.onRunFinishedForQueue?()
-                }
-            }
         }
+    }
+    /// W49.proc-run-queue-verify: what the processor contributes to the queue's advance decision. A run waiting on a
+    /// sheet has `isProcessing` false (manual tagging and segmentation set it so, S-080), so each wait holds the queue
+    /// as final review does; an interrupted run or pending batch holds it as it holds Start (S-079).
+    var runQueueConditions: ProcessingRunQueue.AdvanceConditions {
+        ProcessingRunQueue.AdvanceConditions(
+            runActive: isProcessing,
+            runHeld: awaitingFinalReview || awaitingManualTagging || awaitingManualSegTag || awaitingDocumentReview
+                || awaitingFlaggedReview || awaitingRetryDecision || awaitingCollectionConfirmation
+                || awaitingBoxFolderConfirmation,
+            draining: drainingPages,
+            recoveryPending: pendingBatchInfo != nil || pendingRunInfo != nil || pendingMixedPDFInfo != nil)
     }
     /// W49.proc-resume-standard-runs: while a run works App Nap is held off, and in its main OCR pass idle sleep too, so
     /// a laptop left alone does not stall a long run mid-page. A run waiting on a review sheet lets the Mac idle-sleep.

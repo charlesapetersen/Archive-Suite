@@ -3208,6 +3208,8 @@ extension OCRProcessor {
             && (monthlySpend != nil || activePendingBatch?.keepsPostOCRProgress == true)
         let keepsRecovery = activePendingRun != nil || activePendingMixedPDF != nil || collectingPaidBatchLater
         unavailableOpenRouterRunMessage = nil
+        // W49.proc-run-queue-verify (S-079): a Stop ends the run, not just the batch; the next waits for Resume Queue.
+        runQueue.pauseForStop()
         // A Stop pressed while a quit waits for its pages takes the quit back: the run stops and the app stays open.
         // Pressed while a Stop waits, it is Stop Now.
         quitWhenPagesSaved = false

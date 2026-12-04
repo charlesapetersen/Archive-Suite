@@ -27,11 +27,11 @@ final class ProcessingRunQueueTests: XCTestCase {
         XCTAssertEqual(q.batchCount, 2)
 
         // Pause prevents dequeue without losing items
-        q.isPaused = true
+        q.pause()
         XCTAssertNil(q.dequeueNext())
         XCTAssertEqual(q.batchCount, 2)
 
-        q.isPaused = false
+        q.resume()
         let first = q.dequeueNext()
         XCTAssertEqual(first?.urls.map(\.lastPathComponent), ["p2.jpg"])
         let second = q.dequeueNext()
@@ -60,5 +60,88 @@ final class ProcessingRunQueueTests: XCTestCase {
 
         q.clearWaiting()
         XCTAssertTrue(q.isEmpty)
+    }
+
+    /// W49.proc-run-queue-verify S-083. Reproduced on unpatched code as `enqueue(urls: [folder], activeURLs: files)`,
+    /// which queued the folder again (added 1). The app now expands a drop's folders first (`ProcessFilesTree.collect`)
+    /// and compares files by device and inode; this pins the queue's half: expanded files that the run has are repeats,
+    /// reported, and a file under a second name is one file.
+    func testRedroppedFolderOfActiveFilesIsARepeat() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("rq-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let p1 = dir.appendingPathComponent("p1.jpg"), p2 = dir.appendingPathComponent("p2.jpg")
+        let p3 = dir.appendingPathComponent("p3.jpg"), alias = dir.appendingPathComponent("alias.jpg")
+        for u in [p1, p2, p3] { try Data([1]).write(to: u) }
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: p1)
+        func inode(_ u: URL) -> String {
+            var info = stat()
+            return stat(u.path, &info) == 0 ? "\(info.st_dev):\(info.st_ino)" : u.path
+        }
+        var q = ProcessingRunQueue()
+        let all = q.enqueue(urls: [p1, p2], activeURLs: [p1, p2], identity: inode)
+        XCTAssertNil(all.batch)
+        XCTAssertEqual(all.skipped, [p1, p2])
+        let some = q.enqueue(urls: [alias, p3], activeURLs: [p1, p2], subfolders: [p3: "box", alias: "box"],
+                             identity: inode)
+        XCTAssertEqual(some.batch?.urls, [p3])
+        XCTAssertEqual(some.batch?.subfolders, [p3: "box"])
+        XCTAssertEqual(some.skipped, [alias])
+        XCTAssertNil(q.enqueue(urls: [p3], identity: inode).batch, "a file already waiting is a repeat")
+    }
+
+    private let one = [URL(fileURLWithPath: "/tmp/next/p1.jpg")]
+
+    /// S-079, S-080: a stopped run pauses the queue; a run waiting on a sheet holds it; nothing else is lost.
+    func testAdvanceDecision() {
+        var q = ProcessingRunQueue()
+        q.enqueue(urls: one)
+        typealias C = ProcessingRunQueue.AdvanceConditions
+        XCTAssertNil(q.advance(C(runActive: true)))
+        XCTAssertNil(q.advance(C(draining: true)))
+        XCTAssertNil(q.advance(C(runHeld: true)))
+        XCTAssertNil(q.advance(C(recoveryPending: true)))
+        XCTAssertNil(q.advance(C(intakeBusy: true)))
+        XCTAssertNil(q.advance(C(listHasNewFiles: true)))
+        XCTAssertEqual(q.wait(C(runActive: true, runHeld: true)), .run)
+        XCTAssertEqual(q.wait(C(runHeld: true, recoveryPending: true)), .review)
+        XCTAssertEqual(q.batchCount, 1)
+
+        q.pauseForStop()
+        XCTAssertEqual(q.pauseReason, .stop)
+        XCTAssertNil(q.advance(C()), "Stop pauses the queue (S-079)")
+        q.resume()
+        XCTAssertEqual(q.advance(C())?.urls, one, "Resume Queue lets it go on (S-082)")
+        XCTAssertTrue(q.isEmpty)
+
+        q.pauseForStop()
+        XCTAssertNil(q.pauseReason, "a Stop with nothing waiting pauses nothing")
+    }
+
+    /// S-081: the queue is saved and comes back paused, its batches and their folders intact.
+    func testSavedQueueComesBackPaused() throws {
+        var q = ProcessingRunQueue()
+        XCTAssertNil(q.savedData(), "an empty queue saves nothing (the file is removed)")
+        q.enqueue(urls: one, label: "Box 1", subfolders: [one[0]: "Box 1"])
+        q.enqueue(urls: [URL(fileURLWithPath: "/tmp/next/p2.jpg")])
+        let data = try XCTUnwrap(q.savedData())
+        let restored = try XCTUnwrap(ProcessingRunQueue.restored(from: data))
+        XCTAssertEqual(restored.waiting, q.waiting)
+        XCTAssertEqual(restored.pauseReason, .reopened)
+        XCTAssertFalse(restored.canAdvance(.init()))
+        XCTAssertNil(ProcessingRunQueue.restored(from: Data("not json".utf8)))
+        XCTAssertNil(ProcessingRunQueue.restored(from: try JSONEncoder().encode(ProcessingRunQueue())))
+    }
+
+    func testClearingOrEmptyingTheQueueUnpausesIt() throws {
+        var q = ProcessingRunQueue()
+        let id = try XCTUnwrap(q.enqueue(urls: one).batch?.id)
+        q.pauseForStop()
+        q.remove(id: id)
+        XCTAssertFalse(q.isPaused)
+        q.enqueue(urls: one)
+        q.pause()
+        q.clearWaiting()
+        XCTAssertFalse(q.isPaused)
     }
 }

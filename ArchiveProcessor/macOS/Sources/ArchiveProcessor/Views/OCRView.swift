@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import PDFKit
 import ImageIO
 import ArchiveCore
+import ProcessorCore
 
 struct OCRView: View {
     // MARK: - State
@@ -182,6 +183,9 @@ struct OCRView: View {
     /// ends after either adds nothing.
     @State private var readingTree = false
     @State private var intakeGeneration = 0
+    /// W49.proc-run-queue-verify: the files the last run started with. The queue starts its next batch only when the
+    /// list holds nothing else, so it never replaces files the user listed since.
+    @State private var lastRunFiles: Set<URL> = []
     struct TreeQuestion: Identifiable {
         let id = UUID()
         let urls: [URL]
@@ -594,7 +598,12 @@ struct OCRView: View {
             // Warm the system-tag suggestions if a manual tagging mode is already selected.
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
             ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
-            processor.onRunFinishedForQueue = { advanceRunQueueIfReady() }
+            // W49.proc-run-queue-verify (S-081): the queue is saved beside the interrupted-run journal.
+            if Self.savesRunQueue {
+                processor.runQueue.persist(
+                    at: OCRProcessor.pendingStateDirectoryFromEnvironment.appendingPathComponent(ProcessingQueueStore.fileName))
+            }
+            advanceRunQueueIfReady()
 #if DEBUG
             // XCUITest cannot reliably hand a Finder file promise to the AppKit drop receiver in a
             // headless guest. Feed the scratch URL through the exact same URL admission method instead.
@@ -616,7 +625,12 @@ struct OCRView: View {
         .onChange(of: taggingModeRaw) { _, _ in
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
             ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
-            processor.onRunFinishedForQueue = { advanceRunQueueIfReady() }
+        }
+        // W49.proc-run-queue-verify (S-082): every change that can let the queue go on re-runs the advance: a run ending,
+        // a review or banner closing, Resume Queue, a batch added or removed.
+        .onChange(of: runQueueTrigger) { _, _ in advanceRunQueueIfReady() }
+        .onChange(of: processor.isProcessing) { _, running in
+            if running { lastRunFiles = Set(droppedFiles) }
         }
         .onChange(of: droppedFiles) { _, files in
             // Recompute the multi-page-PDF flag off the main render path (opens PDFs once per change,
@@ -1356,7 +1370,7 @@ struct OCRView: View {
         // The header stays put above the list, so Add Files… and Clear are in reach at any scroll position
         // (it scrolled away with 60 files; W40.fix-processor-visual-polish).
         VStack(alignment: .leading, spacing: 12) {
-            ProcessingQueueBar(store: processor.runQueue)
+            ProcessingQueueBar(store: processor.runQueue, wait: processor.runQueue.wait(runQueueConditions))
             HStack {
                 Text("Files")
                     .font(.title2)
@@ -1858,20 +1872,46 @@ struct OCRView: View {
             defer { inputLocationCheck = nil }
             guard await CloudDriveWarning.confirmUse(of: urls),
                   generation == intakeGeneration, !isInReviewMode else { return }
-            if processor.isProcessing {
-                // W49.proc-run-queue: enqueue files dropped or added while a run is active.
-                processor.runQueue.enqueue(urls, activeURLs: droppedFiles)
-                return
-            }
+            // W49.proc-run-queue: files dropped or added while a run is active are queued, by `add`, once their folders
+            // are read the way the idle intake reads them (S-083).
             admitCheckedURLs(urls, sortAll: sortAll)
         }
     }
 
+    /// The headless test drivers make their own processors and keep their queue in memory; the window's is saved.
+    private static var savesRunQueue: Bool {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1", !ProcessorUITestConfiguration.isActive {
+            return false
+        }
+#endif
+        return true
+    }
+
+    /// The processor's half of the advance decision, and the view's: intake in progress, and files listed since the
+    /// last run started (`ProcessingRunQueue.advance`).
+    private var runQueueConditions: ProcessingRunQueue.AdvanceConditions {
+        var conditions = processor.runQueueConditions
+        conditions.intakeBusy = checkingInputLocation || treeQuestion != nil || readingTree
+            || collectionInterview != nil
+        conditions.listHasNewFiles = !Set(droppedFiles).isSubset(of: lastRunFiles)
+        return conditions
+    }
+
+    private struct RunQueueTrigger: Equatable {
+        let conditions: ProcessingRunQueue.AdvanceConditions
+        let queue: ProcessingRunQueue
+    }
+
+    private var runQueueTrigger: RunQueueTrigger {
+        RunQueueTrigger(conditions: runQueueConditions, queue: processor.runQueue.queue)
+    }
+
     private func advanceRunQueueIfReady() {
-        guard !processor.isProcessing, !isInReviewMode, !processor.stopWhenPagesSaved,
-              !processor.quitWhenPagesSaved, let next = processor.runQueue.dequeueNext() else { return }
-        droppedFiles = []
-        admitCheckedURLs(next.urls, sortAll: true)
+        guard let next = processor.runQueue.advance(runQueueConditions) else { return }
+        replaceFiles(with: [])
+        add(ProcessFilesTree.Intake(files: next.urls, subfolders: next.subfolders,
+                                    foldersBeyondDepth: next.foldersBeyondDepth, flatDotFolders: next.flatDotFolders))
         if canStartProcessing {
             startProcessing()
         }
@@ -1887,6 +1927,12 @@ struct OCRView: View {
     }
 
     private func add(_ given: ProcessFilesTree.Intake) {
+        if processor.isProcessing {
+            // W49.proc-run-queue: queued behind the run, without the files it or a waiting batch already has (S-083).
+            let result = processor.runQueue.enqueue(given, activeURLs: droppedFiles)
+            repeatedIntakeNote = result.skipped.isEmpty ? nil : Self.repeatedIntakeNote(result.skipped, queued: true)
+            return
+        }
         // S-048: a file already in the list, however it is named, is not listed or read a second time.
         let (intake, repeated) = ProcessFilesTree.withoutRepeats(given, listed: droppedFiles)
         repeatedIntakeNote = repeated.isEmpty ? nil : Self.repeatedIntakeNote(repeated)
@@ -1899,10 +1945,11 @@ struct OCRView: View {
         if !intake.files.isEmpty { offerCollectionInterviewForPendingIntake() }
     }
 
-    private static func repeatedIntakeNote(_ repeated: [URL]) -> String {
+    private static func repeatedIntakeNote(_ repeated: [URL], queued: Bool = false) -> String {
         let first = repeated[0].lastPathComponent
-        return repeated.count == 1 ? "Already listed, not added again: \(first)."
-            : "\(repeated.count) files already listed, not added again, the first \(first)."
+        let where_ = queued ? "already in this run or the queue" : "already listed"
+        return repeated.count == 1 ? "\(where_.prefix(1).uppercased() + where_.dropFirst()), not added again: \(first)."
+            : "\(repeated.count) files \(where_), not added again, the first \(first)."
     }
 
     private func replaceFiles(with files: [URL]) {
@@ -1934,7 +1981,7 @@ struct OCRView: View {
             }.value
             guard generation == intakeGeneration else { return }
             readingTree = false
-            if !processor.isProcessing { add(intake) }
+            add(intake)   // queued if a run has started meanwhile
         }
     }
 

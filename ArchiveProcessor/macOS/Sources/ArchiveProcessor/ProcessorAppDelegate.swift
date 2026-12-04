@@ -31,11 +31,11 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if OCRProcessor.quitApproved { return .terminateNow }
         let running = OCRProcessor.processorsStillRunning
-        guard !running.isEmpty else { return .terminateNow }
 #if DEBUG
         // A headless test launch has no one to answer; its scripts end it with a signal anyway.
         if ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1" { return .terminateNow }
 #endif
+        guard !running.isEmpty else { return terminateWithWaitingQueue() }
         let canWait = running.allSatisfy(\.ocrPhaseActive)
         let alert = NSAlert()
         alert.messageText = "A run is still processing files"
@@ -60,6 +60,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
                 + "being read at this moment may be read again."
             alert.addButton(withTitle: "Quit")
         }
+        if let queued = Self.waitingQueueNote { alert.informativeText += "\n\n" + queued }
         alert.addButton(withTitle: "Cancel")
         let answer = alert.runModal()
         switch (canWait, answer) {
@@ -80,5 +81,25 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         default:
             return .terminateCancel
         }
+    }
+
+    /// W49.proc-run-queue-verify (S-081): the batches waiting in the queue, said at Quit. They are saved, and come back
+    /// paused when the app is opened again.
+    @MainActor private static var waitingQueueNote: String? {
+        guard let store = ProcessingQueueStore.persisted, !store.isEmpty else { return nil }
+        let batches = store.batchCount == 1 ? "1 batch" : "\(store.batchCount) batches"
+        let items = store.totalURLCount == 1 ? "1 file" : "\(store.totalURLCount) files"
+        return "\(batches) (\(items)) waiting in the queue \(store.batchCount == 1 ? "is" : "are") saved. When you open "
+            + "Archive Processor again, the queue is listed, paused, until you choose Resume Queue."
+    }
+
+    @MainActor private func terminateWithWaitingQueue() -> NSApplication.TerminateReply {
+        guard let note = Self.waitingQueueNote else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Batches are waiting in the queue"
+        alert.informativeText = note
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
     }
 }

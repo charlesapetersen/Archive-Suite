@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import PDFKit
+import ProcessorCore
 
 /// Key-free, no-network contract for W49.proc-resume-standard-runs. An interrupted standard Files run, resumed through
 /// the REAL `resumeRun` over the injected HTTP transport, is asked to quit while pages are being read: it must start no
@@ -303,9 +304,48 @@ enum RunQuitResumeContract {
               && !reused.isProcessing)
 
         try? fm.removeItem(at: manifest)
+        await queueHoldsAfterStop(root: root) { check($0, $1, $2) }
         await mixedRouteWaits(root: root, gate: gate) { check($0, $1, $2) }
         await batchSubmissionWaits(root: root, quits: quits) { check($0, $1, $2) }
         finish(results)
+    }
+
+    /// W49.proc-run-queue-verify (S-079, S-080, S-082). Reproduced first on unpatched code with the view's old guard
+    /// copied in (both FAIL: the batch was dequeued); this is the fixed decision (`ProcessingRunQueue.advance`).
+    private static func queueHoldsAfterStop(root: URL, check report: (String, Bool, String) -> Void) async {
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") { report(name, ok, detail) }
+        let queued = root.appendingPathComponent("queued.jpg")
+        let stopped = OCRProcessor()
+        stopped.isProcessing = true
+        stopped.runQueue.enqueue([queued])
+        check("a waiting batch waits for the run", !stopped.runQueue.canAdvance(stopped.runQueueConditions)
+              && stopped.runQueue.wait(stopped.runQueueConditions) == .run)
+        stopped.requestStop()
+        check("Stop pauses the queue, so its batch waits (S-079)", !stopped.isProcessing
+              && stopped.runQueue.pauseReason == .stop && stopped.runQueue.advance(stopped.runQueueConditions) == nil
+              && stopped.runQueue.batchCount == 1, "paused \(String(describing: stopped.runQueue.pauseReason))")
+        stopped.runQueue.togglePause()
+        check("Resume Queue lets the stopped queue go on (S-082)",
+              stopped.runQueue.advance(stopped.runQueueConditions)?.urls == [queued] && stopped.runQueue.isEmpty)
+
+        let tagging = OCRProcessor()
+        tagging.isProcessing = true
+        tagging.runQueue.enqueue([queued])
+        tagging.isProcessing = false       // as `OCRProcessor+Tagging` does before the manual tagging sheet
+        tagging.awaitingManualTagging = true
+        check("a run waiting in manual tagging holds the queue (S-080)",
+              tagging.runQueue.advance(tagging.runQueueConditions) == nil && tagging.runQueue.batchCount == 1
+              && tagging.runQueue.wait(tagging.runQueueConditions) == .review)
+        tagging.awaitingManualTagging = false
+        tagging.awaitingManualSegTag = true
+        check("a run waiting in manual segmentation and tagging holds the queue (S-080)",
+              tagging.runQueue.advance(tagging.runQueueConditions) == nil)
+        tagging.awaitingManualSegTag = false
+        tagging.pendingRunInfo = "interrupted"
+        check("an interrupted run's box holds the queue, as it holds Start",
+              tagging.runQueue.wait(tagging.runQueueConditions) == .recovery)
+        tagging.pendingRunInfo = nil
+        check("the finished run's queue starts its next batch", tagging.runQueue.advance(tagging.runQueueConditions) != nil)
     }
 
     /// The batch's requests in order, held until released; the create's reply is a job name or, failing, a 500.
