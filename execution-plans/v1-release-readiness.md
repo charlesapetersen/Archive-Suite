@@ -84,8 +84,11 @@ Owner updates (2026-11-30 and **2026-12-02**):
   - Deliver the repeatable 1.0 release kit:
     - `release/RELEASE_CHECKLIST.md` (step-by-step for Apple Developer ID notarization, Android Release APK signing, TestFlight iOS upload, SHA-256 checksums, GitHub Release publishing, and post-release Vision OCR retirement `W42.int-s7-standalone`).
     - `release/make-checksums.sh` (generates `SHA256SUMS.txt` for the DMG, Android APK, and sample archive).
-    - Draft release notes for **Closed Beta (`1.0.0-beta.1`)** and **Public `1.0.0`**, plus a 1-page beta-tester invite & feedback template pointing testers to **Help ▸ Report a Bug / Export Logs…**.
+    - Draft release notes for **Closed Beta (`1.0.0-beta.1`)** and **Public `1.0.0`**, plus a 1-page beta-tester invite & feedback template pointing testers to **Help ▸ Report a Bug / Export Logs…**, and a 1-page cold-install student dogfooding rubric (`S1`, for `W50.rc-student-dogfood`).
     - Explicit, non-destructive git tag resolution plan for the existing historical `suite-v1.0.0`–`suite-v1.2.0` tags so `1.0.0-beta.1` and `1.0.0` publish cleanly with owner sign-off.
+
+- **`W50.rc-student-dogfood` [S · OWNER]** (`lane: docs,suite`, `uses: light`, blocked on `W40.h3`, added 2026-12-04):
+  - Once `W40.h3` cuts the notarized RC DMG + signed Android APK + TestFlight build, owner hands the 1-page cold-install dogfooding rubric (from `W50.rc-release-kit`) and RC builds to a history/humanities student (~6–8 hrs) to install cold from `docs/QUICK_START.md` and run a real mini-collection end-to-end (Capture → Processor → Reader → Notes → Zotero), feeding their friction log into Closed Beta fixes before Public `1.0.0` (`W40.h4`).
 
 ---
 
