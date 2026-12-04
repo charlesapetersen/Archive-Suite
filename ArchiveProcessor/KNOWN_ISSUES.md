@@ -2,6 +2,47 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Found by the 2026-12-04 architecture review (`aa730f05c..31c251dc8`)
+
+Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible
+ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
+
+- The background processing queue: pressing Stop can let the next waiting batch start, or lose it; a batch queued during
+  the OCR pass can be dequeued while the run waits in the manual-tagging sheet; waiting batches are not saved, so Quit or
+  a relaunch drops them without a word; Resume Queue does not start a batch when no run is ending; a folder dropped again
+  mid-run is queued and read again. (queued: W49.proc-run-queue-verify)
+- Export tables as CSV: on an ordinary run the `.csv` is written into the catalogue working folder and removed with it,
+  so nothing reaches the output folder; the resume rebuild, Live Capture, manual review and merged documents write no
+  CSV; a failed CSV write is silent; the Settings text's "multi-column form/table layout" detection cannot run because
+  the app passes the exporter text only. (queued: W49.proc-table-csv-verify)
+- Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
+  and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
+  "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
+- Output ▸ "Link printed footnotes and endnotes" off still links every multi-page document (the merge hard-codes it on),
+  every resumed or rotation-regenerated single file, and the citation links share the same switch; the merge route skips
+  the handwritten/photograph/label gate the help text promises and re-reads every page, so the measured speed-up applies
+  to single-page writes only; a Live Capture merge that fails leaves per-page PDFs unlinked with no notice.
+  (queued: W49.proc-note-link-switch-verify)
+- Note links can be wrong in two ways a page-level bench does not show: the endnote gap interpolation can point a marker
+  at the previous note's second line, and a parenthesis such as "(Berlin, 1958)" links to an author named Berlin.
+  (queued: W49.proc-note-link-rules-verify)
+- Manual review's Cancel button does not stop Export preparation or Confirm (the work runs detached), and an edit typed
+  within a quarter second of Quit, or a save that fails after the window is closed, is lost without a message.
+  (queued: W49.manual-review-cancel-verify)
+- The one metadata call: when its image call fails the run falls back to text with no warning and the date record says
+  "no measured image route"; a reply whose `date` is null is not kept for resume, so a resumed run buys the call again;
+  the cost estimate prices Auto Date runs as if they made the one call. (queued: W49.proc-unified-signals-verify)
+- S-068 residue: the Local HD preset tile, the Output tab's rotation note and the Start gate's key check still treat a
+  remote gateway with the local box ticked as local; Find Flagged Files no longer stops at its 500-file limit (it walks
+  the whole tree) and counts a PDF whose Finder tags cannot be read as not flagged; the S-073 failed-reread notice is
+  lost when a run is stopped during the reread and resumed. (queued: W49.proc-sfix-residuals-verify)
+- S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
+  beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
+  (queued: W49.proc-external-server-turns-verify)
+- The release-driver lint accepts a new test suite appended to an allowlisted driver (this range's one metadata call
+  tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
+  (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
+
 ## FIXED (2026-12-02) — The release-driver lint did not see twelve guarded files in the app target
 
 `scripts/lint-release-drivers.sh` now checks every `*Tests`, `*Test`, `*Fixture`, `*Probe` and `*LiveDriver` file and any

@@ -1709,3 +1709,195 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** typing `Before`, Return, above a table gives `Before\n| Page |…` in the editor and saves `Before\n\n| Page |…`; reopened, the editor holds `Before\n\n| Page |…`, so an empty line appears between the prose and the table that the user did not type. Saving again writes the same text, so nothing accumulates.
 - **Would confirm or clear it:** In the styled editor, type a line above a table, save and reselect the note, and compare the editor text before and after. Clear if the reopened text has no extra line (or the extra newline is not shown as a line).
 - **Status:** `fixed` by `W49.notes-s078-verify` (2026-12-02, Claude Opus 5.5): reproduced on unpatched code by `EditorLinesTests.proseTypedAboveASourceBlockReopensAsTyped` (table and footnote definition). The styler now puts one newline between text and a source block after it, as it already did after one, and the serializer writes each newline past that one before a block as a blank line more, so a typed empty line above a table also survives a reopen.
+
+### S-079 · Stop may let the next queued batch start, or lose it
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review` (Claude Fable 5.1 with an Opus 5.5 reader), code reading ([record](../old/W49.proc-arch-review-20261204.md) §1).
+- **Where:** `Views/OCRView.swift:1870-1878` `advanceRunQueueIfReady`; `OCR/OCRProcessor+Pipeline.swift:3213-3214, :3230` `cancel()`; `OCR/OCRProcessor.swift:20-24`.
+- **Suspected behaviour:** `cancel()` clears both drain flags before `isProcessing` falls, and the advance runs on a later main-queue turn, so its Stop/Quit guard never holds. With a recovery record the popped batch replaces the file list and Resume Run replaces it again, so the batch is lost; without one the next batch starts right after Stop and abandons a pending quit.
+- **Would confirm it:** in `OCR/RunQuitResumeContract.swift`'s Stop-drain case, record `(stopWhenPagesSaved, quitWhenPagesSaved)` from `onRunFinishedForQueue`; today it sees `(false, false)`. Clear if the advance is declined after a Stop.
+- **Status:** `open` — verification queued as `W49.proc-run-queue-verify`.
+
+### S-080 · The queue may advance while a run waits in manual tagging
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §2).
+- **Where:** `OCR/OCRProcessor+Tagging.swift:865-866, :1348-1349`; `Views/OCRView.swift:1304-1306` `isInReviewMode`.
+- **Suspected behaviour:** the manual-tagging and manual segmentation-and-tagging pauses set `isProcessing = false`, which fires the advance; the guard checks `awaitingFinalReview` only. A batch queued during OCR is dequeued while the tagging sheet is up, the suspended run's list is wiped and `runProcessing` overwrites `processingTask`.
+- **Would confirm it:** a DEBUG contract that sets `isProcessing = true`, enqueues a scratch batch, then reproduces the pause and drains the main queue; the advance fires today. Clear if it is declined.
+- **Status:** `open` — `W49.proc-run-queue-verify`.
+
+### S-081 · Waiting batches are lost on Quit or relaunch
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §3).
+- **Where:** `Models/ProcessingQueueStore.swift` (in-memory only); `ProcessorAppDelegate.swift:31-34`.
+- **Suspected behaviour:** `ProcessingRunQueue` is `Codable` and the DONE entry says "Codable persistence", but nothing saves or loads it, and Quit asks only about running processors; every waiting batch, including an idle paused queue, is dropped without a word.
+- **Would confirm it:** enqueue a batch while idle, quit, relaunch: the bar is empty. Clear if the queue is restored.
+- **Status:** `open` — `W49.proc-run-queue-verify`.
+
+### S-082 · Resume Queue, and a declined advance, never restart the queue
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §4).
+- **Where:** `Views/Shared/ProcessingQueueBar.swift:22-24`; `Views/OCRView.swift:597, :619, :1881-1885`.
+- **Suspected behaviour:** the advance is wired only to the `isProcessing` true-to-false edge; Resume toggles `isPaused` only. Pause during a run, let it end, press Resume Queue: nothing starts. A dequeued folder that raises the subfolder question never auto-starts either.
+- **Would confirm it:** the VM XCUITest in the item. Clear if a run starts on Resume.
+- **Status:** `open` — `W49.proc-run-queue-verify`.
+
+### S-083 · A folder re-dropped mid-run may be queued and read again
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §5).
+- **Where:** `Views/OCRView.swift:1863, :1872-1873`; `ProcessorCore/ProcessingRunQueue.swift:57-69`.
+- **Suspected behaviour:** the raw drop URL (a folder) is compared against the run's expanded file paths, so it never matches; the `EnqueueResult` is discarded; the advance clears the list before admitting, so `withoutRepeats` has nothing to compare. The queue re-reads, and may re-pay for, every page.
+- **Would confirm it:** `ProcessingRunQueueTests`: a folder `F` with `a.jpg`, `enqueue(urls: [F], activeURLs: [F/a.jpg])`; `addedCount` is 1 today. Clear if 0.
+- **Status:** `open` — `W49.proc-run-queue-verify`.
+
+### S-084 · The table CSV may be written into the catalogue working folder and deleted with it
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §7).
+- **Where:** `OCR/OCRProcessor+OCR.swift:1944-1947, :610`; `OCR/OCRProcessor+Catalogue.swift:343-354, :211`.
+- **Suspected behaviour:** the CSV is written beside `r.outputURL`, which on every fresh run is under `catalogueRun.workingRoot`; filing copies the PDF and image exports only and removes the working root, so a normal run with the toggle on leaves no CSV in the output folder.
+- **Would confirm it:** a catalogue check beside `TextLayerCatalogueRecoveryTests`: write through `writeOutput` with `exportTablesAsCSV` and a pipe table, run `finishCatalogueRun`, look for the `.csv` beside the filed PDF. Clear if it is there.
+- **Status:** `open` — `W49.proc-table-csv-verify`.
+
+### S-085 · Only `writeOutput` writes the CSV, a failed CSV write is silent, and the help text promises layout detection
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §8).
+- **Where:** `OCR/OCRProcessor+Pipeline.swift:2395-2402, :2427`; `OCR/OCRProcessor+Types.swift:55`; `OCR/OCRProcessor+Tagging.swift:2607-2609`; `OCR/OCRProcessor+OCR.swift:1946` (`try?`); `Views/Settings/SettingsOutputTab.swift:157-158`.
+- **Suspected behaviour:** the resume rebuild, Live Capture, manual review and the merged document write no CSV, per-page CSVs are orphaned when the merge deletes per-page PDFs, a write failure or abstention leaves no signal, and the geometric (layout) path can never run because the app passes no lines.
+- **Would confirm it:** after `resumeRun` with `exportTablesAsCSV` in the pending run's settings, `deferredOutputs[url]?.request.exportTablesAsCSV` is false today. Clear if true and the merged PDF gets its CSV.
+- **Status:** `open` — `W49.proc-table-csv-verify`.
+
+### S-086 · The Improve OCR Files shortcut can never open anything and says it queued them
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §9).
+- **Where:** `Intents/ProcessorAppIntents.swift:73-81`; `packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRRequest.swift:86-111`.
+- **Suspected behaviour:** the intent builds `archiveprocessor://improve-ocr?file=…`; the parser accepts `request`, `root` and `rel` only and throws `unknownParameter`, so every run ends in "This Improve OCR link cannot be read" while the dialog says "Queued N PDF(s)".
+- **Would confirm it:** `ImproveOCRRequest(url: "archiveprocessor://improve-ocr?file=%2Ftmp%2Fa.pdf")` throws today. Clear if the intent's link parses and reaches the Improve OCR list.
+- **Status:** `open` — `W49.shortcuts-processor-intents-verify`.
+
+### S-087 · The Open Folder shortcut may lose its files off the Files tab and report "Opened" when refused
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §10).
+- **Where:** `Intents/ProcessorAppIntents.swift:15-23, :52-53`; `Views/OCRView.swift:596, :615, :618, :1855`; `ContentView.swift:208-210, :242-248`.
+- **Suspected behaviour:** the stored handler is never detached and `OCRView` is destroyed on the other tabs, so on Live Capture or Tools the stale closure writes into a torn-down view and the new view finds nothing; `admit` drops silently in review mode or during a location check; the dialog is unconditional.
+- **Would confirm it:** a VM XCUITest on the Tools tab feeding a scratch URL through the bridge; the Files list stays empty today. Clear if the files appear.
+- **Status:** `open` — `W49.shortcuts-processor-intents-verify`.
+
+### S-088 · The "Link printed footnotes and endnotes" switch is ignored by merges, resume, rotation regen and manual review
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §11).
+- **Where:** `OCR/PDFGenerator.swift:148, :225-232, :1136, :1144`; `OCR/OCRProcessor+Types.swift:54`; `OCR/OCRProcessor+Pipeline.swift:2395-2402, :2427`; `OCR/OCRProcessor+Tagging.swift:1419`; `OCR/OCRProcessor+ReviewFlows.swift:1519`; `ManualReview/ProcessorManualReviewFiling.swift:449`.
+- **Suspected behaviour:** `mergeDocumentPDFs` hard-codes the switch on, the resume and regen requests take the `true` default, and manual review never reads it, so with the switch off every multi-page document is still linked (citations too) and resume links single files a fresh run would not; the page-kind gate and the one-page line cache apply only to single-page writes, so the merge re-reads every page at 280 DPI and the help text's "skips handwritten pages and labels" is false there.
+- **Would confirm it:** `TextLayerNoteLinkTests`: two per-page PDFs written with the switch off, then merged; count `/Link` annotations (non-zero today). Clear if zero and the deferred resume request carries the switch.
+- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+
+### S-089 · On the compression-fallback path the cached lines may be in the wrong coordinates
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §12).
+- **Where:** `OCR/PDFGenerator.swift:229-232, :249, :260-263, :713-737`.
+- **Suspected behaviour:** the cache is filled from the decoded image; when the compressed write fails the same lines go to `writeArchival`, whose page is a 612×792 frame with the image centred, so markers and lines no longer share coordinates and destinations shift by the frame offset.
+- **Would confirm it:** `TextLayerTestDriver`: `writeArchival` on a letter page with a landscape JPEG, once with `preReadLines` from the image and once with `[:]`; the links differ today. Clear if identical.
+- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+
+### S-090 · A Live Capture merge failure, or a single surviving page, may leave unlinked PDFs with no notice
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §13).
+- **Where:** `Capture/LiveCaptureProcessor.swift:2083, :2100, :2163, :2189`.
+- **Suspected behaviour:** per-page linking is turned off from `pages.count`, the merge needs more than one PDF, and the merge's `catch` is empty; a page skipped by `holdsForOCR` or a failed merge leaves PDFs that `abb888000` now writes without the same-page links they had before.
+- **Would confirm it:** `writeSegmentFiles` with `doMerge`, two pages, the first page's OCR failed; the remaining PDF has no links and no note today. Clear if linked or noted.
+- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+
+### S-091 · `interpolateMissingAnchors` may point a marker at the previous note's continuation line
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §14).
+- **Where:** `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PrintedNoteLinks.swift:847-866`.
+- **Suspected behaviour:** the interpolation takes the first line strictly between anchors n and n+2 in the same column; a wrapped note n's second line satisfies that, so marker n+1 lands on note n's tail. The bench counts by page and would not see it.
+- **Would confirm it:** `PrintedNoteLinksTests` on the "continuous" fixture with a two-line note 1 and an unreadable "Z. Second note."; marker 2's destination is the continuation line today. Clear if it is note 2 or an abstention.
+- **Status:** `open` — `W49.proc-note-link-rules-verify`.
+
+### S-092 · Citation links may take a place-and-date parenthesis when the place is also an author's surname
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §15).
+- **Where:** `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/BibliographyCitationLinks.swift:225, :265, :275-281, :303`.
+- **Suspected behaviour:** the author regex accepts any capitalised word plus a year and the stop list holds no places, so "(Berlin, 1958; Cuba, 1962)" with an entry "Berlin, Isaiah. 1958." links the crisis to the essay; Lincoln, Washington, London, Paris and imprints like "(Washington, 1925)" behave the same. A wrong link is written into an archival PDF.
+- **Would confirm it:** `PrintedNoteLinksTests.testBibliographyCitationLinksAndAbstention` with that body line and entry; a link is made today. Clear if it abstains.
+- **Status:** `open` — `W49.proc-note-link-rules-verify`.
+
+### S-093 · The Manual Review Cancel button cancels nothing the Processor does
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §16).
+- **Where:** `packages/ArchiveCore/Sources/ArchiveCoreUI/ManualReview/ManualReviewEditor.swift:107-111, :530-532, :588-596, :607-614`; `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ManualReview/ProcessorManualReviewWindow.swift:29, :147, :159, :184, :205, :236`; the Reader's `ReaderManualReviewSheet.swift` has the same shape.
+- **Suspected behaviour:** Cancel cancels the editor's main-actor task, but every slow step runs in `Task.detached` and is awaited by `.value`, which does not pass cancellation on; the preview sheet still opens after the action returns. The commit body claims a working Cancel.
+- **Would confirm it:** `ManualReviewUITests` in the VM: about 30 JPEGs with Vision pre-read on, Export, then Cancel while busy; the sheet opens today. Clear if "Operation cancelled." and no sheet.
+- **Status:** `open` — `W49.manual-review-cancel-verify`.
+
+### S-094 · A manual-review edit may show as applied before it is saved, and be lost or fail unseen
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §17).
+- **Where:** `ManualReviewEditor.swift:543, :575-584, :592, :600-604`; `packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewSaveCoordinator.swift:15, :30-41, :48-75`; `ManualReviewStore.swift:50`.
+- **Suspected behaviour:** `draft = next` precedes the debounced save against the store's own rule; flush happens only on Close, prepare and Confirm, so an edit within 250 ms of Quit is lost and a save that fails after the title-bar close is shown to a view that is gone; the next keystroke clears the error; two overlapping flushes can save with a stale expected revision and report a false stale-draft error.
+- **Would confirm it:** the VM: type a date, ⌘Q at once, relaunch; the value is missing today. Also a 50-iteration `ManualReviewSaveCoordinatorTests` case with two overlapping flushes. Clear if the edit survives and both flushes land.
+- **Status:** `open` — `W49.manual-review-cancel-verify`.
+
+### S-095 · A failed measured image call may fall back to text with no signal and a wrong date note
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §18).
+- **Where:** `Tagging/UnifiedMetadata.swift:466, :482, :497-516`; `Tagging/DateRoute+Run.swift:51, :84`; `OCR/OCRProcessor+Tagging.swift:2142`.
+- **Suspected behaviour:** when `gatewayChat` returns nil the one call drops to the text call with `failure: nil`, so nothing reaches the run summary; the dating step records "no measured image route on this backend"; names switch to the dedicated call; pages whose JPEG encoding fails are dropped yet the reply counts as measured. The run reads as fully successful.
+- **Would confirm it:** `DateRouteTestDriver` §3 with a stub that refuses only the request carrying images; `taggingFailureNames` is empty and `imageNote == imageNoRoute` today. Clear if a failure is recorded.
+- **Status:** `open` — `W49.proc-unified-signals-verify`.
+
+### S-096 · A reply with no date object is never kept for resume and shows nothing
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §19).
+- **Where:** `Tagging/UnifiedMetadata.swift:299, :311`; `OCR/OCRProcessor+Tagging.swift:2043-2045, :2143`.
+- **Suspected behaviour:** `"date": null` parses as no trace, `answeredForResume` returns false and the progress save is skipped, so every resume buys the whole call again, page images included, with no warning. The commit body records the limit; nothing told the user.
+- **Would confirm it:** compose a unified reply with `"date": null` in the driver's stub, run `performTaggingPhase` with `pendingRunSaveOverride`; the saved run's `taggingProgress` lacks the document today. Clear if kept or warned.
+- **Status:** `open` — `W49.proc-unified-signals-verify`.
+
+### S-097 · The cost estimate prices the one metadata call in Auto Date mode, which never makes it
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §20).
+- **Where:** `Views/OCRView.swift:433, :450`; `Views/Settings/SettingsEstimateFooter.swift:89, :106`; `Models/ProviderModels.swift:142`; `OCR/OCRProcessor+Tagging.swift:1019`.
+- **Suspected behaviour:** `llmTags` is true for Auto Date, so the estimate adds the image-page term and the trace; the pipeline makes one trace call per document and no item-field call. The overstatement predates the range in a different shape.
+- **Would confirm it:** `ItemFieldsTestDriver` near `:506`: estimate under `.autoDate` on a remote gateway; the tagging term includes the image-page term today. Clear if it equals the trace-only figure.
+- **Status:** `open` — `W49.proc-unified-signals-verify`.
+
+### S-098 · The Local HD preset, the Output tab and OCRView still read the raw local checkbox after S-068
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §21).
+- **Where:** `Views/Settings/SettingsPresets.swift:62, :106, :161, :189`; `Views/Settings/SettingsOutputTab.swift:12-15, :38, :167-170`; `Views/OCRView.swift:108-113, :364, :394-395`; the rule: `Models/ProviderModels.swift:1063-1072`.
+- **Suspected behaviour:** with Keep pages on this Mac, a remote gateway URL and the local box ticked: the Local HD tile is highlighted ("Free and offline") and clicking it does nothing; the Output tab says rotation stays on Local Vision while the run makes LLM rotation calls to the remote host; OCRView asks for no gateway key and the run fails every page with an auth error when none is saved. `KNOWN_ISSUES.md` says the S-068 fix covers the picker, the Processing tab and the run.
+- **Would confirm it:** `SettingsTabsUITests` S-068 case extended: `ap.settings.preset.localHD` is selected and `ap.settings.rotationFallback` is present today. Clear if neither.
+- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+
+### S-099 · Find Flagged Files no longer stops at its limit
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, diff reading (record §22).
+- **Where:** `ReOCR/ReOCRFlaggedFinder.swift:11, :39-47`; `Views/ImproveOCRView.swift:398`.
+- **Suspected behaviour:** `c3f112777` moved `if files.count == limit { truncated = true; break }` from the `for` loop into a `switch` case, where `break` leaves the switch only; the walk continues through the whole tree with an `lstat` and a companion read (up to 16 MB) per PDF, and the detached task is never cancelled when the sheet closes. The list stays capped at 500, so the cost is time and I/O.
+- **Would confirm it:** five flagged PDFs, `find(in:limit: 1)`; `scanned == 5` today. Clear if `scanned == 2 && truncated`.
+- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+
+### S-100 · A Finder-tag read failure counts as "not flagged" in Find Flagged Files
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §23).
+- **Where:** `ReOCR/ReOCRFlaggedFinder.swift:57-62`; `packages/ArchiveCore/Sources/ArchiveCore/Tags/TagReading.swift` (`tagNames`).
+- **Suspected behaviour:** `tagNames` is nil on a read failure and its doc says nil is "unknown", but the finder maps it to `.unflagged`, so a PDF with no companion whose tag attribute cannot be read is counted as checked and clean, the S-072 shape on the other branch.
+- **Would confirm it:** `FlaggedFinderMessageUITests` with a companion-less PDF whose tag attribute is unreadable; the alert says nothing today. Clear if it reports a record that could not be read.
+- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+
+### S-101 · The S-073 failed-reread flag may be lost on Stop and Resume
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §24).
+- **Where:** `OCR/VisionPhotoRetry.swift:65-67, :81, :84-88`; `OCR/OCRProcessor+OCR.swift:1656`.
+- **Suspected behaviour:** the reservation is journaled before the read and a cancelled read sets no flag; on Resume the `tried.contains(index)` guard returns Vision text with `visionPhotoRetryFailed == nil`, so the page that a fresh run would report as a failed reread says nothing. The failure reason is dropped by `try?`.
+- **Would confirm it:** `VisionPhotoRetryContract`: `visionPhotoRetryIndices = [0]` with no completed result, then `rereadVisionPhoto(first, index: 0)`; the flag is nil today. Clear if true.
+- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+
+### S-102 · Own-server tagging, classification and Gemma label requests may bypass the supervisor turn
+
+- **Raised:** 2026-12-04 · `W49.proc-arch-review`, code reading (record §25).
+- **Where:** `OCR/OpenAICompatibleClient.swift:225-228` (covered), `:338-354` (not); `Capture/ContainerLabelGemma.swift:180-184`; `Segmentation/LocalSegmenter.swift:294-297`; `LocalModels/LocalModelSupervisor.swift:237, :252-259, :439, :444-448`.
+- **Suspected behaviour:** S-071's turn covers the OCR stream only; `sendRequest` (tagging, Vision-run classification, `correctPage`), the external Gemma label reader (8 GB) and the 2B segmenter still run beside a resident or reading managed worker. Routing `readExternal` through the turn as written would deadlock, because it runs inside `withStage` and the turn waits for `stage == nil`. Also: each external turn unloads and later reloads the managed worker, and an unload failure in an external turn is reported as a managed-model download problem.
+- **Would confirm it:** `LocalModelSupervisorContract`: hold a managed stand-in read open and call `textCompletion` against a loopback stand-in; it starts at once today. Clear if it waits.
+- **Status:** `open` — `W49.proc-external-server-turns-verify`.
