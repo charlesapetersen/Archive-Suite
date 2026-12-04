@@ -43,6 +43,8 @@ def log_gpu() -> None:
 
 def pack_type(pdir: Path) -> tuple[str, dict]:
     meta_path = pdir / "colab-pack.json"
+    if not meta_path.is_file():
+        meta_path = pdir / "pack-type.json"
     meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
     ptype = meta.get("pack_type") or ("vllm-ocr" if (pdir / "candidates.json").is_file() else "generic")
     return ptype, meta
