@@ -283,6 +283,8 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
         subprocess.check_call(["tar", "-xf", str(local / "images.tar"), "-C", str(local)])
         (local / "unpacked").touch()
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *cfg["pip"]])
+    # Colab base image ships stale torchao 0.10.0 which crashes peft>=0.21.2 (expects >0.16.0 or absent).
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
     from importlib.metadata import version  # noqa: PLC0415
 
     env = {name.split("=")[0]: version(name.split("=")[0]) for name in ("torch", *cfg["pip"])}
