@@ -52,6 +52,7 @@ def install_deps(selected_packs: list[str]) -> None:
     need_vllm = False
     need_mineru = False
     need_yolo = False
+    need_note_vlm = False
     for pname in selected_packs:
         pdir = DRIVE_ROOT / "packs" / pname
         ptype, meta = pack_type(pdir)
@@ -61,6 +62,14 @@ def install_deps(selected_packs: list[str]) -> None:
                 need_mineru = True
         elif ptype == "yolo-marks":
             need_yolo = True
+        elif ptype == "note-link-vlm":
+            need_note_vlm = True
+
+    if need_note_vlm:
+        subprocess.check_call(
+            [sys.executable, "-m", "pip", "install", "-q", "transformers>=4.49", "peft", "accelerate", "qwen-vl-utils", "pillow"]
+        )
+        print("note-link-vlm deps ready.", flush=True)
 
     if need_vllm:
         subprocess.check_call(
@@ -396,6 +405,24 @@ def main() -> int:
             run_seg_train_pack(pdir, rdir)
         elif ptype == "yolo-marks":
             run_yolo_marks_pack(pdir, rdir)
+        elif ptype == "note-link-vlm":
+            meta = json.loads((pdir / "colab-pack.json").read_text())
+            proc = subprocess.Popen(
+                [
+                    sys.executable, "-u", str(pdir / "note_link_vlm_train.py"),
+                    "--pack", str(pdir), "--out", str(rdir), "--epochs", str(meta.get("epochs", 3)),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                print(line, end="", flush=True)
+            rc = proc.wait()
+            if rc != 0:
+                raise RuntimeError(f"note_link_vlm_train.py failed with rc={rc}")
         else:
             raise RuntimeError(f"Unsupported pack_type {ptype} in {pdir}")
         print(f"<<< Finished pack {pname}", flush=True)

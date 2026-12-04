@@ -156,7 +156,14 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
             chunk_local = Path(tmpdir) / chunk_name
             chunk_local.write_bytes(data)
             try:
-                run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                for attempt in range(4):
+                    try:
+                        run_cmd([colab_bin, "upload", "-s", session, str(chunk_local), f"content/{chunk_name}"])
+                        break
+                    except subprocess.CalledProcessError:
+                        if attempt == 3:
+                            raise
+                        time.sleep(5 * (attempt + 1))
             finally:
                 chunk_local.unlink(missing_ok=True)
             chunk_names.append(chunk_name)
