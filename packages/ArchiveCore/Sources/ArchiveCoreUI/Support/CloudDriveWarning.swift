@@ -45,7 +45,17 @@ public enum CloudDriveWarning {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "This selection is in a cloud drive"
-        alert.informativeText = "“\(url.lastPathComponent)” is stored in a cloud drive. " + risks
+        let providerNote: String
+        if let provider = CloudDrivePolicy.provider(for: url) {
+            if provider.finderTagsSurviveRoundTrip {
+                providerNote = " (\(provider.rawValue): Finder tags generally sync, but evicted placeholders and conflict copies can still interrupt reading.)"
+            } else {
+                providerNote = " (\(provider.rawValue): macOS Finder tags are not reliably preserved across round-trip sync.)"
+            }
+        } else {
+            providerNote = ""
+        }
+        alert.informativeText = "“\(url.lastPathComponent)” is stored in a cloud drive.\(providerNote) " + risks
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Use Anyway")
         return alert.runModal() == .alertSecondButtonReturn
