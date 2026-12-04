@@ -56,14 +56,14 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
     "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" start --why "interactive sprint"
     ```
   - For a longer bounded sprint, pair with `/goal` in Antigravity and renew the lease each cycle (`gemini-ctl renew`).
-- **Dispatch headless workers safely:**
+- **Dispatch headless workers first (exhaust Claude/Codex subscriptions before Gemini direct — owner, 2026-12-04):**
   ```bash
-  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent claude|codex --brief-file <path>
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent auto|claude|codex --brief-file <path>
   ```
-  `gemini-ctl dispatch` checks read-only `claims/`, verifies live `status.json` ceilings (`claude` 5h < 88%, `codex` 5h < 30%,
-  weekly < 95%, non-expired tokens), strips API keys, creates an isolated `suite-wt-gemini-*` worktree, logs output to
-  `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and prints a JSON summary so Gemini can perform
-  **cross-family review** before publishing.
+  - **No weekly ceiling below 100%:** `gemini-ctl` lets Claude and Codex exhaust both their 5-hour and weekly subscription windows all the way to 100% (refusing only when actually exhausted/stopped or unauthenticated).
+  - **`--agent auto` (default):** Automatically picks whichever of Claude or Codex is available and resets soonest, so expiring subscription allowance is burned down before it resets.
+  - **Agent Manager-aligned permissions & guardrails:** `gemini-ctl dispatch` checks read-only `claims/`, strips API keys (subscription-only), verifies Codex ChatGPT-plan auth, injects Claude's one-year Keychain OAuth token (`agent-manager-claude-token`) when present, passes Agent Manager's `--allowedTools`/`--disallowedTools` (Claude) or `--approve-for-me` + `--add-dir` writable roots + `codex-deny-shims` (Codex) plus `ARCHIVE_UNATTENDED=1` and `ops/autonomous/bin` shims, creates an isolated `suite-wt-gemini-*` worktree off `origin/main`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and prints a JSON summary so Gemini can perform **cross-family review** before publishing.
+  - **Division of labor:** While Claude or Codex has remaining subscription quota (`gemini-ctl status` shows `Dispatch: Prefer headless ...`), Gemini acts primarily as a lightweight orchestrator — triaging the queue, writing focused worker briefs, dispatching Claude/Codex headlessly, reviewing diffs cross-family, publishing via `publish-main`, ticking the plan, and cleaning up worktrees. Execute implementation work directly in Gemini only when both Claude and Codex are exhausted/stopped, when a task specifically needs Gemini (e.g., cross-family review of Claude/Codex code or Gemini benchmarks), or for tiny coordination/hygiene fixes where spawning a worker is disproportionate overhead. Never hold `paused-for-gemini` while sitting idle or doing long direct Gemini coding if Claude/Codex still have unspent quota — either dispatch them or run `gemini-ctl stop` so Agent Manager burns their quota.
 - **Clean up finished worktrees immediately after publishing:**
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" cleanup [worktree-path]

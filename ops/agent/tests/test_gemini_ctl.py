@@ -35,12 +35,21 @@ class GeminiCtlTests(unittest.TestCase):
         self.fake_claude = self.root / "fake-claude"
         self.fake_claude.write_text("#!/bin/sh\necho fake-claude\n", encoding="utf-8")
         self.fake_claude.chmod(0o755)
+        self.fake_codex = self.root / "fake-codex"
+        self.fake_codex.write_text("#!/bin/sh\necho fake-codex\n", encoding="utf-8")
+        self.fake_codex.chmod(0o755)
+        self.codex_home = self.root / "codex-home"
+        self.codex_home.mkdir()
+        (self.codex_home / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt"}), encoding="utf-8")
         self.env = {
             **os.environ,
             "ARCHIVE_SUITE_STATE": str(self.suite_state),
             "AGENT_MANAGER_STATE": str(self.mgr_state),
             "ARCHIVE_SUITE_WORKTREE_ROOT": str(self.wt_root),
             "GEMINI_CTL_CLAUDE": str(self.fake_claude),
+            "GEMINI_CTL_CODEX": str(self.fake_codex),
+            "GEMINI_CTL_LONG_TOKEN_OFF": "1",
+            "CODEX_HOME": str(self.codex_home),
             "ANTHROPIC_API_KEY": "sk-test-should-be-stripped",
             "OPENAI_API_KEY": "sk-test-should-be-stripped",
             "GEMINI_API_KEY": "gm-test-should-be-stripped",
@@ -49,38 +58,94 @@ class GeminiCtlTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def _run(self, *args):
+    def _run(self, *args, env_override=None):
+        env = dict(self.env)
+        if env_override:
+            env.update(env_override)
         return subprocess.run(
             ["/usr/bin/python3", str(SCRIPT), *args],
-            env=self.env,
+            env=env,
             capture_output=True,
             text=True,
         )
 
-    def _write_status(self, claude_state="open", claude_5h=20.0, claude_wk=50.0, codex_state="stopped", codex_wk=100.0, token_expired=False):
+    def _write_status(
+        self,
+        claude_state="open",
+        claude_5h=20.0,
+        claude_wk=50.0,
+        claude_wk_reset=None,
+        codex_state="stopped",
+        codex_5h=None,
+        codex_wk=100.0,
+        codex_wk_reset=None,
+        token_expired=False,
+        long_token=False,
+        signed_out=False,
+        key="subscriptions",
+    ):
         now = time.time()
+        codex_windows = [
+            {
+                "role": "weekly",
+                "used_percent": codex_wk,
+                "read_at": now,
+                "resets_at": codex_wk_reset if codex_wk_reset is not None else now + 86400,
+                "reset_passed": False,
+            },
+        ]
+        if codex_5h is not None:
+            codex_windows.append(
+                {
+                    "role": "session",
+                    "used_percent": codex_5h,
+                    "read_at": now,
+                    "resets_at": now + 3600,
+                    "reset_passed": False,
+                }
+            )
         data = {
             "pool": {
                 "subs": {
-                    "claude": {"state": claude_state, "used_percent": claude_wk, "why": None},
-                    "codex": {"state": codex_state, "used_percent": codex_wk, "why": "weekly limit"},
+                    "claude": {
+                        "state": claude_state,
+                        "used_percent": claude_wk,
+                        "resets_at": claude_wk_reset if claude_wk_reset is not None else now + 172800,
+                        "why": None if claude_state == "open" else "weekly limit",
+                    },
+                    "codex": {
+                        "state": codex_state,
+                        "used_percent": codex_wk,
+                        "resets_at": codex_wk_reset if codex_wk_reset is not None else now + 86400,
+                        "why": None if codex_state == "open" else "weekly limit",
+                    },
                 }
             },
-            "usage": [
+            key: [
                 {
                     "provider": "claude",
-                    "readings": [{"token_expired": token_expired}],
+                    "readings": [
+                        {
+                            "token_expired": token_expired,
+                            "long_token": long_token,
+                            "signed_out": signed_out,
+                        }
+                    ],
                     "windows": [
-                        {"role": "session", "used_percent": claude_5h, "read_at": now, "reset_passed": False},
-                        {"role": "weekly", "used_percent": claude_wk, "read_at": now, "reset_passed": False},
+                        {"role": "session", "used_percent": claude_5h, "read_at": now, "resets_at": now + 3600, "reset_passed": False},
+                        {
+                            "role": "weekly",
+                            "used_percent": claude_wk,
+                            "read_at": now,
+                            "resets_at": claude_wk_reset if claude_wk_reset is not None else now + 172800,
+                            "reset_passed": False,
+                        },
                     ],
                 },
                 {
                     "provider": "codex",
                     "readings": [{"token_expired": False}],
-                    "windows": [
-                        {"role": "weekly", "used_percent": codex_wk, "read_at": now, "reset_passed": False},
-                    ],
+                    "windows": codex_windows,
                 },
             ],
         }
@@ -91,7 +156,11 @@ class GeminiCtlTests(unittest.TestCase):
         # Initially Agent Manager controls
         r0 = self._run("status", "--json")
         self.assertEqual(r0.returncode, 0, r0.stderr)
-        self.assertEqual(json.loads(r0.stdout)["controller"], "agent-manager")
+        st0 = json.loads(r0.stdout)
+        self.assertEqual(st0["controller"], "agent-manager")
+        # Live status.json uses "subscriptions": verify 5h reading is parsed (not None) and recommendation points to claude.
+        self.assertEqual(st0["quotas"]["claude"]["session_percent"], 20.0)
+        self.assertEqual(st0["recommended_agent"], "claude")
 
         # Start acquires lease
         r1 = self._run("start", "--ttl", "900", "--why", "test sprint")
@@ -116,28 +185,112 @@ class GeminiCtlTests(unittest.TestCase):
         r5 = self._run("status", "--json")
         self.assertEqual(json.loads(r5.stdout)["controller"], "agent-manager")
 
-    def test_dispatch_dry_run_strips_api_keys_and_checks_quotas(self):
-        self._write_status(claude_5h=25.0, claude_wk=60.0)
-        r = self._run("dispatch", "W49.notes-preview-s055", "--agent", "claude", "--brief", "Fix S-055", "--dry-run")
+    def test_dispatch_claude_dry_run_includes_allow_deny_and_exhausts_up_to_99_percent(self):
+        # Owner 2026-12-04: no weekly or 5h ceiling below 100% — 99% weekly and 96% 5h must be allowed.
+        self._write_status(claude_5h=96.0, claude_wk=99.0)
+        r = self._run(
+            "dispatch", "W49.notes-preview-s055",
+            "--agent", "claude",
+            "--model", "opus",
+            "--effort", "medium",
+            "--brief", "Fix S-055",
+            "--dry-run",
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
         self.assertTrue(out["dry_run"])
+        self.assertEqual(out["agent"], "claude")
         self.assertEqual(out["api_keys_present"], [])
+        self.assertEqual(out["unattended"], "1")
         self.assertEqual(out["argv"][0], str(self.fake_claude))
         self.assertIn("--permission-mode", out["argv"])
+        self.assertIn("--allowedTools", out["argv"])
+        self.assertIn("Edit", out["argv"])
+        self.assertIn("Bash", out["argv"])
+        self.assertIn("--disallowedTools", out["argv"])
+        self.assertIn("Bash(hdiutil:*)", out["argv"])
+        self.assertIn("--add-dir", out["argv"])
+        self.assertIn("--model", out["argv"])
+        self.assertIn("opus", out["argv"])
+        self.assertIn("--effort", out["argv"])
         # Must never touch claims directory during dry-run or dispatch
         self.assertFalse((self.suite_state / "claims").exists())
 
-    def test_dispatch_refuses_when_claude_5h_over_ceiling_or_token_expired(self):
-        self._write_status(claude_5h=91.0, claude_wk=60.0)
+    def test_dispatch_codex_dry_run_uses_approve_for_me_add_dir_and_no_weekly_ceiling(self):
+        # 99% weekly and 85% 5h must be allowed (no 30%/95% early caps).
+        self._write_status(claude_state="stopped", claude_wk=100.0, codex_state="open", codex_5h=85.0, codex_wk=99.0)
+        r = self._run(
+            "dispatch", "W49.proc-fix-s069",
+            "--agent", "codex",
+            "--model", "gpt-6.2-sol",
+            "--effort", "high",
+            "--brief", "Fix S-069",
+            "--dry-run",
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertEqual(out["agent"], "codex")
+        self.assertIn("--approve-for-me", out["argv"])
+        self.assertNotIn("--full-auto", out["argv"])
+        self.assertIn("--add-dir", out["argv"])
+        self.assertIn("-m", out["argv"])
+        self.assertIn("gpt-6.2-sol", out["argv"])
+        self.assertIn("model_reasoning_effort=high", out["argv"])
+        self.assertEqual(out["unattended"], "1")
+
+    def test_dispatch_codex_refuses_non_chatgpt_auth(self):
+        self._write_status(codex_state="open", codex_wk=20.0)
+        (self.codex_home / "auth.json").write_text(json.dumps({"auth_mode": "apikey"}), encoding="utf-8")
+        r = self._run("dispatch", "W49.notes-preview-s055", "--agent", "codex", "--brief", "Fix", "--dry-run")
+        self.assertEqual(r.returncode, 4)
+        self.assertIn("ChatGPT subscription", r.stderr)
+
+    def test_dispatch_refuses_only_when_exhausted_or_unauthenticated(self):
+        # 100% 5h window -> refused
+        self._write_status(claude_5h=100.0, claude_wk=60.0)
         r = self._run("dispatch", "W49.notes-preview-s055", "--agent", "claude", "--brief", "Fix S-055", "--dry-run")
         self.assertEqual(r.returncode, 4)
-        self.assertIn("5-hour window", r.stderr)
+        self.assertIn("5-hour window is exhausted", r.stderr)
 
-        self._write_status(claude_5h=10.0, claude_wk=50.0, token_expired=True)
+        # 100% weekly window -> refused
+        self._write_status(claude_5h=10.0, claude_wk=100.0)
+        r_wk = self._run("dispatch", "W49.notes-preview-s055", "--agent", "claude", "--brief", "Fix S-055", "--dry-run")
+        self.assertEqual(r_wk.returncode, 4)
+        self.assertIn("weekly window is exhausted", r_wk.stderr)
+
+        # Expired login without long token -> refused
+        self._write_status(claude_5h=10.0, claude_wk=50.0, token_expired=True, long_token=False)
         r2 = self._run("dispatch", "W49.notes-preview-s055", "--agent", "claude", "--brief", "Fix S-055", "--dry-run")
         self.assertEqual(r2.returncode, 4)
         self.assertIn("token is expired", r2.stderr)
+
+        # Expired login WITH long token active -> allowed!
+        self._write_status(claude_5h=10.0, claude_wk=50.0, token_expired=True, long_token=True)
+        r3 = self._run("dispatch", "W49.notes-preview-s055", "--agent", "claude", "--brief", "Fix S-055", "--dry-run")
+        self.assertEqual(r3.returncode, 0, r3.stderr)
+
+    def test_dispatch_auto_prefers_soonest_reset_and_exhausts_both_before_refusing(self):
+        now = time.time()
+        # Both open: codex resets sooner -> auto chooses codex so expiring allowance is exhausted first.
+        self._write_status(
+            claude_state="open", claude_wk=20.0, claude_wk_reset=now + 200000,
+            codex_state="open", codex_wk=60.0, codex_wk_reset=now + 36000,
+        )
+        r1 = self._run("dispatch", "W49.auto-test", "--agent", "auto", "--brief", "Do work", "--dry-run")
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        self.assertEqual(json.loads(r1.stdout)["agent"], "codex")
+
+        # Codex exhausted, Claude at 98% -> auto chooses claude to exhaust it.
+        self._write_status(claude_state="open", claude_wk=98.0, codex_state="stopped", codex_wk=100.0)
+        r2 = self._run("dispatch", "W49.auto-test", "--brief", "Do work", "--dry-run")
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertEqual(json.loads(r2.stdout)["agent"], "claude")
+
+        # Both exhausted -> auto refuses cleanly so Gemini knows to take overflow.
+        self._write_status(claude_state="stopped", claude_wk=100.0, codex_state="stopped", codex_wk=100.0)
+        r3 = self._run("dispatch", "W49.auto-test", "--agent", "auto", "--brief", "Do work", "--dry-run")
+        self.assertEqual(r3.returncode, 4)
+        self.assertIn("no Claude/Codex subscription available", r3.stderr)
 
     def test_dispatch_refuses_when_codex_stopped(self):
         self._write_status(codex_state="stopped", codex_wk=100.0)

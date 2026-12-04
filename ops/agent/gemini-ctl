@@ -10,10 +10,12 @@ Implements Owner Option 3 (2026-12-02):
 - `cleanup`: safely removes one or all clean, already-merged `suite-wt-gemini-*` worktrees
   and their local branches (never `--force`, never touches dirty or unmerged worktrees).
 - `dispatch`: safely launches unmodified official `claude -p` or `codex exec` workers in an
-  isolated linked worktree after verifying active claims, live subscription ceilings, stripped
-  API keys (subscription-only), and run logging. Auto-removes empty no-op worktrees when a
-  worker exits with zero commits and no dirty files. Never touches `~/.local/state/.../claims/`
-  for writing (read-only check only, avoiding schema conflicts with Agent Manager).
+  isolated linked worktree after verifying active claims, live subscription exhaustion status
+  (no weekly ceiling below 100% — exhausts Claude/Codex subscriptions first), Agent Manager-aligned
+  tool allow/deny lists and writable roots, stripped API keys (subscription-only), and run logging.
+  Auto-removes empty no-op worktrees when a worker exits with zero commits and no dirty files.
+  Never touches `~/.local/state/.../claims/` for writing (read-only check only, avoiding schema
+  conflicts with Agent Manager).
 
 Stdlib only, Python 3.9+.
 """
@@ -25,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -33,15 +36,77 @@ DEFAULT_SUITE_STATE = Path(os.path.expanduser("~/.local/state/archive-autonomous
 DEFAULT_MANAGER_STATE = Path(os.path.expanduser("~/.local/state/agent-manager"))
 DEFAULT_WORKTREE_ROOT = Path("/Users/cp1/Claude/.worktrees/archive-suite")
 DEFAULT_HEAVY_LOCK = Path("/Users/cp1/Claude/Agent Manager/bin/heavy-lock")
+DEFAULT_BENCH_CACHE = Path(os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal"))
 
 GEMINI_PAUSE_FILE = "paused-for-gemini"
 DEFAULT_TTL_SECONDS = 1800
 MIN_TTL_SECONDS = 120
 MAX_TTL_SECONDS = 7200
 
-CLAUDE_5H_CEILING = 88.0
-CODEX_5H_CEILING = 30.0
-WEEKLY_CEILING = 95.0
+# Owner 2026-12-04: no weekly ceiling below 100% — let gemini-ctl exhaust Claude and Codex
+# subscriptions first before spending Gemini capacity. Only refuse once actually exhausted (100% / stopped).
+WEEKLY_CEILING = None
+EXHAUSTED_PERCENT = 100.0
+
+CLAUDE_LONG_TOKEN_SERVICE = "agent-manager-claude-token"
+CODEX_PLAN_MODE = "chatgpt"
+
+TOOL_DIRS = (
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "~/.local/bin",
+    "/usr/bin",
+    "/bin",
+    "/usr/sbin",
+    "/sbin",
+)
+
+# Match Agent Manager/engine/config.py DEFAULT_ALLOW and launch.py GENERIC_DENY + Archive Suite deny.
+CLAUDE_ALLOWED_TOOLS = (
+    "Bash",
+    "Edit",
+    "Write",
+    "Read",
+    "Grep",
+    "Glob",
+    "Task",
+    "Agent",
+    "Workflow",
+    "TodoWrite",
+    "NotebookEdit",
+    "WebFetch",
+    "WebSearch",
+)
+CLAUDE_DISALLOWED_TOOLS = (
+    "Bash(sudo:*)",
+    "Bash(launchctl:*)",
+    "Bash(rm -rf:*)",
+    "Bash(rm -fr:*)",
+    "Bash(rm -r:*)",
+    "Bash(rm -R:*)",
+    "Bash(git push --force:*)",
+    "Bash(git push -f:*)",
+    "Bash(git push --force-with-lease:*)",
+    "Bash(git reset --hard:*)",
+    "Bash(git clean:*)",
+    "Bash(git worktree remove --force:*)",
+    "Bash(git worktree remove -f:*)",
+    "Bash(git branch -D:*)",
+    "Bash(git commit --no-verify:*)",
+    "Bash(git commit -n:*)",
+    "Bash(git push --no-verify:*)",
+    "Bash(shutdown:*)",
+    "Bash(reboot:*)",
+    "Bash(halt:*)",
+    "Bash(diskutil:*)",
+    "Bash(dd:*)",
+    "Bash(mkfs:*)",
+    "Bash(curl:*)",
+    "Bash(wget:*)",
+    "Bash(hdiutil:*)",
+    "Bash(gh release:*)",
+    "Bash(/opt/homebrew/bin/gh release:*)",
+)
 
 API_KEY_VARS = (
     "ANTHROPIC_API_KEY",
@@ -379,19 +444,58 @@ def read_manager_status(mgr_state=None):
         return None
 
 
+def claude_long_token():
+    """Return the owner's one-year Claude OAuth token from Keychain if present, else None. Never logged."""
+    if os.environ.get("AGENT_MANAGER_LONG_TOKEN_OFF") or os.environ.get("GEMINI_CTL_LONG_TOKEN_OFF"):
+        return None
+    try:
+        res = subprocess.run(
+            ["/usr/bin/security", "find-generic-password", "-s", CLAUDE_LONG_TOKEN_SERVICE, "-w"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    tok = res.stdout.strip()
+    return tok if res.returncode == 0 and tok else None
+
+
+def codex_auth_problem(env=None):
+    """Return refusal string if Codex is not signed into the ChatGPT subscription plan, else None."""
+    active_env = env if env is not None else os.environ
+    if active_env.get("GEMINI_CTL_SKIP_CODEX_AUTH_CHECK"):
+        return None
+    home = active_env.get("CODEX_HOME") or "~/.codex"
+    path = Path(os.path.expanduser(home)) / "auth.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError:
+        return f"codex is not signed in ({path} cannot be read)"
+    except (ValueError, TypeError):
+        return f"codex sign-in record {path} is not valid JSON"
+    mode = data.get("auth_mode") if isinstance(data, dict) else None
+    if not isinstance(mode, str) or CODEX_PLAN_MODE not in mode.lower():
+        return f"codex is signed in with {mode!r}, not the ChatGPT subscription plan"
+    return None
+
+
 def summarize_quotas(status_data):
-    """Extract subscription state and 5h/weekly used_percent for claude and codex."""
+    """Extract subscription state, 5h/weekly used_percent, resets, and auth flags for claude and codex."""
     out = {}
     if not isinstance(status_data, dict):
         return out
     subs = (status_data.get("pool") or {}).get("subs") or {}
-    usage_list = status_data.get("usage") or []
+    # Live Agent Manager status.json publishes windows under "subscriptions"; keep "usage" as legacy fallback.
+    usage_list = status_data.get("subscriptions") or status_data.get("usage") or []
     by_provider = {u.get("provider"): u for u in usage_list if isinstance(u, dict)}
     for agent in ("claude", "codex"):
         sub = subs.get(agent) or {}
         prov = by_provider.get(agent) or {}
         session_pct = None
+        session_resets = None
         weekly_pct = sub.get("used_percent")
+        weekly_resets = sub.get("resets_at")
         best_session_read = -1.0
         best_weekly_read = -1.0
         for w in prov.get("windows") or []:
@@ -402,43 +506,110 @@ def summarize_quotas(status_data):
                 continue
             read_at = float(w.get("read_at") or 0.0)
             role = w.get("role")
+            resets_at = w.get("resets_at")
+            resets_val = float(resets_at) if isinstance(resets_at, (int, float)) and not isinstance(resets_at, bool) else None
             if role == "session" and read_at >= best_session_read:
                 session_pct = float(pct)
+                session_resets = resets_val
                 best_session_read = read_at
             elif role == "weekly" and read_at >= best_weekly_read:
                 weekly_pct = float(pct)
+                if resets_val is not None:
+                    weekly_resets = resets_val
                 best_weekly_read = read_at
-        token_expired = any(
-            isinstance(r, dict) and r.get("token_expired")
-            for r in (prov.get("readings") or [])
-        )
+        readings = [r for r in (prov.get("readings") or []) if isinstance(r, dict)]
+        token_expired = any(bool(r.get("token_expired")) for r in readings)
+        signed_out = any(bool(r.get("signed_out")) for r in readings)
+        long_token = any(bool(r.get("long_token")) for r in readings)
+        long_token_refused = any(bool(r.get("long_token_refused")) for r in readings)
         out[agent] = {
             "state": sub.get("state") or "unknown",
             "why": sub.get("why"),
             "session_percent": session_pct,
+            "session_resets_at": session_resets,
             "weekly_percent": float(weekly_pct) if isinstance(weekly_pct, (int, float)) else None,
+            "weekly_resets_at": float(weekly_resets) if isinstance(weekly_resets, (int, float)) else None,
             "token_expired": token_expired,
+            "signed_out": signed_out,
+            "long_token": long_token,
+            "long_token_refused": long_token_refused,
         }
     return out
 
 
-def quota_refusal(agent, quotas):
-    """Return refusal reason string if `agent` should not be dispatched right now, else None."""
+def format_reset(epoch):
+    if not isinstance(epoch, (int, float)):
+        return None
+    return time.strftime("%a %H:%M", time.localtime(epoch))
+
+
+def quota_refusal(agent, quotas, has_long_token=False):
+    """Return refusal reason string only when `agent` is actually exhausted/stopped or unauthenticated.
+
+    Owner 2026-12-04: no weekly ceiling below 100% — let gemini-ctl exhaust Claude and Codex subscriptions.
+    """
     info = quotas.get(agent)
     if not info:
         return None
     if info.get("state") == "stopped":
-        return f"{agent} is stopped in Agent Manager ({info.get('why') or 'limit reached'})"
-    if info.get("token_expired"):
-        return f"{agent} login token is expired in Agent Manager status; re-sign-in before dispatching"
+        reset = format_reset(info.get("weekly_resets_at") or info.get("session_resets_at"))
+        tail = f"; resets {reset}" if reset else ""
+        return f"{agent} is stopped in Agent Manager ({info.get('why') or 'limit reached'}{tail})"
+    if info.get("long_token_refused"):
+        return f"{agent} one-year token was refused; re-issue via `claude setup-token` before dispatching"
+    claude_backed = agent == "claude" and (bool(info.get("long_token")) or bool(has_long_token))
+    if info.get("signed_out") and not claude_backed:
+        return f"{agent} is signed out in Agent Manager status; sign in before dispatching"
+    if info.get("token_expired") and not claude_backed:
+        return f"{agent} login token is expired in Agent Manager status (no long token active); re-sign-in before dispatching"
     wk = info.get("weekly_percent")
-    if isinstance(wk, (int, float)) and wk >= WEEKLY_CEILING:
-        return f"{agent} weekly usage is at {wk:.0f}% (ceiling {WEEKLY_CEILING:.0f}%)"
+    if isinstance(wk, (int, float)) and wk >= EXHAUSTED_PERCENT:
+        reset = format_reset(info.get("weekly_resets_at"))
+        tail = f"; resets {reset}" if reset else ""
+        return f"{agent} weekly window is exhausted ({wk:.0f}%{tail})"
     sess = info.get("session_percent")
-    ceiling = CLAUDE_5H_CEILING if agent == "claude" else CODEX_5H_CEILING
-    if isinstance(sess, (int, float)) and sess >= ceiling:
-        return f"{agent} 5-hour window is at {sess:.0f}% (start ceiling {ceiling:.0f}%)"
+    if isinstance(sess, (int, float)) and sess >= EXHAUSTED_PERCENT:
+        reset = format_reset(info.get("session_resets_at"))
+        tail = f"; resets {reset}" if reset else ""
+        return f"{agent} 5-hour window is exhausted ({sess:.0f}%{tail})"
     return None
+
+
+def pick_best_agent(quotas, has_long_token=False):
+    """Choose the best available Claude/Codex subscription to exhaust first.
+
+    Returns `(chosen_agent_or_None, refusals_by_agent)`.
+    Prefers the subscription whose weekly window resets soonest (so allowance isn't wasted before reset),
+    breaking ties by lower weekly usage.
+    """
+    eligible = []
+    refusals = {}
+    for agent in ("claude", "codex"):
+        refusal = quota_refusal(agent, quotas, has_long_token=(has_long_token if agent == "claude" else False))
+        if refusal:
+            refusals[agent] = refusal
+            continue
+        if not find_agent_binary(agent):
+            refusals[agent] = f"official {agent} CLI binary not found"
+            continue
+        if agent == "codex":
+            auth_err = codex_auth_problem()
+            if auth_err:
+                refusals[agent] = auth_err
+                continue
+        info = quotas.get(agent) or {}
+        resets = info.get("weekly_resets_at")
+        wk = info.get("weekly_percent")
+        sort_key = (
+            float(resets) if isinstance(resets, (int, float)) else float("inf"),
+            float(wk) if isinstance(wk, (int, float)) else 50.0,
+            0 if agent == "codex" else 1,
+        )
+        eligible.append((sort_key, agent))
+    if not eligible:
+        return None, refusals
+    eligible.sort(key=lambda pair: pair[0])
+    return eligible[0][1], refusals
 
 
 def top_queue_items(repo, limit=6):
@@ -466,8 +637,24 @@ def top_queue_items(repo, limit=6):
             return parsed[:limit]
     except ValueError:
         pass
-    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
-    return lines[:limit]
+    items = []
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if s.startswith("{"):
+            try:
+                obj = json.loads(s)
+                if isinstance(obj, dict):
+                    items.append(obj)
+                    continue
+            except ValueError:
+                pass
+        items.append(s)
+    # Prefer showing runnable (`ok`) items first when queue.sh emits JSONL objects.
+    ok_items = [x for x in items if isinstance(x, dict) and x.get("status") == "ok"]
+    other_items = [x for x in items if not (isinstance(x, dict) and x.get("status") == "ok")]
+    return (ok_items + other_items)[:limit]
 
 
 def find_agent_binary(agent):
@@ -485,10 +672,64 @@ def scrubbed_env(extra=None):
     env = dict(os.environ)
     for key in API_KEY_VARS:
         env.pop(key, None)
-    # Prevent Claude/Codex nested-session env leaks.
+    # Prevent Claude/Codex nested-session env leaks (matches Agent Manager/engine/launch.py: keep CODEX_HOME).
     for key in list(env):
-        if key.startswith("CLAUDECODE"):
+        if key.startswith("CLAUDE") or (key.startswith("CODEX") and key != "CODEX_HOME"):
             env.pop(key, None)
+    if extra:
+        env.update(extra)
+    return env
+
+
+def worker_writable_dirs(repo, state, mgr_state, wt_root):
+    """Writable roots granted to headless workers (matches Agent Manager/engine/launch.py codex_dirs)."""
+    raw = [
+        str(repo),
+        str(state),
+        str(mgr_state),
+        os.path.realpath("/tmp"),
+        os.path.realpath(tempfile.gettempdir()),
+        str(wt_root),
+        str(DEFAULT_BENCH_CACHE),
+    ]
+    out = []
+    for d in raw:
+        if d and d not in out:
+            out.append(d)
+    return out
+
+
+def worker_path(agent, repo, state, current_path):
+    """Prepend deny/GUI shims and Homebrew/local tool dirs to PATH (matches Agent Manager/engine/launch.py)."""
+    dirs = []
+    if agent == "codex":
+        codex_shims = state / "codex-deny-shims"
+        if codex_shims.is_dir():
+            dirs.append(str(codex_shims))
+    gui_shims = repo / "ops" / "autonomous" / "bin"
+    if gui_shims.is_dir():
+        dirs.append(str(gui_shims))
+    for d in TOOL_DIRS:
+        expanded = os.path.expanduser(d)
+        if expanded not in dirs:
+            dirs.append(expanded)
+    rest = [p for p in (current_path or "").split(":") if p and p not in dirs]
+    return ":".join(dirs + rest)
+
+
+def worker_env(agent, repo, state, tag, long_token=None, extra=None):
+    env = scrubbed_env()
+    env["PATH"] = worker_path(agent, repo, state, env.get("PATH"))
+    if agent == "claude" and long_token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = long_token
+    pyguard = repo / "ops" / "autonomous" / "pyguard"
+    if pyguard.is_dir():
+        existing_pp = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = f"{pyguard}:{existing_pp}" if existing_pp else str(pyguard)
+    env["AUTONOMOUS_HEAVY_ENABLED"] = "1"
+    env["ARCHIVE_UNATTENDED"] = "1"
+    env["ARCHIVE_ORCHESTRATED_BY"] = "gemini"
+    env["ARCHIVE_ORCHESTRATED_TAG"] = tag
     if extra:
         env.update(extra)
     return env
@@ -498,9 +739,19 @@ def slugify(tag):
     return re.sub(r"[^A-Za-z0-9._-]+", "-", tag).strip("-")[:48] or "item"
 
 
-def build_worker_command(agent, binary, prompt_text, worktree_path):
+def build_worker_command(
+    agent,
+    binary,
+    prompt_text,
+    worktree_path,
+    writable_dirs=(),
+    model=None,
+    effort=None,
+    fallback_model=None,
+    max_budget_usd=None,
+):
     if agent == "claude":
-        return [
+        cmd = [
             binary,
             "-p",
             prompt_text,
@@ -509,14 +760,35 @@ def build_worker_command(agent, binary, prompt_text, worktree_path):
             "--output-format",
             "text",
         ]
-    return [
+        if model:
+            cmd += ["--model", str(model)]
+        if fallback_model:
+            cmd += ["--fallback-model", str(fallback_model)]
+        if effort:
+            cmd += ["--effort", str(effort)]
+        if max_budget_usd is not None:
+            cmd += ["--max-budget-usd", str(max_budget_usd)]
+        add_dirs = [str(d) for d in writable_dirs if os.path.isdir(d)]
+        if add_dirs:
+            cmd += ["--add-dir", *add_dirs]
+        cmd += ["--allowedTools", *CLAUDE_ALLOWED_TOOLS]
+        cmd += ["--disallowedTools", *CLAUDE_DISALLOWED_TOOLS]
+        return cmd
+    cmd = [
         binary,
         "exec",
         "-C",
         str(worktree_path),
-        "--full-auto",
-        prompt_text,
+        "--approve-for-me",
     ]
+    for d in writable_dirs:
+        cmd += ["--add-dir", str(d)]
+    if effort:
+        cmd += ["-c", f"model_reasoning_effort={effort}"]
+    if model:
+        cmd += ["-m", str(model)]
+    cmd.append(prompt_text)
+    return cmd
 
 
 def cmd_status(args):
@@ -526,6 +798,8 @@ def cmd_status(args):
     lease = read_lease(st)
     claims = active_claims(st)
     quotas = summarize_quotas(read_manager_status(mgr))
+    has_long_token = claude_long_token() is not None
+    recommended_agent, dispatch_refusals = pick_best_agent(quotas, has_long_token=has_long_token)
     owner_pause = (st / "paused-for-owner").exists()
     worktrees = active_gemini_worktrees()
     queue = top_queue_items(repo, limit=6)
@@ -536,6 +810,8 @@ def cmd_status(args):
         "owner_paused": owner_pause,
         "claims": claims,
         "quotas": quotas,
+        "recommended_agent": recommended_agent,
+        "dispatch_refusals": dispatch_refusals,
         "gemini_worktrees": worktrees,
         "top_queue": queue,
     }
@@ -554,9 +830,22 @@ def cmd_status(args):
         for a, q in quotas.items():
             s = f"{q['session_percent']:.0f}%" if q.get("session_percent") is not None else "?"
             w = f"{q['weekly_percent']:.0f}%" if q.get("weekly_percent") is not None else "?"
-            extra = " [TOKEN EXPIRED]" if q.get("token_expired") else ""
-            parts.append(f"{a}={q['state']} (5h:{s}, wk:{w}){extra}")
+            reset = format_reset(q.get("weekly_resets_at"))
+            reset_str = f", resets {reset}" if reset else ""
+            extra = ""
+            if q.get("long_token_refused"):
+                extra = " [LONG TOKEN REFUSED]"
+            elif q.get("signed_out") and not (a == "claude" and (q.get("long_token") or has_long_token)):
+                extra = " [SIGNED OUT]"
+            elif q.get("token_expired") and not (a == "claude" and (q.get("long_token") or has_long_token)):
+                extra = " [TOKEN EXPIRED]"
+            parts.append(f"{a}={q['state']} (5h:{s}, wk:{w}{reset_str}){extra}")
         print("Quotas:     " + " | ".join(parts))
+    if recommended_agent:
+        print(f"Dispatch:   Prefer headless {recommended_agent} first (no weekly ceiling — exhaust Claude/Codex before Gemini direct)")
+    else:
+        reasons = "; ".join(f"{a}: {r}" for a, r in sorted(dispatch_refusals.items()))
+        print(f"Dispatch:   Claude & Codex unavailable ({reasons or 'exhausted'}) — Gemini direct overflow mode")
     live_claims = [c for c in claims if c["live"]]
     print(f"Live claims: {len(live_claims)}" + (
         " (" + ", ".join(f"{c['tag']}:{c['agent'] or '?'}" for c in live_claims) + ")" if live_claims else ""
@@ -567,7 +856,10 @@ def cmd_status(args):
         print("Top queue items:")
         for item in queue[:5]:
             if isinstance(item, dict):
-                print(f"  - {item.get('tag')} ({item.get('lane') or '?'}; uses:{item.get('uses') or '?'})")
+                lanes = ",".join(item.get("lanes") or []) or item.get("lane") or "?"
+                uses = ",".join(item.get("uses") or []) if isinstance(item.get("uses"), list) else (item.get("uses") or "?")
+                st_str = item.get("status") or "?"
+                print(f"  - {item.get('tag')} ({st_str}; lane:{lanes}; uses:{uses})")
             else:
                 print(f"  - {item}")
     return 0
@@ -679,56 +971,95 @@ def cmd_dispatch(args):
             print(f"Refused: {tag} is already claimed by a live Agent Manager session (pid={c['pid']}).", file=sys.stderr)
             return 3
 
-    # 2. Check live subscription quota ceilings unless explicitly bypassed in dry-run.
+    # 2. Resolve agent (`auto` picks whichever subscription should be exhausted first) & check exhaustion.
     quotas = summarize_quotas(read_manager_status(mgr))
-    refusal = quota_refusal(args.agent, quotas)
-    if refusal and not args.ignore_quota:
-        print(f"Refused: {refusal}", file=sys.stderr)
-        return 4
+    long_tok = claude_long_token()
+    has_long_token = long_tok is not None
+    chosen_agent = args.agent
+    if chosen_agent == "auto":
+        chosen_agent, refusals = pick_best_agent(quotas, has_long_token=has_long_token)
+        if not chosen_agent:
+            if args.ignore_quota:
+                chosen_agent = "claude" if find_agent_binary("claude") else "codex"
+            else:
+                detail = "; ".join(f"{a}: {r}" for a, r in sorted(refusals.items()))
+                print(f"Refused: no Claude/Codex subscription available ({detail})", file=sys.stderr)
+                return 4
+    else:
+        refusal = quota_refusal(chosen_agent, quotas, has_long_token=(has_long_token if chosen_agent == "claude" else False))
+        if refusal and not args.ignore_quota:
+            print(f"Refused: {refusal}", file=sys.stderr)
+            return 4
 
-    # 3. Verify unmodified official CLI binary exists.
-    binary = find_agent_binary(args.agent)
+    # 3. Verify subscription-only auth (Codex) and unmodified official CLI binary.
+    if chosen_agent == "codex":
+        auth_err = codex_auth_problem()
+        if auth_err:
+            print(f"Refused: {auth_err}", file=sys.stderr)
+            return 4
+
+    binary = find_agent_binary(chosen_agent)
     if not binary:
-        print(f"Refused: official {args.agent} CLI binary not found on PATH or standard locations.", file=sys.stderr)
+        print(f"Refused: official {chosen_agent} CLI binary not found on PATH or standard locations.", file=sys.stderr)
         return 5
 
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime())
     slug = slugify(tag)
     branch = f"gemini-{slug}-{stamp}"
-    wt_path = worktree_root() / f"suite-wt-gemini-{slug}-{stamp}"
+    wt_root = worktree_root()
+    wt_path = wt_root / f"suite-wt-gemini-{slug}-{stamp}"
     runs_dir = st / "gemini-runs"
-    log_path = runs_dir / f"{stamp}-{slug}-{args.agent}.log"
+    log_path = runs_dir / f"{stamp}-{slug}-{chosen_agent}.log"
 
-    env = scrubbed_env({
-        "ARCHIVE_ORCHESTRATED_BY": "gemini",
-        "ARCHIVE_ORCHESTRATED_TAG": tag,
-    })
-    cmd = build_worker_command(args.agent, binary, prompt_text, wt_path)
+    writable_dirs = worker_writable_dirs(repo, st, mgr, wt_root)
+    env = worker_env(
+        chosen_agent,
+        repo,
+        st,
+        tag,
+        long_token=(long_tok if chosen_agent == "claude" else None),
+    )
+    cmd = build_worker_command(
+        chosen_agent,
+        binary,
+        prompt_text,
+        wt_path,
+        writable_dirs=writable_dirs,
+        model=args.model,
+        effort=args.effort,
+        fallback_model=args.fallback_model,
+        max_budget_usd=args.max_budget_usd,
+    )
 
     if args.dry_run:
         out = {
             "dry_run": True,
             "tag": tag,
-            "agent": args.agent,
+            "requested_agent": args.agent,
+            "agent": chosen_agent,
             "binary": binary,
             "worktree": str(wt_path),
             "branch": branch,
             "log": str(log_path),
             "api_keys_present": [k for k in API_KEY_VARS if k in env],
+            "claude_long_token_present": bool(chosen_agent == "claude" and "CLAUDE_CODE_OAUTH_TOKEN" in env),
+            "unattended": env.get("ARCHIVE_UNATTENDED"),
+            "writable_dirs": writable_dirs,
             "argv": cmd,
-            "quotas": quotas.get(args.agent),
+            "quotas": quotas.get(chosen_agent),
         }
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0
 
     # Refresh lease so Agent Manager stays yielded while this worker runs.
-    write_lease(max(args.ttl, args.timeout + 300), why=f"dispatch {tag} ({args.agent})", state=st)
+    write_lease(max(args.ttl, args.timeout + 300), why=f"dispatch {tag} ({chosen_agent})", state=st)
     wt_path.parent.mkdir(parents=True, exist_ok=True)
     runs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Create isolated linked worktree from local HEAD (never edits primary checkout).
+    # Create isolated linked worktree from origin/main (falling back to main/HEAD; never edits primary checkout).
+    base_ref = resolve_base_ref(repo) or "HEAD"
     add_res = subprocess.run(
-        ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(wt_path), "HEAD"],
+        ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(wt_path), base_ref],
         capture_output=True,
         text=True,
     )
@@ -761,12 +1092,13 @@ def cmd_dispatch(args):
         ["/usr/bin/git", "-C", str(wt_path), "status", "--short"],
         capture_output=True, text=True,
     ).stdout.strip()
+    compare_ref = f"^{base_ref}" if base_ref != "HEAD" else "^main"
     commits_out = subprocess.run(
-        ["/usr/bin/git", "-C", str(wt_path), "log", "--oneline", "HEAD@{0}", "^main"],
+        ["/usr/bin/git", "-C", str(wt_path), "log", "--oneline", "HEAD@{0}", compare_ref],
         capture_output=True, text=True,
     ).stdout.strip()
 
-    # Auto-remove empty worktrees (no commits ahead of main and clean working tree) so failed/no-op runs never pile up.
+    # Auto-remove empty worktrees (no commits ahead of base and clean working tree) so failed/no-op runs never pile up.
     worktree_removed = False
     if not status_out and not commits_out:
         clean_res = cleanup_worktree(repo, wt_path)
@@ -779,7 +1111,7 @@ def cmd_dispatch(args):
 
     result = {
         "tag": tag,
-        "agent": args.agent,
+        "agent": chosen_agent,
         "exit_code": rc,
         "timed_out": timed_out,
         "elapsed_seconds": elapsed,
@@ -822,15 +1154,20 @@ def build_parser():
     p_clean.add_argument("--json", action="store_true")
     p_clean.set_defaults(func=cmd_cleanup)
 
-    p_status = sub.add_parser("status", help="Show active controller, lease TTL, claims, quotas, and top queue.")
+    p_status = sub.add_parser("status", help="Show active controller, lease TTL, claims, quotas, dispatch recommendation, and top queue.")
     p_status.add_argument("--json", action="store_true")
     p_status.set_defaults(func=cmd_status)
 
     p_disp = sub.add_parser("dispatch", help="Safely run an unmodified Claude/Codex worker in an isolated worktree.")
     p_disp.add_argument("tag", help="Queue item tag (e.g. W49.notes-preview-s055).")
-    p_disp.add_argument("--agent", choices=("claude", "codex"), required=True)
+    p_disp.add_argument("--agent", choices=("auto", "claude", "codex"), default="auto",
+                        help="Worker agent: 'auto' (default) picks the available Claude/Codex subscription resetting soonest.")
     p_disp.add_argument("--brief", default=None, help="Inline task prompt.")
     p_disp.add_argument("--brief-file", default=None, help="Path to file containing task prompt.")
+    p_disp.add_argument("--model", default=None, help="Optional model override (e.g. opus, fable, gpt-6.2-sol, gpt-6.2-astra).")
+    p_disp.add_argument("--effort", default=None, help="Optional effort override (e.g. medium, high, xhigh).")
+    p_disp.add_argument("--fallback-model", default=None, help="Optional Claude fallback model (e.g. sonnet).")
+    p_disp.add_argument("--max-budget-usd", type=float, default=None, help="Optional Claude --max-budget-usd bound.")
     p_disp.add_argument("--ttl", type=int, default=DEFAULT_TTL_SECONDS)
     p_disp.add_argument("--timeout", type=int, default=1800, help="Worker timeout in seconds (default 1800).")
     p_disp.add_argument("--dry-run", action="store_true", help="Verify guardrails and print planned argv without running.")

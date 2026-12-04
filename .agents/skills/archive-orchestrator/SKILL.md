@@ -23,18 +23,18 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" status
   ```
-  Shows who is steering (`gemini` vs `agent-manager`), lease time remaining, live claims, Claude/Codex quota ceilings, and top runnable queue items.
+  Shows who is steering (`gemini` vs `agent-manager`), lease time remaining, live claims, Claude/Codex exhaustion status, the preferred headless dispatch target (`Dispatch:`), and top runnable queue items.
 
 - **Renew lease during a multi-step sprint:**
   ```bash
   "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" renew --ttl 1800
   ```
 
-- **Dispatch a headless Claude or Codex worker safely:**
+- **Dispatch a headless Claude or Codex worker safely (PREFERRED FIRST):**
   ```bash
-  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent claude|codex --brief-file <path>
+  "/Users/cp1/Claude/Archive Suite/ops/agent/gemini-ctl" dispatch <TAG> --agent auto|claude|codex --brief-file <path>
   ```
-  Automatically checks read-only `claims/`, enforces live subscription ceilings (`claude` 5h < 88%, `codex` 5h < 30%, weekly < 95%, non-expired tokens), strips all API keys (subscription-only), creates an isolated linked worktree under `~/Claude/.worktrees/archive-suite/suite-wt-gemini-*`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and returns a JSON summary for Gemini to review.
+  Automatically checks read-only `claims/`, prefers whichever Claude/Codex subscription resets soonest (`--agent auto`, default), imposes **no weekly ceiling below 100%** (exhausts Claude and Codex subscriptions first; refuses only when actually exhausted/stopped or unauthenticated), strips all API keys (subscription-only), injects Claude's Keychain one-year OAuth token when present, passes Agent Manager's full headless permissions (`--allowedTools`/`--disallowedTools` + `--add-dir` for Claude; `--approve-for-me` + `--add-dir` + `codex-deny-shims` for Codex; `ARCHIVE_UNATTENDED=1` + `ops/autonomous/bin` shims for both), creates an isolated linked worktree off `origin/main` under `~/Claude/.worktrees/archive-suite/suite-wt-gemini-*`, logs output to `~/.local/state/archive-autonomous/gemini-runs/`, auto-removes empty no-op worktrees, and returns a JSON summary for Gemini to review.
 
 - **Clean up a finished worktree immediately after publishing:**
   ```bash
@@ -52,9 +52,11 @@ All control and safe worker dispatch goes through the single script `/Users/cp1/
 
 1. **Always start with `gemini-ctl start`** and inspect the top `TIER RC` queue items and live quota headroom. Never pull 1.1/2.0 items ahead of runnable `TIER RC` work (Option 4B).
 2. **Never collide with active claims:** If an item is listed under `Live claims`, leave it alone until Agent Manager's in-flight worker finishes.
-3. **Dispatch or execute directly:**
-   - Dispatch bounded Claude/Codex workers via `gemini-ctl dispatch` when they have quota headroom and the task benefits from a fresh worker worktree.
-   - Use Gemini directly for planning, cross-family diff review, triage, docs/queue hygiene, and overflow work when Claude/Codex are capped or have an expired token.
+3. **Exhaust Claude and Codex subscriptions FIRST (owner, 2026-12-04):**
+   - Whenever `gemini-ctl status` shows Claude or Codex available (below 100% / not stopped), **default to dispatching headless workers via `gemini-ctl dispatch <TAG> --agent auto` (or explicit `--agent claude|codex` for `(agent: codex)` / cross-family pairing)** so those subscriptions are exhausted first.
+   - Keep Gemini lightweight while Claude/Codex have quota: use Gemini for queue triage, writing tight worker briefs, cross-family diff review, publishing, and small docs/queue hygiene fixes.
+   - Execute substantial implementation work directly in Gemini only when **both** Claude and Codex are exhausted/stopped (or waiting on reset), or when the task specifically requires Gemini (e.g., cross-family review of Claude/Codex code, Gemini benchmarks).
+   - Never hold `paused-for-gemini` idle or do long direct Gemini coding while Claude/Codex have unused quota — either dispatch them or run `gemini-ctl stop` so Agent Manager uses their capacity.
    - Batch 2–3 small same-app bugs into one build/test cycle when practical.
 4. **Cross-family review before publishing:** Inspect every worker's diff and test results in its worktree. Only publish clean, verified commits via `publish-main` from a linked worktree, then tick the item with `ops/autonomous/plan-edit.sh` and immediately run `gemini-ctl cleanup <worktree>` so finished worktrees and branches never accumulate.
 5. **Respect ToS and rate limits strictly:**
