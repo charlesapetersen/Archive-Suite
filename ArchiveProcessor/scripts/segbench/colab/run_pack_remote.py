@@ -305,7 +305,7 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
                "--images", str(local / "images"), "--model", cfg["model"], "--revision",
                cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
                "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
-               "--lr", str(t["lr"]), "--accum", str(t["accum"]),
+               "--lr", str(t["lr"]), "--accum", str(t["accum"]), "--max-len", str(t.get("max_len", 24576)),
                *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         assert proc.stdout is not None
