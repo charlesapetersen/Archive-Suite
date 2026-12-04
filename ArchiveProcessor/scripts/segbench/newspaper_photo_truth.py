@@ -356,7 +356,7 @@ def cmd_sheet(a):
 
 # ---------------------------------------------------------------- the student packet (owner, 2026-12-04)
 
-STUDENT_PACK = 'student-pack'
+HANDOFF = REH / 'newspaper-photo-truth' / 'student-handoff'   # the item's private handoff folder
 STUDENT_MINUTES = '2 to 2.5 hours'
 STUDENT_START = """Photographed newspaper pages · Disputed words · Reader {reader}
 
@@ -387,13 +387,17 @@ on this Mac does not touch answers already saved in the original sheet.
 
 Collect the returned {answers} privately. It carries the same build
 as sheet/key.json, so the newspaper runner's fold checks it against the frozen key.
-The existing fold covers the owner's first four pages; scoring the other pages
-from a student's answers needs a scope decision first.
+Owner, 2026-12-04: the student's review of all {pages} pages supersedes the
+first-four-pages owner scope. The fold's scope (REVIEW_PAGES) is still four, so
+W46.newspaper-photo-truth widens it to all {pages} before folding this export:
+  cp RETURNED.json {cache}/sheet/answers.json
+  NEWSPAPER_PHOTO_TRUTH_CACHE={cache} \\
+    /usr/local/bin/python3 ArchiveProcessor/scripts/segbench/newspaper_photo_truth.py fold {cache}/sheet/answers.json
 """
 
 
 def student_pack(reader: str = 's1') -> Path:
-    """Copy the frozen owner sheet into OUT/student-pack/packets/<name>.zip with its page images, so a student can
+    """Copy the frozen owner sheet into HANDOFF/packets/<name>.zip with its page images, so a student can
     review it offline. The questions, key and build are unchanged; only image paths, browser storage, the export
     name and a Restore control differ, so the returned export folds against sheet/key.json."""
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,30}', reader):
@@ -435,7 +439,7 @@ def student_pack(reader: str = 's1') -> Path:
                                                             answers=answers).encode()}
     for page, img in imgs:
         files[f'{name}/pages/{page}.jpg'] = (OUT / 'prep' / img).read_bytes()
-    out = OUT / STUDENT_PACK / 'packets'
+    out = HANDOFF / 'packets'
     out.mkdir(parents=True, exist_ok=True)
     zip_path = out / f'{name}.zip'
     with tempfile.NamedTemporaryFile(dir=out, suffix='.zip', delete=False) as tmp:
@@ -448,8 +452,8 @@ def student_pack(reader: str = 's1') -> Path:
     with zipfile.ZipFile(zip_path) as z:
         if z.testzip() is not None or sorted(z.namelist()) != sorted(files):
             raise ValueError('The packet did not verify')
-    (OUT / STUDENT_PACK / 'OWNER-HANDOFF.txt').write_text(STUDENT_HANDOFF.format(
-        zip=f'packets/{name}.zip', build=key['build'], pages=len(imgs), answers=answers))
+    (HANDOFF / 'OWNER-HANDOFF.txt').write_text(STUDENT_HANDOFF.format(
+        zip=f'packets/{name}.zip', build=key['build'], pages=len(imgs), answers=answers, cache=OUT))
     return zip_path
 
 
@@ -743,7 +747,7 @@ def main():
     f.add_argument('--exclude', action='append', default=[], metavar='PAGE', help='Apply an owner exclusion from the notes')
     f.add_argument('--notes-reviewed', action='store_true', help='Confirm scoped page, place and sheet notes have been applied')
     f.set_defaults(fn=cmd_fold)
-    p = sub.add_parser('student-pack', help='the frozen sheet as an offline student ZIP under OUT/student-pack')
+    p = sub.add_parser('student-pack', help='the frozen sheet as an offline student ZIP under HANDOFF')
     p.add_argument('--reader', default='s1', help='a short label for this student (storage and export name)')
     p.set_defaults(fn=cmd_student_pack)
     a = ap.parse_args()

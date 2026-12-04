@@ -259,7 +259,8 @@ class StudentPack(unittest.TestCase):
 
     def test_packet_is_self_contained_and_keeps_the_build(self):
         import zipfile
-        with tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)):
+        with tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
+                patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
             self.cache(Path(t))
             path = N.student_pack('s1')
             with zipfile.ZipFile(path) as z:
@@ -275,17 +276,18 @@ class StudentPack(unittest.TestCase):
             self.assertIn("u.download='newspaper-photo-truth-answers-s1.json'", html)
             self.assertIn('id="impf"', html)
             self.assertIn("B._build!==BUILD", html)
-            self.assertIn('abc123', (Path(t) / 'student-pack/OWNER-HANDOFF.txt').read_text())
+            self.assertIn('abc123', (Path(t) / 'handoff/OWNER-HANDOFF.txt').read_text())
 
     def test_refuses_a_changed_template_or_mismatched_key(self):
         for html, pages, msg in ((self.SHEET.replace('id="exp"', 'id="export"'), ('n1', 'n2'), 'template changed'),
                                  (self.SHEET, ('n1',), 'differ from its key'),
                                  (self.SHEET.replace("BUILD='abc123'", "BUILD='other'"), ('n1', 'n2'), 'same build')):
-            with self.subTest(msg), tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)):
+            with self.subTest(msg), tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
+                patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
                 self.cache(Path(t), html, pages)
                 with self.assertRaisesRegex(ValueError, msg):
                     N.student_pack('s1')
-                self.assertFalse((Path(t) / 'student-pack').exists())
+                self.assertFalse((Path(t) / 'handoff').exists())
         with self.assertRaisesRegex(ValueError, 'short lower-case'):
             N.student_pack('../x')
 

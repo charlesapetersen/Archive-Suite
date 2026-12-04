@@ -29,7 +29,7 @@ def main():
     a = ap.parse_args()
     out = Path(a.out)
     name = f'newspaper-review-{a.reader}'
-    with zipfile.ZipFile(N.OUT / N.STUDENT_PACK / 'packets' / f'{name}.zip') as z:
+    with zipfile.ZipFile(N.HANDOFF / 'packets' / f'{name}.zip') as z:
         z.extractall(out)
     sheet = (out / name / 'index.html').resolve()
     key = json.loads((N.OUT / 'sheet' / 'key.json').read_text())
@@ -41,12 +41,20 @@ def main():
         page.on('request', lambda r: outside.append(r.url) if not r.url.startswith(sheet.parent.as_uri()) else None)
         page.goto(sheet.as_uri())
         page.wait_for_selector('#im')
-        pages = page.evaluate('items.length')
+        pages, boxes = page.evaluate('items.length'), 0
         for i in range(pages):
             page.evaluate(f'pi={i};cur=0;show()')
             page.wait_for_function("document.getElementById('im').complete")
             assert page.evaluate("document.getElementById('im').naturalWidth") > 0, f'page {i} image did not load'
+            boxed = page.evaluate('items[pi].places.filter(x=>x.box).length')
+            page.wait_for_function(f"document.querySelectorAll('#wrap .bx').length == {boxed}", timeout=5000)
+            drawn = page.evaluate("document.querySelectorAll('#wrap .bx').length")
+            boxes += drawn
         page.evaluate('pi=0;cur=0;show()')
+        page.keyboard.press('+')
+        zoomed = page.inner_text('#zl')
+        page.keyboard.press('0')
+        assert zoomed != '100%' and page.inner_text('#zl') == '100%', zoomed
         page.keyboard.press('1')
         first = page.evaluate('items[0].page')
         place = page.evaluate('items[0].places[0].id')
@@ -67,7 +75,7 @@ def main():
         browser.close()
     assert not outside, outside
     rulings = N.scoped_fold(G.load_pages(), json.loads((N.OUT / 'compare.json').read_text()), key, answers, [], False)
-    print(json.dumps({'pages': pages, 'images_loaded': pages, 'outside_requests': 0, 'export': export.name,
+    print(json.dumps({'pages': pages, 'images_loaded': pages, 'boxes_drawn': boxes, 'zoom': zoomed, 'outside_requests': 0, 'export': export.name,
                       'build': answers['_build'], 'restored': True,
                       'fold_statuses': sorted({r['status'] for r in rulings['pages'].values()})}))
 
