@@ -1894,6 +1894,7 @@ extension OCRProcessor {
                             runConfig: SessionProcessingConfig?) -> OutputWriteRequest {
         let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
         let linkNotes = activeResolvedSettings?.values[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
+        let exportCSV = activeResolvedSettings?.values[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
         return OutputWriteRequest(
             imageURL: imageURL, source: source, outputURL: outputURL, result: result, model: model,
             gatewayName: runConfig.map { $0.gateway?.displayName } ?? currentGateway?.displayName,
@@ -1903,7 +1904,7 @@ extension OCRProcessor {
                 ?? currentLocalAgent?.provenanceModelName,
             pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns, textLayer: textLayerOptions,
             copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
-            linkPrintedNotes: linkNotes)
+            linkPrintedNotes: linkNotes, exportTablesAsCSV: exportCSV)
     }
 
     /// Write one output PDF (and, copying source tags, its tags). Off the main actor.
@@ -1939,6 +1940,10 @@ extension OCRProcessor {
                 // sibling pre-OCRed site. `copySourceTags` implies `.copySource`.
                 outcome.tagWriteOK = OCRProcessor.writeOutputTags(sourceTags, to: r.outputURL, stampUnread: false)
                 outcome.tags = sourceTags
+            }
+            if r.exportTablesAsCSV, let text = r.result.text, let table = TableCSVExporter.extract(text: text) {
+                let csvURL = r.outputURL.deletingPathExtension().appendingPathExtension("csv")
+                try? table.csv.write(to: csvURL, atomically: true, encoding: .utf8)
             }
             return outcome
         } catch {
