@@ -12,6 +12,23 @@ public enum BibliographyCitationLinks {
         public let searchText: String    // folded lowercased entry header for co-author disambiguation
         public let box: CGRect           // normalized top-left origin
         public let toPDF: CGAffineTransform
+        /// The year is printed in parentheses, "Berlin, I. (1958)." (author-date with a comma before the year).
+        public let yearInParentheses: Bool
+    }
+
+    /// W49.proc-note-link-rules-verify (S-092): what the bibliography says about how its citations read.
+    struct Index {
+        var byExact: [String: [Entry]] = [:]
+        var byBare: [String: [Entry]] = [:]
+        /// Most entries print the year in parentheses, the style whose body citations read "(Berlin, 1958)". In the
+        /// other author-date style a citation reads "(Berlin 1958)", and "(Berlin, 1958)" is a place and a date.
+        var commaCitations = false
+        /// Words printed as a place of publication ("Berlin: Springer", "Washington, DC:"): a citation led by one may be
+        /// the place, not the author.
+        var imprintPlaces: Set<String> = []
+        /// The folded authors (before the first comma or period) of entry headers that could not be parsed: their
+        /// entries are not in the index, so a citation of one of them could be matched to another of that name.
+        var unparsedHeaders: [String] = []
     }
 
     public static func find(in pages: [PrintedNoteLinks.Page], unread: Set<Int> = []) -> [PrintedNoteLinks.Link] {
@@ -22,16 +39,17 @@ public enum BibliographyCitationLinks {
         let startPageIndex = ordered[bibStart].index
         guard !unread.contains(where: { $0 >= startPageIndex }) else { return [] }
 
-        let entries = parseEntries(in: ordered, start: bibStart, openerLine: openerLine)
+        let parsed = parseEntries(in: ordered, start: bibStart, openerLine: openerLine)
+        let entries = parsed.entries
         guard entries.count >= 2 else { return [] }
 
         // Index by (leadKey, year) and (leadKey, bareYear) for O(1) lookup with exact ambiguity checking.
-        var byExact: [String: [Entry]] = [:]
-        var byBare: [String: [Entry]] = [:]
+        var index = Index(imprintPlaces: parsed.imprintPlaces, unparsedHeaders: parsed.unparsedHeaders)
         for entry in entries {
-            byExact["\(entry.leadKey)|\(entry.year)", default: []].append(entry)
-            byBare["\(entry.leadKey)|\(entry.bareYear)", default: []].append(entry)
+            index.byExact["\(entry.leadKey)|\(entry.year)", default: []].append(entry)
+            index.byBare["\(entry.leadKey)|\(entry.bareYear)", default: []].append(entry)
         }
+        index.commaCitations = entries.filter(\.yearInParentheses).count * 2 > entries.count
 
         let bodyPages = ordered[..<bibStart]
         var links: [PrintedNoteLinks.Link] = []
@@ -39,7 +57,7 @@ public enum BibliographyCitationLinks {
             let cols = PrintedNoteLinks.splitColumns(in: page)
             let regions = cols.isEmpty ? [page] : cols
             for col in regions {
-                links += citations(in: col, sourcePage: page, byExact: byExact, byBare: byBare)
+                links += citations(in: col, sourcePage: page, index: index)
             }
         }
         return links
@@ -79,8 +97,11 @@ public enum BibliographyCitationLinks {
         return before >= box.height * 0.4 && after >= box.height * 0.35
     }
 
-    private static func parseEntries(in pages: [PrintedNoteLinks.Page], start: Int, openerLine: Int) -> [Entry] {
+    private static func parseEntries(in pages: [PrintedNoteLinks.Page], start: Int, openerLine: Int)
+        -> (entries: [Entry], imprintPlaces: Set<String>, unparsedHeaders: [String]) {
         var entries: [Entry] = []
+        var imprintPlaces = Set<String>()
+        var unparsedHeaders: [String] = []
         var lastAuthorPrefix = ""
 
         for i in start..<pages.count {
@@ -102,7 +123,7 @@ public enum BibliographyCitationLinks {
                 var groups: [[PrintedNoteLinks.Line]] = []
                 for (idx, line) in bodyLines.enumerated() {
                     if stopHeadings.contains(foldKey(line.text)), isIsolated(idx, in: bodyLines) {
-                        return entries
+                        return (entries, imprintPlaces, unparsedHeaders)
                     }
                     let atLeft = line.box.minX <= leftMargin + 0.018
                     let hasGap = idx > 0 && (line.box.minY - bodyLines[idx - 1].box.maxY) >= medH * 0.35
@@ -125,7 +146,15 @@ public enum BibliographyCitationLinks {
                     if let dashMatch = header.prefixMatch(of: #/^(?:[—–_-]{2,})\.?\s*/#), !lastAuthorPrefix.isEmpty {
                         header = lastAuthorPrefix + " " + String(header[dashMatch.range.upperBound...])
                     }
-                    guard let parsed = parseEntryHeader(header) else { continue }
+                    imprintPlaces.formUnion(imprintPlaceWords(in: header))
+                    guard let parsed = parseEntryHeader(header) else {
+                        let trimmed = header.trimmingCharacters(in: .whitespaces)
+                        if looksLikeAuthorStart(trimmed),
+                           let lead = trimmed.split(whereSeparator: { $0 == "," || $0 == "." }).first {
+                            unparsedHeaders.append(foldKey(String(lead)))
+                        }
+                        continue
+                    }
                     if !parsed.authorPrefix.isEmpty {
                         lastAuthorPrefix = parsed.authorPrefix
                     }
@@ -136,12 +165,31 @@ public enum BibliographyCitationLinks {
                         bareYear: parsed.bareYear,
                         searchText: foldKey(header),
                         box: firstLine.box,
-                        toPDF: page.toPDF
+                        toPDF: page.toPDF,
+                        yearInParentheses: parsed.yearInParentheses
                     ))
                 }
             }
         }
-        return entries
+        return (entries, imprintPlaces, unparsedHeaders)
+    }
+
+    /// S-092: the place of publication in an entry header: a sentence after the year and the title that opens with
+    /// "Place:" or "Place, DC:" before a publisher ("Oxford: Clarendon", "New York: Knopf"). A title's own colon
+    /// ("Truman: A Life") is the first sentence after the year and is not read as a place.
+    private static func imprintPlaceWords(in header: String) -> Set<String> {
+        guard let year = header.firstMatch(of: #/\b(?:1[5-9][0-9]{2}|20[0-9]{2})[a-z]?\)?\.?/#) else { return [] }
+        let sentences = header[year.range.upperBound...].components(separatedBy: ". ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        var places = Set<String>()
+        for sentence in sentences.dropFirst() {
+            guard let m = sentence.prefixMatch(of: #/((?:[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+\s)*[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+)(?:,\s*[A-Z]\.?\s?[A-Z]\.?)?\s*:\s+\p{Lu}/#)
+            else { continue }
+            let place = String(m.1)
+            places.insert(foldKey(place))
+            if let last = place.split(separator: " ").last { places.insert(foldKey(String(last))) }
+        }
+        return places
     }
 
     private static func looksLikeAuthorStart(_ text: String) -> Bool {
@@ -155,7 +203,8 @@ public enum BibliographyCitationLinks {
         return false
     }
 
-    private static func parseEntryHeader(_ text: String) -> (leadKey: String, year: String, bareYear: String, authorPrefix: String)? {
+    private static func parseEntryHeader(_ text: String)
+        -> (leadKey: String, year: String, bareYear: String, authorPrefix: String, yearInParentheses: Bool)? {
         // Find first plausible publication year (1500..2099) with optional single-letter suffix (1981a).
         guard let ym = text.firstMatch(of: #/\b(1[5-9][0-9]{2}|20[0-9]{2})([a-z])?\b/#) else {
             return nil
@@ -178,7 +227,8 @@ public enum BibliographyCitationLinks {
         }
         let leadKey = foldKey(leadRaw)
         guard leadKey.count >= 2, leadKey.contains(where: \.isLetter) else { return nil }
-        return (leadKey, year, bareYear, beforeYear)
+        let inParentheses = text[..<ym.range.lowerBound].last == "("
+        return (leadKey, year, bareYear, beforeYear, inParentheses)
     }
 
     // MARK: - Body Citation Scanning
@@ -186,8 +236,7 @@ public enum BibliographyCitationLinks {
     private static func citations(
         in col: PrintedNoteLinks.Page,
         sourcePage: PrintedNoteLinks.Page,
-        byExact: [String: [Entry]],
-        byBare: [String: [Entry]]
+        index: Index
     ) -> [PrintedNoteLinks.Link] {
         guard !col.lines.isEmpty else { return [] }
         // Concatenate lines in reading order with tracked UTF-16/String offsets to support wrapped citations.
@@ -223,11 +272,18 @@ public enum BibliographyCitationLinks {
             // Split grouped citations on ';', tracking exact character offset for each clause.
             var clauseStart = insideStart
             let parts = inside.split(separator: ";", omittingEmptySubsequences: false)
+            // S-092: a group in which a "Name, Year" clause names no entry ("(Berlin, 1958; Cuba, 1962)") reads as
+            // places and dates: none of its "Name, Year" clauses is linked.
+            let placesAndDates = parts.contains { part in
+                let clause = part.trimmingCharacters(in: .whitespaces)
+                return isCommaYearClause(clause) && matchCitationClause(clause, index: index) == nil
+            }
             for part in parts {
                 let partStr = String(part)
                 let leadingWS = partStr.prefix(while: \.isWhitespace).count
                 let trimmed = partStr.trimmingCharacters(in: .whitespaces)
-                if let match = matchCitationClause(trimmed, byExact: byExact, byBare: byBare) {
+                if !(placesAndDates && isCommaYearClause(trimmed)),
+                   let match = matchCitationClause(trimmed, index: index) {
                     let absStart = clauseStart + leadingWS + match.relOffset
                     let absEnd = absStart + match.relLen
                     if let box = subBox(for: absStart..<absEnd, in: spans) {
@@ -246,10 +302,14 @@ public enum BibliographyCitationLinks {
         return links
     }
 
+    /// "Berlin, 1958" or "see Berlin, 1958a": a single name, a comma, then a year (S-092).
+    private static func isCommaYearClause(_ clause: String) -> Bool {
+        clause.firstMatch(of: #/^(?:[a-z.,\s]+\s)?[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’\-]+,\s*(1[5-9][0-9]{2}|20[0-9]{2})[a-z]?(?![0-9A-Za-z])/#) != nil
+    }
+
     private static func matchCitationClause(
         _ clause: String,
-        byExact: [String: [Entry]],
-        byBare: [String: [Entry]]
+        index: Index
     ) -> (entry: Entry, relOffset: Int, relLen: Int)? {
         guard clause.count >= 5, !clause.contains("="), !clause.contains("<"), !clause.contains(">"), !clause.contains("%") else {
             return nil
@@ -283,6 +343,14 @@ public enum BibliographyCitationLinks {
         // Extract lead author key and optional co-author tokens for disambiguation.
         let (leadKey, coAuthors) = parseCitationAuthors(authorChunk)
         guard leadKey.count >= 2 else { return nil }
+        // S-092: "(Berlin, 1958)" is a citation only where the bibliography's style writes one so; where the lead is
+        // printed in the bibliography as a place of publication, or an entry header naming it could not be parsed (its
+        // entry is not in the index), the clause is not linked.
+        if isCommaYearClause(working), !index.commaCitations { return nil }
+        if index.imprintPlaces.contains(leadKey) { return nil }
+        if index.unparsedHeaders.contains(leadKey) { return nil }
+        let byExact = index.byExact
+        let byBare = index.byBare
 
         let candidates: [Entry]
         if !suffix.isEmpty {

@@ -291,6 +291,11 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th></th><th>NES</th><th>Per 1,000 pages</th></tr></thead><tbody id="r6-rows"></tbody></table></div>
     <p class="note" id="r6-note"></p>
   </section>
+  <section class="panel" id="note-link-rules">
+    <div class="head"><h2>Printed note and citation links: a rule check on whole books</h2><span class="meta">same Vision text · before and after</span></div>
+    <div class="tbl"><table><thead><tr><th>Work</th><th>Layout</th><th>Note links before</th><th>After</th><th>Citation links before</th><th>After</th></tr></thead><tbody id="nlr-rows"></tbody></table></div>
+    <p class="note" id="nlr-note"></p>
+  </section>
 
   <header class="part" id="farmshare">
     <div class="eyebrow">Part 4 · Open-weight models on FarmShare · L40S GPUs</div>
@@ -7860,6 +7865,37 @@ const DATA = {
 "matrix_floor":0.49,
 "status":"Azure and Textract remain benchmark comparisons without Processor clients. Transkribus remains a 25-page spot check. The owner declined the remaining 71 uploads (call 25)."
 }
+},
+"note_link_rules":{
+"_source":"W49.proc-note-link-rules-verify (2026-12-04): the shipped PrintedNoteLinks and BibliographyCitationLinks rules compiled twice (origin/main at 63af297cd, and the patched rules) into the whole-book bench runner (ArchiveProcessor/scripts/segbench/note_link_bench_driver.swift, plus a count of citation links) and run on the same Vision text of each whole PDF under the heavy lock. Per-link lists stayed in the local bench cache; only these counts are published.",
+"rows":[
+{
+"work":"SPCEX6ZG",
+"layout":"1-col endnotes article, 19 pp",
+"before":19,
+"after":19,
+"citations_before":0,
+"citations_after":0
+},
+{
+"work":"B78DWR9G",
+"layout":"2-up monograph with backmatter endnotes, 214 pp",
+"before":353,
+"after":352,
+"citations_before":0,
+"citations_after":0
+},
+{
+"work":"UBSMGH6J",
+"layout":"author-date control article, 13 pp",
+"before":0,
+"after":0,
+"citations_before":0,
+"citations_after":0
+}
+],
+"dropped":"The one link the change removes (B78DWR9G, PDF page 72 to the note page 194) was a synthesized anchor for note 12 placed on the only line between notes 11 and 13; that line is set at the continuation indent (x 0.051 against note starts at 0.035), so it carries note 11 over: the S-091 failure on a real book. Judged from the line geometry, not by reading the page.",
+"scope":"No citation link appears on these works before or after, so S-092's rules are measured by the unit cases only (PrintedNoteLinksTests). The frozen 81-page truth does not sample page 72."
 },
 "farmshare":{
 "truth":[
@@ -55724,16 +55760,16 @@ true,
 "routes":{
 "apple-vision":{
 "n":15,
-"pdf_mean":0.889,
-"jpeg_mean":0.8468,
+"pdf_mean":0.9164,
+"jpeg_mean":0.8351,
 "sharper_n":10,
-"sharper_pdf":0.8531,
-"sharper_jpeg":0.8208,
+"sharper_pdf":0.8996,
+"sharper_jpeg":0.8676,
 "upscaled_n":5,
-"upscaled_pdf":0.9609,
-"upscaled_jpeg":0.8988,
-"all96_pdf":0.8137,
-"all96_jpeg":0.8071
+"upscaled_pdf":0.9498,
+"upscaled_jpeg":0.7702,
+"all96_pdf":0.8307,
+"all96_jpeg":0.818
 },
 "qwen3-vl-8b-mlx4":{
 "n":15,
@@ -85031,6 +85067,12 @@ document.getElementById('r6-note').textContent = 'Same pages, same scorer; panel
    R6.all96.azure_vs_textract[0] + ' points higher than Textract (paired interval ' + R6.all96.azure_vs_textract[1] + ' to +' + R6.all96.azure_vs_textract[2] +
    '). The interval spans zero, so the direction is uncertain on other pages. The observed gap exceeds the ' + R6.all96.matrix_floor +
    '-point overall threshold in the formal tie rule for the 96-page matrix. Neither vendor has a pair in that matrix. ' + R6.all96.status : '');
+
+// Note-link rule check (W49.proc-note-link-rules-verify).
+const NLR = DATA.note_link_rules;
+document.getElementById('nlr-rows').innerHTML = NLR.rows.map(r => '<tr><td>' + r.work + '</td><td>' + r.layout + '</td><td>' + r.before + '</td><td>' + r.after +
+  '</td><td>' + r.citations_before + '</td><td>' + r.citations_after + '</td></tr>').join('');
+document.getElementById('nlr-note').textContent = NLR.dropped + ' ' + NLR.scope + ' Source: ' + NLR._source;
 
 // Part 4: FarmShare.
 const FS = DATA.farmshare;

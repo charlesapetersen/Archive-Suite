@@ -1812,7 +1812,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/PrintedNoteLinks.swift:847-866`.
 - **Suspected behaviour:** the interpolation takes the first line strictly between anchors n and n+2 in the same column; a wrapped note n's second line satisfies that, so marker n+1 lands on note n's tail. The bench counts by page and would not see it.
 - **Would confirm it:** `PrintedNoteLinksTests` on the "continuous" fixture with a two-line note 1 and an unreadable "Z. Second note."; marker 2's destination is the continuation line today. Clear if it is note 2 or an abstention.
-- **Status:** `open` — `W49.proc-note-link-rules-verify`.
+- **Status:** `fixed` by `W49.proc-note-link-rules-verify` (2026-12-04, Claude Opus 5.5): reproduced in `PrintedNoteLinksTests.testMissingNoteLabelSkipsThePreviousNotesContinuation` on unpatched code, and once on B78DWR9G in the whole-book replay. The gap line must be set at the note-start indent and be the only one; otherwise no anchor.
 
 ### S-092 · Citation links may take a place-and-date parenthesis when the place is also an author's surname
 
@@ -1820,7 +1820,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/BibliographyCitationLinks.swift:225, :265, :275-281, :303`.
 - **Suspected behaviour:** the author regex accepts any capitalised word plus a year and the stop list holds no places, so "(Berlin, 1958; Cuba, 1962)" with an entry "Berlin, Isaiah. 1958." links the crisis to the essay; Lincoln, Washington, London, Paris and imprints like "(Washington, 1925)" behave the same. A wrong link is written into an archival PDF.
 - **Would confirm it:** `PrintedNoteLinksTests.testBibliographyCitationLinksAndAbstention` with that body line and entry; a link is made today. Clear if it abstains.
-- **Status:** `open` — `W49.proc-note-link-rules-verify`.
+- **Status:** `fixed` by `W49.proc-note-link-rules-verify` (2026-12-04, Claude Opus 5.5): reproduced in `PrintedNoteLinksTests.testPlaceAndYearParenthesisIsNotACitation`. "Name, Year" links only in a parenthesised-year bibliography; groups with an unmatched such clause, imprint places and unparsed entries' authors abstain. Residual lone case: `W49.proc-note-link-residuals`.
 
 ### S-093 · The Manual Review Cancel button cancels nothing the Processor does
 

@@ -422,4 +422,71 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertEqual(rLinks.count, 5)
         XCTAssertEqual(rLinks.map { [$0.source, $0.target] }, [[0, 7], [1, 7], [3, 8], [4, 8], [5, 9]])
     }
+
+    /// W49.proc-note-link-rules-verify (S-091): a note whose label was not read is placed on its own first line, never
+    /// on the line that carries the previous note over; when the lines cannot tell the two apart, no link is made.
+    func testMissingNoteLabelSkipsThePreviousNotesContinuation() {
+        func noteLine(_ text: String, x: CGFloat, y: CGFloat) -> PrintedNoteLinks.Line {
+            PrintedNoteLinks.Line(text: text, box: CGRect(x: x, y: y, width: 0.69, height: 0.018))
+        }
+        let body = page(0, [line("Chapter One", at: 0.16), line("First reference.", at: 0.30),
+                            line("Second reference.", at: 0.36), line("Third reference.", at: 0.42)],
+                        markers: [marker("1", at: 0.30), marker("2", at: 0.36), marker("3", at: 0.42)])
+        // Notes set with an indented first line: note 1 wraps onto a line set flush left, note 2's label is lost.
+        let indented = page(1, [
+            line("Endnotes", at: 0.16),
+            noteLine("1. A first note that runs on for long enough that it", x: 0.13, y: 0.26),
+            noteLine("wraps onto a second line of its own.", x: 0.11, y: 0.29),
+            noteLine("The second note, whose number the reading lost.", x: 0.13, y: 0.32),
+            noteLine("3. The third note.", x: 0.13, y: 0.35),
+        ])
+        let links = PrintedNoteLinks.find(in: [body, indented])
+        XCTAssertEqual(links.count, 3)
+        XCTAssertEqual(links.map(\.note.minY), [0.26, 0.32, 0.35], "marker 2 goes to note 2's first line, not note 1's second")
+
+        // Every line set flush left: the wrapped line and note 2's first line look alike, so marker 2 gets no link.
+        let flush = page(1, [
+            line("Endnotes", at: 0.16),
+            noteLine("1. A first note that runs on for long enough that it", x: 0.11, y: 0.26),
+            noteLine("wraps onto a second line of its own.", x: 0.11, y: 0.29),
+            noteLine("The second note, whose number the reading lost.", x: 0.11, y: 0.32),
+            noteLine("3. The third note.", x: 0.11, y: 0.35),
+        ])
+        XCTAssertEqual(PrintedNoteLinks.find(in: [body, flush]).map(\.note.minY), [0.26, 0.35])
+    }
+
+    /// W49.proc-note-link-rules-verify (S-092): a place and a year in parentheses is not a citation, even when the place
+    /// is also an author's surname in the bibliography; a real author-year citation of the same entry still links.
+    func testPlaceAndYearParenthesisIsNotACitation() {
+        let body = page(0, [
+            line("The crises of those years (Berlin, 1958; Cuba, 1962) shaped the debate.", at: 0.20),
+            line("An old imprint (Washington, 1925) is cited here.", at: 0.26),
+            line("Liberty has two concepts (Berlin 1958).", at: 0.32),
+        ])
+        let refs = page(1, [
+            line("References", at: 0.14),
+            PrintedNoteLinks.Line(text: "Berlin, Isaiah. 1958. Two Concepts of Liberty. Oxford: Clarendon.",
+                                  box: CGRect(x: 0.10, y: 0.22, width: 0.72, height: 0.018)),
+            PrintedNoteLinks.Line(text: "Washington, George. 1925. Diaries. Boston: Houghton Mifflin.",
+                                  box: CGRect(x: 0.10, y: 0.26, width: 0.72, height: 0.018)),
+        ])
+        let links = BibliographyCitationLinks.find(in: [body, refs])
+        XCTAssertEqual(links.map(\.marker.minY), [0.32], "only (Berlin 1958) is a citation: \(links.map(\.marker))")
+
+        // A bibliography that prints the year in parentheses cites "(Berlin, 1958)": that links, but not in a group
+        // where another "Name, Year" names no entry, nor where the name is printed as a place of publication.
+        let apaBody = page(0, [
+            line("The crises of those years (Berlin, 1958; Cuba, 1962) shaped the debate.", at: 0.20),
+            line("An old imprint (Washington, 1925) is cited here.", at: 0.26),
+            line("Liberty has two concepts (Berlin, 1958).", at: 0.32),
+        ])
+        let apaRefs = page(1, [
+            line("References", at: 0.14),
+            PrintedNoteLinks.Line(text: "Berlin, I. (1958). Two concepts of liberty. Oxford: Clarendon Press.",
+                                  box: CGRect(x: 0.10, y: 0.22, width: 0.72, height: 0.018)),
+            PrintedNoteLinks.Line(text: "Washington, G. (1925). Diaries. Washington, DC: Government Printing Office.",
+                                  box: CGRect(x: 0.10, y: 0.26, width: 0.72, height: 0.018)),
+        ])
+        XCTAssertEqual(BibliographyCitationLinks.find(in: [apaBody, apaRefs]).map(\.marker.minY), [0.32])
+    }
 }

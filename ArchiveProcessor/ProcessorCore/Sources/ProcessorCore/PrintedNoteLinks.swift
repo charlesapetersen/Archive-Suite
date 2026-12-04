@@ -851,9 +851,21 @@ public enum PrintedNoteLinks {
             let b1 = cur.1.box
             let b2 = next.1.box
             guard abs(b1.minX - b2.minX) < 0.08, b2.minY > b1.maxY else { continue }
-            // Prefer an unanchored line in the same column strictly between b1 and b2.
-            let midLine = cur.0.lines.first { ln in
-                ln.box.midY > b1.maxY && ln.box.midY < b2.minY && abs(ln.box.minX - b1.minX) < 0.08
+            // The unanchored lines in the same column strictly between b1 and b2. W49.proc-note-link-rules-verify
+            // (S-091): the first of them may carry note n over rather than start note n+1. A note starts where n and
+            // n+2 start (their indent); a line set otherwise is a continuation. The note starts at the one line set like
+            // a note start; when the lines cannot tell the two apart (several set alike, or none set like a start) no
+            // anchor is made. No line at all keeps the gap box.
+            let gap = cur.0.lines
+                .filter { ln in ln.box.midY > b1.maxY && ln.box.midY < b2.minY && abs(ln.box.minX - b1.minX) < 0.08 }
+                .sorted { $0.box.minY < $1.box.minY }
+            let midLine: Line?
+            if gap.isEmpty {
+                midLine = nil
+            } else {
+                let starts = gap.filter { abs($0.box.minX - b1.minX) < 0.01 && abs($0.box.minX - b2.minX) < 0.01 }
+                guard starts.count == 1, let start = starts.first else { continue }
+                midLine = start
             }
             let synthBox: CGRect
             if let midLine {

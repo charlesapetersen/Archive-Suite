@@ -17,9 +17,9 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   the handwritten/photograph/label gate the help text promises and re-reads every page, so the measured speed-up applies
   to single-page writes only; a Live Capture merge that fails leaves per-page PDFs unlinked with no notice.
   (queued: W49.proc-note-link-switch-verify)
-- Note links can be wrong in two ways a page-level bench does not show: the endnote gap interpolation can point a marker
-  at the previous note's second line, and a parenthesis such as "(Berlin, 1958)" links to an author named Berlin.
-  (queued: W49.proc-note-link-rules-verify)
+- Note links can still be wrong in two narrow cases: a note with a second paragraph followed by a note whose number was
+  not read, and a lone "(Berlin, 1958)" place-and-date in a book whose bibliography prints years in parentheses.
+  (queued: W49.proc-note-link-residuals)
 - Manual review's Cancel button does not stop Export preparation or Confirm (the work runs detached), and an edit typed
   within a quarter second of Quit, or a save that fails after the window is closed, is lost without a message.
   (queued: W49.manual-review-cancel-verify)

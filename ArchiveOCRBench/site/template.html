@@ -291,6 +291,11 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Route</th><th></th><th>NES</th><th>Per 1,000 pages</th></tr></thead><tbody id="r6-rows"></tbody></table></div>
     <p class="note" id="r6-note"></p>
   </section>
+  <section class="panel" id="note-link-rules">
+    <div class="head"><h2>Printed note and citation links: a rule check on whole books</h2><span class="meta">same Vision text · before and after</span></div>
+    <div class="tbl"><table><thead><tr><th>Work</th><th>Layout</th><th>Note links before</th><th>After</th><th>Citation links before</th><th>After</th></tr></thead><tbody id="nlr-rows"></tbody></table></div>
+    <p class="note" id="nlr-note"></p>
+  </section>
 
   <header class="part" id="farmshare">
     <div class="eyebrow">Part 4 · Open-weight models on FarmShare · L40S GPUs</div>
@@ -1312,6 +1317,12 @@ document.getElementById('r6-note').textContent = 'Same pages, same scorer; panel
    R6.all96.azure_vs_textract[0] + ' points higher than Textract (paired interval ' + R6.all96.azure_vs_textract[1] + ' to +' + R6.all96.azure_vs_textract[2] +
    '). The interval spans zero, so the direction is uncertain on other pages. The observed gap exceeds the ' + R6.all96.matrix_floor +
    '-point overall threshold in the formal tie rule for the 96-page matrix. Neither vendor has a pair in that matrix. ' + R6.all96.status : '');
+
+// Note-link rule check (W49.proc-note-link-rules-verify).
+const NLR = DATA.note_link_rules;
+document.getElementById('nlr-rows').innerHTML = NLR.rows.map(r => '<tr><td>' + r.work + '</td><td>' + r.layout + '</td><td>' + r.before + '</td><td>' + r.after +
+  '</td><td>' + r.citations_before + '</td><td>' + r.citations_after + '</td></tr>').join('');
+document.getElementById('nlr-note').textContent = NLR.dropped + ' ' + NLR.scope + ' Source: ' + NLR._source;
 
 // Part 4: FarmShare.
 const FS = DATA.farmshare;
