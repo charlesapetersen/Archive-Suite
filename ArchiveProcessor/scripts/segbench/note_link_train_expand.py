@@ -17,6 +17,7 @@ import concurrent.futures as CF
 import glob
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -32,7 +33,7 @@ VAL_KEYS = {"54JDZGRD", "SPCEX6ZG", "4U98S3TL", "B78DWR9G", "UBSMGH6J"}
 MODEL = "Gemini 4 Neon (Low)"
 AGY_BIN = "/opt/homebrew/bin/agy"
 DPI = 300
-TARGET_PAGES = 200
+TARGET_PAGES = int(os.environ.get("NOTE_LINK_TARGET_PAGES", "400"))
 
 PROMPT = (
     "First call `read_file` on the page image at {img_path}.\n"
@@ -275,7 +276,8 @@ def main():
                 interleaved.append(by_work[k][slot])
 
     (CACHE / "train_100.jsonl").write_text("\n".join(json.dumps(r) for r in interleaved[:100]) + "\n")
-    (CACHE / "train_200.jsonl").write_text("\n".join(json.dumps(r) for r in interleaved) + "\n")
+    (CACHE / "train_200.jsonl").write_text("\n".join(json.dumps(r) for r in interleaved[:200]) + "\n")
+    (CACHE / f"train_{TARGET_PAGES}.jsonl").write_text("\n".join(json.dumps(r) for r in interleaved) + "\n")
     summary = {
         "dpi": DPI,
         "teacher_model": MODEL,
@@ -287,7 +289,8 @@ def main():
         "total_markers": tot_markers,
         "failed": failed,
         "train_100_count": min(100, len(interleaved)),
-        "train_200_count": len(interleaved),
+        "train_200_count": min(200, len(interleaved)),
+        f"train_{TARGET_PAGES}_count": len(interleaved),
     }
     (CACHE / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print("SUMMARY:", json.dumps(summary), flush=True)

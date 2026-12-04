@@ -63,9 +63,17 @@ def parse_markers(text: str) -> list[dict]:
 
 def eval_model(model, processor, val_rows: list[dict], pack_dir: Path, out_path: Path) -> dict:
     model.eval()
-    preds = []
+    # Group predictions by (key, page_index) so 2-up left/right crops merge cleanly into full-page coords.
+    merged: dict[tuple[str, int], list[dict]] = {}
+    raw_by_page: dict[tuple[str, int], list[str]] = {}
+    order: list[tuple[str, int]] = []
     t0 = time.time()
     for i, row in enumerate(val_rows, 1):
+        pk = (row["key"], row["page_index"])
+        if pk not in merged:
+            merged[pk] = []
+            raw_by_page[pk] = []
+            order.append(pk)
         img = Image.open(pack_dir / row["image_rel"]).convert("RGB")
         messages = [
             {
@@ -83,16 +91,38 @@ def eval_model(model, processor, val_rows: list[dict], pack_dir: Path, out_path:
         trimmed = gen[:, inputs.input_ids.shape[1] :]
         out_text = processor.batch_decode(trimmed, skip_special_tokens=True)[0]
         markers = parse_markers(out_text)
-        preds.append({
-            "key": row["key"],
-            "page_index": row["page_index"],
-            "markers": markers,
-            "raw_text": out_text[:300],
-        })
+        x_lo = float(row.get("crop_x_lo", 0.0))
+        x_hi = float(row.get("crop_x_hi", 1.0))
+        span = x_hi - x_lo
+        for m in markers:
+            if not isinstance(m, dict):
+                continue
+            b = m.get("box_2d")
+            lbl = str(m.get("label", "")).strip()
+            if not lbl or not isinstance(b, list) or len(b) != 4:
+                continue
+            try:
+                y0, x0, y1, x1 = [float(v) for v in b]
+            except (ValueError, TypeError):
+                continue
+            gx0 = int(round((x_lo + (x0 / 1000.0) * span) * 1000))
+            gx1 = int(round((x_lo + (x1 / 1000.0) * span) * 1000))
+            # Avoid duplicates in the 48..52% overlap gutter
+            cx = (gx0 + gx1) / 2000.0
+            if x_lo == 0.0 and x_hi < 1.0 and cx > 0.50:
+                continue
+            if x_lo > 0.0 and cx <= 0.50:
+                continue
+            merged[pk].append({"label": lbl, "box_2d": [int(round(y0)), gx0, int(round(y1)), gx1]})
+        raw_by_page[pk].append(out_text[:200])
         if i % 20 == 0 or i == len(val_rows):
             print(f"    eval {i}/{len(val_rows)} ({time.time() - t0:.1f}s)", flush=True)
+    preds = [
+        {"key": k, "page_index": idx, "markers": merged[(k, idx)], "raw_text": " | ".join(raw_by_page[(k, idx)])}
+        for (k, idx) in order
+    ]
     out_path.write_text(json.dumps(preds, indent=2) + "\n")
-    return {"pages": len(preds), "elapsed_s": round(time.time() - t0, 1)}
+    return {"pages": len(preds), "crops": len(val_rows), "elapsed_s": round(time.time() - t0, 1)}
 
 
 def train_lora(train_rows: list[dict], pack_dir: Path, save_dir: Path, epochs: int = 3, lr: float = 2e-4):
@@ -155,38 +185,43 @@ def main():
     ap.add_argument("--pack", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--mode", default="pilot")
     args = ap.parse_args()
 
     pack_dir = Path(args.pack)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     val_rows = load_jsonl(pack_dir / "val_81.jsonl")
-    train_100 = load_jsonl(pack_dir / "train_100.jsonl")
-    train_200 = load_jsonl(pack_dir / "train_200.jsonl")
+    summary = {"model_id": MODEL_ID, "max_pixels": MAX_PIXELS, "mode": args.mode, "runs": {}}
 
-    summary = {"model_id": MODEL_ID, "max_pixels": MAX_PIXELS, "runs": {}}
+    if args.mode == "lora_400":
+        train_400 = load_jsonl(pack_dir / "train_400.jsonl")
+        print(f"=== LoRA-400 training ({len(train_400)} crops) & evaluation ({len(val_rows)} val crops) ===", flush=True)
+        m400, p400 = train_lora(train_400, pack_dir, out_dir / "adapter_400", epochs=args.epochs)
+        summary["runs"]["lora_400"] = eval_model(m400, p400, val_rows, pack_dir, out_dir / "preds_lora_400.json")
+        del m400, p400
+        gc.collect(); torch.cuda.empty_cache()
+    else:
+        train_100 = load_jsonl(pack_dir / "train_100.jsonl")
+        train_200 = load_jsonl(pack_dir / "train_200.jsonl")
+        print("=== 1/3: Zero-shot evaluation ===", flush=True)
+        proc = AutoProcessor.from_pretrained(MODEL_ID, max_pixels=MAX_PIXELS)
+        base = Qwen2_5_VLForConditionalGeneration.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16, device_map="auto")
+        summary["runs"]["zero_shot"] = eval_model(base, proc, val_rows, pack_dir, out_dir / "preds_zero_shot.json")
+        del base, proc
+        gc.collect(); torch.cuda.empty_cache()
 
-    # 1. Zero-shot baseline
-    print("=== 1/3: Zero-shot evaluation ===", flush=True)
-    proc = AutoProcessor.from_pretrained(MODEL_ID, max_pixels=MAX_PIXELS)
-    base = Qwen2_5_VLForConditionalGeneration.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16, device_map="auto")
-    summary["runs"]["zero_shot"] = eval_model(base, proc, val_rows, pack_dir, out_dir / "preds_zero_shot.json")
-    del base, proc
-    gc.collect(); torch.cuda.empty_cache()
+        print("=== 2/3: LoRA-100 training & evaluation ===", flush=True)
+        m100, p100 = train_lora(train_100, pack_dir, out_dir / "adapter_100", epochs=args.epochs)
+        summary["runs"]["lora_100"] = eval_model(m100, p100, val_rows, pack_dir, out_dir / "preds_lora_100.json")
+        del m100, p100
+        gc.collect(); torch.cuda.empty_cache()
 
-    # 2. LoRA on 100 examples
-    print("=== 2/3: LoRA-100 training & evaluation ===", flush=True)
-    m100, p100 = train_lora(train_100, pack_dir, out_dir / "adapter_100", epochs=args.epochs)
-    summary["runs"]["lora_100"] = eval_model(m100, p100, val_rows, pack_dir, out_dir / "preds_lora_100.json")
-    del m100, p100
-    gc.collect(); torch.cuda.empty_cache()
-
-    # 3. LoRA on 200 examples
-    print("=== 3/3: LoRA-200 training & evaluation ===", flush=True)
-    m200, p200 = train_lora(train_200, pack_dir, out_dir / "adapter_200", epochs=args.epochs)
-    summary["runs"]["lora_200"] = eval_model(m200, p200, val_rows, pack_dir, out_dir / "preds_lora_200.json")
-    del m200, p200
-    gc.collect(); torch.cuda.empty_cache()
+        print("=== 3/3: LoRA-200 training & evaluation ===", flush=True)
+        m200, p200 = train_lora(train_200, pack_dir, out_dir / "adapter_200", epochs=args.epochs)
+        summary["runs"]["lora_200"] = eval_model(m200, p200, val_rows, pack_dir, out_dir / "preds_lora_200.json")
+        del m200, p200
+        gc.collect(); torch.cuda.empty_cache()
 
     summary["state"] = "done"
     (out_dir / "status.json").write_text(json.dumps(summary, indent=2) + "\n")

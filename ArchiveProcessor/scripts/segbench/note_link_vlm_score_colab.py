@@ -134,8 +134,12 @@ def score_arm(arm: str, preds_file: Path, replay_bin: Path) -> dict:
 def main():
     replay_bin = PILOT_CACHE / "bin" / "note_link_vlm_replay"
     all_res = []
-    for arm in ("zero_shot", "lora_100", "lora_200"):
-        pf = COLAB_RES / f"preds_{arm}.json"
+    for arm, pf in [
+        ("zero_shot", COLAB_RES / "preds_zero_shot.json"),
+        ("lora_100", COLAB_RES / "preds_lora_100.json"),
+        ("lora_200", COLAB_RES / "preds_lora_200.json"),
+        ("lora_400", COLAB_RES.parent / "note-link-vlm-400" / "preds_lora_400.json"),
+    ]:
         if pf.exists():
             all_res.append(score_arm(arm, pf, replay_bin))
     (PILOT_CACHE / "colab_scores.json").write_text(json.dumps(all_res, indent=2) + "\n")

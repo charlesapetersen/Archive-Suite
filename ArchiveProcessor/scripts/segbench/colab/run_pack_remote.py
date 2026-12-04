@@ -410,7 +410,9 @@ def main() -> int:
             proc = subprocess.Popen(
                 [
                     sys.executable, "-u", str(pdir / "note_link_vlm_train.py"),
-                    "--pack", str(pdir), "--out", str(rdir), "--epochs", str(meta.get("epochs", 3)),
+                    "--pack", str(pdir), "--out", str(rdir),
+                    "--epochs", str(meta.get("epochs", 3)),
+                    "--mode", str(meta.get("mode", "pilot")),
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
