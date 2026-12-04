@@ -243,5 +243,52 @@ class ScopedFold(unittest.TestCase):
             N.scoped_fold(self.rows, self.comparison, self.key, {'_build': 'frozen'}, [], False)
 
 
+class StudentPack(unittest.TestCase):
+    SHEET = ('<span class="k" id="exp">Export</span>\n<script>\nconst items=['
+             '{"page": "n1", "img": "../prep/aa.jpg", "turn": 0}, {"page": "n2", "img": "../prep/bb.jpg", "turn": 0}];'
+             "const BUILD='abc123';const KEY='w46-owner-set-grow-'+BUILD;\n"
+             "u.download='newspaper-photo-truth-answers.json';u.click();\nshow();\n</script>")
+
+    def cache(self, root, html=SHEET, pages=('n1', 'n2')):
+        (root / 'sheet').mkdir()
+        (root / 'prep').mkdir()
+        (root / 'sheet/index.html').write_text(html)
+        (root / 'sheet/key.json').write_text(json.dumps({'build': 'abc123', 'pages': {p: {} for p in pages}}))
+        (root / 'prep/aa.jpg').write_bytes(b'image one')
+        (root / 'prep/bb.jpg').write_bytes(b'image two')
+
+    def test_packet_is_self_contained_and_keeps_the_build(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)):
+            self.cache(Path(t))
+            path = N.student_pack('s1')
+            with zipfile.ZipFile(path) as z:
+                names = sorted(z.namelist())
+                html = z.read('newspaper-review-s1/index.html').decode()
+                self.assertEqual(z.read('newspaper-review-s1/pages/n2.jpg'), b'image two')
+                self.assertIn('2 newspaper pages', z.read('newspaper-review-s1/START-HERE.txt').decode())
+            self.assertEqual(names, ['newspaper-review-s1/START-HERE.txt', 'newspaper-review-s1/index.html',
+                                     'newspaper-review-s1/pages/n1.jpg', 'newspaper-review-s1/pages/n2.jpg'])
+            self.assertNotIn('../', html)
+            self.assertIn("const BUILD='abc123'", html)
+            self.assertIn("const KEY='w46-newspaper-student-s1-'+BUILD", html)
+            self.assertIn("u.download='newspaper-photo-truth-answers-s1.json'", html)
+            self.assertIn('id="impf"', html)
+            self.assertIn("B._build!==BUILD", html)
+            self.assertIn('abc123', (Path(t) / 'student-pack/OWNER-HANDOFF.txt').read_text())
+
+    def test_refuses_a_changed_template_or_mismatched_key(self):
+        for html, pages, msg in ((self.SHEET.replace('id="exp"', 'id="export"'), ('n1', 'n2'), 'template changed'),
+                                 (self.SHEET, ('n1',), 'differ from its key'),
+                                 (self.SHEET.replace("BUILD='abc123'", "BUILD='other'"), ('n1', 'n2'), 'same build')):
+            with self.subTest(msg), tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)):
+                self.cache(Path(t), html, pages)
+                with self.assertRaisesRegex(ValueError, msg):
+                    N.student_pack('s1')
+                self.assertFalse((Path(t) / 'student-pack').exists())
+        with self.assertRaisesRegex(ValueError, 'short lower-case'):
+            N.student_pack('../x')
+
+
 if __name__ == '__main__':
     unittest.main()
