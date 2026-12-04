@@ -295,4 +295,131 @@ final class PrintedNoteLinksTests: XCTestCase {
         // Unread bibliography page must abstain cleanly.
         XCTAssertTrue(BibliographyCitationLinks.find(in: [body0, body1, refs], unread: [2]).isEmpty)
     }
+
+    func testNeonEndnoteFixesChapterGeneralizationRunningHeadersAndGapInterpolation() {
+        // 1. Running "NOTES" header on every backmatter page (O1) + skipped 0-note chapter (C1)
+        //    + Introduction / bare "1" opener / Conclusion / Appendix A (C5) + unread cover p.0 (G1)
+        let intro = page(1, [
+            line("Introduction", at: 0.16),
+            line("Intro body sentence one.", at: 0.30),
+            line("Intro body sentence two.", at: 0.36),
+        ], markers: [marker("1", at: 0.30), marker("2", at: 0.36)])
+        let ch1 = page(2, [
+            line("1", at: 0.14, height: 0.022),
+            line("The Rise of Institutions", at: 0.18, height: 0.030),
+            line("Body text with three notes.", at: 0.32),
+            line("Second body sentence.", at: 0.38),
+            line("Third body sentence.", at: 0.44),
+        ], markers: [marker("1", at: 0.32), marker("2", at: 0.38), marker("3", at: 0.44)])
+        let ch2ZeroNotes = page(3, [
+            line("Chapter 2", at: 0.16),
+            line("A brief interlude chapter with zero notes.", at: 0.32),
+        ], markers: [])
+        let ch3 = page(4, [
+            line("Chapter 3", at: 0.16),
+            line("Resumed argument with two notes.", at: 0.32),
+            line("Closing line of chapter three.", at: 0.38),
+        ], markers: [marker("1", at: 0.32), marker("2", at: 0.38)])
+        let appendix = page(5, [
+            line("Appendix A", at: 0.16),
+            line("Primary document note.", at: 0.32),
+            line("Second document note.", at: 0.38),
+        ], markers: [marker("1", at: 0.32), marker("2", at: 0.38)])
+
+        // Backmatter has repeating "NOTES" running headers at y=0.06 on 3 pages + dropped anchor #2 in ch1 (gap 1 -> 3)!
+        let n1 = page(6, [
+            line("NOTES", at: 0.06),
+            line("Notes", at: 0.14),
+            line("Introduction", at: 0.22),
+            line("1. Intro citation one.", at: 0.28),
+            line("2. Intro citation two.", at: 0.32),
+            line("Chapter 1", at: 0.40),
+            line("1. First chapter note.", at: 0.46),
+            line("Unanchored OCR line for dropped note two.", at: 0.50),
+            line("3. Third chapter note.", at: 0.54),
+        ])
+        let n2 = page(7, [
+            line("NOTES", at: 0.06),
+            line("Chapter 3", at: 0.20),
+            line("1. Chapter three note one.", at: 0.28),
+            line("2. Chapter three note two.", at: 0.32),
+        ])
+        let n3 = page(8, [
+            line("NOTES", at: 0.06),
+            line("Appendix A", at: 0.20),
+            line("1. Appendix note one.", at: 0.28),
+            line("2. Appendix note two.", at: 0.32),
+        ])
+        let links = PrintedNoteLinks.find(
+            in: [intro, ch1, ch2ZeroNotes, ch3, appendix, n1, n2, n3],
+            unread: [0]
+        )
+        // Expected: 2 (intro) + 3 (ch1 including gap-interpolated #2!) + 2 (ch3) + 2 (appendix) = 9 links
+        XCTAssertEqual(links.count, 9)
+        XCTAssertEqual(links.filter { $0.source == 2 }.count, 3)
+        XCTAssertEqual(links.filter { $0.source == 4 }.count, 2)
+        XCTAssertEqual(links.filter { $0.source == 5 }.count, 2)
+
+        // 2. Continuous book-wide numbering across chapters (Ch1: 1..2, Ch2: 3..4)
+        let cBody1 = page(0, [line("Chapter 1", at: 0.16), line("Text one.", at: 0.30), line("Text two.", at: 0.36)],
+                          markers: [marker("1", at: 0.30), marker("2", at: 0.36)])
+        let cBody2 = page(1, [line("Chapter 2", at: 0.16), line("Text three.", at: 0.30), line("Text four.", at: 0.36)],
+                          markers: [marker("3", at: 0.30), marker("4", at: 0.36)])
+        let cNotes = page(2, [
+            line("Endnotes", at: 0.16),
+            line("1. First continuous note.", at: 0.26),
+            line("2. Second continuous note.", at: 0.30),
+            line("3. Third continuous note.", at: 0.34),
+            line("4. Fourth continuous note.", at: 0.38),
+        ])
+        let contLinks = PrintedNoteLinks.find(in: [cBody1, cBody2, cNotes])
+        XCTAssertEqual(contLinks.count, 4)
+        XCTAssertEqual(contLinks.map(\.source), [0, 0, 1, 1])
+
+        // 3. Page-range endnotes with notes starting before 50%, mid-book plate insert (+2 folio shift),
+        //    garbled running header ("Notes to pp. 5-6o"), and interpolated missing header page.
+        func folioLine(_ text: String, x: CGFloat = 0.05, y: CGFloat, w: CGFloat = 0.65) -> PrintedNoteLinks.Line {
+            PrintedNoteLinks.Line(text: text, box: CGRect(x: x, y: y, width: w, height: 0.018))
+        }
+        let b0 = page(0, [folioLine("1", x: 0.88, y: 0.05, w: 0.04), folioLine("Body page one.", y: 0.20)],
+                      markers: [marker("1", at: 0.20)])
+        let b1 = page(1, [folioLine("2", x: 0.88, y: 0.05, w: 0.04), folioLine("Body page two.", y: 0.20)],
+                      markers: [marker("2", at: 0.20)])
+        // Plate insert at index 2 shifts folios by +2 (page 3 has printed folio 5!)
+        let b2 = page(2, [folioLine("Illustration Plate", y: 0.50)])
+        let b3 = page(3, [folioLine("5", x: 0.88, y: 0.05, w: 0.04), folioLine("Body folio five.", y: 0.20)],
+                      markers: [marker("3", at: 0.20)])
+        let b4 = page(4, [folioLine("6", x: 0.88, y: 0.05, w: 0.04), folioLine("Body folio six.", y: 0.20)],
+                      markers: [marker("4", at: 0.20)])
+        let b5 = page(5, [folioLine("7", x: 0.88, y: 0.05, w: 0.04), folioLine("Body folio seven.", y: 0.20)],
+                      markers: [marker("5", at: 0.20)])
+        let b6 = page(6, [folioLine("8", x: 0.88, y: 0.05, w: 0.04), folioLine("Body folio eight.", y: 0.20)],
+                      markers: [])
+        // Notes start early (at index 7 of 12 pages) with garbled header on p.8 and missing header on p.9
+        let r7 = page(7, [
+            folioLine("Notes to pp. 1-2", x: 0.20, y: 0.05, w: 0.30),
+            folioLine("1 First note on folio one.", y: 0.16),
+            folioLine("2 Second note on folio two.", y: 0.22),
+        ])
+        let r8 = page(8, [
+            folioLine("358 Notes to pp. 5-6", x: 0.20, y: 0.05, w: 0.35),
+            folioLine("3 Third note on folio five.", y: 0.16),
+            folioLine("4 Fourth note on folio six.", y: 0.22),
+        ])
+        let r9 = page(9, [
+            folioLine("Garbled unreadable header", x: 0.20, y: 0.05, w: 0.35),
+            folioLine("5 Fifth note on folio seven.", y: 0.16),
+        ])
+        let r10 = page(10, [
+            folioLine("Notes to pp. 7-8", x: 0.20, y: 0.05, w: 0.30),
+            folioLine("6 Sixth note on folio eight.", y: 0.16),
+        ])
+        let r11 = page(11, [
+            folioLine("Subject Index", x: 0.20, y: 0.14, w: 0.30),
+            folioLine("1 Index entry should stop.", y: 0.22),
+        ])
+        let rLinks = PrintedNoteLinks.find(in: [b0, b1, b2, b3, b4, b5, b6, r7, r8, r9, r10, r11])
+        XCTAssertEqual(rLinks.count, 5)
+        XCTAssertEqual(rLinks.map { [$0.source, $0.target] }, [[0, 7], [1, 7], [3, 8], [4, 8], [5, 9]])
+    }
 }

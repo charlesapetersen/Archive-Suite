@@ -97,7 +97,17 @@ public enum PrintedNoteLinks {
 
     public static func find(in pages: [Page], unread: Set<Int> = []) -> [Link] {
         let ordered = pages.sorted { $0.index < $1.index }
-        let notes = unread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: unread)
+        let notes: Endnotes?
+        if unread.isEmpty {
+            notes = endnotes(in: ordered)
+        } else {
+            // W49.proc-endnote-neon-fixes (G1): an unread frontmatter/cover page before the first
+            // body/content page must not nuke the entire book; only unread pages inside or after
+            // body/backmatter trigger conservative competingNotes abstention.
+            let firstReadable = ordered.first(where: { !$0.markers.isEmpty || !$0.lines.isEmpty })?.index ?? Int.max
+            let relevantUnread = unread.filter { $0 >= firstReadable }
+            notes = relevantUnread.isEmpty ? endnotes(in: ordered) : competingNotes(in: ordered, unread: relevantUnread)
+        }
         let body = ordered.prefix { $0.index < (notes?.startsAtPage ?? Int.max) }
         let local = body.flatMap { page in
             footnotes(in: page).compactMap { marker, note -> Link? in
@@ -120,7 +130,7 @@ public enum PrintedNoteLinks {
             page.index >= all[first] && page.lines.indices.filter {
                 let line = page.lines[$0]
                 return (0.08...0.55).contains(line.box.minY) &&
-                    ["notes", "endnotes"].contains(titleKey(line.text)) && isolated($0, in: page.lines)
+                    isOpenerHeading(line.text) && isolated($0, in: page.lines)
             }.count == 1
         }
         // Two visible openers make the complete read abstain too. With none visible, an unread page in the
@@ -257,14 +267,22 @@ public enum PrintedNoteLinks {
         }
     }
 
+    private enum SectionKey: Hashable {
+        case numbered(Int)
+        case named(String)
+        case appendix(String)
+        case titled(String)
+    }
+
     private struct Chapter {
-        let number: Int
+        let key: SectionKey
         let title: String
-        let start: Int
+        let startLogical: Int
     }
 
     private struct NoteBlock {
-        let chapter: Int
+        let key: SectionKey?
+        let title: String
         var sites: [(Page, Site)] = []
     }
 
@@ -275,66 +293,126 @@ public enum PrintedNoteLinks {
         var unknownBackmatter = false
     }
 
+    private struct LogicalPage {
+        let slot: Int
+        let page: Page
+        let isRightHalf: Bool
+    }
+
+    /// W49.proc-endnote-neon-fixes (P0.2): uniform logical-page splitter for 1-up and 2-up books,
+    /// sorting markers per logical page in stable reading order.
+    private static func splitLogicalPages(in pages: [Page]) -> (isTwoUp: Bool, logical: [LogicalPage]) {
+        let twoUpCount = pages.filter { splitColumns(in: $0).count == 2 }.count
+        let isTwoUp = pages.count >= 4 && twoUpCount * 2 >= max(4, pages.count)
+        let logical: [LogicalPage] = pages.flatMap { page -> [LogicalPage] in
+            guard isTwoUp else {
+                return [LogicalPage(slot: page.index, page: withSortedMarkers(page), isRightHalf: false)]
+            }
+            let cols = splitColumns(in: page)
+            if cols.count == 2 {
+                return [
+                    LogicalPage(slot: page.index * 2, page: withSortedMarkers(cols[0]), isRightHalf: false),
+                    LogicalPage(slot: page.index * 2 + 1, page: withSortedMarkers(cols[1]), isRightHalf: true),
+                ]
+            }
+            let left = Page(
+                index: page.index,
+                lines: page.lines.filter { $0.box.midX < 0.5 },
+                markers: sortMarkersInReadingOrder(page.markers.filter { $0.box.midX < 0.5 }),
+                raisedLabels: page.raisedLabels.filter { $0.box.midX < 0.5 },
+                toPDF: page.toPDF,
+                rules: page.rules
+            )
+            let right = Page(
+                index: page.index,
+                lines: page.lines.filter { $0.box.midX >= 0.5 },
+                markers: sortMarkersInReadingOrder(page.markers.filter { $0.box.midX >= 0.5 }),
+                raisedLabels: page.raisedLabels.filter { $0.box.midX >= 0.5 },
+                toPDF: page.toPDF,
+                rules: page.rules
+            )
+            return [
+                LogicalPage(slot: page.index * 2, page: left, isRightHalf: false),
+                LogicalPage(slot: page.index * 2 + 1, page: right, isRightHalf: true),
+            ]
+        }
+        return (isTwoUp, logical)
+    }
+
+    private static func withSortedMarkers(_ page: Page) -> Page {
+        guard page.markers.count >= 2 else { return page }
+        return Page(
+            index: page.index,
+            lines: page.lines,
+            markers: sortMarkersInReadingOrder(page.markers),
+            raisedLabels: page.raisedLabels,
+            toPDF: page.toPDF,
+            rules: page.rules
+        )
+    }
+
+    private static func sortMarkersInReadingOrder(_ markers: [Site]) -> [Site] {
+        markers.sorted { a, b in
+            if abs(a.box.midY - b.box.midY) <= 0.008 {
+                return a.box.minX < b.box.minX
+            }
+            return a.box.midY < b.box.midY
+        }
+    }
+
     private static func endnotes(in pages: [Page]) -> Endnotes? {
-        if let ranged = pageRangeEndnotes(in: pages) { return ranged }
-        let openers = pages.indices.dropFirst(max(1, pages.count / 2)).compactMap { i -> (Int, Int)? in
-            let lines = pages[i].lines
-            let hits = lines.indices.filter {
-                let line = lines[$0]
-                return (0.08...0.60).contains(line.box.minY) &&
-                    ["notes", "endnotes"].contains(titleKey(line.text)) && isolated($0, in: lines)
-            }
-            return hits.count == 1 ? hits.first.map { (i, $0) } : nil
+        let (isTwoUp, logical) = splitLogicalPages(in: pages)
+        if let ranged = pageRangeEndnotes(in: pages, isTwoUp: isTwoUp, logical: logical) {
+            // W49.proc-endnote-neon-fixes (G3): only short-circuit if pageRangeEndnotes actually linked markers.
+            if !ranged.links.isEmpty { return ranged }
         }
-        guard openers.count == 1, let (start, firstLine) = openers.first else { return nil }
-        let body = pages[..<start]
-        let chapters = body.enumerated().compactMap { offset, page -> Chapter? in
-            let lines = page.lines
-            for i in lines.indices {
-                let line = lines[i]
-                guard (0.08...0.48).contains(line.box.minY), isolated(i, in: lines),
-                      let (number, title) = chapterHeading(line.text) else { continue }
-                let next: String
-                if lines.indices.contains(i + 1), isolated(i + 1, in: lines),
-                   let height = medianHeight(lines), lines[i + 1].box.height > height * 1.15 {
-                    next = titleKey(lines[i + 1].text)
-                } else {
-                    next = ""
-                }
-                return Chapter(number: number, title: title.isEmpty ? next : title, start: offset)
-            }
-            return nil
-        }
-        var result = Endnotes(startsAtPage: pages[start].index)
-        // W49.proc-endnote-links-recovery: support article-wide / single-sequence endnotes when no
-        // chapter headings exist in the body and the Notes section is a single strictly ordered 1..N sequence.
+        guard let opener = findBackmatterOpener(in: logical) else { return nil }
+        let startLogical = opener.logicalIdx
+        let openerY = opener.openerY
+        let startPageIndex = logical[startLogical].page.index
+        let bodyLogical = Array(logical[..<startLogical])
+
+        var chapters = detectBodyChapters(in: bodyLogical)
         if chapters.isEmpty {
-            let singleNotes = flatNoteSites(in: pages, start: start, firstLine: firstLine)
+            chapters = detectRunningHeaderChapters(in: bodyLogical)
+        }
+
+        var result = Endnotes(startsAtPage: startPageIndex)
+
+        // Collect flat backmatter sites and chaptered blocks from logical[startLogical...].
+        let backLogical = Array(logical[startLogical...])
+        let preferBare = sectionPrefersBareAnchors(in: backLogical, openerY: openerY, isTwoUp: isTwoUp)
+
+        // Helper for single-sequence / article-wide / continuous-book-wide endnote linking.
+        func linkSingleSequence() -> Endnotes {
+            var singleNotes = flatNoteSites(in: backLogical, openerY: openerY, isTwoUp: isTwoUp, preferBare: preferBare)
             let possible = Set(singleNotes.map(\.1.label))
-            for page in body { result.labelsByBodyPage[page.index] = possible }
+            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(possible) }
+            // LIS on backmatter anchors so 1 stray wrapped number ("15 May") never aborts the whole article.
+            singleNotes = longestIncreasingSites(singleNotes)
             guard singleNotes.count >= 2,
-                  singleNotes.first?.1.label.number == 1,
-                  orderedUnique(singleNotes.map(\.1)),
+                  let firstNum = singleNotes.first?.1.label.number, firstNum <= 3,
                   singleNotes.last?.1.label.number != nil else {
                 return result
             }
-            let openerY = pages[start].lines[firstLine].box.minY
-            var markers: [(Page, Site)] = body.flatMap { page -> [(Page, Site)] in
-                let cutoff = footnoteStart(in: page).map { page.lines[$0].box.minY } ?? 1
-                return page.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }.map { (page, $0) }
+            var markers: [(Page, Site)] = bodyLogical.flatMap { lp -> [(Page, Site)] in
+                let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
+                return cols.flatMap { col -> [(Page, Site)] in
+                    let cutoff = footnoteStart(in: col).map { col.lines[$0].box.minY } ?? 1
+                    return col.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }.map { (lp.page, $0) }
+                }
             }
-            markers += pages[start].markers
+            // Include markers above the opener heading on the opener logical page itself.
+            let openerPage = logical[startLogical].page
+            markers += openerPage.markers
                 .filter { $0.label.number != nil && $0.box.maxY < openerY }
-                .map { (pages[start], $0) }
-            let targets = Dictionary(uniqueKeysWithValues: singleNotes.map { ($0.1.label, $0) })
+                .map { (openerPage, $0) }
+
+            let bodyNums = Set(markers.compactMap(\.1.label.number))
+            singleNotes = interpolateMissingAnchors(in: singleNotes, bodyLabels: bodyNums)
+            let targets = Dictionary(singleNotes.map { ($0.1.label, $0) }, uniquingKeysWith: { first, _ in first })
             let inRange = markers.filter { targets[$0.1.label] != nil }
-            // Drop any label duplicated in the body (ambiguous which occurrence is real vs OCR misread),
-            // then extract the longest strictly increasing subsequence so a single garbled digit
-            // (e.g. 34->24) does not abort the entire article's endnotes.
-            var counts: [Label: Int] = [:]
-            for (_, site) in inRange { counts[site.label, default: 0] += 1 }
-            let uniqueInRange = inRange.filter { counts[$0.1.label] == 1 }
-            let matched = longestIncreasingSites(uniqueInRange)
+            let matched = resolveBodyMarkersLIS(inRange)
             if matched.count >= 2, matched.count * 2 >= inRange.count {
                 result.links += matched.compactMap { page, marker -> Link? in
                     targets[marker.label].map { link(marker, page, $0.1, $0.0) }
@@ -343,46 +421,94 @@ public enum PrintedNoteLinks {
             return result
         }
 
-        let blocks = noteBlocks(in: pages, start: start, firstLine: firstLine, chapters: chapters)
-        guard chapters.map(\.number) == blocks.map(\.chapter),
-              zip(chapters, chapters.dropFirst()).allSatisfy({ $0.number + 1 == $1.number }) else {
-            // We saw backmatter but could not establish its chapter scopes. Its numbered notes
-            // still compete with the same numbers in a purported lower-page footnote block.
-            let labels = Set(pages[start...].flatMap { page in
-                page.lines.compactMap { anchor($0, in: page, allowRaised: false)?.label }
+        if chapters.isEmpty {
+            return linkSingleSequence()
+        }
+
+        var blocks = noteBlocks(in: backLogical, openerY: openerY, isTwoUp: isTwoUp, chapters: chapters, preferBare: preferBare)
+
+        // Check for continuous book-wide numbering across chapters (no chapter headings in Notes,
+        // or chapter blocks whose numbers continue monotonically instead of restarting at 1).
+        if blocks.isEmpty || isContinuousAcrossBlocks(blocks) {
+            let singleAttempt = linkSingleSequence()
+            if !singleAttempt.links.isEmpty { return singleAttempt }
+        }
+
+        guard !blocks.isEmpty else {
+            let labels = Set(backLogical.flatMap { lp in
+                lp.page.lines.compactMap { anchor($0, in: lp.page, allowRaised: false)?.label }
             })
-            for page in body { result.labelsByBodyPage[page.index] = labels }
+            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(labels) }
             return result
         }
+
+        // Clean each backmatter block with LIS so 1 OCR glitch never nukes an 80-note chapter.
+        for bi in blocks.indices {
+            blocks[bi].sites = longestIncreasingSites(blocks[bi].sites)
+        }
+
+        // Extract body markers per chapter.
+        var bodyMarkersByChapter: [[(Page, Site)]] = []
+        var chapterPageSlices: [[LogicalPage]] = []
         for (i, chapter) in chapters.enumerated() {
-            let end = i + 1 == chapters.count ? start : chapters[i + 1].start
-            let chapterPages = pages[chapter.start..<end]
-            let notes = blocks[i].sites
-            let possible = Set(notes.map(\.1.label))
-            for page in chapterPages { result.labelsByBodyPage[page.index] = possible }
-            guard notes.count >= 2,
-                  notes.first?.1.label.number == 1, orderedUnique(notes.map(\.1)),
-                  let maximum = notes.last?.1.label.number else { continue }
-            let markers = chapterPages.flatMap { page -> [(Page, Site)] in
-                let cols = splitColumns(in: page)
+            let end = i + 1 == chapters.count ? bodyLogical.count : chapters[i + 1].startLogical
+            let slice = Array(bodyLogical[chapter.startLogical..<end])
+            chapterPageSlices.append(slice)
+            let ms = slice.flatMap { lp -> [(Page, Site)] in
+                let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
                 return cols.flatMap { col -> [(Page, Site)] in
                     let cutoff = footnoteStart(in: col).map { col.lines[$0].box.minY } ?? 1
-                    return col.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }.map { (page, $0) }
+                    return col.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }.map { (lp.page, $0) }
                 }
             }
-            guard orderedUnique(markers.map(\.1)), (markers.last?.1.label.number ?? Int.max) <= maximum else { continue }
-            let targets = Dictionary(uniqueKeysWithValues: notes.map { ($0.1.label, $0) })
-            let matched = markers.filter { targets[$0.1.label] != nil }
-            // Drop the contradictory 50% chapter-match gate (W49.proc-endnote-links-recovery):
-            // require >= 2 matched markers and >= 85% of recovered markers aligning to backmatter notes.
-            if matched.count >= 2, matched.count * 20 >= markers.count * 17 {
-                let local = chapterPages.reduce(into: [Int: Set<Label>]()) { byPage, page in
-                    if let index = footnoteStart(in: page) {
-                        byPage[page.index] = Set(localAnchors(in: page, from: index).map(\.label))
+            bodyMarkersByChapter.append(ms)
+        }
+
+        // W49.proc-endnote-neon-fixes (P1.5): Needleman-Wunsch Run-DP alignment between body chapters
+        // and backmatter blocks (handles skipped 0-note chapters, missed headings, Intro/Appendix/titled).
+        // Preserve contrary-chapter-title safety rail: if a backmatter block explicitly names the same
+        // section key as a body chapter with a contradicting non-empty title, refuse the whole Notes map.
+        let hasContraryTitle = blocks.contains { blk in
+            guard let bk = blk.key, !blk.title.isEmpty else { return false }
+            return chapters.contains { ch in
+                ch.key == bk && !ch.title.isEmpty && titleTokenSimilarity(ch.title, blk.title) == 0
+            }
+        }
+        let aligned = hasContraryTitle ? [] : alignChaptersAndBlocks(
+            chapters: chapters,
+            blocks: blocks,
+            bodyMarkersByChapter: bodyMarkersByChapter
+        )
+
+        if aligned.isEmpty {
+            let labels = Set(backLogical.flatMap { lp in
+                lp.page.lines.compactMap { anchor($0, in: lp.page, allowRaised: false)?.label }
+            })
+            for lp in bodyLogical { result.labelsByBodyPage[lp.page.index, default: []].formUnion(labels) }
+            return result
+        }
+
+        for (ci, bi) in aligned {
+            let slice = chapterPageSlices[ci]
+            let markers = bodyMarkersByChapter[ci]
+            let bodyNums = Set(markers.compactMap(\.1.label.number))
+            let notes = interpolateMissingAnchors(in: blocks[bi].sites, bodyLabels: bodyNums)
+            let possible = Set(notes.map(\.1.label))
+            for lp in slice { result.labelsByBodyPage[lp.page.index, default: []].formUnion(possible) }
+            guard !notes.isEmpty,
+                  let firstNum = notes.first?.1.label.number, firstNum <= 3 else { continue }
+            let targets = Dictionary(notes.map { ($0.1.label, $0) }, uniquingKeysWith: { first, _ in first })
+            let inRange = markers.filter { targets[$0.1.label] != nil }
+            let matched = resolveBodyMarkersLIS(inRange)
+            let minNeeded = notes.count == 1 ? 1 : 2
+            // W49.proc-endnote-neon-fixes (C7): relax 85% -> 55% alignment gate while keeping monotonic LIS.
+            if matched.count >= minNeeded, matched.count * 20 >= markers.count * 11 {
+                let local = slice.reduce(into: [Int: Set<Label>]()) { byPage, lp in
+                    if let index = footnoteStart(in: lp.page) {
+                        byPage[lp.page.index, default: []].formUnion(localAnchors(in: lp.page, from: index).map(\.label))
                     }
                 }
                 result.links += matched.compactMap { page, marker -> Link? in
-                    // The same label could refer to the lower-page note or to the one in backmatter.
                     guard local[page.index]?.contains(marker.label) != true else { return nil }
                     return targets[marker.label].map { link(marker, page, $0.1, $0.0) }
                 }
@@ -391,40 +517,372 @@ public enum PrintedNoteLinks {
         return result
     }
 
-    /// W49.proc-endnote-links-recovery: align backmatter endnotes organized by running page-range
-    /// headers (e.g. "Notes to pp. 8–11") on 1-up or 2-up facing-page monographs using printed folios.
-    private static func pageRangeEndnotes(in pages: [Page]) -> Endnotes? {
-        guard pages.count >= 6 else { return nil }
-        let twoUpCount = pages.filter { splitColumns(in: $0).count == 2 }.count
-        let isTwoUp = twoUpCount * 2 >= max(4, pages.count)
-        let logical: [(slot: Int, page: Page)] = pages.flatMap { page -> [(Int, Page)] in
-            guard isTwoUp else { return [(page.index, page)] }
-            let cols = splitColumns(in: page)
-            if cols.count == 2 {
-                return [(page.index * 2, cols[0]), (page.index * 2 + 1, cols[1])]
-            }
-            let left = Page(
-                index: page.index,
-                lines: page.lines.filter { $0.box.midX < 0.5 },
-                markers: page.markers.filter { $0.box.midX < 0.5 },
-                raisedLabels: page.raisedLabels.filter { $0.box.midX < 0.5 },
-                toPDF: page.toPDF,
-                rules: page.rules
-            )
-            let right = Page(
-                index: page.index,
-                lines: page.lines.filter { $0.box.midX >= 0.5 },
-                markers: page.markers.filter { $0.box.midX >= 0.5 },
-                raisedLabels: page.raisedLabels.filter { $0.box.midX >= 0.5 },
-                toPDF: page.toPDF,
-                rules: page.rules
-            )
-            return [(page.index * 2, left), (page.index * 2 + 1, right)]
-        }
+    private static func splitColumnsSafe(in page: Page) -> [Page] {
+        let cols = splitColumns(in: page)
+        return cols.isEmpty ? [page] : cols
+    }
 
-        let halfIdx = max(2, logical.count / 2)
+    /// W49.proc-endnote-neon-fixes (P0.3): extract longest strictly increasing body markers.
+    /// Drops duplicate labels when the duplicate pool is tiny (<= 2 unique labels, preserving
+    /// strict ambiguity refusal on tiny 2-note chapters), otherwise lets LIS resolve stray duplicates.
+    private static func resolveBodyMarkersLIS(_ inRange: [(Page, Site)]) -> [(Page, Site)] {
+        guard !inRange.isEmpty else { return [] }
+        var counts: [Label: Int] = [:]
+        for (_, site) in inRange { counts[site.label, default: 0] += 1 }
+        let uniqueInRange = inRange.filter { counts[$0.1.label] == 1 }
+        if uniqueInRange.count == inRange.count {
+            return longestIncreasingSites(inRange)
+        }
+        // If there are <= 2 distinct labels total (e.g. [1, 2, 2] in a 2-note chapter), keep the
+        // strict duplicate drop so ambiguous tiny chapters refuse cleanly.
+        if counts.count <= 2 {
+            return longestIncreasingSites(uniqueInRange)
+        }
+        let lisAll = longestIncreasingSites(inRange)
+        let lisUnique = longestIncreasingSites(uniqueInRange)
+        return lisAll.count >= lisUnique.count + 1 ? lisAll : lisUnique
+    }
+
+    private static func isContinuousAcrossBlocks(_ blocks: [NoteBlock]) -> Bool {
+        let nonEmpty = blocks.filter { !$0.sites.isEmpty }
+        guard nonEmpty.count >= 2 else { return false }
+        var prevMax = 0
+        for b in nonEmpty {
+            guard let first = b.sites.first?.1.label.number,
+                  let last = b.sites.last?.1.label.number else { return false }
+            if prevMax > 0, first <= 2 { return false }
+            if prevMax > 0, first < prevMax { return false }
+            prevMax = last
+        }
+        return true
+    }
+
+    /// W49.proc-endnote-neon-fixes (P1.4): multi-candidate opener ranker on split logical pages,
+    /// starting at 25% of the PDF and filtering repeating running headers ("NOTES" at y < 0.12).
+    private static func findBackmatterOpener(in logical: [LogicalPage]) -> (logicalIdx: Int, openerY: CGFloat)? {
+        guard logical.count >= 2 else { return nil }
+        let startScan = max(1, logical.count / 4)
+
+        // Identify repeating running headers at y < 0.12 across >= 3 logical pages.
+        var headerCounts: [String: Int] = [:]
+        for lp in logical[startScan...] {
+            let keys = Set(lp.page.lines.filter { $0.box.minY < 0.12 }.map { stripFolioFromHeading($0.text) })
+            for k in keys where !k.isEmpty { headerCounts[k, default: 0] += 1 }
+        }
+        let runningHeaders = Set(headerCounts.filter { $0.value >= 3 }.keys)
+
+        struct Candidate {
+            let logicalIdx: Int
+            let openerY: CGFloat
+            let isRunningHeader: Bool
+            let hasFollowingAnchors: Bool
+        }
+        var candidates: [Candidate] = []
+        for idx in startScan..<logical.count {
+            let lines = logical[idx].page.lines
+            let hits = lines.indices.filter { j in
+                let line = lines[j]
+                guard (0.05...0.65).contains(line.box.minY), isOpenerHeading(line.text) else { return false }
+                return isolatedOpener(j, in: lines)
+            }
+            guard let hitIdx = hits.first else { continue }
+            let line = lines[hitIdx]
+            let key = stripFolioFromHeading(line.text)
+            let isRH = line.box.minY < 0.12 && runningHeaders.contains(key)
+            // Check whether anchors appear below this heading or on the next 2 logical pages.
+            let samePageHasAnchor = lines[(hitIdx + 1)...].contains {
+                anchor($0, in: logical[idx].page, allowRaised: true, allowBare: true) != nil
+            }
+            let nextPagesHaveAnchor = (idx + 1..<min(logical.count, idx + 3)).contains { ni in
+                logical[ni].page.lines.contains {
+                    anchor($0, in: logical[ni].page, allowRaised: true, allowBare: true) != nil
+                }
+            }
+            candidates.append(Candidate(
+                logicalIdx: idx,
+                openerY: line.box.minY,
+                isRunningHeader: isRH,
+                hasFollowingAnchors: samePageHasAnchor || nextPagesHaveAnchor
+            ))
+        }
+        guard !candidates.isEmpty else { return nil }
+        // Prefer non-running-header candidates with following anchors; if multiple exist (e.g. half-title
+        // "NOTES" page followed by "NOTES" on the first note page), take the earliest one with anchors
+        // (or earliest non-running-header if none have anchors yet).
+        let nonRH = candidates.filter { !$0.isRunningHeader }
+        if let best = nonRH.first(where: \.hasFollowingAnchors) {
+            return (best.logicalIdx, best.openerY)
+        }
+        if nonRH.count == 1, let only = nonRH.first {
+            return (only.logicalIdx, only.openerY)
+        }
+        if let bestRH = candidates.first(where: \.hasFollowingAnchors) {
+            return (bestRH.logicalIdx, bestRH.openerY)
+        }
+        return nil
+    }
+
+    private static func isolatedOpener(_ i: Int, in lines: [Line]) -> Bool {
+        let box = lines[i].box
+        let before = i == 0 ? box.minY : box.minY - lines[i - 1].box.maxY
+        let after = i + 1 == lines.count ? 1 - box.maxY : lines[i + 1].box.minY - box.maxY
+        return before >= box.height * 0.45 && after >= box.height * 0.30
+    }
+
+    private static func stripFolioFromHeading(_ text: String) -> String {
+        var key = titleKey(text)
+        key = key.replacing(#/^[0-9]{1,4}\s+/#, with: "")
+        key = key.replacing(#/\s+[0-9]{1,4}$/#, with: "")
+        return key.trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func isOpenerHeading(_ text: String) -> Bool {
+        let key = stripFolioFromHeading(text)
+        let allowed: Set<String> = [
+            "notes", "endnotes", "end notes", "chapter notes", "notes to the text",
+            "notes and references", "reference notes", "notes to chapters",
+            "annotations", "anmerkungen",
+        ]
+        return allowed.contains(key)
+    }
+
+    private static func isStopSectionHeading(_ text: String) -> Bool {
+        let key = stripFolioFromHeading(text)
+        let exact: Set<String> = [
+            "bibliography", "selected bibliography", "select bibliography",
+            "references", "works cited", "works consulted", "index",
+            "subject index", "name index", "author index", "general index",
+            "glossary", "copyright and use",
+        ]
+        if exact.contains(key) { return true }
+        return key.hasPrefix("index of ") || key.hasPrefix("bibliography of ")
+    }
+
+    private static func detectBodyChapters(in bodyLogical: [LogicalPage]) -> [Chapter] {
+        bodyLogical.enumerated().compactMap { offset, lp -> Chapter? in
+            let lines = lp.page.lines
+            let medH = medianHeight(lines)
+            for i in lines.indices {
+                let line = lines[i]
+                guard (0.06...0.52).contains(line.box.minY), isolated(i, in: lines) else { continue }
+                if let (key, title) = sectionHeading(line.text) {
+                    let fullTitle = title.isEmpty ? nextTitleLines(after: i, in: lines, medianHeight: medH) : title
+                    return Chapter(key: key, title: fullTitle, startLogical: offset)
+                }
+                // Bare numeral / Roman / word opener ("1", "I", "ONE") directly above a larger-font title line.
+                if let bareNum = bareChapterOpener(line.text),
+                   let medH,
+                   lines.indices.contains(i + 1),
+                   lines[i + 1].box.height > medH * 1.15,
+                   lines[i + 1].box.minY - line.box.maxY < line.box.height * 3.5 {
+                    let fullTitle = nextTitleLines(after: i, in: lines, medianHeight: medH)
+                    if !fullTitle.isEmpty {
+                        return Chapter(key: .numbered(bareNum), title: fullTitle, startLogical: offset)
+                    }
+                }
+            }
+            return nil
+        }
+    }
+
+    private static func nextTitleLines(after i: Int, in lines: [Line], medianHeight: CGFloat?) -> String {
+        guard let h = medianHeight else { return "" }
+        var parts: [String] = []
+        var j = i + 1
+        while j < min(lines.count, i + 4) {
+            let ln = lines[j]
+            if ln.box.height > h * 1.15 {
+                let k = titleKey(ln.text)
+                if !k.isEmpty { parts.append(k) }
+                j += 1
+            } else {
+                break
+            }
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// W49.proc-endnote-neon-fixes (P1.5): detect title-only chapters from runs of >= 3 consecutive
+    /// body pages sharing the same running header (y < 0.12).
+    private static func detectRunningHeaderChapters(in bodyLogical: [LogicalPage]) -> [Chapter] {
+        guard bodyLogical.count >= 6 else { return [] }
+        var runs: [(title: String, start: Int, count: Int)] = []
+        for (idx, lp) in bodyLogical.enumerated() {
+            let candidates = lp.page.lines
+                .filter { $0.box.minY < 0.12 && $0.box.width >= 0.10 }
+                .map { stripFolioFromHeading($0.text) }
+                .filter { $0.split(separator: " ").count >= 2 && !isOpenerHeading($0) }
+            guard let hdr = candidates.first else { continue }
+            if let last = runs.last, last.title == hdr {
+                runs[runs.count - 1].count += 1
+            } else {
+                runs.append((hdr, max(0, idx - 1), 1))
+            }
+        }
+        let valid = runs.filter { $0.count >= 3 }
+        // Ignore a single book-title running header repeating on all pages.
+        let distinctTitles = Set(valid.map(\.title))
+        guard distinctTitles.count >= 2 else { return [] }
+        return valid.map { Chapter(key: .titled($0.title), title: $0.title, startLogical: $0.start) }
+    }
+
+    /// W49.proc-endnote-neon-fixes (P1.5): O(M*K) Needleman-Wunsch Run-DP chapter aligner.
+    private static func alignChaptersAndBlocks(
+        chapters: [Chapter],
+        blocks: [NoteBlock],
+        bodyMarkersByChapter: [[(Page, Site)]]
+    ) -> [(Int, Int)] {
+        let m = chapters.count
+        let k = blocks.count
+        guard m > 0, k > 0 else { return [] }
+        let negInf = -1e9
+        var dp = Array(repeating: Array(repeating: negInf, count: k + 1), count: m + 1)
+        var trace = Array(repeating: Array(repeating: 0, count: k + 1), count: m + 1) // 1=diag, 2=skipCh, 3=skipBlk
+        dp[0][0] = 0
+        for i in 1...m { dp[i][0] = Double(i) * -1.0; trace[i][0] = 2 }
+        for j in 1...k { dp[0][j] = Double(j) * -1.0; trace[0][j] = 3 }
+
+        for i in 1...m {
+            for j in 1...k {
+                let ch = chapters[i - 1]
+                let blk = blocks[j - 1]
+                let pairScore = chapterBlockScore(ch, blk, bodyMarkers: bodyMarkersByChapter[i - 1])
+                var best = dp[i - 1][j] - 1.0
+                var dir = 2
+                if dp[i][j - 1] - 1.0 > best {
+                    best = dp[i][j - 1] - 1.0
+                    dir = 3
+                }
+                if pairScore > negInf / 2, dp[i - 1][j - 1] + pairScore > best {
+                    best = dp[i - 1][j - 1] + pairScore
+                    dir = 1
+                }
+                dp[i][j] = best
+                trace[i][j] = dir
+            }
+        }
+        var pairs: [(Int, Int)] = []
+        var i = m, j = k
+        while i > 0 || j > 0 {
+            let dir = trace[i][j]
+            if dir == 1 {
+                pairs.append((i - 1, j - 1))
+                i -= 1; j -= 1
+            } else if dir == 2 {
+                i -= 1
+            } else {
+                j -= 1
+            }
+        }
+        return pairs.reversed()
+    }
+
+    private static func chapterBlockScore(_ ch: Chapter, _ blk: NoteBlock, bodyMarkers: [(Page, Site)]) -> Double {
+        let negInf = -1e9
+        // Hard conflict: both have explicit numbered keys that disagree.
+        if case .numbered(let cn) = ch.key, case .numbered(let bn) = blk.key, cn != bn {
+            return negInf
+        }
+        if case .named(let cn) = ch.key, case .named(let bn) = blk.key, cn != bn {
+            return negInf
+        }
+        if case .appendix(let ca) = ch.key, case .appendix(let ba) = blk.key, ca != ba {
+            return negInf
+        }
+        // Hard conflict: both supply explicit non-empty titles with zero token overlap
+        // (preserves contrary-chapter-title safety rail).
+        let sim = titleTokenSimilarity(ch.title, blk.title)
+        if !ch.title.isEmpty, !blk.title.isEmpty, sim == 0 {
+            return negInf
+        }
+        var score = 0.0
+        if let bk = blk.key, bk == ch.key {
+            score += 10.0
+        } else if sim >= 0.45 {
+            score += 6.0 * sim
+        } else if blk.key != nil {
+            // Incompatible explicit key types (e.g. .numbered vs .appendix) without strong title match.
+            return negInf
+        }
+        let backSet = Set(blk.sites.compactMap(\.1.label.number))
+        let bodyNums = bodyMarkers.compactMap(\.1.label.number)
+        if !bodyNums.isEmpty, !backSet.isEmpty {
+            let hits = bodyNums.filter { backSet.contains($0) }.count
+            let ratio = Double(hits) / Double(bodyNums.count)
+            score += 4.0 * ratio
+            if let bMax = bodyNums.max(), let nMax = backSet.max(), bMax > nMax + 3 {
+                score -= 0.5 * Double(bMax - nMax - 3)
+            }
+        }
+        return score > 0 ? score : negInf
+    }
+
+    private static func titleTokenSimilarity(_ a: String, _ b: String) -> Double {
+        let stop: Set<String> = ["the", "a", "an", "of", "and", "in", "to", "for", "on", "with", "at", "by", "from"]
+        let ta = Set(a.split(separator: " ").map(String.init)).subtracting(stop)
+        let tb = Set(b.split(separator: " ").map(String.init)).subtracting(stop)
+        guard !ta.isEmpty, !tb.isEmpty else { return 0 }
+        let inter = Double(ta.intersection(tb).count)
+        let denom = Double(min(ta.count, tb.count))
+        return inter / denom
+    }
+
+    /// W49.proc-endnote-neon-fixes (P2.7): synthesize a single missing anchor k between k-1 and k+1
+    /// in the same column when body explicitly carries marker k in sequence.
+    private static func interpolateMissingAnchors(
+        in sites: [(Page, Site)],
+        bodyLabels: Set<Int>
+    ) -> [(Page, Site)] {
+        guard sites.count >= 2, !bodyLabels.isEmpty else { return sites }
+        var out: [(Page, Site)] = []
+        out.reserveCapacity(sites.count + 4)
+        for idx in sites.indices {
+            let cur = sites[idx]
+            out.append(cur)
+            guard idx + 1 < sites.count else { continue }
+            let next = sites[idx + 1]
+            guard cur.0.index == next.0.index,
+                  let n1 = cur.1.label.number,
+                  let n2 = next.1.label.number,
+                  n2 == n1 + 2 else { continue }
+            let missing = n1 + 1
+            guard bodyLabels.contains(missing),
+                  let missingLabel = Label(String(missing)[...]) else { continue }
+            let b1 = cur.1.box
+            let b2 = next.1.box
+            guard abs(b1.minX - b2.minX) < 0.08, b2.minY > b1.maxY else { continue }
+            // Prefer an unanchored line in the same column strictly between b1 and b2.
+            let midLine = cur.0.lines.first { ln in
+                ln.box.midY > b1.maxY && ln.box.midY < b2.minY && abs(ln.box.minX - b1.minX) < 0.08
+            }
+            let synthBox: CGRect
+            if let midLine {
+                synthBox = midLine.box
+            } else {
+                let midY = (b1.maxY + b2.minY) / 2.0
+                let h = max(0.012, min(b1.height, (b2.minY - b1.maxY) * 0.8))
+                synthBox = CGRect(x: b1.minX, y: max(b1.maxY, midY - h / 2.0),
+                                  width: max(b1.width, 0.25), height: h)
+            }
+            out.append((cur.0, Site(label: missingLabel, box: synthBox)))
+        }
+        return out
+    }
+
+    /// W49.proc-endnote-links-recovery + W49.proc-endnote-neon-fixes: align backmatter endnotes
+    /// organized by running page-range headers ("Notes to pp. 8–11") using per-page folios,
+    /// interpolated garbled headers, 2-col backmatter splitting, ±1 folio slack, and gap interpolation.
+    private static func pageRangeEndnotes(
+        in pages: [Page],
+        isTwoUp: Bool,
+        logical: [LogicalPage]
+    ) -> Endnotes? {
+        guard pages.count >= 6 else { return nil }
+
+        // P0.1: scan from logical.count / 5 (not / 2) so notes starting before 50% are never sliced off.
+        let scanStart = max(1, logical.count / 5)
         var rangedPages: [(logicalIdx: Int, range: ClosedRange<Int>)] = []
-        for idx in halfIdx..<logical.count {
+        for idx in scanStart..<logical.count {
             let p = logical[idx].page
             let topLines = p.lines.filter { $0.box.minY < 0.14 }
             if let rng = topLines.compactMap({ notesPageRange($0.text) }).first {
@@ -432,31 +890,63 @@ public enum PrintedNoteLinks {
             }
         }
         guard rangedPages.count >= 3, let firstRanged = rangedPages.first else { return nil }
-        // Include an immediately preceding Notes opener logical page if present.
+
         var backStart = firstRanged.logicalIdx
         if backStart > 0 {
             let prev = logical[backStart - 1].page
-            if prev.lines.contains(where: { ["notes", "endnotes"].contains(titleKey($0.text)) }) {
+            if prev.lines.contains(where: { isOpenerHeading($0.text) }) {
                 backStart -= 1
             }
         }
-        let bodyLogical = logical[..<backStart]
-        let diffs = bodyLogical.compactMap { lp -> Int? in
-            pageFolio(in: lp.page).map { $0 - lp.slot }
-        }.sorted()
-        guard diffs.count >= 5 else { return nil }
-        let offset = diffs[diffs.count / 2]
-        let agreeing = diffs.filter { abs($0 - offset) <= 1 }.count
-        guard agreeing * 5 >= diffs.count * 3 else { return nil }
+        let bodyLogical = Array(logical[..<backStart])
 
-        // Extract backmatter anchors per logical page (supporting bare "18 Text" at the column left margin).
+        // R1: collect per-page known folios and global fallback offset.
+        var knownFolios: [(idx: Int, slot: Int, folio: Int)] = []
+        for (i, lp) in bodyLogical.enumerated() {
+            if let f = pageFolio(in: lp.page) {
+                knownFolios.append((i, lp.slot, f))
+            }
+        }
+        let diffs = knownFolios.map { $0.folio - $0.slot }.sorted()
+        guard diffs.count >= 5 else { return nil }
+        let globalOffset = diffs[diffs.count / 2]
+        let agreeing = diffs.filter { abs($0 - globalOffset) <= 1 }.count
+        guard agreeing * 5 >= diffs.count * 2 else { return nil }
+
+        // Compute per-page folio using printed folio directly when sane, else nearest known folio's local offset.
+        func resolvedFolio(at bodyIdx: Int, lp: LogicalPage) -> Int? {
+            if let printed = pageFolio(in: lp.page) {
+                // Guard against OCR misread folio (e.g. 5000 on p.10) by checking neighbors if available.
+                if let nearest = knownFolios.min(by: { abs($0.idx - bodyIdx) < abs($1.idx - bodyIdx) }),
+                   abs((printed - lp.slot) - (nearest.folio - nearest.slot)) <= 12 {
+                    return printed
+                }
+                if abs((printed - lp.slot) - globalOffset) <= 12 {
+                    return printed
+                }
+            }
+            if let nearest = knownFolios.min(by: { abs($0.idx - bodyIdx) < abs($1.idx - bodyIdx) }) {
+                return lp.slot + (nearest.folio - nearest.slot)
+            }
+            return lp.slot + globalOffset
+        }
+
+        // Collect all body marker numbers for gap interpolation.
+        let allBodyMarkerNums = Set(bodyLogical.flatMap { $0.page.markers.compactMap(\.label.number) })
+
+        // R2: build rangeByIdx with interpolation for missing/garbled running headers.
         let rangeByIdx = Dictionary(uniqueKeysWithValues: rangedPages.map { ($0.logicalIdx, $0.range) })
+        let sortedRangedIdx = rangedPages.map(\.logicalIdx).sorted()
+
+        let backSlice = Array(logical[backStart...])
+        let preferBare = sectionPrefersBareAnchors(in: backSlice, openerY: 0, isTwoUp: isTwoUp)
+
         var backAnchors: [(logicalIdx: Int, range: ClosedRange<Int>, page: Page, site: Site, ordinal: Int)] = []
         var ordinal = 0
         for idx in backStart..<logical.count {
             let p = logical[idx].page
             if idx > backStart, p.lines.contains(where: {
-                $0.box.minY < 0.35 && ["bibliography", "references", "works cited", "index"].contains(titleKey($0.text))
+                $0.box.minY < 0.35 && isStopSectionHeading($0.text)
             }) {
                 break
             }
@@ -465,48 +955,108 @@ public enum PrintedNoteLinks {
                 rng = explicit
             } else if idx == backStart, let firstRng = rangeByIdx[firstRanged.logicalIdx] {
                 rng = 1...firstRng.upperBound
+            } else if let prevIdx = sortedRangedIdx.last(where: { $0 < idx }),
+                      let nextIdx = sortedRangedIdx.first(where: { $0 > idx }),
+                      let prevRng = rangeByIdx[prevIdx],
+                      let nextRng = rangeByIdx[nextIdx],
+                      prevRng.upperBound <= nextRng.lowerBound + 2 {
+                // R2: interpolate garbled/missing running header between prev and next ranged pages.
+                let lo = min(prevRng.upperBound, nextRng.lowerBound)
+                let hi = max(prevRng.upperBound, nextRng.lowerBound)
+                rng = lo...hi
             } else {
                 continue
             }
-            for site in backmatterAnchors(in: p, from: 0) {
-                backAnchors.append((idx, rng, p, site, ordinal))
-                ordinal += 1
+            // R5: on 1-up books whose backmatter Notes are 2-column, split columns before extracting anchors!
+            let cols = isTwoUp ? [p] : splitColumnsSafe(in: p)
+            for col in cols {
+                let rawSites = backmatterAnchors(in: col, fromY: 0.08, preferBare: preferBare).map { (p, $0) }
+                let interp = interpolateMissingAnchors(in: rawSites, bodyLabels: allBodyMarkerNums)
+                for (_, site) in interp {
+                    backAnchors.append((idx, rng, p, site, ordinal))
+                    ordinal += 1
+                }
             }
         }
         guard !backAnchors.isEmpty else { return nil }
 
         var result = Endnotes(startsAtPage: logical[backStart].page.index)
-        for lp in bodyLogical {
-            let folio = lp.slot + offset
-            guard folio >= 1 else { continue }
-            let covering = backAnchors.filter { $0.range.contains(folio) }
+        var lastPageMaxOrdinal = -1
+        for (bodyIdx, lp) in bodyLogical.enumerated() {
+            guard let folio = resolvedFolio(at: bodyIdx, lp: lp), folio >= 1 else { continue }
+            var covering = backAnchors.filter { $0.range.contains(folio) }
+            if covering.isEmpty {
+                // R3: ±1 folio slack when a publisher running-head has a 1-page gap.
+                covering = backAnchors.filter { ($0.range.lowerBound - 1)...($0.range.upperBound + 1) ~= folio }
+            }
             guard !covering.isEmpty else { continue }
             result.labelsByBodyPage[lp.page.index, default: []].formUnion(covering.map(\.site.label))
             let cutoff = footnoteStart(in: lp.page).map { lp.page.lines[$0].box.minY } ?? 1
             let bodyMarkers = lp.page.markers.filter { $0.label.number != nil && $0.box.maxY < cutoff }
             guard !bodyMarkers.isEmpty else { continue }
-            var matched: [(marker: Site, page: Page, site: Site, ordinal: Int)] = []
+
+            var candidates: [(marker: Site, page: Page, site: Site, ordinal: Int)] = []
+            var runningMinOrd = lastPageMaxOrdinal
             for m in bodyMarkers {
                 let hits = covering.filter { $0.site.label == m.label }
                 if hits.count == 1, let hit = hits.first {
-                    matched.append((m, hit.page, hit.site, hit.ordinal))
+                    candidates.append((m, hit.page, hit.site, hit.ordinal))
+                    if hit.ordinal > runningMinOrd { runningMinOrd = hit.ordinal }
+                } else if hits.count > 1 {
+                    // R3: disambiguate boundary-folio overlap / mid-page chapter restart by ordinal monotonicity.
+                    let after = hits.filter { $0.ordinal > runningMinOrd }
+                    if let best = after.min(by: { $0.ordinal < $1.ordinal }) {
+                        candidates.append((m, best.page, best.site, best.ordinal))
+                        runningMinOrd = best.ordinal
+                    }
                 }
             }
-            guard !matched.isEmpty else { continue }
-            // Require strictly increasing backmatter ordinal across markers on the same body half-page.
-            let monotonic = zip(matched, matched.dropFirst()).allSatisfy { $0.ordinal < $1.ordinal }
-            guard monotonic else { continue }
-            for item in matched {
+            guard !candidates.isEmpty else { continue }
+            // R4: LIS over backmatter ordinal so 1 skewed/misread marker never nukes the whole half-page.
+            let kept = longestIncreasingByOrdinal(candidates)
+            for item in kept {
                 result.links.append(link(item.marker, lp.page, item.site, item.page))
+            }
+            if let mx = kept.map(\.ordinal).max() {
+                lastPageMaxOrdinal = max(lastPageMaxOrdinal, mx)
             }
         }
         return result
     }
 
+    private static func longestIncreasingByOrdinal(
+        _ items: [(marker: Site, page: Page, site: Site, ordinal: Int)]
+    ) -> [(marker: Site, page: Page, site: Site, ordinal: Int)] {
+        guard items.count >= 2 else { return items }
+        var dp = Array(repeating: 1, count: items.count)
+        var prev = Array(repeating: -1, count: items.count)
+        var bestIdx = 0
+        for i in 0..<items.count {
+            for j in 0..<i where items[j].ordinal < items[i].ordinal {
+                if dp[j] + 1 > dp[i] {
+                    dp[i] = dp[j] + 1
+                    prev[i] = j
+                }
+            }
+            if dp[i] > dp[bestIdx] { bestIdx = i }
+        }
+        var out: [(marker: Site, page: Page, site: Site, ordinal: Int)] = []
+        var cur = bestIdx
+        while cur >= 0 {
+            out.append(items[cur])
+            cur = prev[cur]
+        }
+        return out.reversed()
+    }
+
     private static func notesPageRange(_ text: String) -> ClosedRange<Int>? {
-        let s = text.lowercased().trimmingCharacters(in: .whitespaces)
-        let match = s.wholeMatch(of: #/notes\s+to\s*p{1,2}\.?\s*([1-9][0-9]{0,3})(?:\s*[-–—]\s*([0-9]{1,4}))?/#)
-            ?? s.wholeMatch(of: #/notes\s+to\s+pages?\s+([1-9][0-9]{0,3})(?:\s*[-–—]\s*([0-9]{1,4}))?/#)
+        // R2: substring match tolerating merged folios ("358 Notes to pp. 52-60") and OCR O->0.
+        var s = text.lowercased().trimmingCharacters(in: .whitespaces)
+        // Normalize digit-adjacent OCR "o" -> "0" (e.g. "52-6o" -> "52-60") without regex lookbehind.
+        s = s.replacing(#/([0-9])o/#, with: { "\($0.1)0" })
+        s = s.replacing(#/o([0-9])/#, with: { "0\($0.1)" })
+        let match = s.firstMatch(of: #/notes\s+(?:to|for|on)\s*p{1,2}\.?\s*([1-9][0-9]{0,3})(?:\s*[-–—]\s*([0-9]{1,4}))?/#)
+            ?? s.firstMatch(of: #/notes\s+(?:to|for|on)\s+pages?\s+([1-9][0-9]{0,3})(?:\s*[-–—]\s*([0-9]{1,4}))?/#)
         guard let match, let lo = Int(match.1) else { return nil }
         guard let hiSub = match.2 else { return lo...lo }
         guard var hi = Int(hiSub) else { return nil }
@@ -532,42 +1082,76 @@ public enum PrintedNoteLinks {
         return candidates.count == 1 ? candidates.first : nil
     }
 
-    private static func backmatterAnchors(in page: Page, from startLine: Int) -> [Site] {
-        let slice = page.lines[startLine...].filter { (0.08...0.96).contains($0.box.midY) }
+    /// W49.proc-endnote-neon-fixes (A1): section-level style voting between strict ("1. Text")
+    /// and bare ("1 Text") anchors so 1-2 wrapped lines never wipe out a bare-anchor Notes section.
+    private static func sectionPrefersBareAnchors(
+        in backLogical: [LogicalPage],
+        openerY: CGFloat,
+        isTwoUp: Bool
+    ) -> Bool {
+        var strictTotal = 0
+        var bareOnlyTotal = 0
+        for (i, lp) in backLogical.prefix(12).enumerated() {
+            let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
+            for col in cols {
+                let minY: CGFloat = (i == 0 && openerY > 0) ? openerY + 0.005 : 0.08
+                let slice = col.lines.filter { $0.box.midY >= minY && $0.box.midY <= 0.96 }
+                guard !slice.isEmpty else { continue }
+                let xs = slice.map(\.box.minX).sorted()
+                let leftMargin = xs[xs.count / 10]
+                for ln in slice {
+                    let s = anchor(ln, in: col, allowRaised: true, allowBare: false)
+                    if s != nil {
+                        strictTotal += 1
+                    } else if ln.box.minX <= leftMargin + 0.045,
+                              anchor(ln, in: col, allowRaised: true, allowBare: true) != nil {
+                        bareOnlyTotal += 1
+                    }
+                }
+            }
+        }
+        return bareOnlyTotal > strictTotal
+    }
+
+    private static func backmatterAnchors(in page: Page, fromY: CGFloat, preferBare: Bool) -> [Site] {
+        let slice = page.lines.filter { $0.box.midY >= fromY && $0.box.midY <= 0.96 }
         guard !slice.isEmpty else { return [] }
         let strict = slice.compactMap { anchor($0, in: page, allowRaised: true, allowBare: false) }
-        if strict.count >= 2 { return strict }
-        // Column left-margin bare anchor extraction ("18 SE, P, p. 45.")
+        if !preferBare && strict.count >= 2 { return strict }
         let xs = slice.map(\.box.minX).sorted()
         let leftMargin = xs[xs.count / 10]
         let bare = slice.compactMap { line -> Site? in
             guard line.box.minX <= leftMargin + 0.045 else { return nil }
             return anchor(line, in: page, allowRaised: true, allowBare: true)
         }
+        if preferBare { return bare.isEmpty ? strict : bare }
         return bare.count > strict.count ? bare : strict
     }
 
-    private static func flatNoteSites(in pages: [Page], start: Int, firstLine: Int) -> [(Page, Site)] {
+    private static func flatNoteSites(
+        in backLogical: [LogicalPage],
+        openerY: CGFloat,
+        isTwoUp: Bool,
+        preferBare: Bool
+    ) -> [(Page, Site)] {
         var sites: [(Page, Site)] = []
-        for i in start..<pages.count {
-            let page = pages[i]
-            let cols = splitColumns(in: page)
-            guard !cols.isEmpty else { return [] }
-            for (cIdx, col) in cols.enumerated() {
-                let drop = (i == start && cIdx == 0) ? firstLine + 1 : 0
-                let bodyLines = col.lines.indices.dropFirst(min(drop, col.lines.count))
+        for (i, lp) in backLogical.enumerated() {
+            let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
+            for col in cols {
+                let minY: CGFloat = (i == 0) ? openerY + 0.005 : 0.08
+                let xs = col.lines.map(\.box.minX).sorted()
+                let leftMargin = xs.isEmpty ? 0.0 : xs[xs.count / 10]
                 var stopped = false
-                for j in bodyLines {
+                for j in col.lines.indices {
                     let line = col.lines[j]
-                    guard (0.08...0.96).contains(line.box.midY) else { continue }
-                    let key = titleKey(line.text)
-                    if ["bibliography", "references", "works cited", "index", "copyright and use"].contains(key),
-                       isolated(j, in: col.lines) {
+                    guard line.box.midY >= minY, line.box.midY <= 0.96 else { continue }
+                    if isStopSectionHeading(line.text), isolated(j, in: col.lines) {
                         stopped = true
                         break
                     }
-                    if let site = anchor(line, in: col, allowRaised: true, allowBare: false) {
-                        sites.append((page, site))
+                    let allowBare = preferBare && line.box.minX <= leftMargin + 0.045
+                    if let site = anchor(line, in: col, allowRaised: true, allowBare: allowBare) {
+                        sites.append((lp.page, site))
                     }
                 }
                 if stopped { return sites }
@@ -576,28 +1160,32 @@ public enum PrintedNoteLinks {
         return sites
     }
 
-    private static func noteBlocks(in pages: [Page], start: Int, firstLine: Int, chapters: [Chapter]) -> [NoteBlock] {
+    private static func noteBlocks(
+        in backLogical: [LogicalPage],
+        openerY: CGFloat,
+        isTwoUp: Bool,
+        chapters: [Chapter],
+        preferBare: Bool
+    ) -> [NoteBlock] {
         var blocks: [NoteBlock] = []
-        for i in start..<pages.count {
-            let page = pages[i]
-            let cols = splitColumns(in: page)
-            guard !cols.isEmpty else { return [] }
-            for (cIdx, col) in cols.enumerated() {
-                let drop = (i == start && cIdx == 0) ? firstLine + 1 : 0
+        for (i, lp) in backLogical.enumerated() {
+            let cols = isTwoUp ? [lp.page] : splitColumnsSafe(in: lp.page)
+            for col in cols {
+                let minY: CGFloat = (i == 0) ? openerY + 0.005 : 0.08
                 let xs = col.lines.map(\.box.minX).sorted()
                 let leftMargin = xs.isEmpty ? 0.0 : xs[xs.count / 10]
-                for j in col.lines.indices.dropFirst(min(drop, col.lines.count)) {
+                for j in col.lines.indices {
                     let line = col.lines[j]
-                    guard (0.08...0.96).contains(line.box.midY) else { continue }
-                    if ["bibliography", "references", "works cited", "index"].contains(titleKey(line.text)),
-                       isolated(j, in: col.lines) { return blocks }
+                    guard line.box.midY >= minY, line.box.midY <= 0.96 else { continue }
+                    if isStopSectionHeading(line.text), isolated(j, in: col.lines) { return blocks }
                     if isolated(j, in: col.lines),
-                       let chapter = notesHeading(line.text, chapters: chapters) {
-                        blocks.append(NoteBlock(chapter: chapter))
-                    } else if !blocks.isEmpty,
-                              let site = anchor(line, in: col, allowRaised: true,
-                                                allowBare: line.box.minX <= leftMargin + 0.045) {
-                        blocks[blocks.count - 1].sites.append((page, site))
+                       let (secKey, secTitle) = notesHeading(line.text, chapters: chapters) {
+                        blocks.append(NoteBlock(key: secKey, title: secTitle))
+                    } else if !blocks.isEmpty {
+                        let allowBare = preferBare || line.box.minX <= leftMargin + 0.045
+                        if let site = anchor(line, in: col, allowRaised: true, allowBare: allowBare) {
+                            blocks[blocks.count - 1].sites.append((lp.page, site))
+                        }
                     }
                 }
             }
@@ -612,30 +1200,62 @@ public enum PrintedNoteLinks {
         return before >= box.height * 0.65 && after >= box.height * 0.45
     }
 
-    private static func notesHeading(_ text: String, chapters: [Chapter]) -> Int? {
-        let lower = text.lowercased().trimmingCharacters(in: .whitespaces)
-        if let (number, title) = chapterHeading(lower.hasPrefix("notes to ") ? String(lower.dropFirst(9)) : lower),
-           let body = chapters.first(where: { $0.number == number }) {
-            guard title.isEmpty || body.title.isEmpty || title == body.title else { return nil }
-            return number
+    private static func notesHeading(_ text: String, chapters: [Chapter]) -> (SectionKey, String)? {
+        var cleaned = text.lowercased().trimmingCharacters(in: .whitespaces)
+        // Strip leading "Notes to/for/on " and trailing "(pp. 12-45)" page spans.
+        cleaned = cleaned.replacing(#/^notes\s+(?:to|for|on)\s+/#, with: "")
+        cleaned = cleaned.replacing(#/\s*\(?\s*p{1,2}\.?\s*[0-9]+(?:\s*[-–—]\s*[0-9]+)?\s*\)?$/#, with: "")
+        if let (key, title) = sectionHeading(cleaned) {
+            return (key, title)
         }
-        // A bare numbered line could be the note itself. Only treat it as a heading if the
-        // printed body chapter independently supplies that exact number and title.
-        guard let match = lower.wholeMatch(of: #/([1-9][0-9]?)\.\s+(.+)/#), let number = Int(match.1) else { return nil }
-        let title = titleKey(String(match.2))
-        return title.split(separator: " ").count >= 2 && chapters.contains { $0.number == number && $0.title == title }
-            ? number : nil
+        // Bare numbered heading ("1. Early History") matching a body chapter title.
+        if let match = cleaned.wholeMatch(of: #/([1-9][0-9]?)\.\s+(.+)/#), let number = Int(match.1) {
+            let title = titleKey(String(match.2))
+            if title.split(separator: " ").count >= 2,
+               chapters.contains(where: { $0.key == .numbered(number) && titleTokenSimilarity($0.title, title) >= 0.5 }) {
+                return (.numbered(number), title)
+            }
+        }
+        // Title-only backmatter heading matching a detected body chapter title.
+        let keyTitle = titleKey(cleaned)
+        if keyTitle.split(separator: " ").count >= 2,
+           let matched = chapters.first(where: { !$0.title.isEmpty && titleTokenSimilarity($0.title, keyTitle) >= 0.6 }) {
+            return (matched.key, keyTitle)
+        }
+        return nil
     }
 
-    private static func chapterHeading(_ text: String) -> (Int, String)? {
+    private static func sectionHeading(_ text: String) -> (SectionKey, String)? {
         let key = titleKey(text)
-        guard let match = key.wholeMatch(of: #/chapter\s+([a-z]+|[1-9][0-9]?)(?:\s+(.+))?/#),
-              let number = chapterNumber(String(match.1)) else { return nil }
-        return (number, match.2.map(String.init) ?? "")
+        // Numbered chapters: Chapter / Ch. / Chap. / Chapitre / Kapitel
+        if let match = key.wholeMatch(of: #/(?:chapter|chap|ch|chapitre|kapitel)\s+([a-z]+|[1-9][0-9]?)(?:\s+(.+))?/#),
+           let number = chapterNumber(String(match.1)) {
+            return (.numbered(number), match.2.map(String.init) ?? "")
+        }
+        // Named front/back sections
+        let namedKeys = ["introduction", "prologue", "preface", "conclusion", "epilogue", "afterword", "postscript"]
+        for name in namedKeys {
+            if key == name { return (.named(name), "") }
+            if key.hasPrefix(name + " ") {
+                return (.named(name), String(key.dropFirst(name.count + 1)))
+            }
+        }
+        // Appendix [A-Z / 1-9]
+        if let match = key.wholeMatch(of: #/appendix(?:\s+([a-z]|[1-9][0-9]?))?(?:\s+(.+))?/#) {
+            let id = match.1.map(String.init) ?? ""
+            return (.appendix(id), match.2.map(String.init) ?? "")
+        }
+        return nil
+    }
+
+    private static func bareChapterOpener(_ text: String) -> Int? {
+        let key = titleKey(text)
+        guard !key.contains(" ") else { return nil }
+        return chapterNumber(key)
     }
 
     private static func chapterNumber(_ s: String) -> Int? {
-        if let n = Int(s), n > 0 { return n }
+        if let n = Int(s), (1...99).contains(n) { return n }
         let words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
                      "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
                      "eighteen", "nineteen", "twenty"]
@@ -664,8 +1284,9 @@ public enum PrintedNoteLinks {
 
     private static func anchor(_ line: Line, in page: Page, allowRaised: Bool, allowBare: Bool = false) -> Site? {
         let text = line.text.trimmingCharacters(in: .whitespaces)
-        if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})[.)]\s+\S|([*†‡§])\s*\S/#),
-           let label = Label(match.1 ?? match.2 ?? "") {
+        // W49.proc-endnote-neon-fixes (A3): tolerate missing space after "."/")" ("18.SE") and ":" separator ("18: Smith").
+        if let match = text.prefixMatch(of: #/([1-9][0-9]{0,2})[.)]\s*\S|([1-9][0-9]{0,2}):\s+\S|([*†‡§])\s*\S/#),
+           let label = Label(match.1 ?? match.2 ?? match.3 ?? "") {
             if allowRaised, let raised = raisedLabel(for: line, in: page), raised.label != label { return nil }
             return Site(label: label, box: line.box)
         }
