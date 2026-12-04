@@ -351,6 +351,7 @@ it is offered:
   `segbench/ocr_orient.swift` (Apple Vision at four turns), turn clear wins only, inspect close calls by eye,
   and provide a turn button that rotates boxes too. State which pages the sheet turned.
 Patterns and the incidents behind these rules: [`REFERENCE.md`](REFERENCE.md) §"Owner sheet record".
+**Student packets & guides (owner, 2026-12-04):** Follow [`docs/STUDENT_HANDOFF_STANDARD.md`](docs/STUDENT_HANDOFF_STANDARD.md) (plain zero-jargon humanities prose, explicit rules/examples, unzip/backup UX, offline browser proof).
 
 **ArchiveOCRBench stays current (owner, 2026-10-15).** `ArchiveOCRBench/` is the readable record of what the
 bench has measured. A change that commits a measured OCR or segmentation result updates it in the same commit.
