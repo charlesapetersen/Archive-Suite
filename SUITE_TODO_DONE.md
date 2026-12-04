@@ -20809,3 +20809,11 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W49.proc-glyphless-font-measure — measure a glyphless fixed-pitch text layer against the current one in PDFKit [S]** · §Processor text layer · SHIPPED 2026-12-03 (this commit)
   Measured a 60-observation scholarly/newsprint/TOC/tight-leading fixture in real macOS PDFKit (`PDFDocument`) comparing the current `Helvetica` vertical-squash engine (`minimumVertical=0.25`, `reserveEms=0.25`) against fixed-pitch horizontal-scale (`Tz`, `d=1.0`, no vertical squash). Fixed-pitch `Tz` wins on width coverage (`meanW 0.816 -> 1.000`, `wideW 0.486 -> 1.000`, `wideHit 0/10 -> 6/10`) with 0 spurious word splits and 0 vertical overlap, provided the scaled reserve is raised to `>= 0.40` em (`0.25` welded `9/12` newsprint pairs; `0.40` hit `0/12` welds). Also confirmed CoreText `CTLineDraw` does not emit PDF `Tz` cleanly, so adoption requires direct PDF stream `Tz` + embedded PDF/A-2b glyphless CID font. Report in `ArchiveProcessor/segbench-results/glyphless-font-measure.md`; ready for owner decision on queueing the full package.
   <!-- /W49.proc-glyphless-font-measure -->
+
+- [x] **W49.shortcuts-actions — Apple Shortcuts actions for the three apps [M]** · §Suite integrations · SHIPPED 2026-12-03 (this commit)
+  Added macOS 14–compatible `AppIntents` and `AppShortcutsProvider` across all three apps, linking `AppIntents.framework` in each `project.yml` so Xcode extracts `Metadata.appintents/extract.actionsdata`:
+  - **Archive Processor:** `OpenFolderInProcessorIntent` (loads folder/PDF/image URLs into `OCRView.handleDroppedURLs`), `ImproveOCRFilesIntent` (queues up to 8 PDFs via `ImproveOCRHandoff`), `ProcessorAppShortcuts`.
+  - **Archive Reader:** `OpenFolderInReaderIntent` (`NavigationModel.adoptChosenRoot`), `SearchReaderIntent` (`NavigationModel.filterSearchText`), `RevealLinkInReaderIntent` (`DeepLinkRouter.handle`), `ReaderAppShortcuts`.
+  - **Archive Notes:** `CreateNoteIntent` (`NotesModel.createNoteFromShortcut`, returning the new `archivenotes://open?id=...` link), `SearchNotesIntent` (`NotesNavigationModel.searchText`), `OpenNoteByLinkIntent` (`NotesDeepLinkRouter.handle`), `NotesAppShortcuts`.
+  Verified clean Debug builds and extracted `Metadata.appintents/extract.actionsdata` bundles across all three apps.
+  <!-- /W49.shortcuts-actions -->

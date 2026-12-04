@@ -193,6 +193,18 @@ struct NotesBrowserView: View {
         // request; handle it here instead (W40.fix-notes-jump-pending-template). The delivered value,
         // since `@Published` emits in `willSet`; an initial pending value covers a window just opened.
         .onReceive(model.$pendingOpen) { handleOpenWhileShowingTemplates($0) }
+        .onReceive(NotificationCenter.default.publisher(for: .notesShortcutSearch)) { note in
+            if let query = note.object as? String {
+                NotesShortcutBridge.shared.pendingSearchQuery = nil
+                nav.searchText = query
+            }
+        }
+        .onAppear {
+            if let pending = NotesShortcutBridge.shared.pendingSearchQuery {
+                NotesShortcutBridge.shared.pendingSearchQuery = nil
+                nav.searchText = pending
+            }
+        }
         .onDisappear {
             if let w = window {
                 NotesAppSettings.persistWindowSizeOnDisappear(

@@ -16,6 +16,9 @@ final class DeepLinkRouter: ObservableObject {
                 pendingNavigationAction = nil
                 DispatchQueue.main.async { action(nav) }
             }
+            if nav != nil {
+                DispatchQueue.main.async { ReaderShortcutBridge.shared.flushIfReady() }
+            }
         }
     }
 

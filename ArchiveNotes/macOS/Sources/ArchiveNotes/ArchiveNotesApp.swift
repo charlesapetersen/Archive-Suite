@@ -58,6 +58,8 @@ struct ArchiveNotesApp: App {
                     .environmentObject(zoteroStatus)
                     .environmentObject(appDelegate.flushRegistry)   // W7-S6
                     .task {
+                        NotesShortcutBridge.shared.model = notesModel
+                        NotesShortcutBridge.shared.router = deepLinkRouter
                         CloudDriveWarning.showAtFirstLaunch(
                             testLaunch: ArchiveTestHost.isUnitTestHost
                                 || UserDefaults.standard.string(forKey: "ANUITestStorePath") != nil

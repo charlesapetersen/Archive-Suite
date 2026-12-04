@@ -39,6 +39,32 @@ extension NotesModel {
         } catch { report(error, "create the note"); return nil }
     }
 
+    /// W49.shortcuts-actions: creates a note from Apple Shortcuts (`CreateNoteIntent`), filing it into
+    /// Inbox with optional initial title, Markdown body, and tags, then opens it in the active window.
+    @discardableResult
+    func createNoteFromShortcut(title: String, body: String, tags: [String]) async -> UUID? {
+        guard let noteStore else { return nil }
+        guard !refuseWhileFoldersReadOnly("create the note") else { return nil }
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        var item = blankItem(kind: .note, title: cleanTitle)
+        if !body.isEmpty {
+            item.blocks = [Block(kind: .freeform, markdown: body, unknownHeaderFields: [])]
+        }
+        item.tags = tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        do {
+            try organization.beginItemPlacementChange()
+            defer { organization.endItemPlacementChange() }
+            let ref = try await noteStore.create(item)
+            try await file(ItemTransaction(item: item, ref: ref), into: [OrganizationStore.inboxFolderId],
+                           noteStore: noteStore, tagSource: "Shortcuts")
+            openItem(id: item.id, block: nil)
+            return item.id
+        } catch {
+            report(error, "create the note")
+            return nil
+        }
+    }
+
     /// Duplicate Note (W49.notes-polish-small): a copy titled "<title> copy" with the note's fields, body and
     /// images, filed in the same folders as the original (the kind's default folder when it is in none).
     /// Returns the copy's id (nil on failure / no store).

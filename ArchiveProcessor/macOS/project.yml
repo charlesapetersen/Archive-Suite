@@ -75,6 +75,7 @@ targets:
       - package: VisionOCRKit
         product: VisionOCRKit
       - package: ProcessorCore
+      - sdk: AppIntents.framework
     # The pinned static PDFium the Improve OCR writer links (W44.reocr-processor; owner, 2026-11-12). The script checks
     # the installed copy's SHA-256 and installs it from the machine's cached zip when missing; it never downloads.
     # Static because a separate dylib cannot pass library validation under the suite's self-signed certificate.
@@ -132,6 +133,7 @@ targets:
       - Tests/ArchiveProcessorTests
     dependencies:
       - package: ProcessorCore
+      - sdk: AppIntents.framework
       - package: ArchiveCore
         product: ArchiveCore
     settings:

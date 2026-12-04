@@ -53,6 +53,7 @@ targets:
         product: cmark-gfm
       - package: SwiftCMark
         product: cmark-gfm-extensions
+      - sdk: AppIntents.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.archivenotes.app

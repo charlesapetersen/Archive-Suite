@@ -51,6 +51,7 @@ targets:
         product: ArchiveCore
       - package: ArchiveCore
         product: ArchiveCoreUI
+      - sdk: AppIntents.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.archivereader.app

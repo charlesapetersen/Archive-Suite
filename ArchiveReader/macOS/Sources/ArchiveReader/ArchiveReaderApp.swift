@@ -57,6 +57,8 @@ struct ArchiveReaderApp: App {
                     .environmentObject(deepLinkRouter)
                     .environmentObject(linkContext)
                     .task {
+                        ReaderShortcutBridge.shared.router = deepLinkRouter
+                        ReaderShortcutBridge.shared.flushIfReady()
                         CloudDriveWarning.showAtFirstLaunch(
                             testLaunch: ProcessInfo.processInfo.environment["AR_UI_TEST"] == "1"
                                 || UserDefaults.standard.string(forKey: "ARUITestRootPath") != nil

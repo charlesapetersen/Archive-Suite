@@ -593,6 +593,7 @@ struct OCRView: View {
             }
             // Warm the system-tag suggestions if a manual tagging mode is already selected.
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
+            ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
 #if DEBUG
             // XCUITest cannot reliably hand a Finder file promise to the AppKit drop receiver in a
             // headless guest. Feed the scratch URL through the exact same URL admission method instead.
@@ -613,6 +614,7 @@ struct OCRView: View {
         .onDisappear { inputLocationCheck?.cancel() }
         .onChange(of: taggingModeRaw) { _, _ in
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
+            ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
         }
         .onChange(of: droppedFiles) { _, files in
             // Recompute the multi-page-PDF flag off the main render path (opens PDFs once per change,

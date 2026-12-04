@@ -205,6 +205,9 @@ struct ContentView: View {
                 hasSeenKeyOnboarding = true
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .processorShortcutOpenURLs)) { _ in
+            mode = .files
+        }
         .onReceive(NotificationCenter.default.publisher(for: .cycleProviderRequested)) { _ in
             // ⌘⌥P: cycle the provider app-wide (works from any tab), but stand down while a text field is
             // being edited so the shortcut never fires mid-typing.
