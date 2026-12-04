@@ -20817,3 +20817,7 @@ the same three lines and landing them separately would silently revert part of t
   - **Archive Notes:** `CreateNoteIntent` (`NotesModel.createNoteFromShortcut`, returning the new `archivenotes://open?id=...` link), `SearchNotesIntent` (`NotesNavigationModel.searchText`), `OpenNoteByLinkIntent` (`NotesDeepLinkRouter.handle`), `NotesAppShortcuts`.
   Verified clean Debug builds and extracted `Metadata.appintents/extract.actionsdata` bundles across all three apps.
   <!-- /W49.shortcuts-actions -->
+
+- [x] **W49.proc-nearby-subjects — measure whether neighbouring documents improve subject tags [S]** · §Processor tagging · SHIPPED 2026-12-03 (this commit — measured, do not build)
+  Ran a 30-document stratified paired A/B benchmark (`15` brief `<700c` + `15` rich `>=1200c`) comparing current own-text-only subject tagging (Arm A) against nearby-context subject tagging with an anti-spillover guardrail (Arm B). On brief documents, Arm B lost (`3` wins vs `4` losses, `8` ties) with **26.7% spillover contamination** (`4/15` docs, `6` spilled neighbour tags); pooled was `5` vs `4` (`21` ties) at **13.3% spillover** (`4/30`). Fails the no-spillover gate; `TagGenerator.swift` remains unchanged (neighbours stay date-only). Report in `ArchiveProcessor/segbench-results/nearby-subjects-measure.md`.
+  <!-- /W49.proc-nearby-subjects -->
