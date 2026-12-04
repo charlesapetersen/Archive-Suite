@@ -299,12 +299,19 @@ def run_seg_train_pack(pack_dir: Path, res_dir: Path) -> None:
             raise RuntimeError(f"seed {seed}: resuming under different training packages")
         setting.write_text(json.dumps(env, indent=2))
         print(f"=== seed {seed} ===", flush=True)
-        subprocess.check_call([sys.executable, str(local / "train_seg.py"), "train", "--data", str(local / "train"),
-                               "--images", str(local / "images"), "--model", cfg["model"], "--revision",
-                               cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
-                               "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
-                               "--lr", str(t["lr"]), "--accum", str(t["accum"]),
-                               *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])])
+        cmd = [sys.executable, "-u", str(local / "train_seg.py"), "train", "--data", str(local / "train"),
+               "--images", str(local / "images"), "--model", cfg["model"], "--revision",
+               cfg["revision"], "--out", str(out), "--input-id", input_id, "--resume",
+               "--save-every", str(t["save_every"]), "--seed", str(seed), "--rank", str(t["rank"]),
+               "--lr", str(t["lr"]), "--accum", str(t["accum"]),
+               *(["--max-windows", str(t["max_windows"])] if t.get("max_windows") else [])]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+        rc = proc.wait()
+        if rc != 0:
+            raise RuntimeError(f"train_seg.py seed {seed} failed with rc={rc}")
 
 
 def run_yolo_marks_pack(pack_dir: Path, res_dir: Path) -> None:
