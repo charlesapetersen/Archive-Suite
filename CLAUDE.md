@@ -270,6 +270,17 @@ environment and what may move to the backup:
   [`REFERENCE.md`](REFERENCE.md) §"Signing record"; `SUITE_TODO_DONE.md` §*Signing + TCC consent*.
 - **Never** hand‑edit a `.pbxproj` (edit `project.yml` + regenerate). **Never** write to a real corpus during dev/test — copy to the scratchpad first (Reader's Core Directive).
 
+## Progressive disclosure — discoverable power, calm defaults (owner, 2026-12-04)
+
+Every UI change across Processor, Reader, and Notes (audited by `W49.proc-arch-review` class 3) keeps capabilities discoverable on demand without cluttering default surfaces:
+1. **Zero chrome for unused features:** off, unconfigured, or empty capabilities add no permanent button, banner, column, status row, or text box (no disabled `"PDF only"`, `"Preservation copy: Not recorded"`, `"Drive off"`, or cluster buttons outside cluster mode).
+2. **Contextual warnings only:** never stack cold-launch advisory modals (cloud-drive, Keychain, Container Levels, Advisor, 8 GB model banners) before the relevant action.
+3. **Sparse inspectors (`+ Add …` over blank grids):** show core (`Tags`, primary `Date`, `Quality`, `Read`) plus populated fields; tuck optional fields (`Sent with`, extra dates, item/correspondence fields, empty Zotero) behind `+ Add …` or collapsed disclosures.
+4. **Menus & popovers first:** place new actions in menus (`Export ▸`, `Tools`, `Processing`), context menus, or `•••`/`Filters` popovers before adding tabs, default columns, or toolbar items.
+5. **Surface budgets:** ≤6–7 default table columns (no horizontal scroll on 13–14" laptops beside a sidebar), ≤10 primary toolbar items, 5–6 balanced Settings tabs with inactive backends/experiments collapsed.
+6. **Historian language first:** default surfaces use plain archival terms (`Keep untouched originals`, `Document grouping`); model IDs, Pareto plots, and bench notes stay in `?` popovers, `Models`, and `Advisor`.
+7. **Declare the disclosure home:** every new UI feature states where it is discovered and proves zero default chrome when unused.
+
 ## Docs & backlog convention
 
 **Definition of done — the docs move with the code, in the *same commit* (never a follow-up).** A change is
