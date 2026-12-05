@@ -1,0 +1,2616 @@
+{
+  "n_pages": 40,
+  "elapsed_s": 202.6,
+  "summary": {
+    "truth": {
+      "folded": {
+        "n_pages": 40,
+        "vision_line_pass": 58.19,
+        "ppocrv6_line_pass": 25.41,
+        "delta_line_pass": {
+          "delta": -32.78,
+          "lo": -45.45,
+          "hi": -20.43
+        },
+        "vision_find": 93.08,
+        "ppocrv6_find": 98.52,
+        "delta_find": {
+          "delta": 5.44,
+          "lo": 1.44,
+          "hi": 10.13
+        }
+      },
+      "unfolded": {
+        "n_pages": 40,
+        "vision_line_pass": 56.62,
+        "ppocrv6_line_pass": 25.39,
+        "delta_line_pass": {
+          "delta": -31.23,
+          "lo": -43.82,
+          "hi": -19.17
+        },
+        "vision_find": 93.08,
+        "ppocrv6_find": 98.52,
+        "delta_find": {
+          "delta": 5.44,
+          "lo": 1.44,
+          "hi": 10.13
+        }
+      }
+    },
+    "qwen3.6-27b": {
+      "folded": {
+        "n_pages": 39,
+        "vision_line_pass": 57.88,
+        "ppocrv6_line_pass": 22.98,
+        "delta_line_pass": {
+          "delta": -34.9,
+          "lo": -47.25,
+          "hi": -22.35
+        },
+        "vision_find": 93.34,
+        "ppocrv6_find": 98.74,
+        "delta_find": {
+          "delta": 5.39,
+          "lo": 1.78,
+          "hi": 9.76
+        }
+      },
+      "unfolded": {
+        "n_pages": 39,
+        "vision_line_pass": 56.64,
+        "ppocrv6_line_pass": 22.83,
+        "delta_line_pass": {
+          "delta": -33.81,
+          "lo": -46.07,
+          "hi": -21.4
+        },
+        "vision_find": 93.34,
+        "ppocrv6_find": 98.74,
+        "delta_find": {
+          "delta": 5.39,
+          "lo": 1.78,
+          "hi": 9.76
+        }
+      }
+    },
+    "gemini3.7-flash-gw": {
+      "folded": {
+        "n_pages": 0,
+        "vision_line_pass": 0.0,
+        "ppocrv6_line_pass": 0.0,
+        "delta_line_pass": {
+          "delta": 0.0,
+          "lo": 0.0,
+          "hi": 0.0
+        },
+        "vision_find": 0.0,
+        "ppocrv6_find": 0.0,
+        "delta_find": {
+          "delta": 0.0,
+          "lo": 0.0,
+          "hi": 0.0
+        }
+      },
+      "unfolded": {
+        "n_pages": 0,
+        "vision_line_pass": 0.0,
+        "ppocrv6_line_pass": 0.0,
+        "delta_line_pass": {
+          "delta": 0.0,
+          "lo": 0.0,
+          "hi": 0.0
+        },
+        "vision_find": 0.0,
+        "ppocrv6_find": 0.0,
+        "delta_find": {
+          "delta": 0.0,
+          "lo": 0.0,
+          "hi": 0.0
+        }
+      }
+    }
+  },
+  "local_16gb_probe": {
+    "available": false,
+    "note": "Neither paddleocr nor rapidocr_onnxruntime is installed in the local offline uv/python environment; the 40 typed pages' PP-OCRv6 det polygons come from the pinned FarmShare cache (place-truth-lines/lines/ppocrv6, 2400 px ceiling). Peak Mac 16 GB max-side sweep requires a local PaddleOCR/ONNX runtime install."
+  },
+  "per_page": [
+    {
+      "page": "p002",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 23,
+      "n_pp_lines": 23,
+      "n_truth_folded": 20,
+      "n_truth_unfolded": 20,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.1,
+          "passed": 2,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.1,
+          "passed": 2,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8,
+          "passed": 16,
+          "total_lines": 20,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p004",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 28,
+      "n_pp_lines": 27,
+      "n_truth_folded": 25,
+      "n_truth_unfolded": 25,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.76,
+          "passed": 19,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.76,
+          "passed": 19,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.12,
+          "passed": 3,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.12,
+          "passed": 3,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.76,
+          "passed": 19,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.76,
+          "passed": 19,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.2,
+          "passed": 5,
+          "total_lines": 25,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.2,
+          "passed": 5,
+          "total_lines": 25,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p005",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 50,
+      "n_pp_lines": 51,
+      "n_truth_folded": 50,
+      "n_truth_unfolded": 50,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.92,
+          "passed": 46,
+          "total_lines": 50,
+          "find": 0.9942
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.92,
+          "passed": 46,
+          "total_lines": 50,
+          "find": 0.9942
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.94,
+          "passed": 47,
+          "total_lines": 50,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.94,
+          "passed": 47,
+          "total_lines": 50,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.92,
+          "passed": 46,
+          "total_lines": 50,
+          "find": 0.9913
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.92,
+          "passed": 46,
+          "total_lines": 50,
+          "find": 0.9913
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.22,
+          "passed": 11,
+          "total_lines": 50,
+          "find": 0.9971
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.22,
+          "passed": 11,
+          "total_lines": 50,
+          "find": 0.9971
+        }
+      }
+    },
+    {
+      "page": "p006",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 7,
+      "n_pp_lines": 8,
+      "n_truth_folded": 7,
+      "n_truth_unfolded": 7,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.5714,
+          "passed": 4,
+          "total_lines": 7,
+          "find": 0.8846
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.5714,
+          "passed": 4,
+          "total_lines": 7,
+          "find": 0.8846
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 1.0,
+          "passed": 7,
+          "total_lines": 7,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 1.0,
+          "passed": 7,
+          "total_lines": 7,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.5714,
+          "passed": 4,
+          "total_lines": 7,
+          "find": 0.8846
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5714,
+          "passed": 4,
+          "total_lines": 7,
+          "find": 0.8846
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 1.0,
+          "passed": 7,
+          "total_lines": 7,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 1.0,
+          "passed": 7,
+          "total_lines": 7,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p008",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 24,
+      "n_pp_lines": 55,
+      "n_truth_folded": 54,
+      "n_truth_unfolded": 54,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.0926,
+          "passed": 5,
+          "total_lines": 54,
+          "find": 0.3473
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.0926,
+          "passed": 5,
+          "total_lines": 54,
+          "find": 0.3473
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.4074,
+          "passed": 22,
+          "total_lines": 54,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.4074,
+          "passed": 22,
+          "total_lines": 54,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.0926,
+          "passed": 5,
+          "total_lines": 54,
+          "find": 0.3441
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0926,
+          "passed": 5,
+          "total_lines": 54,
+          "find": 0.3441
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.3519,
+          "passed": 19,
+          "total_lines": 54,
+          "find": 0.9968
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.3519,
+          "passed": 19,
+          "total_lines": 54,
+          "find": 0.9968
+        }
+      }
+    },
+    {
+      "page": "p014",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 23,
+      "n_pp_lines": 23,
+      "n_truth_folded": 21,
+      "n_truth_unfolded": 21,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.8571,
+          "passed": 18,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.8571,
+          "passed": 18,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.9048,
+          "passed": 19,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.9048,
+          "passed": 19,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8571,
+          "passed": 18,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8571,
+          "passed": 18,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.5714,
+          "passed": 12,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5714,
+          "passed": 12,
+          "total_lines": 21,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p018",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 69,
+      "n_pp_lines": 89,
+      "n_truth_folded": 58,
+      "n_truth_unfolded": 58,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.2931,
+          "passed": 17,
+          "total_lines": 58,
+          "find": 0.7019
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.2931,
+          "passed": 17,
+          "total_lines": 58,
+          "find": 0.7019
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0517,
+          "passed": 3,
+          "total_lines": 58,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0517,
+          "passed": 3,
+          "total_lines": 58,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.2759,
+          "passed": 16,
+          "total_lines": 58,
+          "find": 0.6923
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.2759,
+          "passed": 16,
+          "total_lines": 58,
+          "find": 0.6923
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0172,
+          "passed": 1,
+          "total_lines": 58,
+          "find": 0.976
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0172,
+          "passed": 1,
+          "total_lines": 58,
+          "find": 0.976
+        }
+      }
+    },
+    {
+      "page": "p019",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 1,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 25,
+      "n_pp_lines": 26,
+      "n_truth_folded": 22,
+      "n_truth_unfolded": 23,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.8636,
+          "passed": 19,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.8261,
+          "passed": 19,
+          "total_lines": 23,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 23,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8636,
+          "passed": 19,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8261,
+          "passed": 19,
+          "total_lines": 23,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 23,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p021",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 28,
+      "n_pp_lines": 28,
+      "n_truth_folded": 27,
+      "n_truth_unfolded": 27,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.7037,
+          "passed": 19,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.7037,
+          "passed": 19,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.8148,
+          "passed": 22,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.8148,
+          "passed": 22,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.7037,
+          "passed": 19,
+          "total_lines": 27,
+          "find": 0.95
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.7037,
+          "passed": 19,
+          "total_lines": 27,
+          "find": 0.95
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.8148,
+          "passed": 22,
+          "total_lines": 27,
+          "find": 0.95
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8148,
+          "passed": 22,
+          "total_lines": 27,
+          "find": 0.95
+        }
+      }
+    },
+    {
+      "page": "p023",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 30,
+      "n_pp_lines": 30,
+      "n_truth_folded": 29,
+      "n_truth_unfolded": 29,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.3448,
+          "passed": 10,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.3448,
+          "passed": 10,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.7931,
+          "passed": 23,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.7931,
+          "passed": 23,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.3448,
+          "passed": 10,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.3448,
+          "passed": 10,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.7931,
+          "passed": 23,
+          "total_lines": 29,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.7931,
+          "passed": 23,
+          "total_lines": 29,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p024",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 8
+      },
+      "n_vis_lines": 84,
+      "n_pp_lines": 84,
+      "n_truth_folded": 16,
+      "n_truth_unfolded": 24,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.625,
+          "passed": 10,
+          "total_lines": 16,
+          "find": 0.6066
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.4167,
+          "passed": 10,
+          "total_lines": 24,
+          "find": 0.6066
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 0.8689
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 24,
+          "find": 0.8689
+        }
+      }
+    },
+    {
+      "page": "p026",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 46,
+      "n_pp_lines": 45,
+      "n_truth_folded": 45,
+      "n_truth_unfolded": 45,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.9111,
+          "passed": 41,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.9111,
+          "passed": 41,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.8222,
+          "passed": 37,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.8222,
+          "passed": 37,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.9111,
+          "passed": 41,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.9111,
+          "passed": 41,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.1778,
+          "passed": 8,
+          "total_lines": 45,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.1778,
+          "passed": 8,
+          "total_lines": 45,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p030",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 35,
+      "n_pp_lines": 35,
+      "n_truth_folded": 31,
+      "n_truth_unfolded": 31,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.871,
+          "passed": 27,
+          "total_lines": 31,
+          "find": 0.9936
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.871,
+          "passed": 27,
+          "total_lines": 31,
+          "find": 0.9936
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0645,
+          "passed": 2,
+          "total_lines": 31,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0645,
+          "passed": 2,
+          "total_lines": 31,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.871,
+          "passed": 27,
+          "total_lines": 31,
+          "find": 0.9936
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.871,
+          "passed": 27,
+          "total_lines": 31,
+          "find": 0.9936
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.1613,
+          "passed": 5,
+          "total_lines": 31,
+          "find": 0.9936
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.1613,
+          "passed": 5,
+          "total_lines": 31,
+          "find": 0.9936
+        }
+      }
+    },
+    {
+      "page": "p033",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 31,
+      "n_pp_lines": 31,
+      "n_truth_folded": 30,
+      "n_truth_unfolded": 30,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.7667,
+          "passed": 23,
+          "total_lines": 30,
+          "find": 0.9909
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.7667,
+          "passed": 23,
+          "total_lines": 30,
+          "find": 0.9909
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.8333,
+          "passed": 25,
+          "total_lines": 30,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.8333,
+          "passed": 25,
+          "total_lines": 30,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8,
+          "passed": 24,
+          "total_lines": 30,
+          "find": 0.9818
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8,
+          "passed": 24,
+          "total_lines": 30,
+          "find": 0.9818
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.8333,
+          "passed": 25,
+          "total_lines": 30,
+          "find": 0.9864
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8333,
+          "passed": 25,
+          "total_lines": 30,
+          "find": 0.9864
+        }
+      }
+    },
+    {
+      "page": "p034",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 9,
+      "n_pp_lines": 9,
+      "n_truth_folded": 3,
+      "n_truth_unfolded": 3,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.6667,
+          "passed": 2,
+          "total_lines": 3,
+          "find": 0.8571
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.6667,
+          "passed": 2,
+          "total_lines": 3,
+          "find": 0.8571
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 3,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 3,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.3333,
+          "passed": 1,
+          "total_lines": 3,
+          "find": 0.7857
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.3333,
+          "passed": 1,
+          "total_lines": 3,
+          "find": 0.7857
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 3,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 3,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p036",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 29,
+      "n_pp_lines": 29,
+      "n_truth_folded": 28,
+      "n_truth_unfolded": 28,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.75,
+          "passed": 21,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.75,
+          "passed": 21,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.6429,
+          "passed": 18,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.6429,
+          "passed": 18,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.75,
+          "passed": 21,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.75,
+          "passed": 21,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.6429,
+          "passed": 18,
+          "total_lines": 28,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.6429,
+          "passed": 18,
+          "total_lines": 28,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p042",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 1,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 105,
+      "n_pp_lines": 106,
+      "n_truth_folded": 99,
+      "n_truth_unfolded": 99,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.7879,
+          "passed": 78,
+          "total_lines": 99,
+          "find": 0.9977
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.7879,
+          "passed": 78,
+          "total_lines": 99,
+          "find": 0.9977
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0101,
+          "passed": 1,
+          "total_lines": 99,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0101,
+          "passed": 1,
+          "total_lines": 99,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8081,
+          "passed": 80,
+          "total_lines": 99,
+          "find": 0.9837
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8081,
+          "passed": 80,
+          "total_lines": 99,
+          "find": 0.9837
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 99,
+          "find": 0.986
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 99,
+          "find": 0.986
+        }
+      }
+    },
+    {
+      "page": "p044",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 12,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 103,
+      "n_pp_lines": 107,
+      "n_truth_folded": 97,
+      "n_truth_unfolded": 101,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.732,
+          "passed": 71,
+          "total_lines": 97,
+          "find": 0.9918
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.703,
+          "passed": 71,
+          "total_lines": 101,
+          "find": 0.9918
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0103,
+          "passed": 1,
+          "total_lines": 97,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0099,
+          "passed": 1,
+          "total_lines": 101,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.7526,
+          "passed": 73,
+          "total_lines": 97,
+          "find": 0.9918
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.7426,
+          "passed": 75,
+          "total_lines": 101,
+          "find": 0.9918
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0103,
+          "passed": 1,
+          "total_lines": 97,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0099,
+          "passed": 1,
+          "total_lines": 101,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p057",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 6
+      },
+      "n_vis_lines": 68,
+      "n_pp_lines": 75,
+      "n_truth_folded": 6,
+      "n_truth_unfolded": 12,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 6,
+          "find": 0.7692
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 12,
+          "find": 0.7692
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 6,
+          "find": 0.5385
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 12,
+          "find": 0.5385
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.1667,
+          "passed": 1,
+          "total_lines": 6,
+          "find": 0.8462
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0833,
+          "passed": 1,
+          "total_lines": 12,
+          "find": 0.8462
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 6,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 12,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p058",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 57,
+      "n_pp_lines": 55,
+      "n_truth_folded": 38,
+      "n_truth_unfolded": 38,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.0263,
+          "passed": 1,
+          "total_lines": 38,
+          "find": 0.9899
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.0263,
+          "passed": 1,
+          "total_lines": 38,
+          "find": 0.9899
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.1316,
+          "passed": 5,
+          "total_lines": 38,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.1316,
+          "passed": 5,
+          "total_lines": 38,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.0263,
+          "passed": 1,
+          "total_lines": 38,
+          "find": 0.9648
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0263,
+          "passed": 1,
+          "total_lines": 38,
+          "find": 0.9648
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.3158,
+          "passed": 12,
+          "total_lines": 38,
+          "find": 0.9648
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.3158,
+          "passed": 12,
+          "total_lines": 38,
+          "find": 0.9648
+        }
+      }
+    },
+    {
+      "page": "p060",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 32,
+      "n_pp_lines": 30,
+      "n_truth_folded": 27,
+      "n_truth_unfolded": 27,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.5185,
+          "passed": 14,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.5185,
+          "passed": 14,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.8519,
+          "passed": 23,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.8519,
+          "passed": 23,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.5185,
+          "passed": 14,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5185,
+          "passed": 14,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.037,
+          "passed": 1,
+          "total_lines": 27,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.037,
+          "passed": 1,
+          "total_lines": 27,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p062",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 84,
+      "n_pp_lines": 82,
+      "n_truth_folded": 79,
+      "n_truth_unfolded": 79,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.038,
+          "passed": 3,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.038,
+          "passed": 3,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0127,
+          "passed": 1,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0127,
+          "passed": 1,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.038,
+          "passed": 3,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.038,
+          "passed": 3,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0253,
+          "passed": 2,
+          "total_lines": 79,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0253,
+          "passed": 2,
+          "total_lines": 79,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p064",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 34,
+      "n_pp_lines": 34,
+      "n_truth_folded": 33,
+      "n_truth_unfolded": 33,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 1.0,
+          "passed": 33,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 1.0,
+          "passed": 33,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.3333,
+          "passed": 11,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.3333,
+          "passed": 11,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 1.0,
+          "passed": 33,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 1.0,
+          "passed": 33,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.3333,
+          "passed": 11,
+          "total_lines": 33,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.3333,
+          "passed": 11,
+          "total_lines": 33,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p066",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 10
+      },
+      "n_vis_lines": 46,
+      "n_pp_lines": 47,
+      "n_truth_folded": 10,
+      "n_truth_unfolded": 20,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.5,
+          "passed": 5,
+          "total_lines": 10,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.25,
+          "passed": 5,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 10,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.5,
+          "passed": 5,
+          "total_lines": 10,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.25,
+          "passed": 5,
+          "total_lines": 20,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.1,
+          "passed": 1,
+          "total_lines": 10,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.05,
+          "passed": 1,
+          "total_lines": 20,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p067",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 17,
+      "n_pp_lines": 19,
+      "n_truth_folded": 16,
+      "n_truth_unfolded": 16,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.9375,
+          "passed": 15,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.9375,
+          "passed": 15,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.9375,
+          "passed": 15,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.9375,
+          "passed": 15,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p069",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 25,
+      "n_pp_lines": 24,
+      "n_truth_folded": 16,
+      "n_truth_unfolded": 16,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.625,
+          "passed": 10,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.625,
+          "passed": 10,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.625,
+          "passed": 10,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.625,
+          "passed": 10,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 16,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p072",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 9,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 179,
+      "n_pp_lines": 171,
+      "n_truth_folded": 167,
+      "n_truth_unfolded": 173,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.6766,
+          "passed": 113,
+          "total_lines": 167,
+          "find": 0.9957
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.6705,
+          "passed": 116,
+          "total_lines": 173,
+          "find": 0.9957
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 167,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 173,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.6886,
+          "passed": 115,
+          "total_lines": 167,
+          "find": 0.9885
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.6821,
+          "passed": 118,
+          "total_lines": 173,
+          "find": 0.9885
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 167,
+          "find": 0.9928
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 173,
+          "find": 0.9928
+        }
+      }
+    },
+    {
+      "page": "p073",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 22,
+      "n_pp_lines": 23,
+      "n_truth_folded": 21,
+      "n_truth_unfolded": 21,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.7143,
+          "passed": 15,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.7143,
+          "passed": 15,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.7143,
+          "passed": 15,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.7143,
+          "passed": 15,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 21,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 21,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p074",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 41,
+      "n_pp_lines": 41,
+      "n_truth_folded": 41,
+      "n_truth_unfolded": 41,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.8293,
+          "passed": 34,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.8293,
+          "passed": 34,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.7805,
+          "passed": 32,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.7805,
+          "passed": 32,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.8293,
+          "passed": 34,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.8293,
+          "passed": 34,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.7805,
+          "passed": 32,
+          "total_lines": 41,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.7805,
+          "passed": 32,
+          "total_lines": 41,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p078",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 2,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 111,
+      "n_pp_lines": 112,
+      "n_truth_folded": 111,
+      "n_truth_unfolded": 111,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.5856,
+          "passed": 65,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.5766,
+          "passed": 64,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.009,
+          "passed": 1,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.009,
+          "passed": 1,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.5946,
+          "passed": 66,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5856,
+          "passed": 65,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.009,
+          "passed": 1,
+          "total_lines": 111,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.009,
+          "passed": 1,
+          "total_lines": 111,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p080",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 154,
+      "n_pp_lines": 89,
+      "n_truth_folded": 139,
+      "n_truth_unfolded": 139,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.036,
+          "passed": 5,
+          "total_lines": 139,
+          "find": 0.9722
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.036,
+          "passed": 5,
+          "total_lines": 139,
+          "find": 0.9722
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 139,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 139,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.036,
+          "passed": 5,
+          "total_lines": 139,
+          "find": 0.9722
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.036,
+          "passed": 5,
+          "total_lines": 139,
+          "find": 0.9722
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 139,
+          "find": 0.9975
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 139,
+          "find": 0.9975
+        }
+      }
+    },
+    {
+      "page": "p081",
+      "kind": "printed",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 72,
+      "n_pp_lines": 86,
+      "n_truth_folded": 80,
+      "n_truth_unfolded": 80,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.1625,
+          "passed": 13,
+          "total_lines": 80,
+          "find": 0.4624
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.1625,
+          "passed": 13,
+          "total_lines": 80,
+          "find": 0.4624
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0125,
+          "passed": 1,
+          "total_lines": 80,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0125,
+          "passed": 1,
+          "total_lines": 80,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.175,
+          "passed": 14,
+          "total_lines": 80,
+          "find": 0.4588
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.175,
+          "passed": 14,
+          "total_lines": 80,
+          "find": 0.4588
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 80,
+          "find": 0.9319
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 80,
+          "find": 0.9319
+        }
+      }
+    },
+    {
+      "page": "p087",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 17,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 84,
+      "n_pp_lines": 76,
+      "n_truth_folded": 69,
+      "n_truth_unfolded": 77,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.6667,
+          "passed": 46,
+          "total_lines": 69,
+          "find": 0.9274
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.5844,
+          "passed": 45,
+          "total_lines": 77,
+          "find": 0.9274
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0725,
+          "passed": 5,
+          "total_lines": 69,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0649,
+          "passed": 5,
+          "total_lines": 77,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.6667,
+          "passed": 46,
+          "total_lines": 69,
+          "find": 0.9274
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5844,
+          "passed": 45,
+          "total_lines": 77,
+          "find": 0.9274
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0725,
+          "passed": 5,
+          "total_lines": 69,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0649,
+          "passed": 5,
+          "total_lines": 77,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p088",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 49,
+      "n_pp_lines": 65,
+      "n_truth_folded": 46,
+      "n_truth_unfolded": 46,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.4348,
+          "passed": 20,
+          "total_lines": 46,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.4348,
+          "passed": 20,
+          "total_lines": 46,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0217,
+          "passed": 1,
+          "total_lines": 46,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0217,
+          "passed": 1,
+          "total_lines": 46,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.4348,
+          "passed": 20,
+          "total_lines": 46,
+          "find": 0.9961
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.4348,
+          "passed": 20,
+          "total_lines": 46,
+          "find": 0.9961
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0217,
+          "passed": 1,
+          "total_lines": 46,
+          "find": 0.9961
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0217,
+          "passed": 1,
+          "total_lines": 46,
+          "find": 0.9961
+        }
+      }
+    },
+    {
+      "page": "p090",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 7,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 64,
+      "n_pp_lines": 62,
+      "n_truth_folded": 59,
+      "n_truth_unfolded": 61,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.6271,
+          "passed": 37,
+          "total_lines": 59,
+          "find": 0.9494
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.623,
+          "passed": 38,
+          "total_lines": 61,
+          "find": 0.9494
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0339,
+          "passed": 2,
+          "total_lines": 59,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0328,
+          "passed": 2,
+          "total_lines": 61,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.6271,
+          "passed": 37,
+          "total_lines": 59,
+          "find": 0.9375
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.623,
+          "passed": 38,
+          "total_lines": 61,
+          "find": 0.9375
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.1017,
+          "passed": 6,
+          "total_lines": 59,
+          "find": 0.9851
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0984,
+          "passed": 6,
+          "total_lines": 61,
+          "find": 0.9851
+        }
+      }
+    },
+    {
+      "page": "p095",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 1,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 37,
+      "n_pp_lines": 39,
+      "n_truth_folded": 37,
+      "n_truth_unfolded": 36,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.9189,
+          "passed": 34,
+          "total_lines": 37,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.9167,
+          "passed": 33,
+          "total_lines": 36,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.027,
+          "passed": 1,
+          "total_lines": 37,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0278,
+          "passed": 1,
+          "total_lines": 36,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.9189,
+          "passed": 34,
+          "total_lines": 37,
+          "find": 0.9951
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.9167,
+          "passed": 33,
+          "total_lines": 36,
+          "find": 0.9951
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.027,
+          "passed": 1,
+          "total_lines": 37,
+          "find": 0.9951
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0278,
+          "passed": 1,
+          "total_lines": 36,
+          "find": 0.9951
+        }
+      }
+    },
+    {
+      "page": "p097",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 40,
+      "n_pp_lines": 33,
+      "n_truth_folded": 30,
+      "n_truth_unfolded": 30,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.5,
+          "passed": 15,
+          "total_lines": 30,
+          "find": 0.973
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.5,
+          "passed": 15,
+          "total_lines": 30,
+          "find": 0.973
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0333,
+          "passed": 1,
+          "total_lines": 30,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0333,
+          "passed": 1,
+          "total_lines": 30,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.5,
+          "passed": 15,
+          "total_lines": 30,
+          "find": 0.973
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.5,
+          "passed": 15,
+          "total_lines": 30,
+          "find": 0.973
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0333,
+          "passed": 1,
+          "total_lines": 30,
+          "find": 0.9946
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0333,
+          "passed": 1,
+          "total_lines": 30,
+          "find": 0.9946
+        }
+      }
+    },
+    {
+      "page": "p098",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 25,
+      "n_pp_lines": 25,
+      "n_truth_folded": 22,
+      "n_truth_unfolded": 22,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.1818,
+          "passed": 4,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.1818,
+          "passed": 4,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.2727,
+          "passed": 6,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.2727,
+          "passed": 6,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.1818,
+          "passed": 4,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.1818,
+          "passed": 4,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.4545,
+          "passed": 10,
+          "total_lines": 22,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.4545,
+          "passed": 10,
+          "total_lines": 22,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p099",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 28,
+      "n_pp_lines": 16,
+      "n_truth_folded": 26,
+      "n_truth_unfolded": 26,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.9231,
+          "passed": 24,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.9231,
+          "passed": 24,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.9231,
+          "passed": 24,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.9231,
+          "passed": 24,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 26,
+          "find": 1.0
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0,
+          "passed": 0,
+          "total_lines": 26,
+          "find": 1.0
+        }
+      }
+    },
+    {
+      "page": "p100",
+      "kind": "typewritten",
+      "fold_merges": {
+        "merged": 0,
+        "split": 0,
+        "left_out": 0
+      },
+      "n_vis_lines": 81,
+      "n_pp_lines": 70,
+      "n_truth_folded": 35,
+      "n_truth_unfolded": 35,
+      "arms": {
+        "vision:truth:folded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.8273
+        },
+        "vision:truth:unfolded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.8273
+        },
+        "ppocrv6:truth:folded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 1.0
+        },
+        "ppocrv6:truth:unfolded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 1.0
+        },
+        "vision:qwen3.6-27b:folded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.7455
+        },
+        "vision:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.7455
+        },
+        "ppocrv6:qwen3.6-27b:folded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.7636
+        },
+        "ppocrv6:qwen3.6-27b:unfolded": {
+          "line_pass": 0.0571,
+          "passed": 2,
+          "total_lines": 35,
+          "find": 0.7636
+        }
+      }
+    }
+  ]
+}
