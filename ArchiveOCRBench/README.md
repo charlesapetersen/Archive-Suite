@@ -338,6 +338,8 @@ record:
   completion bounds. The separate standalone signal is in `kind-atrium.json`.
 - `options.md`: the segmentation approaches on the test boxes (manual, Claude, Gemini, ChatGPT, Claude and
   ChatGPT together), each at the flag level frozen on the development boxes, with their API cost.
+- [ChatGPT c3 refit](../ArchiveProcessor/segbench-results/seg-magazine-c3-chatgpt.md): GPT-6.2 Sol at low effort
+  through signed-in Codex, alone and with Claude's cached w1 answers. API prices are estimates from usage.
 - `seg-boxes-score.json` (`seg_boxes_score.py score`, W46.seg-boxes-score): Gemini 3.7 Flash through the
   gateway, the shipped 8-bit Mac 2B, its bf16 source, the 4B and the 27B teacher on Sasha, Illustrated Review
   and SC0122, and the cloud route at three window offsets on Stanton and RG165. SC0122's draft diagnostics and

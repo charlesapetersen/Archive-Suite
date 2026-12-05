@@ -98,6 +98,8 @@ PRICES = {
     # cached input ($0.10, batch $0.05) is not used: a window's API request is new each time
     "gpt-6.1-sol": {"in": 2.00, "out": 10.00, "batch_in": 1.00, "batch_out": 5.00, "read": "2026-10-11",
                     "source": "https://developers.openai.com/api/docs/pricing"},
+    "gpt-6.2-sol": {"in": 2.00, "out": 10.00, "batch_in": 1.00, "batch_out": 5.00, "read": "2026-12-05",
+                    "source": "https://developers.openai.com/api/docs/pricing"},
 }
 
 APPROACHES = {"claude": ("C",), "gemini": ("G",)}
@@ -774,6 +776,8 @@ def render(out: dict) -> str:
     aps = {a["id"]: a for a in out["approaches"]}
     model_aps = [a for a in out["approaches"] if a["available"] and a["id"] != "manual"]
     t0 = aps["manual"]["figures"]["test"]
+    refit = out.get("c3_refit", {})
+    chatgpt = refit.get("chatgpt")
 
     def fig_row(ap):
         t, c = ap["figures"]["test"], ap["cost"]
@@ -804,9 +808,12 @@ def render(out: dict) -> str:
             "kept in options.json as the row's `replaces`."
             if out.get("gemini_g2") else "")
          + (f" On {out['c3_switch']['date']} the ChatGPT, GLM-5.3 Flash and Mac 2B voters moved to prompt c3, c1 with "
-            f"g2's rule 10 ({out['c3_switch']['item']}, {out['c3_switch']['owner']}): their levels and every figure "
-            f"of theirs here are still their c1 answers. {out['c3_switch']['evidence']}"
-            if out.get("c3_switch") else ""),
+            f"g2's article-within-issue rule 10 ({out['c3_switch']['item']}, {out['c3_switch']['owner']})."
+            if out.get("c3_switch") else "")
+         + (" GLM and the Mac 2B use their [c3 refit](seg-magazine-c3-refit.md)." if refit else "")
+         + (f" The ChatGPT and mix rows use [{chatgpt['model']} on c3]({chatgpt['result']}), with the Claude w1 "
+            "answers reused in the mix. The levels were committed before collecting the test boxes "
+            f"(`{chatgpt['freeze']}`). Each refit row preserves its c1 figures in `options.json`." if chatgpt else ""),
          "",
          "Denominators: 'per 100 pages', 'per 500 pages' and 'per 1,000 pages' count every page photographed, "
          "box and folder photos included; 'pages in an exact document' uses the common resolvable document pages "
@@ -914,8 +921,14 @@ def render(out: dict) -> str:
         "development boxes" for a in tf) + "), so a difference of one or two errors is within noise, and a zero "
         "on 363 pages is not a promise of zero. The figures shown to a user should be the rounded test figures, "
         "labelled as measured on two locked boxes (363 pages) of one archive.")
-    L.append("- The models make the same mistakes more often than different ones (on Dean, Claude and Gemini took "
-             "the same decision on every gap), which is why combining them adds little over Claude alone.")
+    if chatgpt:
+        L.append(f"- The mix reaches {E.pct(tf['mix']['pages_exact_after_review'])} after ideal checking with "
+                 f"{tf['mix']['flagged_per_100_pages']:.1f} checks per 100 pages. Claude alone reaches "
+                 f"{E.pct(tf['claude']['pages_exact_after_review'])} with {tf['claude']['flagged_per_100_pages']:.1f} "
+                 "checks. [Paired differences](seg-pair-ties.md).")
+    else:
+        L.append("- The models make the same mistakes more often than different ones (on Dean, Claude and Gemini "
+                 "took the same decision on every gap), which is why combining them adds little over Claude alone.")
     L.append("")
     import seg_card
     L += seg_card.card(
@@ -933,13 +946,7 @@ def render(out: dict) -> str:
               "10 stated the full-magazine rule; Claude and ChatGPT merge them flagged, GLM-5.3 Flash accepted), and "
               "the 2B trained on the owner's corpus splits them (seg-boxes-score.json, newsletter_gaps). Prompt g2, "
               "g1 with rule 10 on the article-within-issue rule, splits both (seg-magazine-rule.md). "
-              + (f"The ChatGPT, GLM-5.3 Flash and Mac 2B rows are their c1 answers; since {out['c3_switch']['date']} "
-                 f"those voters send c3, c1 with g2's rule 10 ({out['c3_switch']['item']}), unmeasured here. "
-                 if out.get("c3_switch") else
-                 "ChatGPT's c1 still carries g1's rule 10 until the plan-route hold lifts (W46.gateway-models-ok). ")
-              + "GLM-5.3 Flash's 3 "
-              "are that pair and 144|145; Claude's 1 (Stanton 144|145) and the Mac 2B's 1 (a false split at Stanton "
-              "108|109) do not include it (`seg_truth_owner_fixes.py errors`, from the cached answers).",
+              "The c3 refit reports give the later comparisons at their own frozen levels.",
         selection="Whole boxes chosen before these routes existed; the approaches are the ones the app offers, not "
                   "picked by their test score. Nothing was fitted, chosen or re-chosen on the test boxes.",
         comparison="Every approach on the same 363 pages and gaps, with its own flag level frozen first "

@@ -76,8 +76,13 @@ class BenchChartsTests(unittest.TestCase):
             self.assertIsNotNone(row["after"])
             key = (round(row["checks"], 1), round(row["after"], 1))
             groups.setdefault(key, []).append(row["name"])
-        self.assertIn((10.2, 98.5), groups)
-        self.assertEqual(sorted(groups[(10.2, 98.5)]), ["Claude and ChatGPT together", "Claude only"])
+        self.assertIn("Claude only", groups[(10.2, 98.5)])
+        options = json.loads((build.RESULTS / "options.json").read_text())
+        for row in options["approaches"]:
+            if row["id"] in ("openai", "mix"):
+                figures = row["figures"]["test"]
+                key = (round(figures["flagged_per_100_pages"], 1), round(100 * figures["pages_exact_after_review"], 1))
+                self.assertIn(f"{row['label']} (gpt-6.2-sol, prompt c3)", groups[key])
         self.assertIn((86.8, 100.0), groups)
         self.assertEqual(len(groups[(86.8, 100.0)]), 3)
         html = (ROOT / "site" / "index.html").read_text()

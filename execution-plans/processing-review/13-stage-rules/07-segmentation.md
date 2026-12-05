@@ -15,7 +15,7 @@ with a coding agent and a cluster, whether to adapt the local model after a revi
 Yes. Routes in view: R1 none (doc-split-v1 on the Mac CPU and the feature model are not a segmenter: 29.1% unchecked
 on the test boxes with 86.8 checks per 100 pages, seg-adapt-curve.md; features 64.7% on dev, SUMMARY.md) [M]. R2 the
 corpus-trained Qwen3.5 2B, 8-bit MLX. R3 GLM-5.3 Flash (OpenRouter). R4 Gemini 3.8 Flash (direct key), Claude
-Sonnet 5.5, GPT-6.1 Sol. R5 the Claude and ChatGPT plans through `claude -p` and `codex exec`. R6 none measured
+Sonnet 5.5, GPT-6.2 Sol. R5 the Claude and ChatGPT plans through `claude -p` and `codex exec`. R6 none measured
 (no document service was run on segmentation in these inputs) [?]. R7 the 2B, 4B and 27B teacher on Sherlock or
 FarmShare, and the LoRA continuation. R8 the review rule (a second model's disagreement) and the plan mix.
 
@@ -32,8 +32,8 @@ unsure of, or where two models disagree, are shown to you to check; checking eve
   exact and `<kind>.<attribute>` for the others.
 - **Tie rule (owner, 2026-11-24, `W49.proc-pipeline-prune-ok` 4; `14-owner-calls.md` §3).** Two routes tie when their
   paired gap in pooled test-box pages exact is under the practical floor of 2.0 points, and the cheaper route wins; the
-  paired interval below is shown and makes no tie (`settings_routes.py` `SEG_TIE_FLOOR`; 19 of 55 pairs tie, where the
-  interval ties 41, since W47.wh-seg-c3-settings moved GLM and the Mac 2B to their c3 figures; 17 and 39 on c1). The rest of this bullet is the rule it replaced.
+  settings show the paired interval for context (`settings_routes.py` `SEG_TIE_FLOOR`). See the current pair counts
+  in [the paired comparison](../../../ArchiveProcessor/segbench-results/seg-pair-ties.md).
 - **Former tie rule.** Two routes tie when the paired 95% interval of their difference in pooled test-box pages exact holds
   0, and the cheaper route wins (owner review of the pipeline doc, 2026-11-17; W46.seg-truth-audit, seg-pair-ties.md).
   Both routes are compared page by page on the same windows (offset 0, the cached answers every figure is), each at its
@@ -79,7 +79,8 @@ unsure of, or where two models disagree, are shown to you to check; checking eve
   since (W46.seg-magazine-rule-redo, seg-magazine-rule.md): Gemini 3.7 with g2, g1 with rule 10 on that rule, scores
   93.8% of the Illustrated Review's gaps against g1's 71.2% (false merges 40 to 0), so g1's rule caused its merges
   there. The app's Gemini voter sends g2 since W46.seg-magazine-rule-app (its level refit on 3.7's g2 answers is
-  0.965, unchanged); the ChatGPT voter's c1 keeps g1's rule 10 until W46.gateway-models-ok. (b) The
+  0.965, unchanged). GPT-6.2 Sol sends c3, which states the article rule. Its refit supplies figures for Stanton
+  and RG165. The Illustrated Review evidence for GPT on c3 is the separate GPT-5.6 Luna run. (b) The
   `clippings-mixed` comparison uses the owner-ruled weighted figure, never the all-known diagnostic (P4-2). (c) On
   handwritten manuscript material a local or cluster Qwen route carries the warning "on Lincoln's manuscripts this
   model put 35.6% of pages in the right document" and the sheet recommends a cloud voter where one is feasible
@@ -91,8 +92,11 @@ unsure of, or where two models disagree, are shown to you to check; checking eve
   recommendation 1 for the 2B; seg-window-gateway.md "What this means" 1 for Gemini 3.7) [M]. No self-voting
   (seg-window-modality.md recommendation 3). No collection-facts block (seg-context.md recommendation).
 - **Review rule.** Cloud routes and the plan mix flag by their own frozen rule and level (min confidence at or below
-  the level in options.md: Claude 0.850, Gemini 0.965, ChatGPT 0.990, GLM 0.900 on c3, the 2B 0.995). For the local 2B,
-  when a second model is available, the gaps shown are those where the 2B and the partner disagree, least confident
+  the level in options.md: Claude 0.850, Gemini 0.965, ChatGPT 0.990, Claude and ChatGPT together 0.850,
+  GLM 0.900 and the 2B 0.995). GPT-6.2 Sol on c3 still concentrates confidence near 1.0. On the test boxes it
+  needed 67.8 checks per 100 pages and reached 96.9% after ideal checks. The mix reached 98.5% with 10.5
+  checks. [ChatGPT c3 refit](../../../ArchiveProcessor/segbench-results/seg-magazine-c3-chatgpt.md).
+  When a second model is available for the local 2B, the gaps shown are those where the 2B and the partner disagree, least confident
   first (seg-adapt-curve.md finding 3) [M]; with no partner the 2B's own level applies, which flags nearly every gap
   (80.4 per 100 pages on c3, options.md). Decided as call 3 (a).
 - **Fallback.** A window that fails to parse votes 0.5 new on its gaps (cheap-models.md), so its gaps are flagged
@@ -180,25 +184,26 @@ segment figures conditional on each route's call at unsure gaps.
  "caveats":["on the plan, no money; about 5% of a five-hour window per 100 pages (figures.json note, usage.md)","not scored on the three locked boxes","whether the app's anthropic route is key or plan is not in these inputs [?]"],
  "kind_rules":[],"fallback":"manual","conditions":[]},
 
-{"id":"chatgpt-gpt6.1-sol","name":"ChatGPT, GPT-6.1 Sol (key or plan)","family":"plan","app_route":"openai|gpt-6.1-sol","status":"shipped","needs":{"key":["openai"],"plan":["chatgpt"],"cluster":false,"mac_gb":0,"gpus":0},
- "figures":{"test-boxes":{"value":90.2,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"ChatGPT only","attribute":"pages in an exact document, no checking","value":"90.2%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":88.8,"conditional_upper":90.3},
-  "test-boxes.checks_per_100":{"value":79.1,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"ChatGPT only","attribute":"boundaries to check per 100 pages","value":"79.1"}},
-  "test-boxes.after_checking":{"value":100.0,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"ChatGPT only","attribute":"pages right after checking","value":"100.0%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":98.5,"conditional_upper":100.0}},
- "cost":{"usd_1000_list":14.51,"usd_1000_batch":7.25,"price_read":"2026-10-11","source":{"file":"options.md","route":"gpt-6.1-sol/low","attribute":"list $ / batch $","value":"$14.51 / $7.25"}},
+{"id":"chatgpt-gpt6.2-sol","name":"ChatGPT, GPT-6.2 Sol (key or plan)","family":"plan","app_route":"openai|gpt-6.2-sol","status":"shipped","needs":{"key":["openai"],"plan":["chatgpt"],"cluster":false,"mac_gb":0,"gpus":0},
+ "figures":{"test-boxes":{"value":88.6,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"ChatGPT only","attribute":"pages in an exact document, no checking","value":"88.6%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":87.3,"conditional_upper":88.8},
+  "test-boxes.checks_per_100":{"value":67.8,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"ChatGPT only","attribute":"boundaries to check per 100 pages","value":"67.8"}},
+  "test-boxes.after_checking":{"value":96.9,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"ChatGPT only","attribute":"pages right after checking","value":"96.9%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":95.5,"conditional_upper":97.0},
+  "test-boxes.unflagged_per_500":{"value":2.8,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"ChatGPT only","attribute":"unflagged errors per 500 pages (count)","value":"2.8 (2)"}}},
+ "cost":{"usd_1000_list":15.77,"usd_1000_batch":7.88,"price_read":"2026-12-05","source":{"file":"options.md","route":"gpt-6.2-sol/low","attribute":"list $ / batch $","value":"$15.77 / $7.88"}},
  "time":{"per_unit_s":5.0,"measured":false,"measured_on":"figures.json placeholder","source":{"file":"execution-plans/processing-review/settings-design/figures.json","route":"ChatGPT only","attribute":"s_page","value":"5.0 (s_est true)"}},
  "memory":{"peak_gb":0,"measured_on":null,"source":null},
- "caveats":["its confidence flags nearly every gap (0.990 level)","Dean, Herrnstein, RG165, Stanton only; Lincoln and CREST not collected (owner dropped the arm)","no plan meter the app can read"],
+ "caveats":["test-box figures use GPT-6.2 Sol, c3 and low effort through the ChatGPT subscription (seg-magazine-c3-chatgpt.md)","API prices are estimates from subscription usage","no locked-box or public-box figure","no plan meter the app can read"],
  "kind_rules":[],"fallback":"manual","conditions":[]},
 
 {"id":"mix-claude-chatgpt","name":"Claude and ChatGPT together","family":"plan","app_route":"mix","status":"shipped","needs":{"key":[],"plan":["claude","chatgpt"],"cluster":false,"mac_gb":0,"gpus":0},
- "figures":{"test-boxes":{"value":90.2,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"pages in an exact document, no checking","value":"90.2%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":88.8,"conditional_upper":90.3},
-  "test-boxes.checks_per_100":{"value":10.2,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"boundaries to check per 100 pages","value":"10.2"}},
+ "figures":{"test-boxes":{"value":92.3,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"pages in an exact document, no checking","value":"92.3%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":90.9,"conditional_upper":92.4},
+  "test-boxes.checks_per_100":{"value":10.5,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"boundaries to check per 100 pages","value":"10.5"}},
   "test-boxes.after_checking":{"value":98.5,"n":325,"truth":"owner-test, common resolved documents","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"pages right after checking","value":"98.5%"},"document_pages":330,"photographed_pages":363,"all_doc_lower":97.0,"conditional_upper":98.5},
   "test-boxes.unflagged_per_500":{"value":1.4,"n":363,"truth":"owner-test","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"unflagged errors per 500 pages (count)","value":"1.4 (1)"}}},
- "cost":{"usd_1000_list":31.44,"usd_1000_batch":15.72,"price_read":"2026-10-11","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"list $ / batch $","value":"$31.44 / $15.72"}},
+ "cost":{"usd_1000_list":32.7,"usd_1000_batch":16.35,"price_read":"2026-12-05","source":{"file":"options.md","route":"Claude and ChatGPT together","attribute":"list $ / batch $","value":"$32.70 / $16.35"}},
  "time":{"per_unit_s":5.0,"measured":false,"measured_on":"figures.json placeholder","source":{"file":"execution-plans/processing-review/settings-design/figures.json","route":"Claude and ChatGPT together","attribute":"s_page","value":"5.0 (s_est true)"}},
  "memory":{"peak_gb":0,"measured_on":null,"source":null},
- "caveats":["no locked-box or public-box figure","the mix adds little over Claude alone: the models err alike (options.md Reading)"],
+ "caveats":["test-box figures combine Claude Sonnet 5.5 on w1 with GPT-6.2 Sol on c3 (seg-magazine-c3-chatgpt.md)","no locked-box or public-box figure"],
  "kind_rules":[],"fallback":"claude-sonnet5.5","conditions":[]},
 
 {"id":"glm5.3-flash","name":"GLM-5.3 Flash (OpenRouter)","family":"cloud","app_route":"openrouter|z-ai/glm-5.3-flash","status":"shipped","needs":{"key":["openrouter"],"plan":[],"cluster":false,"mac_gb":0,"gpus":0},
@@ -333,8 +338,9 @@ adaptation row).
 - W46.seg-magazine-rule-redo (done 2026-11-10, seg-magazine-rule.md): on Gemini 3.7, g2 splits Stanton 101|102 and
   102|103 and the route's unflagged count falls from 2 to 0 (pages exact 85.2% to 88.8% no checking, 98.5% to 100%
   after). The app sends it since W46.seg-magazine-rule-app (seg-magazine-rule-app.md), so Gemini 3.8's `magazine`
-  figure ranks, labelled as 3.7's; a ChatGPT figure ranks once c1 states the rule. Rescored on the owner's 2026-11-13
-  corrections (W46.seg-truth-owner-fixes): on the test boxes g1 89.1% and g2 87.6% no checking, g1 3 unflagged
+  figure ranks, labelled as 3.7's. A GPT-6.2 Sol magazine figure requires a scored magazine run on c3.
+  On the test boxes with the owner's 2026-11-13 corrections (W46.seg-truth-owner-fixes), g1 scored 89.1% and g2
+  scored 87.6% without checking. G1 has 3 unflagged
   errors (26|27 and the newsletter pair) and g2 none, the paired decisions a tie (4 against 5 gaps, sign test p 1);
   the adoption rested on the magazine box (seg-magazine-rule.md) and stands.
 - A handwritten manuscript owner box locked and scored: the manuscript warning would then rest on owner material, not
@@ -446,15 +452,14 @@ the 2.0-point floor (section 3, Tie rule); the lines W47.wh-seg-c3-settings move
   alone under the floor (+0.3 [−5.3, +5.6]) and wins on cost (W47.wh-seg-c3-settings; on c1 text alone won).
   Both show Gemini 3.7's g2 figures labelled as 3.7's. Full checking gives text alone 98.5%, images 100.0%.
   Letters: no 3.8 figure; the 3.7 figure 96.0% gaps is shown on the card labelled as 3.7's and decides no pick.
-- **Plans.** Claude only: `claude-sonnet5.5` (88.9%, 10.2 checks). Both plans: **Claude alone still wins**: the mix's
-  90.2% is 1.2 points over it (+1.2 [−4.2, +6.3]), a tie, and one plan wins on cost. D5, Claude plan and a Gemini key:
+- **Plans.** Claude only: `claude-sonnet5.5` (88.9%, 10.2 checks). Both plans: `mix-claude-chatgpt` reaches
+  92.3% before checking, 3.38 points above Claude alone (95% paired interval +0.60 to +7.19) and beyond the
+  2-point floor. D5, Claude plan and a Gemini key:
   **Claude still wins on money**; its 88.9 against text alone's 87.7 ties (+1.2 [−4.8, +7.9]). Claude's w1 carries no
   article rule, which g2 states, so a like-for-like Claude arm (W46.gateway-models-ok) could move the gap either way.
-- **Keys for Anthropic, OpenAI and OpenRouter, no Gemini key.** `chatgpt-gpt6.1-sol` (90.2%): 2.2 points over GLM's
-  88.0% on c3, beyond the 2.0-point floor though the paired interval holds 0 (+2.2 [−2.2, +7.5]; 3 documents only
-  ChatGPT has right, 3 only GLM), and it ties Claude (88.9%) at a lower list price. Without the OpenAI key (Anthropic
-  and OpenRouter keys): `glm5.3-flash` (88.0%, $1.17) ties Claude (+0.9 [−4.6, +7.4]) and wins on cost
-  (W47.wh-seg-c3-settings; on c1, 82.8%, Claude won).
+- **Keys for Anthropic, OpenAI and OpenRouter, no Gemini key.** `glm5.3-flash` (88.0%, $1.17 per 1,000 pages)
+  ties ChatGPT (88.6%) and Claude (88.9%) under the 2-point floor and has the lowest API price. The same pick
+  applies with the Anthropic and OpenRouter keys alone.
 - **Cluster.** `seg-qwen3.5-2b-bf16-cluster`: 79.4% against the 4B's 82.8% and the teacher's 81.2%, ties, and the 2B is
   fastest (0.5 s a window); on Sasha it leads the teacher by 21.7 points on gap accuracy (44 gaps against 6, p 3.24e-08,
   seg-kit-gate-sherlock.md).

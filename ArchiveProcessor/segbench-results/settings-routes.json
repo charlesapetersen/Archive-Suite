@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-02",
+ "built": "2026-12-05",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -11888,10 +11888,10 @@
      "conditions": []
     },
     {
-     "id": "chatgpt-gpt6.1-sol",
-     "name": "ChatGPT, GPT-6.1 Sol (key or plan)",
+     "id": "chatgpt-gpt6.2-sol",
+     "name": "ChatGPT, GPT-6.2 Sol (key or plan)",
      "family": "plan",
-     "app_route": "openai|gpt-6.1-sol",
+     "app_route": "openai|gpt-6.2-sol",
      "status": "shipped",
      "needs": {
       "key": [
@@ -11908,56 +11908,67 @@
      },
      "figures": {
       "test-boxes": {
-       "value": 90.2,
+       "value": 88.6,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "options.md",
         "route": "ChatGPT only",
         "attribute": "pages in an exact document, no checking",
-        "value": "90.2%"
+        "value": "88.6%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 88.8,
-       "conditional_upper": 90.3
+       "all_doc_lower": 87.3,
+       "conditional_upper": 88.8
       },
       "test-boxes.checks_per_100": {
-       "value": 79.1,
+       "value": 67.8,
        "n": 363,
        "truth": "owner-test",
        "source": {
         "file": "options.md",
         "route": "ChatGPT only",
         "attribute": "boundaries to check per 100 pages",
-        "value": "79.1"
+        "value": "67.8"
        }
       },
       "test-boxes.after_checking": {
-       "value": 100.0,
+       "value": 96.9,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "options.md",
         "route": "ChatGPT only",
         "attribute": "pages right after checking",
-        "value": "100.0%"
+        "value": "96.9%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 98.5,
-       "conditional_upper": 100.0
+       "all_doc_lower": 95.5,
+       "conditional_upper": 97.0
+      },
+      "test-boxes.unflagged_per_500": {
+       "value": 2.8,
+       "n": 363,
+       "truth": "owner-test",
+       "source": {
+        "file": "options.md",
+        "route": "ChatGPT only",
+        "attribute": "unflagged errors per 500 pages (count)",
+        "value": "2.8 (2)"
+       }
       }
      },
      "cost": {
-      "usd_1000_list": 14.51,
-      "usd_1000_batch": 7.25,
-      "price_read": "2026-10-11",
+      "usd_1000_list": 15.77,
+      "usd_1000_batch": 7.88,
+      "price_read": "2026-12-05",
       "source": {
        "file": "options.md",
-       "route": "gpt-6.1-sol/low",
+       "route": "gpt-6.2-sol/low",
        "attribute": "list $ / batch $",
-       "value": "$14.51 / $7.25"
+       "value": "$15.77 / $7.88"
       }
      },
      "time": {
@@ -11973,8 +11984,9 @@
       "source": null
      },
      "caveats": [
-      "its confidence flags nearly every gap (0.990 level)",
-      "Dean, Herrnstein, RG165, Stanton only; Lincoln and CREST not collected (owner dropped the arm)",
+      "test-box figures use GPT-6.2 Sol, c3 and low effort through the ChatGPT subscription (seg-magazine-c3-chatgpt.md)",
+      "API prices are estimates from subscription usage",
+      "no locked-box or public-box figure",
       "no plan meter the app can read"
      ],
      "kind_rules": [],
@@ -12001,29 +12013,29 @@
      },
      "figures": {
       "test-boxes": {
-       "value": 90.2,
+       "value": 92.3,
        "n": 325,
        "truth": "owner-test, common resolved documents",
        "source": {
         "file": "options.md",
         "route": "Claude and ChatGPT together",
         "attribute": "pages in an exact document, no checking",
-        "value": "90.2%"
+        "value": "92.3%"
        },
        "document_pages": 330,
        "photographed_pages": 363,
-       "all_doc_lower": 88.8,
-       "conditional_upper": 90.3
+       "all_doc_lower": 90.9,
+       "conditional_upper": 92.4
       },
       "test-boxes.checks_per_100": {
-       "value": 10.2,
+       "value": 10.5,
        "n": 363,
        "truth": "owner-test",
        "source": {
         "file": "options.md",
         "route": "Claude and ChatGPT together",
         "attribute": "boundaries to check per 100 pages",
-        "value": "10.2"
+        "value": "10.5"
        }
       },
       "test-boxes.after_checking": {
@@ -12054,14 +12066,14 @@
       }
      },
      "cost": {
-      "usd_1000_list": 31.44,
-      "usd_1000_batch": 15.72,
-      "price_read": "2026-10-11",
+      "usd_1000_list": 32.7,
+      "usd_1000_batch": 16.35,
+      "price_read": "2026-12-05",
       "source": {
        "file": "options.md",
        "route": "Claude and ChatGPT together",
        "attribute": "list $ / batch $",
-       "value": "$31.44 / $15.72"
+       "value": "$32.70 / $16.35"
       }
      },
      "time": {
@@ -12077,8 +12089,8 @@
       "source": null
      },
      "caveats": [
-      "no locked-box or public-box figure",
-      "the mix adds little over Claude alone: the models err alike (options.md Reading)"
+      "test-box figures combine Claude Sonnet 5.5 on w1 with GPT-6.2 Sol on c3 (seg-magazine-c3-chatgpt.md)",
+      "no locked-box or public-box figure"
      ],
      "kind_rules": [],
      "fallback": "claude-sonnet5.5",
@@ -12789,173 +12801,92 @@
    ],
    "pairs": [
     {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "mix-claude-chatgpt",
-     "delta": 0.0,
+     "a": "mix-claude-chatgpt",
+     "b": "claude-sonnet5.5",
+     "delta": 3.38,
+     "lo": 0.6,
+     "hi": 7.19,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "mix-claude-chatgpt",
+     "b": "gemini3.7-flash-gateway",
+     "delta": 3.38,
+     "lo": -1.09,
+     "hi": 8.33,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "mix-claude-chatgpt",
+     "b": "chatgpt-gpt6.2-sol",
+     "delta": 3.69,
      "lo": 0.0,
-     "hi": 0.0,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "claude-sonnet5.5",
-     "delta": 1.23,
-     "lo": -4.23,
-     "hi": 6.29,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "gemini3.7-flash-gateway",
-     "delta": 1.23,
-     "lo": -4.09,
-     "hi": 6.33,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "glm5.3-flash",
-     "delta": 2.15,
-     "lo": -2.19,
-     "hi": 7.47,
+     "hi": 9.32,
      "documents": 142,
      "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "gemini3.8-flash-text",
-     "delta": 2.46,
-     "lo": -2.57,
-     "hi": 7.88,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "gemini3.8-flash",
-     "delta": 2.77,
-     "lo": -1.69,
-     "hi": 7.84,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "seg-qwen3.5-2b-8bit",
-     "delta": 7.38,
-     "lo": 0.87,
-     "hi": 14.49,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "seg-qwen3.5-4b-cluster",
-     "delta": 7.38,
-     "lo": -1.31,
-     "hi": 16.56,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "qwen3.5-27b-teacher",
-     "delta": 8.92,
-     "lo": 2.01,
-     "hi": 16.87,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "chatgpt-gpt6.1-sol",
-     "b": "seg-qwen3.5-2b-bf16-cluster",
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
-     "documents": 142,
-     "tie": false
-    },
-    {
-     "a": "mix-claude-chatgpt",
-     "b": "claude-sonnet5.5",
-     "delta": 1.23,
-     "lo": -4.23,
-     "hi": 6.29,
-     "documents": 142,
-     "tie": true
-    },
-    {
-     "a": "mix-claude-chatgpt",
-     "b": "gemini3.7-flash-gateway",
-     "delta": 1.23,
-     "lo": -4.09,
-     "hi": 6.33,
-     "documents": 142,
-     "tie": true
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "glm5.3-flash",
-     "delta": 2.15,
-     "lo": -2.19,
-     "hi": 7.47,
+     "delta": 4.31,
+     "lo": 0.0,
+     "hi": 10.06,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "gemini3.8-flash-text",
-     "delta": 2.46,
-     "lo": -2.57,
-     "hi": 7.88,
+     "delta": 4.62,
+     "lo": -0.3,
+     "hi": 10.53,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "gemini3.8-flash",
-     "delta": 2.77,
-     "lo": -1.69,
-     "hi": 7.84,
+     "delta": 4.92,
+     "lo": 0.64,
+     "hi": 10.47,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "seg-qwen3.5-2b-8bit",
-     "delta": 7.38,
-     "lo": 0.87,
-     "hi": 14.49,
+     "delta": 9.54,
+     "lo": 3.03,
+     "hi": 16.84,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "seg-qwen3.5-4b-cluster",
-     "delta": 7.38,
-     "lo": -1.31,
-     "hi": 16.56,
+     "delta": 9.54,
+     "lo": 2.69,
+     "hi": 17.55,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "qwen3.5-27b-teacher",
-     "delta": 8.92,
-     "lo": 2.01,
-     "hi": 16.87,
+     "delta": 11.08,
+     "lo": 3.69,
+     "hi": 19.44,
      "documents": 142,
      "tie": false
     },
     {
      "a": "mix-claude-chatgpt",
      "b": "seg-qwen3.5-2b-bf16-cluster",
-     "delta": 10.77,
-     "lo": 3.91,
-     "hi": 18.38,
+     "delta": 12.92,
+     "lo": 6.21,
+     "hi": 20.66,
      "documents": 142,
      "tie": false
     },
@@ -12965,6 +12896,15 @@
      "delta": 0.0,
      "lo": -4.78,
      "hi": 4.76,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "claude-sonnet5.5",
+     "b": "chatgpt-gpt6.2-sol",
+     "delta": 0.31,
+     "lo": -5.36,
+     "hi": 6.82,
      "documents": 142,
      "tie": true
     },
@@ -13033,6 +12973,15 @@
     },
     {
      "a": "gemini3.7-flash-gateway",
+     "b": "chatgpt-gpt6.2-sol",
+     "delta": 0.31,
+     "lo": -6.45,
+     "hi": 7.44,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "gemini3.7-flash-gateway",
      "b": "glm5.3-flash",
      "delta": 0.92,
      "lo": -5.61,
@@ -13091,6 +13040,69 @@
      "delta": 9.54,
      "lo": 2.3,
      "hi": 17.43,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "glm5.3-flash",
+     "delta": 0.62,
+     "lo": 0.0,
+     "hi": 2.0,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "gemini3.8-flash-text",
+     "delta": 0.92,
+     "lo": -4.76,
+     "hi": 6.35,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "gemini3.8-flash",
+     "delta": 1.23,
+     "lo": -4.02,
+     "hi": 6.21,
+     "documents": 142,
+     "tie": true
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "seg-qwen3.5-2b-8bit",
+     "delta": 5.85,
+     "lo": -1.24,
+     "hi": 12.98,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "seg-qwen3.5-4b-cluster",
+     "delta": 5.85,
+     "lo": -1.71,
+     "hi": 13.77,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "qwen3.5-27b-teacher",
+     "delta": 7.38,
+     "lo": 1.43,
+     "hi": 14.42,
+     "documents": 142,
+     "tie": false
+    },
+    {
+     "a": "chatgpt-gpt6.2-sol",
+     "b": "seg-qwen3.5-2b-bf16-cluster",
+     "delta": 9.23,
+     "lo": 4.12,
+     "hi": 15.21,
      "documents": 142,
      "tie": false
     },

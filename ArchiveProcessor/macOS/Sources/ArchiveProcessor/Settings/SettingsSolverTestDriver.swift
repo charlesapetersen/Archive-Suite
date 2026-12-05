@@ -456,19 +456,17 @@ enum SettingsSolverTestDriver {
         chatgpt.plans = ["chatgpt"]
         let d4 = solve("D4", chatgpt)
         eq("D4 reading: no ChatGPT row, falls to B1", pick(d4, "reading", "typewritten"), "apple-vision")
-        eq("D4 segmentation: ChatGPT", pick(d4, "segmentation"), "chatgpt-gpt6.1-sol")
+        eq("D4 segmentation: ChatGPT", pick(d4, "segmentation"), "chatgpt-gpt6.2-sol")
         var both = mac(16)
         both.plans = ["claude", "chatgpt"]
-        // The mix's 90.2 is 1.2 points over Claude alone's 88.9, +1.2 [-4.2, +6.3] paired, so a tie and the one plan
-        // wins on cost.
-        eq("D4 both plans: segmentation Claude alone ties the mix", pick(solve("D4-both", both), "segmentation"),
-           "claude-sonnet5.5")
-        // Anthropic, OpenAI and OpenRouter keys, no Gemini: ChatGPT's 90.2 is 2.2 points over GLM's 88.0 on c3, just
-        // beyond the 2-point floor (W49.proc-pipeline-prune-ok 4; the interval +2.2 [−2.2, +7.5] would tie them).
+        // The c3 mix's 92.3% leads Claude's 88.9% beyond the 2-point floor.
+        eq("D4 both plans: segmentation mix leads Claude alone", pick(solve("D4-both", both), "segmentation"),
+           "mix-claude-chatgpt")
+        // GLM's 88.0% ties GPT-6.2 Sol's 88.6% and Claude's 88.9%, and its API price is lowest.
         var noGemini = mac(16)
         noGemini.keys = ["anthropic", "openai", "openrouter"]
-        eq("D4 keys, no Gemini: segmentation ChatGPT, 2.2 points over GLM", pick(solve("D4-keys", noGemini), "segmentation"),
-           "chatgpt-gpt6.1-sol")
+        eq("D4 keys, no Gemini: segmentation GLM wins on price", pick(solve("D4-keys", noGemini), "segmentation"),
+           "glm5.3-flash")
 
         // D5. A Claude plan and a Gemini key, cheapest within a point.
         var d5r = claude
@@ -484,15 +482,14 @@ enum SettingsSolverTestDriver {
         let seg = table.stage("segmentation")!
         let g2 = seg.route("gemini3.8-flash")!, g1 = seg.route("claude-sonnet5.5")!   // the gateway row is bench-only now
         let text = seg.route("gemini3.8-flash-text")!, local = seg.route("seg-qwen3.5-2b-8bit")!
-        let gpt = seg.route("chatgpt-gpt6.1-sol")!, glm = seg.route("glm5.3-flash")!, manual = seg.route("manual")!
+        let gpt = seg.route("chatgpt-gpt6.2-sol")!, glm = seg.route("glm5.3-flash")!, manual = seg.route("manual")!
         // Owner, 2026-11-24 (W49.proc-pipeline-prune-ok 4): the tie is a paired gap under the 2.0-point practical
-        // floor in test-box pages exact (seg-pair-ties.md); the paired interval is shown and makes no tie, so ChatGPT
-        // 7.38 ahead of GLM [−1.03, +16.88] now differs where the interval alone tied it.
+        // floor in test-box pages exact (seg-pair-ties.md). The paired interval is shown for context.
         let ranked = seg.routes.filter { $0.figure("test-boxes") != nil }
         check("segmentation every ranked pair is measured", ranked.allSatisfy { a in
             ranked.allSatisfy { b in a.id == b.id || seg.pair(a.id, b.id) != nil } }, "\(ranked.count) rows")
         for (name, a, b, tie) in [("text against the 2B", text, local, false), ("g2 against the 2B", g2, local, false),
-                                  ("Claude against g2", g1, g2, true), ("ChatGPT against GLM", gpt, glm, false)] {
+                                  ("Claude against g2", g1, g2, true), ("ChatGPT against GLM", gpt, glm, true)] {
             let p = SettingsSolver.segmentationPair(seg, a, b), q = SettingsSolver.segmentationPair(seg, b, a)
             check("segmentation pair: \(name) \(tie ? "ties" : "differs")", p?.tie == tie, p?.citation ?? "not measured")
             check("segmentation pair read either way: \(name)", p != nil && q != nil && p!.tie == q!.tie

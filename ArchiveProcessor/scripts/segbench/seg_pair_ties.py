@@ -21,7 +21,7 @@ its near end clears the larger recorded rerun floor of the two routes. The cloud
 (2026-11-18, W46.p16-seg-floor-apply). `seg11` counts, per differing pair, the
 discordant documents whose deciding gaps the owner never re-judged (SEG-11).
 
-    python3 ops/autonomous/heavy-run.py run -- python3 seg_pair_ties.py   # -> segbench-results/seg-pair-ties.{json,md}
+    python3 seg_pair_ties.py   # -> segbench-results/seg-pair-ties.{json,md}
 
 No model call, upload or key: `rescore.no_network()` refuses any.
 """
@@ -41,7 +41,7 @@ OUT_JSON = RESULTS / "seg-pair-ties.json"
 ROUNDS, SEED = 10000, 46
 # settings table id -> how its test-box figure is made (options.json approach, the gateway offset 0, or a rescore row)
 OPTIONS = {"gemini3.8-flash": "gemini", "gemini3.8-flash-text": "gemini-text", "claude-sonnet5.5": "claude",
-           "chatgpt-gpt6.1-sol": "openai", "mix-claude-chatgpt": "mix", "glm5.3-flash": "glm",
+           "chatgpt-gpt6.2-sol": "openai", "mix-claude-chatgpt": "mix", "glm5.3-flash": "glm",
            "seg-qwen3.5-2b-8bit": "local"}
 RESCORE = {"seg-qwen3.5-2b-bf16-cluster": "window-or-fs-seg-2b", "seg-qwen3.5-4b-cluster": "window-or-fs-seg-4b",
            "qwen3.5-27b-teacher": "window-or-fs-qwen3.5-27b"}
@@ -81,15 +81,18 @@ def route_labels():
     import ensemble as E
     import options as O
     import seg_magazine_rule_app as G2
+    import seg_magazine_c3_chatgpt as GPT
     import seg_text_tier_app as T
     import seg_boxes_score as B
     cols = {n: data.load(n, with_exif=False) for n in data.TEST}
-    opts = {a["id"]: a for a in json.loads(O.OUT_JSON.read_text())["approaches"]}
-    standard = {n: E.Box(data.load(n, with_exif=False), "CGO") for n in data.TEST}
+    options = json.loads(O.OUT_JSON.read_text())
+    opts = {a["id"]: a for a in options["approaches"]}
+    model = options["c3_refit"]["chatgpt"]["model"]
+    standard = GPT.boxes(GPT.judge(model), data.TEST, "CO")
     import seg_magazine_c3_refit as C3   # W47.wh-seg-magazine-c3-refit: GLM's and the Mac 2B's rows are their c3 answers
     failed = Counter()
-    sets = {"claude": (standard, ("C",)), "openai": (standard, ("O",)),
-            "mix": (standard, tuple(O.frozen_openai()["approaches"]["mix"]["voters"])),
+    sets = {"claude": (standard, ("C",)), "openai": (standard, GPT.ROWS["openai"]),
+            "mix": (standard, GPT.ROWS["mix"]),
             "glm": ({n: C3.box(n, C3.GLM) for n in data.TEST}, ("V",)),
             "local": ({n: C3.box(n, C3.LOCAL) for n in data.TEST}, ("V",)),
             "gemini": ({n: G2.g2_box(n) for n in data.TEST}, ("G",)),
@@ -231,6 +234,9 @@ def main():
                          "rerun floor of the two routes (W46.p16-seg-tie-floor; reported only, owner 2026-11-18)",
            "rerun_floor": RERUN_FLOOR,
            "pairs": pairs}
+    options = json.loads((RESULTS / "options.json").read_text())
+    if refit := options.get("c3_refit", {}).get("chatgpt"):
+        out["chatgpt_model"] = refit["model"]
     OUT_JSON.write_text(json.dumps(out, indent=1) + "\n")
     OUT_JSON.with_suffix(".md").write_text(render(out))
     ties = sum(p["tie"] for p in pairs)
@@ -250,14 +256,13 @@ def render(out) -> str:
          "> **The tie rule in force changed on 2026-11-24** (owner, `W49.proc-pipeline-prune-ok` 4): a pair ties when "
          f"its gap is under the practical floor of {SR.SEG_TIE_FLOOR} points of pages exact; the interval is shown and "
          f"makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, {floor_ties} of "
-         f"{len(out['pairs'])} pairs tie); the \"tie (in force)\" column below is the former interval rule's.", "",
+         f"{len(out['pairs'])} pairs tie). The interval column records the former rule.", "",
          f"Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no "
          f"checking, on the two test boxes' {out['pages']} common-support document pages ({out['documents']} truth "
          "documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared "
          "page by page on the same windows; the 95% interval resamples the truth's documents "
-         f"({out['rounds']:,} rounds, seed {out['seed']}). **A pair ties when its interval holds 0**; the settings "
-         "solver then takes the cheaper route. This replaces the floor of twice the larger window-offset range "
-         "(5.0 points, or 10.4 for a pair with g2; owner review of the pipeline doc, 2026-11-17).", "",
+         f"({out['rounds']:,} rounds, seed {out['seed']}). The former interval rule counted a pair tied when its "
+         "interval held 0 (owner review of the pipeline doc, 2026-11-17).", "",
          "**The rerun floor (W46.p16-seg-tie-floor, reported only: the owner kept the interval-only rule, 2026-11-18).** The interval does not "
          "cover a rerun. Byte-identical vLLM reruns of the self-hosted students moved a box's pages exact by 1.4 to "
          "3.2 points (SEG-10; the 2B on Stanton 75.3, 76.1 and 78.6%, seg-window-modality.md; seg-kit-gate.md "
@@ -272,10 +277,12 @@ def render(out) -> str:
     L += ["", "The two 2B rows are different answers since W47.wh-seg-magazine-c3-refit: the Mac row is the shipped "
           "8-bit build sending c3 on this Mac (seg-magazine-c3-refit.md), the cluster row the full-precision FarmShare "
           "run on c1. Two changes at once (prompt and precision), so their difference is not rerun noise."]
+    if model := out.get("chatgpt_model"):
+        L += ["", f"The ChatGPT and mix rows use `{model}` on c3. [ChatGPT refit](seg-magazine-c3-chatgpt.md)."]
     L += ["", "## Every pair, a minus b, in points of pages exact", "",
           "The last two columns are for reference only: gap accuracy's paired form, McNemar's exact sign test, applied "
           "to the documents exactly right in one route and not the other (unweighted by pages). It does not decide.", "",
-          "| a | b | a − b | 95% paired interval | tie (in force) | with the floor | documents only a / only b right | sign test p |",
+          "| a | b | a − b | 95% paired interval | interval rule | with the rerun floor | documents only a / only b right | sign test p |",
           "|---|---|---:|---|---|---|---:|---:|"]
     for p in out["pairs"]:
         L.append(f"| {p['a']} | {p['b']} | {p['delta']:+.2f} | [{p['lo']:+.2f}, {p['hi']:+.2f}] | "
@@ -304,9 +311,7 @@ def render(out) -> str:
               "change in either route or the truth can move such a pair either way.", ""]
     same = [f"{p['a']} and {p['b']}" for p in out["pairs"] if p["docs_only_a"] == p["docs_only_b"] == 0]
     if same:
-        L += [f"Identical page by page (no document right in one and not the other): {'; '.join(same)}; each pair is the "
-              "same answers (the mix keeps ChatGPT's calls at its level; the 2B on the Mac row is scored from the "
-              "bf16 FarmShare run, the same answers as the cluster row), not two runs.", ""]
+        L += [f"Pairs with identical page exactness on every supported document: {', '.join(same)}.", ""]
     L += ["## The differing pairs and the gaps no one re-judged (SEG-11)", "",
           "Truth was re-judged only where models disagreed with it: the 92 gaps the app's Gemini route flagged (13 Nov), "
           "Stanton's magazine rulings, the 50 agreed gaps of the audit and the five gaps that decided the differing pairs "
@@ -347,8 +352,7 @@ def render(out) -> str:
               "the same windows takes out of the comparison, nor a rerun: a fixed window does not give a fixed answer. "
               "Byte-identical vLLM reruns of the self-hosted students moved a box 1.4-3.2 points (SEG-10), and the "
               "'with the floor' column carries the 3.2 for every pair with a student. No cloud route has an "
-              "identical-window rerun scored, so its floor is unmeasured and counted 0; a g2 rerun of the 363 pages "
-              "(about $1.3 at list) would measure one. Every differing pair has a student on a side.",
+              "identical-window rerun scored, so its floor is counted as 0.",
         scope="Pages exact with no checking only. Not a forecast for other material; per-box intervals are not formed "
               "(two boxes); checking cost and after-checking figures are compared as before.")
     return "\n".join(L) + "\n"

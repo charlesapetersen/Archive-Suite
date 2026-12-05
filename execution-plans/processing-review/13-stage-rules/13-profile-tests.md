@@ -107,12 +107,10 @@ handwritten 92.50 labelled a drafter family. Segmentation `claude-sonnet5.5` (88
 no plan rows (the Claude arms were dropped, owner 2026-10-30), so the Mac route of B1 with the card saying why.
 
 **D4. The ChatGPT plan only.** Reading: no measured row; the sheet says so and falls to B1. Segmentation
-`chatgpt-only` as the app's table carries it. **Both plans:** segmentation `claude-sonnet5.5` (88.9%, 10.2 checks): the mix's 90.2% is 1.2 points over it
-(+1.2 [−4.2, +6.3] paired), a tie, and the one plan wins on cost.
-With Anthropic, OpenAI and OpenRouter keys but no Gemini key, GLM-5.3 Flash (88.0% on c3, $1.17) is not picked:
-ChatGPT's 90.2 is 2.2 points ahead (+2.2 [−2.2, +7.5]), beyond the 2-point floor, where the interval tied them
-(W46.seg-truth-audit) and GLM won on cost; the pick is `chatgpt-gpt6.1-sol` (90.2%). Without the OpenAI key, GLM ties
-Claude (88.9%, +0.9) under the floor and is picked on cost (W47.wh-seg-c3-settings; on c1 Claude led by 6.2).
+`chatgpt-gpt6.2-sol` (88.6%, 67.8 checks). With both plans, `mix-claude-chatgpt` (92.3%, 10.5 checks) leads
+Claude alone (88.9%, 10.2 checks) by 3.4 points, beyond the practical floor. With Anthropic, OpenAI and OpenRouter
+keys and no Gemini key, GLM-5.3 Flash (88.0% on c3, $1.17 per 1,000 pages) ties ChatGPT and Claude under the
+2-point floor and wins on cost. Anthropic and OpenRouter keys alone give the same pick.
 
 **D5. A Claude plan and a Gemini key, preference "cheapest within a point".** Reading: `claude-sonnet5.5` on the
 plan, at no money (W41.app-claude-plan-reading). Segmentation: `claude-sonnet5.5`

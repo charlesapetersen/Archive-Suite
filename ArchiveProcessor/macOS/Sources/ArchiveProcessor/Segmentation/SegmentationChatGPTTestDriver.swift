@@ -102,7 +102,7 @@ enum SegmentationChatGPTTestDriver {
             out='' images=0
             while [ "$#" -gt 0 ]; do
                 case "$1" in
-                    --model) shift; [ "$1" = gpt-6.1-sol ] ;;
+                    --model) shift; [ "$1" = gpt-6.2-sol ] ;;
                     'model_reasoning_effort="low"') low=yes ;;
                     --output-last-message) shift; out="$1" ;;
                     --image)
@@ -450,7 +450,7 @@ enum SegmentationChatGPTTestDriver {
         }
         eq("5 bearer token", req.value(forHTTPHeaderField: "Authorization"), "Bearer a1")
         eq("5 store false, stream true", [body["store"] as? Bool, body["stream"] as? Bool], [false, true])
-        eq("5 the voter's model", body["model"] as? String, "gpt-6.1-sol")
+        eq("5 the voter's model", body["model"] as? String, "gpt-6.2-sol")
         eq("5 the bench's reasoning level", (body["reasoning"] as? [String: Any])?["effort"] as? String, "low")
         let content = ((body["input"] as? [[String: Any]])?.first?["content"] as? [[String: Any]]) ?? []
         eq("5 labels, images, then the prompt", content.map { $0["type"] as? String ?? "" },
@@ -561,13 +561,13 @@ enum SegmentationChatGPTTestDriver {
         let row = SegmentationRow.make(.openai, options: options, pageCount: 1000, routes: signedIn, today: day)
         check("7 ChatGPT runs on the plan alone", row.canRun, "\(row.unavailableReason ?? "")")
         eq("7 the plan line", row.costLines,
-           ["ChatGPT plan: about 6.9M tokens, roughly $14.51 of API calls at list price (approximate). Using ChatGPT plan"])
+           ["ChatGPT plan: about 7.4M tokens, roughly $15.77 of API calls at list price (approximate). Using ChatGPT plan"])
         eq("7 the plan adds no dollars", row.apiDollars, nil)
         eq("7 the cost pane", row.costSummary, "your plan")
         eq("7 no key needed", row.missingKeys, [])
         let keyChosen = SegmentationRoutes(hasOpenAIKey: true, chatGPTAccount: "u", chatGPTRoute: .apiKey)
         check("7 key chosen → dollars", SegmentationRow.make(.openai, options: options, pageCount: 1000, routes: keyChosen,
-                                                             today: day).costLines == ["about $14.51 by API key at list price"])
+                                                             today: day).costLines == ["about $15.77 by API key at list price"])
         let planChosen = SegmentationRoutes(hasOpenAIKey: true, chatGPTAccount: "u", chatGPTRoute: .plan)
         eq("7 plan chosen → the plan line", SegmentationRow.make(.openai, options: options, pageCount: 1000,
                                                                  routes: planChosen, today: day).costLines, row.costLines)
@@ -578,7 +578,7 @@ enum SegmentationChatGPTTestDriver {
               && both.costLines[0].hasPrefix("Claude plan:") && both.costLines[1].hasPrefix("ChatGPT plan:"), "\(both.costLines)")
         eq("7 a small folder's token figure", SegmentationRow.make(.openai, options: options, pageCount: 40,
                                                                    routes: signedIn, today: day).costLines,
-           ["ChatGPT plan: about 280K tokens, roughly $0.58 of API calls at list price (approximate). Using ChatGPT plan"])
+           ["ChatGPT plan: about 290K tokens, roughly $0.63 of API calls at list price (approximate). Using ChatGPT plan"])
         eq("7 Gemini has no ChatGPT controls", SegmentationRow.providers(.gemini, options: options), [.gemini])
         eq("7 the mix shows them", SegmentationRow.providers(.mix, options: options), [.anthropic, .openai])
     }

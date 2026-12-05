@@ -6824,24 +6824,24 @@
    ]
   },
   {
-   "name": "ChatGPT only",
-   "nocheck": 90.2,
-   "checks": 79.1,
-   "after": 100.0,
-   "unflagged": 0,
-   "std": 14.51,
-   "batch": 7.25,
-   "source": "options.md"
+   "name": "ChatGPT only (gpt-6.2-sol, prompt c3)",
+   "nocheck": 88.6,
+   "checks": 67.8,
+   "after": 96.9,
+   "unflagged": 2,
+   "std": 15.77,
+   "batch": 7.88,
+   "source": "seg-magazine-c3-chatgpt.md"
   },
   {
-   "name": "Claude and ChatGPT together",
-   "nocheck": 90.2,
-   "checks": 10.2,
+   "name": "Claude and ChatGPT together (gpt-6.2-sol, prompt c3)",
+   "nocheck": 92.3,
+   "checks": 10.5,
    "after": 98.5,
    "unflagged": 1,
-   "std": 31.44,
-   "batch": 15.72,
-   "source": "options.md"
+   "std": 32.7,
+   "batch": 16.35,
+   "source": "seg-magazine-c3-chatgpt.md"
   },
   {
    "name": "GLM-5.3 Flash only (budget) (prompt c3)",

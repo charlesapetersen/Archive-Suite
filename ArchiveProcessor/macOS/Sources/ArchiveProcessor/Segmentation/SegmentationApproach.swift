@@ -533,11 +533,9 @@ struct WindowVoter: Sendable, Equatable {
                     thinkingLevel: nil, prompt: .w1),
         WindowVoter(name: "window-gemini-3.8-flash-low", provider: .gemini, modelID: "gemini-3.8-flash",
                     thinkingLevel: "low", prompt: .g2),
-        // These three send c3, c1 with the article-within-issue rule 10 (W47.wh-seg-magazine-c3-apply, owner's call
-        // 2026-12-01); their levels and figures in options.json are still their c1 answers (`WindowPrompts.swift`).
-        // Measured through `codex exec` on the ChatGPT subscription (W36.seg-opt-openai); the app's API route
-        // sends the same prompt with the images inline. `W36.seg-opt-siwc` owns the subscription route.
-        WindowVoter(name: "window-openai", provider: .openai, modelID: "gpt-6.1-sol",
+        // W47.wh-seg-magazine-c3-chatgpt measured this model through Codex on the ChatGPT subscription.
+        // The API route sends the same c3 article-within-issue rule with the images inline.
+        WindowVoter(name: "window-openai", provider: .openai, modelID: "gpt-6.2-sol",
                     thinkingLevel: "low", prompt: .c3),
         // W41.seg-cheap's GLM-5.3 Flash (`method_openrouter.py` CHEAP `glm5.3-flash`): measured on prompt c1 as
         // `method_local.request` builds it, pinned to z-ai fp8 at reasoning minimal (`OpenRouterRoute`).

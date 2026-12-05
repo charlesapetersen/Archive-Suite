@@ -2,7 +2,7 @@
 
 W36.seg-opt-measure, run 2026-10-11. Data for the app: `options.json` beside this file. Method: `scripts/segbench/options.py`; the development-set detail is `options-dev.md`.
 
-**Measured on the locked boxes, Stanton and RG 165 (363 pages, 315 gaps between two document pages), scored once**, with each approach's flag level and the mix rule frozen on the development boxes (Dean, Deaver, Herrnstein) before the test boxes' new calls were made (`options-frozen.json`, committed first). Truth photo labels. Claude's test-box answers were collected for W36.seg-ensemble at the same level (0.85), and its row here equals that record; Gemini 3.8 Flash's test-box windows are new. ChatGPT was measured afterwards (2026-10-12, W36.seg-opt-openai) the same way, its level frozen first (`options-frozen-openai.json`). Rescored 2026-11-13 from the same cached answers on a changed truth (W46.seg-truth-owner-fixes: the owner corrected 8 Stanton and RG 165 gaps and left RG 165 79|80 and 99|100 unsure, judging W46.seg-check-time's differing answers with three pages either side; earlier, on 2026-10-31 (W46.seg-truth-rescore), he split Stanton 101-105's newsletter issue at 101|102 and 102|103 under the article-within-issue rule); nothing was refit or re-chosen. On 2026-11-11 the Gemini voter moved to prompt g2 (W46.seg-magazine-rule-app): its level (<= 0.965) and every Gemini only figure are Gemini 3.7 Flash through the Stanford gateway, prompt g2 (W46.seg-magazine-rule-app; the gateway does not serve 3.8, and the owner declined a 3.8 run on the personal key, 2026-11-10), fitted and scored as above; the figures it replaced (3.8 on g1) are kept in options.json as the row's `replaces`. On 2026-12-02 the ChatGPT, GLM-5.3 Flash and Mac 2B voters moved to prompt c3, c1 with g2's rule 10 (W47.wh-seg-magazine-c3-apply, owner's call, 2026-12-01 walkthrough): their levels and every figure of theirs here are still their c1 answers. c3 is measured only on the Illustrated Review, a magazine box that informed the rule, against c1: GPT 5.6 Luna through the Stanford gateway 69.2% to 95.2% of gaps right and 20.4% to 87.8% of pages in an exact document, and GLM-5.3 Flash on the app's OpenRouter route (Z.AI fp8) 67.1% to 93.2% and 17.7% to 83.7% (seg-magazine-c1.md). Not measured: gpt-6.1-sol, which the app's ChatGPT voter calls, and the Mac 2B, which was trained on c1 requests.
+**Measured on the locked boxes, Stanton and RG 165 (363 pages, 315 gaps between two document pages), scored once**, with each approach's flag level and the mix rule frozen on the development boxes (Dean, Deaver, Herrnstein) before the test boxes' new calls were made (`options-frozen.json`, committed first). Truth photo labels. Claude's test-box answers were collected for W36.seg-ensemble at the same level (0.85), and its row here equals that record; Gemini 3.8 Flash's test-box windows are new. ChatGPT was measured afterwards (2026-10-12, W36.seg-opt-openai) the same way, its level frozen first (`options-frozen-openai.json`). Rescored 2026-11-13 from the same cached answers on a changed truth (W46.seg-truth-owner-fixes: the owner corrected 8 Stanton and RG 165 gaps and left RG 165 79|80 and 99|100 unsure, judging W46.seg-check-time's differing answers with three pages either side; earlier, on 2026-10-31 (W46.seg-truth-rescore), he split Stanton 101-105's newsletter issue at 101|102 and 102|103 under the article-within-issue rule); nothing was refit or re-chosen. On 2026-11-11 the Gemini voter moved to prompt g2 (W46.seg-magazine-rule-app): its level (<= 0.965) and every Gemini only figure are Gemini 3.7 Flash through the Stanford gateway, prompt g2 (W46.seg-magazine-rule-app; the gateway does not serve 3.8, and the owner declined a 3.8 run on the personal key, 2026-11-10), fitted and scored as above; the figures it replaced (3.8 on g1) are kept in options.json as the row's `replaces`. On 2026-12-02 the ChatGPT, GLM-5.3 Flash and Mac 2B voters moved to prompt c3, c1 with g2's article-within-issue rule 10 (W47.wh-seg-magazine-c3-apply, owner's call, 2026-12-01 walkthrough). GLM and the Mac 2B use their [c3 refit](seg-magazine-c3-refit.md). The ChatGPT and mix rows use [gpt-6.2-sol on c3](seg-magazine-c3-chatgpt.md), with the Claude w1 answers reused in the mix. The levels were committed before collecting the test boxes (`seg-magazine-c3-chatgpt-frozen.json`). Each refit row preserves its c1 figures in `options.json`.
 
 Denominators: 'per 100 pages', 'per 500 pages' and 'per 1,000 pages' count every page photographed, box and folder photos included; 'pages in an exact document' uses the common resolvable document pages described below.
 
@@ -13,8 +13,8 @@ Denominators: 'per 100 pages', 'per 500 pages' and 'per 1,000 pages' count every
 | Full manual | — | 86.8 | 100.0% | 0.0 (0) | none |
 | Claude only | 88.9% | 10.2 | 98.5% | 1.4 (1) | $16.93 / $8.47 |
 | Gemini only | 87.4% | 25.3 | 100.0% | 0.0 (0) | $3.61 / $1.81 |
-| ChatGPT only | 90.2% | 79.1 | 100.0% | 0.0 (0) | $14.51 / $7.25 |
-| Claude and ChatGPT together | 90.2% | 10.2 | 98.5% | 1.4 (1) | $31.44 / $15.72 |
+| ChatGPT only | 88.6% | 67.8 | 96.9% | 2.8 (2) | $15.77 / $7.88 |
+| Claude and ChatGPT together | 92.3% | 10.5 | 98.5% | 1.4 (1) | $32.70 / $16.35 |
 | GLM-5.3 Flash only (budget) | 88.0% | 23.4 | 98.5% | 1.4 (1) | $1.17 / none |
 | Corpus-trained Qwen3.5 2B on this Mac (no key) | 82.8% | 80.4 | 98.8% | 1.4 (1) | $0.000 / none |
 | Gemini only, text alone (budget) | 87.7% | 29.2 | 98.5% | 1.4 (1) | $1.68 / $0.842 |
@@ -30,8 +30,8 @@ The bounds below use **all document pages**. The upper is conditional on each ro
 | Full manual | — | 98.5%–100.0% |
 | Claude only | 87.6%–89.1% | 97.0%–98.5% |
 | Gemini only | 86.1%–87.6% | 98.5%–100.0% |
-| ChatGPT only | 88.8%–90.3% | 98.5%–100.0% |
-| Claude and ChatGPT together | 88.8%–90.3% | 97.0%–98.5% |
+| ChatGPT only | 87.3%–88.8% | 95.5%–97.0% |
+| Claude and ChatGPT together | 90.9%–92.4% | 97.0%–98.5% |
 | GLM-5.3 Flash only (budget) | 86.7%–88.2% | 97.0%–98.5% |
 | Corpus-trained Qwen3.5 2B on this Mac (no key) | 81.5%–83.0% | 97.3%–98.8% |
 | Gemini only, text alone (budget) | 86.4%–87.9% | 97.0%–98.5% |
@@ -45,8 +45,8 @@ Gemini only is labelled: the app's voter is Gemini 3.8 Flash sending g2, and thi
 |---|---|---:|---:|---:|---:|
 | Claude only | min, <= 0.850 | 90.7% | 5.8 | 99.0% | 1.8 |
 | Gemini only | min, <= 0.965 | 91.9% | 10.2 | 98.6% | 2.7 |
-| ChatGPT only | min, <= 0.990 | 91.3% | 79.1 | 100.0% | 0.0 |
-| Claude and ChatGPT together | min, <= 0.850 | 91.1% | 5.8 | 99.0% | 1.8 |
+| ChatGPT only | min, <= 0.990 | 90.7% | 45.2 | 98.8% | 1.8 |
+| Claude and ChatGPT together | min, <= 0.850 | 90.7% | 5.1 | 98.5% | 2.7 |
 | GLM-5.3 Flash only (budget) | min, <= 0.900 | 92.9% | 11.4 | 98.1% | 3.6 |
 | Corpus-trained Qwen3.5 2B on this Mac (no key) | min, <= 0.995 | 90.3% | 74.6 | 100.0% | 0.0 |
 | Gemini only, text alone (budget) | min, <= 0.950 | 89.4% | 11.8 | 99.0% | 1.8 |
@@ -59,10 +59,10 @@ Gemini only is labelled: the app's voter is Gemini 3.8 Flash sending g2, and thi
 | Claude only | RG165 | 113 | 100.0% | 5 | 4.4 | 100.0% | 0 |
 | Gemini only | Stanton | 250 | 86.8% | 81 | 32.4 | 100.0% | 0 |
 | Gemini only | RG165 | 113 | 89.0% | 11 | 9.7 | 100.0% | 0 |
-| ChatGPT only | Stanton | 250 | 89.3% | 221 | 88.4 | 100.0% | 0 |
-| ChatGPT only | RG165 | 113 | 92.7% | 66 | 58.4 | 100.0% | 0 |
-| Claude and ChatGPT together | Stanton | 250 | 89.3% | 32 | 12.8 | 97.9% | 1 |
-| Claude and ChatGPT together | RG165 | 113 | 92.7% | 5 | 4.4 | 100.0% | 0 |
+| ChatGPT only | Stanton | 250 | 87.2% | 190 | 76.0 | 95.9% | 2 |
+| ChatGPT only | RG165 | 113 | 92.7% | 56 | 49.6 | 100.0% | 0 |
+| Claude and ChatGPT together | Stanton | 250 | 89.7% | 33 | 13.2 | 97.9% | 1 |
+| Claude and ChatGPT together | RG165 | 113 | 100.0% | 5 | 4.4 | 100.0% | 0 |
 | GLM-5.3 Flash only (budget) | Stanton | 250 | 86.4% | 72 | 28.8 | 97.9% | 1 |
 | GLM-5.3 Flash only (budget) | RG165 | 113 | 92.7% | 13 | 11.5 | 100.0% | 0 |
 | Corpus-trained Qwen3.5 2B on this Mac (no key) | Stanton | 250 | 79.4% | 221 | 88.4 | 98.4% | 1 |
@@ -78,7 +78,7 @@ Measured over every box collected (all five), not tuned on anything. Gemini: the
 |---|---|---:|---:|---:|---:|---:|---|
 | claude-sonnet-5-5 | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 7,724k | 148k | $16.93 | $8.47 | 2.0, 10.0 (2026-10-11) |
 | gemini-3.8-flash/low | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 3,942k | 174k | $3.61 | $1.81 | 0.75, 3.75 (2026-10-05) |
-| gpt-6.1-sol/low | Dean, Herrnstein, RG165, Stanton | 259 | 12,213k | 91k | $14.51 | $7.25 | 2.0, 10.0 (2026-10-11) |
+| gpt-6.2-sol/low | Dean, Deaver, Herrnstein, RG165, Stanton | 317 | 13,876k | 127k | $15.77 | $7.88 | 2.0, 10.0 (2026-12-05) |
 | z-ai/glm-5.3-flash/minimal | Dean, Deaver, Herrnstein, RG165, Stanton | 323 | 7,284k | 153k | $1.17 | — | 0.15, 0.5 (2026-10-13) |
 | seg-qwen3.5-2b-8bit/off | Dean, Deaver, Herrnstein, RG165, Stanton | 310 | 3,346k | 130k | $0.000 | — | runs on this Mac; no provider is paid |
 
@@ -86,18 +86,18 @@ Gemini 3.8 Flash is at its introductory price to 31 Dec 2026; at the later $1.50
 
 Claude through `claude -p` (the subscription route, about 8 agent turns a window as the images are read with a tool): the CLI's notional list price is $50.29 per 1,000 pages. A subscription is not charged that; it is the size of the usage the route draws, which W36.seg-opt-usage turns into a share of a plan's windows.
 
-ChatGPT through `codex exec` (the ChatGPT subscription; no money): Codex reported 12,213k input tokens per 1,000 pages, of which 4,096k cached, and its harness alone is 16,000 input tokens a call; the cost column is computed on the 6,796k left once that is taken off, which is what one API request of each window would carry. Output includes reasoning.
+ChatGPT through `codex exec` (the ChatGPT subscription; no money): Codex reported 13,876k input tokens per 1,000 pages, of which 5,626k cached, and its harness alone is 19,119 input tokens a call; the cost column is computed on the 7,245k left once that is taken off, which is what one API request of each window would carry. Output includes reasoning.
 
 ## Reading
 
 - Manual asks about every gap between two document pages (87 per 100 pages on these boxes) and costs nothing; it is the floor the others are measured against.
-- On the test boxes the fewest checks were Claude only's (10.2 per 100 pages, 1 unflagged errors), and the fewest unflagged errors Gemini only's (0, at 25.3 checks per 100 pages; ChatGPT only ties it at 79.1). The trade-off is the level: a higher one flags more and leaves less.
-- Every count here is small (Claude only 1 on the test boxes, 2 held out on the development boxes, Gemini only 0 on the test boxes, 3 held out on the development boxes, ChatGPT only 0 on the test boxes, 0 held out on the development boxes, Claude and ChatGPT together 1 on the test boxes, 2 held out on the development boxes, GLM-5.3 Flash only (budget) 1 on the test boxes, 4 held out on the development boxes, Corpus-trained Qwen3.5 2B on this Mac (no key) 1 on the test boxes, 0 held out on the development boxes, Gemini only, text alone (budget) 1 on the test boxes, 2 held out on the development boxes), so a difference of one or two errors is within noise, and a zero on 363 pages is not a promise of zero. The figures shown to a user should be the rounded test figures, labelled as measured on two locked boxes (363 pages) of one archive.
-- The models make the same mistakes more often than different ones (on Dean, Claude and Gemini took the same decision on every gap), which is why combining them adds little over Claude alone.
+- On the test boxes the fewest checks were Claude only's (10.2 per 100 pages, 1 unflagged errors), and the fewest unflagged errors Gemini only's (0, at 25.3 checks per 100 pages). The trade-off is the level: a higher one flags more and leaves less.
+- Every count here is small (Claude only 1 on the test boxes, 2 held out on the development boxes, Gemini only 0 on the test boxes, 3 held out on the development boxes, ChatGPT only 2 on the test boxes, 2 held out on the development boxes, Claude and ChatGPT together 1 on the test boxes, 3 held out on the development boxes, GLM-5.3 Flash only (budget) 1 on the test boxes, 4 held out on the development boxes, Corpus-trained Qwen3.5 2B on this Mac (no key) 1 on the test boxes, 0 held out on the development boxes, Gemini only, text alone (budget) 1 on the test boxes, 2 held out on the development boxes), so a difference of one or two errors is within noise, and a zero on 363 pages is not a promise of zero. The figures shown to a user should be the rounded test figures, labelled as measured on two locked boxes (363 pages) of one archive.
+- The mix reaches 98.5% after ideal checking with 10.5 checks per 100 pages. Claude alone reaches 98.5% with 10.2 checks. [Paired differences](seg-pair-ties.md).
 
 ## Measurement card
 
-- **Truth.** The owner's ruled test boxes, Stanton (with the owner's 2026-10-31 segmentation-sheet rulings, W46.seg-truth-rescore) and RG 165, with the truth's photo labels, and the owner's 2026-11-13 corrections (W46.seg-truth-owner-fixes: 8 gaps changed after he judged W46.seg-check-time's differing answers with three pages either side; seg-truth-owner-fixes.json). RG 165 79|80 and 99|100 he could not tell: their documents are excluded from common-support exactness, but flagged unknown gaps still cost checks (score.py, UNSURE GAPS); only those 12 gaps were looked at again. Levels and the mix rule were frozen on the owner's development boxes (Dean, Deaver, Herrnstein). Gemini only is Gemini 3.7 Flash's g2 answers through the gateway, at the level fitted on its own development answers (0.965, the level 3.8 had on g1; W46.seg-magazine-rule-app), so it has no unflagged error. Gemini 3.8 on g1, the row it replaced, has 3: Stanton 101|102 and 102|103, the newsletter gaps the owner re-ruled on 2026-10-31 under the article-within-issue rule, and 26|27. Every cloud route on its old prompt merges the pair (g1's rule 10 stated the full-magazine rule; Claude and ChatGPT merge them flagged, GLM-5.3 Flash accepted), and the 2B trained on the owner's corpus splits them (seg-boxes-score.json, newsletter_gaps). Prompt g2, g1 with rule 10 on the article-within-issue rule, splits both (seg-magazine-rule.md). The ChatGPT, GLM-5.3 Flash and Mac 2B rows are their c1 answers; since 2026-12-02 those voters send c3, c1 with g2's rule 10 (W47.wh-seg-magazine-c3-apply), unmeasured here. GLM-5.3 Flash's 3 are that pair and 144|145; Claude's 1 (Stanton 144|145) and the Mac 2B's 1 (a false split at Stanton 108|109) do not include it (`seg_truth_owner_fixes.py errors`, from the cached answers).
+- **Truth.** The owner's ruled test boxes, Stanton (with the owner's 2026-10-31 segmentation-sheet rulings, W46.seg-truth-rescore) and RG 165, with the truth's photo labels, and the owner's 2026-11-13 corrections (W46.seg-truth-owner-fixes: 8 gaps changed after he judged W46.seg-check-time's differing answers with three pages either side; seg-truth-owner-fixes.json). RG 165 79|80 and 99|100 he could not tell: their documents are excluded from common-support exactness, but flagged unknown gaps still cost checks (score.py, UNSURE GAPS); only those 12 gaps were looked at again. Levels and the mix rule were frozen on the owner's development boxes (Dean, Deaver, Herrnstein). Gemini only is Gemini 3.7 Flash's g2 answers through the gateway, at the level fitted on its own development answers (0.965, the level 3.8 had on g1; W46.seg-magazine-rule-app), so it has no unflagged error. Gemini 3.8 on g1, the row it replaced, has 3: Stanton 101|102 and 102|103, the newsletter gaps the owner re-ruled on 2026-10-31 under the article-within-issue rule, and 26|27. Every cloud route on its old prompt merges the pair (g1's rule 10 stated the full-magazine rule; Claude and ChatGPT merge them flagged, GLM-5.3 Flash accepted), and the 2B trained on the owner's corpus splits them (seg-boxes-score.json, newsletter_gaps). Prompt g2, g1 with rule 10 on the article-within-issue rule, splits both (seg-magazine-rule.md). The c3 refit reports give the later comparisons at their own frozen levels.
 - **Selection.** Whole boxes chosen before these routes existed; the approaches are the ones the app offers, not picked by their test score. Nothing was fitted, chosen or re-chosen on the test boxes.
 - **Comparison.** Every approach on the same 363 pages and gaps, with its own flag level frozen first (`options-frozen.json`) and its own route's request and settings as cached; costs at list token prices.
 - **Noise.** Single runs with no intervals. The error counts are a few gaps each, so a difference of one or two is within noise; the rerun floor (1.4-3.2 points of pages exact a box, SEG-10) applies to the no-review column. Gemini only's five figures are one g2 run on 3.7 at window offset 0; over three offsets the common-support range is in seg-g2-offsets.md, and 3.7 on g1 at the same level in seg-boxes-score.md. Old all-document conditional uppers are separate from these rankings.

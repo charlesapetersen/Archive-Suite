@@ -312,11 +312,15 @@ def cmd_score(_a):
                         "peak_gb": max((r.get("peak_gb") or 0) for r in recs)}
         out["voters"][row_id] = v
         opts["approaches"][k] = new_row(old, key, level, figs, f["dev_held_out"], recs, pages)
+    chatgpt = opts.get("c3_refit", {}).get("chatgpt")
     opts["c3_refit"] = {"date": out["date"], "item": TAG, "rows": list(ROW),
                         "not_refit": ["openai", "mix"],
                         "why_not": "gpt-6.1-sol runs through Codex on the ChatGPT plan, which the gateway does not "
                                    "serve; the owner's call is W47.wh-seg-magazine-c3-chatgpt-owner-ok",
                         "result": "segbench-results/seg-magazine-c3-refit.md"}
+    if chatgpt:
+        opts["c3_refit"].update(rows=[*ROW, "openai", "mix"], not_refit=[], chatgpt=chatgpt)
+        opts["c3_refit"].pop("why_not")
     (RESULTS / "seg-magazine-c3-refit.json").write_text(json.dumps(out, indent=1) + "\n")
     (RESULTS / "seg-magazine-c3-refit.md").write_text(render(out))
     (RESULTS / "options.json").write_text(json.dumps(opts, indent=1) + "\n")
@@ -346,8 +350,8 @@ def render(out) -> str:
          "Since W47.wh-seg-magazine-c3-apply the app's ChatGPT, GLM and local 2B window voters send prompt c3, c1 with "
          "rule 10 on the owner's article-within-issue rule (owner, 2026-12-01 walkthrough, call 13). Here the GLM and "
          "2B voters are run on c3 on the five boxes options.py fits and scores on, each on the app's own route, and "
-         "their levels and figures replace the c1 ones. The ChatGPT voter (gpt-6.1-sol through Codex) waits for the "
-         "owner, so its row and the Claude-and-ChatGPT row keep their note.", ""]
+         "their levels and figures replace the c1 ones. The "
+         "[ChatGPT refit](seg-magazine-c3-chatgpt.md) covers the ChatGPT and Claude-and-ChatGPT rows.", ""]
     for row_id, v in out["voters"].items():
         d, t, c = v["dev_held_out"], v["test"]["test"], v["c1_same_route"]
         L += [f"## {v['label']}", "",
@@ -419,7 +423,7 @@ def render(out) -> str:
               "counts are a few gaps, so a difference of one or two is within noise.",
         scope="The five boxes hold almost no magazine issue, so these figures say what c3 costs or gains on the "
               "owner's ordinary boxes; the magazine gain is seg-magazine-c1.md's (Illustrated Review, not held out). "
-              "Not the ChatGPT voter (gpt-6.1-sol), which waits for the owner. The 2B was trained on c1 requests.")
+              "The 2B was trained on c1 requests.")
     return "\n".join(L) + "\n"
 
 

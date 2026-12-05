@@ -385,6 +385,8 @@ def refit_c1(row_id):
 def segmentation(op):
     """Test-box figures (Stanton and RG 165, 363 pages) for every segmentation approach, each at the flag
     level frozen on the development boxes for the 98% bar: options.md's five, then cheap-models.md's finalists."""
+    options = json.loads((RESULTS / "options.json").read_text())
+    chatgpt = options.get("c3_refit", {}).get("chatgpt")
     seg = []
     for c in table_after(OPTIONS_MD.read_text(), "## The five figures"):
         std, batch = money_cells(c[5])
@@ -399,6 +401,8 @@ def segmentation(op):
             row.update(name=c[0] + where, std=None, batch=None, mac=True)
         if c[0].startswith("GLM") and refit_c1("glm"):
             row.update(name=c[0] + " (prompt c3)")
+        if chatgpt and c[0] in ("ChatGPT only", "Claude and ChatGPT together"):
+            row.update(name=f"{c[0]} ({chatgpt['model']}, prompt c3)", source=chatgpt["result"])
         # W46.seg-text-tier-app: the app's text-only Gemini 3.8 tier, its level and figures Gemini 3.7 Flash's (gateway).
         if c[0].startswith("Gemini only, text alone"):
             row.update(name=c[0] + " (3.8 sends it; figures are Gemini 3.7 Flash's, gateway)")
@@ -410,7 +414,7 @@ def segmentation(op):
     # W46.seg-magazine-rule-app: the app's Gemini voter sends g2, and options.md's row is Gemini 3.7 Flash's g2 answers
     # through the gateway at a level fitted on them. The other reports' "Gemini 3.8 Flash" rows are 3.8 on g1, which
     # options.json keeps as the row it replaced; they are checked against that.
-    gem_row = next(a for a in json.loads((RESULTS / "options.json").read_text())["approaches"] if a["id"] == "gemini")
+    gem_row = next(a for a in options["approaches"] if a["id"] == "gemini")
     replaced = gem_row.get("replaces")
     # W46.seg-g2-offsets: the shown figure is one offset; the point carries its range over three window offsets.
     if gem_row.get("offsets"):

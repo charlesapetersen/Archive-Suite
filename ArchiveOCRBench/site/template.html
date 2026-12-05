@@ -157,6 +157,7 @@ footer p { font-size: 13px; }
     <div class="eyebrow">Part 2 · Segmentation · two locked test boxes, 363 pages</div>
     <h2>Segmentation: splitting a box into documents</h2>
     <p>A box is photographed page by page, and the app has to say where one document ends and the next begins. Each approach is scored on two test boxes (Stanton and RG 165) held out until its settings were frozen on three development boxes. "No checking" is the share of document pages that land in exactly the right document if nobody checks anything. Each approach also flags the boundaries it is unsure of. Checking those flags costs the owner's time, so the table counts them per 100 pages and says how many pages end up right after checking.</p>
+    <p>ChatGPT and the mix use GPT-6.2 Sol with the article-within-issue prompt. GPT ran on the ChatGPT subscription at $0 in additional charges. Its API prices are estimated from token usage.</p>
   </header>
   <section class="panel" id="seg-chart">
     <div class="head"><h2>Without checking</h2><span class="meta">363 pages · 315 boundaries</span></div>
@@ -910,8 +911,7 @@ document.getElementById('seg-rows').innerHTML = SEG.map(a => '<tr><td>' + a.num 
   '</td><td>' + pct1(a.after) + '</td><td>' + a.unflagged + '</td><td>' + (a.farmshare ? (a.std ? money(a.std) + ' (OpenRouter rate)' : 'free, fits on the Mac') : a.mac ? 'free, on your Mac' : a.std ? money(a.std) : 'none') + '</td><td>' + (a.batch ? money(a.batch) : '—') + '</td></tr>').join('');
 charts.push({ P: segP, canvas: document.querySelector('#seg-chart canvas'), seg: true });
 
-// W49.bench-seg-check-chart: checks per 100 pages vs pages right after checking for every segmentation route,
-// grouping and labelling approaches that fall on the same point (e.g. Claude only and Claude with ChatGPT).
+// W49.bench-seg-check-chart: group and label segmentation approaches with the same checking load and accuracy.
 const segCheckMap = new Map();
 SEG.filter(a => a.checks != null && a.after != null).forEach(a => {
   const k = a.checks.toFixed(1) + '|' + a.after.toFixed(1);

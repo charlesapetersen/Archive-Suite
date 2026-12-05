@@ -157,6 +157,7 @@ footer p { font-size: 13px; }
     <div class="eyebrow">Part 2 · Segmentation · two locked test boxes, 363 pages</div>
     <h2>Segmentation: splitting a box into documents</h2>
     <p>A box is photographed page by page, and the app has to say where one document ends and the next begins. Each approach is scored on two test boxes (Stanton and RG 165) held out until its settings were frozen on three development boxes. "No checking" is the share of document pages that land in exactly the right document if nobody checks anything. Each approach also flags the boundaries it is unsure of. Checking those flags costs the owner's time, so the table counts them per 100 pages and says how many pages end up right after checking.</p>
+    <p>ChatGPT and the mix use GPT-6.2 Sol with the article-within-issue prompt. GPT ran on the ChatGPT subscription at $0 in additional charges. Its API prices are estimated from token usage.</p>
   </header>
   <section class="panel" id="seg-chart">
     <div class="head"><h2>Without checking</h2><span class="meta">363 pages · 315 boundaries</span></div>
@@ -7547,24 +7548,24 @@ const DATA = {
 ]
 },
 {
-"name":"ChatGPT only",
-"nocheck":90.2,
-"checks":79.1,
-"after":100.0,
-"unflagged":0,
-"std":14.51,
-"batch":7.25,
-"source":"options.md"
+"name":"ChatGPT only (gpt-6.2-sol, prompt c3)",
+"nocheck":88.6,
+"checks":67.8,
+"after":96.9,
+"unflagged":2,
+"std":15.77,
+"batch":7.88,
+"source":"seg-magazine-c3-chatgpt.md"
 },
 {
-"name":"Claude and ChatGPT together",
-"nocheck":90.2,
-"checks":10.2,
+"name":"Claude and ChatGPT together (gpt-6.2-sol, prompt c3)",
+"nocheck":92.3,
+"checks":10.5,
 "after":98.5,
 "unflagged":1,
-"std":31.44,
-"batch":15.72,
-"source":"options.md"
+"std":32.7,
+"batch":16.35,
+"source":"seg-magazine-c3-chatgpt.md"
 },
 {
 "name":"GLM-5.3 Flash only (budget) (prompt c3)",
@@ -84660,8 +84661,7 @@ document.getElementById('seg-rows').innerHTML = SEG.map(a => '<tr><td>' + a.num 
   '</td><td>' + pct1(a.after) + '</td><td>' + a.unflagged + '</td><td>' + (a.farmshare ? (a.std ? money(a.std) + ' (OpenRouter rate)' : 'free, fits on the Mac') : a.mac ? 'free, on your Mac' : a.std ? money(a.std) : 'none') + '</td><td>' + (a.batch ? money(a.batch) : '—') + '</td></tr>').join('');
 charts.push({ P: segP, canvas: document.querySelector('#seg-chart canvas'), seg: true });
 
-// W49.bench-seg-check-chart: checks per 100 pages vs pages right after checking for every segmentation route,
-// grouping and labelling approaches that fall on the same point (e.g. Claude only and Claude with ChatGPT).
+// W49.bench-seg-check-chart: group and label segmentation approaches with the same checking load and accuracy.
 const segCheckMap = new Map();
 SEG.filter(a => a.checks != null && a.after != null).forEach(a => {
   const k = a.checks.toFixed(1) + '|' + a.after.toFixed(1);

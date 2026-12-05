@@ -128,14 +128,19 @@ def log(route, rec):
             fh.write(json.dumps(rec) + "\n")
 
 
-def call_codex(prompt, wd: Path, files: list[Path]) -> dict:
+def call_codex(prompt, wd: Path, files: list[Path], *, subscription_only=False) -> dict:
     out = wd / "answer.txt"
     cmd = [CODEX_BIN, "exec", "--skip-git-repo-check", "-s", "read-only", "-m", CODEX_MODEL,
            "-c", f'model_reasoning_effort="{CODEX_EFFORT}"', "-C", str(wd), "-o", str(out)]
+    if subscription_only:
+        cmd.append("--ignore-user-config")
     for f in files:
         cmd += ["-i", str(f)]
     cmd.append("-")
     env = {k: v for k, v in os.environ.items() if not k.startswith("CODEX_") or k == "CODEX_HOME"}
+    if subscription_only:
+        env.pop("OPENAI_API_KEY", None)
+        env.pop("OPENAI_BASE_URL", None)
     t0 = time.time()
     r = subprocess.run(cmd, cwd=wd, env=env, input=prompt, capture_output=True, text=True,
                        timeout=W.CALL_TIMEOUT_S)
@@ -149,7 +154,11 @@ def call_codex(prompt, wd: Path, files: list[Path]) -> dict:
             raise W.UsageLimit(m.group(0))
         if any(s in msg.lower() for s in ("usage limit", "rate limit", "429")):
             raise W.UsageLimit(msg)
+        if subscription_only:
+            raise RuntimeError(f"Codex subscription transport failed (exit {r.returncode})")
         raise RuntimeError(f"codex exit {r.returncode}: {msg}")
+    if subscription_only and f"model: {CODEX_MODEL}\n" not in r.stderr:
+        raise RuntimeError(f"Codex did not acknowledge requested model {CODEX_MODEL}")
     return {"result": out.read_text(), "_wall_s": time.time() - t0, "_usage": codex_usage(r.stdout + r.stderr)}
 
 

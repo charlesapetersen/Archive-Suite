@@ -105,15 +105,11 @@ enum SegmentationChooserTestDriver {
               "\(String(describing: text.apiDollars)) against \(String(describing: gemini.apiDollars))")
         check("2 gemini-text names the model its figures were measured on",
               text.notes.count == 1 && text.notes[0].contains("Gemini 3.7 Flash"), "\(text.notes)")
-        // W47.wh-seg-magazine-c3-apply: the voters now on c3 say their figures are from the earlier instructions,
-        // until refit on c3 (W47.wh-seg-magazine-c3-refit refit GLM and the 2B; ChatGPT waits for the owner).
-        for id in [SegmentationApproach.openai, .mix] {
+        for id in [SegmentationApproach.openai, .mix, .glm, .local] {
             let r = row(id, 1000)
-            check("2 \(id.rawValue) says its figures were measured with the earlier magazine rule",
-                  r.notes.first?.contains("earlier instructions") == true, "\(r.notes)")
+            check("2 \(id.rawValue) uses refit c3 figures",
+                  !r.notes.contains { $0.contains("earlier instructions") }, "\(r.notes)")
         }
-        check("2 glm, refit on c3, carries no earlier-instructions note",
-              !row(.glm, 1000).notes.contains { $0.contains("earlier instructions") }, "\(row(.glm, 1000).notes)")
         // W46.seg-text-tier-default: the chooser says why the text alone is picked and what the images buy.
         let textNote = SegmentationRow.geminiTierNote(.geminiText, options: options) ?? ""
         let imageNote = SegmentationRow.geminiTierNote(.gemini, options: options) ?? ""
@@ -125,12 +121,11 @@ enum SegmentationChooserTestDriver {
                   && imageNote.contains("picks the cheaper text alone"), imageNote)
         check("2 no tier note on another approach", SegmentationRow.geminiTierNote(.openai, options: options) == nil)
         eq("2 gemini-text needs a Gemini key", row(.geminiText, 1000, .none).unavailableReason, "Needs a Gemini API key.")
-        // Since the truth rescore (W46.seg-truth-rescore) ChatGPT has no unflagged error, and Gemini on g2 none either.
-        eq("2 zero is not a promise", row(.openai, 1000).unshownErrors, "none in 363 test pages")
+        eq("2 ChatGPT unshown", row(.openai, 1000).unshownErrors, "about 1 in 180 pages")
 
         let mix = row(.mix, 1000)
-        eq("2 mix no checking", mix.rightWithNoChecking, "about 90% of pages")
-        eq("2 mix to check", mix.toCheck, "about 102 boundaries to check")
+        eq("2 mix no checking", mix.rightWithNoChecking, "about 92% of pages")
+        eq("2 mix to check", mix.toCheck, "about 105 boundaries to check")
         eq("2 mix after checking", mix.rightAfterChecking, "about 98% of pages")
         eq("2 mix unshown", mix.unshownErrors, "about 1 in 360 pages")
 
@@ -166,7 +161,7 @@ enum SegmentationChooserTestDriver {
            ["Claude prices as of 11 Oct 2026"])
         eq("3 claude not stale at 90 days", row(.claude, 1000, on: day("2027-01-09")).priceNotes, [])
         eq("3 claude fresh price has no note", claude.priceNotes, [])
-        eq("3 mix by keys", mix.costLines, ["about $31.44 by API key at list price"])
+        eq("3 mix by keys", mix.costLines, ["about $32.70 by API key at list price"])
         eq("3 mix: both prices fresh, no note", mix.priceNotes, [])
 
         let cliOnly = SegmentationRoutes(hasClaudeCLI: true, claudeBilling: .subscription)
@@ -179,11 +174,11 @@ enum SegmentationChooserTestDriver {
         eq("3 claude plan cost pane", claudePlan.costSummary, "your plan")
         let mixPlan = row(.mix, 1000, SegmentationRoutes(hasOpenAIKey: true, hasClaudeCLI: true, claudeBilling: .subscription))
         eq("3 mix = Claude plan + ChatGPT dollars", mixPlan.costLines,
-           ["about $14.51 by API key at list price",
+           ["about $15.77 by API key at list price",
             "Claude plan: uses about as much of your plan as $50.29 of API calls at list price; "
             + "measured on your account after the first run"])
         eq("3 mix plan: no Claude price note", mixPlan.priceNotes, [])
-        check("3 mix dollars are ChatGPT's only", abs((mixPlan.apiDollars ?? 0) - 14.506758169934638) < 1e-9,
+        check("3 mix dollars are ChatGPT's only", abs((mixPlan.apiDollars ?? 0) - 15.765770240700219) < 1e-9,
               "\(mixPlan.apiDollars as Any)")
         eq("3 key wins over plan when both", row(.claude, 1000, all).costLines, claude.costLines)
 
@@ -374,16 +369,12 @@ enum SegmentationChooserTestDriver {
               !SegmentationApproach.preselect(.none, defaults: d) && d.object(forKey: key) == nil)
         eq("6 no key, nothing saved: manual", SegmentationApproach.stored(d), .manual)
         // W49.proc-pipeline-prune-ok 4 (2026-11-24): segmentation ties use the 2.0-point practical floor only.
-        // ChatGPT (90.2%) beats GLM-5.3 Flash on c3 (88.0%) by 2.15 points (no tie) and ties Claude (88.9%, delta
-        // 1.23) at a lower API list price ($14.51 vs $16.93 per 1,000 pages; an unverified `claude` CLI is not
-        // counted), so with an OpenAI key and no Gemini key the solver picks ChatGPT. Without an OpenAI key or ChatGPT
-        // plan, it never picks ChatGPT: Anthropic + OpenRouter picks GLM, which ties Claude (delta 0.92) at $1.17
-        // against $16.93 (W47.wh-seg-c3-settings; on c1, 82.8%, Claude won by 6.15 points).
-        // Gemini alone still picks text, which ties the image window at about half the price.
+        // GLM ties both GPT-6.2 Sol and Claude within the 2-point floor and has the lowest API price.
+        // Gemini alone picks text, which ties the image window at about half the price.
         check("6 no Gemini key, nothing saved: saves the solver's pick",
               SegmentationApproach.preselect(noGemini, defaults: d))
-        eq("6 no Gemini key, nothing saved: ChatGPT (beats GLM past 2-point floor, cheaper than Claude)",
-           SegmentationApproach.stored(d), .openai)
+        eq("6 no Gemini key, nothing saved: GLM ties ChatGPT and Claude at the lowest cost",
+           SegmentationApproach.stored(d), .glm)
         d.removeObject(forKey: key)
         let noGeminiNoOpenAI = SegmentationRoutes(hasAnthropicKey: true, hasOpenRouterKey: true)
         check("6 no Gemini or OpenAI key, nothing saved: saves the solver's pick",
