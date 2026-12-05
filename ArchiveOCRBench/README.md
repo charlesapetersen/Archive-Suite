@@ -204,14 +204,16 @@ on the one public scan that capped in both whole-page Inkling runs.
 
 | Path | What it is |
 |---|---|
-| `build.py` | Builds the two outputs below from the panel's committed results. `--check` fails if they are stale. |
+| `build.py` | Builds both pages, panel data, and the difficulty report from committed results. `--check` verifies all four outputs. |
 | `data/inputs.json` | The figures the panel reports do not hold, each with its source: route display names, the API price for Claude Sonnet 5.5 (input tokens counted, output from the subscription run), which routes have a batch price, and the names and machines of the routes on our own hardware (`own_hardware`). |
 | `data/vision-ocr-handwriting.json` | The Vision OCR lab's handwriting figures, entered by hand from its repository with the file and commit they came from. |
 | `difficulty.py` | Part 5's analysis, called by `build.py`: rankings, difficulty, cascades, flags. Standard library only; `test_difficulty.py` checks its statistics. |
 | `difficulty.md` | Built. Part 5 as a readable report, every table included. |
 | `data/panel-data.json` | Built. Every OCR route's score, answered pages and price for the four charts; every segmentation approach's test-box figures; the handwriting readers. |
 | `site/template.html` | The chart page, with a `__DATA__` placeholder. |
-| `site/index.html` | Built. The page itself: open it in a browser, or publish it. |
+| `site/index.html` | Built. The internal engineering page. |
+| `public_export.py` | Selects aggregate measures and gives private labels public names using the same built data as the engineering page. |
+| `public/template.html` and `public/index.html` | The public preview template and its built, self-contained page. |
 
 ## Where the data comes from
 
@@ -368,9 +370,21 @@ The scripts that produced them are in `ArchiveProcessor/scripts/segbench/` (`ocr
 python3 ArchiveOCRBench/build.py
 ```
 
-Run it after any result it reads changes, and commit the two built files with the change. `--check` fails when
-they are stale. It needs only the
-Python standard library.
+Run it after any result it reads changes. Release changes include the refreshed outputs. The build and its
+`--check` mode need only the Python standard library.
+
+Open [the public preview](public/index.html) directly in a browser to review it offline. It embeds its
+aggregate data, Chart.js 4.4.1, and Latin font subsets of Bitter, Source Sans 3, and JetBrains Mono.
+The build uses the checked-in copies in `public/vendor/`, with their MIT and SIL Open Font License notices.
+The History of Capitalism Archives parchment theme is the default. The masthead toggle remembers a dark
+theme preference when the browser allows local storage.
+
+The public page opens on Reading-Room Photographs, with a separate tab for Published Historical Collections.
+Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
+or 60% and higher for handwriting. The model table always includes the full range for the selected
+material. For a timed open model with no cloud service price, the public page estimates the rental cost per
+1,000 pages from the recorded GPU time at $1.20 per GPU-hour. This is a planning rate. The preview also labels
+prices based on a cloud provider’s published rates and reports when timing is missing.
 
 ## How to read the page
 

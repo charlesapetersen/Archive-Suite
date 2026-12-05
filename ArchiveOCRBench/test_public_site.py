@@ -1,0 +1,257 @@
+"""Verify the public projection, build freshness and rendered privacy boundary."""
+
+import copy
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unittest
+
+import public_export
+
+
+HERE = Path(__file__).resolve().parent
+PRIVATE_MARKERS = (
+    "stanford", "farmshare", "sherlock", "stanton", "rg 165", "rg165", "sc0122", "sasha",
+    "illustrated review", "shils", "deaver", "herrnstein", "spcex6zg", "b78dwr9g", "ubsmgh6j",
+    "the owner", "p081", "segbench-results", "claude:viewport-fit-sides", "chatgpt subscription",
+    "charlesapetersen/archive-suite/blob", "data:image/", "this mac",
+)
+REQUIRED_KEYS = {
+    "summary", "routes", "charts", "tag_charts", "headline", "rerun_noise", "mac_local",
+    "gpu_throughput", "newsbench", "public_corpus", "difficulty", "practical_lessons",
+    "segmentation", "handwriting_dating", "methodology",
+}
+
+
+class PublicHTML(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.in_payload = False
+        self.json_chunks = []
+        self.external_assets = []
+        self.by_id = {}
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.by_id[attrs["id"]] = (tag, attrs)
+        if tag == "script" and attrs.get("id") == "public-data":
+            self.in_payload = attrs.get("type") == "application/json"
+        if "src" in attrs or (tag == "link" and attrs.get("rel") == "stylesheet"):
+            self.external_assets.append(attrs)
+
+    def handle_data(self, data):
+        if self.in_payload:
+            self.json_chunks.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_payload = False
+
+
+class PublicPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (HERE / "public" / "index.html").read_text()
+        cls.parsed = PublicHTML(cls.html)
+        cls.public = json.loads("".join(cls.parsed.json_chunks))
+        cls.internal = json.loads((HERE / "data" / "panel-data.json").read_text())
+
+    def test_build_check(self):
+        result = subprocess.run(
+            [sys.executable, str(HERE / "build.py"), "--check"],
+            cwd=HERE.parent, text=True, capture_output=True, timeout=180,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_payload_matches_live_projection(self):
+        self.assertTrue(REQUIRED_KEYS <= self.public.keys())
+        self.assertEqual(self.public, public_export.build_public_payload(self.internal))
+        self.assertEqual(self.parsed.external_assets, [])
+        self.assertIn("Chart.js v4.4.1", self.html)
+        self.assertEqual(self.html.count("data:font/woff2;base64,"), 3)
+        for family in ("Bitter", '"Source Sans 3"', '"JetBrains Mono"'):
+            self.assertIn(f'@font-face {{ font-family: {family}; src: url("data:font/woff2;base64,', self.html)
+
+    def test_canonical_routes_and_exact_chart_scores_and_prices(self):
+        prefixes = ("enh-", "dewarp-", "regions-", "layout-photo-", "colour-", "gw-regions-")
+        selected = {
+            row["id"]: row for row in self.internal["routes"]
+            if not row["id"].startswith(prefixes) and row["id"] != "owner-tess-contrast"
+        }
+        ids = {rid: public_export.public_route_id(rid) for rid in selected}
+        public = {row["id"]: row for row in self.public["routes"]}
+        self.assertEqual(set(public), set(ids.values()))
+        self.assertEqual(len(public), len(selected))
+        self.assertEqual(self.public["summary"]["canonical_routes"], len(selected))
+        self.assertEqual({row["key"] for row in self.public["charts"]},
+                         {"overall", "typewritten", "printed", "handwritten"})
+        self.assertEqual({row["key"] for row in self.public["tag_charts"]},
+                         {"clippings", "tables", "table_form"})
+        for rid, source in selected.items():
+            published = public[ids[rid]]
+            if source.get("free_cluster"):
+                self.assertEqual(published["panel"], "cluster")
+                continue
+            for price in ("std", "batch"):
+                self.assertEqual(published[price], source[price])
+        for group in ("charts", "tag_charts"):
+            source_charts = {chart["key"]: chart for chart in self.internal[group]}
+            for chart in self.public[group]:
+                source = source_charts[chart["key"]]
+                with self.subTest(chart=chart["key"]):
+                    self.assertEqual(chart["scores"], {
+                        ids[rid]: cell for rid, cell in source["scores"].items() if rid in ids
+                    })
+                    prices = {ids[rid]: cell for rid, cell in source.get("prices", {}).items() if rid in ids}
+                    for key in chart["scores"]:
+                        if public[key]["panel"] == "cluster":
+                            prices[key] = {"std": public[key]["std"], "batch": None}
+                    self.assertEqual(chart["prices"], prices)
+        expected_headline = {
+            ids[row["id"]]: row for row in self.internal["headline"]["rows"] if row["id"] in ids
+        }
+        self.assertEqual({row["id"] for row in self.public["headline"]["rows"]}, expected_headline.keys())
+        for row in self.public["headline"]["rows"]:
+            self.assertEqual(row["strict"], expected_headline[row["id"]]["strict"])
+        self.assertEqual(self.public["headline"]["scorable_pages"],
+                         max(row["pages"] for row in expected_headline.values()))
+
+    def test_gpu_costs_follow_measured_time_and_only_mac_readers_are_free(self):
+        routes = {row["id"]: row for row in self.public["routes"]}
+        self.assertEqual(len({row["name"] for row in routes.values()}), len(routes))
+        for rid, row in routes.items():
+            with self.subTest(reader=rid):
+                hours = row.get("gpu_hours_per_100k")
+                if hours is not None:
+                    self.assertGreater(row["std"], 0)
+                if row["panel"] == "cluster" and hours is not None:
+                    self.assertEqual(row["std"], max(0.01, round(hours / 100 * 1.20, 2)))
+                    self.assertTrue(row["price_estimated"])
+                    self.assertEqual(row["price_basis"], "Est. Colab / rented GPU ($1.20/GPU-hr)")
+                    self.assertIsNone(row["batch"])
+                self.assertEqual(row["std"] == 0, row["panel"] == "mac")
+        original = self.internal["farmshare"]["truth"]
+        for row, source in zip(self.public["gpu_throughput"], original, strict=True):
+            hours, price = source.get("gpu_hours_100k"), source.get("usd_1000")
+            if price is None and hours is not None:
+                self.assertEqual(row["usd_1000"], max(0.01, round(hours / 100 * 1.20, 2)))
+                self.assertTrue(row["price_estimated"])
+            else:
+                self.assertEqual(row["usd_1000"], price)
+                self.assertFalse(row["price_estimated"])
+
+    def test_benchmark_panes_have_separate_named_tabs_and_shared_methods(self):
+        by_id = self.parsed.by_id
+        self.assertEqual(by_id["benchmark-tabs"][1].get("role"), "tablist")
+        self.assertEqual(by_id["benchmark-tabs"][1].get("aria-label"), "Choose a benchmark set")
+        for pane, title in (("reading-room", "Reading-Room Photographs"),
+                            ("published-collections", "Published Historical Collections")):
+            with self.subTest(pane=pane):
+                tag, attrs = by_id[pane]
+                self.assertEqual((tag, attrs.get("role")), ("section", "tabpanel"))
+                self.assertEqual(attrs.get("aria-labelledby"), f"{pane}-tab")
+                self.assertEqual("hidden" in attrs, pane != "reading-room")
+                tab_tag, tab_attrs = by_id[f"{pane}-tab"]
+                self.assertEqual((tab_tag, tab_attrs.get("role")), ("button", "tab"))
+                self.assertEqual(tab_attrs.get("aria-controls"), pane)
+                self.assertIn(f"<strong>{title}</strong>", self.html)
+        self.assertNotIn("checked", by_id["show-lower"][1])
+        self.assertEqual(by_id["methodology"][0], "footer")
+        self.assertIn("Methodology &amp; Honest Limitations", self.html)
+        self.assertNotRegex(self.html, r"Strict NES|Answered-only NES|Cluster-only weights")
+
+    def test_new_model_flows_through_without_allowlist(self):
+        original = copy.deepcopy(self.internal)
+        future_id = "future-whole-page-2027"
+        original["routes"].append({"id": future_id, "panel": "cloud", "name": "Future Reader", "std": 5, "batch": 2.5})
+        new_gpu = {"id": "new-open-ocr", "panel": "farmshare", "free_cluster": True, "name": "New Open Reader",
+                   "std": 0, "batch": None, "hw": {"gpu_hours_per_100k": 0.2}}
+        original["routes"].append(new_gpu)
+        overall = next(row for row in original["charts"] if row["key"] == "overall")
+        overall["scores"][future_id] = [100, overall["n"], overall["n"]]
+        for chart in (overall, *original["tag_charts"]):
+            chart["scores"][new_gpu["id"]] = [99, chart["n"], chart["n"]]
+        snapshot = copy.deepcopy(original)
+        payload = public_export.build_public_payload(original)
+        self.assertEqual(original, snapshot)
+        self.assertIn(future_id, {row["id"] for row in payload["routes"]})
+        self.assertIn(future_id, payload["charts"][0]["scores"])
+        self.assertEqual(payload["summary"]["best_cloud"]["id"], future_id)
+        route = next(row for row in payload["routes"] if row["id"] == new_gpu["id"])
+        self.assertEqual((route["panel"], route["std"], route["price_estimated"]), ("cluster", 0.01, True))
+        for chart in (payload["charts"][0], *payload["tag_charts"]):
+            self.assertEqual(chart["prices"][new_gpu["id"]], {"std": 0.01, "batch": None})
+
+    def test_corpus_and_mac_headlines_follow_source_measurements(self):
+        corpus = self.public["public_corpus"]
+        source = self.internal["public"]
+        self.assertEqual(sum(row["pages"] for row in source["strata"].values()), corpus["pages"])
+        self.assertEqual(len(source["strata"]), len(corpus["strata"]))
+        full_sweep = [row for row in source["open_sweep"]["rows"]
+                      if row["subset"] == "full895" and row["stratum"] == "all"]
+        hosted = [row for row in self.internal["ocr_scorers"]["public895"]
+                  if row["family"] == "gateway" and row["n"] == corpus["pages"]]
+        self.assertEqual(len(corpus["open_sweep"]), len(full_sweep) + len(hosted))
+        self.assertEqual(self.public["summary"]["best_public"]["nes"],
+                         max(row["nes"] for row in full_sweep + hosted))
+        self.assertEqual(len(corpus["references"]), len({row["route"] for row in source["rows"]}))
+        self.assertEqual(self.public["summary"]["best_mac"]["nes"], max(row["nes"] for row in self.public["mac_local"]))
+        if self.internal["ovis_mac_summary"]:
+            ovis = next(row for row in self.public["mac_local"] if row["id"] == "ovisocr3-mac-bf16")
+            self.assertEqual(ovis["seconds"], self.internal["ovis_mac_summary"]["median_s"])
+            self.assertEqual(ovis["handwritten_nes"],
+                             next(row[4] for row in self.internal["ovis_full_comparison"] if row[0] == "Handwriting"))
+
+    def test_segmentation_and_dating_omit_private_records_and_broken_runs(self):
+        seg = self.public["segmentation"]
+        self.assertEqual(len(seg["rows"]), len(self.internal["segmentation"]))
+        self.assertEqual({row["name"] for row in seg["public_segmentation"]}, {"CIA CREST", "Lincoln Papers"})
+        self.assertFalse(any(re.search(r"\b(c3|g2)\b", row["name"], re.I) for row in seg["rows"]))
+        self.assertEqual({row["name"] for row in seg["rows"] if row["std"] is None},
+                         {"Qwen3.5 4B fine-tuned (Rented GPU)"})
+        local = [row for row in seg["rows"] if row["price_basis"] == "Free on your Mac"]
+        self.assertEqual(len(local), sum(bool(row.get("mac")) for row in self.internal["segmentation"]))
+        self.assertTrue(all(row["std"] == 0 for row in local))
+        dating = self.public["handwriting_dating"]["dating"]["rows"]
+        working = [row for row in self.internal["dating"]["open_models"].values()
+                   if row["parse_failures"] != row["documents"]]
+        self.assertEqual(len(dating), len(working) + 1)
+        self.assertTrue(all(row["parse_failures"] < row["documents"] for row in dating))
+
+    def test_no_private_labels_wave_tags_or_images_in_html(self):
+        for marker in PRIVATE_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.html.casefold())
+        self.assertNotRegex(self.html, re.compile(r"\bW(?:4[0-9]|5[0-9])\.[a-z0-9-]+\b", re.I))
+
+    def test_sanitization_preserves_public_names_and_cleans_private_names(self):
+        names = ("NewsBench", "CIA CREST", "Lincoln Papers", "TABME++", "CHURRO-DS",
+                 "Real5-OmniDocBench", "OmniDocBench", "Blackwell", "Bentham", "BiblIA")
+        self.assertEqual(public_export.sanitize_text(" / ".join(names)), " / ".join(names))
+        for internal, public in (
+            ("(Stanford gateway, price estimated)", "(hosted API, est. price)"),
+            ("(FarmShare)", "(open GPU)"), ("(Sherlock)", "(open GPU)"), ("(Colab)", "(cloud GPU)"),
+            ("(Mac; the Processor's label reader)", "(Mac, 4-bit MLX)"),
+            ("(gpt-6.2-sol, prompt c3)", "(GPT-6.2 Sol)"),
+            ("Stanton / RG165 / SC0122 / Sasha / Illustrated Review / Shils",
+             "Archival Box A / Archival Box B / Archival Box C / Archival Box D / Archival Periodical Box / Archival Folder A"),
+        ):
+            with self.subTest(internal=internal):
+                self.assertEqual(public_export.sanitize_route_name(internal), public)
+        self.assertEqual(public_export.sanitize_machine("four NVIDIA L40S, Stanford FarmShare"), "4x NVIDIA L40S")
+        self.assertEqual(public_export.sanitize_machine("Apple M3 Pro, 18 GB"), "Apple Silicon Mac (M3 Pro, 18 GB)")
+        self.assertEqual(public_export.sanitize_text("A W53.example report"), "A report")
+
+    def test_json_script_boundary_and_privacy_failure(self):
+        template = '<script id="public-data" type="application/json">__DATA__</script>'
+        payload = {"name": "</script><script>bad()</script> & Reader"}
+        page = public_export.render_public_page(template, payload)
+        self.assertEqual(page.count("</script>"), 1)
+        self.assertEqual(json.loads("".join(PublicHTML(page).json_chunks)), payload)
+        with self.assertRaisesRegex(ValueError, "private marker"):
+            public_export.render_public_page(template, {"name": "Stanton"})

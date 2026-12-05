@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Compare tools for reading, sorting and dating reading-room photographs and published historical collections.">
+<title>ArchiveOCRBench · Reading the historical record</title>
+<link rel="icon" href="data:,">
+<script>
+  document.documentElement.dataset.theme = "light";
+  try {
+    if (localStorage.getItem("archiveocrbench-theme") === "dark") {
+      document.documentElement.dataset.theme = "dark";
+    }
+  } catch { /* Local files can restrict storage. */ }
+</script>
+<style>
+/*
+__LICENSE_BITTER__
+__LICENSE_SOURCESANS3__
+__LICENSE_JETBRAINSMONO__
+*/
+@font-face { font-family: Bitter; src: url("__FONT_BITTER__") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("__FONT_SOURCESANS3__") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("__FONT_JETBRAINSMONO__") format("woff2"); font-display: swap; }
+:root {
+  color-scheme: light;
+  --bg: #ede4d5;
+  --tan: #f6f2eb;
+  --light-tan: #d9d3c7;
+  --dark-tan: #bcb5a7;
+  --rule: rgba(0,0,0,.16);
+  --tile0: #e6dfd2;
+  --dark-grey: #242424;
+  --light-grey: #333333;
+  --ink: rgba(0,0,0,.8);
+  --dim: #666666;
+  --orange: #ce4f25;
+  --light-orange: #d1765b;
+  --dark-blue: #229fe2;
+  --light-blue: #56b3e6;
+  --hit: #f6e2c2;
+  --warn: #9a5512;
+  --cloud: #229fe2;
+  --gpu: #ce4f25;
+  --mac: #242424;
+  --cluster: #9a5512;
+  --low: #ebd0c1;
+  --mid: var(--hit);
+  --high: #d7eefb;
+  --surface: #fff;
+  --rule-strong: var(--light-grey);
+  --accent-ink: #a03a1b;
+  --cloud-ink: #0c668f;
+  --gpu-ink: var(--accent-ink);
+  --grid: var(--light-tan);
+  --serif: "Adelle", "Bitter", "Rockwell", Georgia, serif;
+  --sans: "Adelle Sans", "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1816;
+  --tan: #24211e;
+  --light-tan: #463e36;
+  --dark-tan: #76665a;
+  --rule: rgba(237,228,213,.2);
+  --tile0: #302922;
+  --ink: #ede4d5;
+  --dim: #c2b5a6;
+  --orange: #e0683f;
+  --dark-blue: #56b3e6;
+  --cloud: var(--dark-blue);
+  --gpu: var(--orange);
+  --mac: #ede4d5;
+  --cluster: #d8a65f;
+  --low: #57352b;
+  --mid: #50381f;
+  --high: #1f4254;
+  --surface: #201d1a;
+  --rule-strong: var(--dark-tan);
+  --accent-ink: #f08866;
+  --cloud-ink: var(--cloud);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 8.8rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.6 var(--serif); }
+a { color: var(--accent-ink); text-underline-offset: .16em; }
+button, input, select { color: inherit; font: inherit; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible,
+[tabindex="0"]:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.wrap, .page-wrap { max-width: 68rem; margin-inline: auto; padding-inline: 1.5rem; }
+.page-wrap { padding-block: 1.6rem 3rem; }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 9; padding: 8px 14px; background: var(--tan); transform: translateY(-150%); }
+.skip:focus { transform: translateY(0); }
+.masthead { position: sticky; top: 0; z-index: 4; background: var(--dark-grey); color: #fff; border-bottom: 3px solid var(--orange); }
+.navbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .65rem 1.4rem; padding-block: .9rem; }
+.mast-kicker { display: block; margin-bottom: .25rem; color: var(--light-orange); font: 700 .75rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.masthead h1 { color: #fff; font: 800 2.2rem/1.08 var(--sans); letter-spacing: -.015em; }
+.wordmark { color: inherit; text-decoration: none; }
+.mast-subtitle { margin-top: .24rem; color: #d9d3c7; font: italic 400 1.05rem/1.3 var(--serif); }
+.mast-actions { display: flex; flex: 1 1 41rem; min-width: 0; align-items: center; justify-content: flex-end; gap: .8rem; }
+.mast-nav { display: flex; min-width: 0; gap: .8rem; overflow-x: auto; padding: .32rem .2rem; scrollbar-width: thin; }
+.mast-nav a { flex: none; color: #fff; text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: .2rem; font: 600 .78rem/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.mast-nav a:hover, .mast-nav a:focus-visible { color: var(--light-blue); border-bottom-color: var(--orange); }
+.theme { flex: none; color: #fff; border: 1px solid #a39a90; border-radius: 4em; background: transparent; padding: .26rem .65rem; font: 700 .78rem/1.25 var(--sans); }
+.theme:hover { color: var(--light-blue); border-color: var(--light-blue); }
+h1, h2, h3, h4 { margin: 0; font-family: var(--sans); text-wrap: balance; }
+h2 { font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -.015em; }
+h4 { font-size: .94rem; line-height: 1.3; }
+p { margin: 0; }
+.intro { padding-bottom: 1.5rem; }
+.lede { max-width: 46rem; margin-bottom: .9rem; font: 400 1.08rem/1.68 var(--serif); }
+.takeaway, .comparison { border-left: 4px solid var(--orange); background: var(--surface); padding: .75rem 1rem; }
+.takeaway { font: 400 .91rem/1.45 var(--sans); }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 56rem; margin-block: 1rem; background: var(--tan); }
+.comparison > div + div { border-left: 1px solid var(--rule); padding-left: 1rem; }
+.comparison h3 { font-size: 1.05rem; }
+.comparison p { margin-top: .22rem; font-size: .92rem; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 1.25rem 1.5rem; gap: .75rem; font-family: var(--sans); }
+.kpi { min-width: 0; border: 1px solid var(--light-tan); border-top: 3px solid var(--orange); background: var(--tan); padding: .85rem 1rem; }
+.kicker { display: block; margin-bottom: .25rem; color: var(--accent-ink); font: 700 .78rem/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.kpi strong { display: block; font: 800 2.05rem/1.05 var(--sans); letter-spacing: -.02em; }
+.kpi .model { font-weight: 700; overflow-wrap: anywhere; }
+.kpi p { color: var(--dim); font-size: .82rem; line-height: 1.35; margin-top: .16rem; }
+.chapter { border-top: 1px solid var(--rule); padding: 1.6rem 0 1.85rem; }
+.chapter:last-child { padding-bottom: 0; }
+.section-heading { margin-bottom: 1rem; max-width: 48rem; }
+.section-heading::before { content: ""; display: block; width: 40px; height: 8px; margin-bottom: .75rem; background: var(--rule-strong); }
+.section-heading p { color: var(--dim); font-size: .96rem; margin-top: .35rem; }
+.card { min-width: 0; padding: clamp(.9rem, 2vw, 1.2rem); border: 1px solid var(--light-tan); border-radius: 0; background: var(--tan); box-shadow: none; }
+.card h3 { color: var(--ink); font: 700 .84rem/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.card > * + * { margin-top: 15px; }
+.card + .card, .pair + .card, .card + .pair { margin-top: 16px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pair > .card { margin: 0; }
+.note, .caption { color: var(--dim); font: 400 .88rem/1.45 var(--sans); }
+.caption { margin-top: 9px; }
+.tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .28rem 0; min-width: 0; border-bottom: 2px solid var(--rule-strong); }
+.tabs button { margin-bottom: -2px; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: .54rem .72rem; color: var(--dim); font: 700 .8rem/1.15 var(--sans); letter-spacing: .045em; text-transform: uppercase; }
+.tabs button[aria-selected="true"] { border-color: var(--rule-strong); border-bottom-color: var(--tan); background: var(--tan); color: var(--ink); }
+.tabs button:hover { color: var(--accent-ink); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.benchmark-tabs { gap: 0; }
+.benchmark-tabs button { flex: 1 1 0; text-align: left; min-width: 0; padding: .8rem clamp(.55rem, 2vw, 1.2rem); }
+.benchmark-tabs button[aria-selected="true"] { border-top: 3px solid var(--orange); }
+.benchmark-tabs strong { display: block; margin-bottom: .2rem; font: 800 clamp(1rem, 2.4vw, 1.45rem)/1.1 var(--sans); text-transform: none; letter-spacing: 0; }
+.benchmark-tabs span { display: block; font: 600 .79rem/1.18 var(--sans); text-transform: none; letter-spacing: 0; }
+.jump-links { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin-block: .9rem 1.15rem; font: 700 .86rem/1.45 var(--sans); }
+[hidden] { display: none !important; }
+[role="tabpanel"] > * + * { margin-top: 12px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 15px; font-family: var(--sans); }
+.controls .tabs { flex: 1 1 auto; }
+.controls label { font-size: .87rem; color: var(--dim); }
+.controls input[type="checkbox"] { accent-color: var(--accent-ink); }
+.button, select, input[type="search"] { max-width: 100%; padding: .32rem .65rem; font: 600 .89rem/1.35 var(--sans); }
+select, input[type="search"] { border: 1px solid var(--dark-tan); border-radius: 0; background: var(--surface); }
+select:focus-visible, input[type="search"]:focus-visible { outline-offset: 1px; }
+.button { border: 1.5px solid var(--ink); border-radius: 4em; background: var(--tan); }
+.button:hover { background: var(--ink); color: var(--bg); }
+.chart { position: relative; height: 315px; min-width: 0; }
+.chart.primary { height: 460px; }
+.chart.tall { height: 440px; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--dim); font: 600 .83rem/1.4 var(--sans); }
+.legend-item { display: inline-flex; gap: 6px; align-items: center; }
+.mark { display: inline-block; width: 10px; height: 10px; background: currentColor; flex: none; }
+.mark.cloud { color: var(--cloud); border-radius: 50%; }
+.mark.gpu { color: var(--gpu); }
+.mark.mac { color: var(--mac); transform: rotate(45deg) scale(.8); }
+.mark.cluster { color: var(--cluster); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.scroll { overflow: auto; max-width: 100%; border: 1px solid var(--light-tan); border-radius: 0; background: var(--surface); }
+.scroll.limit { max-height: 400px; }
+.scroll.matrix { max-height: 610px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 .86rem/1.4 var(--sans); }
+th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--light-tan); vertical-align: middle; }
+thead th { position: sticky; top: 0; z-index: 1; border-bottom: 2px solid var(--dark-tan); background: var(--bg); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody tr:nth-child(even) > * { background-color: var(--tan); }
+tbody th[scope=row] { min-width: 122px; font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.num { font: 400 .75rem/1.5 var(--mono); }
+th button { color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; border: 0; background: none; padding: 2px 0; text-align: inherit; }
+th[aria-sort] button::after { content: " ↕"; }
+th[aria-sort=ascending] button::after { content: " ↑"; }
+th[aria-sort=descending] button::after { content: " ↓"; }
+.matrix th:first-child { position: sticky; left: 0; min-width: 183px; max-width: 230px; }
+.matrix tbody th:first-child { background: var(--surface); z-index: 1; }
+.matrix tbody tr:nth-child(even) th:first-child { background: var(--tan); }
+.matrix thead th:first-child { z-index: 2; }
+.matrix td, .matrix th.num { text-align: center; }
+.matrix td[style] { background: var(--score); }
+.matrix .cohort-divider th { border-top: 2px solid var(--dark-tan); }
+.collections-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); font-family: var(--sans); }
+.collection { min-width: 0; padding: 11px; background: var(--tile0); border: 1px solid var(--light-tan); }
+.collection strong { display: block; font-size: .93rem; line-height: 1.3; margin: 3px 0 6px; }
+.collection small { color: var(--dim); font-size: .81rem; }
+details { border-top: 1px solid var(--rule); }
+summary { display: flex; align-items: center; gap: .55rem; width: fit-content; padding: .55rem .15rem; cursor: pointer; list-style: none; font: 700 .9rem/1.35 var(--sans); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; flex: none; width: 0; height: 0; border-block: .28rem solid transparent; border-left: .44rem solid var(--orange); }
+details[open] > summary::before { transform: rotate(90deg); }
+summary:hover { color: var(--accent-ink); }
+details > :not(summary) + :not(summary) { margin-top: .65rem; }
+footer { border-top: 4px solid var(--orange); background: var(--dark-grey); color: #f6f2eb; padding: 2rem 0 2.5rem; }
+footer h2 { display: inline-block; color: #fff; padding-bottom: .55rem; border-bottom: 2px solid #fff; }
+.methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 2rem; margin-top: 1rem; }
+.methods-item { border-top-color: rgba(255,255,255,.22); }
+.methods-item > summary { color: #fff; font-size: .96rem; }
+.methods-item > p { margin-left: 1.15rem; font: 400 .92rem/1.62 var(--serif); }
+footer a { color: #fff; }
+footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: var(--light-blue); }
+.endmark { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: 1.8rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.22); color: #d9d3c7; font: 600 .8rem/1.4 var(--sans); }
+@media (max-width: 64rem) {
+  html { scroll-padding-top: 10.6rem; }
+  .navbar { gap: .5rem; padding-block: .65rem; }
+  .mast-actions { flex-basis: 100%; justify-content: space-between; }
+}
+@media (max-width: 47rem) {
+  html { scroll-padding-top: 11.8rem; }
+  .wrap, .page-wrap { padding-inline: 1rem; }
+  .masthead h1 { font-size: 1.8rem; }
+  .mast-subtitle { font-size: .95rem; }
+  .mast-actions { display: contents; }
+  .mast-nav { order: 1; flex: 0 0 100%; flex-wrap: wrap; gap: .27rem .65rem; overflow: visible; padding-inline: 0; }
+  .theme { align-self: center; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair, .methods { grid-template-columns: minmax(0, 1fr); }
+  .tabs button { padding-inline: .55rem; }
+}
+@media (max-width: 23rem) {
+  html { scroll-padding-top: 10.75rem; }
+  .mast-kicker { font-size: .64rem; letter-spacing: .07em; }
+  .masthead h1 { font-size: 1.53rem; }
+  .mast-subtitle { font-size: .86rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#overview">Skip to content</a>
+<header class="masthead">
+  <div class="wrap navbar">
+    <div class="mast-brand">
+      <span class="mast-kicker">Historical document benchmark</span>
+      <h1><a class="wordmark" href="#top">ArchiveOCRBench</a></h1>
+      <p class="mast-subtitle">Reading the historical record</p>
+    </div>
+    <div class="mast-actions">
+      <nav class="mast-nav" aria-label="Sections">
+        <a href="#overview">Overview</a><a href="#reading-room">Reading-Room Photos</a>
+        <a href="#published-collections">Published Collections</a><a href="#methodology">Methodology</a>
+      </nav>
+      <button class="theme" id="theme" type="button" aria-label="Toggle dark theme" aria-pressed="false">Dark mode</button>
+    </div>
+  </div>
+</header>
+<main class="page-wrap" id="overview" tabindex="-1">
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="section-heading"><h2 id="intro-title">Why Reading-Room Photographs Challenge Ordinary OCR</h2></div>
+    <p class="lede">Optical character recognition (OCR) turns an image of a page into text you can search or quote. In a reading room, a historian may have an afternoon to photograph several folders with a phone or handheld camera. Fluorescent lights glare off the paper, hands and bindings cast shadows, and tight spines force curved pages and skewed shots. A return visit for a better photograph may be impossible.</p>
+    <p class="lede">One folder can move from onion-skin carbon copies and faded mimeographs to pasted newsprint, typescripts with handwritten notes in the margins, or whole pages of cursive. Divider sheets mark changes in boxes and folders. A reader has to recognize these shifts as it goes.</p>
+    <div class="comparison">
+      <div><h3>Typical Library Scans &amp; PDFs</h3><p>Flat pages, even lighting and consistent framing make individual pages easier to read.</p></div>
+      <div><h3>Historian Reading-Room Photographs</h3><p>Lighting, angle and legibility can change from shot to shot, even within a single document.</p></div>
+    </div>
+    <p class="lede">Tests based mainly on flatbed scans can overstate how well a tool works on photographs taken in the field. The two views below let you compare tools on reading-room photographs and, separately, on the wider range of scripts and periods in published collections.</p>
+  </section>
+  <div id="benchmark-tabs" class="tabs benchmark-tabs" role="tablist" aria-label="Choose a benchmark set">
+    <button id="reading-room-tab" type="button" role="tab" aria-selected="true" aria-controls="reading-room">
+      <strong>Reading-Room Photographs</strong><span>96 archival photos · real historian workflow</span>
+    </button>
+    <button id="published-collections-tab" type="button" role="tab" aria-selected="false" aria-controls="published-collections" tabindex="-1">
+      <strong>Published Historical Collections</strong><span>895 pages across 15 scripts &amp; eras · public benchmarks</span>
+    </button>
+  </div>
+  <noscript><p class="note">Enable JavaScript to use the charts and tables.</p></noscript>
+  <section id="reading-room" role="tabpanel" aria-labelledby="reading-room-tab" tabindex="0">
+    <nav class="jump-links" aria-label="Reading-room sections">
+      <a href="#ocr">Accuracy &amp; cost</a><a href="#mac-gpu">Mac &amp; rented GPU</a><a href="#two-step">Two-Step Reading</a>
+      <a href="#document-sorting">Sorting photos</a><a href="#handwriting">Handwriting &amp; dating</a>
+    </nav>
+    <div class="kpis" id="reading-kpis" aria-label="Leading results on reading-room photographs"></div>
+    <section class="chapter" id="ocr" aria-labelledby="ocr-title">
+      <div class="section-heading"><h2 id="ocr-title">Reading Accuracy vs. Cost</h2>
+        <p>96% accuracy means roughly 4 characters out of every 100 would need fixing. Unfinished pages count as 0%. “Completed pages only” shows how well a tool read the pages it finished.</p>
+      </div>
+      <article class="card">
+        <div id="material-tabs" class="tabs" role="tablist" aria-label="Page material"></div>
+        <div class="controls">
+          <label><input id="batch" type="checkbox" checked> Overnight / bulk API discount (50% off)</label>
+          <label><input id="show-lower" type="checkbox"> Show lower-scoring models</label>
+        </div>
+        <div id="ocr-view" role="tabpanel" tabindex="0">
+          <div class="legend" id="ocr-legend"></div>
+          <div class="chart primary"><canvas id="ocr-plot" role="img" aria-label="Reading accuracy versus cost per thousand pages. Results are also in the model comparison table."></canvas></div>
+          <p class="note" id="ocr-note" aria-live="polite"></p>
+        </div>
+        <details><summary id="model-summary">Show full model comparison table</summary>
+          <div class="controls">
+            <label for="model-search">Find a model</label><input id="model-search" type="search" placeholder="Model name">
+            <label for="model-filter">Where it runs</label>
+            <select id="model-filter"><option value="all">All</option><option value="cloud">Cloud API</option><option value="gpu">Rented GPU</option><option value="mac">Your Mac</option></select>
+          </div>
+          <p class="note" id="headline-note"></p>
+          <div id="ranking"></div>
+          <p class="note" id="ranking-status" aria-live="polite"></p>
+        </details>
+      </article>
+    </section>
+    <section class="chapter" id="mac-gpu" aria-labelledby="mac-gpu-title">
+      <div class="section-heading"><h2 id="mac-gpu-title">Running Free on a Mac vs. Rented Cloud GPUs</h2>
+        <p>A Mac reader has no fee per page. A rented graphics processor (GPU) can read larger batches. The speed and cost depend on the tool, the hardware and the job.</p>
+      </div>
+      <article class="card">
+        <h3>Reading accuracy on a Mac</h3>
+        <div class="chart" id="mac-chart"><canvas id="mac-plot" role="img" aria-label="Reading accuracy for the highest-scoring Mac readers"></canvas></div>
+        <details><summary id="hardware-summary">Show Mac &amp; rented-GPU comparison tables</summary>
+          <h4>Free on your Mac</h4><p class="note">Speed is measured in seconds per page. Where timing used a smaller sample, the table gives its size.</p>
+          <div id="mac-table"></div>
+          <h4>Rented cloud GPUs</h4><p class="note">Prices marked as rental estimates use the machine time recorded on shared research hardware. Other dollar figures show what a cloud service would charge for the model’s recorded usage.</p>
+          <div id="gpu-table"></div>
+        </details>
+      </article>
+    </section>
+    <section class="chapter" id="two-step" aria-labelledby="two-step-title">
+      <div class="section-heading"><h2 id="two-step-title">Two-Step Reading (Cheap First, Stronger Only When Needed)</h2>
+        <p>Start with a low-cost reader. For a failed or doubtful page, try a second reader. The tests also show which problems you can address while taking or preparing the photographs.</p>
+      </div>
+      <div class="pair">
+        <article class="card">
+          <h3>How readers fare on harder pages</h3><p class="note" id="difficulty-note"></p>
+          <label class="note" for="curve-model">Add a reader</label><select id="curve-model"></select>
+          <div class="chart"><canvas id="difficulty-plot" role="img" aria-label="Accuracy on completed pages, grouped from easiest to hardest"></canvas></div>
+          <p class="note" id="difficulty-values" aria-live="polite"></p>
+        </article>
+        <article class="card">
+          <h3>What a second reading costs</h3><p class="note" id="cascade-note"></p>
+          <div class="chart"><canvas id="cascade-plot" role="img" aria-label="Cost and accuracy for one reader or a two-step setup"></canvas></div>
+          <details><summary>Show out-of-sample two-step budget table</summary>
+            <p class="note">For the out-of-sample budget test, we chose a rule on one half of the photographs, tried it on the other half, then swapped halves. Budgets are in US dollars per 1,000 pages.</p><div id="budgets"></div>
+          </details>
+        </article>
+      </div>
+      <article class="card">
+        <h3>What Actually Helps in the Reading Room?</h3>
+        <div id="lesson-tabs" class="tabs" role="tablist" aria-label="Reading-room experiments"></div>
+        <div id="lesson-view" role="tabpanel" tabindex="0"></div>
+        <details><summary>Show how tools spot weak readings</summary><p class="note" id="flag-note"></p><div id="flags"></div></details>
+        <details><summary>Show language detection on reading-room photos</summary><div id="reading-language"></div></details>
+      </article>
+    </section>
+    <section class="chapter" id="document-sorting" aria-labelledby="sorting-title">
+      <div class="section-heading"><h2 id="sorting-title">Sorting a Box of Photos into Separate Documents</h2>
+        <p>Where does one letter, memo or report end and the next begin? These tests use photographs from two anonymized archival boxes. Review effort includes looking at box and folder dividers.</p>
+      </div>
+      <div class="pair">
+        <article class="card"><h3>Without human checking</h3><p class="note">Share of pages that landed in the exact right document, by price.</p><div class="chart"><canvas id="seg-cost" role="img" aria-label="Share of pages grouped correctly without review, by price"></canvas></div></article>
+        <article class="card"><h3>With human checking</h3><p class="note">Share of pages grouped correctly after a person checks the flagged photos.</p><div class="chart"><canvas id="seg-check" role="img" aria-label="Share of pages grouped correctly after review, by checks per hundred photos"></canvas></div></article>
+      </div>
+      <article class="card">
+        <p class="note" id="seg-note" hidden></p>
+        <details><summary>Show accuracy &amp; review effort table</summary><div id="seg-table"></div></details>
+      </article>
+    </section>
+    <section class="chapter" id="handwriting" aria-labelledby="handwriting-title">
+      <div class="section-heading"><h2 id="handwriting-title">Handwriting on a Mac &amp; Dating Archival Documents</h2></div>
+      <article class="card">
+        <h3>Reading handwritten pages</h3><p class="note" id="hand-note"></p>
+        <div class="chart tall"><canvas id="hand-plot" role="img" aria-label="Missed and added words on handwritten pages"></canvas></div>
+        <details><summary>Show handwriting comparison table</summary><div id="hand-table"></div></details>
+      </article>
+      <article class="card">
+        <h3>Dating <span id="reading-dating-count"></span> archival documents</h3>
+        <p class="note">The chart compares exact years on documents with a known year. Some documents give the year in the text, while others require a reader to infer it.</p>
+        <div class="chart tall"><canvas id="date-plot" role="img" aria-label="Share of exact years found for archival documents"></canvas></div>
+        <details><summary>Show archival dating table</summary><div id="date-table"></div></details>
+      </article>
+      <article class="card">
+        <h3>Checking the evidence for a date</h3>
+        <p class="note">One method looks for possible dates, chooses among them and asks for a quotation when it remains unsure. A quotation can be present on the page and still point to the wrong date.</p>
+        <div class="chart"><canvas id="trace-plot" role="img" aria-label="Exact years found by the leading approaches that checked date evidence"></canvas></div>
+        <details><summary>Show evidence-checked dating table</summary><div id="trace-table"></div></details>
+      </article>
+    </section>
+  </section>
+  <section id="published-collections" role="tabpanel" aria-labelledby="published-collections-tab" tabindex="0" hidden>
+    <nav class="jump-links" aria-label="Published collection sections">
+      <a href="#collections">The collections</a><a href="#collection-scores">Accuracy</a><a href="#newspapers">Broadsheets</a>
+      <a href="#script-readers">Scripts &amp; languages</a><a href="#published-sorting">Document sorting</a>
+      <a href="#teaching">Teaching from corrections</a><a href="#single-hand">Handwriting</a><a href="#published-dating">Dating</a>
+    </nav>
+    <p class="lede">These results draw on published scholarly transcriptions and public digitization tests. The 895 pages include early modern handwriting, German Kurrent, charters written before 1600, historical newspapers and material in Arabic, Cyrillic, Greek, Hebrew, Chinese and Devanagari. Other published tests cover document sorting, training a reader on one person’s handwriting and dating documents.</p>
+    <div class="kpis" id="published-kpis" aria-label="Leading results on published historical collections"></div>
+    <section class="chapter" id="collections" aria-labelledby="collections-title">
+      <div class="section-heading"><h2 id="collections-title">The 15 Historical Collections</h2></div>
+      <article class="card"><h3 id="inventory-latin-title">Latin scripts</h3><div class="collections-grid" id="inventory-latin"></div>
+        <h3 id="inventory-non-latin-title">Non-Latin scripts</h3><div class="collections-grid" id="inventory-non-latin"></div>
+      </article>
+    </section>
+    <section class="chapter" id="collection-scores" aria-labelledby="collection-scores-title">
+      <div class="section-heading"><h2 id="collection-scores-title">Accuracy Across All 15 Collections</h2><p>The chart ranks tools measured on all 895 pages. The table also includes tools measured on smaller sets.</p></div>
+      <article class="card">
+        <div class="chart tall"><canvas id="public-plot" role="img" aria-label="Reading accuracy for the top 15 models measured across all 895 pages"></canvas></div>
+        <details><summary id="matrix-summary">Show full 15-collection score matrix</summary>
+          <p class="note">Blue marks higher accuracy, amber marks the middle and terracotta marks lower accuracy. A dash means the result isn’t available. Hover over a short heading for its full collection name.</p>
+          <div id="strata-tabs" class="tabs" role="tablist" aria-label="Scripts in the score matrix"></div><div id="heatmap" role="tabpanel" tabindex="0"></div>
+        </details>
+      </article>
+    </section>
+    <section class="chapter" id="newspapers" aria-labelledby="newspapers-title">
+      <div class="section-heading"><h2 id="newspapers-title">Historical Broadsheet Newspapers (NewsBench)</h2><p>Reading columns in the right order matters as much as recognizing the words. NewsBench uses its own character-error scoring and includes a separate score for broadsheets.</p></div>
+      <article class="card">
+        <div id="news-tabs" class="tabs" role="tablist" aria-label="NewsBench measures"></div>
+        <div id="news-view" role="tabpanel" tabindex="0">
+          <div class="chart tall"><canvas id="news-plot" role="img" aria-label="Comparison of newspaper readers on NewsBench"></canvas></div>
+          <details><summary>Show NewsBench numbers</summary><div id="news-table"></div></details>
+        </div>
+      </article>
+    </section>
+    <section class="chapter" id="script-readers" aria-labelledby="script-readers-title">
+      <div class="section-heading"><h2 id="script-readers-title">Script-Specialist Readers &amp; Automatic Language Detection</h2><p>A specialist may help when you know the script. When you don’t know the language, automatic detection may also help. The gains vary by collection.</p></div>
+      <article class="card">
+        <h3>What changes when Apple Vision detects the language?</h3><p class="note" id="language-note"></p>
+        <div class="chart tall"><canvas id="language-plot" role="img" aria-label="Change in reading accuracy when Apple Vision detects the language automatically"></canvas></div>
+        <details><summary id="script-summary">Show script-specialist &amp; language-detection tables</summary>
+          <h4>Readers trained for particular scripts</h4><div id="specialists"></div><h4>Automatic language detection</h4><div id="language"></div>
+        </details>
+      </article>
+      <article class="card">
+        <h3>Page preparation on published collections</h3><p class="note">On published scans we also tested reading cropped sections, correcting page rotation and finishing pages where the first reader got stuck.</p>
+        <details><summary>Show whole-page and cropped-section results</summary><div id="published-regions"></div></details>
+        <details><summary id="published-rotation-summary">Show rotation and retry results</summary>
+          <h4>Turning scans upright</h4><div id="published-rotation"></div>
+          <h4>Trying again after a reading stalled</h4>
+          <p class="note">The table gives accuracy across all 895 pages before and after rereading only the stalled pages. The order for trying other readers was picked using results from these pages.</p><div id="published-loops"></div>
+        </details>
+      </article>
+    </section>
+    <section class="chapter" id="published-experiments" aria-labelledby="published-experiments-title">
+      <div class="section-heading"><h2 id="published-experiments-title">Public Benchmarks for Document Sorting, Single-Hand Training &amp; Dating</h2></div>
+      <article class="card" id="published-sorting">
+        <h3>Sorting pages into separate documents</h3>
+        <div id="generalization-tabs" class="tabs" role="tablist" aria-label="Published document-sorting tests"></div>
+        <div id="generalization-view" role="tabpanel" tabindex="0"></div>
+      </article>
+      <article class="card" id="teaching">
+        <h3>Teaching a Local Model from Your Own Corrections</h3><p class="note">On the Lincoln Papers, the test compared a reader taught with 50 or 200 corrections with the same reader before training. It scored the models on gaps between pages they hadn’t seen during training.</p>
+        <div class="chart"><canvas id="teaching-plot" role="img" aria-label="Document-sorting mistakes before and after teaching a model with checked Lincoln Papers examples"></canvas></div>
+        <details><summary>Show Lincoln Papers correction results</summary><div id="teaching-table"></div></details>
+      </article>
+      <article class="card" id="single-hand">
+        <h3>Training a Local Reader on One Person’s Handwriting</h3><p class="note" id="tune-note"></p>
+        <div class="chart"><canvas id="tune-plot" role="img" aria-label="Blackwell diary reading accuracy by number of corrected training lines"></canvas></div>
+        <details><summary>Show handwriting training table</summary><div id="tune-table"></div></details>
+      </article>
+      <article class="card" id="published-dating">
+        <h3>Dating Published Documents</h3><p class="note" id="published-date-note"></p>
+        <div class="chart"><canvas id="public-date-plot" role="img" aria-label="Share of exact years found for published historical documents"></canvas></div>
+        <details><summary>Show published dating table</summary><div id="public-date-table"></div></details>
+      </article>
+    </section>
+  </section>
+</main>
+<footer id="methodology" aria-labelledby="method-title">
+  <div class="wrap">
+    <h2 id="method-title">Methodology &amp; Honest Limitations</h2>
+    <div class="methods">
+      <details class="methods-item" open><summary>How we score reading accuracy</summary><p>We count the character edits needed to match the reference and divide by the length of the longer text. Reading accuracy subtracts that share from 100% and averages the page scores. The formal name is Normalized Edit Similarity (NES).</p></details>
+      <details class="methods-item" open><summary>When a small lead is a tie</summary><p>We count a difference as a tie if it’s smaller than twice the larger change seen on repeat readings, or if the 95% uncertainty range for the difference on the same pages includes zero. When a reader was tested once, we use repeat results from a comparable tool. Results on small groups of pages can vary more.</p><p id="rerun-note"></p></details>
+      <details class="methods-item" open><summary>What the prices cover</summary><p>Costs are in US dollars per 1,000 pages unless stated otherwise. An API is a service that receives images and returns text. Its prices use recorded charges or published rates applied to measured use. “Same model at OpenRouter rates” is what the service would have charged for the open-weight model, which you can also download and run yourself.</p><p id="gpu-method"></p><p>Rental estimates cover machine time. Actual bills can vary with the vendor, hardware and setup time. A free Mac reading still requires a Mac. Discount points show recorded bulk rates where available. On the price charts, moving from $1 to $2 covers the same distance as moving from $5 to $10.</p></details>
+      <details class="methods-item" open><summary>How the transcripts were checked</summary><p>Claude Opus 5.5 and Gemini 3.8 Flash drafted transcripts of the reading-room photographs. A person resolved differences and reviewed a sample of words the tools agreed on without seeing which reader supplied each version. Undetected errors may still favor the drafting tools.</p><p id="bias-note"></p></details>
+      <details class="methods-item" open><summary>Pages shared with CHURRO-DS</summary><p id="overlap-note"></p><p>Transcription conventions, scripts and document types vary between collections. Compare readers on the same pages using the same scoring rules.</p></details>
+      <details class="methods-item" open><summary>Coverage and privacy</summary><p>The page publishes aggregate results only. It includes zero archival images and zero raw document text. Results on the photographs, the two archival boxes and one person’s handwriting reflect the material used in each test.</p></details>
+    </div>
+    <div class="endmark"><span>ArchiveOCRBench</span><a href="#top">Back to top ↑</a></div>
+  </div>
+</footer>
+<script id="public-data" type="application/json">__DATA__</script>
+<script>
+__CHART_JS__
+</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("public-data").textContent);
+const get = id => document.getElementById(id);
+const dash = "—";
+const number = (value, digits = 0) => value == null ? dash : value.toLocaleString("en-US", {
+  minimumFractionDigits: digits, maximumFractionDigits: digits,
+});
+const pct = (value, digits = 1) => value == null ? dash : number(value, digits) + "%";
+const ratioPct = value => value == null ? dash : pct(100 * value);
+const pp = value => value == null ? dash : (value > 0 ? "+" : "") + number(value, 1) + " points";
+const fraction = (num, den) => num == null || !den ? dash : `${number(num)} / ${number(den)}`;
+const yesFraction = pair => pair ? fraction(...pair) : dash;
+const dollars = value => value == null ? dash : "$" + number(value, value > 0 && value < .01 ? 3 : 2);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+Chart.defaults.font.family = css("sans");
+const node = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+const tableUI = (columns, rows, {className = "", label = "Results", sort, onSort, divider} = {}) => {
+  const scroll = node("div", null, "scroll " + className);
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", label);
+  const table = node("table");
+  const head = table.createTHead().insertRow();
+  columns.forEach(([heading, , numeric, key]) => {
+    const [title, explanation] = Array.isArray(heading) ? heading : [heading];
+    const th = node("th", title, numeric ? "num" : "");
+    if (explanation) {
+      th.title = explanation;
+      th.setAttribute("aria-label", explanation);
+    }
+    th.scope = "col";
+    if (key && onSort) {
+      th.setAttribute("aria-sort", sort.key === key ? sort.direction : "none");
+      const button = node("button", title);
+      button.type = "button";
+      button.dataset.sort = key;
+      button.addEventListener("click", () => onSort(key));
+      th.replaceChildren(button);
+    }
+    head.append(th);
+  });
+  const body = table.createTBody();
+  rows.forEach((row, index) => {
+    const tr = body.insertRow();
+    if (divider?.(row, index)) tr.classList.add("cohort-divider");
+    columns.forEach(([, read, numeric], col) => {
+      const value = read(row);
+      const cell = node(col ? "td" : "th", null, numeric ? "num" : "");
+      if (!col) cell.scope = "row";
+      if (value instanceof Node) cell.append(value);
+      else cell.textContent = value ?? dash;
+      if (cell.firstChild?.dataset?.score) cell.style.setProperty("--score", cell.firstChild.dataset.score);
+      tr.append(cell);
+    });
+  });
+  if (!rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = columns.length;
+    cell.textContent = "No matching results.";
+  }
+  scroll.dataset.rows = rows.length;
+  scroll.append(table);
+  return scroll;
+};
+function showTable(id, columns, rows, options) {
+  const target = get(id);
+  target.replaceChildren(tableUI(columns, rows, options));
+  const details = target.closest("details");
+  if (details && details.querySelectorAll("table").length === 1) {
+    disclosureCount(details.querySelector("summary"), rows.length);
+  }
+}
+function disclosureCount(summaryNode, count, noun = "rows") {
+  summaryNode.dataset.label ??= summaryNode.textContent;
+  summaryNode.textContent = `${summaryNode.dataset.label} (${number(count)} ${count === 1 && noun === "rows" ? "row" : noun})`;
+}
+function tabs(id, panelId, entries, draw) {
+  const group = get(id), panel = get(panelId);
+  function select(index, focus = false) {
+    buttons.forEach((button, position) => {
+      button.setAttribute("aria-selected", position === index);
+      button.tabIndex = position === index ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", buttons[index].id);
+    draw(entries[index][0]);
+    if (focus) buttons[index].focus();
+  }
+  const buttons = entries.map(([key, label], index) => {
+    const button = node("button", label);
+    button.type = "button";
+    button.id = id + "-" + key;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", panelId);
+    button.addEventListener("click", () => select(index));
+    button.addEventListener("keydown", event => {
+      const targets = { ArrowRight: (index + 1) % entries.length, ArrowLeft: (index + entries.length - 1) % entries.length,
+        Home: 0, End: entries.length - 1 };
+      if (Object.hasOwn(targets, event.key)) {
+        event.preventDefault();
+        select(targets[event.key], true);
+      }
+    });
+    group.append(button);
+    return button;
+  });
+  select(0);
+}
+const panelNames = {cloud: "Cloud API", gpu: "Open model (cloud rate)", mac: "Your Mac", cluster: "Open model (est. Colab / GPU)"};
+const shapes = {cloud: "circle", gpu: "rect", mac: "rectRot", cluster: "triangle"};
+const routes = new Map(data.routes.map(row => [row.id, row]));
+const material = Object.fromEntries([...data.charts, ...data.tag_charts].map(row => [row.key, row]));
+const notes = {
+  clippings: "Clippings and newspapers can also count as printed pages.",
+  tables: "A photograph with a table can also count as a printed, typewritten or handwritten page.",
+  table_form: "These four form pages are also included in Tables.",
+};
+const summary = data.summary;
+const models = new Map();
+const legends = () => ({
+  labels: {color: css("dim"), usePointStyle: true, pointStyleWidth: 14, boxWidth: 10, boxHeight: 10, padding: 14, font: {size: 11}},
+});
+const axis = (title, options = {}) => ({
+  title: {display: true, text: title, color: css("dim"), font: {size: 11, weight: "600"}},
+  grid: {color: css("grid")},
+  border: {color: css("dark-tan")},
+  ticks: {color: css("dim"), font: {size: 11}},
+  ...options,
+});
+function makeChart(id, spec) {
+  models.get(id)?.destroy();
+  spec.options = {
+    animation: false, responsive: true, maintainAspectRatio: false,
+    color: css("dim"), font: {family: css("sans"), size: 12},
+    ...spec.options,
+  };
+  const plugins = spec.options.plugins ?? {};
+  spec.options.plugins = {legend: {display: false}, ...plugins};
+  models.set(id, new Chart(get(id), spec));
+}
+function priceScale(points, title = "Cost per 1,000 pages (US dollars)") {
+  const paid = points.filter(point => point.price > 0).map(point => point.price);
+  const cheapest = paid.length ? Math.min(...paid) : 1;
+  const free = cheapest / 3;
+  const lanes = points.some(point => point.price === 0) ? [free] : [];
+  const min = (lanes[0] ?? cheapest) * .8, max = Math.max(1, ...paid) * 1.2;
+  return {
+    point: point => ({...point, x: point.price || free}),
+    axis: axis(title, {
+      type: "logarithmic", min, max,
+      afterBuildTicks: scale => {
+        const ticks = lanes.map(value => ({value, major: true}));
+        const factors = scale.chart.width < 490 ? [1, 5] : [1, 2, 5];
+        for (let exponent = Math.floor(Math.log10(cheapest)); 10 ** exponent <= max; exponent++) {
+          for (const factor of factors) {
+            const value = factor * 10 ** exponent;
+            if (value >= cheapest && value <= max) ticks.push({value});
+          }
+        }
+        scale.ticks = ticks;
+      },
+      ticks: {autoSkip: false, maxRotation: 0, color: css("dim"), font: {size: 10},
+        callback: value => value === free ? "Free (your Mac)" :
+          "$" + value.toLocaleString("en-US", {maximumSignificantDigits: 2})},
+    }),
+  };
+}
+const legendItems = get("ocr-legend");
+for (const [kind, name] of Object.entries(panelNames)) {
+  const item = node("span", null, "legend-item");
+  item.append(node("span", null, "mark " + kind), document.createTextNode(name));
+  legendItems.append(item);
+}
+legendItems.append(node("span", "— Best value", "legend-item"));
+function renderKPIs(id, entries) {
+  for (const [label, value, name, detail] of entries) {
+    if (value == null) continue;
+    const card = node("div", null, "kpi");
+    card.append(node("div", label, "kicker"), node("strong", value), node("div", name, "model"));
+    if (detail) card.append(node("p", detail));
+    get(id).append(card);
+  }
+}
+const costCaption = row => row?.std == null ? row?.price_basis :
+  `${row.price_basis.startsWith("Est.") ? "Estimated " : ""}${dollars(row.std)} per 1,000 pages · ${row.price_basis}`;
+const topResult = (label, row, detail) => [label, row && pct(row.nes, 2), row?.name, detail];
+renderKPIs("reading-kpis", [
+  topResult("Best Cloud Service", summary.best_cloud, costCaption(summary.best_cloud)),
+  topResult("Best Open-Weight Model (Rented GPU)", summary.best_gpu, costCaption(summary.best_gpu)),
+  topResult("Best Free Local Mac Model", summary.best_mac, "No charge per page"),
+  topResult("Best Two-Step Budget Setup", summary.best_two_step, "Best accuracy with no per-page charge"),
+]);
+
+const landmarkLabels = {
+  id: "landmarkLabels",
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea: bounds} = chart;
+    const dataset = chart.data.datasets.find(item => item.landmarks);
+    if (!dataset) return;
+    const occupied = [];
+    ctx.save();
+    ctx.font = `600 11px ${css("sans")}`;
+    ctx.textBaseline = "top";
+    const [xScale, yScale] = [chart.scales.x, chart.scales.y];
+    const dots = dataset.points.map(point => [xScale.getPixelForValue(point.x), yScale.getPixelForValue(point.y)]);
+    const mobile = bounds.width < 470;
+    for (const point of dataset.landmarks.slice(0, mobile ? 3 : 8)) {
+      const x = xScale.getPixelForValue(point.x), y = yScale.getPixelForValue(point.y);
+      const limit = mobile ? 21 : 32;
+      const name = point.name.replace(/ \((Cloud API|Mac|Rented GPU(?:, [^)]+)?)\)$/, "");
+      const label = name.length > limit ? name.slice(0, limit - 1) + "…" : name;
+      const w = ctx.measureText(label).width + 10, h = 19;
+      const offsets = [[8, -h - 4], [-w - 8, -h - 4], [8, 5], [-w - 8, 5], [-w / 2, -h - 8]];
+      for (const [dx, dy] of offsets) {
+        const left = x + dx, top = y + dy;
+        if (left < bounds.left || left + w > bounds.right || top < bounds.top || top + h > bounds.bottom) continue;
+        if (occupied.some(([a, b, c, d]) => left < a + c + 3 && left + w + 3 > a && top < b + d + 3 && top + h + 3 > b)) continue;
+        if (dots.some(([a, b]) => a > left - 4 && a < left + w + 4 && b > top - 4 && b < top + h + 4)) continue;
+        ctx.fillStyle = css("tan");
+        ctx.fillRect(left, top, w, h);
+        ctx.fillStyle = css(point.panel + "-ink") || css(point.panel);
+        ctx.fillText(label, left + 5, top + 4);
+        occupied.push([left, top, w, h]);
+        break;
+      }
+    }
+    ctx.restore();
+  },
+};
+let materialKey = "overall";
+function drawOCR() {
+  const chart = material[materialKey], batch = get("batch").checked;
+  const lower = get("show-lower").checked;
+  const cutoff = materialKey === "handwritten" ? 60 : 75;
+  const rows = Object.entries(chart.scores).map(([id, [y, ok, n]]) => {
+    const route = routes.get(id);
+    const rates = chart.prices?.[id] ?? route;
+    return {...route, y, ok, n, price: rates.std, bulkPrice: rates.batch};
+  });
+  const priced = rows.filter(row => row.price != null);
+  const omitted = priced.filter(row => row.y < cutoff).length;
+  const points = priced.filter(row => lower || row.y >= cutoff).flatMap(row => {
+    return [row, ...(batch && row.bulkPrice != null ? [{...row, price: row.bulkPrice, bulk: true}] : [])];
+  });
+  const price = priceScale(points);
+  const plot = points.map(price.point);
+  const feasible = plot.filter(point => point.price != null).sort((a, b) => a.x - b.x || b.y - a.y);
+  const frontier = [];
+  for (const point of feasible) {
+    if (!frontier.length || point.y > frontier.at(-1).y) frontier.push(point);
+  }
+  const leaders = Object.keys(panelNames).map(panel =>
+    plot.filter(point => point.panel === panel && !point.bulk).sort((a, b) => b.y - a.y)[0]).filter(Boolean);
+  const candidates = [...leaders, ...[...frontier].reverse()];
+  const unique = candidates.filter((point, i) => candidates.findIndex(other => other.name === point.name) === i);
+  const series = Object.keys(panelNames).map(panel => ({
+    label: panelNames[panel], data: plot.filter(point => point.panel === panel), order: 0,
+    pointStyle: shapes[panel], pointRadius: point => point.raw?.bulk ? 4 : 5, pointHitRadius: 8,
+    pointBackgroundColor: point => point.raw?.bulk ? css("tan") : css(panel),
+    pointBorderColor: css(panel), pointBorderWidth: 1.5,
+  }));
+  if (batch) {
+    for (const point of plot.filter(point => point.bulk)) {
+      series.push({data: [point, plot.find(other => other.id === point.id && !other.bulk)], noTip: true, order: 2,
+        showLine: true, pointRadius: 0, borderWidth: 1, borderColor: css(point.panel), borderDash: [3, 4]});
+    }
+  }
+  series.push({
+    data: frontier, landmarks: unique, points: plot, noTip: true, order: 1,
+    showLine: true, pointRadius: 0, borderWidth: 2, borderColor: css("accent-ink"),
+  });
+  makeChart("ocr-plot", {
+    type: "scatter", data: {datasets: series}, plugins: [landmarkLabels],
+    options: {
+      interaction: {mode: "nearest", intersect: true},
+      scales: {x: price.axis, y: axis("Reading accuracy (%)", {min: lower ? 0 : cutoff - 2, max: 101,
+        afterBuildTicks: scale => { scale.ticks = scale.ticks.filter(tick => tick.value <= 100); },
+        ticks: {color: css("dim"), callback: value => value + "%"}})},
+      plugins: {tooltip: {filter: item => !item.dataset.noTip, callbacks: {
+        title: items => items[0]?.raw.name ?? "",
+        label: ({raw: point}) => [
+          `${pct(point.y, 2)} accuracy · ${point.ok} of ${point.n} pages completed`,
+          `${dollars(point.price)} per 1,000 pages${point.bulk ? " · overnight / bulk" : ""}`,
+          point.price_basis,
+          ...(point.machine ? [point.machine] : []),
+        ],
+      }}},
+    },
+  });
+  get("ocr-note").textContent = [
+    notes[materialKey],
+    lower ? `Showing all ${priced.length} models with measured scores and costs for this material.` :
+      omitted ? `${omitted} ${omitted === 1 ? "model scoring" : "models scoring"} below ${cutoff}% ${omitted === 1 ? "is" : "are"} out of this zoomed view. Check “Show lower-scoring models” or open the full table below.` :
+        `All measured models scored at least ${cutoff}% on this material.`,
+    "The best-value line connects the lowest-cost choices for a given level of accuracy.",
+    rows.length > priced.length ? "The table includes readers whose cost could not be estimated." : "",
+  ].filter(Boolean).join(" ");
+}
+const materialLabels = {
+  overall: "All", typewritten: "Typewritten", printed: "Printed", handwritten: "Handwritten",
+  clippings: "Clippings", tables: "Tables", table_form: "Table forms",
+};
+const headline = new Map(data.headline.rows.map(row => [row.id, row]));
+const comparable = data.headline.scorable_pages;
+const sort = {key: "accuracy", direction: "descending"};
+function namedReader(row) {
+  if (!row.run_detail || row.run_detail === row.name) return row.name;
+  const label = node("span", row.name);
+  label.title = row.run_detail;
+  return label;
+}
+function priceLabel(row) {
+  if (row.price == null) return row.price_basis;
+  if (row.panel === "mac") return "Free on your Mac";
+  const label = node("span", (row.price_estimated ? "Est. " : "") + dollars(row.price));
+  label.title = row.price_basis;
+  return label;
+}
+function drawRank(focusKey) {
+  const chart = material[materialKey], showCompleted = materialKey === "overall";
+  get("headline-note").textContent = showCompleted
+    ? `“Completed pages only” uses a separate check of up to ${comparable} photographs. That check set aside one photograph with a disputed reference transcript. A dash means the check had no result for that reader.`
+    : "The table includes every model measured on this material, including those scoring below the chart cutoff.";
+  const query = get("model-search").value.trim().toLowerCase(), filter = get("model-filter").value;
+  const modelRows = Object.entries(chart.scores).map(([id, [accuracy, completed, count]]) => {
+    const route = routes.get(id);
+    return {...route, accuracy, completed, count, completedAccuracy: headline.get(id)?.nes_answered,
+      price: (chart.prices?.[id] ?? route).std};
+  });
+  const matches = modelRows.filter(row => row.name.toLowerCase().includes(query) &&
+    (filter === "all" || filter === row.panel || (filter === "gpu" && row.panel === "cluster")));
+  if (!showCompleted && sort.key === "completedAccuracy") Object.assign(sort, {key: "accuracy", direction: "descending"});
+  matches.sort((a, b) => {
+    const x = a[sort.key], y = b[sort.key];
+    if (x == null || y == null) return (x == null) - (y == null);
+    const order = typeof x === "number" ? x - y : x.localeCompare(y);
+    return order * (sort.direction === "ascending" ? 1 : -1);
+  });
+  showTable("ranking", [
+    ["Model", namedReader, false, "name"],
+    ["Where it runs", row => row.panel === "cluster" || row.panel === "gpu" ? "Rented GPU" : panelNames[row.panel], false, "panel"],
+    ["Reading accuracy", row => pct(row.accuracy, 2), true, "accuracy"],
+    ["Pages finished", row => fraction(row.completed, row.count), true, "completed"],
+    ...(showCompleted ? [["Completed pages only", row => pct(row.completedAccuracy, 2), true, "completedAccuracy"]] : []),
+    ["US$ per 1,000 pages", priceLabel, true, "price"],
+  ], matches, {className: "limit", label: "Reading model comparison", sort, onSort: key => {
+    sort.direction = sort.key === key ? (sort.direction === "ascending" ? "descending" : "ascending") :
+      (key === "name" || key === "panel" || key === "price" ? "ascending" : "descending");
+    sort.key = key;
+    drawRank(key);
+  }});
+  disclosureCount(get("model-summary"), modelRows.length, "models");
+  if (focusKey) get("ranking").querySelector(`[data-sort="${focusKey}"]`)?.focus();
+  get("ranking-status").textContent = `${matches.length} of ${modelRows.length} models shown`;
+}
+get("model-search").addEventListener("input", () => drawRank());
+get("model-filter").addEventListener("change", () => drawRank());
+
+tabs("material-tabs", "ocr-view", Object.keys(materialLabels).filter(key => material[key]).map(key => [
+  key, key === "overall" ? `All ${material[key].n} Photos` : `${materialLabels[key]} (${material[key].n})`,
+]), key => {
+  materialKey = key;
+  drawOCR();
+  drawRank();
+});
+get("batch").addEventListener("change", drawOCR);
+get("show-lower").addEventListener("change", drawOCR);
+
+
+const CL = data.mac_local;
+showTable("mac-table", [
+  ["Reader", namedReader], ["Reading accuracy", row => pct(row.nes, 2), true],
+  ["Handwriting accuracy", row => pct(row.handwritten_nes, 2), true],
+  ["Seconds per page", row => row.seconds == null ? dash : number(row.seconds, 2) + (row.timing_pages ? ` (${row.timing_pages} pages)` : ""), true],
+  ["Peak memory", row => row.peak_gib == null ? (row.peak_max_gb ?? row.peak_gb) == null ? dash :
+    `${number(row.peak_max_gb ?? row.peak_gb, 2)} GB` : `${number(row.peak_gib, 2)} GiB`, true],
+], CL, {className: "limit", label: "Mac reading tools"});
+showTable("gpu-table", [
+  ["Reader", namedReader], ["Reading accuracy", row => pct(row.nes, 2), true],
+  ["Pages per hour", row => number(row.per_hour), true], ["GPUs used", row => number(row.gpus), true],
+  ["GPU hours per 100,000 pages", row => number(row.gpu_hours_100k), true],
+  ["US$ per 1,000 pages", row => row.usd_1000 == null ? dash :
+    (row.price_estimated ? "Est. rental " : "Cloud rate ") + dollars(row.usd_1000), true],
+], [...data.gpu_throughput].sort((a, b) => b.nes - a.nes), {className: "limit", label: "Rented GPU speed and pricing"});
+disclosureCount(get("hardware-summary"), CL.length + data.gpu_throughput.length);
+
+function barChart(id, rows, title, series, range = {}) {
+  const labelLimit = get(id).parentElement.clientWidth < 600 ? 23 : 62;
+  const labels = rows.map(row => row.name.length > labelLimit ? row.name.slice(0, labelLimit - 1) + "…" : row.name);
+  makeChart(id, {
+    type: "bar",
+    data: {labels, datasets: series.map(([label, value, color]) => ({
+      label, data: rows.map(value), backgroundColor: rows.map(row => css(typeof color === "function" ? color(row) : color)),
+      maxBarThickness: 21,
+    }))},
+    options: {indexAxis: "y", scales: {
+      x: axis(title, range),
+      y: {ticks: {color: css("dim"), font: {size: 11}, autoSkip: false}, grid: {display: false}},
+    }, plugins: {
+      legend: series.length > 1 ? legends() : {display: false},
+      tooltip: {callbacks: {title: items => rows[items[0].dataIndex].name}},
+    }},
+  });
+}
+const accuracySeries = (read, color = "cloud") => [["Reading accuracy (%)", read, color]];
+const accuracyRange = {min: 0, max: 100};
+function drawMac() {
+  barChart("mac-plot", CL.slice(0, 9), "Reading accuracy (%)", accuracySeries(row => row.nes), accuracyRange);
+}
+
+const news = [
+  ...data.newsbench.runs.map(row => ({...row, label: row.name + " · " + row.method.replace(/ 1280 regions/g, " page sections (hi-res)").replace(/ regions/g, " page sections")})),
+  ...data.newsbench.references.map(row => ({...row, label: row.name, reference: true})),
+];
+let newsKey = "overall";
+function drawNews() {
+  const rows = [...news].filter(row => row[newsKey] != null).sort((a, b) => b[newsKey] - a[newsKey]);
+  const maxLabel = get("news-plot").parentElement.clientWidth < 650 ? 22 : 54;
+  const short = name => name.length > maxLabel ? name.slice(0, maxLabel - 1) + "…" : name;
+  if (!get("published-collections").hidden) makeChart("news-plot", {
+    type: "bar",
+    data: {labels: rows.map(row => short(row.label)), datasets: [{
+      data: rows.map(row => 100 * row[newsKey]), borderRadius: 3, maxBarThickness: 20,
+      backgroundColor: rows.map(row => css(row.reference ? "cluster" : "gpu")),
+    }]},
+    options: {
+      indexAxis: "y", scales: {
+        x: axis("Character accuracy (%)", {min: 0, max: 100}),
+        y: {ticks: {color: css("dim"), font: {size: 10}}, grid: {display: false}},
+      },
+      plugins: {tooltip: {callbacks: {
+        title: items => rows[items[0].dataIndex].label,
+        label: item => pct(item.raw, 1) + (rows[item.dataIndex].reference ? " · published reference" : " · benchmark run"),
+        afterLabel: item => {
+          const row = rows[item.dataIndex];
+          return row.reference ? [] : [
+            `${row.answered} scans finished · ${number(row.per_hour)} pages/hour`,
+            ...(row.usd_1000 == null ? [] : [`Est. cloud charge ${dollars(row.usd_1000)} per 1,000 pages`]),
+          ];
+        },
+      }}},
+    },
+  });
+  showTable("news-table", [
+    ["Reader and method", row => row.label], ["Source", row => row.reference ? "Published reference" : "Benchmark run"],
+    ["Overall", row => ratioPct(row.overall), true], ["Broadsheet", row => ratioPct(row.broadsheet), true],
+    ["Page", row => ratioPct(row.page), true],
+  ], rows, {label: "NewsBench character accuracy"});
+}
+tabs("news-tabs", "news-view", [["overall", "Overall"], ["broadsheet", "Broadsheets"], ["page", "Other newspaper pages"]], key => {
+  newsKey = key;
+  drawNews();
+});
+
+const corpus = data.public_corpus;
+const strata = Object.entries(corpus.strata);
+for (const [group, suffix] of [["Latin", "latin"], ["Non-Latin", "non-latin"]]) {
+  const collections = strata.filter(([, row]) => row.group === group).map(([, row]) => row);
+  const pages = collections.reduce((sum, row) => sum + row.pages, 0);
+  get(`inventory-${suffix}-title`).textContent += ` · ${number(pages)} pages`;
+  get(`inventory-${suffix}`).append(...collections.map(row => {
+    const card = node("div", null, "collection");
+    card.append(node("strong", row.title), node("small", `${row.script} · ${row.pages} pages`));
+    return card;
+  }));
+}
+const matrixRows = [...corpus.open_sweep, ...corpus.references];
+function scoreCell(score, title) {
+  if (score == null) return dash;
+  const shade = score < .55 ? "low" : score < .78 ? "mid" : "high";
+  const cell = node("span", ratioPct(score));
+  cell.title = title + " · " + ratioPct(score);
+  cell.dataset.score = `var(--${shade})`;
+  return cell;
+}
+tabs("strata-tabs", "heatmap", [["all", `All ${strata.length} Collections`], ["Latin", "Latin Scripts"],
+  ["Non-Latin", "Non-Latin Scripts"]], key => {
+  showTable("heatmap", [
+    ["Model", row => row.mode === "reference" ? row.name + " · earlier test" : row.name],
+    ...strata.filter(([, row]) => key === "all" || row.group === key).map(([id, row]) =>
+      [[id, row.title], model => scoreCell(model.strata[id], row.title), true]),
+    [`All ${corpus.pages} pages`, row => scoreCell(row.nes, "All published collection pages"), true],
+    [`Earlier ${corpus.reference_pages}-page test`, row => scoreCell(row.original,
+      row.pages && row.pages < corpus.reference_pages ? `Subset of ${row.pages} earlier test pages` : "Earlier test pages"), true],
+    ["Pages finished", row => fraction(row.answered, row.pages), true],
+    ["GPU minutes", row => number(row.gpu_minutes), true],
+  ], matrixRows, {className: "matrix", label: "Reading accuracy by historical collection",
+    divider: (_, index) => index === corpus.open_sweep.length});
+  disclosureCount(get("matrix-summary"), matrixRows.length, "models");
+});
+function drawPublicAccuracy() {
+  barChart("public-plot", corpus.open_sweep.slice(0, 15), "Reading accuracy (%)",
+    accuracySeries(row => 100 * row.nes, row => row.mode === "open" ? "gpu" : "cloud"), accuracyRange);
+}
+showTable("specialists", [
+  ["Reader", row => row.name], ["Collection", row => corpus.strata[row.stratum]?.title],
+  ["Reading accuracy", row => ratioPct(row.nes), true],
+  ["Pages finished", row => fraction(row.ok, row.n), true],
+  ["Possible overlap with training material", row => row.overlap || dash],
+], corpus.specialists, {className: "limit", label: "Script specialist results"});
+const language = corpus.vision_language_auto.filter(row => !row.reading_room);
+const nonEnglish = language.find(row => row.group === "Public non-English");
+get("language-note").textContent = nonEnglish ?
+  `Apple Vision read the same ${number(nonEnglish.n)} non-English pages twice, once set to English and once with automatic detection. Accuracy moved from ${ratioPct(nonEnglish.english)} to ${ratioPct(nonEnglish.auto)} across those pages.` : "";
+const languageName = row => ({
+  "Public non-English": "All non-English published collections",
+  "Archival 96": "All reading-room photographs",
+  "Archival non-English": "Non-English reading-room photographs",
+}[row.group] ?? row.group);
+const languageColumns = [
+  ["Collection or group", languageName], ["Pages", row => number(row.n), true], ["English only", row => ratioPct(row.english), true],
+  ["Automatic detection", row => ratioPct(row.auto), true], ["Change", row => pp(100 * row.delta), true],
+];
+showTable("language", languageColumns, language, {className: "limit", label: "Automatic language detection on published collections"});
+const readingLanguage = corpus.vision_language_auto.filter(row => row.reading_room);
+showTable("reading-language", languageColumns, readingLanguage, {label: "Automatic language detection on reading-room photographs"});
+disclosureCount(get("script-summary"), corpus.specialists.length + language.length);
+function drawLanguage() {
+  barChart("language-plot", language.filter(row => row !== nonEnglish).map(row => ({...row, name: languageName(row)})),
+    "Change in reading accuracy (percentage points)", [["Change (points)", row => 100 * row.delta, row => row.delta < 0 ? "gpu" : "cloud"]]);
+}
+const bestOpen = corpus.open_sweep.find(row => row.mode === "open");
+const bestBroadsheet = [...news].filter(row => row.broadsheet != null).sort((a, b) => b.broadsheet - a.broadsheet)[0];
+renderKPIs("published-kpis", [
+  ["Best Overall Across 895 Pages", summary.best_public && ratioPct(summary.best_public.nes), summary.best_public?.name],
+  ["Best Open-Weight Across 895 Pages", bestOpen && ratioPct(bestOpen.nes), bestOpen?.name, "Model you can download and run"],
+  ["Best Broadsheet Newspaper Accuracy", bestBroadsheet && ratioPct(bestBroadsheet.broadsheet), bestBroadsheet?.label, "NewsBench"],
+  ["Automatic Language Detection Gain", nonEnglish && "+" + number(100 * nonEnglish.delta, 1) + " pts", "Apple Vision", "On non-English pages"],
+]);
+
+const difficulty = data.difficulty;
+const curves = difficulty.curves.routes;
+const curveOptions = get("curve-model");
+const curveHighlights = [];
+for (const panel of ["cloud", "gpu", "mac"]) {
+  const candidates = data.routes.filter(row => row.panel === panel)
+    .sort((a, b) => (material.overall.scores[b.id]?.[0] ?? 0) - (material.overall.scores[a.id]?.[0] ?? 0));
+  const model = candidates.find(row => curves.some(curve => curve.name === row.name));
+  if (model) curveHighlights.push(model.name);
+}
+curveOptions.append(new Option("None", ""));
+for (const curve of curves.filter(row => !curveHighlights.includes(row.name)).sort((a, b) => a.name.localeCompare(b.name))) {
+  curveOptions.append(new Option(curve.name, curve.name));
+}
+const binLabels = difficulty.curves.bins.map((_, index) => index === 0 ? "Easiest" :
+  index === difficulty.curves.bins.length - 1 ? "Hardest" : String(index + 1));
+get("difficulty-note").textContent = `${difficulty.routes_n} reading tools were measured page by page. Each group holds ${difficulty.curves.bins[0]?.n ?? 0} pages grouped by difficulty across those readers. Scores use the pages each reader finished.`;
+function line(name, values, color, options = {}) {
+  return {label: name, data: values, borderColor: css(color), backgroundColor: css(color),
+    borderWidth: 2, pointRadius: 3, ...options};
+}
+function drawCurves() {
+  const rows = [...curveHighlights, curveOptions.value].filter(Boolean).map(name => curves.find(row => row.name === name));
+  const colors = ["cloud", "gpu", "mac", "cluster"];
+  makeChart("difficulty-plot", {
+    type: "line",
+    data: {labels: binLabels, datasets: rows.map((row, index) => line(row.name, row.bins.map(bin => bin.nes), colors[index]))},
+    options: {scales: {x: axis("Page difficulty"), y: axis("Completed pages only (%)", {suggestedMax: 100})},
+      plugins: {legend: legends(), tooltip: {callbacks: {
+        label: item => `${item.dataset.label} · ${pct(item.raw, 2)} · ${rows[item.datasetIndex].bins[item.dataIndex].failed} failed`,
+      }}}},
+  });
+  get("difficulty-values").textContent = "Hardest pages · " + rows.map(row =>
+    `${row.name} ${pct(row.bins.at(-1).nes)}`).join(" · ");
+}
+curveOptions.addEventListener("change", drawCurves);
+const cascades = difficulty.cascades;
+const familyNames = {single: "Single reader", fail: "Retry on failure", "fail+kind": "Failure or page type",
+  "fail+vision": "Failure or Vision handwriting flag", disagree: "Reader disagreement"};
+get("cascade-note").textContent = `${number(cascades.n)} ways of combining readers were tested on the same pages. The line links the most accurate setups at each cost.`;
+function drawCascades() {
+  const series = [
+    {label: "Single readers", rows: cascades.singles, color: "cloud", connected: false},
+    {label: "Best two-step setups", rows: cascades.frontier, color: "gpu", connected: true},
+  ];
+  makeChart("cascade-plot", {
+    type: "scatter",
+    data: {datasets: series.map(({label, rows, color, connected}) => line(label,
+      rows.map(row => ({...row, x: row.usd, y: row.nes})), color, {showLine: connected, pointRadius: 4, pointHitRadius: 7}))},
+    options: {scales: {x: axis("USD per 1,000 pages", {min: 0}), y: axis("Reading accuracy (%)")},
+      plugins: {legend: legends(), tooltip: {callbacks: {
+        title: items => items[0].raw.name,
+        label: ({raw: row}) => `${pct(row.nes, 2)} · ${dollars(row.usd)} · ${row.escalated} pages sent to a second reader`,
+      }}}},
+  });
+}
+showTable("budgets", [
+  ["Budget", row => dollars(row.budget), true], ["Rule", row => familyNames[row.family] ?? row.family],
+  ["On the half used to pick the rule", row => pct(row.split_in, 2), true], ["On the other half", row => pct(row.split_out, 2), true],
+], cascades.budgets.flatMap(row => Object.entries(row.families).map(([family, score]) =>
+  ({...score, family, budget: row.budget}))), {className: "limit", label: "Two-step results on separate halves"});
+get("flag-note").textContent = `Each row shows the best clue for spotting a completed page that scored under ${difficulty.wrong_bar}%. The last column shows how many weak pages were found in the first 20 flagged.`;
+showTable("flags", [
+  ["Reader", row => row.name], ["Clue", row => row.signal], ["Reliability at spotting weak pages (0.50 = guessing, 1.00 = perfect)", row => number(row.auc, 3), true],
+  ["Weak pages found / total", row => fraction(row.caught_at_20, row.wrong), true],
+], difficulty.flags, {className: "limit", label: "Signals for low accuracy"});
+
+const lessons = data.practical_lessons;
+const basicLesson = [
+  ["Reader", row => row.reader], ["Image used", row => row.arm], ["Pages", row => number(row.n), true],
+  ["Reading accuracy", row => pct(row.nes), true], ["Change", row => pp(row.delta), true],
+];
+function appendTable(parent, title, columns, rows) {
+  if (title) parent.append(node("h4", title));
+  parent.append(tableUI(columns, rows, {className: "limit", label: title || "Experiment results"}));
+}
+function addDisclosure(parent, title, content, count) {
+  const details = node("details");
+  const summaryNode = node("summary", title);
+  disclosureCount(summaryNode, count);
+  details.append(summaryNode, content);
+  parent.append(details);
+}
+const regionColumns = [
+  ["Collection", row => row.group], ["Reader", row => row.reader], ["Image used", row => row.arm],
+  ["Pages finished", row => fraction(row.ok, row.n), true], ["Reading accuracy", row => pct(row.nes), true],
+  ["Whole-page accuracy on the same pages", row => pct(row.whole_nes), true],
+];
+const rotationColumns = field => [
+  ["Reader or method", row => row.name],
+  ["Turns restored correctly", row => pct(row[field].pct), true],
+  ["Turns tested", row => number(row[field].n), true],
+];
+const loopColumns = [
+  ["Reader", row => row.name], ["Stalled pages", row => number(row.caps), true],
+  ["Accuracy when retrying first", row => pct(row.retry_first), true],
+  ["Accuracy when trying other readers first", row => pct(row.second_reader_first), true],
+];
+const publishedRotation = lessons.rotation.filter(row => row.published);
+showTable("published-regions", regionColumns, lessons.regions.filter(row => !row.reading_room),
+  {className: "limit", label: "Cropped sections and whole pages from published collections"});
+showTable("published-rotation", rotationColumns("published"), publishedRotation,
+  {className: "limit", label: "Turning published collection pages upright"});
+showTable("published-loops", [loopColumns[0], loopColumns[1], ["Original accuracy", row => pct(row.before), true],
+  ...loopColumns.slice(2)], lessons.loops, {className: "limit", label: "Retrying stalled reads on published collections"});
+disclosureCount(get("published-rotation-summary"), publishedRotation.length + lessons.loops.length);
+
+const takeaways = {
+  capture: "Glare and heavy blur caused the clearest losses. Apple Vision was especially sensitive to motion blur.",
+  dewarp: "Straightening can help on a curved page. Check the edges after cropping, where words can disappear.",
+  cleanup: "Image cleanup can introduce plausible-looking words. Keep the original photograph so you can check questionable readings against it.",
+  regions: "Reading separate parts can help with a complicated layout. A poorly placed crop can lose words the reader would find on the full page.",
+  rotation: "Check that the reader turns sideways pages upright. If a transcription stalls in a loop of repeated text, try the page again or switch readers.",
+};
+tabs("lesson-tabs", "lesson-view", [["capture", "Photo Flaws & Glare"], ["dewarp", "Straightening & Cropping"],
+  ["cleanup", "Image Cleanup"], ["regions", "Whole Page vs. Regions"], ["rotation", "Turning Sideways Pages & Rescuing Stuck Reads"]], key => {
+  const panel = get("lesson-view");
+  panel.replaceChildren(node("p", takeaways[key], "takeaway"));
+  const content = node("div");
+  if (key === "capture") {
+    appendTable(content, "", [
+      ["Reader", row => row.reader], ["Photo condition", row => row.defect],
+      ["Reading accuracy", row => pct(row.nes), true], ["Change", row => row.baseline ? dash : pp(row.delta), true],
+      ["Pages losing 5 points or more", row => number(row.lost5), true], ["Unfinished pages", row => number(row.failed), true],
+    ], [...lessons.capture_ladder].sort((a, b) => Number(b.baseline) - Number(a.baseline) || a.delta - b.delta));
+  }
+  if (key === "dewarp") appendTable(content, "", basicLesson, lessons.dewarp);
+  if (key === "cleanup") appendTable(content, "", [...basicLesson,
+    ["New words per 1,000", row => number(row.restoration_only_k, 1), true]], lessons.enh_ocr);
+  if (key === "regions") appendTable(content, "", regionColumns.filter((_, index) => index !== 0),
+    lessons.regions.filter(row => row.reading_room));
+  if (key === "rotation") {
+    appendTable(content, "Turning photographs upright", rotationColumns("reading_room"),
+      lessons.rotation.filter(row => row.reading_room));
+    appendTable(content, "Finishing stuck readings", loopColumns, lessons.reading_room_loops);
+    content.append(node("p", "These scores cover only the stalled photographs. The two orders shown here were chosen using published scans. Several readers are represented by just one photograph.", "note"));
+  }
+  const count = [...content.querySelectorAll("[data-rows]")].reduce((sum, table) => sum + Number(table.dataset.rows), 0);
+  addDisclosure(panel, "Show experiment numbers", content, count);
+});
+
+const seg = data.segmentation;
+function drawSegmentation() {
+  const category = row => ({
+    "Fully manual": "mac", "Free on your Mac": "mac", "Same model at OpenRouter rates": "gpu",
+    "Rented GPU (timing not recorded)": "cluster",
+  }[row.price_basis] ?? "cloud");
+  const cost = seg.rows.filter(row => row.nocheck != null && row.std != null).map(row =>
+    ({...row, price: row.std, y: row.nocheck}));
+  const price = priceScale(cost);
+  const floor = Math.max(0, Math.floor((Math.min(...cost.map(row => row.y)) - 5) / 5) * 5);
+  const grouping = points => ({
+    data: points, pointRadius: 5, pointHitRadius: 9,
+    pointStyle: item => shapes[category(item.raw)],
+    pointBackgroundColor: item => css(category(item.raw)), pointBorderColor: css("tan"),
+  });
+  const tooltip = {
+    callbacks: {
+      title: items => items[0].raw.name,
+      label: ({raw: row}) => [
+        row.nocheck == null ? "Fully manual comparison" : `${pct(row.nocheck)} of pages grouped exactly without checking`,
+        `${pct(row.after)} grouped exactly after ${number(row.checks, 1)} checks per 100 photos`,
+        row.std > 0 ? `${dollars(row.std)} per 1,000 pages · ${row.price_basis}` : row.price_basis,
+      ],
+    },
+  };
+  makeChart("seg-cost", {type: "scatter", data: {datasets: [grouping(cost.map(price.point))]},
+    options: {scales: {x: price.axis, y: axis("Pages grouped exactly (%)", {suggestedMin: floor, max: 100})}, plugins: {tooltip}}});
+  makeChart("seg-check", {
+    type: "scatter",
+    data: {datasets: [{...grouping(seg.rows.map(row => ({...row, x: row.checks, y: row.after}))), clip: false}]},
+    options: {layout: {padding: {top: 10, right: 10}},
+      scales: {x: axis("Checks per 100 photos", {min: 0, max: 100}),
+      y: axis("Pages grouped exactly after review (%)", {suggestedMin: 95, max: 100})}, plugins: {tooltip}},
+  });
+}
+const sortingWithoutCosts = seg.rows.filter(row => row.nocheck != null && row.std == null);
+if (sortingWithoutCosts.length) {
+  get("seg-note").hidden = false;
+  get("seg-note").textContent = `${sortingWithoutCosts.map(row => row.name).join(", ")} appears in the review chart and table. No rental timing was recorded.`;
+}
+showTable("seg-table", [
+  ["Approach", row => row.name], ["Without checking", row => pct(row.nocheck), true],
+  ["Checks per 100 photos", row => number(row.checks, 1), true], ["After review", row => pct(row.after), true],
+  ["Mistakes missed by flags", row => number(row.unflagged), true],
+  ["US$ per 1,000 pages", row => row.nocheck == null ? dash : dollars(row.std), true],
+  ["Source of price", row => row.price_basis],
+], seg.rows, {className: "limit", label: "Accuracy and review effort on two archival boxes"});
+
+const tabme = seg.seg_tabme;
+const sortingTests = [
+  ...seg.public_segmentation.map(box => [box.name, box]),
+  ["TABME++", {name: "TABME++", pages: tabme.pages, documents: tabme.documents, rows: tabme.rows}],
+];
+let sortingTest = sortingTests[0]?.[1];
+const exactGrouping = row => row.pages_in_exact_doc ?? row.pages_exact;
+function drawPublishedSorting() {
+  if (!sortingTest || get("published-collections").hidden) return;
+  const leaders = sortingTest.rows.filter(row => exactGrouping(row) != null)
+    .sort((a, b) => exactGrouping(b) - exactGrouping(a)).slice(0, 8);
+  barChart("public-sorting-plot", leaders, "Pages grouped exactly (%)",
+    [["Pages grouped exactly (%)", row => 100 * exactGrouping(row), "cloud"]], accuracyRange);
+}
+const sortingColumns = [
+  ["Approach", row => row.name], ["Pages grouped exactly", row => row.status || ratioPct(exactGrouping(row)), true],
+  ["Accuracy at finding document breaks", row => number(row.boundary_f1, 3), true],
+  ["Incorrect splits", row => number(row.false_splits), true], ["Missed splits", row => number(row.false_merges), true],
+];
+tabs("generalization-tabs", "generalization-view", sortingTests.map(([name], index) => [String(index), name]), key => {
+  sortingTest = sortingTests[Number(key)][1];
+  const {name, pages, documents, rows} = sortingTest, panel = get("generalization-view");
+  panel.replaceChildren(node("p", `${name} has ${number(pages)} pages across ${number(documents)} documents. The chart shows which tools put the most pages in the exact right document.`, "note"));
+  const chart = node("div", null, "chart");
+  const canvas = node("canvas");
+  canvas.id = "public-sorting-plot";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", `Share of pages grouped exactly in ${name}`);
+  chart.append(canvas);
+  panel.append(chart);
+  const content = node("div");
+  content.append(node("p", "The score for finding document breaks combines how many real breaks the tool finds and how often the breaks it marks are correct. A score of 1 means every break was found with no incorrect splits.", "note"));
+  let total = rows.length;
+  if (name === "TABME++") {
+    const columns = [...sortingColumns, ["Whole-document score", row => number(row.doc_f1, 3), true]];
+    appendTable(content, "Full test", columns, rows);
+    if (tabme.hosted_subset.rows.length) {
+      appendTable(content, `Cloud services on the same subset of ${tabme.hosted_subset.pages} pages`, columns, tabme.hosted_subset.rows);
+      content.append(node("p", `Estimated cloud charge for the subset was ${dollars(tabme.hosted_subset.cost_estimate)}.`, "note"));
+    }
+    appendTable(content, "Previously published results", [
+      ["Approach", row => row[0]], ["Reported break or page score", row => number(row[1], 3), true],
+    ], tabme.references);
+    total += tabme.hosted_subset.rows.length + tabme.references.length;
+  } else {
+    appendTable(content, "", [...sortingColumns,
+      ["Est. cloud charge for the test", row => dollars(row.cost_estimate), true]], rows);
+  }
+  addDisclosure(panel, `Show ${name} comparison tables`, content, total);
+  drawPublishedSorting();
+});
+
+const teachingRows = seg.seg_adapt_lora;
+const teachingSet = row => row.set.replace("gaps after ", "With ");
+showTable("teaching-table", [
+  ["Examples supplied", row => row.arm], ["Test group", teachingSet], ["Gaps between pages", row => number(row.gaps), true],
+  ["Mistakes per 100 gaps", row => number(row.err_per_100, 1), true],
+  ["Change with 95% uncertainty range", row => row.paired.diff == null ? dash :
+    `${pp(row.paired.diff)} (${pp(row.paired.lo)} to ${pp(row.paired.hi)})`, true],
+], teachingRows, {className: "limit", label: "Teaching a reader to find document breaks"});
+function drawTeaching() {
+  const groups = [...new Set(teachingRows.map(row => row.set))];
+  const pairs = groups.map(set => {
+    const matched = teachingRows.filter(row => row.set === set);
+    const trained = matched.find(row => /^\d+ corrections$/.test(row.arm));
+    return {name: trained?.arm ?? set, before: matched.find(row => row.arm === "Same model, no fine-tuning")?.err_per_100,
+      after: trained?.err_per_100};
+  });
+  barChart("teaching-plot", pairs, "Mistakes per 100 gaps between pages", [
+    ["Before corrections", row => row.before, "dim"], ["After corrections", row => row.after, "cloud"],
+  ], {min: 0});
+}
+
+const hand = data.handwriting_dating;
+get("hand-note").textContent = `This handwriting test used ${hand.handwriting.pages} pages and ${number(hand.handwriting.words)} reference words. Bars show missed and extra words per 1,000 reference words. Lower is better.`;
+showTable("hand-table", [
+  ["Reader", row => row.name], ["Missed words", row => number(row.missed), true],
+  ["Extra words", row => number(row.added), true], ["Seconds per page", row => number(row.seconds, 1), true],
+  ["Peak memory (GB)", row => number(row.peak_gb, 2), true],
+], hand.handwriting.rows, {className: "limit", label: "Handwriting accuracy and speed"});
+function drawHandwriting() {
+  barChart("hand-plot", hand.handwriting.rows, "Words per 1,000 reference words", [
+    ["Missed words", row => row.missed, "cloud"], ["Extra words", row => row.added, "gpu"],
+  ], {min: 0});
+}
+
+const tunes = hand.ppocrv6_hands.tunes;
+const tuneCounts = [...new Set(tunes.map(row => row.n))].sort((a, b) => a - b);
+const devices = [...new Set(tunes.map(row => row.device))];
+const deviceName = device => device === "mps" ? "Mac graphics processor" : "Mac main processor";
+get("tune-note").textContent = tunes.length ?
+  `PP-OCRv6 learned from ${tuneCounts[0]} to ${tuneCounts.at(-1)} corrected lines from Blackwell’s 19th-century diary. Each version was tested on ${tunes[0].pages} other pages in the same handwriting.` : "";
+function drawTunes() {
+  if (!tunes.length) return;
+  const series = devices.map((device, index) => line(deviceName(device),
+    tuneCounts.map(n => tunes.find(row => row.n === n && row.device === device)?.tuned), index ? "gpu" : "cloud"));
+  if (tunes[0].base != null) {
+    series.push(line("Before training", tuneCounts.map(() => tunes[0].base), "dim", {borderDash: [5, 4], pointRadius: 0}));
+  }
+  makeChart("tune-plot", {
+    type: "line", data: {labels: tuneCounts, datasets: series},
+    options: {scales: {x: axis("Corrected lines used for training"), y: axis("Reading accuracy on other pages (%)")},
+      plugins: {legend: legends(), tooltip: {callbacks: {label: item => `${item.dataset.label} · ${pct(item.raw, 2)}`}}}},
+  });
+}
+showTable("tune-table", [
+  ["Corrected lines", row => number(row.n), true], ["Hardware", row => deviceName(row.device)],
+  ["Reading accuracy", row => pct(row.tuned, 2), true], ["Change with 95% uncertainty range", row =>
+    `${pp(row.delta)} (${pp(row.lo)} to ${pp(row.hi)})`, true],
+], [...tunes].sort((a, b) => a.n - b.n), {className: "limit", label: "Blackwell handwriting training results"});
+
+get("reading-dating-count").textContent = number(hand.dating.documents);
+get("published-date-note").textContent = `The readers were tested on ${number(hand.dating_public.documents)} published historical documents set aside for this test. The table uses the number of documents with a known year, month or day for each score.`;
+const dateColumns = [
+  ["Exact year", row => yesFraction(row.exact), true], ["Year appears in text", row => yesFraction(row.in_text), true],
+  ["Year absent from text", row => yesFraction(row.not_in_text), true],
+];
+showTable("date-table", [
+  ["Model", row => row.name], ...dateColumns,
+  ["Exact month", row => yesFraction(row.month), true], ["US$ per 1,000 documents", row => dollars(row.usd_per_1000), true],
+], hand.dating.rows, {className: "limit", label: "Dating archival documents"});
+showTable("trace-table", [
+  ["Approach", row => row.name], ["Method", row => row.method], ...dateColumns,
+  ["Dates with / without support", row => row.valid || row.unsupported ? `${row.valid} / ${row.unsupported}` : dash, true],
+], hand.dating_traceable, {className: "limit", label: "Dates and supporting evidence"});
+showTable("public-date-table", [
+  ["Model", row => row.name], ["Exact year", row => yesFraction(row.year), true],
+  ["Exact month", row => yesFraction(row.month), true], ["Exact day", row => yesFraction(row.day), true],
+  ["Full date", row => yesFraction(row.full_date), true],
+], hand.dating_public.rows, {className: "limit", label: "Dating published documents"});
+function drawDating(id, rows, read, limit = 12) {
+  const score = row => 100 * read(row)[0] / read(row)[1];
+  const measured = rows.filter(row => read(row)?.[1]).sort((a, b) => score(b) - score(a));
+  barChart(id, measured.slice(0, limit), "Documents assigned the correct year (%)",
+    [["Exact year (%)", score, "cloud"]], accuracyRange);
+}
+
+const methods = data.methodology;
+get("gpu-method").textContent = `When there’s no cloud service price, we multiply the recorded GPU hours for 1,000 pages by an assumed ${dollars(methods.gpu_usd_per_hour)} per GPU-hour. That represents an A100-class Google Colab session at about 12 compute units (time credits) an hour at $0.10 per unit, or a comparable L40S rental. The estimate has a one-cent minimum.`;
+get("rerun-note").textContent = methods.rerun_noise.map(row =>
+  row.range_pp === 0
+    ? `${row.name} produced identical scores across ${row.runs} repeat readings of ${row.pages} pages.`
+    : `${row.name} varied by ${number(row.range_pp, 2)} percentage points across ${row.runs} readings of ${row.pages} pages. Differences under ${number(row.tie_pp, 2)} points count as a tie in that comparison.`).join(" ");
+const bias = methods.truth_bias;
+if (bias.words) {
+  let audit = `The transcripts contain ${number(bias.words)} words. The two readers agreed on ${number(bias.agreed)} words, and a person reviewed ${number(bias.adjudicated)} disputed words.`;
+  if (bias.places) audit += ` The review looked at ${bias.places} places on ${bias.pages} pages. It reached a decision on ${bias.judged} and found ${bias.truth_fault_places} places where the reference was wrong.`;
+  if (bias.bias_pts != null) audit += ` The estimated effect on the reviewed comparison was ${number(bias.bias_pts, 3)} percentage points.`;
+  get("bias-note").textContent = audit;
+}
+const overlap = methods.churro_overlap;
+if (overlap.overlap_895 != null) {
+  get("overlap-note").textContent = `CHURRO-DS test images match ${overlap.overlap_895} of the ${overlap.bench_pages} pages in the published collections (${overlap.overlap_440} in the earlier set and ${overlap.overlap_455} in the added set). The matrix includes all of them. Keep that overlap in mind when comparing CHURRO-3B with other readers.`;
+}
+
+const paneIds = ["reading-room", "published-collections"];
+let activePane = "reading-room";
+function redrawCharts() {
+  if (activePane === "reading-room") {
+    drawOCR();
+    drawMac();
+    drawCurves();
+    drawCascades();
+    drawSegmentation();
+    drawHandwriting();
+    drawDating("date-plot", hand.dating.rows, row => row.exact);
+    drawDating("trace-plot", hand.dating_traceable.filter(row => row.exact?.[1] === hand.dating.rows[0]?.exact?.[1]),
+      row => row.exact, 6);
+  } else {
+    drawPublicAccuracy();
+    drawNews();
+    drawLanguage();
+    drawPublishedSorting();
+    drawTeaching();
+    drawTunes();
+    drawDating("public-date-plot", hand.dating_public.rows, row => row.year);
+  }
+}
+function activatePane(id) {
+  if (id === activePane) return;
+  activePane = id;
+  for (const pane of paneIds) {
+    const selected = pane === id;
+    const button = get(pane + "-tab");
+    get(pane).hidden = !selected;
+    button.setAttribute("aria-selected", selected);
+    button.tabIndex = selected ? 0 : -1;
+  }
+  redrawCharts();
+}
+function selectPane(id, focus = false) {
+  activatePane(id);
+  if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  if (focus) get(id + "-tab").focus({preventScroll: true});
+}
+for (const [index, id] of paneIds.entries()) {
+  const button = get(id + "-tab");
+  button.addEventListener("click", () => selectPane(id));
+  button.addEventListener("keydown", event => {
+    const target = {Home: paneIds[0], End: paneIds.at(-1), ArrowLeft: paneIds[1 - index], ArrowRight: paneIds[1 - index]}[event.key];
+    if (!target) return;
+    event.preventDefault();
+    selectPane(target, true);
+  });
+}
+function revealAnchor() {
+  const target = get(location.hash.slice(1));
+  const pane = paneIds.find(id => target && get(id).contains(target));
+  if (pane) activatePane(pane);
+  return target;
+}
+document.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const hash = link.getAttribute("href");
+  if (!get(hash.slice(1))) return;
+  event.preventDefault();
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  const target = revealAnchor();
+  if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+  target.focus({preventScroll: true});
+  target.scrollIntoView();
+});
+window.addEventListener("hashchange", () => revealAnchor()?.scrollIntoView());
+const theme = get("theme");
+function showTheme() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  theme.setAttribute("aria-pressed", dark);
+  theme.textContent = dark ? "Light mode" : "Dark mode";
+}
+theme.addEventListener("click", () => {
+  const selected = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = selected;
+  try { localStorage.setItem("archiveocrbench-theme", selected); } catch { /* Local files can restrict storage. */ }
+  showTheme();
+  redrawCharts();
+});
+showTheme();
+const initialTarget = revealAnchor();
+if (initialTarget && activePane === "published-collections") {
+  requestAnimationFrame(() => initialTarget.scrollIntoView({behavior: "instant"}));
+} else {
+  redrawCharts();
+}
+document.fonts.ready.then(redrawCharts);
+</script>
+</body>
+</html>

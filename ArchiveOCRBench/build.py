@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import difficulty
+import public_export
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parent / "ArchiveProcessor" / "segbench-results"
@@ -131,6 +132,8 @@ TEMPLATE = HERE / "site" / "template.html"
 OUT_DATA = HERE / "data" / "panel-data.json"
 OUT_PAGE = HERE / "site" / "index.html"
 OUT_DIFFICULTY = HERE / "difficulty.md"
+OUT_PUBLIC_PAGE = HERE / "public" / "index.html"
+PUBLIC_TEMPLATE = HERE / "public" / "template.html"
 
 
 def table_after(md, heading, nth=0):
@@ -2213,7 +2216,10 @@ def main():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
     # indent=0: one value per line, so a grep over site/ prints a matching line, not the whole ~1 MB blob
     page = TEMPLATE.read_text().replace("__DATA__", json.dumps(built, indent=0, separators=(",", ":")))
-    outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page, OUT_DIFFICULTY: difficulty.report(diff)}
+    public_payload = public_export.build_public_payload(built)
+    public_page = public_export.render_public_page(PUBLIC_TEMPLATE.read_text(), public_payload)
+    outputs = {OUT_DATA: json.dumps(built, indent=1) + "\n", OUT_PAGE: page,
+               OUT_DIFFICULTY: difficulty.report(diff), OUT_PUBLIC_PAGE: public_page}
 
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
     if check:
@@ -2223,7 +2229,8 @@ def main():
         return
     for p, text in outputs.items():
         p.write_text(text)
-    print(f"wrote {OUT_DATA.relative_to(HERE)}, {OUT_PAGE.relative_to(HERE)} and {OUT_DIFFICULTY.name}: "
+    print(f"wrote {OUT_DATA.relative_to(HERE)}, {OUT_PAGE.relative_to(HERE)}, {OUT_DIFFICULTY.name} "
+          f"and {OUT_PUBLIC_PAGE.relative_to(HERE)}: "
           f"{len(routes)} routes, {len(charts)} charts, {len(built['segmentation'])} segmentation approaches, "
           f"{len(built['handwriting']['readers'])} handwriting readers, {diff['cascades']['n']:,} cascades")
 
