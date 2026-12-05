@@ -1,6 +1,6 @@
 # Full Corpus Conversion on Google Colab (`W49.colab-corpus-convert`)
 
-**Status:** PLANNED — gated behind owner gate **`W49.colab-corpus-convert-owner-ok`** in `.maintenance/AUTONOMOUS_PLAN.md`. Unlock when ready to build the scratch pilot and run the real corpus conversion.
+**Status:** PLANNED — gated behind owner gate **`W49.colab-corpus-convert-owner-ok`** in `.maintenance/AUTONOMOUS_PLAN.md`, which waits behind `W40.h3` (1.0 RC), `W52.proc-glyphless-font-build`, `W52.place-print-vision-hybrid`, `W46.layout-photo-newspapers`, `W49.proc-unified-signals-verify`, `W52.historical-dates-v2`, `W49.proc-note-link-switch-verify`, `W49.proc-note-link-residuals`, and `W49.note-link-final-check` (owner, 2026-12-05) so the 102k conversion runs once with settled PDF/metadata settings.
 
 **Scope:** Re-OCR and read structured metadata for the owner's full pre-app archive (`~/Desktop/Google Drive/Archival Photos/`, ~102,478 PDFs across 375 folders, plus sibling `Archival Photos JPEGS/`, ~98,030 JPEGs) using **Google Colab** for the heavy GPU/AI work and the owner's **2 TB external HD** to hold the derived Archive Suite catalogue until verified and swapped onto the Mac's internal drive.
 

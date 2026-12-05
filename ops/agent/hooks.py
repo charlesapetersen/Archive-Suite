@@ -266,9 +266,7 @@ def half_recorded(gate, rows):
 # never notified, and the walkthrough does not ask it. Opening it is his to raise. W46.nice-to-have: the end-of-project
 # gate (owner, 2026-10-22), kept closed at every walkthrough since. W50.v2-release: the 2.0 release gate (owner,
 # 2026-11-24), which comes after 1.1 (owner, 2026-11-25: not shown as "needs you" while we are not at the gate).
-# W49.colab-corpus-convert-owner-ok: optional full-corpus Colab conversion gate (owner, 2026-12-05: keep out of the
-# menubar until the owner chooses to unlock Stage 0).
-STANDING_GATES = {"W46.nice-to-have", "W50.v2-release", "W49.colab-corpus-convert-owner-ok"}
+STANDING_GATES = {"W46.nice-to-have", "W50.v2-release"}
 # A dated gate (owner, 2026-11-25): `(not-before: YYYY-MM-DD)` on its HOLD QUEUE line keeps it a permanent hold
 # until that local date, so a gate that can only be answered on a set day (the gateway budget reset on 1 Dec) is
 # not listed, notified or asked before then. A malformed date is ignored, so the gate shows rather than hides.
