@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archival photo review</title>
+<link rel="stylesheet" href="support_files/review.css">
+<script defer src="support_files/assignment.js"></script>
+<script defer src="support_files/viewer.js"></script>
+<script defer src="support_files/review.js"></script>
+</head>
+<body class="sheet">
+<header>
+  <div class="heading">
+    <h1>Archival photo review</h1>
+    <div class="save-tools">
+      <button id="backup" class="primary">Save Backup File</button>
+      <button id="restore">Load Previous Backup</button>
+      <input id="backup-file" type="file" accept=".json" hidden>
+    </div>
+    <p id="progress"></p>
+    <p id="save-status" role="status">Answers save here as you work.</p>
+  </div>
+  <div class="help">
+    @@WHY@@
+    @@HOW@@
+    @@RULES@@
+    <a href="00_READ_ME_FIRST.html" target="_blank" rel="noopener">Read Me First</a>
+  </div>
+</header>
+<main class="workspace">
+  <section class="photos" aria-label="Photographs in order">
+    <div class="photo-tools">
+      <button id="zoom-out">Zoom Out</button>
+      <label for="zoom">Zoom</label>
+      <input id="zoom" type="range" min="100" max="800" value="100">
+      <output id="zoom-level" for="zoom">100%</output>
+      <button id="zoom-in">Zoom In</button>
+      <button id="fit">Fit Page</button>
+      <button id="rotate">Rotate 90°</button>
+    </div>
+    <div class="photo-pair">
+      <p id="photo-prompt">Start the timer to see the photos.</p>
+      <section class="photo-slot">
+        <button class="select-photo" id="select-left" aria-pressed="true">Left Photo</button>
+        <div class="viewer" aria-label="Left photograph. Drag to move after zooming.">
+          <img id="left-image" alt="Left photograph" draggable="false">
+          <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
+        </div>
+        <button id="earlier">Show Earlier Photo</button>
+      </section>
+      <section class="photo-slot">
+        <button class="select-photo" id="select-right" aria-pressed="false">Right Photo</button>
+        <div class="viewer" aria-label="Right photograph. Drag to move after zooming.">
+          <img id="right-image" alt="Right photograph" draggable="false">
+          <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
+        </div>
+        <button id="later">Show Later Photo</button>
+      </section>
+    </div>
+  </section>
+  <section class="answers" aria-label="Review choices">
+    <div class="timer">
+      <button id="timer">Start Timer</button>
+      <output id="elapsed" aria-label="Active time for this set">0:00</output>
+    </div>
+    <nav aria-label="Pair navigation">
+      <button id="back">Previous Pair</button>
+      <button id="next">Next Pair</button>
+      <button id="unanswered">Next Unanswered Pair</button>
+      <button id="check" hidden>Next Pair to Check</button>
+    </nav>
+    <h2 id="question">What does the right photo show?</h2>
+    <p id="evidence" hidden></p>
+    <div id="choices"></div>
+    <button id="keep" hidden>Keep Other Suggestions in This Set</button>
+    <button id="undo" disabled>Undo Last Answer</button>
+    <label for="note">Add a Note <span>(optional)</span></label>
+    <textarea id="note" maxlength="2000" rows="2"></textarea>
+  </section>
+</main>
+</body>
+</html>

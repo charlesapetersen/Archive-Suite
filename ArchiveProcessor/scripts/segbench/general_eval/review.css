@@ -1,0 +1,89 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.45 system-ui, sans-serif;
+  color: #202c29;
+  background: #f5f7f4;
+  --line: #c7d1ca;
+  --green: #215747;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p { margin: 0 0 .65rem; }
+h1 { font-size: 1.5rem; line-height: 1.2; }
+h2 { font-size: 1.12rem; }
+li + li { margin-top: .5rem; }
+a { color: var(--green); }
+button, .button {
+  border: 1px solid #9aaea4;
+  border-radius: .4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  padding: .35rem .6rem;
+  text-decoration: none;
+}
+button, summary { cursor: pointer; }
+button:not(:disabled):hover, summary:hover { background: #e8f2eb; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #287096; outline-offset: 2px; }
+.primary, button.primary:not(:disabled):hover { background: var(--green); color: white; font-weight: 660; }
+button[aria-pressed="true"] { background: #deeee4; border-color: var(--green); font-weight: 650; }
+[hidden] { display: none !important; }
+details { background: white; border: 1px solid var(--line); border-radius: .45rem; padding: .45rem .75rem; }
+summary { font-weight: 650; }
+details[open] > summary { margin-bottom: .4rem; }
+.help-content > :last-child { margin-bottom: 0; }
+.guide { padding: 1.5rem; max-width: 64rem; margin: auto; }
+.guide > * + * { margin-top: .75rem; }
+.guide-steps { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.guide-steps section { border: 1px solid var(--line); border-radius: .45rem; background: white; padding: 1rem; }
+.guide-steps li { margin-bottom: .45rem; }
+.return-file { overflow-wrap: anywhere; }
+
+.sheet { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sheet header { border-bottom: 1px solid var(--line); padding: .7rem 1rem; }
+.heading { display: grid; grid-template-columns: 1fr auto; gap: .3rem .8rem; align-items: center; }
+.heading > * { margin: 0; }
+#progress { font-weight: 650; }
+#save-status { text-align: right; }
+#save-status.warning { color: #8b3219; }
+.save-tools, .help, .photo-tools, .timer, nav { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.help { margin-top: .55rem; }
+.help details[open] { order: 1; flex: 1 0 100%; }
+.help .help-content { max-height: 24vh; max-width: 82ch; overflow: auto; padding-right: .5rem; scrollbar-gutter: stable; }
+.help a { margin-left: .3rem; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 29vw, 26rem); min-height: 0; }
+.photos { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: .65rem; gap: .55rem; }
+.photo-tools { min-height: 2rem; }
+#zoom { width: clamp(4rem, 8vw, 7rem); accent-color: var(--green); }
+#zoom-level { min-width: 3.2rem; text-align: center; }
+.photo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-height: 0;
+              position: relative; }
+#photo-prompt { position: absolute; z-index: 1; align-self: center; justify-self: center;
+                background: white; border-radius: .4rem; padding: .6rem .8rem; margin: 0; }
+.photo-slot { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .3rem; }
+.viewer { position: relative; overflow: hidden; background: #293430; border-radius: .35rem;
+          touch-action: none; cursor: grab; user-select: none; }
+.viewer.dragging { cursor: grabbing; }
+.viewer img { position: absolute; top: 50%; left: 50%; pointer-events: none; }
+.viewer img:not([src]) { visibility: hidden; }
+.image-error { position: relative; margin: 1rem; color: white; }
+.answers { overflow: auto; border-left: 1px solid var(--line); padding: .75rem; background: #fff; scrollbar-gutter: stable; }
+.timer { margin-bottom: .7rem; }
+#elapsed, #zoom-level { font-variant-numeric: tabular-nums; }
+.answers nav { padding-bottom: .55rem; border-bottom: 1px solid var(--line); margin-bottom: .6rem; }
+#choices { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+#choices button { text-align: left; }
+#choices button:last-child { grid-column: 1 / -1; }
+#undo, #keep { margin-top: .55rem; }
+label[for="note"] { display: block; margin-top: .65rem; font-weight: 620; }
+label span { font-weight: 400; }
+textarea { width: 100%; padding: .4rem; border: 1px solid #9aaea4; border-radius: .35rem; font: inherit; resize: vertical; }
+@media (max-width: 840px) {
+  .sheet { height: auto; display: block; }
+  .heading, .workspace, .guide-steps { grid-template-columns: 1fr; }
+  #save-status { text-align: left; }
+  .viewer { min-height: 42vh; }
+  .answers { border-left: 0; }
+}
