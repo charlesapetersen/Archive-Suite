@@ -1,0 +1,29 @@
+{
+ "tag": "W47.wh-seg-magazine-c3-chatgpt",
+ "date": "2026-12-05",
+ "model": "gpt-6.2-sol",
+ "reasoning": "low",
+ "basis": "Published model capabilities and prior archival-image results, before any c3 answers. The signed-in Codex catalog listed text, image and low effort for the three candidates.",
+ "candidates": {
+  "gpt-6.1-sol": "The current voter and historical c1 reference. Its saturated confidence makes it a weaker choice for selective review.",
+  "gpt-6.2-sol": "The current successor for multi-step work. Its low-effort OCR run on scanned archive pages answered 95/96 owner pages and 150/150 public pages. Reading text and seeing page layout together are prerequisites for the boundary task. The refit measures its confidence separately.",
+  "gpt-5.6-luna": "The faster legacy model. Through the Stanford gateway, c3 reached 95.2% gap accuracy on the magazine that informed rule 10. Its c1 run on the five-box panel needed about 86 test checks per 100 pages at the 98% target. That review load counts against it for this five-box refit."
+ },
+ "sources": [
+  "https://developers.openai.com/api/docs/guides/model-selection",
+  "https://help.openai.com/en/articles/9624314-model-release-notes",
+  "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt",
+  "gpt-subscription-ocr.md",
+  "options.md",
+  "seg-magazine-c1.md",
+  "cheap-models.md"
+ ],
+ "harness_input_tokens": {
+  "runs": [
+   19119,
+   20003,
+   19115
+  ],
+  "median": 19119
+ }
+}
