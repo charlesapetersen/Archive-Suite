@@ -20,9 +20,6 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - Note links can still be wrong in two narrow cases: a note with a second paragraph followed by a note whose number was
   not read, and a lone "(Berlin, 1958)" place-and-date in a book whose bibliography prints years in parentheses.
   (queued: W49.proc-note-link-residuals)
-- Manual review's Cancel button does not stop Export preparation or Confirm (the work runs detached), and an edit typed
-  within a quarter second of Quit, or a save that fails after the window is closed, is lost without a message.
-  (queued: W49.manual-review-cancel-verify)
 - The one metadata call: when its image call fails the run falls back to text with no warning and the date record says
   "no measured image route"; a reply whose `date` is null is not kept for resume, so a resumed run buys the call again;
   the cost estimate prices Auto Date runs as if they made the one call. (queued: W49.proc-unified-signals-verify)
@@ -36,6 +33,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - The release-driver lint accepts a new test suite appended to an allowlisted driver (this range's one metadata call
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
+
+## FIXED (2026-12-04) — Manual Review ignored Cancel during preparation and could lose draft edits on Quit
+
+Cancel now stops preparation and prevents the preview from opening. Once Confirm starts writing files, the write runs
+to completion. Closing Manual Review or quitting the app flushes pending edits and reports any save failure. Overlapping
+saves run in order so each uses the revision saved by the previous one. [Verification record](../verification/SUSPECTS.md#s-093--the-manual-review-cancel-button-cancels-nothing-the-processor-does).
+(accepted: fixed by W49.manual-review-cancel-verify in `3b8886474`)
 
 ## FIXED (2026-12-02) — The release-driver lint did not see twelve guarded files in the app target
 
