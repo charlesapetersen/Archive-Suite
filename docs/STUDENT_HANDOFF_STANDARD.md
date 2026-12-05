@@ -14,6 +14,8 @@ Write **every** visible heading, button label, tooltip, instruction page, and em
 - **Name files cleanly for humans:**
   - Put `00_READ_ME_FIRST.html` (or `.pdf` / `.txt`) and `START_HERE.html` at the top level of the unzipped folder.
   - Hide technical assets (`images/`, `data/`, scripts) inside a clearly named subfolder (`support_files/` — with a note `"Do not move or rename this folder"`).
+- **Always start by explaining *why* they are doing this work and what the benefits will be (owner, 2026-12-05):** Open both `00_READ_ME_FIRST` and the top of `START_HERE.html` with a brief, motivating plain-English note explaining the real historical/research purpose of the task and how their careful work directly improves archival tools for historians.
+- **Keep explanations in collapsible drop-downs or disclosures (owner, 2026-12-05):** Never leave long instruction blocks permanently pinned on screen where they crowd the image and workspace. Put the opening "Why this work matters" note, "How to do this task", and decision rules inside clean collapsible drop-downs (`<details>` / disclosure panels or a toggleable drawer) so students can read them once at the start, collapse them out of the way, and reopen them anytime.
 - **One clear "How to Start" and "How to Finish & Send Back" box** at the top of `00_READ_ME_FIRST`:
   1. **Unzip first (critical):** Explicitly instruct Mac and Windows students to **unzip/extract the folder onto their Desktop or Documents before opening anything** — warning in bold that opening `START_HERE.html` directly inside a ZIP preview will fail to save their work.
   2. **Use one browser on one computer:** Explain plainly that progress saves automatically inside that browser, and they should click **Save Backup File** at the end of every sitting so nothing is lost if they switch browsers or clear history.
@@ -26,9 +28,10 @@ Write **every** visible heading, button label, tooltip, instruction page, and em
 In addition to the standing sheet rules in `CLAUDE.md` (point-at-text boxes without revealing any model answer, optional notes per item that never trigger keyboard shortcuts, unasked fields listed, upright images with rotation that rotates boxes too):
 
 - **Visible, clickable buttons for every control** — never hide zoom, pan, rotate, back/undo, skip/unsure, or save behind keyboard shortcuts alone. Shortcuts may exist as optional accelerators shown quietly on hover or in a small legend, and must **never** fire while typing in a text or note box.
-- **Comfortable reading & visual inspection:**
+- **Comfortable reading, intuitive zoom, and unobstructed text (updated 2026-12-05):**
   - Readable font sizes (≥15–16 px prose), generous spacing, calm neutral contrast.
-  - Smooth **Zoom In / Zoom Out / Fit Page / Zoom to Highlighted Area** buttons plus click-and-drag pan, pinch/scroll zoom, and **Rotate 90°** (rotating highlight boxes with the image).
+  - **Intuitive zoom & pan:** Provide smooth pointer-centered wheel/pinch zoom, a clear zoom slider or clickable **Zoom In / Zoom Out / Fit Page / Zoom to Highlighted Area** buttons with live percentage readout, click-and-drag pan, and **Rotate 90°** (rotating highlight boxes with the image).
+  - **Handle bounding boxes that obscure text:** Whenever highlight/bounding boxes are drawn over page images, provide an unmistakable control to deal with boxes that overlap or obscure characters — at minimum a one-click **Hide / Show Boxes** toggle (plus a hold-to-peek shortcut or thin outline-only / low-opacity option) so the student can always inspect the raw underlying ink cleanly.
 - **Unmistakable progress & safe saving:**
   - Always-visible progress indicator in plain words (e.g., `"Page 4 of 19 · 8 items left on this page"`).
   - Visible **"Saved automatically at 2:14 PM"** status indicator plus a prominent **"Download Backup / Export Answers"** button and a **"Load Previous Backup"** button so a student can safely resume on another day or machine without losing a minute of work.
@@ -75,7 +78,8 @@ Before any session marks a student-packet prep item complete or hands a local ZI
 1. **Unzip the final ZIP into a clean temporary directory** outside the repository (verifying zero broken relative links, zero missing images, and zero absolute `/Users/...` host paths).
 2. **Open `00_READ_ME_FIRST` and `START_HERE.html` offline** in a fresh isolated headless browser profile (no network, no repo access) and verify:
    - Every image loads upright with aligned highlight boxes (where applicable).
-   - Zoom, pan, rotate, back/undo, note typing (confirming zero accidental shortcut firing), backup download, and backup reload all work.
+   - Collapsible explanation drop-downs start readable and collapse cleanly without crowding the working area.
+   - Intuitive zoom, pan, rotate, bounding-box hide/peek toggle, back/undo, note typing (confirming zero accidental shortcut firing), backup download, and backup reload all work.
    - Exporting answers produces a valid file that the project's `fold` / scoring script accepts cleanly.
-3. **Jargon & completeness pass:** Read the entire student-facing instruction text from top to bottom as a first-year history graduate student — remove any remaining internal tag, model name, or unexplained technical term, and confirm every decision rule above is answered explicitly.
+3. **General UI review & jargon pass (updated 2026-12-05):** Review the actual rendered layout on a standard laptop viewport (e.g., 1280×800 / 1440×900) for visual clutter, awkward scrolling, cramped controls, or obscured text, and read the entire student-facing instruction text from top to bottom as a first-year history graduate student — confirming the opening "Why this work matters" explanation is clear, removing any remaining internal tag, model name, or unexplained technical term, and verifying every decision rule above is answered explicitly.
 4. **Respect privacy & handoff boundaries:** Stage the verified ZIP only in the specified private local folder and report its exact path to the owner. Never send anything to any person or external channel.
