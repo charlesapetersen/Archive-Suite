@@ -1901,3 +1901,107 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** S-071's turn covers the OCR stream only; `sendRequest` (tagging, Vision-run classification, `correctPage`), the external Gemma label reader (8 GB) and the 2B segmenter still run beside a resident or reading managed worker. Routing `readExternal` through the turn as written would deadlock, because it runs inside `withStage` and the turn waits for `stage == nil`. Also: each external turn unloads and later reloads the managed worker, and an unload failure in an external turn is reported as a managed-model download problem.
 - **Would confirm it:** `LocalModelSupervisorContract`: hold a managed stand-in read open and call `textCompletion` against a loopback stand-in; it starts at once today. Clear if it waits.
 - **Status:** `open` — `W49.proc-external-server-turns-verify`.
+
+### S-103 · Per-page regeneration can keep a wrong note link after merge
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 1](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** OCR/PDFGenerator.swift, mergeDocumentPDFs; PDFNoteLinkWriter.append; the direct generateOutput calls in OCRProcessor+Tagging.swift, OCRProcessor+ReviewFlows.swift and OCRProcessor+Pipeline.swift.
+- **Suspected behaviour:** These calls link the per-page PDF first. Merging keeps its annotation even when the whole document's local and backmatter evidence would leave that marker unlinked. S-088 covers the disabled switch.
+- **Would confirm or clear it:** Exercise both rotation regeneration callers and the nondeferred missing-PDF rebuild with note linking on. Compare annotations in the merged PDF with a merge from never-linked parts containing a competing local and backmatter note number. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s103-verify`.
+
+### S-104 · Resume can switch Claude's break voter from the plan to the billed Anthropic API
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 2](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** OCR/OCRProcessor+WindowSegmentation.swift, windowProposals; Segmentation/SegmentationChooser.swift, SegmentationRoutes.current; RunSegmentation.swift, WindowStageTransport.route; the three resume paths in OCRProcessor+Pipeline.swift.
+- **Suspected behaviour:** A saved plan-based voter with unfinished windows can use the now-selected billed Anthropic API as soon as Resume reaches segmentation. The ChatGPT approval logic covers a different voter.
+- **Would confirm or clear it:** Extend the S-069 contract with a stand-in Claude CLI and Anthropic key, one answered window and one outstanding one. Save under the plan, switch the preference to API key, and assert ordinary, mixed and paid-batch resume send no billed request without approval. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s104-verify`.
+
+### S-105 · Staged phone box and folder labels can lose explicit marker numbers in Process Files
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 3](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** OCR/OCRProcessor+Containers.swift, recordContainerLabels; Capture/ContainerLabelCapture.swift, readLabel; OCR/OCRProcessor+ReviewFlows.swift, applyPreGroupedClassifications.
+- **Suspected behaviour:** Phone marker types survive handoff, but Process Files omits the liveMarker argument that allows the explicit-number fallback when the ordinary parser has no number.
+- **Would confirm or clear it:** Send a scratch phone group through Stage for Later and Process Files. Use a marker with the word Box and its number on separate lines, an empty number from the ordinary parser and no usable model answer. Check the filed container proposal against the Live Capture control. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s105-verify`.
+
+### S-106 · Process Files can date a document using the parent folder's order
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 4](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** OCR/OCRProcessor+Pipeline.swift, startProcessing; OCRProcessor+Tagging.swift, performTaggingPhase; Tagging/CollectionSegmenter.swift, filingDirectory; Capture/LiveCaptureProcessor.swift, finalize.
+- **Suspected behaviour:** The run uses the selected output root's frozen settings for dating and can later choose a child whose date order is opposite. Live Capture reapplies the existing destination's order.
+- **Would confirm or clear it:** Use DateRouteTestDriver's British Files case with a month-first root and an existing chosen day-first child. Organize a pre-grouped document with the date 06/02/1961 and check that the final catalogue date is 1961-02-06. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s106-verify`.
+
+### S-107 · Reviewed box and folder marker records omit configured colour and generated type subjects
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 5](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** ManualReview/ProcessorManualReviewRecord.swift, make; Tagging/TagGenerator.swift, generateTagsReporting; OCR/ProcessorCatalogueRecord.swift, documentFields and fileFields.
+- **Suspected behaviour:** The reviewed marker receives its item type. The record omits the configured file colour and automatic type subject written by the ordinary tagging route.
+- **Would confirm or clear it:** Set an explicit non-default box or folder colour in a scratch profile. Export that marker in ManualReviewUITests, read its catalogue record and compare the type, type subject and colour with an ordinarily tagged marker. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s107-verify`.
+
+### S-108 · Review Saved Photos can ignore PDF image and layout settings
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 6](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** ManualReview/ProcessorManualReviewFiling.swift, prepareGroup; OCR/PDFGenerator.swift, generateOutput and makeImagePageData.
+- **Suspected behaviour:** The review defaults to no size limit and one column and disables the layer options. Its documented pair format and opt-in Vision can be preserved while checking shared image, layout and scan-search settings.
+- **Would confirm or clear it:** Export the same synthetic oversized, slightly skewed photo with Vision on through Review Saved Photos and Process Files. Set a small PDF image target and non-default columns, and check embedded bytes, column layout, straightening and searchable image-page text. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s108-verify`.
+
+### S-109 · A resumed Mac 2B vote can mix window answers from two models
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 8](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** Segmentation/RunSegmentation.swift, WindowStageTransport.current; WindowSegmenter.swift, WindowKey and key; OCR/OCRProcessor+WindowSegmentation.swift, windowProposals.
+- **Suspected behaviour:** The saved window key omits the endpoint and model. In a partially answered run, the remaining windows can go to the new server or model from Settings.
+- **Would confirm or clear it:** Save one answered and one outstanding local window under eligible stand-in model A. Change the model and endpoint to B, Resume, and inspect the requests and vote inputs. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s109-verify`.
+
+### S-110 · Adoption verification can retain transient PDF memory across a full catalogue scan
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 9](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** Adoption/AdoptionVerification.swift, run; ArchiveCore CatalogueReader.snapshot and CataloguePDFIdentity.identify.
+- **Suspected behaviour:** The snapshot's cold PDF opens and XMP decodes all run before the verifier's per-file pool. How much transient memory accumulates over that stage needs measurement.
+- **Would confirm or clear it:** Run adoption verify on matched N and 4N synthetic catalogued PDFs. Measure peak RSS during CatalogueReader.snapshot and compare with a per-path pool control, accounting separately for the retained catalogue facts. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s110-verify`.
+
+### S-111 · A same-Mac 2B voter can call its server during managed-model work
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 10](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** Segmentation/LocalSegmenter.swift, LocalWindowTransport.send and call; LocalModels/LocalModelSupervisor.swift, withExternalServerTurn (HEAD).
+- **Suspected behaviour:** A same-Mac external server's warm-up and inference use the MLX HTTP slot without acquiring the app-managed worker's turn. S-102 includes this path. The suspected overlap concerns requests and the managed worker, not idle memory owned by the server.
+- **Would confirm or clear it:** Hold an app-managed stand-in read open and observe whether the same-Mac segmenter's warm-up or window request starts before the supervisor turn is free. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s111-verify`.
+
+### S-112 · A failed printed-note linking pass can leave no user-visible warning
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 13](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** OCR/PDFNoteLinkWriter.swift, linkedCandidate and append; SearchableArchival.write and PDFGenerator archival writes.
+- **Suspected behaviour:** Missing qpdf, a failed patch or timeout can yield a usable PDF with missing links and an empty unread-page list. Early timeout can also omit unread pages the scan had not reached.
+- **Would confirm or clear it:** Use TextLayerNoteLinkTests with detected links and an injected patch failure, then with an expired scan budget and unavailable qpdf. Verify the normal output survives and the failure reaches its caller, summary or preview. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s112-verify`.
+
+### S-113 · A direct heartbeat from one phone can bypass another phone's failed Drive check
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 14](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** Net/FileRelayReceiver.swift, scanOnce; Capture/CaptureSession.swift, isWaitingForRelayScan; LiveCaptureProcessor, finishSession and pending Finish checks.
+- **Suspected behaviour:** A fresh list failure leaves restored reports as the only relay evidence. Any direct status can waive the scan gate even when it came from a different phone and the unseen phone has new work.
+- **Would confirm or clear it:** In FileRelayTestDriver restore drained phone B, send a direct report from phone A, and make the listing throw with a new B sidecar waiting. Check Finish and its message. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s113-verify`.
+
+### S-114 · Capture settings hide failures to read or save the Drive client secret
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 15](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** Views/Settings/SettingsCaptureTab.swift, toggleRelayConfiguration, relayFields and signInToDrive; Models/KeychainHelper.swift, load, exists and save.
+- **Suspected behaviour:** A failed read looks like an absent secret. Two save paths discard the result, and OAuth can use a secret only present in the field.
+- **Would confirm or clear it:** Use a failing Keychain stand-in in SettingsTabsUITests. Open Configure with a read failure, then edit and try Sign in with a save failure. Check the displayed status and whether sign-in starts. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s114-verify`.
+
+### S-115 · Manual review can offer a duplicate export after a workspace receipt save fails
+
+- **Raised:** Claude Fable 5.1 with Opus 5.5 area readers (2026-12-02) and Codex GPT-6 (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `ddb097dcb`, [candidate 16](../old/W49.proc-arch-review-20261202.md#codex-refute-check-5-december-2026).
+- **Where:** ManualReview/ProcessorManualReviewFiling.swift, publish and Preview.filedKeys; ProcessorManualReviewWindow.swift, makePreview; ArchiveCore CataloguePairFiler.filePair.
+- **Suspected behaviour:** A verified pair can exist while the workspace ledger is absent. A normal new export can then use another directory and operation ID. Recover Prior Export already retries the original pair idempotently.
+- **Would confirm or clear it:** On scratch data inject failure after the first verified destination receipt and before result.json is installed. Reopen the same draft and invoke Export Reviewed Copies again. Check that it offers recovery or recognizes the filed group. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
+- **Status:** `open` — `W49.proc-s115-verify`.
