@@ -203,40 +203,23 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   what the user would lose; it does not finalize the withholding. Until the owner answers, the feature stays as it was
   before the item. This covers a feature already shipped that a new figure would take away. Withholdings decided before
   this rule are listed for his review by `W47.withheld-review`. Record: `13-stage-rules/14-owner-calls.md` call 13.
-- ✅ **W46 paid arms released (owner, 2026-10-21; 2026-11-13/28):** Stanford AI API gateway first (`$50/mo`, `$7/item` cap; use existing relay models only, no direct AI Studio Gemini prepay key). Full routing & `W46.model-sweep` wording: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
+- ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** Stop defaulting to the Stanford AI API gateway; prefer routes in this order whenever a route can serve the task cleanly:
+  1. **Subscriptions first (`$0` marginal API spend):** use the owner's signed-in subscriptions (Claude Code / `claude -p`, ChatGPT / Codex CLI, Google AI Ultra / Gemini CLI) for benchmarks, experiments, truth/label drafting, and model sweeps wherever the needed model is available and subscription limits/resets allow (supersedes the 2026-10-21 "Plan routes wait for the gateway" restriction; still observe rate limits/resets, keep raw replies and archival pages local, and prefer dedicated CLI/batch runners over burning coding-session subagent context on bulk page reading).
+  2. **Google Colab second:** use the owner's personal Google Colab session (`(cluster: colab)`, `colab_cli_run.py`) for open-weight models and GPU workloads using available compute units; Sherlock stays `PREP_ONLY` fallback (`no-sherlock.sh`). Every cluster job requires a size-and-necessity review in `execution-plans/items/<TAG>.md` + `$0` dry-run first. Full cluster rules: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
+  3. **Stanford AI API Gateway third:** `https://aiapi-prod.stanford.edu/v1/chat/completions` (existing relay models only, `$50/mo` PTA, `$7/item` cap; no direct AI Studio Gemini prepay key) only when subscriptions and Colab cannot cover the model/task.
+  4. **OpenRouter fourth:** paid hosted API fallback only when the first three routes cannot serve the model, behind a full price estimate and the `$7/item` ceiling (log deferred paid runs in [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the same commit).
 - **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** For suspects, one independent session writes a failing test on unpatched code and fixes the bug in the same session (skip redundant 3rd `-check` sessions once a test proves the defect). On **routine 12-commit cadence passes** (`W49.proc-arch-review`), **alternate** model families (Claude one pass, Codex the next) and rely on failing-test-first as the mechanical refute check — no cross-family ping-pong on routine passes. Keep full **two-family pairing** (cross-family refute-check + independent second-eyes hunt) at **major milestones / pre-RC gates** (`1.0 RC`, `1.1 RC`, `W50.rc-reverify`) and for `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** write every pending bug candidate directly into `verification/SUSPECTS.md` (tracked by Agent Manager) or queue a concrete refute item in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (`check-tracker-sync.sh` enforces this).
 - **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** Whenever a losing benchmark/experiment arm beats the winner by a material margin on a secondary metric (e.g., ≥2 points on Find recall, accuracy, speed, or failure rate), do **not** simply close with "keep A". Diagnose why B won on that metric and check whether an obvious, cheap hybrid captures both. Automatically queue small (`S`, `$0` or `≤$7`), single-item hybrids or obvious improvements in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when it is larger, over `$7`, or a genuine product trade-off.
 - **Ask before speculative compatibility layers or multi-item R&D campaigns (owner, 2026-12-02):** Get owner sign-off before building optional compatibility/mirror systems or queueing multi-item R&D/training chains (this does not block queueing a single small `S` obvious improvement/hybrid under the synthesis rule above).
 - **Archive materials access (owner, 2026-11-29).** All access short of online publication is approved, including sharing privately with students and uploading to private Colab without reconfirmation. [Standing grant](OWNER_AUTHORIZATIONS.md#archive-materials-access).
 - ✅ **Benchmark uploads are authorized (owner, 2026-10-25).** The frozen 96 owner benchmark pages and 12 public pages,
-  with their region and tile crops, may go to `https://aiapi-prod.stanford.edu/v1/chat/completions` (Processor Gateway
-  key, Gemini 3.7 Flash); adjudicated truth text is not sent. Comparable benchmark image uploads and experiment work
-  through the approved gateway proceed without another upload-permission question. Spending limits, corpus safety
+  with their region and tile crops, may go to approved model routes under the routing hierarchy above; adjudicated truth text is not sent. Comparable benchmark image uploads and experiment work
+  proceed without another upload-permission question. Spending limits, corpus safety
   rules and the Sherlock handoff remain.
-- ⛔ **Plan routes wait for the gateway (owner, 2026-10-21).** No bench or experiment arm runs a model through the
-  Claude or ChatGPT plan (`claude -p`, `codex exec`, the app's Local Agent backend) until `W46.gateway-models-ok` is
-  ticked; that arm then runs through the gateway, in the item's `-paid` half, and the rest of the item goes ahead.
-  Coding sessions (the engine running on the plan) are not arms.
-  **Owner exception, 2026-11-29, extended 2026-11-30 and 2026-12-05:** The GPT OCR items `W46.gpt-subscription-ocr`,
-  `W46.gpt-subscription-ocr-full` and `W46.gpt-6-luna-subscription-ocr`, plus the 2026-12-05 ChatGPT-subscription
-  benchmark items `W52.gpt-seg-c3-teacher-check`, `W52.gpt-ocr-astra-terra`, `W52.gpt-date-image-rotation`,
-  `W52.gpt-note-link-vlm-pilot` (1.1) and `W46.gpt-seg-crest-lincoln-c3` (2.0), use the ChatGPT subscription through
-  signed-in Codex CLI. The companion Claude benchmark and other gateway items keep their existing routes.
-  **Owner exception, 2026-12-01 walkthrough:** the note-link labels (`W49.note-link-train-seed` and the truth it
-  produces) are established by a Claude session on the subscription reading the private Zotero pages, with the owner
-  settling only low-confidence links. Other reading of pages as data keeps the rules here.
-- ⛔ **A coding session's subagents are not readers either (owner, 2026-10-30).** The plan's usage is for building
-  the app. Reading corpus pages or texts as data (truth drafts, labels, rulings, page-by-page readings) goes to the
-  gateway (Gemini 3.7 Flash first) or an open model, never to Claude subagents in the session. No Claude arm is added
-  where Gemini already answers the question.
 - ⛔ **No ABBYY text (owner, 2026-10-30).** The app will not use the corpus PDFs' ABBYY text layer, because LLM OCR
   is much better. No new arm, prompt, route or training row takes it as input. Results already scored stay as they are. A set
   chosen by the ABBYY text (W46.date-image's unprinted-year documents: the year is not in the ABBYY text) says so
   where it is reported. Images already follow the JPEG-originals rule (2026-10-22).
-- ⛔ **GPU cluster work defaults to Google Colab (`(cluster: colab)`, `colab_cli_run.py`); Sherlock stays `PREP_ONLY` fallback (`no-sherlock.sh`); every cluster job requires a size-and-necessity review in `execution-plans/items/<TAG>.md` + `$0` dry-run first.** Full rules: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-03)".
-- **Paid hosted benchmarking:** open-weight models first; a paid hosted bench run goes behind a full price estimate
-  and the $7 rule. A session that defers a paid run adds a line to
-  [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the same commit, so none is lost.
 - ⛔ **Tier‑2 review, scratch‑only tests and no‑force git discipline all stand.** "No production data" means **no
   compatibility burden** — not less care, and it skips no gate.
 
