@@ -125,9 +125,35 @@ for path in sys.argv[2:]:
 PY
 )" || baduses="uses audit could not run"
 
+# Owner, 2026-12-05: prevent unqueued bug candidates from being stranded in gitignored `old/` review records.
+orphancands="$(python3 -I - "$ROOT" "$TODO" <<'PY'
+import glob, os, re, sys
+root, todo_path = sys.argv[1], sys.argv[2]
+old_dir = os.path.join(root, "old")
+if not os.path.isdir(old_dir):
+    sys.exit(0)
+todo = open(todo_path, encoding="utf-8").read()
+open_refutes = [line for line in todo.splitlines() if re.match(r"^\s*[-*]\s+\[ \]", line) and "refute" in line.lower()]
+marker = re.compile(r"(filed no tracker items|candidates below are for .* to refute|await the next .* refute)", re.I)
+closed = re.compile(r"^\s*(Refute-check closed:|All candidates resolved:)", re.M | re.I)
+for path in sorted(glob.glob(os.path.join(old_dir, "W49.proc-arch-review-*.md"))):
+    text = open(path, encoding="utf-8", errors="replace").read()
+    if not marker.search(text) or closed.search(text):
+        continue
+    rel = "old/" + os.path.basename(path)
+    if not any(rel in line or os.path.basename(path) in line for line in open_refutes):
+        print(f"{rel}: contains unqueued refute candidates with no open refute item in SUITE_TODO.md")
+PY
+)" || orphancands="orphan-candidates audit could not run"
+
 if [ -n "$baduses" ]; then
   printf '%s\n' "$baduses" | sed 's/^/  ⚠ BAD USES TAG — /'
   echo "      The claim helper refuses these items, so they never run. Fix the tag in BOTH trackers (README: uses)."
+fi
+
+if [ -n "$orphancands" ]; then
+  printf '%s\n' "$orphancands" | sed 's/^/  ⚠ UNQUEUED CANDIDATES IN old/ — /'
+  echo "      Put pending candidates in verification/SUSPECTS.md or queue an open refute item in SUITE_TODO.md + AUTONOMOUS_PLAN.md (owner, 2026-12-05)."
 fi
 
 if [ -n "$hiddentag" ]; then
@@ -135,7 +161,7 @@ if [ -n "$hiddentag" ]; then
   echo "      Start the first line with the tag: - [x] **TAG — <title>** · §<section> · SHIPPED <date> (SUITE_TODO_DONE.md header)."
 fi
 
-if [ -z "$report" ] && [ -z "$untracked" ] && [ -z "$unparseable" ] && [ -z "$baduses" ] && [ -z "$hiddentag" ]; then
+if [ -z "$report" ] && [ -z "$untracked" ] && [ -z "$unparseable" ] && [ -z "$baduses" ] && [ -z "$hiddentag" ] && [ -z "$orphancands" ]; then
   [ "$QUIET" = 1 ] || echo "  ✓ tracker-sync: plan WORK QUEUE and SUITE_TODO agree on all $overlap shared items"
   exit 0
 fi
