@@ -142,11 +142,14 @@ calls are section 1.
     the 48 letters past 3,000 characters; recipient and place tie; +$0.55 per 1,000 letters
     (`ArchiveProcessor/segbench-results/ent-8k-paired.md`). W47.wh-ent-8k-apply builds it.
 19. **The ChatGPT plan route against OpenAI's real servers (2026-11-19, walkthrough of 16:07;
-    W49.proc-chatgpt-real-signin-owner-ok).** Yes: the owner signs in once with a real ChatGPT account in the Processor's
-    own Sign in with ChatGPT (the Codex login does not carry over: the route registers its own client id) after the
-    plan's weekly reset on Sat 21 Nov 13:25, since a request on the spent week could not be told from a real failure.
-    W49.proc-chatgpt-real-signin then runs one real segmentation window and fixes what fails. Reason: the suite is
-    for other users, and one with only a ChatGPT plan would take this route.
+    W49.proc-chatgpt-real-signin-owner-ok; superseded 2026-12-05).** Originally yes: the owner planned to sign in once
+    with a real ChatGPT account in the Processor's own Sign in with ChatGPT after the Nov 21 reset. On 2026-11-28 the
+    owner tried with his Stanford workspace account and hit OpenAI's institutional block (*"Your organization restricts
+    access to this open-source app"*), prompting `W40.fix-processor-codex-cli-segmentation` and
+    `W40.fix-processor-chatgpt-settings-clarity` (shipped 2026-11-29) for the **Through Codex CLI** route. On
+    2026-12-05, since free personal accounts are ineligible for `chatgpt.tokens.use.direct` inference, the owner closed
+    `W49.proc-chatgpt-real-signin` and accepted the direct browser plan route as fake-tested in
+    `ArchiveProcessor/KNOWN_ISSUES.md` until a personal Plus/Pro account is available.
 20. **Notes keeps what is typed (2026-11-19, after the walkthrough of 16:07; W49.notes-keep-blank-lines).** The four
     blank-line and empty-list losses W40.fix-notes-editor-lines accepted as "Markdown has no form for it" were the
     session's trade-off, not a limit: Markdown can hold them (`&nbsp;` paragraphs, a bare `-` item) at the cost of

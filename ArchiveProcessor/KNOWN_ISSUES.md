@@ -1646,7 +1646,7 @@ Runtime evidence and the final unattended rerun are under `verification/evidence
   plan request takes inline `input_image` parts (if not, it fails with `subscription_sharing_unsupported_capability`,
   which stops the run, and the window would have to be sent another way); whether it takes `reasoning.effort`; and
   how the issued client id behaves when a different account signs in after a sign-out (the app starts a new
-  registration then, which OpenAI's docs allow). (queued: W49.proc-chatgpt-real-signin)
+  registration then, which OpenAI's docs allow). (accepted: owner 2026-12-05 — Stanford's ChatGPT workspace blocks open-source OAuth Sign in with ChatGPT (tested 2026-11-28), free personal accounts are ineligible for `chatgpt.tokens.use.direct`, and institutional/Enterprise accounts have the Through Codex CLI route shipped in W40.fix-processor-codex-cli-segmentation; the direct personal-plan browser route remains fake-tested until a personal Plus/Pro account is available; W49.proc-chatgpt-real-signin closed)
 - **No meter, so no share.** OpenAI gives an app no usage figure, so the ChatGPT line is the bench's token figure
   and its API list price, labelled approximate, never a share of the plan. A usage limit stops the run resumably
   with the Manage usage link; there is no 90% pause as Claude's plan route has. (accepted: OpenAI gives an app no usage figure, so the approximate token and list-price line is the most the route can show)
