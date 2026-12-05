@@ -45,6 +45,11 @@ What the bench has measured, as one page you can read and share. It has seven pa
    `date-tagging.md` there). Beside it, the staged pipeline (rule candidates, a chooser, propagation, the residue
    to Qwen3.6 27B with a quote checked) against one shot, from `date-traceable.json` (W46.date-traceable;
    `date-traceable.md`).
+   The [unified metadata benchmark](../ArchiveProcessor/segbench-results/metadata-unified-lead-all-arms.md)
+   reports dates proposed before the trace and propagation, along with entities and item fields. It compares
+   GPT‑6.2 Astra and GPT‑6.1 Terra with the Claude arms on the same frozen 150 documents, with and without page
+   images alongside the Apple Vision text. On its separate 135-document year-tagged panel, with images,
+   Astra matched 121 years exactly (Fable 119) and Terra matched 122 (Haiku 115).
 7. **Public truth sets.** The reference routes (Gemini 3.8 Flash, Qwen3-VL 235B, and Apple Vision on the
    Latin-script pages) on 440 pages of published transcriptions in seven strata: Dutch and Romance archival hands,
    German Kurrent, charters before 1600, early print with Fraktur, Arabic manuscripts, Greek minuscule and Hebrew

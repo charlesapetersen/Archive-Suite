@@ -5059,6 +5059,7 @@
   },
   "truth_docs": 68
  },
+ "gpt_vs_claude": {},
  "item": "W49.proc-metadata-consolidate-lead",
  "item_fields": {
   "by_part": {
@@ -12907,7 +12908,7 @@
    "tagging|recipient_place": "too close",
    "tagging|title": "never filled"
   },
-  "sideways": 5,
+  "sideways": 3,
   "stratified": {
    "draft-gemini|byline": {
     "census": [
@@ -14837,8 +14838,10 @@
   }
  },
  "lead": true,
+ "lead_panel_sha256": "f086bad769a6832ecf4032a65cb9f25655d5539bda0327ae68c4e15cbfd6d780",
  "lead_usage": {
   "lead-fable-5.1-image": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 2.26,
    "input_tokens_mean": 2,
    "list_usd_mean": 0.22260640166666668,
@@ -14851,6 +14854,7 @@
    "wall_median": 7.93
   },
   "lead-fable-5.1-text": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 0,
    "input_tokens_mean": 2,
    "list_usd_mean": 0.11779433333333333,
@@ -14863,6 +14867,7 @@
    "wall_median": 6.9350000000000005
   },
   "lead-gemini-3.8-flash-image": {
+   "aistudio_estimated_total_usd": 0.770488,
    "images_mean": 2.26,
    "input_tokens_mean": 5478.1,
    "list_usd_mean": null,
@@ -14875,6 +14880,7 @@
    "wall_median": 5.105
   },
   "lead-gemini-4-hydrogen-image": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 2.26,
    "input_tokens_mean": 20347.866666666665,
    "list_usd_mean": null,
@@ -14887,6 +14893,7 @@
    "wall_median": 12.02
   },
   "lead-gemini-4-neon-image": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 2.26,
    "input_tokens_mean": 19426.133333333335,
    "list_usd_mean": null,
@@ -14899,6 +14906,7 @@
    "wall_median": 20.36
   },
   "lead-haiku-4.5-image": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 2.26,
    "input_tokens_mean": 10,
    "list_usd_mean": 0.05490303333333334,
@@ -14911,6 +14919,7 @@
    "wall_median": 67.14500000000001
   },
   "lead-haiku-4.5-text": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 0,
    "input_tokens_mean": 2419.0666666666666,
    "list_usd_mean": 0.049504186666666665,
@@ -14923,6 +14932,7 @@
    "wall_median": 70.905
   },
   "lead-opus-5.5-image": {
+   "aistudio_estimated_total_usd": null,
    "images_mean": 2.26,
    "input_tokens_mean": 2,
    "list_usd_mean": 0.09084816,

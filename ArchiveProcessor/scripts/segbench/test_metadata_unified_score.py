@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -70,6 +71,7 @@ class Measures(unittest.TestCase):
         other = {"a": (1946, None, True), "b": (1950, None, False), "c": (1960, None, True)}
         p = S.date_paired(other, preds, tags, ds)
         self.assertEqual((p.get("both", 0), p["only_a"], p["only_b"], p.get("neither", 0)), (0, 2, 1, 0))
+        self.assertEqual(S.date_paired(other, preds, tags, ds, month=True), {"only_b": 1, "p": 1.0})
 
     def test_date_evidence_checks_quote_in_cited_text(self):
         d = {"id": "x", "pages": ["f/0010.pdf", "f/0011.pdf"], "near": ["f/0009.pdf", "f/0012.pdf"]}
@@ -128,6 +130,22 @@ class Measures(unittest.TestCase):
 
 
 class TruthAllowance(unittest.TestCase):
+    def test_frozen_lead_panel_excludes_extras_and_refuses_a_gap(self):
+        ds = [{"id": i} for i in ("a", "b", "c")]
+        order = (["b", "a", "c"], ["b"])
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(M, "CACHE", Path(folder)), \
+                mock.patch.object(S.ML, "order", return_value=order):
+            arms = ("lead-test", "historical-test")
+            for arm in arms:
+                replies = M.CACHE / "replies" / arm
+                replies.mkdir(parents=True)
+                for i in ("a", "b", "c"):
+                    (replies / f"{i}.json").touch()
+            self.assertEqual(S.lead_panel(ds, arms, size=2), [ds[1], ds[0]])
+            (replies / "b.json").unlink()
+            with self.assertRaisesRegex(SystemExit, "historical-test: 1/2 replies missing"):
+                S.lead_panel(ds, arms, size=2)
+
     def test_unknown_arm_is_refused_before_loading_benchmark_inputs(self):
         with mock.patch.object(M, "docs", side_effect=AssertionError("must not load inputs")):
             with self.assertRaisesRegex(SystemExit, "unregistered metadata arm"):
