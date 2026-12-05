@@ -74,6 +74,12 @@ Owner updates (2026-11-30 and **2026-12-02**):
     - Verify real Launch Services cross-app handoffs (`Reader ↔ Processor`, `Reader → Notes → Reader`, `archivereader://`, `archivenotes://`), **Diagnostics / Export Logs / Check for Updates** in Release sandbox, and `Agent Tools` (`archivesuite` CLI smoke).
   - Record evidence under `verification/evidence/core/W50.rc-older-macos-smoke.md`; file `W40.fix-*` for any failure, or feed any OS-floor / feature-availability findings into `W50.rc-docs-sync` and `W50.rc-release-kit` before Closed Beta (`1.0.0-beta.1`).
 
+- **`W50.rc-older-macos-functional` [M · Tier-2]** (`lane: suite`, `uses: build,vm`, added by owner **2026-12-04**):
+  - Follow-up to the launch-only `W50.rc-older-macos-smoke` while `TART_HOME="/Volumes/Archive Test/tart"` is attached: run the full functional pipeline (`docs/sample-mini-archive.zip` Apple Vision + `visionocrkit-models-1` + PDFium `Improve OCR` → Reader → Notes + real cross-app handoffs + Release-sandbox Diagnostics/Export Logs/Check for Updates), test `LocalModelSupervisor`'s `uv` + `mlx-vlm==0.7.4` (`--only-binary :all:`) wheel resolution & import on macOS 14 Sonoma, and perform a sighted Light/Dark screenshot audit of real windows (Processor main + 7-tab Settings + Settings Advisor macOS 26+/27+ notices, Reader collection/viewer/inspector, Notes browser/editor/preview) for pre-Liquid-Glass layout, toolbar chrome, contrast, and clipping. Record evidence in `verification/evidence/core/W50.rc-older-macos-functional.md`.
+
+- **`W50.rc-sequoia-vm-smoke` [M · Tier-2]** (`lane: suite`, `uses: build,vm`, added by owner **2026-12-04**):
+  - Clean **macOS 15 Sequoia** (`macos-sequoia-vanilla`) Tart VM verification on `TART_HOME="/Volumes/Archive Test/tart"` covering the same Release DMG install, functional `docs/sample-mini-archive.zip` pipeline, `mlx-vlm==0.7.4` wheel resolution/import, Release-sandbox checks, and sighted Light/Dark UI screenshot audit across all three apps. Record evidence in `verification/evidence/core/W50.rc-sequoia-vm-smoke.md`.
+
 - **`W50.rc-reverify` [M-L · Tier-2]** (`lane: suite`, `uses: build,vm`):
   - Post-1.1 release-candidate verification pass (superseding Nov 26's `W40.h2`, run at RC HEAD with cross-family review sign-off):
     - Re-run every journey (`d1`–`d11`, Android Release APK E2E, iOS simulator E2E), full VM UI suites, layout/visual/accessibility sweeps (`e9`–`e13`), TSan/ASan (`e1`), and crash/leak harvest (`e2`).
