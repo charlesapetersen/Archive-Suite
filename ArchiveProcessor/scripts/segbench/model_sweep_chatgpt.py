@@ -152,16 +152,16 @@ class Codex:
             raise CollectionStopped("Codex subscription limit. Resume after the indicated reset.")
         raise CollectionStopped("Codex request failed. The request remains pending.")
 
-    async def verify_models(self):
+    async def verify_models(self, models=MODELS):
         catalog = await self.rpc("model/list", {"limit": 100})
         available = {
             m["model"] for m in catalog["data"] if "image" in m.get("inputModalities", [])
             and any(e["reasoningEffort"] == EFFORT for e in m.get("supportedReasoningEfforts", []))
         }
-        if MODELS.keys() - available:
-            raise CollectionStopped("Codex did not list both selected models with images and low effort.")
+        if set(models) - available:
+            raise CollectionStopped("Codex did not list the selected models with images and low effort.")
 
-    async def check_usage(self):
+    async def check_usage(self, *, included_only=False):
         result = await self.rpc("account/rateLimits/read", {})
         now = time.time()
         windows = [result["rateLimits"], *(result.get("rateLimitsByLimitId") or {}).values()]
@@ -173,11 +173,19 @@ class Codex:
             until = ", ".join(dt.datetime.fromtimestamp(t).astimezone().isoformat() for t in resets)
             detail = f"Reset time from Codex is {until}." if until else "Reset time is unavailable."
             raise CollectionStopped(f"Codex subscription guard reached. {detail}")
+        if included_only and (result.get("ordinaryUsageAllowed") is not True or any(
+            (credits := snapshot.get("credits")) and (credits.get("hasCredits") or credits.get("unlimited"))
+            for snapshot in windows
+        )):
+            raise CollectionStopped("Codex could not confirm included usage without a credits balance.")
 
     async def read(self, row, model):
+        return await self.read_inputs(codex_input(row), model, INSTRUCTIONS)
+
+    async def read_inputs(self, inputs, model, instructions):
         thread = await self.rpc("thread/start", {
             "model": model, "modelProvider": "openai", "ephemeral": True, "sandbox": "read-only",
-            "approvalPolicy": "never", "developerInstructions": INSTRUCTIONS,
+            "approvalPolicy": "never", "developerInstructions": instructions,
             "config": {"model_reasoning_effort": EFFORT},
         })
         if (thread["model"], thread["reasoningEffort"], thread["modelProvider"]) != (model, EFFORT, "openai"):
@@ -185,7 +193,7 @@ class Codex:
         thread_id = thread["thread"]["id"]
         started = time.monotonic()
         await self.send({"id": "turn", "method": "turn/start", "params": {
-            "threadId": thread_id, "input": codex_input(row),
+            "threadId": thread_id, "input": inputs,
         }})
         text, usage = "", None
         while True:

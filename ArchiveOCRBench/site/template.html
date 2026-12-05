@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -303,6 +303,12 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Printed note and citation links: a rule check on whole books</h2><span class="meta">same Vision text · before and after</span></div>
     <div class="tbl"><table><thead><tr><th>Work</th><th>Layout</th><th>Note links before</th><th>After</th><th>Citation links before</th><th>After</th></tr></thead><tbody id="nlr-rows"></tbody></table></div>
     <p class="note" id="nlr-note"></p>
+  </section>
+  <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
+    <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Detector</th><th scope="col">Usable replies</th><th scope="col">Markers recalled</th><th scope="col">Links matched</th><th scope="col">Backmatter endnote links matched</th><th scope="col">Unmatched links</th><th scope="col">Median Codex seconds</th></tr></thead><tbody id="note-link-vlm-rows"></tbody></table></div>
+    <p class="note">Each detector supplied only marker labels and boxes. All three sets of boxes were replayed through the same Archive Processor linker. Link credit matches the source page and destination type (same page or elsewhere in the work). Exact destinations were outside the reference answers. The GPT runs used included ChatGPT subscription usage at low effort with $0 in additional charges.</p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-note-link-vlm-pilot.md">Measurement card and paired page comparisons</a></p>
   </section>
 
   <header class="part" id="farmshare">
@@ -1356,6 +1362,19 @@ const NLR = DATA.note_link_rules;
 document.getElementById('nlr-rows').innerHTML = NLR.rows.map(r => '<tr><td>' + r.work + '</td><td>' + r.layout + '</td><td>' + r.before + '</td><td>' + r.after +
   '</td><td>' + r.citations_before + '</td><td>' + r.citations_after + '</td></tr>').join('');
 document.getElementById('nlr-note').textContent = NLR.dropped + ' ' + NLR.scope + ' Source: ' + NLR._source;
+
+const noteLinkPilot = DATA.note_link_vlm_pilot;
+if (noteLinkPilot) {
+  const fraction = (n, d) => `${n} / ${d} (${(100 * n / d).toFixed(1)}%)`;
+  document.getElementById('note-link-vlm-rows').innerHTML = Object.values(noteLinkPilot.arms).map(arm => {
+    const { pooled, backmatter_endnotes: endnotes } = arm.groups;
+    return `<tr><td>${arm.name}</td><td>${pooled.usable_replies} / ${pooled.pages}</td>` +
+      `<td>${fraction(pooled.matched_markers, pooled.gt)}</td><td>${fraction(pooled.correct_links, pooled.gt)}</td>` +
+      `<td>${fraction(endnotes.correct_links, endnotes.gt)}</td><td>${pooled.wrong_links}</td>` +
+      `<td>${arm.median_seconds?.toFixed(1) ?? '—'}</td></tr>`;
+  }).join('');
+  document.getElementById('note-link-vlm-pilot').hidden = false;
+}
 
 // Part 4: FarmShare.
 const FS = DATA.farmshare;

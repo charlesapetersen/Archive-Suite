@@ -130,6 +130,22 @@ class BenchChartsTests(unittest.TestCase):
             self.assertEqual(rot_row["heldout"], report["rotation"]["routes"][model]["bench"]["heldout"])
             self.assertIsNone(rot_row["owner96"])
 
+    def test_note_link_pilot_keeps_all_arms_on_the_same_frozen_support(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        report = json.loads((build.RESULTS / "gpt-note-link-vlm-pilot.json").read_text())
+        pilot = data["note_link_vlm_pilot"]
+        self.assertEqual(pilot, report)
+        self.assertEqual(set(pilot["arms"]), {"gpt-6.2-astra", "gpt-6.1-terra", "gemini-4-neon-low"})
+        for arm in pilot["arms"].values():
+            for cohort, support in (("pooled", (81, 144)), ("backmatter_endnotes", (34, 84))):
+                row = arm["groups"][cohort]
+                self.assertEqual((row["pages"], row["gt"]), support)
+        self.assertEqual(len(pilot["paired"]), 3)
+        self.assertEqual(pilot["spent_usd"], 0)
+        html = (ROOT / "site" / "index.html").read_text()
+        self.assertIn('id="note-link-vlm-pilot"', html)
+        self.assertIn("DATA.note_link_vlm_pilot", html)
+
     def test_family_rerun_keeps_the_matched_crop_route_out_of_the_whole_page_sweep(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())
         sweep = d["public"]["open_sweep"]

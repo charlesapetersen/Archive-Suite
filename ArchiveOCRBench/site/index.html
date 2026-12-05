@@ -43,7 +43,7 @@ p { margin: 0; max-width: 68ch; color: var(--fg-2); }
 .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .dots { width: 18px; border-top: 2px dotted var(--other); display: inline-block; }
 section.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 20px 16px; display: grid; gap: 12px; min-width: 0; }
-#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden] { display: none; }
+#hands-icl[hidden], #gpt-subscription-ocr[hidden], #claude-gateway-ocr[hidden], #printed-pilot[hidden], #note-link-vlm-pilot[hidden] { display: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .meta { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .plot { position: relative; height: 440px; }
@@ -303,6 +303,12 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Printed note and citation links: a rule check on whole books</h2><span class="meta">same Vision text · before and after</span></div>
     <div class="tbl"><table><thead><tr><th>Work</th><th>Layout</th><th>Note links before</th><th>After</th><th>Citation links before</th><th>After</th></tr></thead><tbody id="nlr-rows"></tbody></table></div>
     <p class="note" id="nlr-note"></p>
+  </section>
+  <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
+    <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Detector</th><th scope="col">Usable replies</th><th scope="col">Markers recalled</th><th scope="col">Links matched</th><th scope="col">Backmatter endnote links matched</th><th scope="col">Unmatched links</th><th scope="col">Median Codex seconds</th></tr></thead><tbody id="note-link-vlm-rows"></tbody></table></div>
+    <p class="note">Each detector supplied only marker labels and boxes. All three sets of boxes were replayed through the same Archive Processor linker. Link credit matches the source page and destination type (same page or elsewhere in the work). Exact destinations were outside the reference answers. The GPT runs used included ChatGPT subscription usage at low effort with $0 in additional charges.</p>
+    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-note-link-vlm-pilot.md">Measurement card and paired page comparisons</a></p>
   </section>
 
   <header class="part" id="farmshare">
@@ -83968,6 +83974,432 @@ null,
 }
 }
 },
+"note_link_vlm_pilot":{
+"tag":"W52.gpt-note-link-vlm-pilot",
+"source":"W49 frozen development pages and cached Gemini 4 Neon replies",
+"reasoning_effort":"low",
+"spent_usd":0,
+"historical_neon":{
+"label_recall":[
+144,
+144
+],
+"pooled_links":[
+105,
+144
+],
+"backmatter_endnote_links":[
+74,
+84
+],
+"wrong_links":0
+},
+"arms":{
+"gpt-6.2-astra":{
+"name":"GPT-6.2 Astra",
+"groups":{
+"1-col footnotes":{
+"pages":14,
+"gt":13,
+"detected":13,
+"matched_markers":13,
+"correct_links":8,
+"wrong_links":0,
+"usable_replies":14
+},
+"1-col endnotes":{
+"pages":19,
+"gt":45,
+"detected":45,
+"matched_markers":45,
+"correct_links":45,
+"wrong_links":0,
+"usable_replies":19
+},
+"whole-book footnotes":{
+"pages":20,
+"gt":42,
+"detected":42,
+"matched_markers":42,
+"correct_links":21,
+"wrong_links":0,
+"usable_replies":20
+},
+"2-up endnotes":{
+"pages":15,
+"gt":39,
+"detected":39,
+"matched_markers":39,
+"correct_links":38,
+"wrong_links":0,
+"usable_replies":15
+},
+"no-note control":{
+"pages":13,
+"gt":5,
+"detected":5,
+"matched_markers":5,
+"correct_links":2,
+"wrong_links":0,
+"usable_replies":13
+},
+"pooled":{
+"pages":81,
+"gt":144,
+"detected":144,
+"matched_markers":144,
+"correct_links":114,
+"wrong_links":0,
+"usable_replies":81
+},
+"backmatter_endnotes":{
+"pages":34,
+"gt":84,
+"detected":84,
+"matched_markers":84,
+"correct_links":83,
+"wrong_links":0,
+"usable_replies":34
+}
+},
+"median_seconds":6.2,
+"metered_replies":81,
+"codex_tokens":{
+"inputTokens":1852611,
+"cachedInputTokens":1305472,
+"outputTokens":3066,
+"reasoningOutputTokens":0
+}
+},
+"gpt-6.1-terra":{
+"name":"GPT-6.1 Terra",
+"groups":{
+"1-col footnotes":{
+"pages":14,
+"gt":13,
+"detected":12,
+"matched_markers":12,
+"correct_links":7,
+"wrong_links":0,
+"usable_replies":14
+},
+"1-col endnotes":{
+"pages":19,
+"gt":45,
+"detected":45,
+"matched_markers":45,
+"correct_links":45,
+"wrong_links":0,
+"usable_replies":19
+},
+"whole-book footnotes":{
+"pages":20,
+"gt":42,
+"detected":42,
+"matched_markers":42,
+"correct_links":21,
+"wrong_links":0,
+"usable_replies":20
+},
+"2-up endnotes":{
+"pages":15,
+"gt":39,
+"detected":39,
+"matched_markers":39,
+"correct_links":38,
+"wrong_links":0,
+"usable_replies":15
+},
+"no-note control":{
+"pages":13,
+"gt":5,
+"detected":5,
+"matched_markers":5,
+"correct_links":2,
+"wrong_links":0,
+"usable_replies":13
+},
+"pooled":{
+"pages":81,
+"gt":144,
+"detected":143,
+"matched_markers":143,
+"correct_links":113,
+"wrong_links":0,
+"usable_replies":81
+},
+"backmatter_endnotes":{
+"pages":34,
+"gt":84,
+"detected":84,
+"matched_markers":84,
+"correct_links":83,
+"wrong_links":0,
+"usable_replies":34
+}
+},
+"median_seconds":4.09,
+"metered_replies":81,
+"codex_tokens":{
+"inputTokens":1742275,
+"cachedInputTokens":1240704,
+"outputTokens":3165,
+"reasoningOutputTokens":121
+}
+},
+"gemini-4-neon-low":{
+"name":"Gemini 4 Neon",
+"groups":{
+"1-col footnotes":{
+"pages":14,
+"gt":13,
+"detected":13,
+"matched_markers":13,
+"correct_links":8,
+"wrong_links":0,
+"usable_replies":14
+},
+"1-col endnotes":{
+"pages":19,
+"gt":45,
+"detected":45,
+"matched_markers":45,
+"correct_links":45,
+"wrong_links":0,
+"usable_replies":19
+},
+"whole-book footnotes":{
+"pages":20,
+"gt":42,
+"detected":42,
+"matched_markers":42,
+"correct_links":21,
+"wrong_links":0,
+"usable_replies":20
+},
+"2-up endnotes":{
+"pages":15,
+"gt":39,
+"detected":39,
+"matched_markers":39,
+"correct_links":38,
+"wrong_links":0,
+"usable_replies":15
+},
+"no-note control":{
+"pages":13,
+"gt":5,
+"detected":5,
+"matched_markers":5,
+"correct_links":2,
+"wrong_links":0,
+"usable_replies":13
+},
+"pooled":{
+"pages":81,
+"gt":144,
+"detected":144,
+"matched_markers":144,
+"correct_links":114,
+"wrong_links":0,
+"usable_replies":81
+},
+"backmatter_endnotes":{
+"pages":34,
+"gt":84,
+"detected":84,
+"matched_markers":84,
+"correct_links":83,
+"wrong_links":0,
+"usable_replies":34
+}
+}
+}
+},
+"paired":[
+{
+"model":"gpt-6.2-astra",
+"comparator":"gpt-6.1-terra",
+"groups":{
+"pooled":{
+"matched_markers":{
+"delta_pp":0.69,
+"interval_pp":[
+0.0,
+2.26
+],
+"page_wins_ties_losses":[
+1,
+80,
+0
+]
+},
+"correct_links":{
+"delta_pp":0.69,
+"interval_pp":[
+0.0,
+2.26
+],
+"page_wins_ties_losses":[
+1,
+80,
+0
+]
+},
+"wrong_links_delta":0
+},
+"backmatter_endnotes":{
+"matched_markers":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"correct_links":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"wrong_links_delta":0
+}
+}
+},
+{
+"model":"gpt-6.2-astra",
+"comparator":"gemini-4-neon-low",
+"groups":{
+"pooled":{
+"matched_markers":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+81,
+0
+]
+},
+"correct_links":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+81,
+0
+]
+},
+"wrong_links_delta":0
+},
+"backmatter_endnotes":{
+"matched_markers":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"correct_links":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"wrong_links_delta":0
+}
+}
+},
+{
+"model":"gpt-6.1-terra",
+"comparator":"gemini-4-neon-low",
+"groups":{
+"pooled":{
+"matched_markers":{
+"delta_pp":-0.69,
+"interval_pp":[
+-2.26,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+80,
+1
+]
+},
+"correct_links":{
+"delta_pp":-0.69,
+"interval_pp":[
+-2.26,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+80,
+1
+]
+},
+"wrong_links_delta":0
+},
+"backmatter_endnotes":{
+"matched_markers":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"correct_links":{
+"delta_pp":0.0,
+"interval_pp":[
+0.0,
+0.0
+],
+"page_wins_ties_losses":[
+0,
+34,
+0
+]
+},
+"wrong_links_delta":0
+}
+}
+}
+],
+"bootstrap_rounds":5000
+},
 "scorable_photos":[
 [
 "All scorable photos",
@@ -85353,6 +85785,19 @@ const NLR = DATA.note_link_rules;
 document.getElementById('nlr-rows').innerHTML = NLR.rows.map(r => '<tr><td>' + r.work + '</td><td>' + r.layout + '</td><td>' + r.before + '</td><td>' + r.after +
   '</td><td>' + r.citations_before + '</td><td>' + r.citations_after + '</td></tr>').join('');
 document.getElementById('nlr-note').textContent = NLR.dropped + ' ' + NLR.scope + ' Source: ' + NLR._source;
+
+const noteLinkPilot = DATA.note_link_vlm_pilot;
+if (noteLinkPilot) {
+  const fraction = (n, d) => `${n} / ${d} (${(100 * n / d).toFixed(1)}%)`;
+  document.getElementById('note-link-vlm-rows').innerHTML = Object.values(noteLinkPilot.arms).map(arm => {
+    const { pooled, backmatter_endnotes: endnotes } = arm.groups;
+    return `<tr><td>${arm.name}</td><td>${pooled.usable_replies} / ${pooled.pages}</td>` +
+      `<td>${fraction(pooled.matched_markers, pooled.gt)}</td><td>${fraction(pooled.correct_links, pooled.gt)}</td>` +
+      `<td>${fraction(endnotes.correct_links, endnotes.gt)}</td><td>${pooled.wrong_links}</td>` +
+      `<td>${arm.median_seconds?.toFixed(1) ?? '—'}</td></tr>`;
+  }).join('');
+  document.getElementById('note-link-vlm-pilot').hidden = false;
+}
 
 // Part 4: FarmShare.
 const FS = DATA.farmshare;

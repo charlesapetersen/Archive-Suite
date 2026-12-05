@@ -149,8 +149,8 @@ def render_page_jpg(key: str, idx: int) -> Path:
     return jpg
 
 
-def build_replay_bin() -> Path:
-    bin_dir = PILOT_CACHE / "bin"
+def build_replay_bin(cache: Path = PILOT_CACHE) -> Path:
+    bin_dir = cache / "bin"
     mod_dir = bin_dir / "mod"
     mod_dir.mkdir(parents=True, exist_ok=True)
     bin_path = bin_dir / "note_link_vlm_replay"
@@ -170,6 +170,31 @@ def build_replay_bin() -> Path:
         "-framework", "CoreGraphics", "-framework", "Foundation",
     ], check=True)
     return bin_path
+
+
+def replay_markers(markers, lines):
+    """Convert the detector's normalized boxes and apply W49's reading order."""
+    sites = []
+    for marker in markers:
+        label = str(marker.get("label", "")).strip()
+        box = marker.get("box_2d")
+        if not label or not isinstance(box, list) or len(box) != 4:
+            continue
+        y0, x0, y1, x1 = [float(v) / 1000.0 for v in box]
+        if x1 > x0 and y1 > y0:
+            sites.append({"label": label, "box": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}})
+
+    def row_key(site):
+        box = site["box"]
+        cx = box["x"] + box["w"] / 2
+        cy = box["y"] + box["h"] / 2
+        for ri, line in enumerate(lines):
+            lb = line["box"]
+            if lb["x"] - 0.045 <= cx <= lb["x"] + lb["w"] + 0.045 and lb["y"] - 0.015 <= cy <= lb["y"] + lb["h"] + 0.015:
+                return ri, box["x"]
+        return int(cy * 1000), box["x"]
+
+    return sorted(sites, key=row_key)
 
 
 def main():
@@ -236,28 +261,7 @@ def main():
             dp = diag_pages[idx]
             lp = link_pages.get(idx, {})
             if idx in sampled_set:
-                vlm_ms = []
-                for m in preds[(key, idx)]["markers"]:
-                    lbl = str(m.get("label", "")).strip()
-                    b = m.get("box_2d")
-                    if not lbl or not isinstance(b, list) or len(b) != 4:
-                        continue
-                    y0, x0, y1, x1 = [float(v) / 1000.0 for v in b]
-                    if x1 <= x0 or y1 <= y0:
-                        continue
-                    vlm_ms.append({"label": lbl, "box": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}})
-                # Sort markers in reading order (by enclosing line row, then x)
-                lines = dp["lines"]
-                def row_key(m):
-                    cx = m["box"]["x"] + m["box"]["w"] / 2
-                    cy = m["box"]["y"] + m["box"]["h"] / 2
-                    for ri, ln in enumerate(lines):
-                        lb = ln["box"]
-                        if lb["x"] - 0.045 <= cx <= lb["x"] + lb["w"] + 0.045 and lb["y"] - 0.015 <= cy <= lb["y"] + lb["h"] + 0.015:
-                            return (ri, m["box"]["x"])
-                    return (int(cy * 1000), m["box"]["x"])
-                vlm_ms.sort(key=row_key)
-                markers = vlm_ms
+                markers = replay_markers(preds[(key, idx)]["markers"], dp["lines"])
             else:
                 markers = lp.get("markers", [])
             pages_in.append({

@@ -142,6 +142,12 @@ and a matched public sample of 150 pages, ten from each stratum. It shows answer
 time. The subscription run incurred $0 in additional charges and has no metered price for the price charts.
 See [the measurement card](../ArchiveProcessor/segbench-results/gpt-subscription-ocr.md).
 
+The printed note reference pilot in part 3 compares GPT-6.2 Astra, GPT-6.1 Terra and Gemini 4 Neon on the
+same 81 development pages. It reports marker recall and links that match by source page and destination type
+after the same Archive Processor linker replays all three detectors' boxes. The GPT replies used included
+ChatGPT subscription usage with $0 in additional charges. The [measurement card](../ArchiveProcessor/segbench-results/gpt-note-link-vlm-pilot.md)
+gives the per-layout results and paired intervals.
+
 The archive-label table gives per-field results for the external mlx-vlm Gemma route beside in-process Gemma and Apple
 Vision with the benchmark parser. It keeps the 135 photos encoded by the Processor separate from the 60-photo Pillow
 pilot. The raw-reader results, modeled proposals and measured app proposals have separate tables. The app-path table counts distinct box and folder labels as well as repeated turns. See [the label measurement card](../ArchiveProcessor/segbench-results/ct-gemma-route-fields.md).
