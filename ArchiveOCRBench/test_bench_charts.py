@@ -115,6 +115,21 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn("16/440", pub895["gemini3.8-flash"]["note"])
         self.assertIn("16/440", pub895["fs-churro"]["note"])
 
+    def test_gpt_image_sweep_keeps_the_matched_dating_and_heldout_rotation_support(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        report = json.loads(build.MODEL_SWEEP_CHATGPT.read_text())
+        dating = {r["arm"]: r for r in data["dating_image"]["rows"]}
+        rotation = {r["id"]: r for r in data["rotation"]["rows"]}
+        for model in build.SWEEP_GPT_NAMES:
+            date_row = dating["w52:" + model]
+            self.assertEqual(date_row["n"], 118)
+            self.assertEqual(date_row["exact"], report["dating"]["image_panel"][model]["exact"])
+            self.assertIn("ChatGPT plan", date_row["name"])
+            rot_row = rotation["vision=paddle>" + model]
+            self.assertEqual(rot_row["heldout"]["n"], 476)
+            self.assertEqual(rot_row["heldout"], report["rotation"]["routes"][model]["bench"]["heldout"])
+            self.assertIsNone(rot_row["owner96"])
+
     def test_family_rerun_keeps_the_matched_crop_route_out_of_the_whole_page_sweep(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())
         sweep = d["public"]["open_sweep"]

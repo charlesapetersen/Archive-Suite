@@ -455,6 +455,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="rotation" hidden>
     <div class="head"><h2>Turning the page upright</h2><span class="meta" id="rot-meta"></span></div>
     <p class="note" id="rot-note"></p>
+    <p class="note" id="rot-chatgpt" hidden>The ChatGPT rows use subscription replies on the held-out fallback calls. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
     <label for="rot-group">Pages </label><select id="rot-group"></select>
     <div class="tbl"><table><thead><tr><th>Route</th><th>Turns</th><th>Exact (95% CI)</th><th>Wrong axis</th><th>Flip</th><th>Abstain</th><th>Seconds a page</th><th>$ per 1,000 pages</th></tr></thead><tbody id="rot-rows"></tbody></table></div>
   </section>
@@ -540,6 +541,7 @@ footer p { font-size: 13px; }
   <section class="panel" id="date-image" hidden>
     <div class="head"><h2>Dates read off the page images</h2><span class="meta">122 documents whose year is not in the OCR text</span></div>
     <div class="tbl"><table><thead><tr><th>Arm</th><th>Input</th><th>Documents</th><th>Document year exact</th><th>Within one year</th><th>Owner's year found written on the page</th></tr></thead><tbody id="date-image-rows"></tbody></table></div>
+    <p class="note" id="date-image-chatgpt" hidden>The ChatGPT rows use the same 118 documents as the matched Gemini rows. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.md">Measurement card and paired results</a></p>
     <div class="tbl"><table><thead><tr><th>Class</th><th>Documents</th><th>Nearest dated before (exact / within one)</th><th>Nearest dated either side</th><th>Most similar page</th><th>Majority of 3 most similar</th></tr></thead><tbody id="date-image-retrieval"></tbody></table></div>
     <p class="note">The 122 are the owner's unprinted-year documents (classes A to D) that have a JPEG original of a first or second page. Each model was asked to quote every date on the pages and give the document's own date, with the images alone or with the OCR text as well; the owner's year is never in the prompt. "Found on the page" means a quoted date has the owner's year written in it. Gemini 3.7 Flash read the images alone through the Stanford gateway (about $0.34 for the 122, an estimate at 3.8's list price; the gateway serves no 3.8). The second table gives each document the year of the document whose first page looks most like its own (Apple Vision feature prints), against positional baselines; cells are exact / within one year ($0, this Mac). Full tables, and the typeface probe in <code>date-image-typeface.md</code>: <code>ArchiveProcessor/segbench-results/date-image.md</code>.</p>
   </section>
@@ -1734,6 +1736,7 @@ if (RO) {
   document.getElementById('rotation').hidden = false;
   document.getElementById('rot-meta').textContent = RO.meta;
   document.getElementById('rot-note').textContent = RO.note;
+  document.getElementById('rot-chatgpt').hidden = !RO.chatgpt_report;
   const sel = document.getElementById('rot-group');
   sel.innerHTML = Object.entries(RO.groups).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('');
   const draw = () => { document.getElementById('rot-rows').innerHTML = RO.rows.filter(r => r[sel.value] && r[sel.value].n).map(r => { const c = r[sel.value]; return '<tr><td>' + r.name + '</td><td>' + c.n + '</td><td>' + c.pct.toFixed(1) + '% (' + c.lo.toFixed(1) + '–' + c.hi.toFixed(1) + ')</td><td>' + c.axis + '</td><td>' + c.flip + '</td><td>' + c.abstain + '</td><td>' + (c.seconds == null ? '—' : c.seconds.toFixed(2)) + '</td><td>' + (1000 * c.usd_per_page).toFixed(2) + '</td></tr>'; }).join(''); };
@@ -2056,6 +2059,7 @@ if (DIM && DIM.rows.length) {
   document.getElementById('date-image-retrieval').innerHTML = DIM.retrieval.map(r => '<tr><td>' + (r.cls === 'all' ? 'All' : r.cls) +
     '</td><td>' + r.prev[2] + '</td><td>' + ew(r.prev) + '</td><td>' + ew(r.near) + '</td><td>' + ew(r.nn1) + '</td><td>' + ew(r.knn) + '</td></tr>').join('');
   document.getElementById('date-image').hidden = false;
+  document.getElementById('date-image-chatgpt').hidden = !DIM.chatgpt_report;
 }
 
 const DU = DATA.dating_undated;

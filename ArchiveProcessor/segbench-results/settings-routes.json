@@ -535,6 +535,88 @@
      ],
      "fallback": "rotation.vision",
      "conditions": []
+    },
+    {
+     "id": "reading-copy.gpt-6.2-astra-chatgpt",
+     "name": "Vision and PP-LCNet agree, else GPT-6.2 Astra (ChatGPT plan, low effort)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "chatgpt"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "owner-heldout": {
+       "value": "3 of 119 pages wrong at any turn, 464/476 turns exact",
+       "n": 119,
+       "truth": "owner-checked stored turns",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "rotation.routes.pages and turns",
+        "value": "3 of 119 pages wrong at any turn, 464/476 turns exact"
+       }
+      }
+     },
+     "cost": null,
+     "time": null,
+     "memory": null,
+     "caveats": [
+      "The GPT fallback was scored on the 45 held-out escalations.",
+      "The benchmark used Codex. API-key usage is unmeasured."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": []
+    },
+    {
+     "id": "reading-copy.gpt-6.1-terra-chatgpt",
+     "name": "Vision and PP-LCNet agree, else GPT-6.1 Terra (ChatGPT plan, low effort)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "chatgpt"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "owner-heldout": {
+       "value": "3 of 119 pages wrong at any turn, 464/476 turns exact",
+       "n": 119,
+       "truth": "owner-checked stored turns",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json",
+        "route": "gpt-6.1-terra",
+        "attribute": "rotation.routes.pages and turns",
+        "value": "3 of 119 pages wrong at any turn, 464/476 turns exact"
+       }
+      }
+     },
+     "cost": null,
+     "time": null,
+     "memory": null,
+     "caveats": [
+      "The GPT fallback was scored on the 45 held-out escalations.",
+      "The benchmark used Codex. API-key usage is unmeasured."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": []
     }
    ]
   },
@@ -13743,11 +13825,12 @@
       "usd_1000_list": 2.75,
       "usd_1000_batch": null,
       "price_read": "3.8 list as ceiling",
+      "derived": "The cached gateway ledger totals $0.335846 for the 122 matched replies, rounded to $0.34 in the report. Scaled to 1,000 documents it rounds to $2.75.",
       "source": {
        "file": "segbench-results/date-image.md",
        "route": "Gemini 3.7 Flash",
-       "attribute": "Reading it",
-       "value": "$2.75 per 1,000 documents"
+       "attribute": "estimated cost for the original image panel",
+       "value": "$0.34 for the 122"
       }
      },
      "time": {
@@ -14682,6 +14765,94 @@
      "fallback": null,
      "conditions": [],
      "step": []
+    },
+    {
+     "id": "dating.gpt-6.2-astra-chatgpt",
+     "name": "Gemini 3.7 Flash trace with GPT-6.2 Astra dating images (ChatGPT plan, low effort)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "chatgpt"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "not_in_text": {
+       "value": 56.0,
+       "n": 91,
+       "truth": "owner-tags",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "dating.route.not_in_text",
+        "value": "56.0% (51/91)"
+       }
+      }
+     },
+     "cost": null,
+     "time": null,
+     "memory": null,
+     "caveats": [
+      "Only the dating image step was replayed. The text judgment remains Gemini 3.7 Flash.",
+      "The benchmark used Codex. API-key usage is unmeasured."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": [],
+     "step": [
+      2
+     ]
+    },
+    {
+     "id": "dating.gpt-6.1-terra-chatgpt",
+     "name": "Gemini 3.7 Flash trace with GPT-6.1 Terra dating images (ChatGPT plan, low effort)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "chatgpt"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "not_in_text": {
+       "value": 56.0,
+       "n": 91,
+       "truth": "owner-tags",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json",
+        "route": "gpt-6.1-terra",
+        "attribute": "dating.route.not_in_text",
+        "value": "56.0% (51/91)"
+       }
+      }
+     },
+     "cost": null,
+     "time": null,
+     "memory": null,
+     "caveats": [
+      "Only the dating image step was replayed. The text judgment remains Gemini 3.7 Flash.",
+      "The benchmark used Codex. API-key usage is unmeasured."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": [],
+     "step": [
+      2
+     ]
     }
    ]
   },

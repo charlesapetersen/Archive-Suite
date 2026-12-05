@@ -69,6 +69,8 @@ DATING_TRACEABLE_PAID = RESULTS / "date-traceable-paid.json"  # W46.date-traceab
 DATING_ENCLOSURE = RESULTS / "date-enclosure.json"  # W46.date-enclosure: date_enclosure.py score
 DATING_IMAGE = RESULTS / "date-image.json"  # W46.date-image: date_image.py score
 MODEL_SWEEP_OWNER = RESULTS / "model-sweep-owner-gemini.json"  # W46.model-sweep-owner-gemini: 3.8 Flash, Ultra plan
+MODEL_SWEEP_CHATGPT = RESULTS / "model-sweep-owner-chatgpt.json"  # W52: same owner requests via the ChatGPT plan
+SWEEP_GPT_NAMES = {"gpt-6.2-astra": "GPT-6.2 Astra", "gpt-6.1-terra": "GPT-6.1 Terra"}
 DATING_UNDATED = RESULTS / "date-undated.json"  # W46.date-undated: date_undated.py score
 PUBLIC = RESULTS / "bench-corpus"  # W43.corpus-build: corpus/routes.py report, the public strata
 CHURRO_OVERLAP = PUBLIC / "churro-overlap.json"  # W46.ocr-churro-overlap: page-level image-hash overlap with CHURRO-DS test
@@ -274,11 +276,21 @@ def dating_image():
         rows.append({"arm": "colab:gemini-3.8-flash", "variant": "image", "n": ip["n"], "exact": ip["exact"],
                      "within1": ip["within1"], "on_page": ip["on_page"],
                      "name": f"Gemini 3.8 Flash (Ultra plan in Colab, 2,400 px; {ip['n']} of the 122)"})
+    if MODEL_SWEEP_CHATGPT.exists():
+        panel = json.loads(MODEL_SWEEP_CHATGPT.read_text())["dating"]["image_panel"]
+        names = {"gemini-3.7-flash": "Gemini 3.7 Flash (gateway, matched subset)",
+                 **{k: v + " (ChatGPT plan, low effort)" for k, v in SWEEP_GPT_NAMES.items()}}
+        for arm, name in names.items():
+            ip = panel[arm]
+            rows.append({"arm": "w52:" + arm, "variant": "image", "name": f"{name}, {ip['n']} of the 122",
+                         **{k: ip[k] for k in ("n", "exact", "within1", "on_page")}})
     ret = d["retrieval"]["summary"]
     retrieval = [{"cls": c, **{a: [ret[c][a]["exact"], ret[c][a]["within1"], ret[c][a]["n"]]
                                for a in ("prev", "near", "nn1", "knn")}}
                  for c in ("D", "C", "B", "A", "A'", "all") if c in ret]
-    return {"rows": rows, "retrieval": retrieval}
+    return {"rows": rows, "retrieval": retrieval,
+            **({"chatgpt_report": MODEL_SWEEP_CHATGPT.with_suffix(".md").name}
+               if MODEL_SWEEP_CHATGPT.exists() else {})}
 
 
 def money_cells(cell):
@@ -1699,7 +1711,16 @@ def rotation():
         b = json.loads(MODEL_SWEEP_OWNER.read_text())["rotation"]["routes"]["3.8"]["bench"]
         rows.append({"id": "vision=paddle>llm1-38", "name": "Vision and PP-LCNet agree, else Gemini 3.8 Flash (Ultra plan "
                      "in Colab; held-out pages only)", **{g: b.get(g) for g in groups}})
-    return {"groups": groups, "rows": rows, "meta": d["bench_meta"], "note": d["bench_note"]}
+    if MODEL_SWEEP_CHATGPT.exists():
+        replay = json.loads(MODEL_SWEEP_CHATGPT.read_text())["rotation"]["routes"]
+        for model, name in SWEEP_GPT_NAMES.items():
+            bench = replay[model]["bench"]
+            rows.append({"id": "vision=paddle>" + model,
+                         "name": f"Vision and PP-LCNet agree, else {name} (ChatGPT plan, low effort)",
+                         **{g: bench.get(g) for g in groups}})
+    return {"groups": groups, "rows": rows, "meta": d["bench_meta"], "note": d["bench_note"],
+            **({"chatgpt_report": MODEL_SWEEP_CHATGPT.with_suffix(".md").name}
+               if MODEL_SWEEP_CHATGPT.exists() else {})}
 
 
 def vision_reread():

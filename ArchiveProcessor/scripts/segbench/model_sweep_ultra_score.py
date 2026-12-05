@@ -145,6 +145,17 @@ def cloud_rule(a, llm):
     return m, esc
 
 
+def rotation_summary(pages, answers, owner):
+    pids = list(pages)
+    groups = {"heldout": pids, "heldout_boxes": [p for p in pids if pages[p]["set"] == "boxes"],
+              "heldout_replaced": [p for p in pids if pages[p]["stratum"] == "replaced"]}
+    t = REP.rebase(answers, owner)
+    return {"bench": {g: REP.score(pages, t, [(p, x) for p in ps for x in RR.TURNS]) for g, ps in groups.items()},
+            "pages": REP.page_figures(t, pids), "turns": REP.turn_figures(t, pids),
+            "misses": [f"{k[0]}@{k[1]}:{REP.outcome(v['found'], k[1])}" for k, v in sorted(t.items())
+                       if REP.outcome(v["found"], k[1]) in ("axis", "flip")]}
+
+
 def rotation():
     pages, a, _ = REP.load_heldout()
     llm37 = a.pop("_llm")
@@ -156,16 +167,8 @@ def rotation():
     owner = REP.owner_offsets()
     r37, esc = cloud_rule(a, llm37)
     r38, _ = cloud_rule(a, llm38)
-    pids = list(pages)
-    routes = {}
-    groups = {"heldout": pids, "heldout_boxes": [p for p in pids if pages[p]["set"] == "boxes"],
-              "heldout_replaced": [p for p in pids if pages[p]["stratum"] == "replaced"]}
-    for name, ans in (("3.7", r37), ("3.8", r38), ("flag", a["vision=paddle>flag"])):
-        t = REP.rebase(ans, owner)
-        routes[name] = {"bench": {g: REP.score(pages, t, [(p, x) for p in ps for x in RR.TURNS])
-                                  for g, ps in groups.items()},"pages": REP.page_figures(t, pids), "turns": REP.turn_figures(t, pids),
-                        "misses": [f"{k[0]}@{k[1]}:{REP.outcome(v['found'], k[1])}" for k, v in sorted(t.items())
-                                   if REP.outcome(v["found"], k[1]) in ("axis", "flip")]}
+    routes = {name: rotation_summary(pages, ans, owner)
+              for name, ans in (("3.7", r37), ("3.8", r38), ("flag", a["vision=paddle>flag"]))}
     # answer for answer on the turns both were asked, against the owner's truth
     keys = sorted(set(llm37) & set(llm38))
     l7, l8 = REP.rebase(llm37, owner), REP.rebase(llm38, owner)

@@ -95,6 +95,7 @@ R1F = "ArchiveProcessor/segbench-results/r1-foundation.md"
 OT = "ArchiveProcessor/segbench-results/ocr-time-like-for-like.json"   # W46.ocr-time-like-for-like
 R6S = "ArchiveProcessor/segbench-results/r6-spot.md"   # W47.wh-readers-lost-vendors-read
 PAIRS = "ArchiveProcessor/segbench-results/ocr-pair-matrix.json"
+GPT_IMAGE_SWEEP = "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json"
 
 
 def src(f, route, attr, val):
@@ -103,6 +104,32 @@ def src(f, route, attr, val):
 
 def r2(x):
     return round(x, 2)
+
+
+def gpt_image_sweep_rows(stage, report):
+    """The subscription replays are measured comparisons for the full bench table."""
+    rows = []
+    for model, name in (("gpt-6.2-astra", "GPT-6.2 Astra"), ("gpt-6.1-terra", "GPT-6.1 Terra")):
+        if stage == "dating":
+            rate = report["dating"]["route"][model]["not_in_text"]
+            value = f"{rate['pct']}% ({rate['k']}/{rate['n']})"
+            figures = {"not_in_text": {"value": rate["pct"], "n": rate["n"], "truth": "owner-tags",
+                       "source": src(GPT_IMAGE_SWEEP, model, "dating.route.not_in_text", value)}}
+            title = f"Gemini 3.7 Flash trace with {name} dating images"
+            caveat = "Only the dating image step was replayed. The text judgment remains Gemini 3.7 Flash."
+        else:
+            row = report["rotation"]["routes"][model]
+            pages, turns = row["pages"], row["turns"]["exact"]
+            value = f"{pages['wrong']} of {pages['n']} pages wrong at any turn, {turns['k']}/{turns['n']} turns exact"
+            figures = {"owner-heldout": {"value": value, "n": pages["n"], "truth": "owner-checked stored turns",
+                       "source": src(GPT_IMAGE_SWEEP, model, "rotation.routes.pages and turns", value)}}
+            title = f"Vision and PP-LCNet agree, else {name}"
+            caveat = "The GPT fallback was scored on the 45 held-out escalations."
+        rows.append({"id": f"{stage}.{model}-chatgpt", "name": title + " (ChatGPT plan, low effort)",
+                     "family": "plan", "status": "measured", "needs": {"plan": ["chatgpt"]},
+                     "figures": figures, "caveats": [caveat, "The benchmark used Codex. API-key usage is unmeasured."],
+                     **({"step": [2]} if stage == "dating" else {})})
+    return rows
 
 
 def mac_speed_memory(f, key):
@@ -680,10 +707,13 @@ def check_seg_pairs(table):
 
 def build(built):
     stages = []
+    gpt_image_sweep = load(GPT_IMAGE_SWEEP) if resolve(GPT_IMAGE_SWEEP) else None
     for note, sid in ORDER:
         st, rows, other = note_rows(note)
         if sid == "reading":
             rows = reading_rows() + [r for r in rows if r["id"].startswith("casc-")]
+        if gpt_image_sweep and sid in ("dating", "reading-copy"):
+            rows += gpt_image_sweep_rows(sid, gpt_image_sweep)
         head = copy.deepcopy(st[0]) if st else {}
         head.update({k: v for k, v in HEADERS.get(sid, {}).items() if k not in head})
         for o in other:  # 01's rules-and-fallback block

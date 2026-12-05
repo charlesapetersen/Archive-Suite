@@ -31857,6 +31857,33 @@
     "within1": 58,
     "on_page": 55,
     "name": "Gemini 3.8 Flash (Ultra plan in Colab, 2,400 px; 118 of the 122)"
+   },
+   {
+    "arm": "w52:gemini-3.7-flash",
+    "variant": "image",
+    "name": "Gemini 3.7 Flash (gateway, matched subset), 118 of the 122",
+    "n": 118,
+    "exact": 52,
+    "within1": 58,
+    "on_page": 56
+   },
+   {
+    "arm": "w52:gpt-6.2-astra",
+    "variant": "image",
+    "name": "GPT-6.2 Astra (ChatGPT plan, low effort), 118 of the 122",
+    "n": 118,
+    "exact": 49,
+    "within1": 56,
+    "on_page": 57
+   },
+   {
+    "arm": "w52:gpt-6.1-terra",
+    "variant": "image",
+    "name": "GPT-6.1 Terra (ChatGPT plan, low effort), 118 of the 122",
+    "n": 118,
+    "exact": 48,
+    "within1": 54,
+    "on_page": 56
    }
   ],
   "retrieval": [
@@ -31998,7 +32025,8 @@
      122
     ]
    }
-  ]
+  ],
+  "chatgpt_report": "model-sweep-owner-chatgpt.md"
  },
  "dating_undated": {
   "model": "gemini-3.7-flash",
@@ -71757,10 +71785,109 @@
      "seconds": 0.353,
      "usd_per_page": 0.0
     }
+   },
+   {
+    "id": "vision=paddle>gpt-6.2-astra",
+    "name": "Vision and PP-LCNet agree, else GPT-6.2 Astra (ChatGPT plan, low effort)",
+    "all": null,
+    "owner96": null,
+    "public": null,
+    "L1": null,
+    "L4": null,
+    "L7": null,
+    "N1": null,
+    "N4": null,
+    "N5": null,
+    "heldout": {
+     "n": 476,
+     "exact": 464,
+     "axis": 8,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 97.5,
+     "lo": 95.6,
+     "hi": 98.6,
+     "seconds": 0.872,
+     "usd_per_page": 0.0
+    },
+    "heldout_replaced": {
+     "n": 76,
+     "exact": 68,
+     "axis": 4,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 89.5,
+     "lo": 80.6,
+     "hi": 94.6,
+     "seconds": 3.349,
+     "usd_per_page": 0.0
+    },
+    "heldout_boxes": {
+     "n": 400,
+     "exact": 396,
+     "axis": 4,
+     "flip": 0,
+     "abstain": 0,
+     "pct": 99.0,
+     "lo": 97.5,
+     "hi": 99.6,
+     "seconds": 0.401,
+     "usd_per_page": 0.0
+    }
+   },
+   {
+    "id": "vision=paddle>gpt-6.1-terra",
+    "name": "Vision and PP-LCNet agree, else GPT-6.1 Terra (ChatGPT plan, low effort)",
+    "all": null,
+    "owner96": null,
+    "public": null,
+    "L1": null,
+    "L4": null,
+    "L7": null,
+    "N1": null,
+    "N4": null,
+    "N5": null,
+    "heldout": {
+     "n": 476,
+     "exact": 464,
+     "axis": 8,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 97.5,
+     "lo": 95.6,
+     "hi": 98.6,
+     "seconds": 0.556,
+     "usd_per_page": 0.0
+    },
+    "heldout_replaced": {
+     "n": 76,
+     "exact": 68,
+     "axis": 4,
+     "flip": 4,
+     "abstain": 0,
+     "pct": 89.5,
+     "lo": 80.6,
+     "hi": 94.6,
+     "seconds": 2.019,
+     "usd_per_page": 0.0
+    },
+    "heldout_boxes": {
+     "n": 400,
+     "exact": 396,
+     "axis": 4,
+     "flip": 0,
+     "abstain": 0,
+     "pct": 99.0,
+     "lo": 97.5,
+     "hi": 99.6,
+     "seconds": 0.278,
+     "usd_per_page": 0.0
+    }
    }
   ],
   "meta": "216 pages \u00d7 4 turns, and 119 held-out owner pages for the local routes \u00b7 Gemini through the gateway, the rest free on the Mac (W46.rotation-routes)",
-  "note": "Each upright page turned 0, 90, 180 and 270 degrees; a route is right when it gives the turn that makes it upright. Wrong axis = sideways, flip = upside down, abstain = no answer. The gateway's Gemini 3.7 Flash runs the app's comparative which-of-four prompt (llmSingle one call, llmMajority three, on a 108-page half); the local models ran on a 48-page subset. Vision is right on 99.0% of the owner's turns and never wrong there, but wrong-axis on charters; llmSingle is 100% on the 96 and 97.3% on the public strata; Vision and PP-LCNet agreeing, else llmSingle, is 100% on the 96 with 7 of 384 turns sent to the model, but the 96 are the shipped detector's development set: on 119 held-out owner pages Vision is right at all four turns on 110 and wrong on 3, and Vision with PP-LCNet flagging is wrong on 2 and flags 14. The small local models are at chance with a one-image prompt; Qwen3-VL 8B with the app's comparative prompt is 78.1%, below Vision on the owner's pages. Seconds were taken inside an unattended session (background QoS), so compare them, don't quote them. Detail: ArchiveProcessor/segbench-results/rotation-routes.md."
+  "note": "Each upright page turned 0, 90, 180 and 270 degrees; a route is right when it gives the turn that makes it upright. Wrong axis = sideways, flip = upside down, abstain = no answer. The gateway's Gemini 3.7 Flash runs the app's comparative which-of-four prompt (llmSingle one call, llmMajority three, on a 108-page half); the local models ran on a 48-page subset. Vision is right on 99.0% of the owner's turns and never wrong there, but wrong-axis on charters; llmSingle is 100% on the 96 and 97.3% on the public strata; Vision and PP-LCNet agreeing, else llmSingle, is 100% on the 96 with 7 of 384 turns sent to the model, but the 96 are the shipped detector's development set: on 119 held-out owner pages Vision is right at all four turns on 110 and wrong on 3, and Vision with PP-LCNet flagging is wrong on 2 and flags 14. The small local models are at chance with a one-image prompt; Qwen3-VL 8B with the app's comparative prompt is 78.1%, below Vision on the owner's pages. Seconds were taken inside an unattended session (background QoS), so compare them, don't quote them. Detail: ArchiveProcessor/segbench-results/rotation-routes.md.",
+  "chatgpt_report": "model-sweep-owner-chatgpt.md"
  },
  "loops": {
   "report": "bench-corpus/loop-rerun-20261021.md",

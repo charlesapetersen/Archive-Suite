@@ -1029,14 +1029,16 @@ def checker_counts(rows):
     return {"counts": dict(out), "by": {k: dict(v) for k, v in by.items()}}
 
 
-def score_model(model, ts, gem_image):
-    """Rows for every readable document under one model; None when the model has no trace replies."""
+def score_model(model, ts, gem_image, *, image_replies=None):
+    """Score the model's trace with its own images, or a supplied replacement image arm."""
     rows = []
     for d in ts:
         if not readable(d):
             continue
         doc = doc_of(d)
         traw, im = replies(model, d)
+        if image_replies is not None:
+            im = image_replies.get(d["id"])
         if traw is None:
             continue
         sent = im if (im is not None and not T.candidates(doc["text"])) else None
