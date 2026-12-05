@@ -106,14 +106,21 @@ footer p { font-size: 13px; }
   </section>
 
   <section class="panel" id="gpt-subscription-ocr" aria-labelledby="gpt-subscription-title" hidden>
-    <div class="head"><h2 id="gpt-subscription-title">GPT-6.2 Sol through the ChatGPT subscription</h2></div>
-    <p class="note">The public sample contains 10 pages from each of 15 groups. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads a score of zero. The subscription run incurred $0 in additional charges. The table records the original owner attempts. <a href="#scorable-photos">Matched accuracy on scorable photos</a></p>
-    <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th><th scope="col">Median CLI time</th></tr></thead><tbody id="gpt-subscription-rows"></tbody></table></div>
+    <div class="head"><h2 id="gpt-subscription-title">GPT OCR through the ChatGPT subscription</h2></div>
+    <p class="note">GPT ran at low effort with $0 in additional charges. Gemini 3.7 Flash used the same images and transcription prompt through the Stanford gateway. Strict NES (character edit similarity) gives failed reads zero. The public sample has ten pages from each of 15 groups.</p>
+    <p class="note" id="gpt-subscription-timing" hidden>The scorable owner cohort excludes one print with an uncorrectable reference. Astra and Terra were timed from thread creation through reply delivery, with up to four reads in flight. Sol's historical times include starting a separate Codex process for every page.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Route</th><th scope="col">Answered / attempted</th><th scope="col">Strict NES</th><th scope="col">NES, answered</th><th scope="col">Median time</th></tr></thead><tbody id="gpt-subscription-rows"></tbody></table></div>
+    <details id="gpt-subscription-pairs" hidden>
+      <summary>Paired differences</summary>
+      <p class="note">Each score gap subtracts the second reader from the first. The 95% intervals are in percentage points.</p>
+      <div class="tbl"><table><thead><tr><th scope="col">Test set</th><th scope="col">Readers</th><th scope="col">Strict pairs</th><th scope="col">Strict gap (95% interval)</th><th scope="col">Both answered</th><th scope="col">Answered gap (95% interval)</th></tr></thead><tbody id="gpt-subscription-pair-rows"></tbody></table></div>
+    </details>
     <details>
       <summary>Public sample by group</summary>
-      <div class="tbl"><table><thead><tr><th scope="col">Group</th><th scope="col">Pages</th><th scope="col">GPT answered</th><th scope="col">GPT strict NES</th><th scope="col">Gemini answered</th><th scope="col">Gemini strict NES</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
+      <p class="note">Each reader column gives strict NES and the number of usable replies.</p>
+      <div class="tbl"><table><thead><tr id="gpt-subscription-strata-header"><th scope="col">Group</th><th scope="col">Pages</th></tr></thead><tbody id="gpt-subscription-strata"></tbody></table></div>
     </details>
-    <p class="note"><a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a></p>
+    <p class="note"><a id="gpt-subscription-card" href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-subscription-ocr.md">Measurement card and paired intervals</a></p>
   </section>
 
   <section class="panel" id="claude-gateway-ocr" aria-labelledby="claude-gateway-title" hidden>
@@ -2157,21 +2164,41 @@ const STRATUM_NAMES = { L1: 'English letters and diaries', L2: 'English manuscri
   L4: 'Ledgers and forms', L5: 'Dutch and Romance archival hands', L6: 'German Kurrent', L7: 'Charters before 1600',
   L8: 'Early print, incl. Fraktur', L9: 'Newspapers', N1: 'Arabic manuscripts', N2: 'Cyrillic', N3: 'Greek minuscule',
   N4: 'Hebrew book hands', N5: 'Chinese print', N6: 'Devanagari print' };
-const subscription = DATA.gpt_subscription_ocr;
+const subscriptionComparison = DATA.gpt_ocr_astra_terra;
+const subscription = subscriptionComparison || DATA.gpt_subscription_ocr;
 if (subscription) {
   const percent = value => value == null ? '–' : (100 * value).toFixed(2) + '%';
-  const rows = Object.entries({96: 'Owner panel', 895: 'Public sample'}).flatMap(([set, cohort]) =>
-    Object.entries({gpt: 'GPT-6.2 Sol (low)', gemini: 'Gemini 3.7 Flash'}).map(([key, route]) => {
-      const stats = subscription.sets[set][key];
+  const models = subscription.models || {gpt: 'GPT-6.2 Sol', gemini: 'Gemini 3.7 Flash'};
+  const cohorts = [['96', 'Owner panel (96 attempts)'], ['owner95', 'Scorable owner pages'], ['895', 'Public sample']]
+    .filter(([set]) => subscription.sets[set]);
+  const rows = cohorts.flatMap(([set, cohort]) =>
+    Object.entries(models).map(([key, route]) => {
+      const result = subscription.sets[set];
+      const stats = (result.routes || result)[key];
       const time = stats.median_seconds == null ? '–' : stats.median_seconds.toFixed(1) + ' s';
       return '<tr><td>' + cohort + '</td><td>' + route + '</td><td>' + stats.answered + ' / ' + stats.attempted +
         '</td><td>' + percent(stats.strict_nes) + '</td><td>' + percent(stats.answered_nes) + '</td><td>' + time + '</td></tr>';
     }));
   document.getElementById('gpt-subscription-rows').innerHTML = rows.join('');
-  document.getElementById('gpt-subscription-strata').innerHTML = Object.entries(subscription.sets[895].strata)
-    .map(([group, {gpt, gemini}]) => '<tr><td>' + STRATUM_NAMES[group] + '</td><td>' + gpt.attempted + '</td><td>' +
-      gpt.answered + '</td><td>' + percent(gpt.strict_nes) + '</td><td>' + gemini.answered + '</td><td>' +
-      percent(gemini.strict_nes) + '</td></tr>').join('');
+  const publicSample = subscription.sets[895];
+  document.getElementById('gpt-subscription-strata-header').insertAdjacentHTML('beforeend',
+    Object.values(models).map(route => '<th scope="col">' + route + '</th>').join(''));
+  document.getElementById('gpt-subscription-strata').innerHTML = Object.entries(publicSample.groups || publicSample.strata)
+    .map(([group, stats]) => '<tr><th scope="row">' + STRATUM_NAMES[group] + '</th><td>' +
+      Object.values(stats)[0].attempted + '</td>' + Object.keys(models).map(key =>
+        '<td>' + percent(stats[key].strict_nes) + ' (' + stats[key].answered + ')</td>').join('') + '</tr>').join('');
+  if (subscriptionComparison) {
+    const signed = value => (value >= 0 ? '+' : '') + (100 * value).toFixed(2);
+    const gap = pair => pair ? signed(pair.delta) + ' (' + signed(pair.lo) + ' to ' + signed(pair.hi) + ')' : '–';
+    document.getElementById('gpt-subscription-pair-rows').innerHTML = cohorts.flatMap(([set, cohort]) =>
+      subscription.sets[set].pairs.map(pair => '<tr><td>' + cohort + '</td><td>' + models[pair.left] + ' vs ' +
+        models[pair.right] + '</td><td>' + pair.strict.n + '</td><td>' + gap(pair.strict) + '</td><td>' +
+        (pair.both_answered?.n || 0) + '</td><td>' + gap(pair.both_answered) + '</td></tr>')).join('');
+    document.getElementById('gpt-subscription-card').href =
+      'https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.md';
+    document.getElementById('gpt-subscription-timing').hidden = false;
+    document.getElementById('gpt-subscription-pairs').hidden = false;
+  }
   document.getElementById('gpt-subscription-ocr').hidden = false;
 }
 const claudeGateway = DATA.claude_gateway_ocr;

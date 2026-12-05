@@ -146,6 +146,31 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn('id="note-link-vlm-pilot"', html)
         self.assertIn("DATA.note_link_vlm_pilot", html)
 
+    def test_gpt_ocr_uses_a_separate_matched_sample(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        report = json.loads(build.GPT_OCR_ASTRA_TERRA.read_text())
+        self.assertEqual(data["gpt_ocr_astra_terra"], report)
+        self.assertEqual(report["additional_charges_usd"], 0)
+        self.assertEqual(report["effort"], "low")
+        self.assertEqual(set(report["models"]), {"gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.2-sol", "gemini-3.7-flash"})
+        for cohort, count in (("96", 96), ("owner95", 95), ("895", 150)):
+            results = report["sets"][cohort]
+            self.assertEqual({r["attempted"] for r in results["routes"].values()}, {count})
+            self.assertEqual(len(results["pairs"]), 5)
+            self.assertEqual({p["strict"]["n"] for p in results["pairs"]}, {count})
+        strata = report["sets"]["895"]["groups"]
+        self.assertEqual(len(strata), 15)
+        self.assertEqual({r["attempted"] for s in strata.values() for r in s.values()}, {10})
+        historical = data["gpt_subscription_ocr"]["sets"]
+        for cohort in ("96", "895"):
+            for arm, model in (("gpt", "gpt-6.2-sol"), ("gemini", "gemini-3.7-flash")):
+                row = report["sets"][cohort]["routes"][model]
+                for metric in ("answered", "strict_nes", "answered_nes"):
+                    self.assertAlmostEqual(row[metric], historical[cohort][arm][metric])
+        page = (ROOT / "site" / "index.html").read_text()
+        self.assertIn('id="gpt-subscription-pair-rows"', page)
+        self.assertIn("gpt-ocr-astra-terra.md", page)
+
     def test_family_rerun_keeps_the_matched_crop_route_out_of_the_whole_page_sweep(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())
         sweep = d["public"]["open_sweep"]

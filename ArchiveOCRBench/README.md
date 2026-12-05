@@ -137,10 +137,11 @@ The two Tesseract readings of the 96 also appear on the accuracy charts, tag-sub
 charts and headline ranking. Part 5 keeps its original fitted routes.
 See [the measurement card](../ArchiveProcessor/segbench-results/bench-corpus/printed-panel-results.md).
 
-The ChatGPT subscription panel compares GPT-6.2 Sol at low effort with Gemini 3.7 Flash on the 96 owner pages
-and a matched public sample of 150 pages, ten from each stratum. It shows answer counts, accuracy and Codex CLI
-time. The subscription run incurred $0 in additional charges and has no metered price for the price charts.
-See [the measurement card](../ArchiveProcessor/segbench-results/gpt-subscription-ocr.md).
+The ChatGPT subscription panel compares GPT-6.2 Astra, GPT-6.1 Terra and GPT-6.2 Sol at low effort with
+Gemini 3.7 Flash on the 96 owner attempts and a matched public sample of 150 pages, ten from each stratum.
+It shows answer counts, accuracy, paired gaps and Codex timing. The subscription runs incurred $0 in
+additional charges. The 150-page sample stays in its own table, and the Codex runs have no metered price
+for the price charts. [Measurement card](../ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.md)
 
 The printed note reference pilot in part 3 compares GPT-6.2 Astra, GPT-6.1 Terra and Gemini 4 Neon on the
 same 81 development pages. It reports marker recall and links that match by source page and destination type

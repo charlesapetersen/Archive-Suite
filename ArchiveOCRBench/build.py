@@ -122,6 +122,7 @@ TIME_LFL = RESULTS / "ocr-time-like-for-like.json"    # W46.ocr-time-like-for-li
 OPEN_SWEEP = HERE / "data" / "open-sweep-20261019.json"  # the open-model sweep's receipts (hand-entered, sourced)
 FAMILY_RERUN = PUBLIC / "family-coverage-rerun-20261130.json"
 GPT_SUBSCRIPTION_OCR = RESULTS / "gpt-subscription-ocr.json"
+GPT_OCR_ASTRA_TERRA = RESULTS / "gpt-ocr-astra-terra.json"
 CLAUDE_GATEWAY_OCR = RESULTS / "gateway-gpt-claude.json"
 FAMILY_RUNS = {
     "deepseek-ocr-2": ("DeepSeek-OCR-2 (Colab)", "Google Colab", "owner_s", 96),
@@ -2241,6 +2242,8 @@ def main():
              "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect()}
     if GPT_SUBSCRIPTION_OCR.exists():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
+    if GPT_OCR_ASTRA_TERRA.exists():
+        built["gpt_ocr_astra_terra"] = json.loads(GPT_OCR_ASTRA_TERRA.read_text())
     note_link_pilot = RESULTS / "gpt-note-link-vlm-pilot.json"
     if note_link_pilot.exists():
         built["note_link_vlm_pilot"] = json.loads(note_link_pilot.read_text())

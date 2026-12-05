@@ -96,6 +96,7 @@ OT = "ArchiveProcessor/segbench-results/ocr-time-like-for-like.json"   # W46.ocr
 R6S = "ArchiveProcessor/segbench-results/r6-spot.md"   # W47.wh-readers-lost-vendors-read
 PAIRS = "ArchiveProcessor/segbench-results/ocr-pair-matrix.json"
 GPT_IMAGE_SWEEP = "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json"
+GPT_OCR_COMPARE = "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json"
 
 
 def src(f, route, attr, val):
@@ -417,6 +418,34 @@ def reading_rows():
         {"per_unit_s": 10.0, "measured": True, "measured_on": "mean, three at once through claude -p", "source": src("ArchiveProcessor/segbench-results/ocr-panel-cloud.md", "claude-sonnet5.5", "mean s a page", 10)},
         {"peak_gb": 0, "source": None},
         ["Claude Opus 5.5 drafted the truth: same family (OCR-1)", "read through claude -p, whose harness may resize the image (ocr-panel-cloud.md)", "96 only"])
+    if resolve(GPT_OCR_COMPARE):
+        comparison = load(GPT_OCR_COMPARE)
+
+        def subscription_figure(model, row, attribute, truth):
+            value = r2(row["answered_nes"] * 100) if row["answered_nes"] is not None else None
+            return {"value": value, "n": row["attempted"], "answered": row["answered"],
+                    "strict": r2(row["strict_nes"] * 100), "truth": truth,
+                    "source": src(GPT_OCR_COMPARE, model, attribute, value)}
+
+        for model in ("gpt-6.2-astra", "gpt-6.1-terra"):
+            own = comparison["sets"]["owner95"]
+            public = comparison["sets"]["895"]
+            owner_truth = "95 scorable owner photographs"
+            figures = {
+                "overall": subscription_figure(model, own["routes"][model], "sets.owner95.routes", owner_truth),
+                "public_sample": subscription_figure(model, public["routes"][model], "sets.895.routes",
+                                                     "150 public pages, ten per stratum"),
+            }
+            for kind, group in own["groups"].items():
+                figures[kind] = subscription_figure(model, group[model], f"sets.owner95.groups.{kind}", owner_truth)
+            seconds = comparison["sets"]["96"]["routes"][model]["median_seconds"]
+            add(model + "-chatgpt", comparison["models"][model] + " (ChatGPT plan, low effort)", "plan", None, "measured",
+                {"plan": ["chatgpt"]}, figures, None,
+                {"per_unit_s": seconds, "measured": True, "measured_on": "Codex, median over 96 owner attempts, up to four reads in flight",
+                 "source": src(GPT_OCR_COMPARE, model, "sets.96.routes.median_seconds", seconds)}, None,
+                ["The Codex benchmark used included subscription usage.",
+                 "Processor integration and API-key accuracy have not been verified.",
+                 "The public sample covers 150 of the 895 pages."])
 
     # ---- cluster (R7)
     for rid, nm, hk, pk, lk, label, cav in [
