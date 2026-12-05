@@ -217,8 +217,10 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   Claude or ChatGPT plan (`claude -p`, `codex exec`, the app's Local Agent backend) until `W46.gateway-models-ok` is
   ticked; that arm then runs through the gateway, in the item's `-paid` half, and the rest of the item goes ahead.
   Coding sessions (the engine running on the plan) are not arms.
-  **Owner exception, 2026-11-29, extended 2026-11-30:** The GPT OCR items `W46.gpt-subscription-ocr`,
-  `W46.gpt-subscription-ocr-full` and `W46.gpt-6-luna-subscription-ocr` use the ChatGPT subscription through
+  **Owner exception, 2026-11-29, extended 2026-11-30 and 2026-12-05:** The GPT OCR items `W46.gpt-subscription-ocr`,
+  `W46.gpt-subscription-ocr-full` and `W46.gpt-6-luna-subscription-ocr`, plus the 2026-12-05 ChatGPT-subscription
+  benchmark items `W52.gpt-seg-c3-teacher-check`, `W52.gpt-ocr-astra-terra`, `W52.gpt-date-image-rotation`,
+  `W52.gpt-note-link-vlm-pilot` (1.1) and `W46.gpt-seg-crest-lincoln-c3` (2.0), use the ChatGPT subscription through
   signed-in Codex CLI. The companion Claude benchmark and other gateway items keep their existing routes.
   **Owner exception, 2026-12-01 walkthrough:** the note-link labels (`W49.note-link-train-seed` and the truth it
   produces) are established by a Claude session on the subscription reading the private Zotero pages, with the owner
