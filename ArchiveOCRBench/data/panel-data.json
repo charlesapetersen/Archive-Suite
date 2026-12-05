@@ -35528,6 +35528,126 @@
   },
   "note": "On held-out Sasha the shipped Mac 2B scores 89.7% on 175 known gaps (pages exact 37.4%), against the teacher's 67.4% and its bf16 source's 89.1%. The source's pages exact is 46.6%: similar gap accuracy can leave different long documents wrong, and these single runs do not rank quantizations. The Illustrated Review and SC0122 are trained-on diagnostics for the students, not evidence of generalization. SC0122's supported comparison is its owner-ruled disagreement gaps plus controls weighted to the agreed strata; document-exact scores there remain conditional on tag/teacher-drafted truth. Gemini 3.7 Flash scores 96.0% on held-out Sasha (pages exact 82.2%); paired against the Mac 2B it is 6.3 points ahead on gap accuracy (sign test p 0.019), and far ahead on whole documents. On the Illustrated Review it merges 40 article gaps, against the teacher's 21 and the students' 29-31; g1 asks for the full magazine issue, and its pages exact there is no test of reading ability (prompt g2, on the article-within-issue rule, merges 0 there: seg-magazine-rule.md). Across three offsets of Gemini 3.7 at the shipped route's 3.8-fitted rule and level, no-check exact pages range 86.8%\u201389.2% and checks per 100 pages 25.9\u201327.3; the shipped 3.8 route's own offset range is unmeasured."
  },
+ "seg_kit_c3_chatgpt": {
+  "models": {
+   "gpt-6.2-sol": "GPT-6.2 Sol",
+   "gpt-6.2-astra": "GPT-6.2 Astra"
+  },
+  "observed": [
+   {
+    "route": "gpt-6.2-sol",
+    "box": "Sasha",
+    "known gaps": 175,
+    "right": 172,
+    "gap accuracy": 0.9828571428571429,
+    "false splits": 0,
+    "false merges": 3,
+    "pages exact": 0.8218390804597702,
+    "failed windows": 0
+   },
+   {
+    "route": "gpt-6.2-astra",
+    "box": "Sasha",
+    "known gaps": 175,
+    "right": 170,
+    "gap accuracy": 0.9714285714285714,
+    "false splits": 2,
+    "false merges": 3,
+    "pages exact": 0.8103448275862069,
+    "failed windows": 0
+   },
+   {
+    "route": "gpt-6.2-sol",
+    "box": "IllustratedReview",
+    "known gaps": 146,
+    "right": 141,
+    "gap accuracy": 0.9657534246575342,
+    "false splits": 4,
+    "false merges": 1,
+    "pages exact": 0.9455782312925171,
+    "failed windows": 0
+   },
+   {
+    "route": "gpt-6.2-astra",
+    "box": "IllustratedReview",
+    "known gaps": 146,
+    "right": 140,
+    "gap accuracy": 0.958904109589041,
+    "false splits": 4,
+    "false merges": 2,
+    "pages exact": 0.9251700680272109,
+    "failed windows": 0
+   },
+   {
+    "route": "gpt-6.2-sol",
+    "box": "SC0122",
+    "known gaps": 188,
+    "right": 187,
+    "gap accuracy": 0.9946808510638298,
+    "false splits": 0,
+    "false merges": 1,
+    "pages exact": 0.9720670391061452,
+    "failed windows": 1
+   },
+   {
+    "route": "gpt-6.2-astra",
+    "box": "SC0122",
+    "known gaps": 188,
+    "right": 186,
+    "gap accuracy": 0.9893617021276596,
+    "false splits": 1,
+    "false merges": 1,
+    "pages exact": 0.9608938547486033,
+    "failed windows": 0
+   }
+  ],
+  "summary": {
+   "gpt-6.2-sol": {
+    "pooled": 0.9823182711198428,
+    "targets_met": {
+     "Sasha": true,
+     "IllustratedReview": true
+    },
+    "valid_windows": 178,
+    "returned_replies": 183,
+    "invalid_replies": 5,
+    "median_valid_seconds": 8.9,
+    "metered_replies": 183,
+    "codex_tokens": {
+     "input_tokens": 5692385,
+     "cached_input_tokens": 2974208,
+     "output_tokens": 67982
+    }
+   },
+   "gpt-6.2-astra": {
+    "pooled": 0.9744597249508841,
+    "targets_met": {
+     "Sasha": true,
+     "IllustratedReview": true
+    },
+    "valid_windows": 179,
+    "returned_replies": 179,
+    "invalid_replies": 0,
+    "median_valid_seconds": 10.4,
+    "metered_replies": 179,
+    "codex_tokens": {
+     "input_tokens": 5559205,
+     "cached_input_tokens": 2956416,
+     "output_tokens": 65981
+    }
+   }
+  },
+  "target": {
+   "Sasha": 0.897,
+   "IllustratedReview": 0.93
+  },
+  "windows": {
+   "Sasha": 61,
+   "IllustratedReview": 50,
+   "SC0122": 68
+  },
+  "spent_usd": 0
+ },
  "seg_general_train": {
   "pages": 1189,
   "rows": [

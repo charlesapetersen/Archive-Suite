@@ -158,8 +158,26 @@ def fit(rows):
     return {k: all(b in v and v[b]["gap accuracy"] >= bar for b, bar in BAR.items()) for k, v in by.items()}
 
 
-def cmd_score(a):
+def score_box(col, judges):
+    """Apply the locked-box scorer and return aggregate rows plus paired document records."""
     import kit_gate as K
+    rec = SB.box_record(col, judges)
+    docs = K.documents(rec)
+    pages = sum(d["exact_pages"] for d in docs)
+    rows = []
+    for key, model in rec["models"].items():
+        calls = [(model["gaps"][i][0], g["truth"]) for i, g in enumerate(rec["gaps"])]
+        right = sum(c == t for c, t in calls)
+        rows.append({"route": key, "box": col.name, "known gaps": len(calls),
+                     "right": right, "gap accuracy": right / len(calls),
+                     "false splits": sum(c == "new" and t == "continue" for c, t in calls),
+                     "false merges": sum(c == "continue" and t == "new" for c, t in calls),
+                     "pages exact": sum(d["exact_pages"] for d in docs if d["m"][key][0]) / pages,
+                     "failed windows": rec["failed_windows"][key]})
+    return rows, docs
+
+
+def cmd_score(a):
     import method_openrouter as R
     with c3_requests():
         js = {k: R.judge(k) for k in CANDIDATES}
@@ -170,18 +188,8 @@ def cmd_score(a):
             use = {k: j for k, j in js.items() if missing[k] == 0}
             if not use:
                 continue
-            rec = SB.box_record(col, use)
-            docs = K.documents(rec)
-            pages = sum(d["exact_pages"] for d in docs)
-            for key, m in rec["models"].items():
-                calls = [(m["gaps"][i][0], g["truth"]) for i, g in enumerate(rec["gaps"])]
-                observed.append({"route": key, "box": b, "known gaps": len(calls),
-                                 "right": sum(c == t for c, t in calls),
-                                 "gap accuracy": sum(c == t for c, t in calls) / len(calls),
-                                 "false splits": sum(c == "new" and t == "continue" for c, t in calls),
-                                 "false merges": sum(c == "continue" and t == "new" for c, t in calls),
-                                 "pages exact": sum(d["exact_pages"] for d in docs if d["m"][key][0]) / pages,
-                                 "failed windows": rec["failed_windows"][key]})
+            rows, _ = score_box(col, use)
+            observed.extend(rows)
     f = fit(observed)
     pooled = {k: sum(r["right"] for r in observed if r["route"] == k) /
               max(1, sum(r["known gaps"] for r in observed if r["route"] == k)) for k in f}

@@ -89,6 +89,18 @@ class BenchChartsTests(unittest.TestCase):
         self.assertIn('id="seg-check-canvas"', html)
         self.assertIn("renderSegCheck()", html)
 
+    def test_c3_teacher_results_are_reported_on_the_three_locked_boxes(self):
+        data = json.loads((ROOT / "data" / "panel-data.json").read_text())
+        report = json.loads((build.RESULTS / "seg-kit-c3-chatgpt.json").read_text())
+        panel = data["seg_kit_c3_chatgpt"]
+        self.assertEqual(panel["observed"], report["observed"])
+        self.assertEqual(panel["windows"], {"Sasha": 61, "IllustratedReview": 50, "SC0122": 68})
+        self.assertEqual(len(panel["observed"]), 6)
+        self.assertEqual(panel["spent_usd"], 0)
+        page = (ROOT / "site" / "index.html").read_text()
+        self.assertIn('id="seg-kit-c3-chatgpt"', page)
+        self.assertIn("seg-kit-c3-chatgpt.md", page)
+
     def test_churro_overlap_count_attached_to_gemini_and_churro_public_rows(self):
         d = json.loads((ROOT / "data" / "panel-data.json").read_text())
         ov = d["public"]["churro_overlap"]

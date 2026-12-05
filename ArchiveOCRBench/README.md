@@ -98,6 +98,12 @@ on the same six boxes, with coverage, false splits, missed starts, and exact gro
 The paired table counts each model's errors on the known gaps both models answered.
 The shared-error table reads the cached-reply replay counts from `segbench-results/seg-general-scale.json`.
 
+The GPT-6.2 teacher check in part 2 reads `seg-kit-c3-chatgpt.json`. Sol and Astra answered the
+same 179 c3 windows per model across Sasha, the Illustrated Review, and SC0122. The table covers
+those three boxes, whose results have different support from the Stanton and RG 165 review charts.
+The [measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md) gives the two
+relabel-screen targets, the historical references, and the paired document intervals.
+
 ## Completeness rule
 
 Owner, 2026-10-21: when the bench page is updated, everything measured that a chart can take goes on it. A route

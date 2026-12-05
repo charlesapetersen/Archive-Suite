@@ -705,6 +705,14 @@ def seg_general_train():
             "error_overlap": overlap}
 
 
+def seg_kit_c3_chatgpt():
+    path = RESULTS / "seg-kit-c3-chatgpt.json"
+    if not path.exists():
+        return None
+    report = json.loads(path.read_text())
+    return {key: report[key] for key in ("models", "observed", "summary", "target", "windows", "spent_usd")}
+
+
 def seg_magazine_rule():
     """W46.seg-magazine-rule-redo: Gemini 3.7's window prompt on the article-within-issue rule (g2) against g1."""
     path = RESULTS / "seg-magazine-rule.json"
@@ -2182,6 +2190,7 @@ def main():
                          if (RESULTS / "seg-date-model-final.json").exists() else None,
              "seg_context": seg_context(), "seg_adapt_lora": seg_adapt_lora(), "seg_window_modality": seg_window_modality(), "seg_tabme": seg_tabme(),
              "seg_kit_gate_sherlock": seg_kit_gate_sherlock(), "seg_boxes_score": seg_boxes_score(),
+             "seg_kit_c3_chatgpt": seg_kit_c3_chatgpt(),
              "seg_general_train": seg_general_train(),
              "seg_magazine_rule": seg_magazine_rule(),
              "seg_magazine_c1": seg_magazine_c1(),
