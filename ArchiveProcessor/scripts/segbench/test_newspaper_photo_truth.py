@@ -4,6 +4,7 @@ Run (from this directory): /usr/local/bin/python3 -m unittest test_newspaper_pho
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -244,52 +245,96 @@ class ScopedFold(unittest.TestCase):
 
 
 class StudentPack(unittest.TestCase):
-    SHEET = ('<span class="k" id="exp">Export</span>\n<script>\nconst items=['
-             '{"page": "n1", "img": "../prep/aa.jpg", "turn": 0}, {"page": "n2", "img": "../prep/bb.jpg", "turn": 0}];'
-             "const BUILD='abc123';const KEY='w46-owner-set-grow-'+BUILD;\n"
-             "u.download='newspaper-photo-truth-answers.json';u.click();\nshow();\n</script>")
-
-    def cache(self, root, html=SHEET, pages=('n1', 'n2')):
+    def cache(self, root):
+        items = [{
+            'page': page, 'img': f'../prep/{image}.jpg', 'turn': 0, 'ask_text': False,
+            'fields': [('screened as', 'newspaper, 1 columns (Internal Model)')],
+            'places': [{'id': 'd0', 'kind': 'dispute', 'texts': ['to-day', 'today'],
+                        'left': 'Read', 'right': 'below', 'box': [.2, .3, .1, .05], 'at': None}],
+        } for page, image in [('n1', 'aa'), ('n2', 'bb')]]
+        build = N.sh256(json.dumps(items, sort_keys=True))[:12]
+        key = {'build': build, 'pages': {p['page']: {'places': {'d0': {}}} for p in items}}
         (root / 'sheet').mkdir()
         (root / 'prep').mkdir()
-        (root / 'sheet/index.html').write_text(html)
-        (root / 'sheet/key.json').write_text(json.dumps({'build': 'abc123', 'pages': {p: {} for p in pages}}))
+        (root / 'sheet/index.html').write_text(f"<script>\nconst items={json.dumps(items)};const BUILD='{build}';</script>")
+        (root / 'sheet/key.json').write_text(json.dumps(key))
         (root / 'prep/aa.jpg').write_bytes(b'image one')
         (root / 'prep/bb.jpg').write_bytes(b'image two')
+        return items, key
 
-    def test_packet_is_self_contained_and_keeps_the_build(self):
-        import zipfile
+    def test_packet_is_self_contained_and_keeps_the_build_and_questions(self):
+        with tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
+                patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
+            root = Path(t)
+            items, key = self.cache(root)
+            before = {f.name: f.read_bytes() for f in (root / 'sheet').iterdir()}
+            path = N.student_pack('s1')
+            prefix = 'newspaper-review-s1/'
+            with zipfile.ZipFile(path) as z:
+                names = {name.removeprefix(prefix) for name in z.namelist()}
+                readme = z.read(prefix + '00_READ_ME_FIRST.html').decode()
+                html = z.read(prefix + 'START_HERE.html').decode()
+                data = z.read(prefix + 'support_files/pages.js').decode()
+                packaged = json.loads(data.removeprefix('window.assignment = ').removesuffix(';\n'))
+                self.assertEqual(z.read(prefix + 'support_files/photos/n2.jpg'), b'image two')
+            self.assertEqual(names, {'00_READ_ME_FIRST.html', 'START_HERE.html', 'support_files/pages.js',
+                                     'support_files/review.js', 'support_files/review.css',
+                                     'support_files/photos/n1.jpg', 'support_files/photos/n2.jpg'})
+            self.assertIn('all 2 pages', readme)
+            for text in ('Why this work matters', 'How to do this task', 'Rules &amp; Examples',
+                         'Three worked examples', 'Save Backup File', 'Load Previous Backup'):
+                self.assertIn(text, readme)
+                self.assertIn(text, html)
+            self.assertIn('<strong>Unzip', readme)
+            self.assertIn('Extract All', readme)
+            self.assertNotIn('../', data)
+            self.assertNotIn('Internal Model', data)
+            self.assertEqual(packaged['build'], key['build'])
+            self.assertEqual(packaged['storageKey'], f"w46-newspaper-student-s1-{key['build']}")
+            self.assertEqual(packaged['filename'], 'newspaper-photo-truth-answers-s1.json')
+            for original, actual in zip(items, packaged['items']):
+                self.assertEqual(actual['places'], original['places'])
+                self.assertEqual(actual['turn'], original['turn'])
+                self.assertEqual(actual['fields'], [['Page type and column count', 'newspaper, 1 column']])
+            self.assertEqual({f.name: f.read_bytes() for f in (root / 'sheet').iterdir()}, before)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertIn(key['build'], (Path(t) / 'handoff/OWNER-HANDOFF.txt').read_text())
+
+    def test_refuses_changed_questions_and_inconsistent_inputs(self):
+        for change, message in [('anchor', 'template changed'), ('text', 'same build'), ('stamp', 'same build'),
+                                ('page key', 'pages differ'), ('place key', 'questions differ')]:
+            with self.subTest(change), tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
+                    patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
+                root = Path(t)
+                _, key = self.cache(root)
+                html = root / 'sheet/index.html'
+                if change == 'anchor':
+                    html.write_text(html.read_text().replace('const items=', 'const renamed='))
+                elif change == 'text':
+                    html.write_text(html.read_text().replace('to-day', 'tonight', 1))
+                elif change == 'stamp':
+                    html.write_text(html.read_text().replace(key['build'], '0' * 12))
+                elif change == 'page key':
+                    del key['pages']['n2']
+                elif change == 'place key':
+                    del key['pages']['n1']['places']['d0']
+                (root / 'sheet/key.json').write_text(json.dumps(key))
+                with self.assertRaisesRegex(ValueError, message):
+                    N.student_pack()
+                self.assertFalse(N.HANDOFF.exists())
+        with self.assertRaisesRegex(ValueError, 'short lower-case'):
+            N.student_pack('../x')
+
+    def test_missing_image_does_not_replace_an_existing_packet(self):
         with tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
                 patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
             self.cache(Path(t))
-            path = N.student_pack('s1')
-            with zipfile.ZipFile(path) as z:
-                names = sorted(z.namelist())
-                html = z.read('newspaper-review-s1/index.html').decode()
-                self.assertEqual(z.read('newspaper-review-s1/pages/n2.jpg'), b'image two')
-                self.assertIn('2 newspaper pages', z.read('newspaper-review-s1/START-HERE.txt').decode())
-            self.assertEqual(names, ['newspaper-review-s1/START-HERE.txt', 'newspaper-review-s1/index.html',
-                                     'newspaper-review-s1/pages/n1.jpg', 'newspaper-review-s1/pages/n2.jpg'])
-            self.assertNotIn('../', html)
-            self.assertIn("const BUILD='abc123'", html)
-            self.assertIn("const KEY='w46-newspaper-student-s1-'+BUILD", html)
-            self.assertIn("u.download='newspaper-photo-truth-answers-s1.json'", html)
-            self.assertIn('id="impf"', html)
-            self.assertIn("B._build!==BUILD", html)
-            self.assertIn('abc123', (Path(t) / 'handoff/OWNER-HANDOFF.txt').read_text())
-
-    def test_refuses_a_changed_template_or_mismatched_key(self):
-        for html, pages, msg in ((self.SHEET.replace('id="exp"', 'id="export"'), ('n1', 'n2'), 'template changed'),
-                                 (self.SHEET, ('n1',), 'differ from its key'),
-                                 (self.SHEET.replace("BUILD='abc123'", "BUILD='other'"), ('n1', 'n2'), 'same build')):
-            with self.subTest(msg), tempfile.TemporaryDirectory() as t, patch.object(N, 'OUT', Path(t)), \
-                patch.object(N, 'HANDOFF', Path(t) / 'handoff'):
-                self.cache(Path(t), html, pages)
-                with self.assertRaisesRegex(ValueError, msg):
-                    N.student_pack('s1')
-                self.assertFalse((Path(t) / 'handoff').exists())
-        with self.assertRaisesRegex(ValueError, 'short lower-case'):
-            N.student_pack('../x')
+            path = N.student_pack()
+            original = path.read_bytes()
+            (Path(t) / 'prep/bb.jpg').unlink()
+            with self.assertRaises(FileNotFoundError):
+                N.student_pack()
+            self.assertEqual(path.read_bytes(), original)
 
 
 if __name__ == '__main__':

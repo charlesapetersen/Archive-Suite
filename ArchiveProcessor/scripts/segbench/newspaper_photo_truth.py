@@ -358,102 +358,130 @@ def cmd_sheet(a):
 
 HANDOFF = REH / 'newspaper-photo-truth' / 'student-handoff'   # the item's private handoff folder
 STUDENT_MINUTES = '2 to 2.5 hours'
-STUDENT_START = """Photographed newspaper pages · Disputed words · Reader {reader}
+STUDENT_TEMPLATES = HERE / 'newspaper_student'
+STUDENT_HANDOFF = """Photographed newspaper review · Owner handoff
 
-Extract the whole ZIP to a private folder. Open index.html in a regular Chrome
-window and keep its pages folder beside it. The sheet works offline.
+Share {zip} privately with the student. The packet contains all {pages} photographs.
+Ask them to extract the whole folder to Desktop or Documents, then open
+00_READ_ME_FIRST.html for the instructions and worked examples. The assignment
+opens in START_HERE.html and works offline. Allow {minutes} in all.
 
-There are {pages} newspaper pages, about {minutes} in all. Two automatic readings of
-each page differ in places. For each place, pick the reading that matches the
-page (1 or 2), type the right words (t), or say you can't tell (e). A few
-places where the readings agree are mixed in: say whether they match the page
-(y or n). The box on the image shows roughly where each place is. The help at
-the top of the sheet lists every key, including zoom and turning a page.
-Use the page note for anything else, such as a page that is not a newspaper.
+Ask them to click Save Backup File at the end of every sitting and return only
+the newest {answers} privately when finished. Keep the photographs, review
+materials and returned answers private.
 
-Answers save in this browser as you go, so you can stop and come back. Reopen
-this same file in the same Chrome profile to continue. Choose Export now and
-then to keep a backup file; Restore loads that file again, for example on a
-different computer. When the bar at the top is full, every page is answered:
-choose Export and return only the newest {answers} privately. Keep the sheet, images and
-readings private.
+Owner follow-up after the answers arrive
+The answers carry the frozen build {build} and match sheet/key.json. The review
+covers all {pages} pages. Follow the resume procedure in
+execution-plans/items/W46.newspaper-photo-truth.md to widen the current fold
+scope and apply notes and exclusions before scoring. The frozen sheet is in:
+  {cache}/sheet/
 """
-STUDENT_HANDOFF = """Photographed newspaper review · Student handoff
 
-Give {zip} to the student privately. It holds the existing review
-sheet (build {build}) for all {pages} drafted pages, their page images and START-HERE.txt.
-It needs no network. Its saved answers use their own browser storage, so opening it
-on this Mac does not touch answers already saved in the original sheet.
 
-Collect the returned {answers} privately. It carries the same build
-as sheet/key.json, so the newspaper runner's fold checks it against the frozen key.
-Owner, 2026-12-04: the student's review of all {pages} pages supersedes the
-first-four-pages owner scope. The fold's scope (REVIEW_PAGES) is still four, so
-W46.newspaper-photo-truth widens it to all {pages} before folding this export:
-  cp RETURNED.json {cache}/sheet/answers.json
-  NEWSPAPER_PHOTO_TRUTH_CACHE={cache} \\
-    /usr/local/bin/python3 ArchiveProcessor/scripts/segbench/newspaper_photo_truth.py fold {cache}/sheet/answers.json
-"""
+def student_page_fields(fields):
+    """Keep unasked page details visible without exposing the reading tools."""
+    labels = {
+        'folder tags': 'Existing archive labels',
+        'kind of writing': 'Kind of writing',
+        'mostly a table or form': 'Mostly a table or form',
+        'language': 'Language',
+        'image': 'Photograph source',
+        'has text': 'Amount of text',
+        'screened as': 'Page type and column count',
+        'Vision OCR sorter': 'Second page-type estimate',
+    }
+    values = {
+        'JPEG original': 'Original photograph',
+        "the PDF's image (no original found)": 'Copy of the photograph',
+        'a page of text (your answer of 11 Nov)': 'A page of text',
+        'not run': 'No estimate',
+        '?': 'Unknown',
+    }
+    ratings = {'P7': 'Unrated', **{f'P{i + 7}': f'{i}-star rating' for i in range(1, 4)}}
+    for label, value in fields:
+        if label == 'screened as':
+            value = value.split(' (', 1)[0].replace('1 columns', '1 column')
+        if label == 'folder tags':
+            value = ', '.join(ratings.get(tag, tag) for tag in value.split(', '))
+        yield labels[label], values.get(value, value)
 
 
 def student_pack(reader: str = 's1') -> Path:
-    """Copy the frozen owner sheet into HANDOFF/packets/<name>.zip with its page images, so a student can
-    review it offline. The questions, key and build are unchanged; only image paths, browser storage, the export
-    name and a Restore control differ, so the returned export folds against sheet/key.json."""
+    """Package the frozen sheet's questions and photos with an offline student interface."""
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,30}', reader):
         raise ValueError('reader must be a short lower-case label')
     sheet = OUT / 'sheet'
-    html, key = (sheet / 'index.html').read_text(encoding='utf-8'), json.loads((sheet / 'key.json').read_text())
-    build = re.findall(r"const BUILD='([0-9a-f]+)';", html)
-    if build != [key['build']]:
+    html = (sheet / 'index.html').read_text(encoding='utf-8')
+    key = json.loads((sheet / 'key.json').read_text(encoding='utf-8'))
+    anchor = '\nconst items='
+    if html.count(anchor) != 1:
+        raise ValueError('The sheet template changed: expected one frozen item list')
+    source = html.split(anchor, 1)[1]
+    items, end = json.JSONDecoder().raw_decode(source)
+    build = key['build']
+    if (not re.fullmatch(r'[0-9a-f]{12}', build)
+            or not source[end:].startswith(f";const BUILD='{build}';")
+            or sh256(json.dumps(items, sort_keys=True))[:12] != build):
         raise ValueError('The sheet and its key are not the same build')
-    imgs = re.findall(r'"page": "([a-z0-9]+)", "img": "\.\./prep/([0-9a-f]+\.jpg)"', html)
-    if [p for p, _ in imgs] != list(key['pages']) or html.count('"img": ') != len(imgs):
+    if not items or [page['page'] for page in items] != list(key['pages']):
         raise ValueError('The sheet pages differ from its key')
-    answers = f'newspaper-photo-truth-answers-{reader}.json'
-    swaps = [
-        ("const KEY='w46-owner-set-grow-'+BUILD;", f"const KEY='w46-newspaper-student-{reader}-'+BUILD;"),
-        ("u.download='newspaper-photo-truth-answers.json'", f"u.download='{answers}'"),
-        ('<span class="k" id="exp">Export</span>',
-         '<span class="k" id="exp">Export</span><span class="k" id="imp">Restore</span>'
-         '<input type="file" id="impf" accept=".json,application/json" hidden>'),
-        ('\nshow();\n</script>',
-         "\n$('imp').onclick=()=>$('impf').click();\n"
-         "$('impf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let B;"
-         "try{B=JSON.parse(t)}catch(_){alert('That is not a saved answers file.');return}"
-         "if(!B||B._build!==BUILD){alert('That file belongs to a different sheet.');return}"
-         "if(Object.keys(A).some(k=>k[0]!='_')&&!confirm('Replace the answers saved in this browser with the file?'))"
-         "return;localStorage.setItem(KEY,JSON.stringify(B));location.reload();});};\nshow();\n</script>"),
-    ]
-    for old, new in swaps:
-        if html.count(old) != 1:
-            raise ValueError(f'The sheet template changed: {old[:40]!r}')
-        html = html.replace(old, new)
-    for page, img in imgs:
-        html = html.replace(f'"img": "../prep/{img}"', f'"img": "pages/{page}.jpg"')
-    if '../' in html:
-        raise ValueError('The packet still refers outside itself')
+
     name = f'newspaper-review-{reader}'
-    files = {f'{name}/index.html': html.encode(),
-             f'{name}/START-HERE.txt': STUDENT_START.format(reader=reader, pages=len(imgs), minutes=STUDENT_MINUTES,
-                                                            answers=answers).encode()}
-    for page, img in imgs:
-        files[f'{name}/pages/{page}.jpg'] = (OUT / 'prep' / img).read_bytes()
+    answers = f'newspaper-photo-truth-answers-{reader}.json'
+    files = {}
+    for page in items:
+        page_id = page['page']
+        image = re.fullmatch(r'\.\./prep/([0-9a-f]+\.jpg)', page['img'])
+        if not image or not re.fullmatch(r'[a-z0-9]+', page_id):
+            raise ValueError('The sheet has an unexpected image path or page name')
+        if {place['id'] for place in page['places']} != key['pages'][page_id]['places'].keys():
+            raise ValueError('The sheet questions differ from its key')
+        page['img'] = f'support_files/photos/{page_id}.jpg'
+        page['fields'] = list(student_page_fields(page['fields']))
+        files[page['img']] = (OUT / 'prep' / image[1]).read_bytes()
+
+    def template(filename):
+        return (STUDENT_TEMPLATES / filename).read_text(encoding='utf-8').strip()
+
+    for source, target in [('read_me.html', '00_READ_ME_FIRST.html'), ('start_here.html', 'START_HERE.html')]:
+        guide = source == 'read_me.html'
+        help_group = '' if guide else ' name="review-help"'
+        replacements = {
+            'WHY': template('why.html').replace('@@HELP_GROUP@@', help_group),
+            'HOW': template('how.html').replace('@@HELP_GROUP@@', help_group),
+            'RULES': template('rules.html').replace('@@HELP_GROUP@@', help_group)
+            .replace('@@OPEN_RULES@@', 'open' if guide else ''),
+            'MINUTES': STUDENT_MINUTES,
+            'PAGES': str(len(items)),
+            'ANSWERS': answers,
+        }
+        files[target] = re.sub(r'@@([A-Z_]+)@@', lambda m: replacements[m[1]], template(source)).encode()
+    for asset in ('review.css', 'review.js'):
+        files[f'support_files/{asset}'] = (STUDENT_TEMPLATES / asset).read_bytes()
+    assignment = {'items': items, 'build': build, 'filename': answers,
+                  'storageKey': f'w46-newspaper-student-{reader}-{build}'}
+    files['support_files/pages.js'] = ('window.assignment = ' + json.dumps(assignment) + ';\n').encode()
+
     out = HANDOFF / 'packets'
     out.mkdir(parents=True, exist_ok=True)
     zip_path = out / f'{name}.zip'
-    with tempfile.NamedTemporaryFile(dir=out, suffix='.zip', delete=False) as tmp:
-        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
-            for arc, data in files.items():
-                info = zipfile.ZipInfo(arc, date_time=(2026, 12, 4, 0, 0, 0))
-                info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
-                z.writestr(info, data)
-    os.replace(tmp.name, zip_path)
-    with zipfile.ZipFile(zip_path) as z:
-        if z.testzip() is not None or sorted(z.namelist()) != sorted(files):
-            raise ValueError('The packet did not verify')
-    (HANDOFF / 'OWNER-HANDOFF.txt').write_text(STUDENT_HANDOFF.format(
-        zip=f'packets/{name}.zip', build=key['build'], pages=len(imgs), answers=answers, cache=OUT))
+    with tempfile.TemporaryDirectory(dir=HANDOFF) as staging:
+        staged_zip = Path(staging) / zip_path.name
+        with zipfile.ZipFile(staged_zip, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for path, data in files.items():
+                info = zipfile.ZipInfo(f'{name}/{path}', date_time=(2026, 12, 5, 0, 0, 0))
+                info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o600 << 16
+                archive.writestr(info, data)
+        with zipfile.ZipFile(staged_zip) as archive:
+            if archive.testzip() is not None or set(archive.namelist()) != {f'{name}/{path}' for path in files}:
+                raise ValueError('The packet did not verify')
+        handoff = Path(staging) / 'OWNER-HANDOFF.txt'
+        handoff.write_text(STUDENT_HANDOFF.format(zip=f'packets/{name}.zip', build=build, pages=len(items),
+                                                 minutes=STUDENT_MINUTES, answers=answers, cache=OUT), encoding='utf-8')
+        for path, destination in [(staged_zip, zip_path), (handoff, HANDOFF / handoff.name)]:
+            path.chmod(0o600)
+            os.replace(path, destination)
     return zip_path
 
 

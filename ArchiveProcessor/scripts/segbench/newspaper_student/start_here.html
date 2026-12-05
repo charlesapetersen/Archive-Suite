@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photographed newspaper review</title>
+<link rel="stylesheet" href="support_files/review.css">
+<script defer src="support_files/pages.js"></script>
+<script defer src="support_files/review.js"></script>
+</head>
+<body class="sheet">
+<header>
+  <div class="heading">
+    <h1>Photographed newspaper review</h1>
+    <div class="save-tools">
+      <button class="primary" id="backup" type="button">Save Backup File</button>
+      <button id="restore" type="button">Load Previous Backup</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="progress"></p>
+    <p id="save-status" role="status">Answers save here as you work.</p>
+  </div>
+  <div class="help">
+    @@WHY@@
+    @@HOW@@
+    @@RULES@@
+    <a href="00_READ_ME_FIRST.html" target="_blank" rel="noopener">Read Me First (new tab)</a>
+  </div>
+</header>
+<main class="workspace">
+  <section class="photo" aria-label="Newspaper photograph">
+    <div class="photo-tools" aria-label="Photo controls">
+      <div class="tools">
+        <button id="zoom-out" type="button" aria-label="Zoom Out" title="Zoom Out">−</button>
+        <label for="zoom">Zoom</label>
+        <input id="zoom" type="range" min="100" max="1600" value="100">
+        <output id="zoom-level" for="zoom">100%</output>
+        <button id="zoom-in" type="button" aria-label="Zoom In" title="Zoom In">+</button>
+        <button id="fit" type="button">Fit Page</button>
+      </div>
+      <div class="tools">
+        <button id="zoom-place" type="button">Zoom to Highlighted Area</button>
+        <button id="rotate" type="button">Rotate 90°</button>
+        <button id="boxes" type="button">Hide Boxes</button>
+      </div>
+    </div>
+    <div id="viewer" tabindex="0" aria-label="Page photograph. Drag to move around after zooming in.">
+      <div id="photo-layer">
+        <img id="page-image" alt="Photographed newspaper page" draggable="false">
+        <div id="highlight" hidden></div>
+      </div>
+      <p id="image-error" role="alert" hidden>The photograph could not open. Extract the whole folder and open the review again.</p>
+    </div>
+  </section>
+  <section class="questions" aria-label="Review questions">
+    <nav class="page-nav" aria-label="Page navigation">
+      <button id="previous-page" type="button">Previous Page</button>
+      <label for="page-select">Page</label>
+      <select id="page-select"></select>
+      <button id="next-page" type="button">Next Page</button>
+    </nav>
+    <div class="question-nav" aria-label="Question navigation">
+      <button id="previous-question" type="button">Previous Question</button>
+      <button id="next-question" type="button">Next Question</button>
+      <button id="unanswered" type="button">Next Unanswered</button>
+      <button id="undo" type="button">Undo Last Answer</button>
+    </div>
+    <div id="question"></div>
+    <details id="page-note-panel">
+      <summary>Page Note</summary>
+      <label for="page-note">Add a note about this page (optional)</label>
+      <textarea id="page-note" rows="2"></textarea>
+    </details>
+    <details id="page-details">
+      <summary>Page Details</summary>
+      <p>These details are already recorded. You can leave them as shown or use the Page Note to suggest a correction.</p>
+      <dl id="page-fields"></dl>
+    </details>
+    <details id="review-note-panel">
+      <summary>Note on the Whole Review</summary>
+      <label for="review-note">Add a note about the assignment (optional)</label>
+      <textarea id="review-note" rows="2"></textarea>
+    </details>
+  </section>
+</main>
+</body>
+</html>
