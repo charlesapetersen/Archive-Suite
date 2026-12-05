@@ -54,7 +54,7 @@ ROWS = CACHE / 'lines-rows.jsonl'
 RESULTS = P.RESULTS
 FUNCTIONAL = Path(os.environ.get('PLACE_FUNCTIONAL', '/tmp/phl_functional'))
 WRITER = Path(os.environ.get('PLACE_GEOM_WRITER', '/tmp/phl_writer'))   # place_geom_writer.swift, built as its header says
-WRITERS = ('word', 'lab')
+WRITERS = ('word', 'lab', 'ctc')
 PT = 72 / 300
 FRAC = place_truth.BASELINE_FRAC
 GAP = 0.6           # the alignment's cost of a reading or truth word left unpaired
@@ -192,6 +192,36 @@ def score_one(t, hyp_dir: Path, tl, exp, work: Path):
         if writer == 'word':
             subprocess.run([str(FUNCTIONAL), 'oracle', str(truth), str(pdf), '--words', str(hyp), '--fit',
                             '--no-image'], check=True, stdout=subprocess.DEVNULL)
+        elif writer == 'ctc':
+            jf = Path(f'{stem}.ctc.jobs.json')
+            all_words = h.get('words', [])
+            wi = 0
+            lines = []
+            for ln in h.get('lines', []):
+                if not (ln.get('text', '').strip() and ln.get('box') and len(ln['box']) == 4):
+                    continue
+                toks = ln['text'].split()
+                wslice = []
+                # Match per-word CTC boxes belonging to this line vertically & sequentially
+                lx, ly, lw, lh = ln['box']
+                while wi < len(all_words) and len(wslice) < len(toks):
+                    wb = all_words[wi].get('box')
+                    if wb and len(wb) == 4:
+                        wcy = wb[1] + wb[3] * 0.5
+                        if ly - lh * 0.75 <= wcy <= ly + lh * 1.75:
+                            wslice.append({'text': all_words[wi]['text'], 'box': wb})
+                            wi += 1
+                            continue
+                    break
+                entry = {'text': ln['text'], 'box': ln['box']}
+                if len(wslice) == len(toks):
+                    entry['words'] = wslice
+                lines.append(entry)
+            jf.write_text(json.dumps([{'out': str(pdf), 'width': t['width'] * PT, 'height': t['height'] * PT,
+                                       'mode': 'ctc', 'lines': lines}]))
+            out = subprocess.run([str(WRITER), str(jf)], check=True, capture_output=True, text=True).stdout
+            unplaced = len(json.loads(out)['unplaced'])
+            jf.unlink()
         else:
             jf = Path(f'{stem}.jobs.json')
             lines = [{'text': ln['text'], 'box': ln['box']} for ln in h.get('lines', []) if ln.get('text', '').strip() and ln.get('box') and len(ln['box']) == 4]

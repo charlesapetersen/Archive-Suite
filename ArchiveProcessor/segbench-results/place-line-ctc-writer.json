@@ -1,0 +1,1064 @@
+{
+  "elapsed_s": 268.0,
+  "test1_invented_page": {
+    "passed": true,
+    "bt_runs": 2,
+    "et_runs": 2,
+    "lines_expected": 2,
+    "drag_passed": 2,
+    "drag_total": 2,
+    "max_x_err_norm": 0.0,
+    "max_w_err_norm": 0.0,
+    "fallback_line_passed": true
+  },
+  "test3_truth_ceiling": {
+    "L2-bentham": {
+      "word": {
+        "passed": 244,
+        "total": 314,
+        "pct": 77.7
+      },
+      "lab": {
+        "passed": 302,
+        "total": 314,
+        "pct": 96.2
+      },
+      "ctc": {
+        "passed": 271,
+        "total": 314,
+        "pct": 86.3
+      }
+    },
+    "owner-hand": {
+      "word": {
+        "passed": 163,
+        "total": 475,
+        "pct": 34.3
+      },
+      "lab": {
+        "passed": 379,
+        "total": 475,
+        "pct": 79.8
+      },
+      "ctc": {
+        "passed": 339,
+        "total": 475,
+        "pct": 71.4
+      }
+    }
+  },
+  "test4_replay": {
+    "checked": 136,
+    "mismatches": 0
+  },
+  "test2_table": [
+    {
+      "group": "L2-bentham",
+      "detector": "blla",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 45.9,
+      "lab_pct": 35.7,
+      "ctc_pct": 65.9,
+      "ctc_minus_lab": {
+        "delta": 30.25,
+        "lo": 21.19,
+        "hi": 37.82
+      },
+      "ctc_minus_word": {
+        "delta": 20.06,
+        "lo": 9.7,
+        "hi": 31.33
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "blla",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 51.9,
+      "lab_pct": 39.8,
+      "ctc_pct": 69.4,
+      "ctc_minus_lab": {
+        "delta": 29.62,
+        "lo": 21.47,
+        "hi": 36.07
+      },
+      "ctc_minus_word": {
+        "delta": 17.52,
+        "lo": 10.88,
+        "hi": 24.01
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-cer",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 64.0,
+      "lab_pct": 34.4,
+      "ctc_pct": 75.5,
+      "ctc_minus_lab": {
+        "delta": 41.08,
+        "lo": 27.67,
+        "hi": 54.35
+      },
+      "ctc_minus_word": {
+        "delta": 11.46,
+        "lo": 3.77,
+        "hi": 20.3
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-cer",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 70.7,
+      "lab_pct": 36.0,
+      "ctc_pct": 80.6,
+      "ctc_minus_lab": {
+        "delta": 44.59,
+        "lo": 32.96,
+        "hi": 56.05
+      },
+      "ctc_minus_word": {
+        "delta": 9.87,
+        "lo": 4.31,
+        "hi": 16.46
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 64.0,
+      "lab_pct": 34.1,
+      "ctc_pct": 75.5,
+      "ctc_minus_lab": {
+        "delta": 41.4,
+        "lo": 28.15,
+        "hi": 54.57
+      },
+      "ctc_minus_word": {
+        "delta": 11.46,
+        "lo": 3.75,
+        "hi": 20.41
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 70.1,
+      "lab_pct": 35.4,
+      "ctc_pct": 79.0,
+      "ctc_minus_lab": {
+        "delta": 43.63,
+        "lo": 32.23,
+        "hi": 55.0
+      },
+      "ctc_minus_word": {
+        "delta": 8.92,
+        "lo": 3.79,
+        "hi": 15.0
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-lines",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 63.7,
+      "lab_pct": 34.4,
+      "ctc_pct": 75.2,
+      "ctc_minus_lab": {
+        "delta": 40.76,
+        "lo": 27.48,
+        "hi": 53.85
+      },
+      "ctc_minus_word": {
+        "delta": 11.46,
+        "lo": 3.77,
+        "hi": 20.3
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-lines",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 70.4,
+      "lab_pct": 36.0,
+      "ctc_pct": 80.3,
+      "ctc_minus_lab": {
+        "delta": 44.27,
+        "lo": 32.49,
+        "hi": 55.67
+      },
+      "ctc_minus_word": {
+        "delta": 9.87,
+        "lo": 4.31,
+        "hi": 16.46
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s1",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 64.0,
+      "lab_pct": 34.4,
+      "ctc_pct": 75.5,
+      "ctc_minus_lab": {
+        "delta": 41.08,
+        "lo": 27.67,
+        "hi": 54.35
+      },
+      "ctc_minus_word": {
+        "delta": 11.46,
+        "lo": 3.77,
+        "hi": 20.3
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s1",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 70.7,
+      "lab_pct": 36.0,
+      "ctc_pct": 80.6,
+      "ctc_minus_lab": {
+        "delta": 44.59,
+        "lo": 32.96,
+        "hi": 56.05
+      },
+      "ctc_minus_word": {
+        "delta": 9.87,
+        "lo": 4.31,
+        "hi": 16.46
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s8",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 63.1,
+      "lab_pct": 33.4,
+      "ctc_pct": 74.2,
+      "ctc_minus_lab": {
+        "delta": 40.76,
+        "lo": 27.45,
+        "hi": 53.56
+      },
+      "ctc_minus_word": {
+        "delta": 11.15,
+        "lo": 3.75,
+        "hi": 19.75
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s8",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 69.4,
+      "lab_pct": 34.4,
+      "ctc_pct": 78.3,
+      "ctc_minus_lab": {
+        "delta": 43.95,
+        "lo": 32.75,
+        "hi": 54.91
+      },
+      "ctc_minus_word": {
+        "delta": 8.92,
+        "lo": 3.79,
+        "hi": 15.0
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-cer",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 13.4,
+      "lab_pct": 5.1,
+      "ctc_pct": 15.9,
+      "ctc_minus_lab": {
+        "delta": 10.83,
+        "lo": 7.61,
+        "hi": 13.92
+      },
+      "ctc_minus_word": {
+        "delta": 2.55,
+        "lo": -0.63,
+        "hi": 5.92
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-cer",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 15.6,
+      "lab_pct": 8.3,
+      "ctc_pct": 20.1,
+      "ctc_minus_lab": {
+        "delta": 11.78,
+        "lo": 7.88,
+        "hi": 15.96
+      },
+      "ctc_minus_word": {
+        "delta": 4.46,
+        "lo": 1.71,
+        "hi": 7.53
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 13.1,
+      "lab_pct": 5.1,
+      "ctc_pct": 15.9,
+      "ctc_minus_lab": {
+        "delta": 10.83,
+        "lo": 7.61,
+        "hi": 13.92
+      },
+      "ctc_minus_word": {
+        "delta": 2.87,
+        "lo": -0.3,
+        "hi": 6.21
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 15.0,
+      "lab_pct": 8.3,
+      "ctc_pct": 19.7,
+      "ctc_minus_lab": {
+        "delta": 11.46,
+        "lo": 7.72,
+        "hi": 15.61
+      },
+      "ctc_minus_word": {
+        "delta": 4.78,
+        "lo": 2.13,
+        "hi": 7.81
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-lines",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 13.1,
+      "lab_pct": 5.1,
+      "ctc_pct": 15.9,
+      "ctc_minus_lab": {
+        "delta": 10.83,
+        "lo": 7.61,
+        "hi": 13.92
+      },
+      "ctc_minus_word": {
+        "delta": 2.87,
+        "lo": -0.3,
+        "hi": 6.21
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-lines",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 15.3,
+      "lab_pct": 8.3,
+      "ctc_pct": 20.1,
+      "ctc_minus_lab": {
+        "delta": 11.78,
+        "lo": 7.88,
+        "hi": 15.96
+      },
+      "ctc_minus_word": {
+        "delta": 4.78,
+        "lo": 2.13,
+        "hi": 7.81
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s1",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 13.1,
+      "lab_pct": 5.1,
+      "ctc_pct": 15.9,
+      "ctc_minus_lab": {
+        "delta": 10.83,
+        "lo": 7.61,
+        "hi": 13.92
+      },
+      "ctc_minus_word": {
+        "delta": 2.87,
+        "lo": -0.3,
+        "hi": 6.21
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s1",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 15.3,
+      "lab_pct": 8.3,
+      "ctc_pct": 20.1,
+      "ctc_minus_lab": {
+        "delta": 11.78,
+        "lo": 7.88,
+        "hi": 15.96
+      },
+      "ctc_minus_word": {
+        "delta": 4.78,
+        "lo": 2.13,
+        "hi": 7.81
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s8",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 11.1,
+      "lab_pct": 3.5,
+      "ctc_pct": 14.0,
+      "ctc_minus_lab": {
+        "delta": 10.51,
+        "lo": 7.93,
+        "hi": 13.23
+      },
+      "ctc_minus_word": {
+        "delta": 2.87,
+        "lo": 0.0,
+        "hi": 5.97
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s8",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 13.1,
+      "lab_pct": 4.1,
+      "ctc_pct": 15.3,
+      "ctc_minus_lab": {
+        "delta": 11.15,
+        "lo": 8.09,
+        "hi": 14.05
+      },
+      "ctc_minus_word": {
+        "delta": 2.23,
+        "lo": 0.0,
+        "hi": 4.79
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "ppocrv6",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 56.7,
+      "lab_pct": 53.2,
+      "ctc_pct": 66.2,
+      "ctc_minus_lab": {
+        "delta": 13.06,
+        "lo": 3.34,
+        "hi": 23.12
+      },
+      "ctc_minus_word": {
+        "delta": 9.55,
+        "lo": 2.96,
+        "hi": 17.33
+      }
+    },
+    {
+      "group": "L2-bentham",
+      "detector": "ppocrv6",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 14,
+      "lines": 314,
+      "word_pct": 62.4,
+      "lab_pct": 56.1,
+      "ctc_pct": 70.1,
+      "ctc_minus_lab": {
+        "delta": 14.01,
+        "lo": 6.56,
+        "hi": 20.98
+      },
+      "ctc_minus_word": {
+        "delta": 7.64,
+        "lo": 3.59,
+        "hi": 12.65
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "blla",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 34.5,
+      "lab_pct": 42.9,
+      "ctc_pct": 48.6,
+      "ctc_minus_lab": {
+        "delta": 5.68,
+        "lo": 0.73,
+        "hi": 10.53
+      },
+      "ctc_minus_word": {
+        "delta": 14.11,
+        "lo": 8.35,
+        "hi": 19.59
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "blla",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 34.9,
+      "lab_pct": 44.0,
+      "ctc_pct": 50.1,
+      "ctc_minus_lab": {
+        "delta": 6.11,
+        "lo": 0.59,
+        "hi": 11.37
+      },
+      "ctc_minus_word": {
+        "delta": 15.16,
+        "lo": 9.13,
+        "hi": 21.4
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-cer",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 42.1,
+      "lab_pct": 39.6,
+      "ctc_pct": 53.3,
+      "ctc_minus_lab": {
+        "delta": 13.68,
+        "lo": 7.27,
+        "hi": 19.45
+      },
+      "ctc_minus_word": {
+        "delta": 11.16,
+        "lo": 5.71,
+        "hi": 17.55
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-cer",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 43.6,
+      "lab_pct": 40.2,
+      "ctc_pct": 55.6,
+      "ctc_minus_lab": {
+        "delta": 15.37,
+        "lo": 8.7,
+        "hi": 21.24
+      },
+      "ctc_minus_word": {
+        "delta": 12.0,
+        "lo": 7.46,
+        "hi": 17.11
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 42.1,
+      "lab_pct": 39.6,
+      "ctc_pct": 53.3,
+      "ctc_minus_lab": {
+        "delta": 13.68,
+        "lo": 7.27,
+        "hi": 19.45
+      },
+      "ctc_minus_word": {
+        "delta": 11.16,
+        "lo": 5.71,
+        "hi": 17.55
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 43.6,
+      "lab_pct": 40.2,
+      "ctc_pct": 55.6,
+      "ctc_minus_lab": {
+        "delta": 15.37,
+        "lo": 8.7,
+        "hi": 21.24
+      },
+      "ctc_minus_word": {
+        "delta": 12.0,
+        "lo": 7.46,
+        "hi": 17.11
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-lines",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 41.9,
+      "lab_pct": 39.6,
+      "ctc_pct": 52.6,
+      "ctc_minus_lab": {
+        "delta": 13.05,
+        "lo": 6.79,
+        "hi": 18.75
+      },
+      "ctc_minus_word": {
+        "delta": 10.74,
+        "lo": 5.31,
+        "hi": 17.14
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-lines",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 43.4,
+      "lab_pct": 40.2,
+      "ctc_pct": 55.2,
+      "ctc_minus_lab": {
+        "delta": 14.95,
+        "lo": 8.33,
+        "hi": 20.82
+      },
+      "ctc_minus_word": {
+        "delta": 11.79,
+        "lo": 7.08,
+        "hi": 17.07
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s1",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 38.1,
+      "lab_pct": 36.4,
+      "ctc_pct": 49.1,
+      "ctc_minus_lab": {
+        "delta": 12.63,
+        "lo": 6.27,
+        "hi": 18.7
+      },
+      "ctc_minus_word": {
+        "delta": 10.95,
+        "lo": 5.53,
+        "hi": 17.45
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s1",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 43.6,
+      "lab_pct": 40.2,
+      "ctc_pct": 55.6,
+      "ctc_minus_lab": {
+        "delta": 15.37,
+        "lo": 8.7,
+        "hi": 21.24
+      },
+      "ctc_minus_word": {
+        "delta": 12.0,
+        "lo": 7.46,
+        "hi": 17.11
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s8",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 37.3,
+      "lab_pct": 32.4,
+      "ctc_pct": 44.2,
+      "ctc_minus_lab": {
+        "delta": 11.79,
+        "lo": 6.41,
+        "hi": 17.32
+      },
+      "ctc_minus_word": {
+        "delta": 6.95,
+        "lo": 3.03,
+        "hi": 11.17
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr",
+      "method": "ctc-mccatmus-s8",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 36.6,
+      "lab_pct": 30.9,
+      "ctc_pct": 43.4,
+      "ctc_minus_lab": {
+        "delta": 12.42,
+        "lo": 6.1,
+        "hi": 18.65
+      },
+      "ctc_minus_word": {
+        "delta": 6.74,
+        "lo": 2.76,
+        "hi": 11.29
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-cer",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 2.5,
+      "lab_pct": 2.9,
+      "ctc_pct": 3.6,
+      "ctc_minus_lab": {
+        "delta": 0.63,
+        "lo": -0.68,
+        "hi": 2.08
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.19,
+        "hi": 2.33
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-cer",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 4.0,
+      "lab_pct": 3.4,
+      "ctc_pct": 5.1,
+      "ctc_minus_lab": {
+        "delta": 1.68,
+        "lo": 0.0,
+        "hi": 3.5
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.17,
+        "hi": 2.48
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 2.3,
+      "lab_pct": 2.9,
+      "ctc_pct": 3.4,
+      "ctc_minus_lab": {
+        "delta": 0.42,
+        "lo": -0.74,
+        "hi": 1.62
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.19,
+        "hi": 2.33
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 3.8,
+      "lab_pct": 3.4,
+      "ctc_pct": 4.8,
+      "ctc_minus_lab": {
+        "delta": 1.47,
+        "lo": -0.2,
+        "hi": 3.12
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.17,
+        "hi": 2.48
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-lines",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 2.3,
+      "lab_pct": 2.9,
+      "ctc_pct": 3.4,
+      "ctc_minus_lab": {
+        "delta": 0.42,
+        "lo": -0.74,
+        "hi": 1.62
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.19,
+        "hi": 2.33
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-lines",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 3.8,
+      "lab_pct": 3.4,
+      "ctc_pct": 4.8,
+      "ctc_minus_lab": {
+        "delta": 1.47,
+        "lo": -0.2,
+        "hi": 3.12
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.17,
+        "hi": 2.48
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s1",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 2.1,
+      "lab_pct": 2.9,
+      "ctc_pct": 3.2,
+      "ctc_minus_lab": {
+        "delta": 0.21,
+        "lo": -0.89,
+        "hi": 1.37
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.19,
+        "hi": 2.33
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s1",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 3.8,
+      "lab_pct": 3.4,
+      "ctc_pct": 4.8,
+      "ctc_minus_lab": {
+        "delta": 1.47,
+        "lo": -0.2,
+        "hi": 3.12
+      },
+      "ctc_minus_word": {
+        "delta": 1.05,
+        "lo": -0.17,
+        "hi": 2.48
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s8",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 2.9,
+      "lab_pct": 1.3,
+      "ctc_pct": 3.6,
+      "ctc_minus_lab": {
+        "delta": 2.32,
+        "lo": 0.84,
+        "hi": 4.26
+      },
+      "ctc_minus_word": {
+        "delta": 0.63,
+        "lo": -0.22,
+        "hi": 1.64
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "gutenocr-mlx",
+      "method": "ctc-mccatmus-s8",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 3.6,
+      "lab_pct": 1.7,
+      "ctc_pct": 4.8,
+      "ctc_minus_lab": {
+        "delta": 3.16,
+        "lo": 1.23,
+        "hi": 5.56
+      },
+      "ctc_minus_word": {
+        "delta": 1.26,
+        "lo": 0.33,
+        "hi": 2.52
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "ppocrv6",
+      "method": "ctc-mccatmus-conf",
+      "reading": "qwen3.6-27b",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 34.5,
+      "lab_pct": 25.1,
+      "ctc_pct": 42.3,
+      "ctc_minus_lab": {
+        "delta": 17.26,
+        "lo": 12.11,
+        "hi": 24.05
+      },
+      "ctc_minus_word": {
+        "delta": 7.79,
+        "lo": 0.24,
+        "hi": 14.61
+      }
+    },
+    {
+      "group": "owner-hand",
+      "detector": "ppocrv6",
+      "method": "ctc-mccatmus-conf",
+      "reading": "truth",
+      "pages": 20,
+      "lines": 475,
+      "word_pct": 34.9,
+      "lab_pct": 26.3,
+      "ctc_pct": 44.2,
+      "ctc_minus_lab": {
+        "delta": 17.89,
+        "lo": 12.47,
+        "hi": 25.17
+      },
+      "ctc_minus_word": {
+        "delta": 9.26,
+        "lo": 1.66,
+        "hi": 16.03
+      }
+    }
+  ]
+}
