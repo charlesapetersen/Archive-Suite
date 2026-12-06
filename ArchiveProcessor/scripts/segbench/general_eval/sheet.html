@@ -30,27 +30,38 @@
 </header>
 <main class="workspace">
   <section class="photos" aria-label="Photographs in order">
-    <div class="photo-tools">
-      <button id="zoom-out">Zoom Out</button>
-      <label for="zoom">Zoom</label>
-      <input id="zoom" type="range" min="100" max="800" value="100">
-      <output id="zoom-level" for="zoom">100%</output>
-      <button id="zoom-in">Zoom In</button>
-      <button id="fit">Fit Page</button>
-      <button id="rotate">Rotate 90°</button>
-    </div>
     <div class="photo-pair">
-      <p id="photo-prompt">Start the timer to see the photos.</p>
-      <section class="photo-slot">
-        <button class="select-photo" id="select-left" aria-pressed="true">Left Photo</button>
+      <p id="photo-prompt" hidden>Start the timer to see the photos.</p>
+      <section class="photo-slot" aria-label="Left photograph">
+        <div class="photo-bar">
+          <span class="photo-title" id="left-title">Left Photo</span>
+          <div class="photo-tools" aria-label="Left photo controls">
+            <button id="left-zoom-out" aria-label="Zoom out left photo">−</button>
+            <input id="left-zoom" class="zoom-slider" type="range" min="100" max="800" value="100" aria-label="Left photo zoom">
+            <output id="left-zoom-level" class="zoom-level" for="left-zoom">100%</output>
+            <button id="left-zoom-in" aria-label="Zoom in left photo">+</button>
+            <button id="left-fit">Fit</button>
+            <button id="left-rotate">Rotate 90°</button>
+          </div>
+        </div>
         <div class="viewer" aria-label="Left photograph. Drag to move after zooming.">
           <img id="left-image" alt="Left photograph" draggable="false">
           <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
         </div>
         <button id="earlier">Show Earlier Photo</button>
       </section>
-      <section class="photo-slot">
-        <button class="select-photo" id="select-right" aria-pressed="false">Right Photo</button>
+      <section class="photo-slot" aria-label="Right photograph">
+        <div class="photo-bar">
+          <span class="photo-title" id="right-title">Right Photo</span>
+          <div class="photo-tools" aria-label="Right photo controls">
+            <button id="right-zoom-out" aria-label="Zoom out right photo">−</button>
+            <input id="right-zoom" class="zoom-slider" type="range" min="100" max="800" value="100" aria-label="Right photo zoom">
+            <output id="right-zoom-level" class="zoom-level" for="right-zoom">100%</output>
+            <button id="right-zoom-in" aria-label="Zoom in right photo">+</button>
+            <button id="right-fit">Fit</button>
+            <button id="right-rotate">Rotate 90°</button>
+          </div>
+        </div>
         <div class="viewer" aria-label="Right photograph. Drag to move after zooming.">
           <img id="right-image" alt="Right photograph" draggable="false">
           <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
@@ -60,7 +71,7 @@
     </div>
   </section>
   <section class="answers" aria-label="Review choices">
-    <div class="timer">
+    <div id="timer-bar" class="timer" hidden>
       <button id="timer">Start Timer</button>
       <output id="elapsed" aria-label="Active time for this set">0:00</output>
     </div>

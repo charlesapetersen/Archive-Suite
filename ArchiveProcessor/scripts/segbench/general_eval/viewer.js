@@ -1,10 +1,10 @@
 "use strict";
 
 class PhotoView {
-  constructor(image, select, saveTurn) {
+  constructor(image, onZoom, saveTurn) {
     this.image = image;
     this.frame = image.parentElement;
-    this.select = select;
+    this.onZoom = onZoom;
     this.saveTurn = saveTurn;
     this.path = null;
     this.view = {zoom: 1, x: 0, y: 0, turn: 0};
@@ -31,7 +31,6 @@ class PhotoView {
     });
     this.frame.addEventListener("pointerdown", event => {
       if (!this.path || event.button !== 0 || this.pointers.size === 2) return;
-      select(this);
       this.frame.setPointerCapture(event.pointerId);
       this.pointers.set(event.pointerId, [event.clientX, event.clientY]);
       this.frame.classList.add("dragging");
@@ -56,6 +55,7 @@ class PhotoView {
   fit() {
     Object.assign(this.view, {zoom: 1, x: 0, y: 0});
     this.draw();
+    this.onZoom(this.view.zoom);
   }
 
   rotate() {
@@ -83,12 +83,11 @@ class PhotoView {
     this.view.y = Math.min(limitY, Math.max(-limitY, this.view.y));
     this.image.style.transform =
       `translate(-50%, -50%) translate(${this.view.x}px, ${this.view.y}px) scale(${zoom}) rotate(${turn}deg)`;
-    if (zoomReadout.view === this) zoomReadout.update();
+    this.onZoom(this.view.zoom);
   }
 
   scale(value, clientX, clientY) {
     if (!this.path) return;
-    this.select(this);
     const rect = this.frame.getBoundingClientRect();
     const x = clientX == null ? 0 : clientX - rect.left - rect.width / 2;
     const y = clientY == null ? 0 : clientY - rect.top - rect.height / 2;
@@ -120,12 +119,3 @@ class PhotoView {
     }
   }
 }
-
-const zoomReadout = {
-  view: null,
-  update() {
-    const percent = Math.round(this.view.view.zoom * 100);
-    document.getElementById("zoom").value = percent;
-    document.getElementById("zoom-level").value = percent + "%";
-  }
-};

@@ -54,10 +54,13 @@ details[open] > summary { margin-bottom: .4rem; }
 .help a { margin-left: .3rem; }
 
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 29vw, 26rem); min-height: 0; }
-.photos { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: .65rem; gap: .55rem; }
-.photo-tools { min-height: 2rem; }
-#zoom { width: clamp(4rem, 8vw, 7rem); accent-color: var(--green); }
-#zoom-level { min-width: 3.2rem; text-align: center; }
+.photos { display: grid; grid-template-rows: minmax(0, 1fr); padding: .65rem; gap: .55rem; }
+.photo-bar { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; }
+.photo-title { font-weight: 650; font-size: .95rem; }
+.photo-tools { min-height: 1.8rem; gap: .25rem; }
+.photo-tools button { padding: .2rem .45rem; font-size: .88rem; }
+.zoom-slider { width: clamp(3.5rem, 6vw, 5.5rem); accent-color: var(--green); }
+.zoom-level { min-width: 2.8rem; text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; }
 .photo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; min-height: 0;
               position: relative; }
 #photo-prompt { position: absolute; z-index: 1; align-self: center; justify-self: center;

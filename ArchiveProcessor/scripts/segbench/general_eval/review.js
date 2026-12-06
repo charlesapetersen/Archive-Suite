@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const assignment = window.assignment;
 const {runs, phase, packet, filename} = assignment;
 const timed = phase === "timed";
+const usesTimer = timed;
 const labels = {
   new: "New Document",
   same: "Continuation",
@@ -58,6 +59,7 @@ const currentItem = () => runs[current()[0]][current()[1]];
 const currentAnswer = () => currentRun().answers[current()[1]];
 
 function tick() {
+  if (!usesTimer) return;
   const now = performance.now();
   if (started !== null) {
     currentRun().active_ms += Math.max(0, Math.floor(now - started));
@@ -80,18 +82,17 @@ function save() {
 }
 
 function pause() {
-  if (started === null) return;
+  if (!usesTimer || started === null) return;
   tick();
   started = null;
   save();
   controls();
 }
 
-function select(view) {
-  zoomReadout.view = view;
-  $("select-left").setAttribute("aria-pressed", String(view === left));
-  $("select-right").setAttribute("aria-pressed", String(view === right));
-  zoomReadout.update();
+function updateZoomReadout(side, zoom) {
+  const percent = Math.round(zoom * 100);
+  $(side + "-zoom").value = percent;
+  $(side + "-zoom-level").value = percent + "%";
 }
 
 function saveTurn(path, turn) {
@@ -99,23 +100,28 @@ function saveTurn(path, turn) {
   save();
 }
 
-const left = new PhotoView($("left-image"), select, saveTurn);
-const right = new PhotoView($("right-image"), select, saveTurn);
-select(left);
+const left = new PhotoView($("left-image"), zoom => updateZoomReadout("left", zoom), saveTurn);
+const right = new PhotoView($("right-image"), zoom => updateZoomReadout("right", zoom), saveTurn);
 
 function photos() {
   const item = currentItem();
-  const visible = started !== null;
+  const visible = !usesTimer || started !== null;
   $("photo-prompt").hidden = visible;
-  $("photo-prompt").textContent = state.runs.some(run => run.active_ms > 0) ?
-    "Resume the timer to see the photos." : "Start the timer to see the photos.";
+  if (usesTimer) {
+    $("photo-prompt").textContent = state.runs.some(run => run.active_ms > 0) ?
+      "Resume the timer to see the photos." : "Start the timer to see the photos.";
+  }
   const leftPath = item.photos[item.left - Number(earlier)];
   const rightPath = item.photos[item.left + 1 + Number(later)];
   left.show(visible ? leftPath : null, state.turns[leftPath] || 0);
   right.show(visible ? rightPath : null, state.turns[rightPath] || 0);
-  $("select-left").textContent = visible ? (earlier ? "Earlier photo " : "Left photo ") + photoNumber(leftPath) : "Left Photo";
-  $("select-right").textContent = visible ? (later ? "Later photo " : "Right photo ") + photoNumber(rightPath) : "Right Photo";
-  for (const id of ["zoom-out", "zoom", "zoom-in", "fit", "rotate"]) $(id).disabled = !visible;
+  $("left-title").textContent = visible ? (earlier ? "Earlier photo " : "Left photo ") + photoNumber(leftPath) : "Left Photo";
+  $("right-title").textContent = visible ? (later ? "Later photo " : "Right photo ") + photoNumber(rightPath) : "Right Photo";
+  for (const side of ["left", "right"]) {
+    for (const suffix of ["zoom-out", "zoom", "zoom-in", "fit", "rotate"]) {
+      $(side + "-" + suffix).disabled = !visible;
+    }
+  }
   $("earlier").disabled = !visible || item.left === 0;
   $("later").disabled = !visible || item.left + 2 >= item.photos.length;
   $("earlier").textContent = earlier ? "Back to Left Photo" : "Show Earlier Photo";
@@ -146,16 +152,20 @@ function controls() {
   $("unanswered").disabled = seek(false) === -1;
   $("check").hidden = !timed;
   $("check").disabled = seek(true) === -1;
+  const ready = !usesTimer || started !== null;
+  $("timer-bar").hidden = !usesTimer;
   $("keep").hidden = !timed;
-  $("keep").disabled = started === null || !runs[r].some((item, i) => !item.check && !currentRun().answers[i].choice);
-  $("undo").disabled = undo === null || started === null;
-  $("timer").textContent = started !== null ? "Pause Timer (Taking a Break)" :
-    state.runs.some(run => run.active_ms > 0) ? "Resume Timer" : "Start Timer";
-  $("note").disabled = started === null;
-  $("evidence").hidden = started === null || phase === "reference";
+  $("keep").disabled = !ready || !runs[r].some((item, i) => !item.check && !currentRun().answers[i].choice);
+  $("undo").disabled = undo === null || !ready;
+  if (usesTimer) {
+    $("timer").textContent = started !== null ? "Pause Timer (Taking a Break)" :
+      state.runs.some(run => run.active_ms > 0) ? "Resume Timer" : "Start Timer";
+  }
+  $("note").disabled = !ready;
+  $("evidence").hidden = !ready || phase === "reference";
   const answer = currentAnswer();
   for (const button of $("choices").children) {
-    button.disabled = started === null;
+    button.disabled = !ready;
     button.setAttribute("aria-pressed", String(answer.choice === button.dataset.choice));
   }
   photos();
@@ -238,15 +248,15 @@ $("note").oninput = () => {
   tick();
   save();
 };
-$("select-left").onclick = () => select(left);
-$("select-right").onclick = () => select(right);
-$("earlier").onclick = () => { earlier = !earlier; select(left); photos(); };
-$("later").onclick = () => { later = !later; select(right); photos(); };
-$("zoom").oninput = event => zoomReadout.view.scale(Number(event.target.value) / 100);
-$("zoom-in").onclick = () => zoomReadout.view.scale(zoomReadout.view.view.zoom * 1.35);
-$("zoom-out").onclick = () => zoomReadout.view.scale(zoomReadout.view.view.zoom / 1.35);
-$("fit").onclick = () => zoomReadout.view.fit();
-$("rotate").onclick = () => zoomReadout.view.rotate();
+$("earlier").onclick = () => { earlier = !earlier; photos(); };
+$("later").onclick = () => { later = !later; photos(); };
+for (const [side, view] of [["left", left], ["right", right]]) {
+  $(side + "-zoom").oninput = event => view.scale(Number(event.target.value) / 100);
+  $(side + "-zoom-in").onclick = () => view.scale(view.view.zoom * 1.35);
+  $(side + "-zoom-out").onclick = () => view.scale(view.view.zoom / 1.35);
+  $(side + "-fit").onclick = () => view.fit();
+  $(side + "-rotate").onclick = () => view.rotate();
+}
 
 $("backup").onclick = () => {
   pause();

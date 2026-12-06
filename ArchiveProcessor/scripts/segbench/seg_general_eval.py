@@ -317,7 +317,7 @@ def stage(work, panel, phase, mapping, evidence=None, reference=None, truth_dige
             packet(staging, panel, phase, token, assignment, evidence)
 
 
-def validate_return(value, token, assignment, mode="browser"):
+def validate_return(value, token, assignment, mode="browser", phase="reference"):
     require(isinstance(value, dict) and value.keys() ==
             {"packet", "mode", "runs", "position", "turns", "updated"}, "Unexpected fields in the answers file")
     require(value["packet"] == token and value["mode"] == mode, "Answers belong to a different packet or review mode")
@@ -330,10 +330,11 @@ def validate_return(value, token, assignment, mode="browser"):
                 re.fullmatch(r"support_files/photos/[0-9]{4}\.jpg", key) and
                 type(turn) is int and turn in (0, 90, 180, 270) for key, turn in value["turns"].items()),
             "Invalid saved position or photo rotation")
+    min_ms = 1 if phase == "timed" else 0
     for submitted, group in zip(value["runs"], assignment["runs"], strict=True):
         require(isinstance(submitted, dict) and submitted.keys() == {"active_ms", "answers"} and
-                type(submitted["active_ms"]) is int and 0 < submitted["active_ms"] < 2**53,
-                "Record positive active time for each set")
+                type(submitted["active_ms"]) is int and min_ms <= submitted["active_ms"] < 2**53,
+                "Record valid active time for each set")
         require(isinstance(submitted["answers"], list) and len(submitted["answers"]) == len(group["gaps"]),
                 "Answers must cover every assigned pair")
         for item in submitted["answers"]:
@@ -352,7 +353,7 @@ def fold(work, panel, phase, returns, mode="browser"):
     for name, token in expected.items():
         assignment = record["packets"][token]
         result = read(files[name])
-        validate_return(result, token, assignment, mode)
+        validate_return(result, token, assignment, mode, phase)
         for submitted, group in zip(result["runs"], assignment["runs"], strict=True):
             run = panel["runs"][group["run"]]
             reader = assignment["reader"]
