@@ -40,7 +40,7 @@ final class PreviewImagePrefetcher: ObservableObject {
         let stamp: FileStamp
     }
 
-    struct FileStamp: Hashable, Sendable {
+    struct FileStamp: Hashable, Codable, Sendable {
         let size: Int64
         let modifiedSeconds: Int
         let modifiedNanoseconds: Int

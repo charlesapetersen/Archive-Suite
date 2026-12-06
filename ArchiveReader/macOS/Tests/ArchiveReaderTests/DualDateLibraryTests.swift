@@ -46,6 +46,15 @@ final class DualDateLibraryTests: XCTestCase {
                        "a file matching on both roles is still one row")
     }
 
+    func testYearRangeExposesTheRolesThatActuallyMatched() {
+        let enc = file("enc.pdf", enclosure)
+        XCTAssertEqual(either(1957, 1957).matchingDateRoles(enc), [.own])
+        XCTAssertEqual(either(1958, 1958).matchingDateRoles(enc), [.sentWith])
+        XCTAssertEqual(either(1957, 1958).matchingDateRoles(enc), [.own, .sentWith])
+        XCTAssertEqual(LibraryFilter(dateFromYear: 1957, dateToYear: 1958).matchingDateRoles(enc), [.own])
+        XCTAssertTrue(LibraryFilter().matchingDateRoles(enc).isEmpty)
+    }
+
     /// W40.suite-date-design: the year range tests the own date unless asked; the sent-with date alone works too.
     func testYearFilterTestsTheOwnDateByDefault() {
         let enc = file("enc.pdf", enclosure)                     // own 1957, sent 1958

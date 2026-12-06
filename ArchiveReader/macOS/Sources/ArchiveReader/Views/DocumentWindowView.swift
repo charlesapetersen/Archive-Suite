@@ -117,6 +117,7 @@ struct DocumentWindowView: View {
         // DV-1: on close, the current window size becomes the default for the next viewer.
         .onDisappear {
             if let w = docWindow { AppSettings.setViewerWindowSize(w.frame.size) }
+            model.pageTurns.flushReadingPlaces()
             router.nav?.endFileOnView(by: model)
         }
         // The list marks this window's file "on view" while it is the frontmost (W40.reader-selection-current).
@@ -171,9 +172,16 @@ struct DocumentWindowView: View {
                             .frame(maxWidth: .infinity)
                             .overlay(focusBorder(.right))
                     } else if let text = model.embeddedText {
+                        let key = model.pageIdentity
                         ExtractedTextPane(text: text, scale: model.textScale, controller: model.textController,
-                                          find: model.extractedTextFind, id: "ar.doc.textPane")
-                            .overlay(focusBorder(.right))
+                                          find: model.extractedTextFind, id: "ar.doc.textPane",
+                                          initialScrollFraction: model.extractedTextPosition) { fraction in
+                            guard model.pageIdentity == key, model.extractedTextPosition != fraction else { return }
+                            model.extractedTextPosition = fraction
+                            model.recordReadingPlace()
+                        }
+                        .id(key)
+                        .overlay(focusBorder(.right))
                     } else {
                         ContentUnavailableView("No OCR text page", systemImage: "text.slash",
                                                description: Text(model.pairCount > 1

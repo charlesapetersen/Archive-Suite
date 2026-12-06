@@ -33,6 +33,10 @@ struct CatalogueInspectorView: View {
                     if let feedback = model.catalogueEditFeedback {
                         Text(feedback).font(.callout).foregroundStyle(.secondary)
                     }
+                    if let retry = model.batchRetry {
+                        Button("Retry Failed", action: retry)
+                            .disabled(model.catalogueEditSaving)
+                    }
                     if model.catalogueEditFailures.count > 1 {
                         DisclosureGroup("Files that need attention") {
                             ForEach(Array(model.catalogueEditFailures.enumerated()), id: \.offset) { _, failure in

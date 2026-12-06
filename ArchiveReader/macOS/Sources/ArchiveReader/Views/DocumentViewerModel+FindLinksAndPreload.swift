@@ -246,12 +246,14 @@ extension DocumentViewerModel {
     ]
 
     func loadCurrent() {
+        let resume = resumeNextLoad
+        resumeNextLoad = false
         downloadTask?.cancel()
         downloadTask = nil
         cloudState = nil
         pageAfterDownload = nil
         showingAllPages = false
-        pair = 0   // a newly loaded document always opens on its first page pair
+        pair = 0   // an ordinary open can restore a saved pair once the page count is known
         tagStatus = nil
         let outgoing = current.map { (document: $0, loaded: loaded, page: jpegPartnerPage, partner: loadedPartner) }
         jpegPartnerPage = nil
@@ -273,6 +275,8 @@ extension DocumentViewerModel {
         ReaderStages.measure("viewer.loadDocument") { loadDocument(url) }
         if let current { pageCounts.set(current.pageCount, pairs: pagePairs, for: url.path) }
         ReaderStages.measure("viewer.jpegPartner") { refreshJPEGPartner() }
+        startReadingPlace(for: url, resume: resume)
+        resumeAfterDownload = cloudState != nil && resume
         prepareNeighbours()
     }
 
@@ -316,6 +320,7 @@ extension DocumentViewerModel {
             }
             let page = self.pageAfterDownload
             if self.findSkippedCloudFiles { self.lastFoundQuery = nil }
+            self.resumeNextLoad = self.resumeAfterDownload && page == nil
             self.loadCurrent()
             if let page { self.goToPDFPage(page) }
         }

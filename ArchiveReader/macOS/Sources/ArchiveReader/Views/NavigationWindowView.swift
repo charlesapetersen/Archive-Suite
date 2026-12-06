@@ -13,6 +13,7 @@ struct NavigationWindowView: View {
     @Environment(\.undoManager) var undoManager
     @State var showingHealth = false
     @State var showingDateFilter = false      // W37: the year-range popover
+    @State var yearRangeDraft = LibraryFilter()
     @State var showingContainerFacets = false
     @AppStorage("ar.showTagCloud") var showingTagCloud = false
     @AppStorage("ar.showSidebar") var showingSidebar = true

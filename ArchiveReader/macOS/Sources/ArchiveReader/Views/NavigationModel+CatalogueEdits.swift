@@ -107,12 +107,13 @@ extension NavigationModel {
     func editCatalogueSubjects(paths: [String], title: String = "Subjects Change", operationID: UUID? = nil,
                                documents: (([String]) -> Bool)? = nil,
                                completed: ((Set<String>) -> Void)? = nil,
+                               allowsRetry: Bool = true, retryRecorded: ((UUID) -> Void)? = nil,
                                _ update: ([String]) -> [String]) -> Bool {
         let carries = documents.map { accepts in
             { (facts: ItemFacts) in accepts(Self.value((try? facts.document.get())?.document.fields?.subjects) ?? []) }
         }
         return editCatalogue(title: title, paths: paths, operationID: operationID, documents: carries,
-                      completed: completed) { facts in
+                      completed: completed, allowsRetry: allowsRetry, retryRecorded: retryRecorded) { facts in
             facts.catalogueDocumentEdit { id, fields in
                 CatalogueEdit(.document(id, .subjects), .set(.names(update(Self.value(fields.subjects) ?? []))))
             }
@@ -134,6 +135,7 @@ extension NavigationModel {
         guard rootID != catalogueHistoryRootID else { return }
         catalogueHistoryRootID = rootID
         catalogueHistory = .init()
+        batchRetry = nil
         catalogueEditFeedback = nil
         catalogueEditFailures = []
         guard let rootID else { return }
@@ -173,7 +175,7 @@ extension NavigationModel {
             }
             return result
         }
-        runCatalogueAction(reader: reader, verb: redo ? "Redid" : "Undid", run)
+        runCatalogueAction(reader: reader, verb: redo ? "Redid" : "Undid", offerRetry: nil, run)
     }
 
     @discardableResult
@@ -181,10 +183,11 @@ extension NavigationModel {
                                observed: [ItemFacts]? = nil, operationID: UUID? = nil,
                                documents: ((ItemFacts) -> Bool)? = nil,
                                completed: ((Set<String>) -> Void)? = nil,
+                               allowsRetry: Bool = true, retryRecorded: ((UUID) -> Void)? = nil,
                                edit: (ItemFacts) -> (ItemFacts.FileFacts, CatalogueEdit)?) -> Bool {
         editCatalogue(title: title, paths: paths, physicalPageIndex: physicalPageIndex, observed: observed,
                       operationID: operationID, documents: documents, completed: completed,
-                      edits: { facts in edit(facts).map { [$0] } ?? [] })
+                      allowsRetry: allowsRetry, retryRecorded: retryRecorded, edits: { facts in edit(facts).map { [$0] } ?? [] })
     }
 
     /// Several edits for one selection, saved as one operation (the Finder mirror's Import,
@@ -195,6 +198,7 @@ extension NavigationModel {
                        documents: ((ItemFacts) -> Bool)? = nil,
                        exactPages: Bool = false,
                        completed: ((Set<String>) -> Void)? = nil,
+                       allowsRetry: Bool = true, retryRecorded: ((UUID) -> Void)? = nil,
                        edits: (ItemFacts) -> [(ItemFacts.FileFacts, CatalogueEdit)]) -> Bool {
         guard !catalogueEditSaving else {
             reportCatalogue("Wait for the current catalogue change to finish, then try again.")
@@ -309,13 +313,36 @@ extension NavigationModel {
         } else {
             preflightFailures = []
         }
-        runCatalogueAction(reader: reader, verb: "Saved", completed: report) { journal in
+        saveCatalogueFiles(plan.files, reader: reader, title: title, operationID: operationID ?? UUID(),
+                           exactPages: exactPages, preflightRefusals: preflightRefusals,
+                           preflightFailures: preflightFailures, completed: report,
+                           allowsRetry: allowsRetry, retryRecorded: retryRecorded)
+        return true
+    }
+
+    private func saveCatalogueFiles(_ files: [CatalogueEditPlan.File], reader: CatalogueReader, title: String,
+                                    operationID: UUID = UUID(), exactPages: Bool, preflightRefusals: Int = 0,
+                                    preflightFailures: [String] = [], retrying: Bool = false,
+                                    completed: ((Set<String>) -> Void)? = nil,
+                                    allowsRetry: Bool = true, retryRecorded: ((UUID) -> Void)? = nil) {
+        runCatalogueAction(reader: reader, verb: "Saved", completed: completed, offerRetry: { [weak self] result in
+            if retrying, result.changed > 0 { retryRecorded?(operationID) }
+            guard allowsRetry, retrying || !result.verifiedPaths.isEmpty else { return }
+            let retry = files.filter { result.retryable.contains($0.base.pair.occurrence) }
+            guard !retry.isEmpty else { return }
+            self?.batchRetry = { [weak self] in
+                guard let self, !catalogueEditSaving, library.usesCatalogue,
+                      let current = catalogueReader, current.rootInstanceID == reader.rootInstanceID else { return }
+                saveCatalogueFiles(retry, reader: current, title: title, exactPages: exactPages, retrying: true,
+                                   retryRecorded: retryRecorded)
+            }
+        }) { journal in
             let writer = CatalogueWriter(reader: reader)
-            let operation = CatalogueEditJournal.Operation(title: title, id: operationID ?? UUID())
+            let operation = CatalogueEditJournal.Operation(title: title, id: operationID)
             var result = CatalogueActionResult()
             result.unavailable = preflightRefusals
             result.failures = preflightFailures
-            for file in plan.files(readAgainIn: reader) {
+            for file in CatalogueEditPlan.refreshed(files, in: reader) {
                 try result.attempt(operation, occurrence: file.base.pair.occurrence, journal: journal) {
                     if exactPages {
                         return try writer.save(file.edits, basedOn: file.base) { try file.verifyMembership(in: reader) }
@@ -326,12 +353,13 @@ extension NavigationModel {
             }
             return result
         }
-        return true
     }
 
     private func runCatalogueAction(reader: CatalogueReader, verb: String, completed: ((Set<String>) -> Void)? = nil,
+                                    offerRetry: ((CatalogueActionResult) -> Void)? = nil,
                                     _ execute: @escaping @Sendable (CatalogueEditJournal.Session) throws -> CatalogueActionResult) {
         catalogueEditSaving = true
+        batchRetry = nil
         catalogueEditFeedback = nil
         catalogueEditFailures = []
         Task { [weak self] in
@@ -373,6 +401,7 @@ extension NavigationModel {
                         CatalogueRecord.companionFilename(forPDFFilename: $0)
                     }, caughtUp: { finish.fire() })
                 }
+                offerRetry?(result)
                 self.catalogueEditFailures = result.failures
                 self.catalogueLastSaveChanged = result.changed
                 self.reportCatalogue(result.message(verb: verb, pending: heads.uncertainCount))
@@ -542,7 +571,7 @@ private struct CatalogueEditPlan: Sendable {
     /// when the mirror's batch finishes, so a save in between was refused once. The base is replaced only for the same
     /// physical occurrence and PDF generation with the same record revision; any other change keeps the row's base,
     /// and the writer's own checks then decide as before.
-    func files(readAgainIn reader: CatalogueReader) -> [File] {
+    static func refreshed(_ files: [File], in reader: CatalogueReader) -> [File] {
         guard !files.isEmpty else { return [] }
         let snapshot = reader.snapshot(.init(relativePDFPaths: [], isComplete: false),
                                        including: files.map(\.base.pair.occurrence.relativePath))
@@ -580,6 +609,7 @@ private struct CatalogueActionResult: Sendable {
     var unavailable = 0
     var uncertain = 0
     var verifiedPaths: Set<String> = []
+    var retryable: Set<CatalogueAssociation.Occurrence> = []
     /// The PDFs whose companions this action rewrote.
     var changedPaths: [String] = []
     var failures: [String] = []
@@ -605,6 +635,12 @@ private struct CatalogueActionResult: Sendable {
                 outcome = .uncertain(artifact)
             } else {
                 unavailable += 1
+                if let failure = error as? CatalogueWriter.Failure {
+                    switch failure {
+                    case .busy, .io, .changedDuringSave: retryable.insert(occurrence)
+                    case .unsupportedVolume, .recoveryRequired: break
+                    }
+                }
                 let reason = Self.explain(error)
                 failures.append("“\(occurrence.relativePath)”. " + reason)
                 outcome = .refused(reason)

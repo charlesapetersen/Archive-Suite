@@ -128,6 +128,7 @@ extension NavigationModel {
         let group = UUID()                       // §12: the whole action is one ledger group, as it is one undo
         // The intent lists the files expected to change, so a crash leaves only those in doubt.
         let expected = files.filter { $0.readState.map { $0 != target } == true }.map(\.url)
+        let retryRoot = rootStore.root
         runTagBatch("Marking \(target.rawValue)", count: files.count,
                     keys: { TagBatch.keys(path: files[$0].url.path, file: AuditLedger.fileNumber(files[$0].url)) },
                     group: group, files: expected, written: { $0.result },
@@ -136,8 +137,9 @@ extension NavigationModel {
             let identity = f.liveIdentity()   // §6: capture lazily at edit time, per selected file
             // No `addIfMissing`: "Mark Read" never adds a read-state tag to a marker/neither file
             // (Safety §10, hard-coded); the status line says how many it left alone.
-            do { return .wrote(try TagWriter.setReadState(target, on: f.url, expecting: identity)) }
-            catch { return .failed }
+            return .attempt(f.url, identity: identity, readStateOnly: true,
+                            write: { try TagWriter.setReadState(target, on: f.url, expecting: identity) },
+                            retry: { try TagWriter.setReadState(target, on: f.url, expecting: $0) })
         }) { [self] outcomes, stale in
             var counts = counts
             var verified: [TagWriteResult] = []
@@ -148,7 +150,7 @@ extension NavigationModel {
                     if !r.isNoOp { counts.changed += 1 }  // real changes → undo
                     else if r.after.contains(where: isReadStateWord) { counts.already += 1 }
                     else { counts.noReadState += 1 }
-                case .failed: counts.failed += 1
+                case .failed, .retry: counts.failed += 1
                 case nil: counts.stopped += 1
                 }
             }
@@ -156,6 +158,7 @@ extension NavigationModel {
             // must NOT vanish from a filtered view (Safety §11). The row shows TagWriter's re-read `.after`.
             library.applyVerifiedWrites(verified.filter { !stale.contains($0.url) })
             refreshUndoHistory()
+            offerTagRetry(outcomes, root: retryRoot)
             statusMessage = Self.markStatus(target, counts)
             announce(statusMessage)
         }
@@ -479,14 +482,20 @@ extension NavigationModel {
         let group = UUID()                       // §12: one ledger group, as it is one undo
         let planned = files.map { (f: $0, delta: TagEditing.userDelta(for: op, given: $0.tags)) }   // a date edit is its check too
             .filter { !$0.delta.isEmpty }
+        let retryRoot = rootStore.root
         runTagBatch("Editing tags", count: planned.count,
                     keys: { TagBatch.keys(path: planned[$0].f.url.path, file: AuditLedger.fileNumber(planned[$0].f.url)) },
                     group: group, files: planned.map(\.f.url), written: { $0.result },
                     lane: TagBatch.each { i -> TagBatchWrite in
             let (f, delta) = planned[i]
             let identity = f.liveIdentity()   // §6: capture lazily at edit time, per selected file
-            do { return .wrote(try TagWriter.apply(delta, to: f.url, expecting: identity)) }
-            catch { return .failed }
+            return .attempt(f.url, identity: identity,
+                            write: { try TagWriter.apply(delta, to: f.url, expecting: identity) },
+                            retry: { identity in
+                try TagWriter.apply(delta, to: f.url, expecting: identity) { current, label in
+                    TagEditing.userDelta(for: op, given: DocumentTags.parse(raw: current, labelNumber: label)) == delta
+                }
+            })
         }) { [self] outcomes, stale in
             var changed = 0, failures = rejected, stopped = 0
             var verified: [TagWriteResult] = []
@@ -495,7 +504,7 @@ extension NavigationModel {
                 case .wrote(let r):
                     verified.append(r)
                     if !r.isNoOp { changed += 1 }
-                case .failed: failures += 1
+                case .failed, .retry: failures += 1
                 case nil: stopped += 1
                 }
             }
@@ -506,6 +515,7 @@ extension NavigationModel {
                 subjectSpellingByKey[tagKey(subject)] = subject
             }
             refreshUndoHistory()
+            offerTagRetry(outcomes, root: retryRoot)
             statusMessage = "Edited \(changed) file\(changed == 1 ? "" : "s")"
                 + (failures > 0 ? "; \(failures) could not update." : ".") + Self.cancelledNote(stopped)
             announce(statusMessage)
@@ -558,6 +568,8 @@ extension NavigationModel {
                                                 completed: { [weak self] verified in
                 if recording, !verified.isEmpty { self?.recordTagChange(id: operation, from: old, to: new) }
                 completed?(verified.count, paths.count - verified.count)
+            }, allowsRetry: recording, retryRecorded: { [weak self] group in
+                self?.recordTagChange(id: group, from: old, to: new)
             }) { subjects in
                 if isSameTag(old, new) {
                     return subjects.map { isSameTag($0, old) ? new : $0 }
@@ -586,13 +598,16 @@ extension NavigationModel {
         let urls = affected.map(\.url)
         let identities = affected.map { $0.liveIdentity() }
         let group = UUID()                                  // §12: one ledger group, as it is one undo
+        let retryRoot = rootStore.root
         runTagBatch("Renaming “\(old)”", count: urls.count,
                     keys: { TagBatch.keys(path: urls[$0].path, file: AuditLedger.fileNumber(urls[$0])) },
                     group: group, files: urls, written: { $0.result },
                     lane: TagBatch.each { i -> TagBatchWrite in
             let url = urls[i]
-            do { return .wrote(try TagWriter.renameToken(from: old, to: new, on: url, expecting: identities[i])) }
-            catch { return .failed }
+            let identity = identities[i]
+            return .attempt(url, identity: identity,
+                            write: { try TagWriter.renameToken(from: old, to: new, on: url, expecting: identity) },
+                            retry: { try TagWriter.renameToken(from: old, to: new, on: url, expecting: $0) })
         }) { [self] outcomes, stale in
             var changed = 0, failures = rejected, stopped = 0
             var verified: [TagWriteResult] = []
@@ -601,7 +616,7 @@ extension NavigationModel {
                 case .wrote(let r):
                     verified.append(r)
                     if !r.isNoOp { changed += 1 }
-                case .failed: failures += 1
+                case .failed, .retry: failures += 1
                 case nil: stopped += 1
                 }
             }
@@ -613,6 +628,11 @@ extension NavigationModel {
             announce(statusMessage)
             // Its id is the ledger group, so this rename's Undo and Redo withdraw and restore it.
             if recording, changed > 0 { recordTagChange(id: group, from: old, to: new) }
+            if recording {
+                offerTagRetry(outcomes, root: retryRoot) { [weak self] retryGroup in
+                    self?.recordTagChange(id: retryGroup, from: old, to: new)
+                }
+            }
             completed?(changed, failures + stopped)
         }
     }

@@ -534,8 +534,9 @@ after it began, and each file is still the recorded object reading as its newest
 Otherwise the action is withheld, with every older change to a file it listed or recorded, every change
 to those files by the same process, and transitively whatever those withheld groups touched; older
 actions on other files stay undoable. An intent without a file list is still a full barrier. The live file is cut into numbered segments at 4 MiB
-(`audit-ledger.000001.jsonl`, …) that are kept, not pruned (§12 is append-only); undo reads them newest
-first and stops at a barrier or a full window. A file that exists but cannot be read, or a segment cut
+(`audit-ledger.000001.jsonl`, …). Settings can explicitly prune eligible oldest segments after
+confirmation. Undo reads segments newest first and stops at a barrier or a full window. A file that
+exists but cannot be read, or a segment cut or pruned
 by another running copy during the read, offers nothing rather than older history. Appends use
 `O_APPEND`, so two running copies never write over each other's lines. What is still not covered:
 - **A double fault.** If an intent itself cannot be written (storage failing: the first one, or an

@@ -278,6 +278,7 @@ extension NavigationModel {
         // pick is adopted as its target, because a security-scoped bookmark cannot open a link.
         guard let adopted = rootStore.root else { return }
         recordRecentRoots(adopted: adopted, leaving: outgoing)
+        batchRetry = nil
         // A scope from the old root can't apply to a new one, nor can its folders' Back and Forward.
         exitScope()
         placeHistory.clear()

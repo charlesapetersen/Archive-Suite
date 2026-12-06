@@ -175,8 +175,11 @@ add {"1981"}`. All of the following hold for every delta.
     undo retries exactly those files; a retry is safe because `applyOccurrence(undoing:)` never moves a
     token past its pre-change count. Once one of a file's writes fails, that file's older writes in the
     group are skipped and kept with it, re-recorded in write order. A failed marker append refuses undo without changing
-    tags. The ledger remains append-only and is kept in full on disk, cut into numbered 4 MiB segments
-    that undo reads newest first only as far as its window needs. Each forward action is write-ahead
+    tags. The live ledger is append-only and rotates into numbered 4 MiB segments. Undo reads them
+    newest first as far as its window needs. **Settings ▸ Tag edit history ▸ Prune Older Tag History**
+    removes eligible closed segments after confirmation. Pruning preserves the Undo and Redo windows
+    in the active archive and nested folders, complete groups spanning segments, and other archives'
+    history. Each forward action is write-ahead
     journalled (`actionIntent` flushed with `F_FULLFSYNC` before its first tag write, `actionDone` after
     its last record; W40.fix-reader-ledger-durability). The intent lists the files the action expects
     to write (`files`, declared by the caller; a write to an undeclared file synchronizes an extending
@@ -287,7 +290,7 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
 *Navigation window*
 - `↑/↓` move selection · `⇧↑/⇧↓` extend · `⌘A` select all · type letters/digits = type-select *(native `Table`)*
 - `Space` Quick-Look-style **Preview** (2-up peek; fires only when the list has key focus) · `⌘Y` Preview (menu) ·
-  double-click or `⌘O` open in the document window (`⏎` has no handler; ledger R-35)
+  double-click or `⌘O` open in the document window
 - `⌃⌘P` Tags ▸ Flag as Poor OCR / Remove Poor OCR Flag (the `OCR Poor` tag, through `TagWriter`; W44.reocr-reader)
 - `⌘R` Mark Read · `⌘U` Mark Unread · `⌥⌘I` View ▸ Show/Hide Inspector (Edit Info until `W40.reader-commands-table`; `⌘I` is now free, as in Notes, where it is Italic) · `⌘⇧F` Toggle Flag · `⌘Z` Edit ▸ Undo, named for the newest change of the tag ledger (grouped), the viewer's turns and the window's container edits · `⇧⌘Z` Edit ▸ Redo (the newest undo, until a new change; `W40.fix-reader-redo`, `W49.reader-undo-menu-names`); with the caret in a text field ⌘Z / ⇧⌘Z undo and redo the typing instead (`TextUndoGuard`)
 - `⌘[`/`⌘]` Go ▸ Back/Forward through the folders, smart folders and unsaved Advanced Searches shown, the selection put
@@ -301,6 +304,7 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
 - `⌘L` focus tag filter · `⌘F` or `⌘⌥F` Search OCR text (⌘F is Find… in the document window) · `⌘⇧K` Clear All (every filter and search; inside a smart folder, back to its own rules). Each filter chip's ✕ and the OCR box's ✕ clear just that one
 - `⌃⌘S` Show/Hide Sidebar · `⌃⌘T` Show/Hide Tag Cloud (View menu, this window only). ⌃⌘S is the Mac's sidebar key;
   they were `⌥⌘S`/`⌥⌘T` until `W40.fix-suite-shortcuts`, and ⌥⌘T is the Mac's Show/Hide Toolbar
+- `Return` opens the selected rows when enabled in Settings ▸ File list and the list has keyboard focus.
 - `⌘⌥R` Rescan Archive Folder · `⌘⌥J` Show JPEG/PDF Image (document window and preview)
 - *Menu-only (no shortcut):* Sort by Date/Name/Quality/Read-state · Rename Tag… · Find Similar Tags… ·
   Save Current Search… · Select Document Run
@@ -332,8 +336,8 @@ toggles (`W40.reader-thumbnails-toggle`), and `⌥⌘6` Contact Sheet (`W40.read
   in `PageTurnStore`, a `page_turn` table in the library index's database (`library-index-v1.sqlite3`; deleting
   that file forgets the turns), with the file's size and modification time, so a rewritten file shows upright again.
   Upright (four turns, or Reset Rotation) deletes the row. Each row is a page the Processor left sideways
-  (`W46.rotation-default`), so `PageTurnStore.turnedPages()` can later serve as rotation truth. Unit-test and
-  fixture launches keep turns in memory only.
+  (`W46.rotation-default`), so `PageTurnStore.turnedPages()` can later serve as rotation truth. Unit tests keep turns in memory by default.
+  App launches from VM tests use a scratch database.
 - Paging back opens a page where the reader left it (`W40.reader-page-position-memory`): each pane's
   `PDFPaneController` notes the region seen on each page as it scrolls, by file, pair and (image page) turn, and
   reapplies it when the page's fresh view is shown. In memory for the window's life only; a page not seen yet, or
@@ -407,7 +411,12 @@ Same key, different command, by design: `⌘R` (Reader Mark Read, Processor Star
 - **Document viewer:** default split (image %/text %, 0.2–0.8; a splitter drag clamps to 0.15–0.85 and
   saves to the same setting, so the stored value can sit outside the slider's range). Per-pane zoom, split position, and window
   size are **not** toggles — the viewer persists the *last used* value as the next default (DV-1/DV-2).
-- **Navigation defaults:** default read-state filter (All / Unread / Read / No-read-state).
+- **Navigation defaults:** default read-state filter (All / Unread / Read / No read-state).
+- **File list:** opt in to opening the selected rows with Return. Return in an editor or a filter still belongs
+  to that field.
+- **Recently Opened:** the File menu reopens recently viewed documents in the granted archive. An ordinary
+  open resumes the last page and scroll position using Reader's local library index. A link to a specific page
+  opens at that page. Replacing PDF contents resets the remembered position.
 - **File list:** list text size (10–20 pt; smaller = denser rows).
 
 > PLAN's §Options listed controls that did **not** ship as toggles (viewer zoom/fit-mode & reset-per-
@@ -425,9 +434,8 @@ The rules are in CLAUDE.md §Edge-case rules (authoritative). Original text, wit
   page" state; `PDFDocument(url:)==nil` guarded. **Page count is never a defect signal** — merged >2-page
   PDFs are legitimate (`PDFFormatStatus`); a file is flagged only when unreadable or text-less. Tagged
   non-PDF images stay listed (they carry read-state); the viewer degrades.
-- **Neither Read nor Unread:** tri-state "No-read-state" bucket; markers stay visible, never silently lost.
-  The filter bar's picker offers All/Unread/Read only; No-read-state is reached as the Options default, a
-  smart folder, or saved view state (ledger R-07).
+- **Neither Read nor Unread:** choose **No read-state** directly from the filter bar or as a navigation
+  default in Settings. A year-range result labels whether the document date, Sent With date, or both matched.
 - **Read-failure ≠ empty tags:** abort the write (Safety Protocol §3).
 - **Duplicate filenames across boxes:** colliding rows show their containing folder as a subtitle
   (`DuplicateNames`); copied link groups carry full paths.

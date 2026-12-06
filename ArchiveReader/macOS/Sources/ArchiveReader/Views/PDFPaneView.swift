@@ -27,7 +27,7 @@ final class PDFPaneController {
     /// a page with no entry (not seen yet, or seen fitted) opens at its top.
     private var remembered: [String: Viewport] = [:]
     /// The shown page's key in `remembered`; nil = this pane remembers nothing (the preview).
-    private var positionKey: String?
+    private(set) var positionKey: String?
     private var isShowing = false      // true while `show` lays a page out, so its scrolls are not remembered
     private var restoringRemembered = false   // the pending region is a remembered one, not the PDF / JPEG switch's
     private var isApplying = false     // true while WE set the scale, so we don't re-record it
@@ -73,6 +73,7 @@ final class PDFPaneController {
     /// Called after the zoom is recorded or reset, so the viewer can republish what depends on it (whether
     /// Reset Zoom has anything to do). Set by `DocumentViewerModel`.
     var zoomChanged: (() -> Void)?
+    var readingViewportChanged: (() -> Void)?
     /// The image pane's right-click items, Copy Image and Reveal in Finder, and whether there is an image for
     /// them to act on. Set by `DocumentViewerModel` on the image pane only; nil leaves PDFKit's menu as it is.
     /// W40.reader-image-context-menu.
@@ -103,6 +104,7 @@ final class PDFPaneController {
         if persists { AppSettings.setViewerZoom(key, 0) }
         isApplying = true; v.autoScales = true; isApplying = false
         scrollToTop()
+        rememberPosition(of: v)
         zoomChanged?()
     }
 
@@ -262,6 +264,7 @@ final class PDFPaneController {
         guard savedScale != nil, !v.autoScales, let page = v.document?.page(at: 0),
               v.bounds.width > 0, v.bounds.height > 0 else { return nil }
         let centre = v.convert(CGPoint(x: v.bounds.midX, y: v.bounds.midY), to: page)
+        guard centre.x.isFinite, centre.y.isFinite else { return nil }
         return Viewport(centre: Self.displayedFraction(of: centre, on: page, box: v.displayBox), size: v.bounds.size)
     }
 
@@ -270,11 +273,19 @@ final class PDFPaneController {
     /// way out, or a page still being laid out by `show`, would note a place the reader never saw.
     func rememberPosition(of v: PDFView) {
         guard let positionKey, !isShowing, v === pdfView, v.window != nil else { return }
-        remembered[positionKey] = viewport(of: v)
+        let place = viewport(of: v)
+        guard remembered[positionKey] != place else { return }
+        remembered[positionKey] = place
+        readingViewportChanged?()
     }
 
     /// The place remembered for the page `key` names (tests).
     func rememberedPosition(_ key: String) -> Viewport? { remembered[key] }
+
+    func seedReadingViewport(_ viewport: Viewport?, for key: String?) {
+        guard let key else { return }
+        remembered[key] = viewport
+    }
 
     /// Put the noted centre back in the middle of the pane at the new page's zoom. `go(to:)` places its point
     /// at the top-left, so step back half a pane; repeated on the next runloop like `scrollToTop`.
@@ -310,7 +321,7 @@ final class PDFPaneController {
 
     /// A pane's visible region: its centre as fractions of the page as displayed (x from the left, y from the
     /// top, rotation applied), and the pane's size in view points.
-    struct Viewport: Equatable, Sendable {
+    struct Viewport: Codable, Equatable, Sendable {
         var centre: CGPoint
         var size: CGSize
     }

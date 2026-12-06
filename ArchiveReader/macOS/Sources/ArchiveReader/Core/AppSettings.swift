@@ -13,6 +13,7 @@ enum SettingsKey {
     static let copyCleanedOnCommandC = "copyCleanedOnCommandC"   // W40.reader-copy-shortcut-swap
     static let viewerSplit = "viewerSplitFraction"
     static let readFilterDefault = "readFilterDefault"
+    static let returnOpensSelection = "returnOpensSelection"
     static let hiddenColumns = "ar.hiddenColumns"    // [String] — column IDs the user has hidden
     // Document-viewer "last used becomes the default" layout (DV-1/DV-2): zoom per pane, window size.
     static let viewerLeftZoom = "viewerLeftZoom"     // scaleFactor; 0 = fit-to-pane

@@ -52,6 +52,7 @@ struct ArchiveReaderCommands: Commands {
     @AppStorage(SettingsKey.copyCleanedOnCommandC) private var copyCleanedOnCommandC = false
     /// File ▸ Open Recent's folders (W49.reader-ux-gaps-small), watched so the menu follows each folder opened.
     @AppStorage(RecentArchiveFolders.key) private var recentFoldersData: Data?
+    @ObservedObject private var readingHistory = PageTurnStore.shared
 
     private var noReadingPane: Bool { doc == nil || doc?.showingAllPages == true }
 
@@ -203,6 +204,33 @@ struct ArchiveReaderCommands: Commands {
                 Button("Clear Menu") { RecentArchiveFolders.clear(in: .standard) }
                     .disabled(recent.isEmpty)
             }
+            Menu("Recently Opened") {
+                let recent = readingHistory.recentlyOpened.filter { record in
+                    guard let root = router.nav?.rootStore.root else { return true }
+                    return RecentReaderDocuments.isInArchive(record.path, root: root)
+                }
+                if recent.isEmpty { Button("No Recently Opened Documents") {}.disabled(true) }
+                ForEach(recent) { record in
+                    let url = record.id.fileURL
+                    let name = url.lastPathComponent
+                    let duplicate = recent.filter { URL(fileURLWithPath: $0.path).lastPathComponent == name }.count > 1
+                    Button(duplicate ? "\(name) — \(url.deletingLastPathComponent().path)" : name) {
+                        if let root = router.nav?.rootStore.root, RecentReaderDocuments.canOpen(record.path, root: root) {
+                            openWindow(id: WindowID.document, value: DocumentSelection(filePaths: [record.path]))
+                        } else {
+                            router.requestOnNavigation(openNavigationWindow: { openWindow(id: WindowID.navigation) }) { model in
+                                guard let root = model.rootStore.root, RecentReaderDocuments.canOpen(record.path, root: root) else {
+                                    model.statusMessage = "This document is no longer available in the open archive."
+                                    model.announce(model.statusMessage)
+                                    return
+                                }
+                                model.requestOpenViewer(DocumentSelection(filePaths: [record.path]))
+                            }
+                        }
+                    }
+                    .help(record.path)
+                }
+            }
             // Explicit recovery even though FSEvents normally keeps the library live. ⌘⌥R because
             // ⌘R is Mark Read.
             Button(ReaderCommand.rescan.title) { nav?.rescan() }
@@ -314,6 +342,10 @@ struct ArchiveReaderCommands: Commands {
                 if let nav { nav.markReadAndAdvance() } else { docTags?.markReadAndNextUnread() }
             }
             .keyboardShortcut(.markReadAndNext).disabled(noTagTarget)
+            if let target = tagSheetNav, let retry = target.batchRetry {
+                Button("Retry Failed", action: retry)
+                    .disabled(target.tagBatch != nil || target.catalogueEditSaving)
+            }
             // W40.tag-window-reader: both open Window ▸ Tags, on the tag in question or on its Find Similar list.
             Button(ReaderCommand.renameTag.title) {
                 guard let target = tagSheetNav else { return }

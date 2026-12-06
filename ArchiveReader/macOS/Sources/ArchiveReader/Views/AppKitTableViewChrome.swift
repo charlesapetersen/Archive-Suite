@@ -209,11 +209,27 @@ final class ContextMenuTableView: NSTableView {
     /// the same run (W40.reader-selection-current). The table's own anchor is private and is lost whenever the
     /// model sets the selection.
     var onExtendSelection: ((Int) -> Void)?
+    var onOpenSelection: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         onUserInput?()   // Page Down, Home and End move the list without changing the selection
         if let delta = Self.extendDelta(event), let onExtendSelection { onExtendSelection(delta); return }
         super.keyDown(with: event)
+    }
+
+    /// Route before the window handles Return as a default button. A field editor, including one
+    /// inside the table, owns its own first responder and keeps Return.
+    static func openSelection(for event: NSEvent) -> Bool {
+        guard isUnmodifiedReturn(event), let window = event.window ?? NSApp.keyWindow,
+              window.isKeyWindow, let table = window.firstResponder as? ContextMenuTableView,
+              table.numberOfSelectedRows > 0, UserDefaults.standard.bool(forKey: SettingsKey.returnOpensSelection),
+              let open = table.onOpenSelection else { return false }
+        if !event.isARepeat { open() }
+        return true
+    }
+
+    static func isUnmodifiedReturn(_ event: NSEvent) -> Bool {
+        event.keyCode == 36 && event.modifierFlags.intersection([.shift, .control, .option, .command]).isEmpty
     }
 
     /// -1 for ⇧↑, 1 for ⇧↓, nil for any other key or modifier.

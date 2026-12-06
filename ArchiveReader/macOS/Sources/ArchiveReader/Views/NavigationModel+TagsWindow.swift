@@ -156,6 +156,8 @@ extension NavigationModel {
                     let changed = self?.catalogueLastSaveChanged ?? 0
                     if changed > 0 { self?.recordTagChanges(group: operation, entries) }
                     done.resume(returning: .init(changed: changed, failed: paths.count - verified.count))
+                }, allowsRetry: recording, retryRecorded: { [weak self] group in
+                    self?.recordTagChanges(group: group, plan.logEntries(app: TagChangeLog.reader))
                 }) { subjects in plan.applied(to: subjects) ?? subjects }
                 if !started { done.resume(returning: .init(changed: 0, failed: paths.count)) }
             }
@@ -174,13 +176,17 @@ extension NavigationModel {
         let urls = files.map(\.url)
         let identities = files.map { $0.liveIdentity() }
         let group = UUID()                                  // §12: one ledger group, as it is one undo
+        let retryRoot = rootStore.root
         return await withCheckedContinuation { done in
             runTagBatch(title, count: urls.count,
                         keys: { TagBatch.keys(path: urls[$0].path, file: AuditLedger.fileNumber(urls[$0])) },
                         group: group, files: urls, written: { $0.result },
                         lane: TagBatch.each { i -> TagBatchWrite in
-                do { return .wrote(try TagWriter.applyPlan(plan, on: urls[i], expecting: identities[i])) }
-                catch { return .failed }
+                let url = urls[i]
+                let identity = identities[i]
+                return .attempt(url, identity: identity,
+                                write: { try TagWriter.applyPlan(plan, on: url, expecting: identity) },
+                                retry: { try TagWriter.applyPlan(plan, on: url, expecting: $0) })
             }) { [self] outcomes, stale in
                 var changed = 0, failures = rejected, stopped = 0
                 var verified: [TagWriteResult] = []
@@ -189,7 +195,7 @@ extension NavigationModel {
                     case .wrote(let r):
                         verified.append(r)
                         if !r.isNoOp { changed += 1 }
-                    case .failed: failures += 1
+                    case .failed, .retry: failures += 1
                     case nil: stopped += 1
                     }
                 }
@@ -199,6 +205,11 @@ extension NavigationModel {
                 announce(statusMessage)
                 // Kept against the ledger group, so this change's Undo and Redo withdraw and restore its entries.
                 if changed > 0 { recordTagChanges(group: group, entries) }
+                if recording {
+                    offerTagRetry(outcomes, root: retryRoot) { [weak self] retryGroup in
+                        self?.recordTagChanges(group: retryGroup, plan.logEntries(app: TagChangeLog.reader))
+                    }
+                }
                 done.resume(returning: .init(changed: changed, failed: failures + stopped))
             }
         }

@@ -122,9 +122,10 @@ extension DocumentViewerModel {
     var imagePaneIdentity: String { "\(pageIdentity)#\(imageSource.rawValue)#\(imageTurns)" }
     /// The pages' names for the panes' remembered places (W40.reader-page-position-memory). By file and pair, not
     /// `index`, which a new selection in the window renumbers. The image page's includes its turn, since a place
-    /// is held as fractions of the page as shown; not the PDF / JPEG switch, as both show the same photograph.
-    var imagePositionKey: String? { currentFilePath.map { "\($0)#\(pair)#\(imageTurns)" } }
-    var textPositionKey: String? { currentFilePath.map { "\($0)#\(pair)" } }
+    /// is held as fractions of the page as shown; PDF and JPEG show the same photograph. The revision
+    /// drops viewports after a reload for replaced contents.
+    var imagePositionKey: String? { currentFilePath.map { "\($0)#\(contentRevision)#\(pair)#\(imageTurns)" } }
+    var textPositionKey: String? { currentFilePath.map { "\($0)#\(contentRevision)#\(pair)" } }
 
     // MARK: Rotation — a view of the page, the file untouched (W40.reader-view-rotate)
 

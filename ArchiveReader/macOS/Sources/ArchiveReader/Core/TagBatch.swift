@@ -168,6 +168,47 @@ enum TagBatch {
 enum TagBatchWrite: Sendable {
     case wrote(TagWriteResult)
     case failed
+    case retry(TagRetryMember)
+
+    static func attempt(_ url: URL, identity: FileIdentity?, readStateOnly: Bool = false,
+                        write: () throws -> TagWriteResult,
+                        retry: @escaping @Sendable (FileIdentity) throws -> TagWriteResult) -> Self {
+        do { return .wrote(try write()) }
+        catch { return retryResult(error, url: url, identity: identity, readStateOnly: readStateOnly, write: retry) }
+    }
+
+    private static func retryResult(_ error: Error, url: URL, identity: FileIdentity?, readStateOnly: Bool,
+                                    write: @escaping @Sendable (FileIdentity) throws -> TagWriteResult) -> Self {
+        guard let identity, let failure = error as? TagWriteError else { return .failed }
+        switch failure {
+        case .coordinationFailed, .unreadable:
+            return .retry(TagRetryMember(url: url, identity: identity, readStateOnly: readStateOnly, write: write))
+        case .identityMismatch, .verificationFailed:
+            return .failed
+        }
+    }
 
     var result: TagWriteResult? { if case .wrote(let r) = self { r } else { nil } }
+}
+
+/// A refused write with a known original identity. A failed verification may already have changed
+/// the file, so only refusals before a write can create one of these.
+struct TagRetryMember: Sendable {
+    let url: URL
+    let identity: FileIdentity
+    let readStateOnly: Bool
+    let write: @Sendable (FileIdentity) throws -> TagWriteResult
+
+    func attempt(in bounds: TagWriteBounds) -> TagBatchWrite {
+        guard bounds.allows(url, readStateOnly: readStateOnly) else { return .failed }
+        return .attempt(url, identity: identity, readStateOnly: readStateOnly,
+                        write: { try write(identity) }, retry: write)
+    }
+
+    static func failedMembers(_ outcomes: [Int: TagBatchWrite]) -> [Self] {
+        outcomes.keys.sorted().compactMap { key in
+            if case .retry(let member) = outcomes[key] { return member }
+            return nil
+        }
+    }
 }

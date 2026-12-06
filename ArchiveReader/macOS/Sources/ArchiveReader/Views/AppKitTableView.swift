@@ -181,6 +181,7 @@ struct AppKitTableView: NSViewRepresentable {
         coordinator.tableView = tableView
         coordinator.observeScrolling(of: scrollView)
         tableView.onUserInput = { [weak coordinator] in coordinator?.parent.model.userMovedInList() }
+        tableView.onOpenSelection = { [weak coordinator] in coordinator?.parent.onDoubleClick() }
         tableView.onExtendSelection = { [weak coordinator] in coordinator?.parent.model.extendSelectionInList($0) }
         scrollView.onScrollWheel = tableView.onUserInput
         coordinator.columnFitter = Self.fitColumns(of: tableView)

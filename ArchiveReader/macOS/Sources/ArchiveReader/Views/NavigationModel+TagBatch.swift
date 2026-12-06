@@ -59,6 +59,38 @@ extension NavigationModel {
         stopped == 0 ? "" : " Cancelled; \(stopped) file\(stopped == 1 ? "" : "s") left unchanged."
     }
 
+    func offerTagRetry(_ outcomes: [Int: TagBatchWrite], root: URL?,
+                       recorded: ((UUID) -> Void)? = nil) {
+        guard outcomes.values.contains(where: { $0.result != nil }) else { return }
+        offerTagRetry(members: TagRetryMember.failedMembers(outcomes), root: root, recorded: recorded)
+    }
+
+    private func offerTagRetry(members: [TagRetryMember], root: URL?, recorded: ((UUID) -> Void)?) {
+        guard !members.isEmpty, let root, rootStore.root == root, !library.usesCatalogue else { return }
+        batchRetry = { [weak self] in
+            guard let self, rootStore.root == root, !library.usesCatalogue, !refuseWhileTagBatchRuns() else { return }
+            let bounds = tagWriteBounds()
+            let group = UUID()
+            runTagBatch("Retrying failed tag edits", count: members.count,
+                        keys: { TagBatch.keys(path: members[$0].url.path, file: AuditLedger.fileNumber(members[$0].url)) },
+                        group: group, files: members.map(\.url), written: { $0.result },
+                        lane: TagBatch.each { members[$0].attempt(in: bounds) }
+            ) { [self] outcomes, stale in
+                let writes = outcomes.values.compactMap(\.result)
+                library.applyVerifiedWrites(writes.filter { !stale.contains($0.url) })
+                refreshUndoHistory()
+                if rootStore.root == root, writes.contains(where: { !$0.isNoOp }) { recorded?(group) }
+                let attempted = outcomes.count
+                let failed = attempted - writes.count
+                statusMessage = "Retried \(attempted) tag edit\(attempted == 1 ? "" : "s")."
+                    + (failed > 0 ? " Could not update \(failed)." : "")
+                    + Self.cancelledNote(members.count - attempted)
+                announce(statusMessage)
+                offerTagRetry(members: TagRetryMember.failedMembers(outcomes), root: root, recorded: recorded)
+            }
+        }
+    }
+
     /// Runs a batch of `count` members as one ledger action. Up to `tagBatchInlineLimit` members run inline, in one
     /// lane in their order, as every batch did before. A larger batch runs off the main actor in lanes (`TagBatch`),
     /// with `tagBatch` published for the status bar until it ends. `finish` runs on the main actor with each
@@ -70,6 +102,7 @@ extension NavigationModel {
                                   written: @escaping @Sendable (R) -> TagWriteResult?,
                                   lane: @escaping @Sendable ([Int], TagBatch.Control) -> [(Int, R)],
                                   finish: @escaping @MainActor ([Int: R], Set<URL>) -> Void) {
+        batchRetry = nil
         guard forceBackground || count > tagBatchInlineLimit else {
             let outcomes = ReaderStages.measure("tagWriter.writes") {
                 AuditLedger.withContext(group: group, undoes: undoes, redoes: redoes, files: files) {

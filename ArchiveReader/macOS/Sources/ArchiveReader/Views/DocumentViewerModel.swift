@@ -17,7 +17,7 @@ import ArchiveCore
 final class DocumentViewerModel: ObservableObject {
     @Published var urls: [URL] = []
     @Published var index = 0 { didSet { if index != oldValue { loadCurrent() } } }
-    /// Which page pair of the current document the two panes show. Reset to 0 by every document load.
+    /// Which page pair of the current document the two panes show.
     @Published var pair = 0
     /// W44.reocr-reader: counts the times the open file's contents were replaced under it (an Improve OCR
     /// receipt); part of the panes' identity, so a reload builds fresh views on the new pages.
@@ -171,6 +171,33 @@ final class DocumentViewerModel: ObservableObject {
     let imageSourcePreferences: DocumentImageSourcePreferences
     /// Where the image pages' turns are remembered (W40.reader-view-rotate): the Reader's own store, never the file.
     let pageTurns: PageTurnStore
+    var resumeNextLoad = false
+    var resumeAfterDownload = false
+    var tracksReadingPlace: Bool { persistsImageSource && reportsSwitches }
+    var extractedTextPosition: CGFloat?
+
+    func recordReadingPlace() {
+        guard tracksReadingPlace, let loaded, let stamp = loaded.stamp, current != nil, pairCount > 0 else { return }
+        let place = PageTurnStore.ReadingPlace(
+            pair: pair, image: imagePositionKey.flatMap(leftController.rememberedPosition),
+            text: textPositionKey.flatMap(rightController.rememberedPosition),
+            extractedText: extractedTextPosition, imageTurns: imageTurns)
+        pageTurns.rememberReadingPlace(place, path: loaded.path, stamp: stamp)
+    }
+
+    func startReadingPlace(for url: URL, resume: Bool) {
+        extractedTextPosition = nil
+        guard tracksReadingPlace, let stamp = loaded?.stamp, pairCount > 0 else { return }
+        let saved = pageTurns.readingPlace(path: url.path, stamp: stamp)
+        if resume, let saved, (0..<pairCount).contains(saved.pair) {
+            pair = saved.pair
+            leftController.seedReadingViewport(saved.imageTurns == imageTurns ? saved.image : nil, for: imagePositionKey)
+            rightController.seedReadingViewport(saved.text, for: textPositionKey)
+            extractedTextPosition = saved.extractedText
+        }
+        pageTurns.noteOpened(path: url.path, stamp: stamp)
+        recordReadingPlace()
+    }
     let persistsImageSource: Bool
     var pinsJPEGPartnerFromLink = false
     let persistsTextScale: Bool
@@ -235,6 +262,11 @@ final class DocumentViewerModel: ObservableObject {
                 if zoomIn { self?.zoomFocusedIn() } else { self?.zoomFocusedOut() }
             }
             controller.zoomChanged = { [weak self] in self?.objectWillChange.send() }
+            controller.readingViewportChanged = { [weak self, weak controller] in
+                guard let self, controller?.positionKey == (pane == .left ? imagePositionKey : textPositionKey)
+                else { return }
+                recordReadingPlace()
+            }
         }
         // Right-click on the image page (W40.reader-image-context-menu); the text page keeps PDFKit's menu.
         leftController.copyImage = { [weak self] in self?.copyImage() }
@@ -334,6 +366,7 @@ final class DocumentViewerModel: ObservableObject {
 
     /// `showing` opens on that file of the selection, if it is one (W40.reader-selection-current); else the first.
     func load(_ selection: DocumentSelection, showing path: String? = nil) {
+        resumeNextLoad = selection.initialPage == nil
         openedCatalogueInstance = catalogueNavigation?.library.catalogueInstance
         urls = selection.filePaths.map { URL(fileURLWithPath: $0) }
         // The preview sheet loads each new selection: places in files that are no longer open are forgotten.
@@ -379,7 +412,10 @@ final class DocumentViewerModel: ObservableObject {
     /// Move to a pair of the CURRENT document, clamped into range. Keyboard focus follows: a pair with no
     /// OCR text page has no right pane, so leaving focus there would point zoom/scroll at nothing.
     func setPair(_ p: Int) {
-        pair = min(max(0, p), max(0, pairCount - 1))
+        let next = min(max(0, p), max(0, pairCount - 1))
+        if next != pair { extractedTextPosition = nil }
+        pair = next
+        recordReadingPlace()
         if focusedPane == .right, textPage == nil, embeddedText == nil { focusedPane = .left }
     }
 

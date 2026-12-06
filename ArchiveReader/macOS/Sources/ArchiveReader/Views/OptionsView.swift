@@ -14,6 +14,7 @@ struct OptionsView: View {
     @AppStorage(SettingsKey.copyTitleCase) private var copyTitleCase: Bool = true
     @AppStorage(SettingsKey.copyCleanedOnCommandC) private var copyCleanedOnCommandC: Bool = false
     @AppStorage(SettingsKey.viewerSplit) private var viewerSplit: Double = 0.667
+    @AppStorage(SettingsKey.returnOpensSelection) private var returnOpensSelection = false
     @AppStorage(SettingsKey.readFilterDefault) private var readFilterDefault: ReadFilter = .all
     @AppStorage("ar.listFontSize") private var listFontSize: Double = 13
     @AppStorage(DisplayCalendarSettings.enabledKey) private var calendarsEnabled = false
@@ -65,6 +66,8 @@ struct OptionsView: View {
                 }
             }
             Section("File list") {
+                Toggle("Return opens the selection", isOn: $returnOpensSelection)
+                    .accessibilityIdentifier("ar.settings.returnOpensSelection")
                 VStack(alignment: .leading) {
                     Text("List text size: \(Int(listFontSize)) pt (smaller = more compact rows)")
                     Slider(value: $listFontSize, in: 10...20, step: 1)
@@ -83,6 +86,7 @@ struct OptionsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            TagHistorySettings(nav: deepLinkRouter.nav)
             ItemTypeSettingsSection()
             Section("Excluded folders") {
                 Text("Files in these folders are hidden from the library and not indexed for search.")
@@ -180,6 +184,42 @@ private struct ExcludedFolderAddButton: View {
                 return
             }
             excludedFolders.add(relative)
+        }
+    }
+}
+
+private struct TagHistorySettings: View {
+    let nav: NavigationModel?
+    @State private var confirming = false
+    @State private var pruning = false
+    @State private var feedback: String?
+
+    var body: some View {
+        Section("Tag edit history") {
+            Button("Prune Older Tag History…") { confirming = true }
+                .disabled(nav?.readStateRoots().isEmpty != false || pruning)
+                .confirmationDialog("Prune older tag history for this archive?", isPresented: $confirming) {
+                    Button("Prune Older Tag History", role: .destructive) { prune() }
+                } message: {
+                    Text("This removes eligible older history from Reader’s log. Your current undo history, archive files, and tags are kept.")
+                }
+            if let feedback { Text(feedback).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func prune() {
+        guard let roots = nav?.readStateRoots(), !roots.isEmpty else { return }
+        pruning = true
+        Task {
+            let result = await Task.detached(priority: .utility) {
+                Result { try AuditLedger.shared.pruneClosedSegments(in: roots) }
+            }.value
+            pruning = false
+            switch result {
+            case .success(0): feedback = "There are no eligible older log files to prune."
+            case .success(let count): feedback = "Pruned \(count) older log file\(count == 1 ? "" : "s")."
+            case .failure: feedback = "Pruning could not finish. The current undo history is still available."
+            }
         }
     }
 }

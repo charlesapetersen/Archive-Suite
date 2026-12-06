@@ -17,7 +17,9 @@ enum TextUndoGuard {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             nonisolated(unsafe) let event = event   // local monitors run on the main thread
-            return MainActor.assumeIsolated { undoText(for: event) } ? nil : event
+            return MainActor.assumeIsolated {
+                ContextMenuTableView.openSelection(for: event) || undoText(for: event)
+            } ? nil : event
         }
     }
 

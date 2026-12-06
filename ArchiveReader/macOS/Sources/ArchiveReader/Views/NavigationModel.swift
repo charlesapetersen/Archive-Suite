@@ -310,6 +310,7 @@ final class NavigationModel: ObservableObject {
     /// A bulk tag change running off the main actor, for the status bar's count and Cancel button
     /// (W49.reader-batch-writes-async; `NavigationModel+TagBatch`). Nil when none is running.
     @Published var tagBatch: TagBatchStatus?
+    @Published var batchRetry: (() -> Void)?
     var tagBatchControl: TagBatch.Control?
     var tagBatchTask: Task<Void, Never>?
     /// A batch of more files than this runs off the main actor; tests lower it to drive that path.

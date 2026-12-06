@@ -7,4 +7,9 @@ final class ReaderAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         ManualReviewQuit.terminateReply(sender)
     }
+
+    @MainActor
+    func applicationWillTerminate(_ notification: Notification) {
+        PageTurnStore.shared.flush()
+    }
 }

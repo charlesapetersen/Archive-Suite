@@ -466,6 +466,41 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         XCTAssertEqual(model.catalogueEditFailures, [])
     }
 
+    func testRetrySavesOnlyTheCatalogueRecordThatWasBusy() async throws {
+        let root = try makeRoot()
+        _ = try RootMarker.ensure(at: root, kind: .reader, name: "Scratch")
+        _ = try item("Open/A.pdf", subjects: ["Alpha"], in: root)
+        _ = try item("Busy/B.pdf", subjects: ["Beta"], in: root)
+        let defaults = fixtureDefaults()
+        let model = NavigationModel(defaults: defaults, indexer: ContentIndexer(url: scratch.appendingPathComponent("retry-index.sqlite")),
+                                    thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        let key = try XCTUnwrap(ReaderRootIdentity.legacyCatalogueKey(for: root))
+        defaults.set(UUID().uuidString, forKey: key)
+        defaults.set(true, forKey: key + ".enabled")
+        model.startLibrary(root)
+        try await waitUntil {
+            model.library.usesCatalogue && model.catalogueReader != nil && model.library.phase.isSettled
+                && model.library.files.count == 2
+        }
+        let busy = open(root.appendingPathComponent("Busy").path, O_RDONLY | O_DIRECTORY)
+        XCTAssertGreaterThanOrEqual(busy, 0)
+        defer { close(busy) }
+        XCTAssertEqual(flock(busy, LOCK_EX | LOCK_NB), 0)
+        model.applyEdit(.addSubject("Edited"), paths: model.library.files.map(\.path))
+        try await waitUntil(timeout: 12) { !model.catalogueEditSaving }
+        let retry = try XCTUnwrap(model.batchRetry)
+        XCTAssertEqual(model.catalogueLastSaveChanged, 1)
+        XCTAssertEqual(model.library.files.first(where: { $0.name == "A.pdf" })?.subjects, ["Alpha", "Edited"])
+        XCTAssertEqual(model.library.files.first(where: { $0.name == "B.pdf" })?.subjects, ["Beta"])
+        XCTAssertEqual(flock(busy, LOCK_UN), 0)
+        retry()
+        try await waitUntil { !model.catalogueEditSaving }
+        XCTAssertEqual(model.catalogueLastSaveChanged, 1)
+        XCTAssertEqual(model.library.files.first(where: { $0.name == "B.pdf" })?.subjects, ["Beta", "Edited"])
+        XCTAssertNil(model.batchRetry)
+    }
+
     // MARK: - At size
 
     /// A thousand catalogued PDFs: a revision for one changed companion must cost a small part of a pass.

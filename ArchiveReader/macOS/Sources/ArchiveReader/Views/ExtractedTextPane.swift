@@ -65,6 +65,8 @@ struct ExtractedTextPane: NSViewRepresentable {
     /// the current hit; nil = no find highlight.
     var find: (ranges: [NSRange], current: Int?)? = nil
     var id: String = ""
+    var initialScrollFraction: CGFloat?
+    var onScroll: ((CGFloat?) -> Void)?
 
     static let baseSize = NSFont.systemFontSize
     static let inset = NSSize(width: 16, height: 16)
@@ -72,7 +74,31 @@ struct ExtractedTextPane: NSViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
         var controller: ExtractedTextController?
+        private weak var scrollView: NSScrollView?
+        var onScroll: ((CGFloat?) -> Void)?
         var shown: (text: String, scale: CGFloat, ranges: [NSRange]?, current: Int?)?
+
+        func observeScrolling(of scrollView: NSScrollView) {
+            self.scrollView = scrollView
+            let clip = scrollView.contentView
+            clip.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(scrolled(_:)),
+                                                   name: NSView.boundsDidChangeNotification, object: clip)
+        }
+
+        func stopObservingScrolling() {
+            if let clip = scrollView?.contentView {
+                NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: clip)
+            }
+        }
+
+        @objc private func scrolled(_ note: Notification) {
+            guard let scrollView, let view = scrollView.documentView, view.window != nil else { return }
+            let bounds = scrollView.contentView.bounds
+            let distance = view.frame.height - bounds.height
+            let fraction = distance > 0 ? min(max(bounds.minY / distance, 0), 1) : 0
+            onScroll?(fraction > 0 && fraction.isFinite ? fraction : nil)
+        }
 
         func textViewDidChangeSelection(_ note: Notification) {
             guard let v = note.object as? NSTextView, v.selectedRange().length > 0,
@@ -89,6 +115,17 @@ struct ExtractedTextPane: NSViewRepresentable {
         view.delegate = context.coordinator
         if !id.isEmpty { view.setAccessibilityIdentifier(id) }
         update(view, context: context)
+        if onScroll != nil { context.coordinator.observeScrolling(of: scroll) }
+        if let fraction = initialScrollFraction, fraction.isFinite, find?.current == nil {
+            DispatchQueue.main.async { [weak scroll, weak view] in
+                guard let scroll, let view, view.window != nil else { return }
+                if let container = view.textContainer { view.layoutManager?.ensureLayout(for: container) }
+                let clip = scroll.contentView
+                let distance = max(0, view.frame.height - clip.bounds.height)
+                clip.scroll(to: CGPoint(x: 0, y: distance * min(max(fraction, 0), 1)))
+                scroll.reflectScrolledClipView(clip)
+            }
+        }
         return scroll
     }
 
@@ -121,8 +158,13 @@ struct ExtractedTextPane: NSViewRepresentable {
         update(view, context: context)
     }
 
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        coordinator.stopObservingScrolling()
+    }
+
     private func update(_ view: ExtractedTextView, context: Context) {
         context.coordinator.controller = controller
+        context.coordinator.onScroll = onScroll
         view.controller = controller
         controller?.textView = view
         let c = context.coordinator

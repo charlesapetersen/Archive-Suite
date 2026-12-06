@@ -160,8 +160,10 @@ ALLOW=(
   # matches; the URL is the same ledger URL.
   # W40.fix-reader-ledger-durability: a full live ledger is renamed to the next numbered segment
   # beside it (`audit-ledger.000001.jsonl`), so undo decodes only what its window needs. Both URLs are
-  # derived from the ledger's own URL; the segment is kept, never rewritten or deleted.
+  # derived from the ledger's own URL. Explicit pruning removes only eligible closed segments
+  # after checking the undo window, scope and journals under the app-local ledger lock.
   "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}try FileManager.default.moveItem(at: url, to: segment)"
+  "destructive${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}try FileManager.default.removeItem(at: segment)"
 
   # Selection ▸ Export to Zotero… (W47.ct-zotero f87bfab3, reshaped by W47.ct-zotero-tags 4e30a1ac; neither ran this
   # lint), audited for gate-fix 2026-11-19: writes ONE new CSL-JSON file at the URL an NSSavePanel returned, the
@@ -209,6 +211,7 @@ ALLOW=(
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/ManualReview/ManualReviewStore.swift${SEP}guard renameatx_np(descriptor, pending, descriptor, target, flags) == 0 else {"
 
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}let fd = open(url.path, O_WRONLY | O_APPEND | O_CLOEXEC | (creating ? O_CREAT | O_NOFOLLOW : 0), 0o600)"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/AuditLedger.swift${SEP}let fd = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600)"
   # W44.reocr-processor: Improve OCR's flag generations, in the connected SHARED SUPPORT folder only (never an
   # archive: `checkSuitable` refuses a folder inside a root marker). Lock file, private folders, temporary-then-link
   # publication of intent/event files, removal of a finished intent and of the temporary.

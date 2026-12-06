@@ -20938,3 +20938,10 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build and both unit suites passed under the shared heavy-work lock. ArchiveNotes reported 285 XCTest and 1,348 Swift Testing cases with one opt-in scale test skipped. ArchiveNotesCore passed all nine cases.
   All five focused Tart VM tests passed. They checked the Combine control in the real export dialog, a chronological export of the current folder, separate Markdown and PDF exports, and the Print panel. The export and print screenshots were inspected.
   <!-- /W52.notes-export-fixes -->
+
+- [x] **W52.reader-triage-ergonomics — Reader viewer resume, Recently Opened, keyboard and filter polish, and AuditLedger pruning [S-M]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: reader) (uses: build,vm) — Completed 2026-12-05 (this commit).
+  - Reopening a document restores its last page and scroll position from the local library index. File ▸ Recently Opened keeps the 20 most recently opened documents and displays those in the current archive. A link to a specific page opens at that page.
+  - Settings ▸ File list offers Return to open selected rows. The read picker offers No read-state, and year-range results label matches on the document date, Sent With date, or both. Done applies the range and its date-role setting together.
+  - Retry Failed reruns eligible failed members of a partial tag or catalogue edit through the original identity and conflict checks. Settings ▸ Tag edit history offers optional pruning of eligible closed AuditLedger segments while preserving the undo window, open actions, and other archives' history.
+  - No migration written: nothing to migrate.
+  <!-- /W52.reader-triage-ergonomics -->

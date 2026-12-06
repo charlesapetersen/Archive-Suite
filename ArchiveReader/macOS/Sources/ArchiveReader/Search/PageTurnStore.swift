@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import ArchiveCoreUI
 import SQLite3
 import os
@@ -19,10 +20,70 @@ import ArchiveCore
 /// far the reader turned it: `turnedPages()` lists them, so they can later serve as rotation truth.
 ///
 /// Writes go to the database on a private serial queue, so a long index commit never holds the main thread; the
-/// rows are read once, at first use. Unit-test hosts and UI-test fixture launches keep the turns in memory only,
-/// so no test reaches the owner's real database.
+/// rows are read once, at first use. Unit-test hosts use memory and UI-test launches use a scratch database.
 @MainActor
-final class PageTurnStore {
+final class PageTurnStore: ObservableObject {
+    struct ReadingPlace: Codable, Equatable, Sendable {
+        var pair = 0
+        var image: PDFPaneController.Viewport?
+        var text: PDFPaneController.Viewport?
+        var extractedText: CGFloat?
+        var imageTurns = 0
+    }
+
+    struct ReadingRecord: Codable, Equatable, Identifiable, Sendable {
+        let path: String
+        let stamp: PreviewImagePrefetcher.FileStamp
+        var place: ReadingPlace
+        var openedAt: Date
+        var id: LibraryIndexPath { LibraryIndexPath(path) }
+    }
+
+    private static let recentLimit = 20
+    private var reading: [LibraryIndexPath: ReadingRecord] = [:]
+    @Published private(set) var recentlyOpened: [ReadingRecord] = []
+    private var pendingReading: [LibraryIndexPath: ReadingRecord] = [:]
+    private var saveReadingTask: Task<Void, Never>?
+
+    func readingPlace(path: String, stamp: PreviewImagePrefetcher.FileStamp) -> ReadingPlace? {
+        guard let record = reading[LibraryIndexPath(path)], record.stamp == stamp else { return nil }
+        return record.place
+    }
+
+    func noteOpened(path: String, stamp: PreviewImagePrefetcher.FileStamp, at date: Date = Date()) {
+        let place = readingPlace(path: path, stamp: stamp) ?? ReadingPlace()
+        let record = ReadingRecord(path: path, stamp: stamp, place: place, openedAt: date)
+        save(record)
+        let earlier = recentlyOpened.filter { $0.id != record.id }.prefix(Self.recentLimit - 1)
+        recentlyOpened = [record] + Array(earlier)
+    }
+
+    func rememberReadingPlace(_ place: ReadingPlace, path: String, stamp: PreviewImagePrefetcher.FileStamp) {
+        guard var record = reading[LibraryIndexPath(path)], record.stamp == stamp, record.place != place else { return }
+        record.place = place
+        save(record)
+    }
+
+    private func save(_ record: ReadingRecord) {
+        reading[record.id] = record
+        guard database != nil else { return }
+        pendingReading[record.id] = record
+        guard saveReadingTask == nil else { return }
+        saveReadingTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            self?.flushReadingPlaces()
+        }
+    }
+
+    func flushReadingPlaces() {
+        saveReadingTask?.cancel()
+        saveReadingTask = nil
+        guard !pendingReading.isEmpty else { return }
+        database?.saveReading(Array(pendingReading.values))
+        pendingReading.removeAll()
+    }
+
     /// One turned page. `turns` is quarter turns clockwise, 1…3.
     struct Turn: Equatable, Sendable {
         let path: String
@@ -36,7 +97,11 @@ final class PageTurnStore {
 
     static let shared: PageTurnStore = {
         let args = ProcessInfo.processInfo.arguments
-        if ArchiveTestHost.isUnitTestHost || args.contains("-ARUITestRootPath") { return PageTurnStore(url: nil) }
+        if ArchiveTestHost.isUnitTestHost { return PageTurnStore(url: nil) }
+        if args.contains("-ARUITestRootPath") {
+            return PageTurnStore(url: AuditLedger.defaultFileURL().deletingLastPathComponent()
+                .appendingPathComponent("viewer.sqlite"))
+        }
         return PageTurnStore(url: ArchiveLibrary.defaultLibraryIndexURL)
     }()
 
@@ -48,9 +113,12 @@ final class PageTurnStore {
     private var rows: [Key: Turn] = [:]
     private let database: PageTurnDatabase?
 
-    /// `url` nil keeps the turns in memory only.
+    /// `url` nil keeps viewer state in memory only.
     init(url: URL?) {
         database = url.map(PageTurnDatabase.init(url:))
+        let records = database?.loadReading() ?? []
+        for record in records { reading[record.id] = record }
+        recentlyOpened = Array(records.sorted { $0.openedAt > $1.openedAt }.prefix(Self.recentLimit))
         for turn in database?.loadAll() ?? [] {
             rows[Key(path: LibraryIndexPath(turn.path), page: turn.page)] = turn
         }
@@ -87,8 +155,11 @@ final class PageTurnStore {
     /// How many pages are turned: the count of rotation-truth candidates.
     var turnedPageCount: Int { rows.count }
 
-    /// Wait for the queued writes (tests).
-    func flush() { database?.flush() }
+    /// Wait for queued writes at app termination and in tests.
+    func flush() {
+        flushReadingPlaces()
+        database?.flush()
+    }
 
     /// `stat(2)`, not `URLResourceValues`: a reused `URL` answers from its resource-value cache.
     private static func stamp(_ path: String) -> (size: Int64, seconds: Int, nanoseconds: Int)? {
@@ -109,6 +180,40 @@ private final class PageTurnDatabase: @unchecked Sendable {
     init(url: URL) { self.url = url }
 
     deinit { if db != nil { sqlite3_close_v2(db) } }
+
+    func loadReading() -> [PageTurnStore.ReadingRecord] {
+        queue.sync {
+            guard open(), let stmt = prepare("SELECT state FROM viewer_reading;") else { return [] }
+            defer { sqlite3_finalize(stmt) }
+            let decoder = JSONDecoder()
+            var rows: [PageTurnStore.ReadingRecord] = []
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                guard let bytes = sqlite3_column_blob(stmt, 0) else { continue }
+                let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(stmt, 0)))
+                if let row = try? decoder.decode(PageTurnStore.ReadingRecord.self, from: data) { rows.append(row) }
+            }
+            return rows
+        }
+    }
+
+    func saveReading(_ records: [PageTurnStore.ReadingRecord]) {
+        queue.async { [self] in
+            guard open(), let stmt = prepare("""
+                INSERT INTO viewer_reading (path, state) VALUES (?, ?)
+                ON CONFLICT(path) DO UPDATE SET state = excluded.state;
+                """) else { return }
+            defer { sqlite3_finalize(stmt) }
+            let encoder = JSONEncoder()
+            for row in records {
+                guard let data = try? encoder.encode(row) else { continue }
+                sqlite3_bind_text(stmt, 1, row.path, -1, transient)
+                _ = data.withUnsafeBytes { sqlite3_bind_blob(stmt, 2, $0.baseAddress, Int32($0.count), transient) }
+                step(stmt, "remember a reading place")
+                sqlite3_reset(stmt)
+                sqlite3_clear_bindings(stmt)
+            }
+        }
+    }
 
     func loadAll() -> [PageTurnStore.Turn] {
         queue.sync {
@@ -193,6 +298,10 @@ private final class PageTurnDatabase: @unchecked Sendable {
               mtime_ns  INTEGER NOT NULL,
               turned_at REAL NOT NULL,
               PRIMARY KEY(path, page)
+            );
+            CREATE TABLE IF NOT EXISTS viewer_reading (
+              path  TEXT COLLATE BINARY PRIMARY KEY NOT NULL,
+              state BLOB NOT NULL
             );
             """
         guard sqlite3_exec(db, schema, nil, nil, nil) == SQLITE_OK else {

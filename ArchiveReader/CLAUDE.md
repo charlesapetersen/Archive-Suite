@@ -133,6 +133,8 @@ lint scope history): REFERENCE.md §Safety Protocol.
     older undo until a synchronized history barrier persists; each forward action is write-ahead journalled, and
     an action a crash left unclosed is a barrier after relaunch. The 100-group undo window counts consumed groups,
     so older changes never resurface, and undo skips unsupported, undecodable and unverified ledger lines.
+    Settings offers explicit pruning of eligible closed segments in the app container. It preserves the undo
+    window in the current archive and nested folders, open actions, and history that may belong to another archive.
     **Redo** (⇧⌘Z) is the undo of an undo: the undo's own lines' inverse, applied by the same step under the same
     checks, consumed by a synchronized marker first, journalled like a forward action; a new change ends it.
 13. **PDF panes are provably non-writing:** PDFViews non-editable, annotations disabled, no `PDFDocument.write`
@@ -188,8 +190,8 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   state; guard `PDFDocument(url:)==nil`. **Page count is never a defect signal** — merged >2-page PDFs are
   legitimate (`PDFFormatStatus`); flag a file only when unreadable or text-less. Tagged non-PDF images stay
   listed; the viewer degrades.
-- **Neither Read nor Unread:** tri-state "No-read-state" bucket; markers stay visible, never silently lost
-  (reached via the Options default, a smart folder, or saved view state — the picker offers All/Unread/Read).
+- **Neither Read nor Unread:** the filter bar's **No read-state** option uses the same bucket as the
+  Options default and saved filters.
 - **Read-failure ≠ empty tags:** abort the write (Safety Protocol §3).
 - **Duplicate filenames across boxes:** colliding rows show their containing folder (`DuplicateNames`);
   copied link groups carry full paths.

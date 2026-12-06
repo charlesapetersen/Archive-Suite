@@ -354,19 +354,40 @@ extension AppKitTableView {
                 }
 
             case "date":
+                tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+                tf.lineBreakMode = .byTruncatingTail
                 let calendar = parent.model.displayCalendar(for: file)   // W24.cal1-reader; nil = as tagged
-                let dateText = if file.isCatalogue, !file.canEditDocumentFacets {
+                let showsRepresentativeDate = !file.isCatalogue || file.canEditDocumentFacets
+                let documentDate = if !showsRepresentativeDate {
                     file.catalogueDocuments.count > 1 ? "Multiple documents" : "Unavailable"
                 } else {
                     file.dateCellText(in: calendar)
                 }
-                tf.toolTip = file.storedDateTooltip(in: calendar)
+                let roles = parent.model.filter.matchingDateRoles(file)
+                let match: (label: String, shown: String, explanation: String)? = switch (roles.contains(.own), roles.contains(.sentWith)) {
+                case (true, false):
+                    ("Own date", (showsRepresentativeDate ? file.dateText(in: calendar, role: .own) : nil) ?? documentDate,
+                     "The document’s own date matched the year range.")
+                case (false, true):
+                    ("Sent With", (showsRepresentativeDate ? file.dateText(in: calendar, role: .sentWith) : nil) ?? documentDate,
+                     "The Sent With date matched the year range.")
+                case (true, true):
+                    ("Both dates", documentDate, "The document date and Sent With date matched the year range.")
+                case (false, false): nil
+                }
+                let dateText = match.map { "\($0.label) · \($0.shown)" } ?? documentDate
+                tf.toolTip = [match?.explanation, match.map { _ in documentDate }, file.storedDateTooltip(in: calendar)]
+                    .compactMap { $0 }.joined(separator: "\n")
+                if let match {
+                    cell.tint = ReaderColors.informationalCellTint
+                    tf.setAccessibilityLabel("\(dateText). \(match.explanation)")
+                }
                 // W40.fix-reader-date-ambiguity: two tags for one date facet are flagged on the row, and the
                 // tooltip names the one the last-wins rule set aside.
                 if let ambiguity = file.dateAmbiguityText {
                     tf.stringValue = dateText + " \u{26A0}\u{FE0E}"
                     tf.toolTip = [ambiguity, tf.toolTip].compactMap { $0 }.joined(separator: "\n")
-                    tf.setAccessibilityLabel("\(dateText), ambiguous date. \(ambiguity)")
+                    tf.setAccessibilityLabel("\(dateText), ambiguous date. \(ambiguity) \(match?.explanation ?? "")")
                     cell.tint = ReaderColors.warningCellTint
                 } else {
                     tf.stringValue = dateText

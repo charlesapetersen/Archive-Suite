@@ -103,7 +103,7 @@ extension NavigationWindowView {
     var filterBar: some View {
         VStack(alignment: .leading, spacing: 8) {
             FilterBarLayout(spacing: 12) {
-                HStack(spacing: 12) { filterBarQueryControls }
+                filterBarQueryControls
                 filterBarTrailingButtons
             }
             filterBarSearchControls
@@ -138,6 +138,7 @@ extension NavigationWindowView {
             Text("All").tag(ReadFilter.all)
             Text("Unread").tag(ReadFilter.unread)
             Text("Read").tag(ReadFilter.read)
+            Text("No read-state").tag(ReadFilter.noReadState)
         }
         .pickerStyle(.segmented)
         .fixedSize()
@@ -164,7 +165,10 @@ extension NavigationWindowView {
         subjectFilterField
 
         // W37: a compact button (the bar is already full at narrow widths); the range lives in a popover.
-        Button { showingDateFilter = true } label: {
+        Button {
+            yearRangeDraft = model.filter
+            showingDateFilter = true
+        } label: {
             if let years = model.filter.dateYearsSummary {
                 Label(years, systemImage: "calendar")
             } else {
@@ -262,26 +266,38 @@ extension NavigationWindowView {
         VStack(alignment: .leading, spacing: 8) {
             Text("Year range").font(.headline)
             HStack(spacing: 4) {
-                TextField("From", value: $model.filter.dateFromYear, format: .number.grouping(.never))
+                TextField("From", value: $yearRangeDraft.dateFromYear, format: .number.grouping(.never))
                     .accessibilityIdentifier("ar.filter.dateFrom")
                 Text("\u{2013}").foregroundStyle(.secondary)
-                TextField("To", value: $model.filter.dateToYear, format: .number.grouping(.never))
+                TextField("To", value: $yearRangeDraft.dateToYear, format: .number.grouping(.never))
                     .accessibilityIdentifier("ar.filter.dateTo")
             }
             .textFieldStyle(.roundedBorder)
             .frame(width: 160)
             // The own date by default; the covering letter's date only when asked (W40.suite-date-design).
             Toggle("Also match sent-with dates", isOn: Binding(
-                get: { model.filter.dateRangeRoles == .either },
-                set: { model.filter.dateRangeRoles = $0 ? .either : .own }))
+                get: { yearRangeDraft.dateRangeRoles == .either },
+                set: { yearRangeDraft.dateRangeRoles = $0 ? .either : .own }))
                 .controlSize(.small)
                 .help("Also match the date of the letter a document was sent with. Advanced Search can search that date alone.")
                 .accessibilityIdentifier("ar.filter.dateSentWith")
             HStack {
-                Button("Clear") { model.filter.dateFromYear = nil; model.filter.dateToYear = nil; model.filter.dateRangeRole = .own }
-                    .disabled(model.filter.dateRange == nil)
+                Button("Clear") {
+                    yearRangeDraft.dateFromYear = nil
+                    yearRangeDraft.dateToYear = nil
+                    yearRangeDraft.dateRangeRole = .own
+                }
+                .disabled(yearRangeDraft.dateRange == nil)
                 Spacer()
-                Button("Done") { showingDateFilter = false }.keyboardShortcut(.defaultAction)
+                Button("Done") {
+                    var filter = model.filter
+                    filter.dateFromYear = yearRangeDraft.dateFromYear
+                    filter.dateToYear = yearRangeDraft.dateToYear
+                    filter.dateRangeRole = yearRangeDraft.dateRangeRole
+                    model.filter = filter
+                    showingDateFilter = false
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(12).frame(width: 220)

@@ -111,6 +111,24 @@ struct LibraryFilter: Sendable, Equatable, Codable {
             || !activeContainerFacets.isEmpty
     }
 
+    /// Match the same date and subject constraints for the row indicator and for inclusion.
+    func matchingDateRoles(_ file: ArchiveFile) -> Set<DateRole> {
+        guard let dateRange else { return [] }
+        let allowed = Set(dateRangeRoles.roles)
+        if !file.isCatalogue { return Set(dateRange.matchingRoles(file.tags.dateKeysByRole)).intersection(allowed) }
+        return file.catalogueDocuments.reduce(into: Set<DateRole>()) { roles, fact in
+            guard catalogueSubjectsMatch(fact) else { return }
+            let dates = ReaderCatalogueFacets.tags(file: nil, document: fact).dateKeysByRole
+            roles.formUnion(Set(dateRange.matchingRoles(dates)).intersection(allowed))
+        }
+    }
+
+    private func catalogueSubjectsMatch(_ fact: ItemFacts) -> Bool {
+        guard let fields = ReaderCatalogueFacets.document(fact) else { return false }
+        let keys = Set((fields.subjects?.readerValue ?? []).map(tagKey))
+        return subjects.allSatisfy { keys.contains(tagKey($0)) }
+    }
+
     func matches(_ file: ArchiveFile) -> Bool {
         // Folder scope — match on a path-component boundary so ".../Brown" never matches ".../Brown2".
         if let pathPrefix, !pathPrefix.isEmpty {
@@ -132,20 +150,13 @@ struct LibraryFilter: Sendable, Equatable, Codable {
             guard let q = file.quality, qualities.contains(q) else { return false }
         }
         // Subjects, every one of them, by tag identity: "lincoln" in the filter matches a file's "Lincoln".
-        if file.isCatalogue {
-            if (!subjects.isEmpty || dateRange != nil), !file.catalogueDocuments.contains(where: { fact in
-                guard let fields = ReaderCatalogueFacets.document(fact) else { return false }
-                let keys = Set((fields.subjects?.readerValue ?? []).map(tagKey))
-                guard subjects.allSatisfy({ keys.contains(tagKey($0)) }) else { return false }
-                guard let dateRange else { return true }
-                let tags = ReaderCatalogueFacets.tags(file: nil, document: fact)
-                return dateRange.matchingRoles(tags.dateKeysByRole).contains(where: dateRangeRoles.roles.contains)
-            }) { return false }
-        } else {
-            if !subjects.allSatisfy(file.hasSubject) { return false }
-            if let dateRange, !dateRange.matchingRoles(file.tags.dateKeysByRole).contains(where: dateRangeRoles.roles.contains) {
-                return false
-            }
+        if dateRange != nil {
+            if matchingDateRoles(file).isEmpty { return false }
+            if !file.isCatalogue, !subjects.allSatisfy(file.hasSubject) { return false }
+        } else if !subjects.isEmpty {
+            if file.isCatalogue {
+                if !file.catalogueDocuments.contains(where: catalogueSubjectsMatch) { return false }
+            } else if !subjects.allSatisfy(file.hasSubject) { return false }
         }
         if ambiguousDatesOnly, !file.dateIsAmbiguous { return false }
         if poorOCROnly, !file.tags.hasPoorOCR { return false }

@@ -195,4 +195,36 @@ final class TagBatchTests: XCTestCase {
         XCTAssertEqual(m.statusMessage, "Marked 0 Read. Cancelled; 10 files left unchanged.")
         XCTAssertEqual(m.undoDepth, 0)
     }
+    func testRetryTouchesOnlyFailedMembersAndRefusesAReplacement() throws {
+        let urls = try files(3)
+        let m = model()
+        let successful = try TagWriter.setReadState(.read, on: urls[0])
+        func refused(_ url: URL) -> TagBatchWrite {
+            TagBatchWrite.attempt(url, identity: FileIdentity.capture(url), readStateOnly: true,
+                                  write: { throw TagWriteError.coordinationFailed("temporary failure") },
+                                  retry: { try TagWriter.setReadState(.read, on: url, expecting: $0) })
+        }
+        let failed = refused(urls[1])
+        let replacement = refused(urls[2])
+        try Data("replacement".utf8).write(to: urls[2], options: .atomic)
+        try (urls[2] as NSURL).setResourceValue(["Unread", "Replacement"], forKey: .tagNamesKey)
+        _ = try TagWriter.setReadState(.unread, on: urls[0]) // an intervening change to a successful member
+
+        m.offerTagRetry([0: .wrote(successful), 1: failed, 2: replacement], root: m.rootStore.root)
+        try XCTUnwrap(m.batchRetry)()
+        XCTAssertEqual(tags(urls[0]), ["Unread", "Lincoln"])
+        XCTAssertEqual(tags(urls[1]), ["Read", "Lincoln"])
+        XCTAssertEqual(tags(urls[2]), ["Unread", "Replacement"])
+        XCTAssertNil(m.batchRetry)
+        XCTAssertEqual(ledger.undoGroups(in: root).last?.map(\.path), [urls[1].path])
+    }
+
+    func testRetryOmitsUnverifiedWritesAndCancelledMembers() throws {
+        let url = try XCTUnwrap(files(1).first)
+        let result = TagBatchWrite.attempt(url, identity: FileIdentity.capture(url),
+                                          write: { throw TagWriteError.verificationFailed("uncertain") },
+                                          retry: { _ in fatalError("An uncertain write must not be retried") })
+        XCTAssertTrue(TagRetryMember.failedMembers([0: result]).isEmpty)
+    }
+
 }

@@ -76,6 +76,13 @@ extension ArchiveFile {
         Self.dateCellText(own: ownDateText(in: calendar), sent: sentWithText(in: calendar))
     }
 
+    func dateText(in calendar: DisplayCalendar?, role: DateRole) -> String? {
+        switch role {
+        case .own: ownDateText(in: calendar)
+        case .sentWith: sentWithText(in: calendar)
+        }
+    }
+
     /// The stored ISO day behind a converted Date cell ("Stored as 1752-09-13 · sent 1752-10-01"), for
     /// the cell's tooltip; nil when nothing in the cell was converted.
     func storedDateTooltip(in calendar: DisplayCalendar?) -> String? {

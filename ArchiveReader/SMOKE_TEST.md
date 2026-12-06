@@ -25,8 +25,7 @@ never the real corpus. Mark-Read / tag edits therefore never touch the corpus.
       **PASS** — Sep 1980 → Oct 1980 → Sep 1982 → undated Red markers (00001/00006) last.
 - [~] **C. Read-state filter** — not driven directly this pass; the filter engine is exercised by F/G
       (filename/FTS narrow the set correctly) and the Unread/Read/No-read-state/All tabs render.
-      *(Now: the filter-bar picker offers All/Unread/Read only; No-read-state is the Options default or a
-      smart folder.)*
+      The current filter-bar picker offers All, Unread, Read, and No read-state.
 - [x] **D. Priority filter (historical; superseded by Quality)** — **PASS**. P10 verified
       pre-compaction; the by-name sort this pass shows each row's P-value (P8/P9/P10, markers none),
       matching the Priority chips. The current Quality replacement is recorded separately below.

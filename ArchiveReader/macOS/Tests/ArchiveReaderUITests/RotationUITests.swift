@@ -4,7 +4,7 @@ import AppKit
 /// W40.reader-view-rotate: Rotate Left / Right (⌃⌘L / ⌃⌘R) turn the image page in the document window and the preview
 /// sheet, the PDF image and the JPEG original alike, and the turn is remembered for the file. The page's extent is read
 /// from screenshots: the fixture's PDF image page carries one line of black text, which runs down the pane once the
-/// page is turned, and its JPEG original is solid tan and portrait, so a quarter turn trades its width and height. A fixture launch keeps the turns in memory only.
+/// page is turned, and its JPEG original is solid tan and portrait, so a quarter turn trades its width and height. Fixture launches keep turns in a scratch database.
 final class RotationUITests: FixtureUITestCase {
 
     /// The thumbnail sidebar is remembered across launches; another class may leave it on, and its page copies are ink.

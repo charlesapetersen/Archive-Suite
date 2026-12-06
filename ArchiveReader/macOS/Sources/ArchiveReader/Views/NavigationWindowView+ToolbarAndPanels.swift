@@ -210,6 +210,11 @@ extension NavigationWindowView {
                     .help(model.statusMessage)   // the whole line when a narrow window truncates it
                     .accessibilityIdentifier("ar.status.message")
             }
+            if let retry = model.batchRetry {
+                Button("Retry Failed", action: retry)
+                    .disabled(model.tagBatch != nil || model.catalogueEditSaving)
+                    .accessibilityIdentifier("ar.status.retryFailed")
+            }
             // Counts what the actions will act on (`selectedFiles`, visible rows only), so the number can
             // never name a file the list does not show (`W40.fix-reader-phantom-selection`).
             if !model.selectedFiles.isEmpty {

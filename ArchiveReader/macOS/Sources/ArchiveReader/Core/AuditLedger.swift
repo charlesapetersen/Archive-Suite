@@ -36,8 +36,8 @@ import os
 //  every listed file has its record and still reads as that record's after-state counts as complete;
 //  otherwise neither the action nor any older change to a file it listed or recorded (nor one by the same
 //  process, which ran beside it) is offered, while older actions on other files stay undoable. The live file is closed off as a numbered segment beside it
-//  once it passes `segmentByteLimit`; segments are kept (the record stays append-only) and undo reads
-//  them newest first only as far as its 100-group window needs.
+//  once it passes `segmentByteLimit`. Undo reads newest first as far as its 100-group window needs.
+//  An explicit Settings action can prune eligible closed segments beyond that window.
 // ============================================================================================
 
 final class AuditLedger: @unchecked Sendable {
@@ -352,27 +352,29 @@ final class AuditLedger: @unchecked Sendable {
                 let url = _fileURL
                 let fm = FileManager.default
                 try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                closeSegmentIfFull(url)
-                if !fm.fileExists(atPath: url.path) {
-                    // A new, empty ledger file in the app's own support directory — never a corpus path.
-                    _ = fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                try withLedgerWriteLock(url) {
+                    closeSegmentIfFull(url)
+                    if !fm.fileExists(atPath: url.path) {
+                        // A new, empty ledger file in the app's own support directory — never a corpus path.
+                        _ = fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                    }
+                    // Once storage recovers, persist a boundary before accepting newer actions. Never
+                    // expose an older inverse across a successful but unrecorded (or uncertain) change.
+                    let hadGap = _hasRecordingGap
+                    if hadGap {
+                        var prefix = try Self.encoder.encode(Self.marker(.historyBarrier, group: UUID()))
+                        prefix.append(0x0A)
+                        line.insert(contentsOf: prefix, at: 0)
+                    }
+                    // Append-only: seek to the end and add one line; nothing already written is touched. A
+                    // crash mid-append can leave a last line with no newline; start a fresh line after it, so
+                    // the torn fragment costs only itself and not the entry written next.
+                    if Self.endsMidLine(url) { line.insert(0x0A, at: 0) }
+                    let handle = try Self.appendHandle(url)
+                    defer { try? handle.close() }
+                    try handle.write(contentsOf: line)
+                    if synchronize || hadGap { try Self.flushToStorage(handle) }
                 }
-                // Once storage recovers, persist a boundary before accepting newer actions. Never
-                // expose an older inverse across a successful but unrecorded (or uncertain) change.
-                let hadGap = _hasRecordingGap
-                if hadGap {
-                    var prefix = try Self.encoder.encode(Self.marker(.historyBarrier, group: UUID()))
-                    prefix.append(0x0A)
-                    line.insert(contentsOf: prefix, at: 0)
-                }
-                // Append-only: seek to the end and add one line; nothing already written is touched. A
-                // crash mid-append can leave a last line with no newline; start a fresh line after it, so
-                // the torn fragment costs only itself and not the entry written next.
-                if Self.endsMidLine(url) { line.insert(0x0A, at: 0) }
-                let handle = try Self.appendHandle(url)
-                defer { try? handle.close() }
-                try handle.write(contentsOf: line)
-                if synchronize || hadGap { try Self.flushToStorage(handle) }
                 _hasRecordingGap = false
             }
             return true
@@ -419,8 +421,6 @@ final class AuditLedger: @unchecked Sendable {
 
     /// Latest 100 forward actions in this archive, including consumed actions in the bound. Counting
     /// only pending actions would resurrect older history each time the most recent action was undone.
-    /// Undo writes are never redo candidates. The ledger itself remains append-only and is not pruned:
-    /// a full file is closed off as a segment and kept, and undo stops reading once the window is full.
     static let undoGroupLimit = 100
 
     func undoGroups(in root: URL) -> [[Entry]] { undoGroups(in: [root]) }
@@ -738,16 +738,18 @@ final class AuditLedger: @unchecked Sendable {
                 guard !_hasRecordingGap, fm.fileExists(atPath: url.path) else {
                     throw CocoaError(.fileWriteUnknown)
                 }
-                closeSegmentIfFull(url)
-                if !fm.fileExists(atPath: url.path) {
-                    _ = fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                try withLedgerWriteLock(url) {
+                    closeSegmentIfFull(url)
+                    if !fm.fileExists(atPath: url.path) {
+                        _ = fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                    }
+                    var data = lines
+                    if Self.endsMidLine(url) { data.insert(0x0A, at: 0) }
+                    let handle = try Self.appendHandle(url)
+                    defer { try? handle.close() }
+                    try handle.write(contentsOf: data)
+                    try Self.flushToStorage(handle)
                 }
-                var data = lines
-                if Self.endsMidLine(url) { data.insert(0x0A, at: 0) }
-                let handle = try Self.appendHandle(url)
-                defer { try? handle.close() }
-                try handle.write(contentsOf: data)
-                try Self.flushToStorage(handle)
             }
             return true
         } catch {
@@ -804,9 +806,133 @@ final class AuditLedger: @unchecked Sendable {
         return d
     }()
 
+    /// Use the same lock across running Reader copies for append, rotation and deliberate pruning.
+    private func withLedgerWriteLock<T>(_ url: URL, _ body: () throws -> T) throws -> T {
+        let lockURL = url.appendingPathExtension("lock")
+        let fd = open(lockURL.path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(fd) }
+        while flock(fd, LOCK_EX) != 0 {
+            if errno != EINTR { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        }
+        return try body()
+    }
+
+    /// Explicit app-local maintenance. Only a contiguous prefix of closed segments can be removed.
+    /// Keep the undo window in the current archive and its folders, and any segment that might
+    /// hold another archive’s history, an open journal action or part of a retained group.
+    func pruneClosedSegments(in roots: [URL]) throws -> Int {
+        guard !roots.isEmpty else { return 0 }
+        return try lock.withLock {
+            let url = _fileURL
+            guard !_hasRecordingGap, !Self.segments(of: url).isEmpty else { return 0 }
+            return try withLedgerWriteLock(url) {
+                let segments = Self.segments(of: url).map(\.url)
+                let files = segments + [url]
+                let histories = try files.map { try Self.readForPruning($0, live: $0 == url) }
+                let rootPaths = roots.flatMap {
+                    [$0.path, CorpusWalker.discoveredPathPrefix(for: $0) ?? $0.path]
+                }
+                let count = Self.prunablePrefix(histories, rootPaths: rootPaths)
+                for segment in segments.prefix(count) {
+                    try FileManager.default.removeItem(at: segment)
+                }
+                return count
+            }
+        }
+    }
+
+    private static func prunablePrefix(_ histories: [[Entry]], rootPaths: [String]) -> Int {
+        func inArchive(_ path: String) -> Bool {
+            rootPaths.contains { ReaderArchiveLayout.isContained(path: path, underRootPath: $0) }
+        }
+        func parent(of path: String) -> String {
+            let bytes = path.utf8
+            guard let slash = bytes.lastIndex(of: 0x2f), slash > bytes.startIndex else { return "/" }
+            return String(decoding: bytes[..<slash], as: UTF8.self)
+        }
+        func parents(_ entry: Entry) -> Set<LibraryIndexPath>? {
+            guard inArchive(entry.path) else { return nil }
+            let resolved = CorpusWalker.discoveredPathPrefix(for: LibraryIndexPath(entry.path).fileURL) ?? entry.path
+            guard inArchive(resolved) else { return nil }
+            var result = [parent(of: entry.path), parent(of: resolved)]
+            if entry.bookmark != nil {
+                guard let bookmark = bookmarkURL(entry) else { return nil }
+                let path = CorpusWalker.discoveredPathPrefix(for: bookmark) ?? bookmark.path
+                guard inArchive(path) else { return nil }
+                result.append(parent(of: path))
+            }
+            return Set(result.map(LibraryIndexPath.init))
+        }
+        var newestGroupFile: [UUID: Int] = [:]
+        var closed = Set<UUID>()
+        var unclosed = Set<UUID>()
+        var scopes: [LibraryIndexPath: Set<UUID>] = [:]
+        var boundary: [LibraryIndexPath: Int] = [:]
+        var entryScopes: [Int: [Int: Set<LibraryIndexPath>]] = [:]
+        var pastBarrier = false
+        for i in histories.indices.reversed() {
+            for j in histories[i].indices.reversed() {
+                let entry = histories[i][j]
+                if newestGroupFile[entry.group] == nil { newestGroupFile[entry.group] = i }
+                if entry.op == .actionDone { closed.insert(entry.group) }
+                if entry.op == .actionIntent, !closed.contains(entry.group) { unclosed.insert(entry.group) }
+                if entry.op == .historyBarrier { pastBarrier = true }
+                guard !entry.path.isEmpty, let parents = parents(entry) else { continue }
+                entryScopes[i, default: [:]][j] = parents
+                guard !pastBarrier, entry.undoes == nil, entry.redoes == nil,
+                      entry.unverified == nil, entry.retryOf == nil,
+                      [.apply, .readState, .rename].contains(entry.op) else { continue }
+                // Count candidates in each containing folder so picking a nested archive later
+                // cannot expose a shorter undo window. The 101st group preserves the stop point.
+                for parentPath in parents {
+                    var folder = parentPath.value
+                    while inArchive(folder) || rootPaths.contains(where: { LibraryIndexPath($0) == LibraryIndexPath(folder) }) {
+                        let key = LibraryIndexPath(folder)
+                        if boundary[key] == nil {
+                            scopes[key, default: []].insert(entry.group)
+                            if scopes[key, default: []].count > undoGroupLimit {
+                                scopes.removeValue(forKey: key)
+                                boundary[key] = i
+                            }
+                        }
+                        let enclosing = parent(of: folder)
+                        if enclosing == folder { break }
+                        folder = enclosing
+                    }
+                }
+            }
+        }
+        var lastCrossing = -1
+        var count = 0
+        for i in histories.indices.dropLast() {
+            let entries = histories[i]
+            guard entries.indices.allSatisfy({ j in
+                let entry = entries[j]
+                let covered = entryScopes[i]?[j]?.allSatisfy { (boundary[$0] ?? -1) > i } == true
+                return (entry.path.isEmpty || covered)
+                    && (entry.files?.allSatisfy { inArchive($0.path) } ?? true)
+                    && !unclosed.contains(entry.group)
+            }) else { break }
+            for entry in entries { lastCrossing = max(lastCrossing, newestGroupFile[entry.group] ?? i) }
+            if lastCrossing <= i { count = i + 1 }
+        }
+        return count
+    }
+
+    private static func readForPruning(_ url: URL, live: Bool) throws -> [Entry] {
+        if live, !FileManager.default.fileExists(atPath: url.path) { return [] }
+        let data = try Data(contentsOf: url)
+        return try data.split(separator: 0x0A).map { line in
+            let entry = try decoder.decode(Entry.self, from: Data(line))
+            guard entry.v == 1 else { throw CocoaError(.fileReadCorruptFile) }
+            return entry
+        }
+    }
+
     /// Caller holds `lock`. Renames the full live file to the next numbered segment beside it
     /// (`audit-ledger.000001.jsonl`, …), so the next append starts a fresh live file. Nothing is
-    /// rewritten or deleted. A group may span the cut; undo reads across it.
+    /// rewritten or deleted by rotation. A group may span the cut; undo reads across it.
     /// A cut that fails (another running copy took the name first) is only logged: appending to the
     /// live file goes on, and the next append tries again.
     private func closeSegmentIfFull(_ url: URL) {
