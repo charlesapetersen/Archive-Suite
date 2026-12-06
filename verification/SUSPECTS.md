@@ -2007,3 +2007,42 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** A verified pair can exist while the workspace ledger is absent. A normal new export can then use another directory and operation ID. Recover Prior Export already retries the original pair idempotently.
 - **Would confirm or clear it:** On scratch data inject failure after the first verified destination receipt and before result.json is installed. Reopen the same draft and invoke Export Reviewed Copies again. Check that it offers recovery or recognizes the filed group. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
 - **Status:** `open` — `W49.proc-s115-verify`.
+
+### S-116 · A held Process Files page can lose its printed-note links when its planned merge skips or fails
+
+- **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 1](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
+- **Where:** OCR/OCRProcessor+PostOCRFinalizer.swift (`writeHeldOutputs`, `completeRun`); OCR/OCRProcessor+Tagging.swift (`performDocumentMerging`).
+- **Suspected behaviour:** `writeHeldOutputs` suppresses single-page note linking (`linkPrintedNotes = false`) for every member of a planned merge segment, and `performDocumentMerging` either skips segments with `sourcePDFs.count <= 1` or catches merge errors while `completeRun` files the unlinked components and overwrites `statusMessage`.
+- **Would confirm or clear it:** Run a two-page deferred-output Process Files segment with visible same-page footnote markers under both an injected merge/tag throw and a missing sibling page; verify the filed component PDFs either receive links or surface a persistent warning in `statusMessage` and the run log (with a successful merge as control).
+- **Status:** `open` — `W49.proc-s116-verify`.
+
+### S-117 · The printed-note linking pass holds two full qpdf object graphs in parent memory
+
+- **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 2](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
+- **Where:** OCR/PDFNoteLinkWriter.swift (`ObjectGraph`, `append`, `read`, `verify`); OCR/SearchableArchival.swift (`run`); VisionOCRKit/PDFChildBudget.swift (`capture`).
+- **Suspected behaviour:** `PDFNoteLinkWriter.read` requests `--json-key=qpdf` for the whole document, `PDFChildBudget.capture` reads stdout into `Data` uncapped, and `append` keeps `before` live across `after = try read(...)` and `verify` even though `verify` only needs `before.pages` and prior annotation counts on modified pages.
+- **Would confirm or clear it:** Generate synthetic PDFs with fixed link-bearing pages and growing ordinary object counts (e.g. 50/250/500 pages); measure captured JSON bytes and parent peak RSS during `PDFNoteLinkWriter.append` (links on vs. off), then release `before` after extracting its minimal verification snapshot.
+- **Status:** `open` — `W49.proc-s117-verify`.
+
+### S-118 · Fast & Free preset leaves separate paid ocrPostCorrection armed
+
+- **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 3](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
+- **Where:** Views/Settings/SettingsPresets.swift (`WorkflowPreset.fastFree.matches`, `.apply`); Views/OCRView.swift (`postCorrectionRequested`); OCR/OCRProcessor+Pipeline.swift (`makePostCorrection`); OCR/OCRProcessor+OCR.swift (`performOCRCall`).
+- **Suspected behaviour:** `WorkflowPreset.fastFree` ("Vision · $0") neither checks nor clears `DefaultsKeys.ocrPostCorrection`, so the preset stays highlighted as `$0` and clicking it leaves paid OpenRouter post-correction armed on Vision runs.
+- **Would confirm or clear it:** With `DefaultsKeys.ocrPostCorrection = true` in scratch defaults, assert `fastFree.matches` is `false` before `apply`, `fastFree.apply` clears `ocrPostCorrection`, and a stubbed-transport Vision run sends 0 OpenRouter correction requests.
+- **Status:** `open` — `W49.proc-s118-verify`.
+
+### S-119 · Allowlisted debug driver lint allowed Release-visible code between split `#if DEBUG` blocks
+
+- **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 4](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
+- **Where:** `ArchiveProcessor/scripts/lint-release-drivers.sh`.
+- **Suspected behaviour:** Checking only line 1 (`#if DEBUG*`) and the last non-blank line (`#endif`) allowed Release-visible declarations between two `#if DEBUG` blocks, top-level `#else`, or `#if DEBUG || true`.
+- **Status:** `fixed` — closed by `W49.proc-arch-review-refute-1205-codex` (this commit). `lint-release-drivers.sh` now validates unbroken top-level `#if DEBUG ... #endif` nesting depth across the whole file and proves all three bypasses fail in `--self-test`.
+
+### S-120 · An unrelated same-basename PDF can erase another file's unread-scan warning
+
+- **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 5](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
+- **Where:** OCR/OCRProcessor+Tagging.swift (`recordUnreadScans`, `forgetOutputWarnings`, merge cleanup); OCR/OCRProcessor+OCR.swift (`recordUnreadScans` caller); OCR/OCRProcessor+PostOCRFinalizer.swift (`unreadScanSuffix`).
+- **Suspected behaviour:** `recordUnreadScans` and `forgetOutputWarnings` key and remove entries by `source.lastPathComponent` instead of `standardizedFileURL`, so `dirB/page.jpg` succeeding or being cleaned up erases `dirA/page.jpg`'s unread-scan warning from `unreadScanSuffix` and the run log.
+- **Would confirm or clear it:** With scratch inputs `dirA/page.jpg` (unread page `[1]`) and `dirB/page.jpg` (fully read `[]`), assert `dirA`'s unread-scan warning survives `recordUnreadScans([], forSource: dirB)` and `forgetOutputWarnings(forSources: [dirB])` in both `unreadScanSuffix` and the run log.
+- **Status:** `open` — `W49.proc-s120-verify`.

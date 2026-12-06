@@ -39,8 +39,66 @@ if [ "${1:-}" = "--self-test" ]; then
   rm "$tmp/macOS/Sources/ArchiveProcessor/PlantedTests.swift"
   printf '#if DEBUG\nenum PlantedHelper {}\n#endif\n' > "$tmp/macOS/Sources/ArchiveProcessor/PlantedHelper.swift"
   if PROCESSOR_LINT_ROOT="$tmp" bash "$0" >/dev/null; then echo "✗ self-test: new unlisted whole-file #if DEBUG file passed"; exit 1; fi
-  echo "✓ release-driver lint self-test: catches unguarded, unclosed, and new unlisted inline drivers, fixtures, tests and guarded files"; exit 0
+  rm "$tmp/macOS/Sources/ArchiveProcessor/PlantedHelper.swift"
+  first_allowed="$(grep -v '^[[:space:]]*#' "$ALLOWLIST" | grep -v '^[[:space:]]*$' | head -n1)"
+  if [ -n "$first_allowed" ]; then
+    printf '#if DEBUG\nenum A {}\n#endif\nenum LeakedBetweenBlocks {}\n#if DEBUG\nenum B {}\n#endif\n' > "$tmp/$first_allowed"
+    if PROCESSOR_LINT_ROOT="$tmp" bash "$0" >/dev/null; then echo "✗ self-test: split #if DEBUG blocks passed"; exit 1; fi
+    printf '#if DEBUG\nenum A {}\n#else\nenum LeakedInElse {}\n#endif\n' > "$tmp/$first_allowed"
+    if PROCESSOR_LINT_ROOT="$tmp" bash "$0" >/dev/null; then echo "✗ self-test: top-level #else in #if DEBUG passed"; exit 1; fi
+    printf '#if DEBUG || true\nenum LeakedOrTrue {}\n#endif\n' > "$tmp/$first_allowed"
+    if PROCESSOR_LINT_ROOT="$tmp" bash "$0" >/dev/null; then echo "✗ self-test: #if DEBUG || true passed"; exit 1; fi
+  fi
+  echo "✓ release-driver lint self-test: catches unguarded, unclosed, split-guard, top-level #else, non-exact #if DEBUG, and new unlisted inline drivers, fixtures, tests and guarded files"; exit 0
 fi
+
+# Verify a Swift file is wrapped in one unbroken top-level `#if DEBUG ... #endif` block:
+# - First non-blank line is exact `#if DEBUG` (with optional trailing // comment, no `||`/`&&`).
+# - Nesting depth never drops to 0 before the last non-blank line `#endif`.
+# - No `#else` or `#elseif` appears at depth 1 (which would compile into Release).
+check_whole_file_debug_guard() {
+  python3 - "$1" << 'PY'
+import re, sys
+path = sys.argv[1]
+lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+nonblank = [(i + 1, l) for i, l in enumerate(lines) if l.strip()]
+if not nonblank:
+    print("empty file"); sys.exit(1)
+first_no, first_line = nonblank[0]
+last_no, last_line = nonblank[-1]
+def strip_line_comment(s: str) -> str:
+    return re.sub(r"//.*$", "", s).strip()
+if strip_line_comment(first_line) != "#if DEBUG":
+    print(f"line {first_no}: first non-blank line is not exact '#if DEBUG'"); sys.exit(1)
+if strip_line_comment(last_line) != "#endif":
+    print(f"line {last_no}: last non-blank line is not '#endif'"); sys.exit(1)
+depth = 0
+in_block_comment = 0
+for idx, (lineno, raw) in enumerate(nonblank):
+    s = raw.strip()
+    # Track /* ... */ block comments conservatively across lines
+    if in_block_comment > 0:
+        in_block_comment += s.count("/*") - s.count("*/")
+        continue
+    if s.startswith("/*"):
+        in_block_comment += s.count("/*") - s.count("*/")
+        continue
+    code = strip_line_comment(s)
+    if re.match(r"^#if\b", code):
+        depth += 1
+    elif re.match(r"^#(else|elseif)\b", code):
+        if depth == 1:
+            print(f"line {lineno}: top-level {code.split()[0]} inside #if DEBUG leaks into Release"); sys.exit(1)
+    elif re.match(r"^#endif\b", code):
+        depth -= 1
+        if depth < 0:
+            print(f"line {lineno}: unmatched #endif"); sys.exit(1)
+        if depth == 0 and idx != len(nonblank) - 1:
+            print(f"line {lineno}: #if DEBUG closed before end of file (Release-visible code may follow)"); sys.exit(1)
+if depth != 0:
+    print(f"unclosed #if block (remaining depth {depth})"); sys.exit(1)
+PY
+}
 
 [ -d "$SRC" ] || { echo "✗ no Processor sources at $SRC"; exit 2; }
 [ -f "$ALLOWLIST" ] || { echo "✗ missing driver allowlist at $ALLOWLIST"; exit 2; }
@@ -59,11 +117,8 @@ n=0; bad=0; new_unlisted=0
 while IFS= read -r -d '' f; do
   n=$((n + 1))
   rel="${f#"$APP_ROOT"/}"
-  first="$(head -n1 "$f")"
-  last="$(grep -v '^[[:space:]]*$' "$f" | tail -n1)"
-  case "$first" in '#if DEBUG'*) ;; *) echo "✗ $rel: first line is not #if DEBUG"; bad=$((bad + 1)); continue ;; esac
-  if [ "$last" != "#endif" ]; then
-    echo "✗ $rel: last line is not #endif"
+  if ! err="$(check_whole_file_debug_guard "$f")"; then
+    echo "✗ $rel: $err"
     bad=$((bad + 1))
     continue
   fi
