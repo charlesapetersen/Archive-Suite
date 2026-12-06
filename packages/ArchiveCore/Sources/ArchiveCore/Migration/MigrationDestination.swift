@@ -20,6 +20,9 @@ final class MigrationDestination {
         let root = URL(fileURLWithPath: parent, isDirectory: true).appendingPathComponent(name, isDirectory: true)
         let state = try MigrationFiles.canonicalDirectory(state)
         let inputs = [state, inventory.primary, inventory.originals].compactMap { $0 }
+        if let metadata = inventory.presetMetadata {
+            try MigrationFiles.requirePathDisjoint([root.path, metadata.path])
+        }
         let protected = MigrationFiles.protectedArchivePaths
         let attached = protected.compactMap { try? MigrationFiles.canonicalDirectory($0) }
         try MigrationFiles.requirePathDisjoint([root.path] + inputs)

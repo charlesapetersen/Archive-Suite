@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Migration Kit rejected valid model proposals that explicitly kept folder paths
+
+The proposal validator now recognizes the mapping schema's `preserve-relative-paths` option. The loopback
+CLI regression covers valid preservation and refusal of model-suggested output templates and image grouping.
+(accepted: fixed by W52.proc-migration-wizard-core)
+
 ## FIXED (2026-12-06) — The searchable form excluded RTL and CJK readings
 Arabic-script, Hebrew, CJK and Devanagari readings can be copied from the image page. Processor puts
 the text over its ink where the OCR supplies matching line boxes, including top-to-bottom CJK columns.

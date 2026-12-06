@@ -1,12 +1,12 @@
 import Foundation
 
-struct MigrationManifest: Codable {
-    enum Decision: String, Codable { case review, accept, skip }
+public struct MigrationManifest: Codable, Sendable {
+    public enum Decision: String, Codable, Sendable { case review, accept, skip }
 
-    enum Value: Codable, Equatable {
+    public enum Value: Codable, Sendable, Equatable {
         case text(String), list([String]), date(CatalogueRecord.DateValue), flag(Bool), rating(Int)
 
-        init(from decoder: Decoder) throws {
+        public init(from decoder: Decoder) throws {
             let box = try decoder.singleValueContainer()
             if let value = try? box.decode(String.self) { self = .text(value) }
             else if let value = try? box.decode([String].self) { self = .list(value) }
@@ -15,7 +15,7 @@ struct MigrationManifest: Codable {
             else { self = .date(try box.decode(CatalogueRecord.DateValue.self)) }
         }
 
-        func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: Encoder) throws {
             var box = encoder.singleValueContainer()
             switch self {
             case .text(let value): try box.encode(value)
@@ -26,7 +26,7 @@ struct MigrationManifest: Codable {
             }
         }
 
-        var display: String {
+        public var display: String {
             switch self {
             case .text(let value): value
             case .list(let values): values.joined(separator: " · ")
@@ -37,43 +37,43 @@ struct MigrationManifest: Codable {
         }
     }
 
-    struct Observation: Codable, Equatable, Hashable {
-        let source: String
-        let key: String
-        let raw: String
+    public struct Observation: Codable, Sendable, Equatable, Hashable {
+        public let source: String
+        public let key: String
+        public let raw: String
     }
 
-    struct Fact: Codable {
-        let value: Value
-        let origin: String
-        let rule: String
-        let specSHA256: String
-        let evidence: [Observation]
+    public struct Fact: Codable, Sendable {
+        public let value: Value
+        public let origin: String
+        public let rule: String
+        public let specSHA256: String
+        public let evidence: [Observation]
     }
 
-    struct Issue: Codable, Equatable {
-        let code: String
-        let detail: String
-        let blocking: Bool
+    public struct Issue: Codable, Sendable, Equatable {
+        public let code: String
+        public let detail: String
+        public let blocking: Bool
     }
 
-    struct Entry: Codable {
-        let id: String
-        let sourcePaths: [String]
-        let sourceKey: String
-        let mode: String
-        var target: String?
-        var documentFields: [String: Fact] = [:]
-        var fileFields: [String: Fact] = [:]
-        var containers: [String: Fact] = [:]
-        var originals: [String] = []
-        var originalTier: String?
-        var issues: [Issue] = []
-        var unmapped: [Observation] = []
-        var decision: Decision = .review
-        var note: String?
+    public struct Entry: Codable, Sendable, Identifiable {
+        public let id: String
+        public let sourcePaths: [String]
+        public let sourceKey: String
+        public let mode: String
+        public internal(set) var target: String?
+        public internal(set) var documentFields: [String: Fact] = [:]
+        public internal(set) var fileFields: [String: Fact] = [:]
+        public internal(set) var containers: [String: Fact] = [:]
+        public internal(set) var originals: [String] = []
+        public internal(set) var originalTier: String?
+        public internal(set) var issues: [Issue] = []
+        public internal(set) var unmapped: [Observation] = []
+        public internal(set) var decision: Decision = .review
+        public internal(set) var note: String?
 
-        var canAccept: Bool { target != nil && !issues.contains(where: \.blocking) }
+        public var canAccept: Bool { target != nil && !issues.contains(where: \.blocking) }
 
         mutating func warn(_ code: String, _ detail: String, blocking: Bool = false) {
             let issue = Issue(code: code, detail: detail, blocking: blocking)
@@ -81,22 +81,22 @@ struct MigrationManifest: Codable {
         }
     }
 
-    let schemaVersion: Int
-    let inventorySHA256: String
-    let specSHA256: String
-    var entries: [Entry]
-    let inventoryIssues: [Issue]
-    let unusedColumns: [String: [String]]
-    let orphans: [Observation]
-    struct RuleSummary: Codable {
-        let id: String
-        let instruction: String
-        let rationale: String?
-        let confidence: String?
-        let questions: [String]
+    public let schemaVersion: Int
+    public let inventorySHA256: String
+    public let specSHA256: String
+    public internal(set) var entries: [Entry]
+    public let inventoryIssues: [Issue]
+    public let unusedColumns: [String: [String]]
+    public let orphans: [Observation]
+    public struct RuleSummary: Codable, Sendable {
+        public let id: String
+        public let instruction: String
+        public let rationale: String?
+        public let confidence: String?
+        public let questions: [String]
     }
 
-    let rules: [RuleSummary]
+    public let rules: [RuleSummary]
 }
 
 enum MigrationDryRun {
@@ -104,11 +104,14 @@ enum MigrationDryRun {
         let key: String
         let files: [MigrationInventory.File]
         let mode: String
+        var isMixed = false
+        var hasUnresolvedPhotos = false
+        var sourceFolder: String? = nil
 
         var paths: [String] { files.map(\.path) }
         var isPDF: Bool { mode == "pdf" }
         var folders: [String] {
-            let directory = isPDF ? (key as NSString).deletingLastPathComponent : key
+            let directory = isPDF ? (key as NSString).deletingLastPathComponent : (sourceFolder ?? key)
             return directory.split(separator: "/").map(String.init)
         }
 
@@ -122,6 +125,7 @@ enum MigrationDryRun {
     private struct Row {
         let table: String
         let number: Int
+        let index: Int
         let cells: [String: String]
 
         func observation(_ column: String) -> MigrationManifest.Observation? {
@@ -139,29 +143,51 @@ enum MigrationDryRun {
     }
 
     static func run(_ inventory: MigrationInventory, spec: MigrationSpec, inventorySHA: String,
-                    specSHA: String) throws -> MigrationManifest {
+                    specSHA: String, progress: MigrationProgress.Handler? = nil) throws -> MigrationManifest {
         guard inventory.schemaVersion == 1 else { throw MigrationError.invalid("Unsupported inventory version.") }
         if spec.sourceProfile.roots.contains("originals"), inventory.originals == nil {
             throw MigrationError.invalid("This mapping requires an inventory with an originals directory.")
         }
 
+        try MigrationProgress.report(progress, .planning)
         let primary = inventory.files.filter { $0.root == "primary" }
         let byPath = try index(primary, key: \.path)
         let tables = try index(inventory.tables, key: \.path)
         var work = primary.filter { $0.format == "pdf" && !$0.isDirectory &&
             !PreservationCopy.isPayloadPath($0.path) }.map { Work(key: $0.path, files: [$0], mode: "pdf") }
-        for folder in inventory.imageFolders.keys.sorted() {
-            let group = try (inventory.imageFolders[folder] ?? []).map { path in
+        let imageMode = spec.pairing?.imageGrouping?.importMode.rawValue ?? "image-only"
+        let exported = inventory.exportedImageGroups ?? [:]
+        let assigned = Set(exported.values.flatMap { $0 })
+        let unresolvedPhotos = Set(inventory.unresolvedExportPhotos ?? [])
+        func group(_ paths: [String], in folder: String?) throws -> [MigrationInventory.File] {
+            guard !paths.isEmpty, Set(paths).count == paths.count else {
+                throw MigrationError.invalid("Empty or repeated image group in inventory.")
+            }
+            return try paths.map { path in
                 guard let file = byPath[path], MigrationInventory.images.contains(file.format), !file.isDirectory,
-                      (path as NSString).deletingLastPathComponent == folder else {
+                      folder == nil || (path as NSString).deletingLastPathComponent == folder else {
                     throw MigrationError.invalid("Invalid image group in inventory.")
                 }
                 return file
             }
-            guard !group.isEmpty, Set(group.map(\.path)).count == group.count else {
-                throw MigrationError.invalid("Empty or repeated image group in inventory.")
+        }
+        guard assigned.count == exported.values.reduce(0, { $0 + $1.count }) else {
+            throw MigrationError.invalid("An exported photo is used in more than one image group.")
+        }
+        for (key, paths) in exported {
+            let pages = try group(paths, in: nil)
+            let folder = (pages[0].path as NSString).deletingLastPathComponent
+            let mixed = pages.contains { inventory.mixedImageFolders[($0.path as NSString).deletingLastPathComponent] != nil }
+            work.append(Work(key: key, files: pages, mode: imageMode, isMixed: mixed, sourceFolder: folder))
+        }
+        for (folders, mixed) in [(inventory.imageFolders, false), (inventory.mixedImageFolders, true)] {
+            if mixed && inventory.preset == nil { continue }
+            for folder in folders.keys.sorted() {
+                let remaining = (folders[folder] ?? []).filter { !assigned.contains($0) }
+                if remaining.isEmpty, !(folders[folder] ?? []).isEmpty { continue }
+                work.append(Work(key: folder, files: try group(remaining, in: folder), mode: imageMode, isMixed: mixed,
+                                 hasUnresolvedPhotos: remaining.contains(where: unresolvedPhotos.contains)))
             }
-            work.append(Work(key: folder, files: group, mode: spec.pairing?.imageGrouping?.importMode.rawValue ?? "image-only"))
         }
         work.sort { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }
 
@@ -183,6 +209,7 @@ enum MigrationDryRun {
         var joinedRows: [String: Set<Int>] = [:]
 
         for (index, item) in work.enumerated() {
+            try MigrationProgress.report(progress, .planning, index, work.count, path: item.key)
             let id = MigrationFiles.digest(Data((item.mode + "\u{0}" + item.key).utf8))
             var entry = MigrationManifest.Entry(id: id, sourcePaths: item.paths, sourceKey: item.key, mode: item.mode)
             if incomplete { entry.warn("inventory-incomplete", "Rescan after every source directory is readable.", blocking: true) }
@@ -199,20 +226,27 @@ enum MigrationDryRun {
             if item.mode == "image-only" {
                 entry.warn("format-needs-pdf-wrap", "Choose either image-only route in the mapping.", blocking: true)
             }
+            if item.isMixed {
+                entry.warn("images-beside-pdfs", "These images share a folder with a PDF. Check whether they are separate material before accepting.")
+            }
+            if item.hasUnresolvedPhotos {
+                entry.warn("tropy-photo-group-unresolved", "An export item contains missing or shared photos. Check this folder's page grouping before accepting.")
+            }
             let rows = joined(joins, index: index, entry: &entry)
-            for row in rows.values { joinedRows[row.table, default: []].insert(row.number) }
+            for row in rows.values { joinedRows[row.table, default: []].insert(row.index) }
             let available = observations(item, rows: rows, xmp: xmp, entry: &entry)
             MigrationRules.apply(spec, fields: available, patterns: fieldPatterns, specSHA: specSHA, entry: &entry)
             MigrationRules.containers(spec, folderParts: item.folders, patterns: folderPatterns, specSHA: specSHA, entry: &entry)
-            entry.target = try target(spec, item: item, entry: &entry)
+            entry.target = try target(spec, item: item, preset: inventory.preset, entry: &entry)
             if item.isPDF, let tiers = spec.pairing?.originals, !tiers.isEmpty {
                 pairOriginal(item, tiers: tiers, indexes: originalIndexes, incomplete: originalsIncomplete, entry: &entry)
             }
             entries.append(entry)
         }
+        try MigrationProgress.report(progress, .planning, work.count, work.count)
         flagCollisions(&entries)
         flagSharedOriginals(&entries)
-        for folder in inventory.mixedImageFolders.keys.sorted() {
+        for folder in (inventory.preset == nil ? inventory.mixedImageFolders.keys.sorted() : []) {
             let files = try (inventory.mixedImageFolders[folder] ?? []).map { path in
                 guard let file = byPath[path], MigrationInventory.images.contains(file.format), !file.isDirectory,
                       (path as NSString).deletingLastPathComponent == folder else {
@@ -310,7 +344,7 @@ enum MigrationDryRun {
                     let key = join.matchBy == .stem ? MigrationInventory.stem(raw) : raw
                     if !key.isEmpty {
                         matches[key, default: []].append(Row(table: table.path,
-                            number: index + (["csv", "tsv"].contains((table.path as NSString).pathExtension.lowercased()) ? 2 : 1),
+                            number: table.rowNumber(at: index), index: index,
                             cells: row))
                     }
                 }
@@ -350,10 +384,9 @@ enum MigrationDryRun {
         joins.flatMap { join -> [MigrationManifest.Observation] in
             guard let declaration = declarations.first(where: { $0.id == join.rule.sidecar }),
                   let table = tables[declaration.path] else { return [] }
-            let offset = [.csv, .tsv].contains(declaration.format) ? 2 : 1
             return table.rows.enumerated().compactMap { index, row -> MigrationManifest.Observation? in
-                let rowNumber = index + offset
-                guard consumed[table.path]?.contains(rowNumber) != true else { return nil }
+                let rowNumber = table.rowNumber(at: index)
+                guard consumed[table.path]?.contains(index) != true else { return nil }
                 return .init(source: "\(table.path) (row \(rowNumber))", key: join.rule.column,
                              raw: row[join.rule.column] ?? "")
             }
@@ -402,7 +435,8 @@ enum MigrationDryRun {
         return result
     }
 
-    private static func target(_ spec: MigrationSpec, item: Work, entry: inout MigrationManifest.Entry) throws -> String? {
+    private static func target(_ spec: MigrationSpec, item: Work, preset: MigrationSourcePreset?,
+                               entry: inout MigrationManifest.Entry) throws -> String? {
         guard item.mode != "image-only" else { return nil }
         let stage = item.mode == MigrationSpec.ImageMode.stage.rawValue
         var path: String
@@ -432,6 +466,11 @@ enum MigrationDryRun {
                 components.append(component)
             }
             path = components.joined(separator: "/")
+        } else if stage && preset != nil {
+            // Each intake directory is a terminal package. A separate leaf lets a folder's images,
+            // its subfolders' images and explicit Tropy items all coexist under Processor intake.
+            let leaf = "Images (" + entry.id.prefix(12) + ")"
+            path = item.key.isEmpty ? leaf : item.key + "/" + leaf
         } else {
             path = item.key.isEmpty ? item.filename : item.key
         }

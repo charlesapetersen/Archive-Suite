@@ -2,8 +2,9 @@ import Foundation
 
 /// The local, read-only migration stages. This API constructs bytes, leaving publication to the CLI.
 public enum MigrationArtifacts {
-    public struct Review {
+    public struct Review: Sendable {
         public let manifest: Data
+        public let plan: MigrationManifest
         public let report: Data
         public let sheet: Data
     }
@@ -47,11 +48,11 @@ public enum MigrationArtifacts {
         (try MigrationFiles.json(value), Data(MigrationReports.inventory(value).utf8))
     }
 
-    public static func dryRun(inventory: Data, mapping: Data) throws -> Review {
+    public static func dryRun(inventory: Data, mapping: Data, progress: MigrationProgress.Handler? = nil) throws -> Review {
         let snapshot = try decodeInventory(inventory)
         let manifest = try MigrationDryRun.run(snapshot, spec: MigrationSpec.decode(mapping),
                                                inventorySHA: MigrationFiles.digest(inventory),
-                                               specSHA: MigrationFiles.digest(mapping))
+                                               specSHA: MigrationFiles.digest(mapping), progress: progress)
         return try render(manifest, inventory: snapshot)
     }
 
@@ -94,7 +95,7 @@ public enum MigrationArtifacts {
         return try render(current, inventory: decodeInventory(inventory))
     }
 
-    private struct ReviewAnswers: Decodable {
+    struct ReviewAnswers: Codable {
         let schemaVersion: Int
         let manifestSHA256: String
         let decisions: [String: MigrationManifest.Decision]
@@ -113,7 +114,8 @@ public enum MigrationArtifacts {
         entry.decision = decision
     }
 
-    static func checkedManifest(inventory: Data, mapping: Data, manifest: Data) throws -> MigrationManifest {
+    static func checkedManifest(inventory: Data, mapping: Data, manifest: Data,
+                                progress: MigrationProgress.Handler? = nil) throws -> MigrationManifest {
         let snapshot = try decodeInventory(inventory)
         let inventorySHA = MigrationFiles.digest(inventory)
         let specSHA = MigrationFiles.digest(mapping)
@@ -131,7 +133,7 @@ public enum MigrationArtifacts {
             }
         }
         let expected = try MigrationDryRun.run(snapshot, spec: MigrationSpec.decode(mapping),
-                                               inventorySHA: inventorySHA, specSHA: specSHA)
+                                               inventorySHA: inventorySHA, specSHA: specSHA, progress: progress)
         let expectedBytes = try MigrationFiles.json(expected)
         guard try MigrationFiles.json(projection) == expectedBytes else {
             throw MigrationError.invalid("The manifest was edited outside the reviewer. Run dry-run to rebuild it.")
@@ -143,6 +145,6 @@ public enum MigrationArtifacts {
         let json = try MigrationFiles.json(manifest)
         let report = MigrationReports.dryRun(manifest, inventory: inventory)
         let sheet = MigrationReviewSheet.html(manifest, inventory: inventory, sha256: MigrationFiles.digest(json))
-        return .init(manifest: json, report: Data(report.utf8), sheet: Data(sheet.utf8))
+        return .init(manifest: json, plan: manifest, report: Data(report.utf8), sheet: Data(sheet.utf8))
     }
 }

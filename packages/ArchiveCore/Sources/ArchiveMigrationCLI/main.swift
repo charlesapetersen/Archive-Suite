@@ -2,6 +2,12 @@ import ArchiveCore
 import Darwin
 import Foundation
 
+struct MigrationCommandError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
 let usage = """
 Usage
   migrate-archive.sh build
@@ -27,7 +33,7 @@ func withoutDownloads<T>(_ body: () throws -> T) throws -> T {
     let scope = IOPOL_SCOPE_THREAD
     let prior = getiopolicy_np(kind, scope)
     guard prior >= 0, setiopolicy_np(kind, scope, IOPOL_MATERIALIZE_DATALESS_FILES_OFF) == 0 else {
-        throw MigrationCLIError("Cannot disable cloud-file downloads.")
+        throw MigrationCommandError("Cannot disable cloud-file downloads.")
     }
     defer { _ = setiopolicy_np(kind, scope, prior) }
     return try body()
@@ -41,7 +47,7 @@ func disclosureOptions(_ args: ArraySlice<String>) throws -> [String: [[String]]
         let count = flag == "--sample-row" ? 2 : 1
         guard rest.count >= count, repeatable.contains(flag) ||
                 (["--tier", "--route", "--confirm-disclosure", "--max-usd"].contains(flag) && result[flag] == nil) else {
-            throw MigrationCLIError(usage)
+            throw MigrationCommandError(usage)
         }
         result[flag, default: []].append(Array(rest.prefix(count)))
         rest = rest.dropFirst(count)
@@ -51,14 +57,14 @@ func disclosureOptions(_ args: ArraySlice<String>) throws -> [String: [[String]]
 
 func run(_ args: [String]) async throws {
     if args == ["--help"] || args == ["-h"] { print(usage); return }
-    guard args.count >= 2 else { throw MigrationCLIError(usage) }
+    guard args.count >= 2 else { throw MigrationCommandError(usage) }
     let state = try withoutDownloads { try MigrationSession(args[1]) }
     if args[0] == "propose-mapping", args.dropFirst(2).first != "--offline-template" {
         let options = try disclosureOptions(args.dropFirst(2))
         guard Set(options.keys) == ["--route", "--confirm-disclosure", "--max-usd"],
               let route = options["--route"]?.first?.first,
               let confirmed = options["--confirm-disclosure"]?.first?.first,
-              let cap = options["--max-usd"]?.first?.first else { throw MigrationCLIError(usage) }
+              let cap = options["--max-usd"]?.first?.first else { throw MigrationCommandError(usage) }
         try await state.propose(route: MappingRoute(route), confirmation: confirmed, cap: cap)
         print("Mapping proposal saved as migration-proposal.json. Read mapping-rationale.md before running dry-run.")
         return
@@ -71,7 +77,7 @@ func run(_ args: [String]) async throws {
             print("Inventory saved. Read inventory-report.md in the state directory.")
         case ("propose-mapping", 3), ("propose-mapping", 5):
             guard args[2] == "--offline-template", args.count == 3 || args[3] == "--image-mode" else {
-                throw MigrationCLIError(usage)
+                throw MigrationCommandError(usage)
             }
             try state.offlineStarter(imageMode: args.count == 5 ? args[4] : nil)
             print("Starter saved as migration-starter.json. Inspect it, then use it with dry-run.")
@@ -79,9 +85,9 @@ func run(_ args: [String]) async throws {
             let options = try disclosureOptions(args.dropFirst(2))
             guard options["--confirm-disclosure"] == nil, options["--max-usd"] == nil,
                   let route = options["--route"]?.first?.first,
-                  let tier = Int(options["--tier"]?.first?.first ?? "0") else { throw MigrationCLIError(usage) }
+                  let tier = Int(options["--tier"]?.first?.first ?? "0") else { throw MigrationCommandError(usage) }
             let rows = try (options["--sample-row"] ?? []).map { selection -> MigrationDisclosure.RowSelection in
-                guard let row = Int(selection[1]), row > 0 else { throw MigrationCLIError("Use a one-based export row number.") }
+                guard let row = Int(selection[1]), row > 0 else { throw MigrationCommandError("Use a one-based export row number.") }
                 return .init(table: selection[0], row: row)
             }
             try state.prepareDisclosure(route: MappingRoute(route), tier: tier,
@@ -104,16 +110,16 @@ func run(_ args: [String]) async throws {
             try state.decide(action: action, reasons: reason.components(separatedBy: ","))
             print("Decisions applied. Open the refreshed review-sheet.html for further edits.")
         case ("import", 3):
-            try state.runImport(.apply, destination: args[2])
+            try state.runImport(.apply, destination: args[2], preparePDF: prepareReadingPDF)
             print("Verified the derived archive. Read verify-report.md in the state directory.")
         case ("verify", 3):
-            try state.runImport(.verify, destination: args[2])
+            try state.runImport(.verify, destination: args[2], preparePDF: prepareReadingPDF)
             print("Verified the derived archive. Read verify-report.md in the state directory.")
         case ("containers", 3):
-            try state.runImport(.containers, destination: args[2])
+            try state.runImport(.containers, destination: args[2], preparePDF: prepareReadingPDF)
             print("Verified the container records. Read migration-receipt.md in the state directory.")
         default:
-            throw MigrationCLIError(usage)
+            throw MigrationCommandError(usage)
         }
     }
 }

@@ -27,10 +27,8 @@ MAPPING = {
     },
     "pairing": {
         "sidecarJoins": [{"sidecar": "table-1", "column": "column-1", "matchBy": "filename"}],
-        "imageGrouping": {
-            "mode": "folder-as-document", "sortBy": "natural-filename", "importMode": "wrap-image-pdf",
-        },
     },
+    "folderLayout": {"mode": "preserve-relative-paths"},
     "fieldRules": [{
         "id": "title-export", "from": "sidecar:table-1.column-2", "to": "title",
         "rationale": "The title column identifies the record.", "confidence": "medium",
@@ -215,20 +213,28 @@ def exercise(scratch, server):
     assert len(server.requests) == 1
 
     accepted_bytes = proposal.read_bytes()
-    server.mapping = {**MAPPING, "runCommand": "unexpected executable field"}
-    run("prepare-disclosure", "--route", LOCAL)
-    _, approval, _ = inspect(0)
-    run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
-        error="did not satisfy the migration mapping rules")
-    assert proposal.read_bytes() == accepted_bytes
-    assert len(server.requests) == 2
+    refused_mappings = (
+        {**MAPPING, "runCommand": "unexpected executable field"},
+        {**MAPPING, "pairing": {**MAPPING["pairing"], "imageGrouping": {
+            "mode": "folder-as-document", "sortBy": "natural-filename", "importMode": "wrap-image-pdf",
+        }}},
+        {**MAPPING, "folderLayout": {"mode": "template", "template": "Other folder/{name}"}},
+    )
+    for requests, invalid in enumerate(refused_mappings, start=2):
+        server.mapping = invalid
+        run("prepare-disclosure", "--route", LOCAL)
+        _, approval, _ = inspect(0)
+        run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
+            error="did not satisfy the migration mapping rules")
+        assert proposal.read_bytes() == accepted_bytes
+        assert len(server.requests) == requests
 
     server.redirect = True
     run("prepare-disclosure", "--route", LOCAL)
     _, approval, _ = inspect(0)
     run("propose-mapping", "--route", LOCAL, "--confirm-disclosure", approval, "--max-usd", "0",
         error="HTTP 307")
-    assert len(server.requests) == 3
+    assert len(server.requests) == len(refused_mappings) + 2
     assert all(path == "/v1/chat/completions" for path, _ in server.requests)
     run("dry-run", proposal)
     assert (state / "review-sheet.html").is_file()

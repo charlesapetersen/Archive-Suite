@@ -1,18 +1,17 @@
-import ArchiveCore
 import CryptoKit
 import Foundation
 
-struct MappingRoute {
+public struct MappingRoute: Sendable {
     static let cloudName = "openai:gpt-6-luna"
     static let outputTokens = 4096
     private static let cloudInputLimit = 1_050_000
 
-    let name: String
-    let model: String
-    let endpoint: URL
-    let cloud: Bool
+    public let name: String
+    public let model: String
+    public let endpoint: URL
+    public let cloud: Bool
 
-    init(_ name: String) throws {
+    public init(_ name: String) throws {
         if name == Self.cloudName {
             self.name = name
             self.model = "gpt-6-luna"
@@ -21,7 +20,7 @@ struct MappingRoute {
         } else {
             let model = String(name.dropFirst("local:".count))
             guard name.hasPrefix("local:"), model.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}/) != nil else {
-                throw MigrationCLIError("Use --route local:MODEL for LM Studio on this Mac or --route \(Self.cloudName).")
+                throw MigrationError.invalid("Use --route local:MODEL for LM Studio on this Mac or --route \(Self.cloudName).")
             }
             self.name = name
             self.model = model
@@ -33,7 +32,7 @@ struct MappingRoute {
     // The provider context limit covers private chat framing and tokenization. Use the published
     // long-context rates, including the higher cache-write rate and regional premium, and round up.
     // https://developers.openai.com/api/docs/models/gpt-6-luna
-    var maximumUSD: Decimal {
+    public var maximumUSD: Decimal {
         guard cloud else { return 0 }
         let worstCaseMicroUSD = (Decimal(Self.cloudInputLimit) * Decimal(25) / 100 +
                                 Decimal(Self.outputTokens) * Decimal(75) / 100) * 11 / 10
@@ -49,14 +48,14 @@ struct MappingRoute {
               let value = Decimal(string: cap, locale: Locale(identifier: "en_US_POSIX")),
               value >= projected else {
             if priorSpendUSD > 0 {
-                throw MigrationCLIError("Set --max-usd to at least $\(projected) (prior spend $\(priorSpendUSD) + $\(maximumUSD) for this request).")
+                throw MigrationError.invalid("Set --max-usd to at least $\(projected) (prior spend $\(priorSpendUSD) + $\(maximumUSD) for this request).")
             }
-            throw MigrationCLIError("Set --max-usd to at least $\(maximumUSD) for this one request.")
+            throw MigrationError.invalid("Set --max-usd to at least $\(maximumUSD) for this one request.")
         }
         if cloud {
             guard let key = environment["ARCHIVE_MIGRATION_OPENAI_KEY"],
                   !key.isEmpty, key.utf8.allSatisfy({ (33...126).contains($0) }) else {
-                throw MigrationCLIError("Set ARCHIVE_MIGRATION_OPENAI_KEY in the environment for the confirmed cloud request.")
+                throw MigrationError.invalid("Set ARCHIVE_MIGRATION_OPENAI_KEY in the environment for the confirmed cloud request.")
             }
             return key
         }
@@ -80,7 +79,7 @@ struct MappingRoute {
         }
         let payload = try JSONSerialization.data(withJSONObject: body, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         guard payload.count <= 48 * 1024 else {
-            throw MigrationCLIError("This disclosure exceeds 48 KiB. Select fewer or shorter samples.")
+            throw MigrationError.invalid("This disclosure exceeds 48 KiB. Select fewer or shorter samples.")
         }
         return payload
     }
@@ -164,7 +163,7 @@ enum MappingProposer {
         func mapping() throws -> Data {
             guard choices.count == 1, let choice = choices.first, choice.finish_reason == "stop",
                   choice.message.refusal == nil, let content = choice.message.content, !content.isEmpty else {
-                throw MigrationCLIError("The model refused, reached its limit or returned an incomplete proposal.")
+                throw MigrationError.invalid("The model refused, reached its limit or returned an incomplete proposal.")
             }
             return Data(content.utf8)
         }
@@ -189,18 +188,21 @@ enum MappingProposer {
             let (stream, response) = try await session.bytes(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                throw MigrationCLIError("The model endpoint did not accept the request (HTTP \(code)).")
+                throw MigrationError.invalid("The model endpoint did not accept the request (HTTP \(code)).")
             }
             var data = Data()
             for try await byte in stream {
-                guard data.count < 1024 * 1024 else { throw MigrationCLIError("The model reply exceeded 1 MiB.") }
+                guard data.count < 1024 * 1024 else { throw MigrationError.invalid("The model reply exceeded 1 MiB.") }
                 data.append(byte)
             }
             return try JSONDecoder().decode(Reply.self, from: data)
-        } catch let error as MigrationCLIError {
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as MigrationError {
             throw error
         } catch {
-            throw MigrationCLIError("Could not read a complete model reply. Prepare a new disclosure before trying again.")
+            try Task.checkCancellation()
+            throw MigrationError.invalid("Could not read a complete model reply. Prepare a new disclosure before trying again.")
         }
     }
 

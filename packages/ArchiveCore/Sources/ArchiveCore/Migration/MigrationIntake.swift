@@ -49,6 +49,7 @@ enum MigrationIntake {
             if apply, try !exists(name, in: folder.descriptor) {
                 let identity = try output.withDirectory(parent + [pending], create: true) { partial in
                     for (input, page) in zip(inputs, pages) {
+                        try Task.checkCancellation()
                         try publish(page.filename, in: partial, stagingIn: folder,
                                     write: { try input.copy(to: $0) },
                                     check: { try checkPage(page, reading: $0) })

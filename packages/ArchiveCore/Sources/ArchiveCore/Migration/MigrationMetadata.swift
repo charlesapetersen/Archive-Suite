@@ -220,23 +220,30 @@ enum MigrationMetadata {
             profiles[column] = .init(filled: values.count, distinct: counts.count,
                                      commonValues: counts.count <= 20 ? counts : [:], candidateJoins: matches)
         }
-        return .init(path: table.path, columns: table.columns, rows: table.rows, profiles: profiles)
+        return .init(path: table.path, columns: table.columns, rows: table.rows, profiles: profiles, sourceRows: table.sourceRows)
     }
 
-    private static func table(_ data: Data, format: String, path: String) throws -> MigrationInventory.Table {
+    static func table(_ data: Data, format: String, path: String,
+                      allowSingleObject: Bool = false) throws -> MigrationInventory.Table {
         if format == "json" || format == "jsonld" {
             try CatalogueJSON.check(data, maximumBytes: MigrationInventory.metadataLimit)
-            let array: Data
+            let rows: [Data]
             if data.first(where: { ![9, 10, 13, 32].contains($0) }) == 91 {
-                array = data
+                rows = try CatalogueJSON.entries(in: data)
             } else {
                 let object = try CatalogueJSON.Object(data)
-                guard let wrapped = object["@graph"] ?? object["items"] else { throw badMetadata }
-                array = wrapped
+                if let wrapped = object["@graph"] ?? object["items"] {
+                    rows = try CatalogueJSON.entries(in: wrapped)
+                } else if allowSingleObject {
+                    rows = [data]
+                } else {
+                    throw badMetadata
+                }
             }
             let decoder = JSONDecoder()
             var columns: Set<String> = []
-            let converted = try CatalogueJSON.entries(in: array).map { row in
+            let converted = try rows.map { row in
+                try Task.checkCancellation()
                 let object = try CatalogueJSON.Object(row)
                 columns.formUnion(object.keys)
                 var cells: [String: String] = [:]
@@ -282,6 +289,7 @@ enum MigrationMetadata {
                 endField()
             } else if scalar == "\r" || scalar == "\n" {
                 endField()
+                try Task.checkCancellation()
                 rows.append(row)
                 row.removeAll()
                 skipLF = scalar == "\r"

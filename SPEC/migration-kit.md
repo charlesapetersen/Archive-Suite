@@ -19,6 +19,31 @@ the review lists each such folder as a blocking `images-beside-pdfs` entry, whic
 moving the images to their own folder and taking a fresh inventory, and the receipt counts them. The inventory is private local data, including actual paths, metadata
 values, and previews. Use the disclosure stage below to prepare model input.
 
+## Swift API for Processor
+
+The wizard can use `ArchiveCore.MigrationSession` with a private mode-700 state directory and
+local file URLs. Run one operation at a time on a worker, and keep the selected URLs accessible
+for the operation. Large operations accept a progress handler and observe Swift task cancellation.
+Once filing starts, keep the state directory and use the same approved review and destination to
+resume. The CLI commands below continue to use their existing workflow.
+
+| Preset | What the Swift API reads |
+|---|---|
+| Folder | PDF files and groups of images from the source tree. Images beside PDFs are flagged for explicit review. A confirmed image group can be wrapped or staged for OCR. |
+| Zotero | The CSV `File Attachments` column yields one record per PDF. The preset copies the item's fields to each record and keeps the original CSV row number. Paths resolve against the inventoried PDF paths only, and missing PDFs remain visible as unmatched rows. [Zotero CSV translator](https://raw.githubusercontent.com/zotero/translators/master/CSV.js) |
+| Tropy | The native JSON-LD photo list defines page order for complete groups of unshared images. A missing or shared photo leaves the item unresolved and the inventoried images available for explicit review. [Tropy export documentation](https://docs.tropy.org/other-features/export) |
+| DEVONthink | Files and Folders exports keep the folder structure and use exported Finder tags as subject suggestions. A Metadata Overview TSV, CSV or workbook can supply additional fields. [DEVONthink documentation](https://download.devontechnologies.com/download/devonthink/3.9.8/DEVONthink%20Manual.pdf) |
+| Spreadsheet | A UTF-8 CSV, TSV or standard `.xlsx` register can be selected inside or outside the source. A workbook uses its first worksheet by default, or the sheet supplied by name. The first populated row supplies headings. The reader uses stored cell values and never evaluates workbook formulas. |
+
+Call `scan(source:originals:selection:progress:)`, then use `MigrationSpec.proposal(for:…)` for
+suggested joins and field mappings. Pass edited column mappings back to the same API. Use
+`preview(mapping:progress:)` to get the typed plan with per-item warnings, proposed paths,
+metadata evidence and unmatched rows. `apply(decisions:notes:to:)` binds the decisions to that exact
+plan. `fileApproved(_:to:progress:preparePDF:)` verifies the approved review and source, files
+the derived copies, and returns a receipt, filed PDF URLs and verified Processor intake folder
+URLs. The caller supplies the existing catalogue PDF preparer. Each intake folder carries ordered
+image copies and `migration-intake.json`.
+
 ## Prepare your source and metadata
 
 Place your scans and the exported metadata table under the source directory. Each approved join needs

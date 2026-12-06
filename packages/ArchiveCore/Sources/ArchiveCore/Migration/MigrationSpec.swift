@@ -1,18 +1,18 @@
 import Foundation
 
-public struct MigrationSpec: Codable {
-    enum TableFormat: String, Codable { case csv, tsv, json, jsonld }
-    enum Match: String, Codable { case path, filename, stem, accession }
-    enum PairingTier: String, Codable, Hashable { case mirrored, stem }
-    enum ImageMode: String, Codable { case wrap = "wrap-image-pdf", stage = "stage-for-processor" }
-    enum Parser: String, Codable {
+public struct MigrationSpec: Codable, Sendable {
+    enum TableFormat: String, Codable, Sendable { case csv, tsv, json, jsonld, xlsx }
+    public enum Match: String, Codable, Sendable { case path, filename, stem, accession }
+    enum PairingTier: String, Codable, Sendable, Hashable { case mirrored, stem }
+    public enum ImageMode: String, Codable, Sendable { case wrap = "wrap-image-pdf", stage = "stage-for-processor" }
+    public enum Parser: String, Codable, Sendable {
         case literal, regex = "regex-named-groups", iso = "iso-or-decade", year = "year-only", month = "month-year"
         case split = "split-list", map = "value-map", tags = "document-tags-grammar"
         case colour = "finder-colour-map", xmp = "xmp-dc-field"
     }
 
-    struct SourceProfile: Codable {
-        struct Sidecar: Codable {
+    struct SourceProfile: Codable, Sendable {
+        struct Sidecar: Codable, Sendable {
             let id: String
             let format: TableFormat
             let path: String
@@ -22,19 +22,19 @@ public struct MigrationSpec: Codable {
         let sidecars: [Sidecar]?
     }
 
-    struct Pairing: Codable {
-        struct Join: Codable {
+    struct Pairing: Codable, Sendable {
+        struct Join: Codable, Sendable {
             let sidecar: String
             let column: String
             let matchBy: Match
             let onMultiple: String?
             let sourceRegex: String?
         }
-        struct Original: Codable {
+        struct Original: Codable, Sendable {
             let tier: PairingTier
             let originalsRoot: String
         }
-        struct ImageGrouping: Codable {
+        struct ImageGrouping: Codable, Sendable {
             let mode: String
             let sortBy: String
             let importMode: ImageMode
@@ -44,8 +44,8 @@ public struct MigrationSpec: Codable {
         let imageGrouping: ImageGrouping?
     }
 
-    struct Containers: Codable {
-        struct Rule: Codable {
+    struct Containers: Codable, Sendable {
+        struct Rule: Codable, Sendable {
             let id: String
             let depth: Int
             let field: String
@@ -57,7 +57,7 @@ public struct MigrationSpec: Codable {
         let folderRules: [Rule]
     }
 
-    struct FieldRule: Codable {
+    struct FieldRule: Codable, Sendable {
         let id: String
         let from: String
         let to: String
@@ -73,12 +73,12 @@ public struct MigrationSpec: Codable {
         var operation: Parser { parser ?? (map != nil ? .map : (split != nil ? .split : .literal)) }
     }
 
-    struct FolderLayout: Codable {
+    struct FolderLayout: Codable, Sendable {
         let mode: String
         let template: String?
     }
 
-    struct UnmappedPolicy: Codable {
+    struct UnmappedPolicy: Codable, Sendable {
         let sidecarColumns: String?
         let finderTags: String?
     }

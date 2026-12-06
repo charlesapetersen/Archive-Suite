@@ -205,7 +205,7 @@ public enum MigrationDisclosure {
         guard spec.pairing?.imageGrouping == nil else {
             throw MigrationError.invalid("The proposal must leave image grouping to the user.")
         }
-        if let layout = spec.folderLayout, layout.mode != "preserve" || layout.template != nil {
+        if let layout = spec.folderLayout, layout.mode != "preserve-relative-paths" || layout.template != nil {
             throw MigrationError.invalid("The proposal must preserve relative paths.")
         }
         guard spec.fieldRules.allSatisfy({ Self.isAllowedProposalSource($0.from) }) else {

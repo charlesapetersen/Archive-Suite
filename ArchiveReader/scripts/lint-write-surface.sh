@@ -185,6 +185,13 @@ ALLOW=(
   "destructive${SEP}packages/ArchiveCore/Sources/ArchiveCoreUI/Support/AppDiagnostics.swift${SEP}try data.write(to: destination, options: .atomic)"
 
   # ── rule 4 (raw POSIX write) ────────────────────────────────────────────────────────────────────
+  # MigrationSession's private state writer moved from the CLI in W52.proc-migration-wizard-core.
+  # The mode-700 state is locked, descriptor-pinned and disjoint from the source and destination.
+  # These calls create and publish temporary state files and retire verified working copies.
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationSession.swift${SEP}guard unlinkat(self.descriptor, name, 0) == 0, fsync(self.descriptor) == 0 else {"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationSession.swift${SEP}for (temporary, _) in staged { _ = unlinkat(descriptor, temporary, 0) }"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationSession.swift${SEP}let file = openat(descriptor, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
+  "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationSession.swift${SEP}guard renameat(descriptor, temporary, descriptor, name) == 0 else {"
   # MigrationDestination creates only a disjoint derived root or a folder under its pinned descriptor.
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}if mkdirat(parent, name, 0o700) != 0, errno != EEXIST { throw io(\"create derived folder\") }"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Migration/MigrationDestination.swift${SEP}locked = openat(opened, claim, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)"

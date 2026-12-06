@@ -4,8 +4,8 @@ import Darwin
 import Foundation
 import ImageIO
 
-public struct MigrationInventory: Codable {
-    public struct File: Codable, Equatable {
+public struct MigrationInventory: Codable, Sendable {
+    public struct File: Codable, Sendable, Equatable {
         public let root: String
         public let path: String
         public let format: String
@@ -20,23 +20,31 @@ public struct MigrationInventory: Codable {
         public var metadata: [String: [String]] = [:]
         public var pages: Int?
         var thumbnail: String?
+        public var previewPNG: Data? { thumbnail.flatMap { Data(base64Encoded: $0) } }
     }
 
-    public struct Table: Codable {
+    public struct Table: Codable, Sendable {
         public let path: String
         public let columns: [String]
         public let rows: [[String: String]]
         public let profiles: [String: Column]
+        /// Original export row numbers, when one export row yields several records.
+        public var sourceRows: [Int]? = nil
+
+        func rowNumber(at index: Int) -> Int {
+            if let sourceRows, sourceRows.indices.contains(index) { return sourceRows[index] }
+            return index + (["csv", "tsv", "xlsx"].contains((path as NSString).pathExtension.lowercased()) ? 2 : 1)
+        }
     }
 
-    public struct Column: Codable {
+    public struct Column: Codable, Sendable {
         public let filled: Int
         public let distinct: Int
         public let commonValues: [String: Int]
         public let candidateJoins: [String: Int]
     }
 
-    public struct Format: Codable {
+    public struct Format: Codable, Sendable {
         public var count = 0
         public var bytes: Int64 = 0
     }
@@ -45,7 +53,7 @@ public struct MigrationInventory: Codable {
     public let primary: String
     public let originals: String?
     public let files: [File]
-    public let tables: [Table]
+    public internal(set) var tables: [Table]
     public let formats: [String: Format]
     public let directoryDepths: [Int: Int]
     public let folderShapes: [String: Int]
@@ -54,6 +62,14 @@ public struct MigrationInventory: Codable {
     /// Images in a folder that also holds a PDF. They are not grouped into a document, so the review
     /// lists each such folder as a blocking entry instead of dropping its images silently.
     public var mixedImageFolders: [String: [String]] = [:]
+
+    public internal(set) var preset: MigrationSourcePreset? = nil
+    var presetMetadata: MigrationPresetMetadata? = nil
+    var presetJoinColumn: String? = nil
+    var exportedImageGroups: [String: [String]]? = nil
+    var unresolvedExportPhotos: [String]? = nil
+
+    public var worksheetName: String? { presetMetadata?.worksheet }
 
     static let images: Set<String> = ["jpg", "jpeg", "png", "tif", "tiff", "heic", "heif"]
     static let tableFormats: Set<String> = ["csv", "tsv", "json", "jsonld"]
@@ -65,24 +81,33 @@ public struct MigrationInventory: Codable {
     /// ceiling with room for the prepared copy's added page and identity.
     static let pdfLimit = 448 * 1024 * 1024
 
-    public static func scan(source: String, originals: String? = nil) throws -> MigrationInventory {
+    public static func scan(source: String, originals: String? = nil,
+                            selection: MigrationSourceSelection? = nil,
+                            progress: MigrationProgress.Handler? = nil) throws -> MigrationInventory {
         try MigrationFiles.reader.withoutDownload {
             let primary = try MigrationFiles.canonicalDirectory(source)
             let originals = try originals.map(MigrationFiles.canonicalDirectory)
             try MigrationFiles.requireDisjoint([primary, originals].compactMap { $0 })
-            var scanner = Scanner()
+            if let selection { try selection.validate() }
+            var scanner = Scanner(legacyTables: selection == nil, progress: progress)
+            try MigrationProgress.report(progress, .inventory)
             try scanner.scanRoot(primary, alias: "primary")
             if let originals { try scanner.scanRoot(originals, alias: "originals") }
-            return summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+            var inventory = summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+            if let selection { try MigrationPresets.apply(selection, to: &inventory) }
+            try MigrationProgress.report(progress, .inventory, scanner.visits)
+            return inventory
         }
     }
 
     /// Recheck the complete census, including sidecars and files outside the approved selection.
     /// Preview thumbnails are a presentation detail and do not participate in source verification.
-    func requireUnchangedSources() throws {
+    func requireUnchangedSources(progress: MigrationProgress.Handler? = nil) throws {
         try MigrationFiles.reader.withoutDownload {
             // Unchanged bytes need no second parse: their recorded pages, metadata and tables are reused.
-            var scanner = Scanner(makeThumbnails: false, known: Dictionary(
+            try MigrationProgress.report(progress, .checkingSources)
+            var scanner = Scanner(makeThumbnails: false, legacyTables: preset == nil,
+                phase: .checkingSources, progress: progress, known: Dictionary(
                 files.filter { $0.sha256 != nil }.map { ($0.root + "\u{0}" + $0.path, $0) }, uniquingKeysWith: { first, _ in first }),
                 knownTables: Dictionary(tables.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first }))
             for (alias, path) in [("primary", Optional(primary)), ("originals", originals)] {
@@ -97,9 +122,16 @@ public struct MigrationInventory: Codable {
                 copy.thumbnail = nil
                 return copy
             }
-            let observed = Self.summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+            var observed = Self.summarize(primary: primary, originals: originals, files: scanner.files, tables: scanner.tables)
+            if let preset {
+                try MigrationPresets.apply(.init(preset, metadata: presetMetadata.map { URL(fileURLWithPath: $0.path) },
+                                                 worksheet: presetMetadata?.worksheet), to: &observed)
+            }
+            try MigrationProgress.report(progress, .checkingSources, scanner.visits)
             guard observed.files == expected, observed.imageFolders == imageFolders,
-                  observed.mixedImageFolders == mixedImageFolders,
+                  observed.mixedImageFolders == mixedImageFolders, observed.presetMetadata == presetMetadata,
+                  observed.exportedImageGroups == exportedImageGroups, observed.presetJoinColumn == presetJoinColumn,
+                  observed.unresolvedExportPhotos == unresolvedExportPhotos,
                   try MigrationFiles.json(observed.tables) == MigrationFiles.json(tables) else {
                 throw MigrationError.invalid("The source census, bytes, or metadata changed. Run a fresh inventory and review.")
             }
@@ -171,6 +203,10 @@ public struct MigrationInventory: Codable {
         var tables: [Table] = []
         var thumbnails = 0
         var makeThumbnails = true
+        var legacyTables = true
+        var phase: MigrationProgress.Phase = .inventory
+        var progress: MigrationProgress.Handler?
+        var visits = 0
         var known: [String: File] = [:]
         var knownTables: [String: Table] = [:]
 
@@ -183,6 +219,8 @@ public struct MigrationInventory: Codable {
         mutating func scanDirectory(_ directory: CatalogueReadDirectory.Entry, prefix: String, alias: String) throws {
             for name in try MigrationFiles.entries(in: directory.descriptor) {
                 let path = prefix + name
+                try MigrationProgress.report(progress, phase, visits, path: alias + "/" + path)
+                visits += 1
                 let format = (name as NSString).pathExtension.lowercased()
                 guard let info = MigrationFiles.statAt(directory.descriptor, name) else {
                     files.append(File(root: alias, path: path, format: format, bytes: 0,
@@ -211,9 +249,11 @@ public struct MigrationInventory: Codable {
                                 guard MigrationFiles.unchanged(info, child.info) else {
                                     throw MigrationError.invalid("Source changed during inventory.")
                                 }
-                                autoreleasepool { inspect(child.descriptor, file: &file, before: child.info) }
+                                try autoreleasepool { try inspect(child.descriptor, file: &file, before: child.info) }
                             }
                         }
+                    } catch is CancellationError {
+                        throw CancellationError()
                     } catch {
                         files.removeSubrange(fileCount...)
                         tables.removeSubrange(tableCount...)
@@ -227,10 +267,10 @@ public struct MigrationInventory: Codable {
             }
         }
 
-        mutating func inspect(_ descriptor: Int32, file: inout File, before: stat) {
+        mutating func inspect(_ descriptor: Int32, file: inout File, before: stat) throws {
             let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
             let parse = file.root == "primary" && (metadataFormats.contains(file.format)
-                || images.contains(file.format) || tableFormats.contains(file.format))
+                || images.contains(file.format) || (legacyTables && tableFormats.contains(file.format)))
             var buffer = Data()
             var hasher = SHA256()
             var bytes: Int64 = 0
@@ -239,6 +279,7 @@ public struct MigrationInventory: Codable {
                 let buffered = parse && file.bytes <= metadataLimit
                 var reading = true
                 while reading {
+                    try Task.checkCancellation()
                     // Each chunk is released before the next, so a large census stays at one chunk of memory.
                     try autoreleasepool {
                         guard let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty else {
@@ -277,6 +318,8 @@ public struct MigrationInventory: Codable {
                 } else if parse {
                     table = try MigrationMetadata.inspect(buffer, file: &file, thumbnail: makeThumbnails && thumbnails < 6)
                 }
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 if file.sha256 == nil { file.issue = "source-unreadable" }
                 else { file.metadataIssue = "metadata-unreadable" }

@@ -3,11 +3,19 @@ import Foundation
 
 /// Executes a frozen review into one derived archive, without model access.
 public enum MigrationImport {
-    public enum Command { case apply, verify, containers }
+    public enum Command: Sendable {
+        case apply, verify, containers, complete
 
-    public struct Result {
+        var filesCopies: Bool { self == .apply || self == .complete }
+        var writesContainers: Bool { self == .containers || self == .complete }
+    }
+
+    public struct Result: Sendable {
         public let verification: Data
         public let receipt: Data?
+        public let destination: URL
+        public let filedPDFs: [URL]
+        public let processorIntakeFolders: [URL]
     }
 
     public static let receiptName = "migration-receipt.md"
@@ -57,6 +65,7 @@ public enum MigrationImport {
                 var bytes = Data(capacity: Int(file.bytes))
                 var reading = true
                 while reading {
+                    try Task.checkCancellation()
                     try autoreleasepool {
                         guard let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty else {
                             reading = false
@@ -104,26 +113,27 @@ public enum MigrationImport {
     public static let ledgerName = "migration-ledger.json"
 
     public static func run(_ command: Command, inventory: Data, mapping: Data, manifest: Data, destination: String,
-                           state: State, disclosureSHA256: String? = nil,
+                           state: State, disclosureSHA256: String? = nil, progress: MigrationProgress.Handler? = nil,
                            preparePDF: (Data, CataloguePDFIdentity) throws -> Data) throws -> Result {
         try MigrationFiles.reader.withoutDownload {
             let source = try MigrationArtifacts.decodeInventory(inventory)
-            let approved = try MigrationArtifacts.checkedManifest(inventory: inventory, mapping: mapping, manifest: manifest)
+            let approved = try MigrationArtifacts.checkedManifest(inventory: inventory, mapping: mapping, manifest: manifest, progress: progress)
             let accepted = approved.entries.filter { $0.decision == .accept }
             guard !accepted.isEmpty else { throw MigrationError.invalid("Accept at least one item in the current review first.") }
             let pairs = accepted.filter { $0.mode != MigrationSpec.ImageMode.stage.rawValue }
             let staging = accepted.filter { $0.mode == MigrationSpec.ImageMode.stage.rawValue }
             try MigrationArtifacts.validateState(state.path, source: source.primary, originals: source.originals)
-            try source.requireUnchangedSources()
+            try source.requireUnchangedSources(progress: progress)
 
             let digest = MigrationFiles.digest(manifest)
             let prior = try state.read(ledgerName).map { try JSONDecoder().decode(Ledger.self, from: $0) }
             if let prior, prior.schemaVersion != 1 || prior.manifestSHA256 != digest {
                 throw MigrationError.invalid("The review changed after filing began. Start a new migration state and derived archive.")
             }
-            if command != .apply, prior == nil { throw MigrationError.invalid("Run import before verification or containers.") }
+            if !command.filesCopies, prior == nil { throw MigrationError.invalid("Run import before verification or containers.") }
+            try Task.checkCancellation()
             let output = try MigrationDestination(destination, state: state.path, inventory: source,
-                                                  create: command == .apply && prior == nil)
+                                                  create: command.filesCopies && prior == nil)
             var ledger = try bind(prior, to: output, digest: digest, state: state)
             let reader = try CatalogueReader(grantedRoot: output.url, rootInstanceID: ledger.rootInstanceID,
                                              mode: .adopted, staysOnRootVolume: true,
@@ -153,9 +163,9 @@ public enum MigrationImport {
                 return (files, try entry.originals.map { try input($0, root: "originals") }, pages)
             }
 
-            if command == .apply {
-                for entry in pairs {
-                    try Task.checkCancellation()
+            if command.filesCopies {
+                for (index, entry) in pairs.enumerated() {
+                    try MigrationProgress.report(progress, .filing, index, pairs.count, path: entry.sourceKey)
                     // Each entry's source, prepared PDF and checks are released before the next entry.
                     try autoreleasepool {
                         let (inputs, kept, pages) = try pairInputs(entry)
@@ -163,22 +173,25 @@ public enum MigrationImport {
                                  filer: filer, rootID: ledger.rootInstanceID, preparePDF: preparePDF)
                     }
                 }
+                try MigrationProgress.report(progress, .filing, pairs.count, pairs.count)
             }
-            for entry in staging {
-                try Task.checkCancellation()
+            let intakePhase: MigrationProgress.Phase = command.filesCopies ? .staging : .verifying
+            for (index, entry) in staging.enumerated() {
+                try MigrationProgress.report(progress, intakePhase, index, command.filesCopies ? staging.count : accepted.count, path: entry.sourceKey)
                 try autoreleasepool {
                     try MigrationIntake.run(entry, inputs: primary(entry), output: output,
-                                            reviewSHA256: digest, apply: command == .apply)
+                                            reviewSHA256: digest, apply: command.filesCopies)
                 }
             }
+            if command.filesCopies { try MigrationProgress.report(progress, .staging, staging.count, staging.count) }
             let snapshot = try output.withDirectory { _ in reader.discover() }
             let wanted = Set(pairs.compactMap(\.target).map { Data($0.utf8) })
             guard snapshot.inventory.isComplete, snapshot.rootIdentity == output.identity,
                   Set(snapshot.inventory.relativePDFPaths.map({ Data($0.utf8) })) == wanted else {
                 throw MigrationError.invalid("The derived archive PDF paths differ from the accepted review.")
             }
-            for entry in pairs {
-                try Task.checkCancellation()
+            for (index, entry) in pairs.enumerated() {
+                try MigrationProgress.report(progress, .verifying, staging.count + index, accepted.count, path: entry.sourceKey)
                 try autoreleasepool {
                     let (_, kept, pages) = try pairInputs(entry)
                     guard let pair = try frozenPair(entry, state: state) else {
@@ -191,15 +204,17 @@ public enum MigrationImport {
                                              reader: reader, occurrence: occurrence, snapshot: snapshot)
                 }
             }
+            try MigrationProgress.report(progress, .verifying, accepted.count, accepted.count)
             var containerCount: Int?
-            if try command == .containers || ledger.containersStarted == true || state.read(receiptName) != nil {
-                containerCount = try MigrationContainers.check(pairs, output: output, apply: command == .containers) {
+            if try command.writesContainers || ledger.containersStarted == true || state.read(receiptName) != nil {
+                try MigrationProgress.report(progress, .containers)
+                containerCount = try MigrationContainers.check(pairs, output: output, apply: command.writesContainers) {
                     guard ledger.containersStarted != true else { return }
                     ledger.containersStarted = true
                     try state.save(ledgerName, MigrationFiles.json(ledger))
                 }
             }
-            if command != .verify { try source.requireUnchangedSources() }
+            if command != .verify { try source.requireUnchangedSources(progress: progress) }
             try output.withDirectory { _ in }
             var report = """
                 # Migration verification
@@ -212,10 +227,14 @@ public enum MigrationImport {
 
                 """
             if let containerCount { report += "\nVerified \(containerCount) container files.\n" }
-            let receipt = command == .containers ? MigrationReports.receipt(
+            let receipt = command.writesContainers ? MigrationReports.receipt(
                 approved, reviewSHA256: digest, disclosureSHA256: disclosureSHA256, pdfs: pairs.count,
                 intake: staging.count, containers: containerCount ?? 0) : nil
-            return Result(verification: Data(report.utf8), receipt: receipt.map { Data($0.utf8) })
+            let intake = MigrationIntake.directory.reduce(output.url) { $0.appendingPathComponent($1, isDirectory: true) }
+            return Result(verification: Data(report.utf8), receipt: receipt.map { Data($0.utf8) },
+                          destination: output.url,
+                          filedPDFs: pairs.compactMap { $0.target.map { output.url.appendingPathComponent($0) } },
+                          processorIntakeFolders: staging.compactMap { $0.target.map { intake.appendingPathComponent($0, isDirectory: true) } })
         }
     }
 

@@ -156,7 +156,8 @@
             "csv",
             "tsv",
             "json",
-            "jsonld"
+            "jsonld",
+            "xlsx"
           ]
         },
         "path": {

@@ -67,8 +67,10 @@ enum MigrationReports {
         }
         if !value.mixedImageFolders.isEmpty {
             lines += ["", "## Images beside PDFs", "",
-                      "These images share a folder with a PDF, so they are not grouped into a document. " +
-                      "The review lists each folder; move the images to their own folder to import them.", ""]
+                      value.preset == nil
+                          ? "These images share a folder with a PDF, so they are not grouped into a document. " +
+                            "The review lists each folder; move the images to their own folder to import them."
+                          : "The review marks these images so you can check whether they are separate material before accepting.", ""]
             for (folder, paths) in value.mixedImageFolders.sorted(by: { $0.key < $1.key }) {
                 lines.append("- \(md(folder.isEmpty ? "(source root)" : folder)) · \(paths.count) photos")
             }
@@ -130,7 +132,9 @@ enum MigrationReports {
                         pdfs: Int, intake: Int, containers: Int) -> String {
         let skipped = manifest.entries.filter { $0.decision == .skip }
         let pending = manifest.entries.filter { $0.decision == .review }
-        let beside = manifest.entries.filter { $0.issues.contains { $0.code == "images-beside-pdfs" } }
+        let beside = manifest.entries.filter { entry in
+            entry.decision != .accept && entry.issues.contains { $0.code == "images-beside-pdfs" }
+        }
         var lines = [
             "# Migration receipt", "",
             "Verified at \(Date().ISO8601Format())", "",
