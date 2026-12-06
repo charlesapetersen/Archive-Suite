@@ -14,6 +14,7 @@ public actor NotesIndex {
     public enum IndexError: Error { case open(String), sql(String) }
 
     private var db: OpaquePointer?
+    private let searchTokenizer = ArchiveSearchTokenizer()
     private let url: URL
 
     private let TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
@@ -37,6 +38,9 @@ public actor NotesIndex {
             throw IndexError.open(message)
         }
         do {
+            guard let db, searchTokenizer.register(on: db) == SQLITE_OK else {
+                throw IndexError.sql("Could not register the archive search tokenizer: \(lastMessage)")
+            }
             try openSchema()
         } catch {
             // `sqlite3_open_v2` is lazy: a corrupt or foreign file opens cleanly and fails on the
@@ -125,24 +129,31 @@ public actor NotesIndex {
             }
         }
 
-        // W49.notes-linked-doc-search: the FTS table gained `links`, the names of the documents a note links to.
-        // A cache from before has the three-column table, so it is dropped and every row re-read from its `.md`
-        // (mtime -1, as above). One transaction, for the same reason as the authors rebuild.
-        let ftsColumns = columns(of: "fts")
-        if !ftsColumns.isEmpty, !ftsColumns.contains("links") {
-            try exec("BEGIN IMMEDIATE;")
-            do {
+        // Replace only the disposable search table. Mark old item projections stale so the
+        // indexer rereads their verbatim Markdown. Folder and membership records stay in place.
+        try exec("BEGIN IMMEDIATE;")
+        do {
+            guard let stmt = prepare("SELECT sql FROM sqlite_schema WHERE name = 'fts';") else {
+                throw IndexError.sql(lastMessage)
+            }
+            let result = sqlite3_step(stmt)
+            let schema = result == SQLITE_ROW ? sqlite3_column_text(stmt, 0).map { String(cString: $0) } : nil
+            sqlite3_finalize(stmt)
+            guard result == SQLITE_ROW || result == SQLITE_DONE else { throw IndexError.sql(lastMessage) }
+            if let schema, !schema.contains("tokenize='\(ArchiveSearchTokenizer.name)'") {
                 try exec("DROP TABLE fts;")
                 try exec("UPDATE items SET mtime = -1;")
-                try exec("COMMIT;")
-            } catch {
-                try? exec("ROLLBACK;")
-                throw error
             }
+            try exec("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
+                    title, tags, links, body, id UNINDEXED, tokenize='\(ArchiveSearchTokenizer.name)'
+                );
+                """)
+            try exec("COMMIT;")
+        } catch {
+            try? exec("ROLLBACK;")
+            throw error
         }
-
-        // FTS5 search table: prose-tuned columns. `id` is UNINDEXED (lookup key, not searchable).
-        try exec("CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(title, tags, links, body, id UNINDEXED);")
         try createExtractSources()
         try createItemDates()
 
@@ -515,28 +526,86 @@ public actor NotesIndex {
     /// Full-text search -> matching item UUIDs in **bm25 relevance order** (best match first).
     /// Column weights (FTS5 column order: title, tags, links, body): title=10, tags=6, linked-document names=3,
     /// body=1 — prose-tuned per §1.4/§16.5.
-    public func search(_ query: String, limit: Int? = nil) -> [UUID] {
-        search(expression: ftsMatchExpression(query), limit: limit)
+    public func search(_ query: String, limit: Int? = nil, historicalSpelling: Bool = false) -> [UUID] {
+        search(expression: ftsMatchExpression(query), limit: limit, historicalSpelling: historicalSpelling)
     }
 
     /// Full-text search with a ready FTS5 expression, in bm25 order: an Advanced Search text rule's, which
     /// `AdvancedSearchText.ftsExpression` builds so no typed text is FTS5 syntax (W40.notes-advanced-search).
-    public func search(expression match: String, limit: Int? = nil) -> [UUID] {
-        guard !match.isEmpty else { return [] }
-        let sql = limit == nil
-            ? "SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 10.0, 6.0, 3.0, 1.0);"
-            : "SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 10.0, 6.0, 3.0, 1.0) LIMIT ?;"
+    public func search(expression match: String, limit: Int? = nil, historicalSpelling: Bool = false) -> [UUID] {
+        rankedRows(match: match, limit: limit, historicalSpelling: historicalSpelling).map(\.id)
+    }
+
+    public struct RankedSearch: Sendable {
+        public let ids: [UUID]
+        public let excerpts: [UUID: [SearchExcerpt.Segment]]
+
+        public init(ids: [UUID], excerpts: [UUID: [SearchExcerpt.Segment]]) {
+            self.ids = ids
+            self.excerpts = excerpts
+        }
+    }
+
+    /// Preserve the full ranking. Preview work is bounded separately so a common word in a
+    /// large library does not build an excerpt for every hit or stall subsequent searches.
+    public func searchRanked(_ query: String, historicalSpelling: Bool = false) -> RankedSearch {
+        let match = ftsMatchExpression(query)
+        let rows = rankedRows(match: match, limit: nil, historicalSpelling: historicalSpelling)
+        var excerpts: [UUID: [SearchExcerpt.Segment]] = [:]
+        let fullHighlight = SearchExcerpt.needsFullHighlight(for: match)
+        let fragments = fullHighlight
+            ? "highlight(fts, 3, ?1, ?2), highlight(fts, 0, ?1, ?2), highlight(fts, 1, ?1, ?2), highlight(fts, 2, ?1, ?2)"
+            : "snippet(fts, -1, ?1, ?2, ?3, ?4)"
+        if !rows.isEmpty, let stmt = prepare("SELECT \(fragments) FROM fts WHERE fts MATCH ?5 AND rowid = ?6;") {
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, SearchExcerpt.openMark)
+            bindText(stmt, 2, SearchExcerpt.closeMark)
+            if !fullHighlight {
+                bindText(stmt, 3, SearchExcerpt.ellipsis)
+                sqlite3_bind_int(stmt, 4, Int32(SearchExcerpt.tokenCount))
+            }
+            bindText(stmt, 5, match)
+            let deadline = DispatchTime.now() + .milliseconds(250)
+            for row in rows.prefix(100) {
+                guard !Task.isCancelled, DispatchTime.now() < deadline else { break }
+                sqlite3_reset(stmt)
+                sqlite3_bind_int64(stmt, 6, row.rowID)
+                guard stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW else { continue }
+                for column in 0..<sqlite3_column_count(stmt) {
+                    guard let text = sqlite3_column_text(stmt, column) else { continue }
+                    let marked = String(decoding: UnsafeBufferPointer(start: text, count: Int(sqlite3_column_bytes(stmt, column))),
+                                        as: UTF8.self)
+                    let snippet = fullHighlight ? SearchExcerpt.excerpt(fromFullHighlight: marked) : marked
+                    let segments = SearchExcerpt.segments(from: snippet)
+                    if SearchExcerpt.hasMatch(segments) {
+                        excerpts[row.id] = segments
+                        break
+                    }
+                }
+            }
+        }
+        return RankedSearch(ids: rows.map(\.id), excerpts: excerpts)
+    }
+
+    private func rankedRows(match: String, limit: Int?, historicalSpelling: Bool) -> [(rowID: Int64, id: UUID)] {
+        guard !match.isEmpty, !Task.isCancelled else { return [] }
+        let order = "ORDER BY bm25(fts, 10.0, 6.0, 3.0, 1.0)"
+        let sql = "SELECT rowid, id FROM fts WHERE fts MATCH ? \(order)" + (limit == nil ? ";" : " LIMIT ?;")
         guard let stmt = prepare(sql) else { return [] }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, match)
-        if let limit { sqlite3_bind_int(stmt, 2, Int32(limit)) }
-        var ids: [UUID] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            if let c = sqlite3_column_text(stmt, 0), let uuid = UUID(uuidString: String(cString: c)) {
-                ids.append(uuid)
+        if let limit { sqlite3_bind_int64(stmt, 2, Int64(limit)) }
+        var rows: [(Int64, UUID)] = []
+        while !Task.isCancelled, stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
+            if let c = sqlite3_column_text(stmt, 1), let uuid = UUID(uuidString: String(cString: c)) {
+                rows.append((sqlite3_column_int64(stmt, 0), uuid))
             }
         }
-        return ids
+        return rows
+    }
+
+    private func stepSearch(_ stmt: OpaquePointer, historicalSpelling: Bool) -> Int32 {
+        searchTokenizer.withHistoricalSpelling(historicalSpelling) { sqlite3_step(stmt) }
     }
 
     // MARK: - ItemSummary projection
@@ -1118,7 +1187,7 @@ public actor NotesIndex {
     }
 
     private func bindText(_ stmt: OpaquePointer?, _ index: Int32, _ value: String) {
-        sqlite3_bind_text(stmt, index, value, -1, TRANSIENT)
+        sqlite3_bind_text64(stmt, index, value, UInt64(value.utf8.count), TRANSIENT, UInt8(SQLITE_UTF8))
     }
 
     private var lastMessage: String {

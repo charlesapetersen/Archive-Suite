@@ -59,8 +59,13 @@ words**.
 - **Organize** — a mutable folder tree, **smart folders** (saved searches), and **replication** (one
   note in many folders as memberships, never copies) with a delete-last-instance guard. Templates
   per folder.
-- **Search** — full-text (SQLite FTS5, bm25-ranked, as-you-type) across titles, bodies and
-  subjects; filter by kind / quality / date range / tags.
+- **Search** — full-text, as-you-type search across titles, bodies, subjects and linked document names.
+  Matching notes show a short excerpt with the original spelling highlighted. Search supports unspaced
+  Chinese, Japanese and Korean text, as well as Arabic, Hebrew, Greek and Cyrillic words. Open
+  **Search options** beside the search field and turn on **Historical Spelling Folding** to find pairs
+  such as *iustice* and *justice* or *Müller* and *Mueller*, or to search Greek, Hebrew and Arabic
+  with or without accent and vowel marks. The option starts off in each window and applies to
+  indexed text in that window, including Advanced Search and Smart Folders.
 - Two windows (**Notes** and **Extracts**), a virtualized list that stays smooth at scale, and
   keyboard-driven editing.
 

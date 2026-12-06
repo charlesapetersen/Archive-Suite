@@ -15,6 +15,36 @@ final class AdvancedSearchUITests: FixtureUITestCase {
         try await super.tearDown()
     }
 
+    func testHistoricalSpellingOptionRerunsOCRSearchWithOriginalExcerpt() throws {
+        let search = app.textFields["ar.filter.ocr"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("iustice")
+        XCTAssertTrue(waitForRowCount(1, timeout: 30), "The scratch OCR index must find the original spelling.")
+        search.typeKey("a", modifierFlags: .command)
+        search.typeText("justice")
+        XCTAssertTrue(waitForRowCount(0), "Folding starts off, including when OCR typo fallback runs.")
+
+        let option = app.checkBoxes["ar.filter.historicalSpelling"]
+        XCTAssertFalse(option.exists)
+        app.buttons["ar.filter.more"].click()
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        _ = captureScreenshot("w52-reader-historical-search-option")
+        option.click()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(waitForRowCount(1))
+        let original = table.staticTexts.matching(
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", "iustice", "iustice")
+        ).firstMatch
+        XCTAssertTrue(original.waitForExistence(timeout: 5), "The excerpt shows the original word.")
+        _ = captureScreenshot("w52-reader-historical-search-excerpt")
+
+        app.buttons["ar.filter.more"].click()
+        option.click()
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(waitForRowCount(0))
+    }
+
     func testRuleRowsSearchSaveAndEdit() throws {
         XCTAssertTrue(table.waitForExistence(timeout: 10))
         waitForRows(minimum: 2, timeout: 15)

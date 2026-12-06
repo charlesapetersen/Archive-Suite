@@ -202,6 +202,8 @@ modified: $CREATED
 ![sample.pdf — p. 1](assets/p1-thumb.png)
 
 Moore on Intel's early egalitarian culture.
+
+An early hand wrote iustice.
 EOF
 
 # (3) Zotero-chip note ---------------------------------------------------------

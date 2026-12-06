@@ -13,6 +13,37 @@ final class NotesE2SearchTests: NotesFixtureUITestCase {
 
     private var allNotes: Set<String> { [Self.idPlain, Self.idReader, Self.idZotero] }
 
+    func testHistoricalSpellingOptionRerunsSearchWithOriginalExcerpt() throws {
+        try withFixture {
+            XCTAssertTrue(waitForIndexReady(timeout: 30))
+            let search = mainWindow.textFields["an.filter.search"]
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.click()
+            search.typeText("justice")
+            XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes().isEmpty })
+
+            let options = mainWindow.buttons["an.search.options"]
+            let toggle = app.checkBoxes["an.search.historicalSpelling"]
+            XCTAssertFalse(toggle.exists)
+            options.click()
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            toggle.click()
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes() == [Self.idReader] })
+            let excerpt = mainWindow.staticTexts["an.search.excerpt"].firstMatch
+            XCTAssertTrue(excerpt.waitForExistence(timeout: 5))
+            XCTAssertTrue(excerpt.label.contains("iustice") || (excerpt.value as? String)?.contains("iustice") == true)
+            let shot = FileManager.default.temporaryDirectory.appendingPathComponent("w52-notes-historical-search-excerpt.png")
+            try mainWindow.screenshot().pngRepresentation.write(to: shot)
+            print("[shot] w52-notes-historical-search-excerpt: wrote \(shot.path)")
+
+            options.click()
+            toggle.click()
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(pollUntil(timeout: 10) { self.visibleNotes().isEmpty })
+        }
+    }
+
     /// Keyword search plus each facet narrows the list to the expected fixture items, and Clear restores it.
     func testE2_KeywordSearchAndQualityTagDateFiltersNarrowTheList() throws {
         try withFixture {

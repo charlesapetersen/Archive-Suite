@@ -153,6 +153,9 @@ extension NavigationWindowView {
                 dateFilterButton
                 containerFacetButton
             }
+            Toggle(ArchiveSearchTokenizer.foldingTitle, isOn: $model.historicalSpellingFolding)
+                .help(ArchiveSearchTokenizer.foldingHelp)
+                .accessibilityIdentifier("ar.filter.historicalSpelling")
             let chips = model.activeFilterChips
             if !chips.isEmpty { activeFilterChipRow(chips) }
             if model.filter.isActive || !model.filterSearchText.trimmingCharacters(in: .whitespaces).isEmpty

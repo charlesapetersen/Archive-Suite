@@ -166,6 +166,13 @@ final class NavigationModel: ObservableObject {
     @Published var allSubjectsCache: [String] = []
     @Published var folderTree: FolderNode?   // sidebar file tree, derived from paths
     @Published var smartFolderCounts: [UUID: Int] = [:]   // D2: files matching each saved search
+    @Published var historicalSpellingFolding = false {
+        didSet {
+            guard oldValue != historicalSpellingFolding else { return }
+            refreshFullTextSearchIfActive()
+            refreshSmartFolderCounts()
+        }
+    }
     @Published var ftsPaths: Set<String>?      // nil = no full-text query active
     var ftsRank: [String: Int]?    // bm25 position map (0 = best); nil = no ranked query
     /// Marked keyword-in-context OCR excerpt (see `SearchSnippet`) per matching path, for the
@@ -179,6 +186,7 @@ final class NavigationModel: ObservableObject {
     struct SnippetFill {
         var resultGeneration = 0     // the `ftsGeneration` whose result the fill belongs to
         var query = ""
+        var historicalSpelling = false
         var approximateBranches: [ContentIndex.ApproximateBranch] = []
         var pending: [String] = []
         var queued: Set<String> = []  // in `pending`, or already asked for: never asked twice

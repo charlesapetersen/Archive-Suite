@@ -220,17 +220,21 @@ extension NavigationModel {
         } else if q.isEmpty && sort.first?.field == .relevance && scopeRules?.rankingExpression == nil {
             sort = LibrarySort.default   // a scope with text rules keeps its own relevance order
         }
+        let historicalSpelling = historicalSpellingFolding
         ftsSearchTask?.cancel()
         ftsSearchTask = Task { [weak self] in
             guard let self else { return }
             let result: ContentIndex.RankedSearch? = q.isEmpty
-                ? nil : await self.indexer.searchRanked(q, snippetLimit: self.ftsSnippetLimit, bodyOnly: self.library.usesCatalogue)
+                ? nil : await self.indexer.searchRanked(q, snippetLimit: self.ftsSnippetLimit,
+                                                       bodyOnly: self.library.usesCatalogue,
+                                                       historicalSpelling: historicalSpelling)
             guard generation == self.ftsGeneration else { return }   // superseded by a newer search
             if let result {
                 self.ftsPaths = Set(result.paths)
                 self.ftsRank = Dictionary(uniqueKeysWithValues: result.paths.enumerated().map { ($1, $0) })
                 self.ftsSnippets = result.snippets
                 self.snippetFill = SnippetFill(resultGeneration: generation, query: q,
+                                               historicalSpelling: historicalSpelling,
                                                approximateBranches: result.approximateBranches)
             } else {
                 self.ftsPaths = nil
@@ -298,11 +302,12 @@ extension NavigationModel {
     func fillSnippets(for generation: Int) async {
         let query = snippetFill.query
         let approximateBranches = snippetFill.approximateBranches
+        let historicalSpelling = snippetFill.historicalSpelling
         while snippetFill.resultGeneration == generation, !snippetFill.pending.isEmpty {
             let batch = Array(snippetFill.pending.suffix(Self.snippetFillBatch).reversed())
             snippetFill.pending.removeLast(batch.count)
             let filled = await indexer.snippets(query, for: batch, bodyOnly: library.usesCatalogue,
-                                                approximateBranches: approximateBranches)
+                                                approximateBranches: approximateBranches, historicalSpelling: historicalSpelling)
             guard snippetFill.resultGeneration == generation, ftsGeneration == generation else { return }
             // What the time budget did not reach goes back on the queue, still first in line.
             snippetFill.pending.append(contentsOf: batch[filled.attempted...].reversed())

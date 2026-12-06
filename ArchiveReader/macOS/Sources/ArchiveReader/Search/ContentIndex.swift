@@ -47,6 +47,7 @@ actor ContentIndex {
     enum IndexError: Error { case open(String), sql(String) }
 
     private var db: OpaquePointer?
+    private let searchTokenizer = ArchiveSearchTokenizer()
     private let url: URL
     private let scope: ReaderRootCacheScope?
     private let waitForPrevious: Task<Void, Never>?
@@ -94,6 +95,9 @@ actor ContentIndex {
             try exec("PRAGMA journal_mode = WAL;")
             try exec("PRAGMA synchronous = NORMAL;")
             // Hold the writer lock from inspection through setup so only one opener rebuilds an old cache.
+            guard let db, searchTokenizer.register(on: db) == SQLITE_OK else {
+                throw IndexError.sql("Could not register the archive search tokenizer: \(lastMessage)")
+            }
             try exec("BEGIN IMMEDIATE;")
             // Bookkeeping table (path-indexed for fast incremental checks) + FTS5 search table.
             // `page_count`/`has_text`/`readable` carry the non-standard-PDF detection (display + triage);
@@ -107,8 +111,9 @@ actor ContentIndex {
             // the next pass re-extracts every PDF using the separate search texts.
             let columns = try columnNames("files")
             let ftsColumns = try columnNames("fts")
+            let usesCurrentTokenizer = try hasCurrentTokenizer("fts")
             if (!columns.isEmpty || !ftsColumns.isEmpty) &&
-                (!columns.contains("inode") || !columns.contains("user_fields") || !columns.contains("is_catalogue")
+                (!usesCurrentTokenizer || !columns.contains("inode") || !columns.contains("user_fields") || !columns.contains("is_catalogue")
                     || columns.contains("sidecar_names") || columns.contains("sidecar_stamp")
                     || !ftsColumns.contains("processing_header") || !ftsColumns.contains("document_fields")) {
                 try exec("DROP TABLE IF EXISTS fts;")
@@ -118,7 +123,7 @@ actor ContentIndex {
             try exec("""
                 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
                     body, classification, name, fields, processing_header, document_fields, path UNINDEXED,
-                    tokenize='unicode61 remove_diacritics 2'
+                    tokenize='\(ArchiveSearchTokenizer.name)'
                 );
                 """)
             try exec("""
@@ -126,8 +131,14 @@ actor ContentIndex {
                     path TEXT NOT NULL, document_id TEXT NOT NULL, digest TEXT NOT NULL,
                     fields TEXT NOT NULL, UNIQUE(path, document_id)
                 );
-                CREATE VIRTUAL TABLE IF NOT EXISTS catalogue_fts USING fts5(fields);
                 """)
+            if try !hasCurrentTokenizer("catalogue_fts") {
+                try exec("""
+                    DROP TABLE IF EXISTS catalogue_fts;
+                    CREATE VIRTUAL TABLE catalogue_fts USING fts5(fields, tokenize='\(ArchiveSearchTokenizer.name)');
+                    INSERT INTO catalogue_fts(rowid, fields) SELECT rowid, fields FROM catalogue_documents;
+                    """)
+            }
             try exec("COMMIT;")
         } catch {
             try? exec("ROLLBACK;")
@@ -186,6 +197,22 @@ actor ContentIndex {
     }
 
     /// The column names of `table`; empty when it does not exist.
+    private func hasCurrentTokenizer(_ table: String) throws -> Bool {
+        guard let stmt = prepare("SELECT sql FROM sqlite_schema WHERE name = ?;") else {
+            throw IndexError.sql(lastMessage)
+        }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, table)
+        switch sqlite3_step(stmt) {
+        case SQLITE_DONE: return false
+        case SQLITE_ROW:
+            return sqlite3_column_text(stmt, 0).map {
+                String(cString: $0).contains("tokenize='\(ArchiveSearchTokenizer.name)'")
+            } ?? false
+        default: throw IndexError.sql(lastMessage)
+        }
+    }
+
     private func columnNames(_ table: String) throws -> Set<String> {
         guard let stmt = prepare("PRAGMA table_info(\(table));") else { throw IndexError.sql(lastMessage) }
         defer { sqlite3_finalize(stmt) }
@@ -395,7 +422,7 @@ actor ContentIndex {
 
     /// Matching logical documents, each stamped with the companion bytes that supplied its fields.
     /// Callers compare the digest to their live facts before accepting a hit.
-    func catalogueHits(ftsExpression: String) -> [UTF8Key: [UUID: Data]] {
+    func catalogueHits(ftsExpression: String, historicalSpelling: Bool = false) -> [UTF8Key: [UUID: Data]] {
         guard !ftsExpression.isEmpty, let stmt = prepare("""
             SELECT d.path, d.document_id, d.digest FROM catalogue_fts
             JOIN catalogue_documents AS d ON catalogue_fts.rowid = d.rowid WHERE catalogue_fts MATCH ?;
@@ -403,7 +430,7 @@ actor ContentIndex {
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, ftsExpression)
         var hits: [UTF8Key: [UUID: Data]] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
             if let (path, id, digest) = catalogueIdentity(stmt) { hits[path, default: [:]][id] = digest }
         }
         return hits
@@ -427,34 +454,33 @@ actor ContentIndex {
     /// Returns **all** matching paths by default (`limit == nil`), ordered by **bm25 relevance**
     /// (best match first). `limit` remains available for callers/tests that deliberately want a
     /// bounded result.
-    func search(_ query: String, limit: Int? = nil, bodyOnly: Bool = false) -> [String] {
-        rankedHits(query, limit: limit, bodyOnly: bodyOnly).map { $0.path }
-    }
-
-    /// `search`'s hits with their FTS rowids, which `snippetMap` seeks by.
-    private func rankedHits(_ query: String, limit: Int? = nil, bodyOnly: Bool) -> [(rowid: Int64, path: String)] {
-        rankedHits(match: Self.scopeToBody(ocrTextMatchExpression(query), bodyOnly), limit: limit)
+    func search(_ query: String, limit: Int? = nil, bodyOnly: Bool = false,
+                historicalSpelling: Bool = false) -> [String] {
+        rankedHits(match: Self.scopeToBody(ocrTextMatchExpression(query), bodyOnly), limit: limit, historicalSpelling: historicalSpelling)
+            .map { $0.path }
     }
 
     /// Paths matching a ready-made FTS5 expression (an Advanced Search text rule, `AdvancedSearch`), bm25
     /// order. The expression's words arrive quoted; one SQLite still rejects gives no hits.
-    func search(expression: String, bodyOnly: Bool = false) -> [String] {
-        rankedHits(match: Self.scopeToBody(expression, bodyOnly)).map { $0.path }
+    func search(expression: String, bodyOnly: Bool = false, historicalSpelling: Bool = false) -> [String] {
+        rankedHits(match: Self.scopeToBody(expression, bodyOnly), historicalSpelling: historicalSpelling)
+            .map { $0.path }
     }
 
     /// `searchRanked` for a ready-made expression; its snippets highlight the expression's own terms.
     func searchRanked(expression: String, snippetLimit: Int = 300,
-                      snippetBudget: TimeInterval = SearchSnippet.timeBudget, bodyOnly: Bool = false) -> RankedSearch {
+                      snippetBudget: TimeInterval = SearchSnippet.timeBudget, bodyOnly: Bool = false,
+                      historicalSpelling: Bool = false) -> RankedSearch {
         let expression = Self.scopeToBody(expression, bodyOnly)
-        let hits = rankedHits(match: expression)
+        let hits = rankedHits(match: expression, historicalSpelling: historicalSpelling)
         guard !hits.isEmpty else { return RankedSearch(paths: [], snippets: [:]) }
         let top = Array(hits.prefix(max(0, snippetLimit)))
         return RankedSearch(paths: hits.map { $0.path },
                             snippets: snippetMap(match: expression, stopTerms: nil, hits: top,
-                                                 budget: snippetBudget).snippets)
+                                                 budget: snippetBudget, historicalSpelling: historicalSpelling).snippets)
     }
 
-    private func rankedHits(match: String, limit: Int? = nil) -> [(rowid: Int64, path: String)] {
+    private func rankedHits(match: String, limit: Int? = nil, historicalSpelling: Bool) -> [(rowid: Int64, path: String)] {
         guard !match.isEmpty else { return [] }
         // For Advanced Search's "Any text", name hits rank highest (10), then classification and
         // corrected item fields (5), then body and the PDF's own metadata (1). bm25 returns negative scores
@@ -464,10 +490,10 @@ actor ContentIndex {
             : "SELECT rowid, path FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 1.0, 5.0, 10.0, 5.0, 1.0, 1.0) LIMIT ?;"
         guard let stmt = prepare(sql) else { return [] }
         defer { sqlite3_finalize(stmt) }
-        bindSearchText(stmt, 1, match)
+        bindText(stmt, 1, match)
         if let limit { sqlite3_bind_int(stmt, 2, Int32(limit)) }
         var hits: [(rowid: Int64, path: String)] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW {
             if let path = readPath(stmt, 1) {
                 hits.append((sqlite3_column_int64(stmt, 0), path))
             }
@@ -501,24 +527,28 @@ actor ContentIndex {
     /// snippet work, so one query cannot hold the actor for long (W40.fix-reader-fts-snippet-stall).
     func searchRanked(_ query: String, snippetLimit: Int = 300,
                       snippetBudget: TimeInterval = SearchSnippet.timeBudget, bodyOnly: Bool = false,
-                      allowApproximate: Bool = false) -> RankedSearch {
+                      allowApproximate: Bool = false, historicalSpelling: Bool = false) -> RankedSearch {
         guard !Task.isCancelled else { return RankedSearch(paths: [], snippets: [:]) }
-        let hits = rankedHits(query, bodyOnly: bodyOnly)
-        // The live OCR box tries a near match only when the ordinary prefix search found nothing.
-        if hits.isEmpty, allowApproximate, let approximate = approximateOCRMatch(matchTerms(query), bodyOnly: bodyOnly) {
-            let nearHits = rankedHits(match: approximate.match)
+        let expression = Self.scopeToBody(ocrTextMatchExpression(query), bodyOnly)
+        let hits = rankedHits(match: expression, historicalSpelling: historicalSpelling)
+        // Keep the opt-in meaningful even when a historical spelling is also one OCR edit away.
+        if hits.isEmpty, allowApproximate,
+           let approximate = approximateOCRMatch(matchTerms(query), bodyOnly: bodyOnly),
+           historicalSpelling || !hasMatch(expression, historicalSpelling: true) {
+            let nearHits = rankedHits(match: approximate.match, historicalSpelling: historicalSpelling)
             let top = Array(nearHits.prefix(max(0, snippetLimit)))
             return RankedSearch(paths: nearHits.map { $0.path },
                                 snippets: snippetMap(match: "", stopTerms: nil, hits: top, budget: snippetBudget,
-                                                     approximateBranches: approximate.branches).snippets,
+                                                     approximateBranches: approximate.branches,
+                                                     historicalSpelling: historicalSpelling).snippets,
                                 approximateBranches: approximate.branches)
         }
         guard !hits.isEmpty else { return RankedSearch(paths: [], snippets: [:]) }
         let top = Array(hits.prefix(max(0, snippetLimit)))
         return RankedSearch(paths: hits.map { $0.path },
                             snippets: snippetMap(match: Self.scopeToBody(snippetMatchExpression(query), bodyOnly),
-                                                 stopTerms: stopWordSnippetTerms(query), hits: top,
-                                                 budget: snippetBudget).snippets)
+                                                 stopTerms: stopWordSnippetTerms(query, historicalSpelling: historicalSpelling), hits: top,
+                                                 budget: snippetBudget, historicalSpelling: historicalSpelling).snippets)
     }
 
     /// The snippets `searchRanked` left out, filled in afterwards for the rows the list shows
@@ -527,23 +557,19 @@ actor ContentIndex {
     /// looked at — those without an entry in `snippets` have none to give (no body text, an unindexed path),
     /// and the rest are for the caller to ask for again.
     func snippets(_ query: String, for paths: [String], budget: TimeInterval = SearchSnippet.timeBudget,
-                  bodyOnly: Bool = false, approximateBranches: [ApproximateBranch] = [])
+                  bodyOnly: Bool = false, approximateBranches: [ApproximateBranch] = [], historicalSpelling: Bool = false)
         -> (snippets: [String: String], attempted: Int) {
         snippets(match: Self.scopeToBody(snippetMatchExpression(query), bodyOnly),
-                 stopTerms: approximateBranches.isEmpty ? stopWordSnippetTerms(query) : nil, for: paths,
-                 budget: budget, approximateBranches: approximateBranches)
+                 stopTerms: approximateBranches.isEmpty
+                    ? stopWordSnippetTerms(query, historicalSpelling: historicalSpelling) : nil, for: paths,
+                 budget: budget, approximateBranches: approximateBranches, historicalSpelling: historicalSpelling)
     }
 
     /// Advanced Search keeps its literal matching and explicit prefix syntax. It asks for alternatives
     /// only when the ordinary expression has no hits, just like the live OCR search.
     func fuzzyOCRExpression(_ expression: String, words: [String], bodyOnly: Bool) -> String {
-        guard !Task.isCancelled, let stmt = prepare("SELECT 1 FROM fts WHERE fts MATCH ? LIMIT 1;") else {
-            return expression
-        }
-        bindSearchText(stmt, 1, expression)
-        let result = sqlite3_step(stmt)
-        sqlite3_finalize(stmt)
-        guard result == SQLITE_DONE else { return expression }
+        // With folding off, reserve queries with a direct historical hit for the opt-in.
+        guard !hasMatch(expression, historicalSpelling: true) else { return expression }
         let terms = words.compactMap { word -> (Substring, String)? in
             guard let term = AdvancedSearchText.ftsExpression(op: .allWords, text: word, column: nil) else {
                 return nil
@@ -551,6 +577,14 @@ actor ContentIndex {
             return (word[...], term)
         }
         return approximateOCRMatch(terms, bodyOnly: bodyOnly)?.match ?? expression
+    }
+
+    private func hasMatch(_ expression: String, historicalSpelling: Bool) -> Bool {
+        guard !Task.isCancelled, !expression.isEmpty,
+              let stmt = prepare("SELECT 1 FROM fts WHERE fts MATCH ? LIMIT 1;") else { return false }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, expression)
+        return stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW
     }
 
     private func approximateOCRMatch(_ terms: [(token: Substring, term: String)], bodyOnly: Bool)
@@ -604,7 +638,7 @@ actor ContentIndex {
     }
 
     private func snippets(match: String, stopTerms: [SearchSnippet.Term]?, for paths: [String],
-                          budget: TimeInterval, approximateBranches: [ApproximateBranch])
+                          budget: TimeInterval, approximateBranches: [ApproximateBranch], historicalSpelling: Bool)
         -> (snippets: [String: String], attempted: Int) {
         guard !paths.isEmpty,
               let stmt = prepare("SELECT rowid FROM files WHERE path = ?;") else { return ([:], 0) }
@@ -616,7 +650,7 @@ actor ContentIndex {
         }
         sqlite3_finalize(stmt)
         let filled = snippetMap(match: match, stopTerms: stopTerms, hits: hits, budget: budget,
-                                approximateBranches: approximateBranches)
+                                approximateBranches: approximateBranches, historicalSpelling: historicalSpelling)
         guard filled.attempted < hits.count else { return (filled.snippets, paths.count) }
         // Stopped early: everything in `paths` before the first unattempted hit counts as looked at.
         let nextPath = hits[filled.attempted].path
@@ -630,7 +664,8 @@ actor ContentIndex {
     /// Matched terms carry `SearchSnippet` marks for the UI to emphasise.
     /// `attempted` counts the hits looked at before the budget ran out (all of them when it did not).
     private func snippetMap(match: String, stopTerms: [SearchSnippet.Term]?, hits: [(rowid: Int64, path: String)],
-                            budget: TimeInterval, approximateBranches: [ApproximateBranch] = [])
+                            budget: TimeInterval, approximateBranches: [ApproximateBranch] = [],
+                            historicalSpelling: Bool)
         -> (snippets: [String: String], attempted: Int) {
         guard !match.isEmpty || !approximateBranches.isEmpty, !hits.isEmpty else { return ([:], hits.count) }
         if let terms = stopTerms {
@@ -638,7 +673,10 @@ actor ContentIndex {
         }
         // W49.reader-item-fields-follow: a hit on the user's corrected item fields alone (column 3, `fields`) gets
         // a body snippet with no mark in it, so that row is asked again for a snippet of the fields, which has one.
-        let sql = "SELECT snippet(fts, ?, ?, ?, ?, ?) FROM fts WHERE fts MATCH ? AND rowid = ?;"
+        let sql = """
+            SELECT CASE WHEN ?8 THEN highlight(fts, ?1, ?2, ?3) ELSE snippet(fts, ?1, ?2, ?3, ?4, ?5) END
+            FROM fts WHERE fts MATCH ?6 AND rowid = ?7;
+            """
         guard let stmt = prepare(sql) else { return ([:], hits.count) }
         defer { sqlite3_finalize(stmt) }
 
@@ -651,25 +689,29 @@ actor ContentIndex {
             guard let qualifier else { return nil }
             for branch in approximateBranches {
                 sqlite3_reset(qualifier)
-                bindSearchText(qualifier, 1, branch.match)
+                bindText(qualifier, 1, branch.match)
                 sqlite3_bind_int64(qualifier, 2, rowid)
-                if sqlite3_step(qualifier) == SQLITE_ROW { return branch.highlight }
+                if stepSearch(qualifier, historicalSpelling: historicalSpelling) == SQLITE_ROW { return branch.highlight }
             }
             return nil
         }
 
         func snippet(column: Int32, rowid: Int64, expression: String) -> String {
             sqlite3_reset(stmt); sqlite3_clear_bindings(stmt)
-            // Placeholder order: 1 = column, 2–5 = snippet marks/ellipsis/tokens, 6 = MATCH expr, 7 = the rowid.
+            let fullHighlight = SearchExcerpt.needsFullHighlight(for: expression)
             sqlite3_bind_int(stmt, 1, column)
             bindText(stmt, 2, SearchSnippet.openMark)
             bindText(stmt, 3, SearchSnippet.closeMark)
             bindText(stmt, 4, SearchSnippet.ellipsis)
-            sqlite3_bind_int(stmt, 5, Int32(SearchSnippet.tokenCount))
-            bindSearchText(stmt, 6, expression)
+            sqlite3_bind_int(stmt, 5, Int32(SearchExcerpt.tokenCount))
+            bindText(stmt, 6, expression)
             sqlite3_bind_int64(stmt, 7, rowid)
-            guard sqlite3_step(stmt) == SQLITE_ROW else { return "" }
-            return sqlite3_column_text(stmt, 0).map { String(cString: $0) } ?? ""
+            sqlite3_bind_int(stmt, 8, fullHighlight ? 1 : 0)
+            guard stepSearch(stmt, historicalSpelling: historicalSpelling) == SQLITE_ROW else { return "" }
+            guard let text = sqlite3_column_text(stmt, 0) else { return "" }
+            let marked = String(decoding: UnsafeBufferPointer(start: text, count: Int(sqlite3_column_bytes(stmt, 0))),
+                                as: UTF8.self)
+            return fullHighlight ? SearchExcerpt.excerpt(fromFullHighlight: marked) : marked
         }
         let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, budget) * 1e9)
         var out: [String: String] = [:]
@@ -708,7 +750,8 @@ actor ContentIndex {
             sqlite3_reset(stmt); sqlite3_clear_bindings(stmt)
             sqlite3_bind_int64(stmt, 1, hit.rowid)
             guard sqlite3_step(stmt) == SQLITE_ROW, let c = sqlite3_column_text(stmt, 0) else { continue }
-            if let snip = SearchSnippet.fragment(in: String(cString: c), terms: terms) { out[hit.path] = snip }
+            let body = String(decoding: UnsafeBufferPointer(start: c, count: Int(sqlite3_column_bytes(stmt, 0))), as: UTF8.self)
+            if let snip = SearchSnippet.fragment(in: body, terms: terms) { out[hit.path] = snip }
         }
         return (out, attempted)
     }
@@ -779,7 +822,7 @@ actor ContentIndex {
                     sqlite3_bind_int64($0, 2, rowid)
                 }
                 try run("UPDATE fts SET fields = ? WHERE rowid = ?;") {
-                    self.bindSearchText($0, 1, IndexedItemFields.searchText(values))
+                    self.bindText($0, 1, IndexedItemFields.searchText(values))
                     sqlite3_bind_int64($0, 2, rowid)
                 }
                 changed += 1
@@ -958,16 +1001,18 @@ actor ContentIndex {
     /// The query's terms for `SearchSnippet.fragment` when every one is a stop word, else `nil` (then
     /// `snippetMatchExpression` leaves the stop words out and `snippet()` is cheap). The last term is a
     /// prefix where `matchTerms` makes it one.
-    nonisolated func stopWordSnippetTerms(_ query: String) -> [SearchSnippet.Term]? {
+    nonisolated func stopWordSnippetTerms(_ query: String, historicalSpelling: Bool = false) -> [SearchSnippet.Term]? {
         let tokens = query.split(whereSeparator: { $0.isWhitespace })
-        let words = tokens.map {
-            $0.lowercased().trimmingCharacters(in: .punctuationCharacters)
-                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        guard !tokens.isEmpty else { return nil }
+        var terms: [SearchSnippet.Term] = []
+        for (i, token) in tokens.enumerated() {
+            let word = token.trimmingCharacters(in: .punctuationCharacters)
+            guard let keys = ArchiveSearchTokenizer.wordKeys(word[...]),
+                  SearchSnippet.stopWords.contains(keys.standard) else { return nil }
+            terms.append(SearchSnippet.Term(word: keys.standard, isPrefix: i == tokens.count - 1 && token.count > 2,
+                                            historical: historicalSpelling ? keys.historical : nil))
         }
-        guard !words.isEmpty, words.allSatisfy({ SearchSnippet.stopWords.contains($0) }) else { return nil }
-        return words.enumerated().map { i, word in
-            SearchSnippet.Term(word: word, isPrefix: i == tokens.count - 1 && tokens[i].count > 2)
-        }
+        return terms
     }
 
     private nonisolated func matchTerms(_ query: String) -> [(token: Substring, term: String)] {
@@ -1008,21 +1053,20 @@ actor ContentIndex {
                 VALUES(?, ?, ?, ?, ?, ?, ?, ?);
             """) { stmt in
             sqlite3_bind_int64(stmt, 1, rowid)
-            self.bindSearchText(stmt, 2, body)
-            self.bindSearchText(stmt, 3, classification ?? "")
-            self.bindSearchText(stmt, 4, name)
-            self.bindSearchText(stmt, 5, fields)
-            self.bindSearchText(stmt, 6, processingHeader)
-            self.bindSearchText(stmt, 7, documentFields)
+            self.bindText(stmt, 2, body)
+            self.bindText(stmt, 3, classification ?? "")
+            self.bindText(stmt, 4, name)
+            self.bindText(stmt, 5, fields)
+            self.bindText(stmt, 6, processingHeader)
+            self.bindText(stmt, 7, documentFields)
             self.bindPath(stmt, 8, path)
         }
     }
 
-    /// unicode61 treats decomposed Greek and Cyrillic marks differently from precomposed letters.
-    /// Normalize search text and queries at the FTS boundary. Paths and stored field values keep their bytes.
-    private func bindSearchText(_ stmt: OpaquePointer, _ position: Int32, _ text: String) {
-        bindText(stmt, position, text.precomposedStringWithCanonicalMapping)
+    private func stepSearch(_ stmt: OpaquePointer, historicalSpelling: Bool) -> Int32 {
+        searchTokenizer.withHistoricalSpelling(historicalSpelling) { sqlite3_step(stmt) }
     }
+
     private func exec(_ sql: String) throws {
         var err: UnsafeMutablePointer<CChar>?
         if sqlite3_exec(db, sql, nil, nil, &err) != SQLITE_OK {
@@ -1046,7 +1090,7 @@ actor ContentIndex {
     }
 
     private func bindText(_ stmt: OpaquePointer?, _ index: Int32, _ value: String) {
-        sqlite3_bind_text(stmt, index, value, -1, TRANSIENT)
+        sqlite3_bind_text64(stmt, index, value, UInt64(value.utf8.count), TRANSIENT, UInt8(SQLITE_UTF8))
     }
 
     private var lastMessage: String { db.flatMap { sqlite3_errmsg($0) }.map { String(cString: $0) } ?? "unknown SQLite error" }

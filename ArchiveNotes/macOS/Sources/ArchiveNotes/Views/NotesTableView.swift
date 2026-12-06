@@ -302,12 +302,16 @@ struct NotesTableView: NSViewRepresentable {
                 tf.cell?.truncatesLastVisibleLine = true
                 cell.addSubview(tf)
                 cell.textField = tf
+                let center = tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor)
+                if let titleCell = cell as? NotesTitleCellView {
+                    titleCell.installExcerpt(below: tf, centeredTitle: center)
+                }
                 NSLayoutConstraint.activate([
                     tf.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
                     tf.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
                     tf.topAnchor.constraint(greaterThanOrEqualTo: cell.topAnchor, constant: 2),
                     tf.bottomAnchor.constraint(lessThanOrEqualTo: cell.bottomAnchor, constant: -2),
-                    tf.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                    center,
                 ])
             }
 
@@ -318,6 +322,7 @@ struct NotesTableView: NSViewRepresentable {
             tf.toolTip = nil
             tf.setAccessibilityIdentifier(nil)
 
+            (cell as? NotesTitleCellView)?.showExcerpt(item.flatMap { parent.model.searchExcerpts[$0.id] } ?? [])
             guard let item else { tf.stringValue = ""; return cell }
 
             switch colID {
@@ -427,9 +432,10 @@ struct NotesTableView: NSViewRepresentable {
 
         /// One line, or the height of the row's chips at the Tags column's width when they wrap.
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-            let base = tableView.rowHeight
-            guard currentSnapshotIDs.indices.contains(row),
-                  let tags = displayedByID[currentSnapshotIDs[row]]?.managedTags, !tags.isEmpty,
+            guard currentSnapshotIDs.indices.contains(row) else { return tableView.rowHeight }
+            let id = currentSnapshotIDs[row]
+            let base = tableView.rowHeight + (parent.model.searchExcerpts[id] == nil ? 0 : 15)
+            guard let tags = displayedByID[id]?.managedTags, !tags.isEmpty,
                   let column = tableView.tableColumns.first(where: { $0.identifier.rawValue == "tags" }),
                   !column.isHidden else { return base }
             let width = NotesTagsCellView.chipsWidth(inColumn: column.width)
@@ -858,13 +864,62 @@ final class ContextMenuTableView: NSTableView {
 /// as the row's background style changes (W40.fix-notes-visual-polish).
 final class NotesTitleCellView: NSTableCellView {
     static let replicatedGlyph = "⧉ "
+    private let excerpt = NSTextField(labelWithString: "")
+    private var centeredTitle: NSLayoutConstraint?
+    private var stackedTitle: NSLayoutConstraint?
+    private var excerptRuns: [SearchExcerpt.Segment] = []
+
+    func installExcerpt(below title: NSTextField, centeredTitle: NSLayoutConstraint) {
+        self.centeredTitle = centeredTitle
+        excerpt.translatesAutoresizingMaskIntoConstraints = false
+        excerpt.lineBreakMode = .byTruncatingTail
+        excerpt.maximumNumberOfLines = 1
+        excerpt.isHidden = true
+        excerpt.setAccessibilityIdentifier("an.search.excerpt")
+        addSubview(excerpt)
+        stackedTitle = title.topAnchor.constraint(equalTo: topAnchor, constant: 2)
+        NSLayoutConstraint.activate([
+            excerpt.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            excerpt.trailingAnchor.constraint(equalTo: title.trailingAnchor),
+            excerpt.topAnchor.constraint(equalTo: title.bottomAnchor),
+        ])
+    }
+
+    func showExcerpt(_ runs: [SearchExcerpt.Segment]) {
+        excerptRuns = runs
+        excerpt.isHidden = runs.isEmpty
+        if runs.isEmpty {
+            stackedTitle?.isActive = false
+            centeredTitle?.isActive = true
+        } else {
+            centeredTitle?.isActive = false
+            stackedTitle?.isActive = true
+        }
+        styleExcerpt()
+    }
+
+    private func styleExcerpt() {
+        let result = NSMutableAttributedString(string: "")
+        let selected = backgroundStyle == .emphasized
+        for run in excerptRuns {
+            let font: NSFont = run.isMatch ? .boldSystemFont(ofSize: 11) : .systemFont(ofSize: 11)
+            let color: NSColor = selected ? .alternateSelectedControlTextColor
+                : (run.isMatch ? .labelColor : .secondaryLabelColor)
+            result.append(NSAttributedString(string: run.text, attributes: [.font: font, .foregroundColor: color]))
+        }
+        excerpt.attributedStringValue = result
+    }
 
     static func glyphColor(for style: NSView.BackgroundStyle) -> NSColor {
         style == .emphasized ? .alternateSelectedControlTextColor : .controlAccentColor
     }
 
     override var backgroundStyle: NSView.BackgroundStyle {
-        didSet { if backgroundStyle != oldValue { retintGlyph() } }
+        didSet {
+            guard backgroundStyle != oldValue else { return }
+            retintGlyph()
+            styleExcerpt()
+        }
     }
 
     private func retintGlyph() {

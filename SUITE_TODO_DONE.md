@@ -21098,3 +21098,10 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, 64 Processor unit tests, both focused VM journeys, and the settings-tabs and page-reader checks passed under the shared heavy-work lock. The separate route-table audit reproduced identical benchmark drift at baseline.
   No migration written: nothing to migrate.
   <!-- /W49.proc-s118-verify -->
+
+- [x] **W52.multilingual-orthography-search — Multilingual FTS5 tokenization and opt-in historical spelling folding [M]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: reader,notes,core) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Reader and Notes share a Unicode-aware SQLite tokenizer. It finds contiguous unspaced Chinese, Japanese and Korean text and searches Arabic, Hebrew, Greek and Cyrillic words. Search excerpts highlight original text, including the original spelling when a historical variant matches.
+  Enable **Historical Spelling Folding** under Reader **Filters** or Notes **Search options**. It matches ſ/s, ae/ä, oe/ö, ue/ü, ß/ss, u/v and i/j, and folds Greek accents and Arabic and Hebrew vowel marks. It starts off and applies to full-text search, including Advanced Search and Smart Folders.
+  Reader rebuilds the disposable OCR and catalogue search caches. Notes rebuilds its FTS table from Markdown and retains folders and memberships. No source text migration was needed.
+  The ArchiveCore, Notes and Processor unit suites and 39 focused Reader tests passed under the shared heavy-work lock. Reader's long-body regression returned all 60 excerpts in 26 ms. Both focused off-screen VM tests passed, and the screenshots show the original spelling highlighted. The write-surface lint and all 33 mutation checks passed.
+  <!-- /W52.multilingual-orthography-search -->

@@ -74,6 +74,13 @@ final class NotesNavigationModel: ObservableObject {
 
     /// Raw keyword field text. A 150 ms debounce drives the FTS query (`runFullTextSearch`), matching
     /// Reader's as-you-type OCR search (`NavigationModel.swift:109-114`).
+    @Published var historicalSpellingFolding = false {
+        didSet {
+            guard oldValue != historicalSpellingFolding else { return }
+            if !searchText.isEmpty { runFullTextSearch() }
+            refreshScopeTextHits(clearing: false)
+        }
+    }
     @Published var searchText: String = ""
 
     /// Active multi-level sort (header-click drives this; `ColumnPickerHeaderView` sets the secondary).
@@ -188,8 +195,10 @@ final class NotesNavigationModel: ObservableObject {
     private var ftsIDs: Set<UUID>? = nil
     /// bm25 position map (0 = best match) for the active query; empty when no ranked query is live.
     private var ftsRank: [UUID: Int] = [:]
+    private(set) var searchExcerpts: [UUID: [SearchExcerpt.Segment]] = [:]
     /// Monotonic token so a slower older search can't overwrite a newer one's result.
     private var ftsGeneration = 0
+    private var keywordSearchTask: Task<Void, Never>?
     /// Invalidates an older filter/sort pass when inputs change while a large pass is off-main.
     private var recomputeGeneration = 0
     private var pendingRecompute: Task<Void, Never>?
@@ -471,9 +480,11 @@ final class NotesNavigationModel: ObservableObject {
     /// segmented control is always visible). Mirrors Reader's `clearUserFilters`
     /// (`NavigationModel.swift:239-248`): also invalidates any in-flight search and drops relevance sort.
     func clearUserFilters() {
+        keywordSearchTask?.cancel()
         ftsGeneration &+= 1        // invalidate any in-flight FTS result so it can't repopulate
         ftsIDs = nil
         ftsRank = [:]
+        searchExcerpts = [:]
         searchText = ""
         if sort.first?.field == .relevance { sort = NotesSort.default }
         filter = NotesFilter(kind: filter.kind)   // triggers didSet → recompute (if changed)
@@ -518,9 +529,11 @@ final class NotesNavigationModel: ObservableObject {
         case .advancedSearch, .smartFolder:
             model.setAllNotesScope()
         case .keyword:
+            keywordSearchTask?.cancel()
             ftsGeneration &+= 1
             ftsIDs = nil
             ftsRank = [:]
+            searchExcerpts = [:]
             searchText = ""
             if sort.first?.field == .relevance { sort = NotesSort.default }
             filter = filter.removing(facet)
@@ -604,7 +617,7 @@ final class NotesNavigationModel: ObservableObject {
     /// How many items `search` matches in this window (the form's live count): its rules and the window's kind
     /// control, which Search leaves in place; the rest of the filter bar is cleared by Search, so it is not applied.
     func countMatches(_ search: NotesAdvancedSearch) async -> Int {
-        let hits = await model.textHits(for: search)
+        let hits = await model.textHits(for: search, historicalSpelling: historicalSpellingFolding)
         let context = NotesRuleContext(textHits: hits, folderItems: model.folderItems(for: search))
         let kind = NotesFilter(kind: filter.kind)
         return model.allItems.reduce(0) {
@@ -619,9 +632,10 @@ final class NotesNavigationModel: ObservableObject {
         let generation = scopeTextGeneration
         if clearing { scopeTextHits = [:] }
         guard let scope, scope.hasTextRules else { return }
+        let historicalSpelling = historicalSpellingFolding
         scopeTextTask = Task { [weak self] in
             guard let self else { return }
-            let hits = await self.model.textHits(for: scope)
+            let hits = await self.model.textHits(for: scope, historicalSpelling: historicalSpelling)
             guard generation == self.scopeTextGeneration else { return }
             self.scopeTextHits = hits
             self.recompute()
@@ -971,7 +985,7 @@ final class NotesNavigationModel: ObservableObject {
     /// Debounced entry point (from the keyword field). Runs the FTS query off the main path.
     func runFullTextSearch() {
         let (q, generation) = beginSearch()
-        Task { [weak self] in await self?.applySearch(q, generation: generation) }
+        keywordSearchTask = Task { [weak self] in await self?.applySearch(q, generation: generation) }
     }
 
     /// Test/direct entry point: run the current `searchText` query and await the result
@@ -986,6 +1000,7 @@ final class NotesNavigationModel: ObservableObject {
     /// query + this search's generation.
     private func beginSearch() -> (query: String, generation: Int) {
         let q = searchText.trimmingCharacters(in: .whitespaces)
+        keywordSearchTask?.cancel()
         ftsGeneration &+= 1
         if !q.isEmpty && sort.first?.field != .relevance {
             sort = [NoteSortDescriptor(field: .relevance)]
@@ -998,14 +1013,17 @@ final class NotesNavigationModel: ObservableObject {
     /// Fold a completed FTS result into `ftsIDs`/`ftsRank` (generation-guarded) and recompute. A `nil`
     /// ranked result (empty query) clears the keyword filter. Awaitable core of `runFullTextSearch`.
     private func applySearch(_ query: String, generation: Int) async {
-        let ranked: [UUID]? = query.isEmpty ? nil : await model.search(query)
-        guard generation == ftsGeneration else { return }   // superseded by a newer search
+        guard !Task.isCancelled, generation == ftsGeneration else { return }
+        let ranked = query.isEmpty ? nil : await model.searchRanked(query, historicalSpelling: historicalSpellingFolding)
+        guard !Task.isCancelled, generation == ftsGeneration else { return }
         if let ranked {
-            ftsIDs = Set(ranked)
-            ftsRank = Dictionary(uniqueKeysWithValues: ranked.enumerated().map { ($1, $0) })
+            ftsIDs = Set(ranked.ids)
+            ftsRank = Dictionary(uniqueKeysWithValues: ranked.ids.enumerated().map { ($1, $0) })
+            searchExcerpts = ranked.excerpts
         } else {
             ftsIDs = nil
             ftsRank = [:]
+            searchExcerpts = [:]
         }
         recompute()
     }

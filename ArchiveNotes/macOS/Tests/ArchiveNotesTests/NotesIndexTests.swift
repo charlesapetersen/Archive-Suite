@@ -8,6 +8,47 @@ import Foundation
 /// All file-touching tests use a `mktemp -d` scratch store; none touches the real corpus.
 @Suite struct NotesIndexTests {
 
+    @Test @MainActor
+    func multilingualSearchHighlightsVerbatimMarkdownAndHistoricalFoldingIsOptIn() async throws {
+        let (index, root) = try await makeScratchIndex()
+        defer { cleanup(root) }
+        let store = NoteStore(root: root)
+        let longCJK = "天地玄黃宇宙洪荒日月盈昃辰宿列張"
+        let fixtures = [
+            ("明治東京都会議", "東京", "東京", false),
+            ("記録。\(longCJK)。附録", longCJK, longCJK, false),
+            ("محضر الْقَاهِرَةُ", "القاهرة", "الْقَاهِرَةُ", true),
+            ("תיק סֵפֶר", "ספר", "סֵפֶר", true),
+            ("ἀρχείο Ἀθῆναι", "αθηναι", "Ἀθῆναι", true),
+            ("протокол И\u{306}ошкар", "йошкар", "И\u{306}ошкар", false),
+            ("Straße nach Mu\u{308}ller", "Mueller", "Mu\u{308}ller", true),
+        ]
+        var references: [ItemRef] = []
+        for (text, _, _, _) in fixtures {
+            let item = try FrontMatterCodec.decode("---\nid: \(UUID())\ntitle: Document\n---\n\(text)")
+            references.append(try await store.create(item))
+        }
+        let originals = try references.map { try Data(contentsOf: $0.url) }
+        let indexer = NotesIndexer(index: index)
+        indexer.startIndexing(references)
+        await indexer.awaitSettled()
+
+        for ((text, query, matched, historical), (ref, bytes)) in zip(fixtures, zip(references, originals)) {
+            let item = try await store.load(ref.id)
+            if historical { #expect(await index.search(query).isEmpty) }
+            let result = await index.searchRanked(query, historicalSpelling: historical)
+            #expect(result.ids == [item.id])
+            let runs = try #require(result.excerpts[item.id])
+            #expect(runs.filter(\.isMatch).map { Array($0.text.utf8) } == [Array(matched.utf8)])
+            let indexedText = NoteIndexRow(item: item, mtime: ref.mtime).body
+            #expect(Array(runs.map(\.text).joined().utf8) == Array(indexedText.utf8))
+            #expect(indexedText.contains(text))
+            #expect(try Data(contentsOf: ref.url) == bytes)
+            #expect(await index.search(expression: "body : (\"\(query)\")", historicalSpelling: historical) == [item.id])
+        }
+        await index.close()
+    }
+
     @Test func relatedRowsResolveCurrentIndexedMetadataInLinkOrder() async throws {
         let (index, tmp) = try await makeScratchIndex()
         defer { cleanup(tmp) }
@@ -237,6 +278,29 @@ import Foundation
         try await again.open()
         #expect(await again.existingMTimes()[id.uuidString] == 10, "a current cache is not rebuilt again")
         await again.close()
+    }
+
+    @Test func preOrthographyCacheRebuildKeepsMemberships() async throws {
+        let (index, tmp) = try await makeScratchIndex()
+        defer { cleanup(tmp) }
+        let id = UUID()
+        let folder = VFolder(id: UUID(), name: "Sources", parentId: nil, sortOrder: 0, kind: .normal, queryJSON: nil)
+        let addedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let membership = Membership(itemId: id, folderId: folder.id, addedAt: addedAt)
+        try await index.insertFolder(folder)
+        try await index.insertMembership(membership)
+        try await index.upsertBatch([makeRow(id: id, mtime: 5, title: "Record")])
+        try await index.executeForTesting("DROP TABLE fts;")
+        try await index.executeForTesting("CREATE VIRTUAL TABLE fts USING fts5(title, tags, links, body, id UNINDEXED);")
+        await index.close()
+
+        let reopened = NotesIndex(url: tmp.appendingPathComponent("test-index.sqlite3"))
+        try await reopened.open()
+        #expect(await reopened.existingMTimes()[id.uuidString] == -1)
+        #expect(try await reopened.allMemberships() == [membership])
+        try await reopened.upsertBatch([makeRow(id: id, mtime: 5, title: "Record", body: "prefix\u{0}東京都")])
+        #expect(await reopened.search("東京") == [id])
+        await reopened.close()
     }
 
     /// W40.notes-remove-authors: a cache from before drops `items.authors` and its four-column FTS table, and

@@ -495,9 +495,9 @@ final class ContentIndexer: ObservableObject {
     }
 
     /// Current catalogue-rule hits with each resolved owner's companion digest.
-    func catalogueHits(ftsExpression: String) async -> [UTF8Key: [UUID: Data]] {
+    func catalogueHits(ftsExpression: String, historicalSpelling: Bool = false) async -> [UTF8Key: [UUID: Data]] {
         guard let index = await openForQuery() else { return [:] }
-        return await index.catalogueHits(ftsExpression: ftsExpression)
+        return await index.catalogueHits(ftsExpression: ftsExpression, historicalSpelling: historicalSpelling)
     }
 
     /// Full-text search → matching file paths in **bm25 relevance order** (best match first).
@@ -510,15 +510,16 @@ final class ContentIndexer: ObservableObject {
     /// for the top hits (see `ContentIndex.searchRanked`), so a broad query doesn't compute a fragment
     /// for every match at corpus scale.
     func searchRanked(_ query: String, snippetLimit: Int = 300,
-                      bodyOnly: Bool = false) async -> ContentIndex.RankedSearch {
+                      bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> ContentIndex.RankedSearch {
         guard let index = await openForQuery() else { return ContentIndex.RankedSearch(paths: [], snippets: [:]) }
-        return await index.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly, allowApproximate: true)
+        return await index.searchRanked(query, snippetLimit: snippetLimit, bodyOnly: bodyOnly, allowApproximate: true,
+                                        historicalSpelling: historicalSpelling)
     }
 
     /// Paths matching a ready-made FTS5 expression (an Advanced Search text rule), bm25 order.
-    func search(expression: String, bodyOnly: Bool = false) async -> [String] {
+    func search(expression: String, bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> [String] {
         guard let index = await openForQuery() else { return [] }
-        return await index.search(expression: expression, bodyOnly: bodyOnly)
+        return await index.search(expression: expression, bodyOnly: bodyOnly, historicalSpelling: historicalSpelling)
     }
 
     func fuzzyOCRExpression(_ expression: String, words: [String], bodyOnly: Bool) async -> String {
@@ -528,16 +529,18 @@ final class ContentIndexer: ObservableObject {
 
     /// `searchRanked` for a ready-made expression (an Advanced Search's text rules together).
     func searchRanked(expression: String, snippetLimit: Int = 300,
-                      bodyOnly: Bool = false) async -> ContentIndex.RankedSearch {
+                      bodyOnly: Bool = false, historicalSpelling: Bool = false) async -> ContentIndex.RankedSearch {
         guard let index = await openForQuery() else { return ContentIndex.RankedSearch(paths: [], snippets: [:]) }
-        return await index.searchRanked(expression: expression, snippetLimit: snippetLimit, bodyOnly: bodyOnly)
+        return await index.searchRanked(expression: expression, snippetLimit: snippetLimit, bodyOnly: bodyOnly, historicalSpelling: historicalSpelling)
     }
 
     /// The snippets `searchRanked` left out, for the hits the list is showing (see `ContentIndex.snippets`).
     func snippets(_ query: String, for paths: [String], bodyOnly: Bool = false,
-                  approximateBranches: [ContentIndex.ApproximateBranch] = []) async -> (snippets: [String: String], attempted: Int) {
+                  approximateBranches: [ContentIndex.ApproximateBranch] = [],
+                  historicalSpelling: Bool = false) async -> (snippets: [String: String], attempted: Int) {
         guard let index = await openForQuery() else { return ([:], 0) }
-        return await index.snippets(query, for: paths, bodyOnly: bodyOnly, approximateBranches: approximateBranches)
+        return await index.snippets(query, for: paths, bodyOnly: bodyOnly, approximateBranches: approximateBranches,
+                                    historicalSpelling: historicalSpelling)
     }
 
     /// Classification (`Document Start`/`Continuation`/`Box`/`Folder`) per path, where indexed.

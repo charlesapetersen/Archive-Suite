@@ -45,7 +45,12 @@ lose Finder tags. Reader warns when you choose an archive folder that macOS iden
   are available under **Any text** in Advanced Search. When no direct match exists in the text index,
   Reader can match a similar spelling for one word in a query of up to six words. Eligible words have
   4–24 characters and use Latin, Greek, or Cyrillic letters, including accented spellings. The preview
-  highlights the indexed spelling. In Advanced Search or a Smart Folder, choose **OCR text ▸ allows similar spellings**.
+  highlights the spelling on the page. In Advanced Search or a Smart Folder, choose **OCR text ▸ allows similar spellings**.
+  Search also finds unspaced Chinese, Japanese and Korean text, as well as Arabic, Hebrew, Greek and
+  Cyrillic words. Turn on **Filters ▸ Historical Spelling Folding** to find pairs such as *iustice* and
+  *justice* or *Müller* and *Mueller*. It also lets unaccented Greek and unvocalized Hebrew and Arabic
+  queries find marked forms. The option starts off each time Reader opens and applies to indexed text,
+  including Advanced Search and Smart Folders.
 - **Container metadata** updates while the archive is open when Processor changes a folder's container file.
   Open **Filters ▸ Containers ▸ Container Levels…** to describe what the folders represent.
 - **Inspector** (View ▸ Show/Hide Inspector, ⌥⌘I, as in Archive Notes; Edit Info until 2026-11-11) toggles a resizable right-hand panel for one file or a group: tags, date and Sent-with date, Quality, marker color, read state and flag — safely. It stays open while browsing, follows the selection or open document, and remembers its visibility and width.

@@ -142,7 +142,9 @@ if [ -n "$SRC" ]; then
 else
   i=1
   for name in "${FILES[@]}"; do
-    write_text_pdf "$DST/$name" "Reader synthetic fixture page $i"
+    historical=""
+    [ "$i" -ne 1 ] || historical=" iustice"
+    write_text_pdf "$DST/$name" "Reader synthetic fixture page $i$historical"
     i=$((i+1))
   done
   echo "make-gui-fixture: generated 10 text-bearing PDFs (no corpus required)" >&2

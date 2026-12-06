@@ -26,6 +26,90 @@ final class ContentIndexTests: XCTestCase {
         await idx.close()
     }
 
+    func testMultilingualOCRAndHistoricalSnippetsRetainSourceBytes() async throws {
+        let (index, url) = makeIndex()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await index.open()
+        let fixtures: [(String, String, [(String, String)])] = [
+            ("/cjk.pdf", "文書東京都会議。京城", [("東京", "東京"), ("都", "都")]),
+            ("/arabic.pdf", "محضر الْقَاهِرَةُ", [("الْقَاهِرَةُ", "الْقَاهِرَةُ")]),
+            ("/hebrew.pdf", "תיק סֵפֶר", [("סֵפֶר", "סֵפֶר")]),
+            ("/greek.pdf", "ἀρχείο Ἀθῆναι", [("Ἀθῆναι", "Ἀθῆναι")]),
+            ("/cyrillic.pdf", "протокол И\u{306}ошкар", [("йошкар", "И\u{306}ошкар")]),
+        ]
+        for (path, text, _) in fixtures {
+            try await index.upsert(path: path, mtime: 1, name: "Document", classification: nil, body: text)
+        }
+        for (path, _, queries) in fixtures {
+            for (query, source) in queries {
+                let result = await index.searchRanked(query)
+                XCTAssertEqual(result.paths, [path])
+                let excerpt = try XCTUnwrap(result.snippets[path])
+                let matched = SearchSnippet.segments(from: excerpt).filter(\.isMatch).map(\.text)
+                XCTAssertEqual(matched.map { Array($0.utf8) }, [Array(source.utf8)])
+            }
+        }
+
+        let longCJK = "天地玄黃宇宙洪荒日月盈昃辰宿列張"
+        try await index.upsert(path: "/phrase.pdf", mtime: 1, name: "Document", classification: nil,
+                               body: "記錄。\(longCJK)。附錄")
+        let longResult = await index.searchRanked(longCJK)
+        XCTAssertEqual(longResult.paths, ["/phrase.pdf"])
+        let markedLong = try XCTUnwrap(longResult.snippets["/phrase.pdf"])
+        XCTAssertEqual(SearchSnippet.segments(from: markedLong).filter(\.isMatch).map(\.text), [longCJK])
+
+        let historical = "/letter.pdf"
+        let original = "Geſtern ſchrieb Mu\u{308}ller vnd ivstice."
+        try await index.upsert(path: historical, mtime: 1, name: "Letter", classification: nil, body: original)
+        let defaultResult = await index.searchRanked("schrieb Mueller")
+        XCTAssertTrue(defaultResult.paths.isEmpty)
+        let result = await index.searchRanked("schrieb Mueller", snippetLimit: 0, historicalSpelling: true)
+        XCTAssertEqual(result.paths, [historical])
+        let filled = await index.snippets("schrieb Mueller", for: result.paths, historicalSpelling: true)
+        let excerpt = try XCTUnwrap(filled.snippets[historical])
+        let runs = SearchSnippet.segments(from: excerpt)
+        XCTAssertEqual(runs.filter(\.isMatch).map(\.text), ["ſchrieb", "Mu\u{308}ller"])
+        XCTAssertEqual(Array(runs.map(\.text).joined().utf8), Array(original.utf8))
+
+        let phrase = await index.searchRanked(expression: "body : (\"Mueller und justice\")", historicalSpelling: true)
+        XCTAssertEqual(phrase.paths, [historical])
+        XCTAssertTrue(phrase.snippets[historical]?.contains("\u{2}Mu\u{308}ller vnd ivstice\u{3}") == true)
+        try await index.deletePaths([historical])
+        let deleted = await index.search("Mueller", historicalSpelling: true)
+        XCTAssertTrue(deleted.isEmpty)
+        await index.close()
+    }
+
+    func testOptionalFoldingDoesNotLeakThroughOCRFallbackOrStopWordSnippets() async throws {
+        let (index, url) = makeIndex()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await index.open()
+        try await index.upsert(path: "/a.pdf", mtime: 1, name: "Letter", classification: nil,
+                               body: "iustice aſ 甲as乙 Müller")
+        let ordinary = await index.searchRanked("justice", allowApproximate: true)
+        XCTAssertTrue(ordinary.paths.isEmpty)
+        let digraph = await index.searchRanked("Mueller", allowApproximate: true)
+        XCTAssertTrue(digraph.paths.isEmpty)
+        let expression = "{body fields document_fields} : (\"Mueller\")"
+        let rule = await index.fuzzyOCRExpression(expression, words: ["Mueller"], bodyOnly: false)
+        XCTAssertEqual(rule, expression, "Advanced Search also reserves historical matches for the toggle.")
+        let historical = await index.searchRanked("justice", allowApproximate: true, historicalSpelling: true)
+        XCTAssertEqual(historical.paths, ["/a.pdf"])
+
+        let literalStopWord = await index.searchRanked("as")
+        let literal = try XCTUnwrap(literalStopWord.snippets["/a.pdf"])
+        XCTAssertEqual(SearchSnippet.segments(from: literal).filter(\.isMatch).map(\.text), ["as"])
+        let foldedStopWord = await index.searchRanked("as", historicalSpelling: true)
+        let folded = try XCTUnwrap(foldedStopWord.snippets["/a.pdf"])
+        XCTAssertEqual(SearchSnippet.segments(from: folded).filter(\.isMatch).map(\.text), ["aſ", "as"])
+
+        try await index.upsert(path: "/nul.pdf", mtime: 1, name: "Page", classification: nil,
+                               body: "prefix\u{0}東京都")
+        let afterNUL = await index.search("東京")
+        XCTAssertEqual(afterNUL, ["/nul.pdf"])
+        await index.close()
+    }
+
     func testNeedsIndexIncremental() async throws {
         let (idx, url) = makeIndex(); defer { try? FileManager.default.removeItem(at: url) }
         try await idx.open()
@@ -399,7 +483,7 @@ final class ContentIndexTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: url) }
         try await index.open()
         let examples = [("ÉCONMOIE", "économie"), ("ΕΛΛΆΑΔ", "Ελλα\u{0301}δα"),
-                        ("ИСТРОИЯ", "история"), ("οδυσσεας", "Οδυσσέας"),
+                        ("ИСТРОИЯ", "история"), ("οδυσσέος", "Οδυσσέας"),
                         ("країна", "Україна"), ("майскии", "майский")]
         for (offset, example) in examples.enumerated() {
             let (typo, spelling) = example

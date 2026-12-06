@@ -238,27 +238,29 @@ extension NavigationModel {
 
     /// Each active text rule's index answer, by rule id.
     func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
+        let historicalSpelling = historicalSpellingFolding
         let expressions = await textExpressions(for: search, catalogueMode: library.usesCatalogue,
                                                 stopOnCancel: stopOnCancel)
-        return await textHits(expressions, stopOnCancel: stopOnCancel)
+        return await textHits(expressions, historicalSpelling: historicalSpelling, stopOnCancel: stopOnCancel)
     }
 
-    private func textHits(_ expressions: [UUID: String], stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
+    private func textHits(_ expressions: [UUID: String], historicalSpelling: Bool, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
         var hits: [UUID: Set<String>] = [:]
         for (id, expression) in expressions {
             if stopOnCancel, Task.isCancelled { break }
-            hits[id] = Set(await indexer.search(expression: expression))
+            hits[id] = Set(await indexer.search(expression: expression, historicalSpelling: historicalSpelling))
         }
         return hits
     }
 
     func catalogueHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async
         -> [UUID: [UTF8Key: [UUID: Data]]] {
+        let historicalSpelling = historicalSpellingFolding
         var hits: [UUID: [UTF8Key: [UUID: Data]]] = [:]
         for rule in search.catalogueRules {
             if stopOnCancel, Task.isCancelled { break }
             guard let expression = rule.catalogueExpression else { continue }
-            hits[rule.id] = await indexer.catalogueHits(ftsExpression: expression)
+            hits[rule.id] = await indexer.catalogueHits(ftsExpression: expression, historicalSpelling: historicalSpelling)
         }
         return hits
     }
@@ -350,14 +352,17 @@ extension NavigationModel {
         baseFtsGeneration += 1
         let generation = baseFtsGeneration
         guard let rules = scopeRules, rules.hasTextRules else { return }
+        let historicalSpelling = historicalSpellingFolding
         Task { [weak self] in
             guard let self else { return }
             let catalogueMode = self.library.usesCatalogue
-            let expressions = await self.textExpressions(for: rules, catalogueMode: catalogueMode, stopOnCancel: false)
+            let expressions = await self.textExpressions(for: rules, catalogueMode: catalogueMode,
+                                                         stopOnCancel: false)
             guard generation == self.baseFtsGeneration else { return }
             var ranked: ContentIndex.RankedSearch?
             if let expression = rules.rankingExpression(catalogueMode: catalogueMode, resolvedExpressions: expressions) {
-                ranked = await self.indexer.searchRanked(expression: expression, snippetLimit: 0)
+                ranked = await self.indexer.searchRanked(expression: expression, snippetLimit: 0,
+                                                             historicalSpelling: historicalSpelling)
             }
             // One positive text rule is its own ranking expression: its hits are the ranked paths, not a second query.
             let textRules = rules.textRules
@@ -365,7 +370,7 @@ extension NavigationModel {
             if textRules.count == 1, textRules[0].op != .noWords, let ranked {
                 hits = [textRules[0].id: Set(ranked.paths)]
             } else {
-                hits = await self.textHits(expressions)
+                hits = await self.textHits(expressions, historicalSpelling: historicalSpelling)
             }
             let catalogueHits = await self.catalogueHits(for: rules)
             guard generation == self.baseFtsGeneration else { return }

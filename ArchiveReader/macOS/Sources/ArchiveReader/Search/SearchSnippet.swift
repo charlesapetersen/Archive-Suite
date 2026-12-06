@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveCore
 
 /// Keyword-in-context (KWIC) snippet support for full-text search results.
 ///
@@ -10,15 +11,10 @@ import Foundation
 /// The marks are the ASCII control characters STX (U+0002) / ETX (U+0003): they never occur in OCR
 /// body text, need no escaping inside an FTS5 string literal, and are trivial to split on.
 enum SearchSnippet {
-    /// Wraps the start of a matched term in a `snippet()` result.
-    static let openMark = "\u{2}"     // STX
-    /// Wraps the end of a matched term.
-    static let closeMark = "\u{3}"    // ETX
-    /// Rendered by `snippet()` where it elides text around the extracted fragment.
-    static let ellipsis = "…"
-    /// Fragment width (tokens) requested from `snippet()` — a compact KWIC window. FTS5 clamps to 1…64.
-    static let tokenCount = 12
-
+    static let openMark = SearchExcerpt.openMark
+    static let closeMark = SearchExcerpt.closeMark
+    static let ellipsis = SearchExcerpt.ellipsis
+    static let tokenCount = SearchExcerpt.tokenCount
     /// Wall-time cap on building the snippets for one search. Fragments are built best match first, and
     /// the rows left when it runs out show no preview, as rows past the snippet limit already do.
     static let timeBudget: TimeInterval = 0.25
@@ -33,89 +29,73 @@ enum SearchSnippet {
         "its", "of", "on", "or", "that", "the", "this", "to", "was", "were", "will", "with",
     ]
 
-    /// One run of a snippet. `isMatch` runs are the query terms FTS5 marked, to be emphasised.
-    struct Segment: Equatable, Sendable {
-        let text: String
-        let isMatch: Bool
-    }
+    typealias Segment = SearchExcerpt.Segment
 
-    /// Split a `snippet()` result (matches wrapped in `openMark`/`closeMark`) into ordered runs.
-    /// Robust to malformed input: a stray `closeMark` outside a match is dropped, a nested/duplicate
-    /// `openMark` is ignored, and an unterminated match runs to the end. Never throws — the worst case
-    /// degrades to a single plain-text run.
-    static func segments(from marked: String) -> [Segment] {
-        guard !marked.isEmpty else { return [] }
-        let open = Character(openMark)
-        let close = Character(closeMark)
-        var segments: [Segment] = []
-        var buffer = ""
-        var inMatch = false
-        func flush() {
-            if !buffer.isEmpty { segments.append(Segment(text: buffer, isMatch: inMatch)) }
-            buffer = ""
-        }
-        for ch in marked {
-            if ch == open {
-                if !inMatch { flush(); inMatch = true }   // ignore a duplicate/nested open
-            } else if ch == close {
-                if inMatch { flush(); inMatch = false }    // ignore a stray close
-            } else {
-                buffer.append(ch)
-            }
-        }
-        flush()
-        return segments
-    }
-
-    /// True if any run is a highlighted match — lets a caller skip rendering a match-free preview.
-    static func hasMatch(_ segments: [Segment]) -> Bool { segments.contains { $0.isMatch } }
+    static func segments(from marked: String) -> [Segment] { SearchExcerpt.segments(from: marked) }
+    static func hasMatch(_ segments: [Segment]) -> Bool { SearchExcerpt.hasMatch(segments) }
 
     /// A query term for `fragment(in:terms:)`: a folded word, matched whole or, for the query's last
     /// term as `ContentIndex.matchTerms` writes it, as a prefix.
     struct Term: Equatable, Sendable {
         let word: String
         let isPrefix: Bool
+        var historical: String? = nil
     }
 
     /// The `snippet()`-shaped fragment around the first matching word of `body`, built by scanning the
     /// text rather than by FTS5 (W40.fix-reader-fts-snippets). It is for a query made only of `stopWords`,
     /// which the snippet expression then keeps: `snippet()` on `the` took 0.9 s for one long sample body,
-    /// while this stops one window past the first match. Words are runs of letters and digits, compared
-    /// case- and diacritic-folded, as FTS5's default tokenizer does. `nil` when no word matches.
+    /// while this stops one window past the first match. It uses the same token boundaries and keys
+    /// as the index. Returns `nil` when no word matches.
     static func fragment(in body: String, terms: [Term], tokenCount: Int = tokenCount) -> String? {
         guard !terms.isEmpty, tokenCount > 0 else { return nil }
-        func matches(_ word: Substring) -> Bool {
-            let folded = word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            return terms.contains { $0.isPrefix ? folded.hasPrefix($0.word) : folded == $0.word }
-        }
-        func isWordCharacter(_ c: Character) -> Bool { c.isLetter || c.isNumber }
-        let lead = tokenCount / 3   // words kept before the first match
-        var before: [Range<String.Index>] = []   // up to `lead` words before the first match
-        var window: [Range<String.Index>] = []   // the first match and the words after it
-        var droppedBefore = false
-        var i = body.startIndex
-        while i < body.endIndex, before.count + window.count < tokenCount || window.isEmpty {
-            guard isWordCharacter(body[i]) else { i = body.index(after: i); continue }
-            var end = body.index(after: i)
-            while end < body.endIndex, isWordCharacter(body[end]) { end = body.index(after: end) }
-            if !window.isEmpty || matches(body[i..<end]) {
-                window.append(i..<end)
-            } else {
-                before.append(i..<end)
-                if before.count > lead { before.removeFirst(); droppedBefore = true }
+        func matches(_ keys: ArchiveSearchTokenizer.WordKeys) -> Bool {
+            terms.contains { term in
+                if term.isPrefix ? keys.standard.hasPrefix(term.word) : keys.standard == term.word { return true }
+                guard let source = keys.historical, let query = term.historical else { return false }
+                return term.isPrefix ? source.hasPrefix(query) : source == query
             }
-            i = end
         }
-        guard let first = (before + window).first, !window.isEmpty else { return nil }
+
+        let lead = tokenCount / 3
+        var before: [(Range<Int>, Bool)] = []
+        var window: [(Range<Int>, Bool)] = []
+        var droppedBefore = false
+        var droppedAfter = false
+        ArchiveSearchTokenizer.scan(body, historical: terms.contains { $0.historical != nil }) { keys, range in
+            if !window.isEmpty, before.count + window.count >= tokenCount {
+                droppedAfter = true
+                return false
+            }
+            let match = matches(keys)
+            if match || !window.isEmpty {
+                window.append((range, match))
+            } else {
+                before.append((range, false))
+                if before.count > lead {
+                    before.removeFirst()
+                    droppedBefore = true
+                }
+            }
+            return true
+        }
+        guard !window.isEmpty, let first = (before + window).first else { return nil }
+
+        let utf8 = body.utf8
+        func original(_ range: Range<Int>) -> String {
+            let lower = utf8.index(utf8.startIndex, offsetBy: range.lowerBound)
+            let upper = utf8.index(lower, offsetBy: range.count)
+            return String(decoding: utf8[lower..<upper], as: UTF8.self)
+        }
         var out = droppedBefore ? ellipsis : ""
-        var cursor = first.lowerBound
-        for range in before + window {
-            out += body[cursor..<range.lowerBound]
-            out += matches(body[range]) ? openMark + body[range] + closeMark : String(body[range])
+        var cursor = first.0.lowerBound
+        for (range, match) in before + window {
+            out += original(cursor..<range.lowerBound)
+            let text = original(range)
+            out += match ? openMark + text + closeMark : text
             cursor = range.upperBound
         }
-        // Text left out after the window gets an ellipsis; trailing punctuation alone is kept.
-        out += body[cursor...].contains(where: isWordCharacter) ? ellipsis : String(body[cursor...])
+        out += droppedAfter ? ellipsis : original(cursor..<utf8.count)
         return out
     }
 }

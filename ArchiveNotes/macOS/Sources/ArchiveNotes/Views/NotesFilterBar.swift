@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ArchiveCore
 import ArchiveCoreUI
 import ArchiveNotesCore
 
@@ -23,6 +24,7 @@ struct NotesFilterBar: View {
     @State private var pendingTag = ""
     @State private var showingSaveSheet = false
     @State private var showingDateFilter = false
+    @State private var showingSearchOptions = false
     /// The Dates button's label while its popover is open: the years as they were when it opened.
     @State private var datesLabelWhileOpen: String?
     @State private var smartFolderName = ""
@@ -213,6 +215,21 @@ struct NotesFilterBar: View {
                 .buttonStyle(.borderless)
                 .help("Clear the search")
                 .accessibilityIdentifier("an.filter.searchClear")
+            }
+            Button {
+                showingSearchOptions.toggle()
+            } label: {
+                Image(systemName: nav.historicalSpellingFolding ? "ellipsis.circle.fill" : "ellipsis.circle")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Search options")
+            .accessibilityIdentifier("an.search.options")
+            .help("Search options")
+            .popover(isPresented: $showingSearchOptions, arrowEdge: .bottom) {
+                Toggle(ArchiveSearchTokenizer.foldingTitle, isOn: $nav.historicalSpellingFolding)
+                    .help(ArchiveSearchTokenizer.foldingHelp)
+                    .accessibilityIdentifier("an.search.historicalSpelling")
+                    .padding(14)
             }
             Button("Advanced\u{2026}") { nav.openAdvancedSearch() }
                 .fixedSize()

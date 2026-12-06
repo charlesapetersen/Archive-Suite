@@ -306,20 +306,25 @@ extension NotesModel {
         return await index.search(query)
     }
 
+    func searchRanked(_ query: String, historicalSpelling: Bool) async -> NotesIndex.RankedSearch {
+        guard let index = await openIndexForQuery() else { return .init(ids: [], excerpts: [:]) }
+        return await index.searchRanked(query, historicalSpelling: historicalSpelling)
+    }
+
     /// The items an Advanced Search text rule's FTS5 expression matches (W40.notes-advanced-search), through
     /// the same `openIndexForQuery()` as `search(_:)`.
-    func search(expression: String) async -> [UUID] {
+    func search(expression: String, historicalSpelling: Bool = false) async -> [UUID] {
         guard !expression.isEmpty else { return [] }
         guard let index = await openIndexForQuery() else { return [] }
-        return await index.search(expression: expression)
+        return await index.search(expression: expression, historicalSpelling: historicalSpelling)
     }
 
     /// The index's answers for every text rule of `search`, by rule id.
-    func textHits(for search: NotesAdvancedSearch) async -> [UUID: Set<UUID>] {
+    func textHits(for search: NotesAdvancedSearch, historicalSpelling: Bool = false) async -> [UUID: Set<UUID>] {
         var hits: [UUID: Set<UUID>] = [:]
         for rule in search.textRules {
             guard let expression = rule.ftsExpression else { continue }
-            hits[rule.id] = Set(await self.search(expression: expression))
+            hits[rule.id] = Set(await self.search(expression: expression, historicalSpelling: historicalSpelling))
         }
         return hits
     }
