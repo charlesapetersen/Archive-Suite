@@ -223,9 +223,12 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
 - ⛔ **Tier‑2 review, scratch‑only tests and no‑force git discipline all stand.** "No production data" means **no
   compatibility burden** — not less care, and it skips no gate.
 
-**The personal DEVONthink import is queued for 2.0** (owner, 2026-11-30). It waits for the 2.0 gate and the
-owner's confirmation that Notes' basic structure is settled (2026-08-01). **Retain its full plan**, an explicit
-exception to the normal plan cleanup convention. See `SUITE_TODO.md` §"Archive Notes — DEVONthink import".
+**The personal DEVONthink import is queued for 1.1** (promoted from 2.0 by the owner, 2026-12-05). It waits for the
+102k corpus conversion (`W49.colab-corpus-convert`), the 1.1 Notes prerequisites (`W52.notes-multi-date`,
+`W52.notes-related-notes`, `W52.notes-chip-vertical-padding`, `W52.notes-copy-scannable-cite`), and the
+owner's confirmation (`W49.notes-devonthink-ready`) that Notes' basic structure is settled (2026-08-01).
+**Retain its full plan**, an explicit exception to the normal plan cleanup convention. See `SUITE_TODO.md`
+§"Archive Notes — DEVONthink import".
 
 **The bench cache** (`~/Library/Caches/ArchiveSuiteRehearsal`; owner, 2026-10-29, after it reached 92 GB and parked
 the engine). An item that completes deletes its own rebuildable scratch there (rendered pages, written PDFs, extracted

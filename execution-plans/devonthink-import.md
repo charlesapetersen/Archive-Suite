@@ -1,9 +1,11 @@
 # Execution plan — Import the personal DEVONthink database into Archive Notes
 
-**Status:** Queued for 2.0 by the owner on November 30, 2026 (`W49.notes-devonthink-import`). The import
-waits for `W50.v2-release` and the owner's confirmation (`W49.notes-devonthink-ready`) that the basic structure
-of Notes is settled. That condition comes from the August 1 instruction: *“We don't want to do that until
-we're happy with the basic structure of Notes as an app.”*
+**Status:** Promoted from 2.0 into **1.1** by the owner on December 5, 2026 (`W49.notes-devonthink-import`),
+sequenced right after the 102k corpus conversion (`W49.colab-corpus-convert`), the 1.1 Notes prerequisites
+(`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chip-vertical-padding`,
+`W52.notes-copy-scannable-cite`), and the owner's confirmation (`W49.notes-devonthink-ready`) that the basic
+structure of Notes is settled. That condition comes from the August 1 instruction: *“We don't want to do that
+until we're happy with the basic structure of Notes as an app.”*
 
 The full plan is retained under the same August 1 instruction. Begin with DTI-0 on copies of both databases
 when the gates open. The plan's preview, reconciliation and owner acceptance govern eventual adoption of the

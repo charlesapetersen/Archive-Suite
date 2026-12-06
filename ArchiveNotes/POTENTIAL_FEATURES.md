@@ -25,7 +25,7 @@ evidence these are one suite.
   `W49.notes-store-format` was the session's, not his). The survey (`execution-plans/storage-simplify.md` §6) found it simpler under the proposed homes: the build it needs is W49.reader-root-movable; a shared default location stays here as a wish.
 - **Zotero write-back** — Notes currently only *reads* Zotero metadata (D8, read-only client). A future iteration
   could create/update Zotero items from Notes. _(00-overview §15.5, §17 out-of-scope.)_
-- **"Copy Scannable Cite" on Zotero chips** — (owner, 2026-12-05, during DEVONthink sample testing) add a context-menu / chip action on Zotero references (`zotero-item` chips and the Zotero inspector) to copy a Zotero RTF/ODF Scannable Cite marker (`{ | Author, Year | | |zu:<userID>:<itemKey>}`) so users never have to keep raw Scannable Cite strings in note prose while still drafting with Scannable Cite.
+- **"Copy Scannable Cite" on Zotero chips** — **queued (`W52.notes-copy-scannable-cite`, owner 2026-12-05 for 1.1):** add a context-menu / chip action on Zotero references (`zotero-item` chips and the Zotero inspector) to copy a Zotero RTF/ODF Scannable Cite marker (`{ | Author, Year | | |zu:<userID>:<itemKey>}`) so users never have to keep raw Scannable Cite strings in note prose while still drafting with Scannable Cite.
 - **Extract re-snapshot / refresh from source** — declined (owner, 2026-11-20, call 27): extracts stay snapshots. Was: extracts are snapshot+link (D7), so source edits deliberately
   don't touch them; an opt-in affordance could re-pull the latest source-note text into an existing extract on
   demand. _(`00-overview` §17 out-of-scope.)_
