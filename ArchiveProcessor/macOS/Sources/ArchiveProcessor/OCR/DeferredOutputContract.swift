@@ -734,10 +734,257 @@ enum DeferredOutputContract {
                 check("S-116 switch off: no links or note-link warning", links == [0] && !statusWarns && !logWarns)
             }
         }
+        UserDefaults.standard.set(previousLogSetting, forKey: DefaultsKeys.writeLogFile)
+        do {
+            results += try await regeneratedNoteLinkChecks(in: root, config: config, model: model)
+        } catch {
+            results.append("FAIL: S-103 scratch run — \(error.localizedDescription)")
+        }
         if let previousTextLayerTest { setenv("TEXTLAYER_TEST", previousTextLayerTest, 1) }
         else { unsetenv("TEXTLAYER_TEST") }
-        UserDefaults.standard.set(previousLogSetting, forKey: DefaultsKeys.writeLogFile)
         finish(results)
+    }
+
+    private static func regeneratedNoteLinkChecks(in root: URL, config: SessionProcessingConfig,
+                                                  model: LLMModel) async throws -> [String] {
+        let fm = FileManager.default
+        let work = root.appendingPathComponent("regenerated-links")
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        let pages = ["body", "chapter", "endnotes"].map { work.appendingPathComponent($0 + ".jpg") }
+        let noteIndex = 1
+        let texts = [
+            ["An unrelated sentence continues the text."],
+            ["Chapter One"] + TextLayerTestDriver.printedNoteText,
+            ["Endnotes", "Notes to Chapter One",
+             "1. Another source for the same reference number.",
+             "2. A second competing source in the backmatter."]
+        ]
+        let baselines = [[680], [940, 840, 760, 680, 215, 165], [930, 830, 725, 675]]
+        for (index, page) in pages.enumerated() {
+            // Small raised digits give both sides of the link hit box the same fractional offset
+            // when qpdf serializes its rectangle to six decimal places.
+            _ = try TextLayerTestDriver.drawPrintedNotes(to: page, text: texts[index], baselines: baselines[index],
+                                                        bodyFontSize: 44)
+        }
+        // Scanned note evidence comes from the page image. The saved transcription is deliberately
+        // too sparse to place as a searchable image layer, so the comparison isolates link annotations.
+        let readings = pages.indices.map { index in
+            OCRResult(text: "Fixture transcription for page \(index + 1).",
+                      classification: index == 0 ? .documentStart : .documentContinuation,
+                      errorMessage: nil, errorCode: nil)
+        }
+        let settings = ResolvedSettingsSnapshot(
+            runID: UUID(), resolvedAt: Date(), collectionID: nil, projectID: nil, projectName: nil, macMemoryGB: 16,
+            values: [SettingsKey.linkPrintedNotes.rawValue: ResolvedSetting(value: .bool(true), layer: .general)])
+        var config = config
+        config.mergeDocuments = true
+        config.taggingMode = .none
+        config.pdfImageMB = 0
+        config.textColumns = 1
+        config.outputImageFile = false
+        let generator = PDFGenerator()
+        var results: [String] = []
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+            results.append("\(ok ? "PASS" : "FAIL"): S-103 \(name) \(detail)")
+        }
+        func destinations(_ url: URL, pages expectedPages: Int) throws -> [String] {
+            guard let doc = PDFDocument(url: url), doc.pageCount == expectedPages else {
+                throw PDFError.sourceUnreadable(url)
+            }
+            return (0..<doc.pageCount).flatMap { index in
+                (doc.page(at: index)?.annotations ?? []).filter { $0.type == "Link" }.map { annotation in
+                    let destination = annotation.destination ?? (annotation.action as? PDFActionGoTo)?.destination
+                    let target = destination?.page.map(doc.index(for:))
+                    return "\(index)->\(target.map(String.init) ?? "missing")"
+                }
+            }
+        }
+        let cleanParts = try pages.enumerated().map { index, page in
+            let out = work.appendingPathComponent("clean-\(index).pdf")
+            _ = try generator.generateOutput(imageURL: page, result: readings[index], model: model, outputURL: out,
+                                             textLayer: nil, linkPrintedNotes: false)
+            return out
+        }
+        try check("control parts were never linked", cleanParts.allSatisfy { try destinations($0, pages: 2).isEmpty })
+        let control = work.appendingPathComponent("clean-merge.pdf")
+        let report = try generator.mergeDocumentPDFs(sourcePDFs: cleanParts, outputURL: control, linkPrintedNotes: true)
+        let expected = try destinations(control, pages: 6)
+        check("whole-document control abstains on the competing notes", expected.isEmpty && !report.hasWarning,
+              "\(expected), \(report)")
+        let footnote = work.appendingPathComponent("footnote-only.pdf")
+        _ = try generator.generateOutput(imageURL: pages[noteIndex], result: readings[noteIndex], model: model, outputURL: footnote,
+                                         textLayer: nil, linkPrintedNotes: true)
+        let local = try destinations(footnote, pages: 2)
+        check("standalone control links to the local note", !local.isEmpty && local.allSatisfy { $0 == "0->0" }, "\(local)")
+
+        let singleton = work.appendingPathComponent("singleton.jpg")
+        try fm.copyItem(at: pages[noteIndex], to: singleton)
+        let reviewPages = pages + [singleton]
+        for manual in [false, true] {
+            let route = manual ? "Segment & Tag rotation" : "rotation review"
+            let output = work.appendingPathComponent(manual ? "manual" : "rotation")
+            try fm.createDirectory(at: output, withIntermediateDirectories: true)
+            let processor = OCRProcessor()
+            processor.activeResolvedSettings = settings
+            processor.activeRunConfig = config
+            processor.currentModel = model
+            processor.jobs = zip(reviewPages, readings + [readings[noteIndex]]).enumerated().map { index, pair in
+                var job = OCRJob(sourceURL: pair.0)
+                job.status = .succeeded
+                // Before either review, the classification would make each page its own document.
+                // Only after a turn does the user confirm that these pages belong together.
+                job.classification = .documentStart
+                let turned = index == noteIndex || pair.0 == singleton
+                job.result = pair.1.with(classification: .documentStart, rotationDegrees: turned ? 180 : 0)
+                return job
+            }
+            for (index, page) in reviewPages.enumerated() {
+                guard let reading = processor.jobs[index].result else { throw PDFError.sourceUnreadable(page) }
+                let component = output.appendingPathComponent("part-\(index).pdf")
+                _ = try generator.generateOutput(imageURL: page, result: reading, model: model, outputURL: component,
+                                                 textLayer: nil, linkPrintedNotes: false)
+                processor.outputURLMap[page] = component
+            }
+            guard let noteOutput = processor.outputURLMap[pages[noteIndex]] else {
+                throw PDFError.sourceUnreadable(pages[noteIndex])
+            }
+            let original = try Data(contentsOf: noteOutput)
+            if manual {
+                let review = Task {
+                    await processor.performManualSegmentAndTag(autoDate: false, provider: .appleVision, model: model,
+                                                               thinkingLevel: nil, apiKey: "", outputDirectory: output,
+                                                               preOCRed: false, files: reviewPages, runConfig: config)
+                }
+                while processor.manualSegContinuation == nil { await Task.yield() }
+                processor.manualSegImages[noteIndex].rotationDegrees = 0
+                processor.manualSegImages[pages.count].rotationDegrees = 0
+                processor.manualSegFocus = pages.count - 1
+                processor.manualSegEndAndTag()
+                let acceptedGroup = processor.manualSegCommitPendingSegment() != nil
+                processor.manualSegEndAndTag()
+                if acceptedGroup && processor.manualSegCommitPendingSegment() != nil && processor.manualSegCanFinish {
+                    processor.confirmManualSegTag()
+                } else {
+                    review.cancel()
+                    processor.manualSegContinuation?.resume()
+                    processor.manualSegContinuation = nil
+                }
+                check("\(route) was accepted", await review.value)
+            } else {
+                let review = Task { await processor.showRotationReview(files: reviewPages, runConfig: config) }
+                while processor.documentReviewContinuation == nil { await Task.yield() }
+                processor.documentReviewItems[noteIndex].rotationDegrees = 0
+                processor.documentReviewItems[pages.count].rotationDegrees = 0
+                processor.confirmDocumentReview()
+                await review.value
+                for index in 1..<pages.count {
+                    processor.updateClassification(at: index, to: .documentContinuation, runConfig: config)
+                }
+            }
+            try check("\(route) regenerated the turned page",
+                      processor.jobs[noteIndex].result?.rotationDegrees == 0 && Data(contentsOf: noteOutput) != original)
+            let componentLinks = try destinations(noteOutput, pages: 2)
+            if let standalone = processor.outputURLMap[singleton] {
+                _ = processor.tagOutput(["Scratch Review"], at: standalone, source: singleton, stampUnread: false)
+            }
+            await processor.performDocumentMerging(files: reviewPages, outputDirectory: output, runConfig: config)
+            guard let merged = processor.outputURLMap[pages[0]],
+                  pages.allSatisfy({ processor.outputURLMap[$0] == merged }) else {
+                check("\(route) assembled all three pages", false, "\(processor.statusMessage), component \(componentLinks)")
+                continue
+            }
+            let actual = try destinations(merged, pages: 6)
+            check("\(route) matches the never-linked merge", actual == expected,
+                  "component \(componentLinks), merged \(actual), control \(expected)")
+            if let standalone = processor.outputURLMap[singleton] {
+                let links = try destinations(standalone, pages: 2)
+                check("\(route) gives the standalone PDF its local link",
+                      !links.isEmpty && links.allSatisfy { $0 == "0->0" }, "\(links)")
+                try check("\(route) preserves the standalone PDF's Finder tag",
+                          MacOSTagger.readTags(from: standalone).contains("Scratch Review"))
+            } else {
+                check("\(route) kept a separate output for the singleton", false)
+            }
+        }
+
+        // Only legacy journals can enter the nondeferred branch. Resume the saved readings without OCR or review.
+        let resumeOut = work.appendingPathComponent("resume")
+        let state = work.appendingPathComponent("state")
+        try fm.createDirectory(at: resumeOut, withIntermediateDirectories: true)
+        try fm.createDirectory(at: state, withIntermediateDirectories: true)
+        let testStateKeys = ["ARCHIVEPROC_TEST_STATE_ROOT", "TEXTLAYER_TEST_STATE"]
+        let savedState = testStateKeys.map { ($0, ProcessInfo.processInfo.environment[$0]) }
+        for key in testStateKeys { setenv(key, state.path, 1) }
+        defer {
+            for (key, value) in savedState {
+                if let value { setenv(key, value, 1) } else { unsetenv(key) }
+            }
+        }
+        let manifest = OCRProcessor.pendingRunURL
+        guard manifest.deletingLastPathComponent().standardizedFileURL == state.standardizedFileURL else {
+            return results + ["FAIL: S-103 run journal was not redirected into scratch"]
+        }
+        let defaults = UserDefaults.standard
+        let previousArguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = previousArguments
+        arguments[DefaultsKeys.mergeDocuments] = true
+        arguments[DefaultsKeys.taggingModeRaw] = TaggingMode.none.rawValue
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(previousArguments, forName: UserDefaults.argumentDomain) }
+        let builder = OCRProcessor()
+        guard await builder.beginCatalogueRun(outputRoot: resumeOut, sources: reviewPages),
+              let catalogue = builder.catalogueRun else {
+            return results + ["FAIL: S-103 resume catalogue was not set up"]
+        }
+        let paths = pages.indices.map { catalogue.workingRoot.appendingPathComponent("missing-\($0).pdf") }
+        let standalone = catalogue.workingRoot.appendingPathComponent("regenerated-singleton.pdf")
+        let standaloneReading = readings[noteIndex].with(classification: .documentStart, rotationDegrees: 0)
+        let savedReadings = readings + [standaloneReading]
+        let savedPaths = paths + [standalone]
+        // A previous process wrote this singleton before Stop. Resume must discover its pending
+        // note pass from the catalogue journal, even though the derivative already exists.
+        try builder.keepRegeneratedNoteLinkWork([standalone])
+        _ = try generator.generateOutput(imageURL: singleton, result: standaloneReading, model: model,
+                                         outputURL: standalone, textLayer: nil,
+                                         catalogueIdentity: builder.catalogueWriteIdentity(for: standalone),
+                                         linkPrintedNotes: true, deferNoteLinks: true)
+        try check("saved singleton awaits its note pass",
+                  OCRProcessor.savedCatalogueRun()?.regeneratedOutputsAwaitingNoteLinks == [standalone]
+                      && destinations(standalone, pages: 2).isEmpty)
+        var pending = OCRProcessor.PendingRun(
+            provider: .appleVision, model: model, thinkingLevel: nil, fileURLs: reviewPages, outputDirectory: resumeOut,
+            enableTagging: false, enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, preOCRedInput: true, previousTextCharCount: 0, sendPreviousImage: false,
+            customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
+            completedResults: Dictionary(uniqueKeysWithValues: zip(reviewPages.indices.map(String.init), savedReadings)),
+            runFingerprint: nil, exportOriginals: false, localAgent: nil, runtimeConfig: nil)
+        pending.resolvedSettings = settings
+        pending.completedOutputPaths = Dictionary(uniqueKeysWithValues: zip(reviewPages.indices.map(String.init), savedPaths.map(\.path)))
+        guard OCRProcessor.pendingRunIsSelfConsistent(pending), OCRProcessor._testWritePendingRun(pending, to: manifest),
+              paths.allSatisfy({ !fm.fileExists(atPath: $0.path) }) else {
+            return results + ["FAIL: S-103 legacy resume journal or missing-output precondition"]
+        }
+        builder.catalogueRunLease = nil
+        let resumed = OCRProcessor()
+        var resumeStages: [String] = []
+        let status = resumed.$statusMessage.sink { resumeStages.append($0) }
+        await resumed.resumeRun(apiKey: "")
+        status.cancel()
+        check("nondeferred resume rebuilt the missing PDFs", resumeStages.contains("Rebuilding 3 missing PDFs…"))
+        if let merged = resumed.outputURLMap[pages[0]], pages.allSatisfy({ resumed.outputURLMap[$0] == merged }) {
+            let actual = try destinations(merged, pages: 6)
+            check("nondeferred resume matches the never-linked merge", actual == expected,
+                  "merged \(actual), control \(expected)")
+        } else {
+            check("nondeferred resume assembled all three pages", false, resumeStages.joined(separator: " | "))
+        }
+        if let restored = resumed.outputURLMap[singleton] {
+            let links = try destinations(restored, pages: 2)
+            check("nondeferred resume finishes the existing singleton's note pass", links == local, "\(links)")
+        } else {
+            check("nondeferred resume restored the existing singleton PDF", false)
+        }
+        return results
     }
 
     private static func makeJPEG(_ url: URL, shade: Double) -> Bool {

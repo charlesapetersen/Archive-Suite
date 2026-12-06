@@ -1911,7 +1911,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/PDFGenerator.swift, mergeDocumentPDFs; PDFNoteLinkWriter.append; the direct generateOutput calls in OCRProcessor+Tagging.swift, OCRProcessor+ReviewFlows.swift and OCRProcessor+Pipeline.swift.
 - **Suspected behaviour:** These calls link the per-page PDF first. Merging keeps its annotation even when the whole document's local and backmatter evidence would leave that marker unlinked. S-088 covers the disabled switch.
 - **Would confirm or clear it:** Exercise both rotation regeneration callers and the nondeferred missing-PDF rebuild with note linking on. Compare annotations in the merged PDF with a merge from never-linked parts containing a competing local and backmatter note number. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s103-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s103-verify` (this commit). Regenerated components wait for final grouping so the assembled document resolves the competing notes once. Standalone note work survives Resume.
+- **Evidence:** The unpatched merge retained one same-page link on all three routes. Each patched merge has zero links, matching the never-linked control. The rotated and resumed standalone PDFs still link their local notes. [Red and green results](evidence/processor/W49.proc-s103-verify.md).
 
 ### S-104 · Resume can switch Claude's break voter from the plan to the billed Anthropic API
 

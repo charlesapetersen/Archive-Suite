@@ -212,6 +212,16 @@ extension OCRProcessor {
         noteLinkWarnings.removeAll { $0.source == source }
         if report.hasWarning { noteLinkWarnings.append((source, report)) }
     }
+
+    /// A rotation or restore can write before the final document boundaries are known.
+    func recordRegeneratedNoteLinks(_ report: NoteLinkReport, scan: PDFNoteLinkWriter.Scan?,
+                                    forSource source: URL, output: URL, deferred: Bool) {
+        recordNoteLinks(report, forSource: source)
+        if deferred {
+            outputNoteScans[output] = scan
+            regeneratedOutputsAwaitingNoteLinks[source] = output
+        }
+    }
     /// W49.proc-table-csv-verify (S-085): record one output's CSV write: the CSVs this processor wrote, and the
     /// input whose CSV failed (a later write of the same output replaces the entry).
     func recordTableCSV(_ write: TableCSVWrite, beside pdf: URL, forSource source: URL) {
@@ -271,6 +281,7 @@ extension OCRProcessor {
         searchableFormNotes = []
         noteLinkWarnings = []
         outputNoteScans = [:]
+        regeneratedOutputsAwaitingNoteLinks = [:]
         tableCSVFailures = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
@@ -1470,6 +1481,8 @@ extension OCRProcessor {
                         let layerOptions = textLayerOptions
                         let identity = catalogueWriteIdentity(for: outputURL)
                         let linkNotes = linksPrintedNotes
+                        let deferNotes = linkNotes && outputSettings.mergeDocuments
+                        if deferNotes { try keepRegeneratedNoteLinkWork([outputURL]) }
                         let output = try await PDFGenerator.runWorker {
                             try PDFGenerator().generateOutput(
                                 imageURL: imageURL, result: updated, model: model, outputURL: outputURL,
@@ -1482,15 +1495,15 @@ extension OCRProcessor {
                                 textLayer: layerOptions,
                                 sourceFormat: OutputForm.format(ofExtension: source.pathExtension),
                                 photographed: CompressedPage.isCameraPhoto(source),   // W42.stroke-weight-processor
-                                catalogueIdentity: identity, linkPrintedNotes: linkNotes
+                                catalogueIdentity: identity, linkPrintedNotes: linkNotes, deferNoteLinks: deferNotes
                             )
                         }
                         guard !Task.isCancelled else { return false }
                         recordImagePage(output.imagePage, forSource: source)
                         recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
-                        recordNoteLinks(output.noteLinks, forSource: source)
-                        if outputSettings.mergeDocuments { outputNoteScans[outputURL] = output.noteScan }
+                        recordRegeneratedNoteLinks(output.noteLinks, scan: output.noteScan, forSource: source,
+                                                   output: outputURL, deferred: deferNotes)
                     } catch is CancellationError {
                         return false
                     } catch {
@@ -2631,8 +2644,37 @@ extension OCRProcessor {
         return segs.filter { !$0.isBox && !$0.isFolder && $0.pdfURLs.count > 1 }
     }
 
+    /// Apply local notes to regenerated outputs that the final review left as separate PDFs.
+    func linkRegeneratedStandalones(excluding mergeSources: Set<URL>) async {
+        let savedOutputs = catalogueRun?.regeneratedOutputsAwaitingNoteLinks ?? []
+        guard !regeneratedOutputsAwaitingNoteLinks.isEmpty || !savedOutputs.isEmpty else { return }
+        for job in jobs {
+            guard !Task.isCancelled else { return }
+            let source = job.sourceURL
+            guard job.status != .removed, !mergeSources.contains(source),
+                  let result = job.result, result.classification != .boxLabel, result.classification != .folderLabel,
+                  PDFGenerator.allowsNoteScan(for: result),
+                  let output = outputURLMap[source],
+                  savedOutputs.contains(output) || regeneratedOutputsAwaitingNoteLinks[source] == output,
+                  outputNoteScans[output] != .skip else { continue }
+            let scan = outputNoteScans[output]
+            let report: NoteLinkReport
+            do {
+                report = try await PDFGenerator.runWorker(priority: .utility) {
+                    try PDFGenerator.linkRegeneratedOutput(output, source: source, scan: scan)
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                report = NoteLinkReport(failure: .patchFailed)
+            }
+            guard !Task.isCancelled else { return }
+            if outputURLMap[source] == output { recordNoteLinks(report, forSource: source) }
+        }
+    }
+
     /// Merge multi-page document segments into single PDFs.
-    /// Each segment with >1 page gets combined. Single-page segments are left as-is.
+    /// Each segment with >1 page gets combined. Single-page segments keep their own PDFs.
     typealias MergedTagWriter = (_ tags: [String], _ url: URL,
                                  _ appColor: String?, _ colorIsAuthoritative: Bool) throws -> Void
 
@@ -2643,12 +2685,18 @@ extension OCRProcessor {
         tagWriter: MergedTagWriter? = nil
     ) async {
         let multiPageSegments = multiPageSegmentsForMerge(files: files)
-        defer { outputNoteScans.removeAll() }
-        guard !multiPageSegments.isEmpty else { return }
+        defer {
+            outputNoteScans.removeAll()
+            regeneratedOutputsAwaitingNoteLinks.removeAll()
+        }
+        let linkNotes = linksPrintedNotes
+        if linkNotes {
+            await linkRegeneratedStandalones(excluding: Set(multiPageSegments.flatMap(\.pdfURLs)))
+        }
+        guard !Task.isCancelled, !multiPageSegments.isEmpty else { return }
 
         statusMessage = "Merging \(multiPageSegments.count) multi-page documents…"
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
-        let linkNotes = linksPrintedNotes
         let skippedSources: Set<URL> = linkNotes ? Set(jobs.compactMap { job in
             guard let result = job.result, !PDFGenerator.allowsNoteScan(for: result) else { return nil }
             return job.sourceURL

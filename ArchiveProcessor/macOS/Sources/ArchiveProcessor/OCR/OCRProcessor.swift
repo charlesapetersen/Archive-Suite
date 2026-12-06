@@ -363,6 +363,7 @@ class OCRProcessor: ObservableObject {
     var outputURLMap: [URL: URL] = [:]
     /// Position evidence for the current run's component PDFs, keyed by the written derivative.
     var outputNoteScans: [URL: PDFNoteLinkWriter.Scan] = [:]
+    var regeneratedOutputsAwaitingNoteLinks: [URL: URL] = [:]  // source → generated PDF
     /// W49.proc-unified-pipeline-2 — outputs whose reading is saved in `pending_run.json` and whose PDF is not written
     /// yet, by reserved output path. `materializeDeferredOutputs` writes each one once, after the reviews.
     var deferredOutputs: [URL: DeferredOutput] = [:]

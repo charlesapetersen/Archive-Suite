@@ -2424,6 +2424,17 @@ extension OCRProcessor {
                         ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: r.outputURL))))
                 }
             } else if !toGenerate.isEmpty {
+                let deferNotes = linkNotes && runOutputSettings.mergeDocuments
+                if deferNotes {
+                    do {
+                        try keepRegeneratedNoteLinkWork(toGenerate.map(\.outputURL))
+                    } catch {
+                        isProcessing = false
+                        checkForPendingBatch()
+                        statusMessage = "Could not save the pending note-link work. The interrupted run is kept for Resume."
+                        return
+                    }
+                }
                 let model = pending.model
                 let gatewayName = currentGateway?.displayName
                 let localAgentDisplayName = currentLocalAgent?.provenanceDisplayName
@@ -2458,7 +2469,8 @@ extension OCRProcessor {
                                               localAgentModelName: localAgentModelName,
                                               pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions,
                                               sourceFormat: OutputForm.format(ofExtension: (g.fileName as NSString).pathExtension),
-                                              catalogueIdentity: identities[g.outputURL], linkPrintedNotes: linkNotes)
+                                              catalogueIdentity: identities[g.outputURL], linkPrintedNotes: linkNotes,
+                                              deferNoteLinks: deferNotes)
                             if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
                             noteLinks[g.outputURL] = outcome.noteLinks
                             scans[g.outputURL] = outcome.noteScan
@@ -2476,12 +2488,14 @@ extension OCRProcessor {
                 }
                 guard !Task.isCancelled else { return }
                 failedRegenURLs = regen.failed
-                if runConfig.mergeDocuments { outputNoteScans = regen.scans }
                 for r in restores where regen.placeholders.contains(r.outputURL) {
                     recordImagePage(.placeholder, forSource: r.sourceURL)
                 }
                 for r in restores {
-                    if let report = regen.noteLinks[r.outputURL] { recordNoteLinks(report, forSource: r.sourceURL) }
+                    if let report = regen.noteLinks[r.outputURL] {
+                        recordRegeneratedNoteLinks(report, scan: regen.scans[r.outputURL], forSource: r.sourceURL,
+                                                   output: r.outputURL, deferred: deferNotes)
+                    }
                     if let csv = regen.csvs[r.outputURL] { recordTableCSV(csv, beside: r.outputURL, forSource: r.sourceURL) }
                 }
             }

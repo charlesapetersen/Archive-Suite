@@ -173,16 +173,18 @@ extension TextLayerTestDriver {
     ]
 
     /// Landscape ink centered on a portrait letter page leaves different image and PDF coordinates.
-    static func drawPrintedNotes(to url: URL) throws -> CGImage {
+    static func drawPrintedNotes(to url: URL, text: [String] = printedNoteText,
+                                 baselines: [Int] = [840, 760, 680, 215, 165],
+                                 bodyFontSize: CGFloat = 52) throws -> CGImage {
         let width = 1600, height = 1050
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                       bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(),
                                       bitmapInfo: CGImageAlphaInfo.none.rawValue) else { throw PDFError.writeFailed }
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        for (index, baseline) in [840, 760, 680, 215, 165].enumerated() {
-            let font = CTFontCreateWithName("Times-Roman" as CFString, index < 3 ? 52 : 35, nil)
-            let string = CFAttributedStringCreate(nil, printedNoteText[index] as CFString,
+        for (line, baseline) in zip(text, baselines) {
+            let font = CTFontCreateWithName("Times-Roman" as CFString, baseline > 250 ? bodyFontSize : 35, nil)
+            let string = CFAttributedStringCreate(nil, line as CFString,
                                                   [kCTFontAttributeName: font] as CFDictionary)!
             context.textPosition = CGPoint(x: 125, y: baseline)
             CTLineDraw(CTLineCreateWithAttributedString(string), context)

@@ -76,6 +76,21 @@ extension OCRProcessor {
         }
     }
 
+    /// Save the pending note pass before a regeneration can install its unlinked working PDF.
+    func keepRegeneratedNoteLinkWork(_ outputs: [URL]) throws {
+        guard var run = catalogueRun else { return }
+        guard catalogueRunLease != nil, run.files == nil, run.hasWorkingDirectory,
+              outputs.allSatisfy(run.contains) else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        let pending = run.regeneratedOutputsAwaitingNoteLinks ?? []
+        let updated = pending.union(outputs)
+        guard updated != pending else { return }
+        run.regeneratedOutputsAwaitingNoteLinks = updated
+        try run.save(to: Self.pendingCatalogueURL)
+        catalogueRun = run
+    }
+
     private struct PreservationIntakeFailure: LocalizedError {
         let filename: String
         var errorDescription: String? { "Could not verify the full-resolution original for “\(filename)”. Check that the source is available, then try again." }

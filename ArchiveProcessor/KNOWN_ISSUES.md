@@ -39,6 +39,15 @@ It also leaves a lone parenthesis such as "(Berlin, 1958)" unlinked when the tex
   links a lone surviving page after an OCR hold. A failed merge keeps the individual PDFs and reports the
   deferred links at Finish. [Verification](../verification/evidence/processor/W49.proc-note-link-switch-verify.md) (accepted: fixed by W49.proc-note-link-switch-verify).
 
+## FIXED (S-103, 2026-12-06) — Regenerated pages kept a wrong note link after merge
+
+Both rotation reviews and the missing-PDF rebuild now defer linking when
+Merge Documents is enabled. The assembled PDF can leave a reference
+unlinked when local and backmatter notes compete. Pages that stay separate
+get their own note pass, including when the saved run resumes.
+[Verification](../verification/evidence/processor/W49.proc-s103-verify.md).
+(accepted: fixed by W49.proc-s103-verify in this commit)
+
 ## FIXED (S-116, 2026-12-06) — Process Files silently filed components with missing printed-note links
 
 When a planned merge fails or only one component is available, Process Files names the affected inputs

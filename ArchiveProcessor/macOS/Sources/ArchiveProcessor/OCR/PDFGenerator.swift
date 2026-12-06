@@ -403,6 +403,33 @@ struct PDFGenerator {
         guard result == 0 else { throw PDFError.writeFailed }
     }
 
+    /// The PDF already has its final header and Finder metadata. Patch a private copy before publication.
+    static func linkRegeneratedOutput(_ output: URL, source: URL, scan: PDFNoteLinkWriter.Scan?) throws -> NoteLinkReport {
+        try Task.checkCancellation()
+        let properties = try output.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard properties.isRegularFile == true, properties.isSymbolicLink == false,
+              !OutputFileSafety.isSameFile(output, source), !OutputFileSafety.isFiledCatalogue(at: output) else {
+            throw PDFError.writeFailed
+        }
+        let fm = FileManager.default
+        let staging = try stagingDirectory(in: output.deletingLastPathComponent())
+        defer { try? fm.removeItem(at: staging) }
+        let base = staging.appendingPathComponent("before-links.pdf")
+        try fm.copyItem(at: output, to: base)
+        let pageCount = CGPDFDocument(base as CFURL)?.numberOfPages ?? 1
+        let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
+        let linked = try PDFNoteLinkWriter.linkedCandidate(base, budget: budget, scans: [0: scan].compactMapValues { $0 })
+        if linked.url != base {
+            guard fm.contentsEqual(atPath: base.path, andPath: output.path),
+                  !OutputFileSafety.isSameFile(output, source), !OutputFileSafety.isFiledCatalogue(at: output) else {
+                throw PDFError.writeFailed
+            }
+            try OutputFileSafety.copyExtendedAttributes(from: output, to: linked.url)
+            try installArchival(linked.url, at: output)
+        }
+        return linked.report
+    }
+
     @discardableResult
     private static func writeQuartz(to url: URL, pageCount: Int, pageHeaders: [String?]?,
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,

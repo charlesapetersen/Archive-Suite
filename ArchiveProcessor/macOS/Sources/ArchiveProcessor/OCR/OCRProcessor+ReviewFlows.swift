@@ -1517,6 +1517,8 @@ extension OCRProcessor {
                     let layerOptions = textLayerOptions
                     let identity = catalogueWriteIdentity(for: outputURL)
                     let linkNotes = linksPrintedNotes
+                    let deferNotes = linkNotes && pdfSettings.mergeDocuments
+                    if deferNotes { try keepRegeneratedNoteLinkWork([outputURL]) }
                     let output = try await PDFGenerator.runWorker {
                         try pdfGen.generateOutput(
                             imageURL: imageURL,
@@ -1532,14 +1534,15 @@ extension OCRProcessor {
                             textLayer: layerOptions,
                             sourceFormat: OutputForm.format(ofExtension: source.pathExtension),
                             photographed: CompressedPage.isCameraPhoto(source),   // W42.stroke-weight-processor
-                            catalogueIdentity: identity, linkPrintedNotes: linkNotes
+                            catalogueIdentity: identity, linkPrintedNotes: linkNotes, deferNoteLinks: deferNotes
                         )
                     }
+                    guard !Task.isCancelled else { return }
                     recordImagePage(output.imagePage, forSource: source)
                     recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
-                    recordNoteLinks(output.noteLinks, forSource: source)
-                    if pdfSettings.mergeDocuments { outputNoteScans[outputURL] = output.noteScan }
+                    recordRegeneratedNoteLinks(output.noteLinks, scan: output.noteScan, forSource: source,
+                                               output: outputURL, deferred: deferNotes)
                 } catch is CancellationError {
                     return
                 } catch {

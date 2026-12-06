@@ -47,6 +47,9 @@ struct ProcessorCatalogueRun: Codable, Sendable {
     var preservationIntake: [URL: ProcessorPreservationFiling.Intake]?
     var files: [File]?
     var inputJournalDigests: [String: String]?
+    /// Working derivatives whose note pass waits for final grouping. Retained until filing so a Stop
+    /// after regeneration can still finish the note pass when the run resumes.
+    var regeneratedOutputsAwaitingNoteLinks: Set<URL>? = nil
     /// Captured source bytes at run start. When the output plan is frozen, only successfully
     /// read sources represented in the plan stay here, so recovery can complete the same handoff.
     var captureHandoffPhotos: [URL: PreservationCopy.Fingerprint]?
@@ -116,6 +119,7 @@ struct ProcessorCatalogueRun: Codable, Sendable {
         guard run.workingRoot.deletingLastPathComponent().standardizedFileURL == stateRoot,
               name.hasPrefix(prefix), UUID(uuidString: String(name.dropFirst(prefix.count))) != nil,
               run.outputRoot.isFileURL, run.hasWorkingDirectory,
+              (run.regeneratedOutputsAwaitingNoteLinks ?? []).allSatisfy({ $0.isFileURL && run.contains($0) }),
               (run.files ?? []).allSatisfy({ run.contains($0.workingPDF) && run.contains($0.prepared) && $0.filing.root == run.outputRoot
                   && $0.exports.allSatisfy { run.contains($0.prepared) } }) else {
             throw CocoaError(.fileReadCorruptFile)
