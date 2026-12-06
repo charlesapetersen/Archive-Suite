@@ -208,9 +208,11 @@ The Mac retains active holds and the zeros that superseded them in its session's
 folder. The hold persists across disconnects until the phone reconnects and reports a newer zero.
 Cancel Finish leaves the session open. While the relay receiver is enabled, Finish waits for a successful
 scan that starts after the tap when there is evidence of relay activity. After a restart, if every saved
-relay report is drained and a direct phone has reported its queue, Finish can proceed when the relay
-cannot start or the new scan cannot list objects. Restored pending reports, a relay ledger without saved
-queue reports, and newly observed relay photos or pending reports still require a successful scan.
+relay report is drained, Finish can proceed when the relay cannot start or the new scan cannot list
+objects if each saved sender’s latest direct report shows zero at or after its saved drain revision. Restored
+pending reports, a relay ledger without saved queue reports, and newly observed relay photos or pending
+reports still require a successful scan. When Finish stays pending after a failed listing, the Mac
+shows that Drive couldn’t check for more photos.
 An idle report alone leaves wired and Wi-Fi sessions free to finish. The Mac can account for a pending
 page once its report reaches the relay.
 

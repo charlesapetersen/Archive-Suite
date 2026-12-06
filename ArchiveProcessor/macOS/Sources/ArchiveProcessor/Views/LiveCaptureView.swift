@@ -530,8 +530,8 @@ struct LiveCaptureView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if session.relayPhonePendingCount > 0 {
                     Text("Waiting for the phone to send \(session.relayPhonePendingCount) more photo(s).")
-                } else {
-                    Text("Waiting for Drive to check for more photos.")
+                } else if let message = liveProc.finishRelayScanMessage {
+                    Text(message)
                 }
                 Text("If this continues, cancel Finish, check Drive sign-in, then restart the connection and try Finish again.")
             }

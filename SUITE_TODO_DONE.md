@@ -21063,3 +21063,8 @@ the same three lines and landing them separately would silently revert part of t
   The Debug build, all 64 Processor unit tests, and the focused note-link, catalogue, Review Saved Photos, recovery, deferred-output, merge, output-safety, and Process Files warning checks passed under the shared heavy-work lock. The full text-layer script hit its previously recorded report timeout. [Verification evidence](verification/evidence/processor/W49.proc-s112-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s112-verify -->
+
+- [x] **W49.proc-s113-verify — Verify and fix S-113: a direct heartbeat from one phone can bypass another phone's failed Drive check [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Reproduced Finish completing phone B’s document while its second page was still waiting in Drive. Finish now shows when Drive couldn’t check for more photos and keeps the document open until the check succeeds or every sender in the drained history reports an empty queue over a direct connection. The recovered scan received the waiting page before completing the document. Verified under the shared heavy-work lock with a clean Debug build, 20 FileRelay checks, 64 Processor unit tests, the relay, recovery and manifest checks, and a headless Android-to-Mac filing run. [Verification evidence](verification/evidence/processor/W49.proc-s113-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s113-verify -->

@@ -1994,7 +1994,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Net/FileRelayReceiver.swift, scanOnce; Capture/CaptureSession.swift, isWaitingForRelayScan; LiveCaptureProcessor, finishSession and pending Finish checks.
 - **Suspected behaviour:** A fresh list failure leaves restored reports as the only relay evidence. Any direct status can waive the scan gate even when it came from a different phone and the unseen phone has new work.
 - **Would confirm or clear it:** In FileRelayTestDriver restore drained phone B, send a direct report from phone A, and make the listing throw with a new B sidecar waiting. Check Finish and its message. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s113-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s113-verify` (this commit). Finish reports a failed Drive check and stays pending when a phone in the saved relay history still needs to be checked. A matching direct zero keeps the offline exception for a returning phone.
+- **Evidence:** Unpatched, a direct zero from phone A dropped the Drive wait and completed phone B’s document before its second page arrived. Patched, Finish showed the failed check and completed the document with both pages after Drive recovered. [Unpatched and patched results](evidence/processor/W49.proc-s113-verify.md).
 
 ### S-114 · Capture settings hide failures to read or save the Drive client secret
 

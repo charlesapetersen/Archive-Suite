@@ -44,7 +44,7 @@ final class CaptureSession: ObservableObject {
     private var savedRelayReports: [UUID: PhoneReport] = [:]
     private var relayDrainURL: URL { incomingFolder.appendingPathComponent("relay-drain.json") }
     private var hasSeenRelayTraffic = false
-    private var hasReceivedDirectStatus = false
+    private var directPhoneReports: [UUID: PhoneQueueStatus] = [:]
     private var relayWatcherUnavailable = false
     private var relayScanFailed = 0
     private var lastRelayPhotoScan = 0
@@ -52,14 +52,19 @@ final class CaptureSession: ObservableObject {
     private(set) var relayScanStarted = 0
     private(set) var relayScanFinished = 0
 
-    func isWaitingForRelayScan(_ scan: Int) -> Bool {
-        guard relayScanExpected, relayScanFinished < max(scan, lastRelayPhotoScan) else { return false }
-        if hasSeenRelayTraffic { return true }
-        // A restored, drained relay history warrants a fresh check when Drive can be reached.
-        // A direct phone can finish offline when those saved zeros are the only relay evidence.
+    func relayScanWaitMessage(_ scan: Int) -> String? {
+        guard relayScanExpected, relayScanFinished < max(scan, lastRelayPhotoScan) else { return nil }
         let relayUnavailable = relayWatcherUnavailable
             || (relayScanFailed == relayScanStarted && relayScanFailed >= scan)
-        return !savedRelayReports.isEmpty && !(relayUnavailable && hasReceivedDirectStatus)
+        if !hasSeenRelayTraffic {
+            guard !savedRelayReports.isEmpty else { return nil }
+            // With only saved zeros, each phone in the relay history can account for its own queue directly.
+            if relayUnavailable, savedRelayReports.allSatisfy({ sender, report in
+                guard let direct = directPhoneReports[sender] else { return false }
+                return direct.pending == 0 && direct.revision >= report.drainedRevision
+            }) { return nil }
+        }
+        return relayUnavailable ? "Drive couldn’t check for more photos." : "Waiting for Drive to check for more photos."
     }
 
     var relayPhonePendingCount: Int {
@@ -80,8 +85,10 @@ final class CaptureSession: ObservableObject {
     var phonePendingActive: Bool { phonePendingCount > 0 }
 
     func updatePhonePending(_ count: Int, status: PhoneQueueStatus? = nil) {
-        hasReceivedDirectStatus = true
         if let status {
+            if status.revision > (directPhoneReports[status.sender]?.revision ?? 0) {
+                directPhoneReports[status.sender] = status
+            }
             recordPhoneStatus(status, viaRelay: false)
         } else {
             phonePendingAt = Date()

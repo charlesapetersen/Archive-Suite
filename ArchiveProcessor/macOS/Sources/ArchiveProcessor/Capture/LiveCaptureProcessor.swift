@@ -157,7 +157,8 @@ final class LiveCaptureProcessor: ObservableObject {
     @Published private(set) var pendingFinish = false
     private var finishNeedsOpenGroupCompletion = false
     private var finishAfterRelayScan = 0
-    @Published private(set) var finishWaitingForRelayScan = false
+    @Published private(set) var finishRelayScanMessage: String?
+    var finishWaitingForRelayScan: Bool { finishRelayScanMessage != nil }
     /// Segments still being processed (OCR or tagging) **that can still resolve** — the count behind the
     /// pending-finish row's "(N left)" and the capture panel's "Processing…" spinner.
     ///
@@ -2550,7 +2551,7 @@ final class LiveCaptureProcessor: ObservableObject {
         finishNeedsOpenGroupCompletion = true
         // Keep the tap's scan boundary even if relay traffic first appears while Finish is pending.
         finishAfterRelayScan = session.relayScanStarted + 1
-        if !session.isWaitingForRelayScan(finishAfterRelayScan), session.relayPhonePendingCount == 0,
+        if session.relayScanWaitMessage(finishAfterRelayScan) == nil, session.relayPhonePendingCount == 0,
            !completeOpenGroupsForFinish() { return }
         let wasPending = pendingFinish
         pendingFinish = true
@@ -2627,7 +2628,7 @@ final class LiveCaptureProcessor: ObservableObject {
     func cancelPendingFinish() {
         guard pendingFinish else { return }
         pendingFinish = false
-        finishWaitingForRelayScan = false
+        finishRelayScanMessage = nil
         session.statusMessage =
             "Finish cancelled — the session is still open. Tap Finish session again when you're ready."
     }
@@ -2641,9 +2642,9 @@ final class LiveCaptureProcessor: ObservableObject {
     /// waits for processing to complete instead of dropping unstaged segments from the review.
     private func proceedToFinishIfReady() {
         guard !stagingManifestBlocked, pendingFinish else { return }
-        let waitingForScan = session.isWaitingForRelayScan(finishAfterRelayScan)
-        if finishWaitingForRelayScan != waitingForScan { finishWaitingForRelayScan = waitingForScan }
-        guard !waitingForScan, session.relayPhonePendingCount == 0 else { return }
+        let scanMessage = session.relayScanWaitMessage(finishAfterRelayScan)
+        if finishRelayScanMessage != scanMessage { finishRelayScanMessage = scanMessage }
+        guard scanMessage == nil, session.relayPhonePendingCount == 0 else { return }
         if finishNeedsOpenGroupCompletion, !completeOpenGroupsForFinish() { return }
         // Only count segments that still EXIST — a status left at .ocr/.tagging for a group whose photos
         // were deleted (thumbnail X) or reclassified away (X-Replaces) can never resolve (no group → no tag
@@ -3553,7 +3554,7 @@ final class LiveCaptureProcessor: ObservableObject {
         rotationReviewPages.removeAll()
         currentCollectionKey = "__unfiled__"
         pendingFinish = false
-        finishWaitingForRelayScan = false
+        finishRelayScanMessage = nil
         entitySettings = nil
         lockedDayFirst = nil
         lockedDateBounds = nil

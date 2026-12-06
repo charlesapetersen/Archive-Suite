@@ -82,11 +82,13 @@ enum FileRelayTestDriver {
             r.prepareForTest(); return r
         }
         func writePhoto(_ dir: URL, _ g: String, _ s: Int, _ type: String, quality: String? = nil,
-                        year: String? = nil, month: String? = nil, replaces: String? = nil, ep: String? = nil) {
+                        year: String? = nil, month: String? = nil, replaces: String? = nil, ep: String? = nil,
+                        device: String? = nil) {
             // jpeg first, sidecar last (commit-marker order)
             try? Data("jpeg-\(g)-\(s)".utf8).write(to: dir.appendingPathComponent(RelayObjectFormat.jpegName(group: g, seq: s)))
             let side = RelayObjectFormat.encodeSidecar(token: token, epoch: ep ?? epoch, group: g, seq: s, type: type,
-                                                       quality: quality, year: year, month: month, replaces: replaces)
+                                                       quality: quality, year: year, month: month, replaces: replaces,
+                                                       device: device)
             try? side.write(to: dir.appendingPathComponent(RelayObjectFormat.sidecarName(group: g, seq: s)))
         }
         func has(_ dir: URL, _ name: String) -> Bool { fm.fileExists(atPath: dir.appendingPathComponent(name).path) }
@@ -379,6 +381,74 @@ enum FileRelayTestDriver {
                 firstPage != nil && heldWithPending && heldAfterPhoto && released,
                 "heldAfterFailure=\(heldWithPending) heldAfterPhoto=\(heldAfterPhoto) releasedAfterZero=\(released)")
             pendingProcessor.cancelPendingFinish()
+
+            // S-113: phone B's saved zero predates a new upload. Only phone A returns on a direct connection.
+            let s113Group = "finish-other-phone"
+            pendingSession._recoveryTestForceStageForLater()
+            let savedPage = pendingSession.ingest(jpeg: Data("phone B first page".utf8), groupId: s113Group,
+                                                 seq: 0, type: .document, quality: nil, year: nil, month: nil,
+                                                 deviceName: "Phone B")
+            let restored = CaptureSession()
+            let restoredDrained = restored.sessionId == pendingSession.sessionId
+                && restored.photos.contains { $0.groupId == s113Group && $0.seq == 0 }
+                && !restored.phonePendingActive
+            restored._recoveryTestBeginLive(config: config, stagingDir: caseDir("finish-s113-staging"))
+            restored.modelWiredReceiverWithDriveStartingForUITest()
+            restored.updatePhonePending(0, status: PhoneQueueStatus(sender: firstPhone, revision: 8, pending: 0))
+
+            let hidden = caseDir("finish-s113-objects")
+            writePhoto(hidden, s113Group, 1, "document", device: "Phone B")
+            let sidecar = RelayObjectFormat.sidecarName(group: s113Group, seq: 1)
+            let drive = root.appendingPathComponent("finish-s113-drive", isDirectory: true)
+            let driveReceiver = FileRelayReceiver(session: restored, token: token, epoch: epoch,
+                                                  store: LocalDirectoryStore(dir: drive),
+                                                  processedURL: drive.appendingPathComponent("processed.json"))
+            let finish = restored.liveProcessor
+            finish.requestFinish()
+            let heldBeforeListing = finish.pendingFinish && finish.finishWaitingForRelayScan
+                && finish.finishRelayScanMessage == "Waiting for Drive to check for more photos."
+            let failedScan = await driveReceiver.scanOnce()  // the inaccessible directory throws on listing
+            let sidecarWaiting = has(hidden, sidecar) && failedScan.ingested.isEmpty
+                && restored.relayScanStarted > restored.relayScanFinished
+            let heldAfterFailure = finish.pendingFinish && finish.finishWaitingForRelayScan
+            let failedMessage = finish.finishRelayScanMessage
+            let prematurelyCompleted = restored.completedDocGroups.contains(s113Group)
+            rec("finish-restored-drained-other-phone-waits-after-drive-failure(S-113)",
+                savedPage != nil && restoredDrained && heldBeforeListing && sidecarWaiting
+                    && heldAfterFailure && failedMessage == "Drive couldn’t check for more photos."
+                    && !prematurelyCompleted,
+                "restoredDrained=\(restoredDrained) heldBeforeListing=\(heldBeforeListing) sidecarWaiting=\(sidecarWaiting) "
+                    + "heldAfterFailure=\(heldAfterFailure) groupCompleted=\(prematurelyCompleted) "
+                    + "message=\(failedMessage ?? "(none)")")
+
+            restored.updatePhonePending(0)
+            let heldAfterAnonymousReport = finish.pendingFinish && finish.finishWaitingForRelayScan
+            restored.updatePhonePending(0, status: PhoneQueueStatus(sender: secondPhone, revision: 11, pending: 0))
+            let heldAfterStaleReport = finish.pendingFinish && finish.finishWaitingForRelayScan
+            rec("finish-stays-held-after-anonymous-and-stale-direct-reports(S-113)",
+                heldAfterAnonymousReport && heldAfterStaleReport && !restored.completedDocGroups.contains(s113Group),
+                "heldAfterAnonymousReport=\(heldAfterAnonymousReport) heldAfterStaleReport=\(heldAfterStaleReport)")
+
+            restored.updatePhonePending(1, status: PhoneQueueStatus(sender: secondPhone, revision: 13, pending: 1))
+            let heldAfterPositive = finish.pendingFinish && finish.finishWaitingForRelayScan
+            restored.updatePhonePending(0, status: zero)  // out-of-order direct zero at B’s saved revision
+            let heldAfterOlderZero = finish.pendingFinish && finish.finishWaitingForRelayScan
+            rec("finish-stays-held-while-returning-phone-still-has-pages(S-113)",
+                heldAfterPositive && heldAfterOlderZero && !restored.completedDocGroups.contains(s113Group),
+                "heldAfterPositive=\(heldAfterPositive) heldAfterOlderZero=\(heldAfterOlderZero)")
+
+            // Make the same store listable and let the already-armed Finish handle the late page.
+            let recoveredZero = PhoneQueueStatus(sender: secondPhone, revision: 14, pending: 0)
+            try? RelayObjectFormat.encodePhoneStatus(token: token, epoch: epoch, status: recoveredZero)
+                .write(to: hidden.appendingPathComponent(RelayObjectFormat.phoneStatusName(sender: secondPhone)))
+            try? fm.moveItem(at: hidden, to: drive)
+            let recovered = await driveReceiver.scanOnce()
+            let completedWithBothPages = recovered.ingested.count == 1
+                && restored.photos.filter { $0.groupId == s113Group }.map(\.seq) == [0, 1]
+                && restored.completedDocGroups.contains(s113Group) && !finish.finishWaitingForRelayScan
+            rec("finish-includes-other-phone-page-after-drive-recovers(S-113)", completedWithBothPages,
+                "completedWithBothPages=\(completedWithBothPages)")
+            finish.cancelPendingFinish()
         }
 
         // ── Case 11: the relay boundary admits only Q1...Q3; Q0 is Mac-internal and P is not an alias. ──

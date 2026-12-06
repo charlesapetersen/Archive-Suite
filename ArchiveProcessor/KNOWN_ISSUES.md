@@ -545,6 +545,13 @@ that were turned but still need checking. See W49.proc-fix-s029 and the
   [Regression](scripts/check-relay-finish.py) ·
   [Relay contract](../SPEC/relay-object-format.md#relay-drain-before-finish)
 
+## FIXED (S-113) — A different phone could bypass the Drive check at Finish
+
+- Finish keeps the session open and reports when Drive fails to check for more photos and a phone in
+  the saved relay history has yet to check in directly. Finish can still proceed offline when every
+  phone in the drained history reports its queue empty over a direct connection. [Verification evidence](../verification/evidence/processor/W49.proc-s113-verify.md).
+  (accepted: fixed by W49.proc-s113-verify)
+
 ## FIXED (S-039) — Stage for later offered already-processed photos
 
 - Live Capture now withdraws successfully filed photos from the handoff and keeps the original JPEGs
