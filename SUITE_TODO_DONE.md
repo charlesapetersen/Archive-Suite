@@ -21093,3 +21093,8 @@ the same three lines and landing them separately would silently revert part of t
   Verified all 97 drivers, the release-driver and pipeline seam self-tests, a clean Debug build, and all 65 Processor unit tests. The focused Live Capture note-link checks and both Vision photo reread configurations passed on scratch fixtures. Independent review found no remaining blockers.
   No migration written: nothing to migrate.
   <!-- /W49.proc-driver-lint-growth -->
+- [x] **W49.proc-s118-verify — Verify and fix S-118: Fast & Free left paid image correction enabled [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  The unpatched preset stayed highlighted, left the $0.0028-per-page correction estimate visible, and generated one OpenRouter correction request on the stub transport. Fast & Free now clears image correction. Turning that setting on again clears the preset highlight. [Verification evidence](verification/evidence/processor/W49.proc-s118-verify.md).
+  The Debug build, 64 Processor unit tests, both focused VM journeys, and the settings-tabs and page-reader checks passed under the shared heavy-work lock. The separate route-table audit reproduced identical benchmark drift at baseline.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s118-verify -->

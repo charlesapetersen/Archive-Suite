@@ -44,6 +44,12 @@ other files' warnings in the summary and log. When input filenames match, both m
 path to identify the affected file. [Verification record](../verification/evidence/processor/W49.proc-s120-verify.md).
 (accepted: fixed by W49.proc-s120-verify in this commit)
 
+## FIXED (2026-12-06) — Fast & Free left paid image correction enabled
+
+Fast & Free turns off OpenRouter image correction. Enabling image correction again clears the preset's highlight.
+[Verification record](../verification/evidence/processor/W49.proc-s118-verify.md).
+(accepted: fixed by W49.proc-s118-verify in this commit)
+
 ## FIXED (2026-12-06) — Adoption verification held temporary PDF objects across the catalogue scan
 
 The shared catalogue reader releases temporary PDF and companion objects after each file. Adoption verification

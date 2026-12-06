@@ -70,6 +70,7 @@ struct VisionClient: Sendable {
         // has no prompt or multi-image context channel and reads the original image to retain small text.
         _ = (previousText, previousImageURL, customPrompt, imageScale)
 #if DEBUG
+        if let fixture = MoneyJourneyFixture.visionReading(for: imageURL) { return fixture }
         if let fixture = MessageJourneyFixture.visionReading(for: imageURL) { return fixture }
         if let fixture = VisionPhotoRetryContract.firstReading(for: imageURL) { return fixture }
 #endif

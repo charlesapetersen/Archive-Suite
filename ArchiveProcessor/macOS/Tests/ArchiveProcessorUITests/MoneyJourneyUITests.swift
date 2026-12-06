@@ -16,6 +16,59 @@ final class MoneyJourneyUITests: XCTestCase {
 
     override func tearDown() async throws { app?.terminate() }
 
+    func testFastAndFreeDisarmsPaidImageCorrection() throws {
+        try preparePhotos(count: 1, noise: false)
+        launch(extra: ["-APUITestStandInKey", "OpenRouter", "-APUITestStandInVisionReading",
+                       "-APUITestClearAdvanced", "-APUITestMonthlyLimit", "100",
+                       "-visionUseLLMJudgment", "NO", "-selectedModelId_Apple Vision", "macos-vision"], vision: true)
+
+        let settings = app.showSettingsWindow()
+        let freeCaption = text(containing: "Apple Vision reads typed and printed pages on this Mac for free.")
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(freeCaption.waitForExistence(timeout: 5), "The other settings already match Fast & Free")
+
+        XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        let correction = element("ap.settings.postCorrection")
+        reveal(correction, in: settings.scrollViews.firstMatch)
+        XCTAssertEqual(String(describing: correction.value ?? ""), "0")
+        correction.click()
+        XCTAssertEqual(String(describing: correction.value ?? ""), "1")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+
+        let cost = element("ap.ocr.postCorrectionCost")
+        XCTAssertTrue(cost.waitForExistence(timeout: 5))
+        let priceBefore = renderedText(cost)
+        XCTAssertTrue(priceBefore.contains("via OpenRouter adds about $"), priceBefore)
+
+        app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let matchedWithCorrection = freeCaption.exists
+        let fastFree = settings.buttons["ap.settings.preset.fastFree"]
+        if !fastFree.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000) }
+        XCTAssertTrue(fastFree.isHittable)
+        fastFree.click()
+        XCTAssertTrue(freeCaption.waitForExistence(timeout: 5))
+        shot("s118-fast-free-applied")
+        XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        let correctionAfter = String(describing: correction.value ?? "")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("ap.ocr.appleVisionCost").exists)
+        let priceAfter = cost.exists ? renderedText(cost) : nil
+
+        start()
+        waitForDone(count: 1)
+        let requests = try requestRecords().map { "\($0.route)/\($0.model)" }
+        print("[S-118] price before: \(priceBefore)")
+        print("[S-118] price after: \(priceAfter ?? "none"); requests: \(requests)")
+        continueAfterFailure = true
+        XCTAssertFalse(matchedWithCorrection, "Paid correction must prevent the Fast & Free match")
+        XCTAssertEqual(correctionAfter, "0", "Applying Fast & Free must turn off image correction")
+        XCTAssertNil(priceAfter, "A Fast & Free run must have no correction surcharge")
+        XCTAssertTrue(requests.isEmpty, "A Fast & Free run must send no requests: \(requests)")
+    }
+
     func testFastAndFreeUnblocksStagedPhotosWithAppleVisionAlreadySelected() throws {
         try preparePhotos(count: 2)
         launch(extra: ["-APUITestReceiveScratchPhotos"], staged: true, vision: true, collectionID: nil)

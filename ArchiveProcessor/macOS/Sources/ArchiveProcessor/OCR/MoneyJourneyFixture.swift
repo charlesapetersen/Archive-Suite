@@ -106,6 +106,14 @@ enum MoneyJourneyFixture {
     /// The stand-in for a downloaded model's worker on this Mac.
     static let macLocalHost = "mac-local.invalid"
 
+    /// The GUI VM may lack the compute device Vision needs. Supply only the initial reading for the scratch scan.
+    static func visionReading(for image: URL) -> OCRResult? {
+        guard isActive, ProcessInfo.processInfo.arguments.contains("-APUITestStandInVisionReading"),
+              image.resolvingSymlinksInPath() == directory.appendingPathComponent("in/photo-1.jpg") else { return nil }
+        return OCRResult(text: "The committee met on 12 March 1978.", classification: nil,
+                         errorMessage: nil, errorCode: nil)
+    }
+
     static let transport: @Sendable (URLRequest) async throws -> (Data, URLResponse) = { request in
         guard request.httpMethod == "POST", let url = request.url, let body = request.httpBody,
               let json = try JSONSerialization.jsonObject(with: body) as? [String: Any] else {
@@ -118,7 +126,7 @@ enum MoneyJourneyFixture {
         let route: String
         let status: Int
         switch (url.host, url.path) {
-        case ("api.openai.com", "/v1/chat/completions"):
+        case ("api.openai.com", "/v1/chat/completions"), ("openrouter.ai", "/api/v1/chat/completions"):
             let messages = json["messages"] as? [[String: Any]] ?? []
             images = messages.flatMap { $0["content"] as? [[String: Any]] ?? [] }.compactMap { part in
                 guard let field = part["image_url"] as? [String: Any], let dataURL = field["url"] as? String,
@@ -126,7 +134,7 @@ enum MoneyJourneyFixture {
                 return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]))
             }
             model = json["model"] as? String ?? ""
-            route = "openai"
+            route = url.host == "openrouter.ai" ? "openrouter" : "openai"
             status = 200
             reply = ["choices": [["message": ["content": reading], "finish_reason": "stop"]]]
         case (macLocalHost, "/v1/chat/completions"):

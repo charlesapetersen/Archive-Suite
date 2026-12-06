@@ -38,7 +38,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
     var caption: String {
         switch self {
         case .fastFree:
-            return "Apple Vision reads typed and printed pages on this Mac for free. This preset turns off cloud judgment and tagging. It also turns off Collection ID from box labels, which needs cloud judgment. Folder-tree intake still uses the folder names."
+            return "Apple Vision reads typed and printed pages on this Mac for free. This preset turns off cloud judgment, paid image correction, and tagging. It also turns off Collection ID from box labels, which needs cloud judgment. Folder-tree intake still uses the folder names."
         case .localHD:
             return "A reader the app downloads and runs on this Mac (Qwen3.5 9B or Qwen3-VL 8B) for harder pages and handwriting. Free and offline, one page at a time. Your own model server is in Settings › Advanced."
         case .cloud:
@@ -55,6 +55,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         case .fastFree:
             return reader == .appleVision
                 && !d.bool(forKey: DefaultsKeys.visionUseLLMJudgment)
+                && !d.bool(forKey: DefaultsKeys.ocrPostCorrection)
                 && TaggingMode.fromPreference(d.string(forKey: DefaultsKeys.taggingModeRaw)) == .none
                 && !d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
@@ -108,6 +109,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         case .fastFree:
             ReaderChoice.appleVision.apply(d)
             d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
+            d.set(false, forKey: DefaultsKeys.ocrPostCorrection) // side effect: reset the Advanced image correction toggle
             d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
             d.set(false, forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
@@ -143,6 +145,7 @@ struct WorkflowPresetRow: View {
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment = false
+    @AppStorage(DefaultsKeys.ocrPostCorrection) private var ocrPostCorrection = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw = TaggingMode.automatic.rawValue
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation = false
     @ObservedObject private var modelStore = ModelSelectionStore.shared
@@ -152,7 +155,7 @@ struct WorkflowPresetRow: View {
 
     var body: some View {
         _ = (useAppleVision, useGateway, useLocalAgent, gatewayLocalModel, gatewayManagedModel, modelStore.selectedModelIDs,
-             managedOCR.states, visionUseLLMJudgment, taggingModeRaw, enableCollectionSegmentation)
+             managedOCR.states, visionUseLLMJudgment, ocrPostCorrection, taggingModeRaw, enableCollectionSegmentation)
         let cluster = scope.store.resolver(for: nil).resolve(.cluster).value.bool ?? false
         let grayOffMac = ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)
         return VStack(alignment: .leading, spacing: 6) {

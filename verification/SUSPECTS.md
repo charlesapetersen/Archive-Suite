@@ -2033,10 +2033,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 ### S-118 · Fast & Free preset leaves separate paid ocrPostCorrection armed
 
 - **Raised:** Codex GPT-6 (2026-12-05) and Gemini (2026-12-05). Cross-family code reading at `aa730f05c` and HEAD check at `aea7df8f1`, [candidate 3](../old/W49.proc-arch-review-20261202.md#gemini-cross-family-refute-pass-5-december-2026).
-- **Where:** Views/Settings/SettingsPresets.swift (`WorkflowPreset.fastFree.matches`, `.apply`); Views/OCRView.swift (`postCorrectionRequested`); OCR/OCRProcessor+Pipeline.swift (`makePostCorrection`); OCR/OCRProcessor+OCR.swift (`performOCRCall`).
+- **Where:** Views/Settings/SettingsPresets.swift (`WorkflowPreset.fastFree.matches`, `.apply`, `WorkflowPresetRow`); Views/OCRView.swift (`postCorrectionRequested`); OCR/OCRProcessor+Pipeline.swift (`makePostCorrection`); OCR/OCRProcessor+OCR.swift (`performOCRCall`).
 - **Suspected behaviour:** `WorkflowPreset.fastFree` ("Vision · $0") neither checks nor clears `DefaultsKeys.ocrPostCorrection`, so the preset stays highlighted as `$0` and clicking it leaves paid OpenRouter post-correction armed on Vision runs.
 - **Would confirm or clear it:** With `DefaultsKeys.ocrPostCorrection = true` in scratch defaults, assert `fastFree.matches` is `false` before `apply`, `fastFree.apply` clears `ocrPostCorrection`, and a stubbed-transport Vision run sends 0 OpenRouter correction requests.
-- **Status:** `open` — `W49.proc-s118-verify`.
+- **Status:** `fixed` — `W49.proc-s118-verify` (this commit). Fast & Free clears image correction and loses its highlight when correction is enabled. The unpatched run retained a $0.0028-per-page surcharge and made one stubbed OpenRouter request. [Verification evidence](evidence/processor/W49.proc-s118-verify.md).
 
 ### S-119 · Allowlisted debug driver lint allowed Release-visible code between split `#if DEBUG` blocks
 
