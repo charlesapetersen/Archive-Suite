@@ -54,13 +54,16 @@ and [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/b
 
 | MCP tool | CLI | Scope and result | R | D | I | O |
 |---|---|---|---|---|---|---|
-| `archive_search` | `archive search` | One root. Search existing OCR and facts with a text query and optional tag, date or container filters. Return paginated matches with short snippets and occurrence refs. | true | false | true | false |
+| `archive_search` | `archive search` | One root. Search existing OCR and facts. Filter by tag, date, date range, container, kind, or person. Return paginated matches with short snippets and occurrence refs. | true | false | true | false |
 | `archive_get` | `archive get` | One PDF occurrence. Return resolved facts, inherited container, available Reader link and a page of requested OCR text only when selected. | true | false | true | false |
+| `archive_find_in_doc` | `archive find-in-doc` | One PDF occurrence. Search stored text and return matching physical page indices, human page numbers, and snippets in page order. | true | false | true | false |
 | `render_page` | `archive render-page` | One physical page of one PDF occurrence. Return a bounded local PNG, using `PDFThumbnailer`. | true | false | true | false |
 | `archive_stats` | `archive stats` | One root. Return coverage and health of the visible inventory, with one paginated breakdown by tag, date or container. | true | false | true | false |
-| `notes_search` | `notes search` | One library. Search visible Notes with optional kind or folder filters. Return paginated refs, titles and short snippets. | true | false | true | false |
-| `notes_get` | `notes get` | One note or extract. Return metadata, an available Notes link and a bounded chunk of the body with visible provenance. | true | false | true | false |
+| `notes_search` | `notes search` | One library. Search visible Notes with optional kind, folder, tag, date range, and person filters. Return refs, snippets, and citation metadata. | true | false | true | false |
+| `notes_get` | `notes get` | One note or extract. Return citation metadata, saved Zotero refs, an available Notes link, and a bounded body chunk with visible provenance. | true | false | true | false |
 | `notes_folders` | `notes folders` | One library. List visible placement folders with folder refs, parent refs and labels, one page at a time. | true | false | true | false |
+| `notes_stats` | `notes stats` | One library. Count visible notes and extracts plus tag, date and Zotero coverage. Return a paginated breakdown by kind, tag, date or placement folder. | true | false | true | false |
+| `resolve_link` | `link resolve` | One supplied scope. Resolve a Reader or Notes durable URL into an occurrence ref, container summary, and any selected physical page or Notes passage. | true | false | true | false |
 | `catalogue_propose` | `archive propose` | One adopted companion. Preview or save a small typed set of eligible field proposals against the supplied base. Can replace an eligible unchecked value. | false | true | true | false |
 | `stage_improve_ocr` | `archive stage-improve-ocr` | One marked archive. Stage a verified request for up to eight visible PDF occurrences and return its Processor review link. Each call can create a request. | false | false | false | false |
 | `notes_create` | `notes create` | One library. Create a note or an extract draft in an allowed placement folder. A repeat can create a separate draft. | false | false | false | false |
@@ -75,6 +78,30 @@ the human page number where applicable. MCP `archivesuite://` resource templates
 visible archive items and Notes through the same read operations, checks and caps. The workflow
 guide may be a static prompt or resource. Resources have no separate file access or export path.
 
+Both searches accept inclusive `dateFrom` and `dateTo` bounds (`--date-from` and `--date-to` in
+the CLI). Dates cover the item's own day, month, year or decade. Partial dates match when their
+extent overlaps the requested range. Use `relevance` (the default), `date_asc`, or `date_desc`.
+Chronological sorts use the start of the item's date extent and put undated items last. Tag and
+kind filters match whole values, ignoring case and diacritics. The person filter matches within
+catalogue senders, recipients and bylines, legacy PDF bylines, or saved Zotero citations and
+Zotero block labels in Notes.
+
+`resolve_link` returns `resolved` with the scoped `ref`, `container`, and any requested
+`pageIndex` or `blockIndex`. The container gives archive locations or visible Notes folders.
+`missing` covers missing or excluded targets and missing indices within a visible item.
+`wrong_scope` covers scheme mismatches and a Reader root marker mismatch. Reader compares
+the supplied scope's marker. Notes looks up the note ID within the supplied library. The call
+uses local metadata and never opens applications. `archive_find_in_doc` requires a nonblank
+query. All query words must match on the same physical page.
+
+Notes citation metadata includes the item's stored date and precision, uncertainty, quality,
+tags, visible placement folders and `derivedExtracts` containing scoped refs, titles and
+passage counts. Search reports the matching `blockIndex` and any saved `blockId` when a whole
+query matches in a visible passage. Notes reads list visible saved block IDs and their
+indices in `blocks`. Indices include leading prose when present. Notes reads also expose
+`zotero` refs (`selectLink`, `itemKey` and optional cached `citation`) and Zotero block
+provenance from local YAML and Markdown.
+
 ## Request and result limits
 
 - Use small typed object schemas and reject unknown properties. Require an explicit scope on
@@ -86,7 +113,8 @@ guide may be a static prompt or resource. Resources have no separate file access
   normalized query, scope, permission/exclusion generation and inventory or content revision.
   Use authenticated or server-held cursors. Reject mismatched, expired or stale cursors with a
   bounded restart message. Chunk long note bodies or OCR text at UTF-8 character boundaries
-  using the same cursor rules. An OCR request reads text from one physical page per call. On a
+  using the same cursor rules. `archive_get` reads full OCR text from one physical page per call.
+  `archive_find_in_doc` returns short snippets across pages. On a
   byte or token boundary return fewer rows or a shorter chunk and a cursor that resumes without
   skipping data. Give an explicit size error if an indivisible result cannot fit.
 - The complete serialized text result, including fields, cursor, wrappers, escaping and any

@@ -2,13 +2,18 @@ import CryptoKit
 import Foundation
 
 public enum ReadRequest: Sendable {
-    case archiveSearch(scope: UUID, query: String, tag: String?, date: String?, container: String?, page: ListPage)
+    case archiveSearch(scope: UUID, query: String, tag: String?, date: String?, container: String?, page: ListPage,
+                       chronology: Chronology = .init(), kind: String? = nil)
     case archiveGet(scope: UUID, ref: String, pageIndex: Int?, cursor: String?)
+    case archiveFindInDoc(scope: UUID, ref: String, query: String, page: ListPage)
     case renderPage(scope: UUID, ref: String, pageIndex: Int, maxPixels: Int)
     case archiveStats(scope: UUID, breakdown: Breakdown, page: ListPage)
-    case notesSearch(scope: UUID, query: String, kind: NoteKind?, folder: String?, page: ListPage)
+    case notesSearch(scope: UUID, query: String, kind: NoteKind?, folder: String?, page: ListPage,
+                     chronology: Chronology = .init(), tag: String? = nil)
     case notesGet(scope: UUID, ref: String, cursor: String?)
     case notesFolders(scope: UUID, page: ListPage)
+    case notesStats(scope: UUID, breakdown: NotesBreakdown, page: ListPage)
+    case resolveLink(scope: UUID, url: String)
 
     public struct ListPage: Sendable {
         public let limit: Int
@@ -21,7 +26,24 @@ public enum ReadRequest: Sendable {
     }
 
     public enum Breakdown: String, Sendable { case tags, dates, containers }
+    public enum NotesBreakdown: String, Sendable { case tags, dates, kinds, folders }
     public enum NoteKind: String, Sendable { case note, extract }
+    public enum Sort: String, Sendable { case relevance, dateAsc = "date_asc", dateDesc = "date_desc" }
+
+    public struct Chronology: Sendable {
+        let dateFrom: String?
+        let dateTo: String?
+        let person: String?
+        let sort: Sort
+
+        public init(dateFrom: String? = nil, dateTo: String? = nil, person: String? = nil,
+                    sort: Sort = .relevance) {
+            self.dateFrom = dateFrom
+            self.dateTo = dateTo
+            self.person = person
+            self.sort = sort
+        }
+    }
 }
 
 public enum ReadFormat: String, Sendable { case json, text, png }
@@ -41,15 +63,22 @@ struct PageEncoder {
     }
 
     func list(_ rows: [[String: Any]], page: ReadRequest.ListPage, metadata: [String: Any] = [:]) throws -> Data {
+        try list(rows, page: page, metadata: metadata) { $0 }
+    }
+
+    func list<Row>(_ rows: [Row], page: ReadRequest.ListPage, metadata: [String: Any] = [:],
+                   project: (Row) throws -> [String: Any]) throws -> Data {
         guard (1...25).contains(page.limit) else { throw ReadFailure.invalidRequest }
         let start = try offset(page.cursor, maximum: rows.count)
         var end = min(rows.count, start + page.limit)
+        var projected = try rows[start..<end].map(project)
         while end >= start {
             var envelope = metadata
-            envelope["rows"] = Array(rows[start..<end])
+            envelope["rows"] = projected
             if end < rows.count { envelope["nextCursor"] = try cursor(end) }
             let bytes = try encode(envelope)
             if try fits(bytes) && (end > start || start == rows.count) { return bytes }
+            if end > start { projected.removeLast() }
             end -= 1
         }
         throw ReadFailure.tooLarge

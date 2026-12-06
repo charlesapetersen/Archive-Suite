@@ -38,14 +38,19 @@ struct CLI {
                       config [show|replace]
                       setup claude-code|codex|antigravity|cursor [--print]
                       archive search --scope ID [--query TEXT] [--tag TAG] [--date DATE] [--container TEXT]
+                                     [--kind KIND] [--person NAME] [--date-from DATE] [--date-to DATE] [--sort ORDER]
                       archive get --scope ID --ref REF [--page INDEX] [--cursor CURSOR]
+                      archive find-in-doc --scope ID --ref REF --query TEXT
                       archive render-page --scope ID --ref REF --page INDEX [--max-pixels N] [--format json|png]
                       archive stats --scope ID [--by tags|dates|containers]
                       archive propose --scope ID --ref REF --base BASE --edits JSON [--page INDEX] [--preview-token TOKEN]
                       archive stage-improve-ocr --scope ID --entries JSON
                       notes search --scope ID [--query TEXT] [--kind note|extract] [--folder REF]
+                                   [--tag TAG] [--person NAME] [--date-from DATE] [--date-to DATE] [--sort ORDER]
                       notes get --scope ID --ref REF [--cursor CURSOR]
                       notes folders --scope ID
+                      notes stats --scope ID [--by kinds|tags|dates|folders]
+                      link resolve --scope ID --url URL
                       notes create --scope ID --kind note|extract --folder REF --title TITLE [--blocks JSON]
                                    [--date DATE --date-precision PRECISION] [--tags JSON]
                       notes append --scope ID --ref REF --base BASE --blocks JSON
@@ -53,6 +58,7 @@ struct CLI {
                       open archive|notes --scope ID --ref REF [--page INDEX]
 
                     Lists accept --limit 1…25 and --cursor CURSOR. Text results accept --format json|text.
+                    Sort orders are relevance, date_asc and date_desc.
                     Page indices start at zero. Config replace reads the complete grant list from standard input.
                     """)
             case ["mcp"]:

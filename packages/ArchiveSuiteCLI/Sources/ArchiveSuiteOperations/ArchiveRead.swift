@@ -356,6 +356,19 @@ private struct ArchiveDetail {
     let facts: [String: Any]
     let catalogueAvailable: Bool
 
+    private var document: [String: [String: Any]] { facts["document"] as? [String: [String: Any]] ?? [:] }
+    private var header: [String: Any]? { facts["header"] as? [String: Any] }
+
+    var kinds: [String] {
+        [document["kind"]?["value"] as? String, document["itemType"]?["value"] as? String,
+         header?["kind"] as? String, facts["itemType"] as? String].compactMap { $0 }
+    }
+
+    var people: [String] {
+        let catalogue = ["senders", "recipients", "byline"].flatMap { document[$0]?["value"] as? [String] ?? [] }
+        return catalogue + [header?["byline"] as? String].compactMap { $0 }
+    }
+
     var lookup: String {
         ([name, title] + tags + [date].compactMap { $0 } + containers.sorted(by: { $0.key < $1.key }).map(\.value)
          + (facts["document"] as? [String: [String: Any]] ?? [:]).sorted(by: { $0.key < $1.key }).flatMap {
@@ -364,14 +377,8 @@ private struct ArchiveDetail {
          }).joined(separator: "\n")
     }
 
-    func matches(tag: String?, date range: (lower: Int, upper: Int)?, container: String?) -> Bool {
-        if let tag, !tags.contains(where: { $0.compare(tag, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
-            return false
-        }
-        if let range {
-            guard let date, let extent = AdvancedSearchText.dateKeys(date),
-                  extent.lower <= range.upper, extent.upper >= range.lower else { return false }
-        }
+    func matches(tag: String?, kind: String?, container: String?) -> Bool {
+        guard ChronologyFilter.matchesTag(tag, in: tags), ChronologyFilter.matchesTag(kind, in: kinds) else { return false }
         if let container, !containers.values.contains(where: {
             $0.range(of: container, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }) { return false }
@@ -429,14 +436,16 @@ extension ArchiveView {
         }
     }
 
-    func search(query: String, tag: String?, date: String?, container: String?,
+    func search(query: String, tag: String?, date: String?, container: String?, chronology options: ReadRequest.Chronology,
+                kind: String?,
                 page: ReadRequest.ListPage, format: ReadFormat, storage: Storage) throws -> Data {
         let query = try Wire.query(query)
         let tag = try tag.map(Wire.query)
         let date = try date.map(Wire.query)
         let container = try container.map(Wire.query)
-        let dateRange = date.flatMap(AdvancedSearchText.dateKeys)
-        guard date == nil || dateRange != nil else { throw ReadFailure.invalidRequest }
+        let dateRange = try date.map(ChronologyFilter.dateExtent)
+        let kind = try kind.map(ChronologyFilter.filterText)
+        let chronology = try ChronologyFilter(options)
         let containers = Containers(self)
         return try withIndex(storage) { index in
             var matches: [String: (title: String, date: String?)] = [:]
@@ -447,25 +456,105 @@ extension ArchiveView {
                         let detail = detail(occurrence, text: text, containers: containers.shown(occurrence.pdf.relative))
                         try index.store(ref: occurrence.ref, stamp: stamp, payload: try Wire.encode(text),
                                         lookup: detail.lookup, body: text.body)
-                        if detail.matches(tag: tag, date: dateRange, container: container) {
+                        if detail.matches(tag: tag, kind: kind, container: container),
+                           chronology.matches(date: detail.date, people: detail.people, exactDate: dateRange) {
                             matches[occurrence.ref] = (detail.title, detail.date)
                         }
                     }
                 }
             }
             let hits = try index.hits(query, allowed: Set(matches.keys))
-            let rows: [[String: Any]] = hits.compactMap { hit in
+            let ordered = chronology.ordered(hits) { ref in
+                matches[ref]?.date.flatMap(AdvancedSearchText.dateKeys)?.lower
+            }
+            let rows: [[String: Any]] = ordered.compactMap { hit in
                 guard let detail = matches[hit.ref] else { return nil }
                 var row: [String: Any] = ["ref": hit.ref, "title": detail.title, "snippet": hit.snippet]
                 row["date"] = detail.date
                 return row
             }
-            let encoder = try pageEncoder(format, "archive_search", [query, tag ?? "", date ?? "", container ?? ""],
+            let encoder = try pageEncoder(format, "archive_search",
+                                          [query, tag ?? "", date ?? "", container ?? "", kind ?? ""] + chronology.binding,
                                           revision: containers.revision())
             let result = try encoder.list(rows, page: page)
             try verify(containers)
             return result
         }
+    }
+
+    func findInDoc(_ ref: String, query rawQuery: String, page: ReadRequest.ListPage,
+                   format: ReadFormat, storage: Storage) throws -> Data {
+        let query = try ChronologyFilter.filterText(rawQuery)
+        try fence(storage)
+        let occurrence = try record(ref)
+        let rows: [[String: Any]]
+        let pageCount: Int
+        (rows, pageCount) = try autoreleasepool {
+            guard let doc = try PDFDocument(data: readPDF(occurrence)), !doc.isLocked else {
+                throw ReadFailure.unavailable
+            }
+            let index = try SearchIndex()
+            let carried = Self.carriedHeaders(doc)
+            var bytes = 0
+            try index.transaction {
+                for pageIndex in 0..<doc.pageCount {
+                    try Task.checkCancellation()
+                    try autoreleasepool {
+                        guard let pdfPage = doc.page(at: pageIndex), let raw = pdfPage.string, !raw.isEmpty else { return }
+                        let text = carried?[pageIndex] != nil ? raw : PDFHeaderParser.parse(pdfPage).body
+                        bytes += text.utf8.count
+                        guard bytes <= 16 * 1024 * 1024 else { throw ReadFailure.tooLarge }
+                        try index.indexText(text, at: pageIndex)
+                    }
+                }
+            }
+            let hits = try index.hits(query).compactMap { hit in Int(hit.ref).map { ($0, hit.snippet) } }
+                .sorted { $0.0 < $1.0 }
+            return (hits.map { ["pageIndex": $0.0, "pageNumber": $0.0 + 1, "snippet": $0.1] }, doc.pageCount)
+        }
+        let encoder = try pageEncoder(format, "archive_find_in_doc", [ref, query], revision: "")
+        let result = try encoder.list(rows, page: page,
+                                      metadata: ["ref": ref, "pageCount": pageCount, "total": rows.count])
+        try verify(nil)
+        return result
+    }
+
+    static func resolve(root: UUID, relative: String, page: Int?, visibility: Visibility,
+                        configuration: Configuration, storage: Storage) throws -> LinkResolution {
+        guard let marker = try ReaderLinks.marker(in: visibility) else { return .missing }
+        guard marker.guid == root else { return .wrongScope }
+
+        let archive = try ArchiveView(visibility, configuration: configuration, metadata: false)
+        try archive.fence(storage)
+        let containers = Containers(archive)
+        let result: LinkResolution
+        if let item = archive.occurrences.first(where: { $0.pdf.relative.utf8.elementsEqual(relative.utf8) }) {
+            do {
+                var fields: [String: Any] = ["ref": item.ref, "kind": "archive",
+                    "name": relative.components(separatedBy: "/").last ?? relative,
+                    "container": containers.shown(relative)]
+                if let page {
+                    guard page > 0 else { throw ReadFailure.notFound }
+                    try archive.checkPage(page - 1, in: item)
+                    fields["pageIndex"] = page - 1
+                    fields["pageNumber"] = page
+                }
+                result = .resolved(fields)
+            } catch ReadFailure.notFound {
+                result = .missing
+            }
+        } else {
+            // An unrelated exclusion can make the inventory incomplete. The caller still gets
+            // the same result for any target outside the visible occurrences.
+            result = .missing
+        }
+        try archive.verify(containers)
+        guard try ReaderLinks.marker(in: visibility)?.guid == root else { throw ReadFailure.unavailable }
+        return result
+    }
+
+    private static func carriedHeaders(_ doc: PDFDocument) -> [String?]? {
+        doc.documentRef.flatMap(PDFHeaderCarrier.pages(of:)).flatMap { $0.count == doc.pageCount ? $0 : nil }
     }
 
     func stats(breakdown: ReadRequest.Breakdown, page: ReadRequest.ListPage,
@@ -530,8 +619,7 @@ extension ArchiveView {
             guard let readable else { throw ReadFailure.unavailable }
             guard page < readable.pageCount, let selected = readable.page(at: page) else { throw ReadFailure.notFound }
             let parsed = PDFHeaderParser.parse(selected)
-            let carried = readable.documentRef.flatMap(PDFHeaderCarrier.pages(of:))
-            if let carried, carried.count == readable.pageCount, let rawHeader = carried[page] {
+            if let rawHeader = Self.carriedHeaders(readable)?[page] {
                 header = PDFHeaderParser.parse(rawHeader).header.map(LegacyHeader.init)
                 selectedText = selected.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             } else {
@@ -620,18 +708,13 @@ struct ReaderLinks {
         var complete = true
         for grant in configuration.grants where grant.input.kind == .archive {
             do {
-                let marker: Data?
                 if grant.input.excluded || !configuration.selects(grant) {
                     // A hidden replica must not be accessed to decide whether a visible link is unambiguous.
                     complete = false
                     continue
-                } else {
-                    let scope = try Visibility(grant, in: configuration)
-                    marker = try scope.optionalData(RootMarker.filename, limit: 64 * 1024)
                 }
-                guard let marker else { continue }
-                let decoded = try JSONDecoder().decode(RootMarker.self, from: marker)
-                if decoded.kind == .reader { markers[grant.id] = decoded }
+                let scope = try Visibility(grant, in: configuration)
+                markers[grant.id] = try Self.marker(in: scope)
             } catch { complete = false }
         }
         states = markers
@@ -641,6 +724,12 @@ struct ReaderLinks {
     var revision: String {
         states.sorted { $0.key.uuidString < $1.key.uuidString }
             .map { $0.key.uuidString + $0.value.guid.uuidString }.joined() + String(complete)
+    }
+
+    static func marker(in visibility: Visibility) throws -> RootMarker? {
+        guard let data = try visibility.optionalData(RootMarker.filename, limit: 64 * 1024) else { return nil }
+        guard let marker = try? JSONDecoder().decode(RootMarker.self, from: data) else { throw ReadFailure.unavailable }
+        return marker.kind == .reader ? marker : nil
     }
 
     func link(_ visibility: Visibility, relative: String, pageIndex: Int?) -> URL? {

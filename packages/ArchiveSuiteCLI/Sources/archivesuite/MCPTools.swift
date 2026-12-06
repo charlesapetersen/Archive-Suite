@@ -34,24 +34,37 @@ struct MCPReadTool: Sendable {
     private static let optionalPage = Field("pageIndex", flag: "page", schema: ["type": "integer", "minimum": 0])
     private static let requiredPage = Field("pageIndex", flag: "page",
                                             schema: optionalPage.schema, required: true)
+    private static let chronology = [
+        Field("dateFrom", flag: "date-from", schema: ["type": "string", "description": "Inclusive start date."]),
+        Field("dateTo", flag: "date-to", schema: ["type": "string", "description": "Inclusive end date."]),
+        Field("person", schema: ["type": "string", "description": "Name to find in saved people or citation metadata."]),
+        Field("sort", schema: ["type": "string", "enum": ["relevance", "date_asc", "date_desc"]]),
+    ]
+    private static let tag = Field("tag", schema: ["type": "string"])
 
     static let all: [Self] = [
         .init("archive_search", ["archive", "search"], "Search existing archive text and facts.",
-              [query, .init("tag", schema: ["type": "string"]), .init("date", schema: ["type": "string"]),
-               .init("container", schema: ["type": "string"])] + list),
+              [query, tag, .init("date", schema: ["type": "string"]), .init("kind", schema: ["type": "string"]),
+               .init("container", schema: ["type": "string"])] + chronology + list),
         .init("archive_get", ["archive", "get"], "Read one PDF occurrence and optionally its stored page text.",
               [ref, optionalPage, cursor]),
+        .init("archive_find_in_doc", ["archive", "find-in-doc"], "Find stored text within one PDF. Returns physical pages and snippets.",
+              [ref, .init("query", schema: query.schema, required: true)] + list),
         .init("render_page", ["archive", "render-page"], "Render one physical PDF page as PNG.",
               [ref, requiredPage, .init("maxPixels", flag: "max-pixels",
                                         schema: ["type": "integer", "minimum": 1, "maximum": 1024])]),
         .init("archive_stats", ["archive", "stats"], "Summarize the visible archive inventory.",
               [.init("by", schema: ["type": "string", "enum": ["tags", "dates", "containers"]])] + list),
         .init("notes_search", ["notes", "search"], "Search visible notes and extracts.",
-              [query, .init("kind", schema: ["type": "string", "enum": ["note", "extract"]]),
-               .init("folder", schema: ["type": "string"])] + list),
+              [query, tag, .init("kind", schema: ["type": "string", "enum": ["note", "extract"]]),
+               .init("folder", schema: ["type": "string"])] + chronology + list),
         .init("notes_get", ["notes", "get"], "Read one note or extract with its visible provenance.",
               [ref, cursor]),
         .init("notes_folders", ["notes", "folders"], "List visible placement folders.", list),
+        .init("notes_stats", ["notes", "stats"], "Summarize visible notes, extracts and their metadata.",
+              [.init("by", schema: ["type": "string", "enum": ["kinds", "tags", "dates", "folders"]])] + list),
+        .init("resolve_link", ["link", "resolve"], "Resolve an Archive Reader or Archive Notes link in a granted scope.",
+              [.init("url", schema: ["type": "string"], required: true)]),
     ]
 
     let name: String

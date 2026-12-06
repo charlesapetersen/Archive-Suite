@@ -45,6 +45,11 @@ struct Command {
         ReadRequest.ListPage(limit: try optionalInt("limit") ?? 10, cursor: take("cursor"))
     }
 
+    mutating func chronology() throws -> ReadRequest.Chronology {
+        try .init(dateFrom: take("date-from"), dateTo: take("date-to"), person: take("person"),
+                  sort: enumValue("sort", as: ReadRequest.Sort.self) ?? .relevance)
+    }
+
     func finish() throws {
         guard options.isEmpty else { throw ReadFailure.invalidRequest }
     }
@@ -100,10 +105,14 @@ struct Command {
         case ("archive", "search"):
             request = try .archiveSearch(scope: scope, query: command.take("query") ?? "",
                                          tag: command.take("tag"), date: command.take("date"),
-                                         container: command.take("container"), page: command.page())
+                                         container: command.take("container"), page: command.page(),
+                                         chronology: command.chronology(), kind: command.take("kind"))
         case ("archive", "get"):
             request = try .archiveGet(scope: scope, ref: command.need("ref"),
                                       pageIndex: command.optionalInt("page"), cursor: command.take("cursor"))
+        case ("archive", "find-in-doc"):
+            request = try .archiveFindInDoc(scope: scope, ref: command.need("ref"), query: command.need("query"),
+                                            page: command.page())
         case ("archive", "render-page"):
             guard let page = try command.optionalInt("page") else { throw ReadFailure.invalidRequest }
             request = try .renderPage(scope: scope, ref: command.need("ref"), pageIndex: page,
@@ -114,11 +123,18 @@ struct Command {
         case ("notes", "search"):
             request = try .notesSearch(scope: scope, query: command.take("query") ?? "",
                                        kind: command.enumValue("kind", as: ReadRequest.NoteKind.self),
-                                       folder: command.take("folder"), page: command.page())
+                                       folder: command.take("folder"), page: command.page(),
+                                       chronology: command.chronology(), tag: command.take("tag"))
         case ("notes", "get"):
             request = try .notesGet(scope: scope, ref: command.need("ref"), cursor: command.take("cursor"))
         case ("notes", "folders"):
             request = try .notesFolders(scope: scope, page: command.page())
+        case ("notes", "stats"):
+            request = try .notesStats(scope: scope,
+                                      breakdown: command.enumValue("by", as: ReadRequest.NotesBreakdown.self) ?? .kinds,
+                                      page: command.page())
+        case ("link", "resolve"):
+            request = try .resolveLink(scope: scope, url: command.need("url"))
         default:
             throw ReadFailure.invalidRequest
         }

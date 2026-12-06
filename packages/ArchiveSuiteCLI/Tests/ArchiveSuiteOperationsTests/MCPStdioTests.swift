@@ -18,6 +18,7 @@ struct MCPStdioTests {
                      fixture.archive.appendingPathComponent("Host only")] {
             try fixture.makeDirectory(path)
         }
+        let root = try fixture.marker(fixture.archive)
         _ = try fixture.writePDF("Public.pdf", text: "desktop public")
         _ = try fixture.writePDF("Private/Private.pdf", text: "secret permanent")
         _ = try fixture.writePDF("Host only/Other.pdf", text: "secret desktop excluded")
@@ -44,6 +45,12 @@ struct MCPStdioTests {
         let rows = try #require(visible["rows"] as? [[String: Any]])
         #expect(rows.count == 1)
         #expect(!String(decoding: try Wire.json(visible), as: UTF8.self).contains("secret"))
+        let publicLink = DurableLink.readerReveal(rootGUID: root, relativePath: "Public.pdf", page: 1).url.absoluteString
+        let hiddenLink = DurableLink.readerReveal(rootGUID: root, relativePath: "Host only/Other.pdf", page: 1).url.absoluteString
+        let publicTarget = try desktop.call("resolve_link", ["scope": archive, "url": publicLink]).toolJSON()
+        #expect(publicTarget["ref"] as? String == rows.only?["ref"] as? String)
+        #expect(try desktop.call("resolve_link", ["scope": archive, "url": hiddenLink]).toolJSON()["status"] as? String == "missing")
+        #expect(try desktop.call("resolve_link", ["scope": other, "url": publicLink]).toolError() == "not_found")
         #expect(try desktop.call("archive_search", ["scope": other]).toolError() == "not_found")
         #expect(try desktop.call("notes_search", ["scope": notes]).toolError() == "not_found")
         #expect(try desktop.call("notes_create", [:]).toolError() == "read_only")
@@ -104,8 +111,8 @@ struct MCPStdioTests {
                 options = [:]
             }
         } while !options.isEmpty
-        #expect(names == ["archive_search", "archive_get", "render_page", "archive_stats",
-                          "notes_search", "notes_get", "notes_folders"])
+        #expect(names == ["archive_search", "archive_get", "archive_find_in_doc", "render_page", "archive_stats",
+                          "notes_search", "notes_get", "notes_folders", "notes_stats", "resolve_link"])
         let stale = try client.request("tools/list", ["cursor": "bad"]).errorMessage()
         #expect(stale.contains("stale_cursor"))
 
@@ -152,6 +159,53 @@ struct MCPStdioTests {
         try explicit.finish()
     }
 
+    @Test func citationAuditToolsUseTheSameScopeAndSyntaxAcrossTransports() throws {
+        let fixture = try Fixture()
+        let home = try ScratchMCPHome(fixture)
+        let guid = try fixture.marker(fixture.archive)
+        _ = try fixture.writePDF("Minutes.pdf", text: nil, pages: ["budget", "minutes budget"])
+        let note = try fixture.writeNote("Minutes", body: "notes about budget", metadata: """
+            date: "1914-08"
+            date_precision: month
+            tags: ["Budget"]
+            """)
+        let scopes = try home.configure([fixture.archiveGrant(), fixture.notesGrant()])
+        let client = try MCPClient.connect(home)
+        let readerURL = DurableLink.readerReveal(rootGUID: guid, relativePath: "Minutes.pdf", page: 2).url.absoluteString
+        let notesURL = DurableLink.notesOpen(id: note, block: 0).url.absoluteString
+
+        func check(_ tool: String, _ command: [String], _ arguments: [String: Any]) throws -> [String: Any] {
+            let mcp = try client.call(tool, arguments).toolJSON()
+            let cli = try MCPClient(home: home, arguments: command)
+            let bytes = try cli.readLine(allowEOF: true)
+            try cli.finish()
+            #expect(try JSONSerialization.jsonObject(with: bytes) as? NSDictionary == NSDictionary(dictionary: mcp))
+            return mcp
+        }
+
+        let resolved = try check("resolve_link", ["link", "resolve", "--scope", scopes[0], "--url", readerURL],
+                                 ["scope": scopes[0], "url": readerURL])
+        let ref = try #require(resolved["ref"] as? String)
+        #expect(resolved["status"] as? String == "resolved")
+        #expect(resolved["pageIndex"] as? Int == 1)
+        let matches = try check("archive_find_in_doc",
+                                ["archive", "find-in-doc", "--scope", scopes[0], "--ref", ref, "--query", "budget"],
+                                ["scope": scopes[0], "ref": ref, "query": "budget"])
+        #expect(matches["total"] as? Int == 2)
+        let stats = try check("notes_stats", ["notes", "stats", "--scope", scopes[1], "--by", "dates"],
+                              ["scope": scopes[1], "by": "dates"])
+        #expect(stats["withDates"] as? Int == 1)
+        let noteLink = try client.call("resolve_link", ["scope": scopes[1], "url": notesURL]).toolJSON()
+        #expect(noteLink["blockIndex"] as? Int == 0)
+        let notes = try check("notes_search", ["notes", "search", "--scope", scopes[1], "--tag", "Budget",
+                                              "--date-from", "1914-08-15", "--sort", "date_desc"],
+                              ["scope": scopes[1], "tag": "Budget", "dateFrom": "1914-08-15", "sort": "date_desc"])
+        #expect(try firstRef(notes) == noteLink["ref"] as? String)
+        #expect(try client.call("archive_find_in_doc", ["scope": scopes[0], "ref": ref]).toolError() == "invalid_request")
+        #expect(try client.call("archive_search", ["scope": scopes[0], "sort": "random"]).toolError() == "invalid_request")
+        try client.finish()
+    }
+
     @Test func guardedArchiveWritesWorkAcrossCLIAndMCP() throws {
         let fixture = try Fixture()
         let home = try ScratchMCPHome(fixture)
@@ -181,7 +235,7 @@ struct MCPStdioTests {
             }
             cursor = page["nextCursor"] as? String
         } while cursor != nil
-        #expect(tools.count == 12)
+        #expect(tools.count == 15)
         #expect(tools["catalogue_propose"] == [
             "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false,
         ])

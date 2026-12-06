@@ -32,13 +32,16 @@ are more. Pass that value as `--cursor` with the same query and filters. A stale
 the visible inventory or its data changed. Restart the request without the cursor.
 
 ```sh
-archivesuite archive search --scope ARCHIVE_SCOPE --query "meeting minutes" --date 1914 --limit 10
+archivesuite archive search --scope ARCHIVE_SCOPE --query "meeting minutes" --date-from 1914 --date-to 1919 --sort date_asc
 archivesuite archive get --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0
+archivesuite archive find-in-doc --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --query "committee"
 archivesuite archive stats --scope ARCHIVE_SCOPE --by containers
 archivesuite archive render-page --scope ARCHIVE_SCOPE --ref ARCHIVE_REF --page 0 --format png > page.png
 archivesuite notes folders --scope NOTES_SCOPE
 archivesuite notes search --scope NOTES_SCOPE --query minutes --folder FOLDER_REF
 archivesuite notes get --scope NOTES_SCOPE --ref NOTE_REF
+archivesuite notes stats --scope NOTES_SCOPE --by dates
+archivesuite link resolve --scope NOTES_SCOPE --url 'archivenotes://open?id=NOTE_UUID#block-0'
 archivesuite open archive --scope ARCHIVE_SCOPE --ref ARCHIVE_REF
 ```
 

@@ -73,7 +73,8 @@ final class Fixture {
 
     func writePDF(_ path: String, text: String?, identity: CataloguePDFIdentity? = nil,
                   size: CGSize = .init(width: 200, height: 400), image: CGImage? = nil,
-                  searchableHeader: String? = nil) throws -> URL {
+                  searchableHeader: String? = nil, pages: [String?]? = nil,
+                  finderTags: [String] = ["Unread", "1914"]) throws -> URL {
         let url = archive.appendingPathComponent(path)
         var box = CGRect(origin: .zero, size: size)
         let context = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
@@ -88,23 +89,25 @@ final class Fixture {
             if let identity { packet = try #require(identity.adding(to: packet)) }
             context.addDocumentMetadata(packet as CFData)
         }
-        context.beginPDFPage(nil)
-        context.setFillColor(CGColor(red: 0.1, green: 0.4, blue: 0.8, alpha: 1))
-        context.fill(box.insetBy(dx: 5, dy: 5))
-        if let image { context.draw(image, in: box) }
-        if let text {
-            context.setFillColor(CGColor(gray: 0, alpha: 1))
-            let font = CTFontCreateWithName("Helvetica" as CFString, 8, nil)
-            let attributed = NSAttributedString(string: text, attributes: [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-            ])
-            context.textMatrix = .identity
-            context.textPosition = CGPoint(x: 10, y: 30)
-            CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
+        for text in pages ?? [text] {
+            context.beginPDFPage(nil)
+            context.setFillColor(CGColor(red: 0.1, green: 0.4, blue: 0.8, alpha: 1))
+            context.fill(box.insetBy(dx: 5, dy: 5))
+            if let image { context.draw(image, in: box) }
+            if let text {
+                context.setFillColor(CGColor(gray: 0, alpha: 1))
+                let font = CTFontCreateWithName("Helvetica" as CFString, 8, nil)
+                let attributed = NSAttributedString(string: text, attributes: [
+                    NSAttributedString.Key(kCTFontAttributeName as String): font,
+                ])
+                context.textMatrix = .identity
+                context.textPosition = CGPoint(x: 10, y: 30)
+                CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
+            }
+            context.endPDFPage()
         }
-        context.endPDFPage()
         context.closePDF()
-        let tags = try PropertyListSerialization.data(fromPropertyList: ["Unread\n0", "1914\n0"],
+        let tags = try PropertyListSerialization.data(fromPropertyList: finderTags.map { $0 + "\n0" },
                                                        format: .binary, options: 0)
         let code = tags.withUnsafeBytes {
             setxattr(url.path, "com.apple.metadata:_kMDItemUserTags", $0.baseAddress, $0.count, 0, 0)
@@ -114,14 +117,15 @@ final class Fixture {
     }
 
     func writeCompanion(for pdf: URL, identity: CataloguePDFIdentity, title: String,
-                        owner: UUID? = nil, document: UUID = UUID()) throws {
+                        owner: UUID? = nil, document: UUID = UUID(), fields: [String: Any] = [:]) throws {
         let ownerID = owner ?? identity.fileID
         var logicalDocument: [String: Any] = ["id": document.uuidString, "ownerFileID": ownerID.uuidString]
         if ownerID == identity.fileID {
-            logicalDocument["fields"] = [
+            let defaults: [String: Any] = [
                 "title": ["state": "value", "value": title, "fieldRevision": UUID().uuidString, "origin": "user"],
                 "subjects": ["state": "value", "value": ["Letters"], "fieldRevision": UUID().uuidString, "origin": "user"],
             ]
+            logicalDocument["fields"] = defaults.merging(fields) { _, new in new }
         }
         let catalogue: [String: Any] = [
             "schema": 1, "fileID": identity.fileID.uuidString, "contentRevision": identity.contentRevision.uuidString,
@@ -133,7 +137,8 @@ final class Fixture {
         try Wire.json(catalogue).write(to: companion)
     }
 
-    func writeNote(_ title: String, body: String, id: UUID = UUID(), kind: String = "note") throws -> UUID {
+    func writeNote(_ title: String, body: String, id: UUID = UUID(), kind: String = "note",
+                   metadata: String = "") throws -> UUID {
         let entry = NoteStore.itemDir(root: notes, id: id)
         try makeDirectory(entry)
         let markdown = """
@@ -141,6 +146,7 @@ final class Fixture {
             id: \(id.uuidString.lowercased())
             kind: \(kind)
             title: "\(title)"
+            \(metadata)
             ---
             \(body)
             """

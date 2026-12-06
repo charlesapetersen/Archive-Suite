@@ -12,6 +12,8 @@ enum ArchiveMCP {
         Start with an archive or Notes scope ID supplied by the owner or the Desktop bundle's archivesuite://scopes resource.
         Use archive_search to find PDFs by stored text and metadata, then archive_get for the specific occurrence.
         Use notes_folders to find placement folders, notes_search to find notes or extracts, and notes_get to read them.
+        Use dateFrom, dateTo, tag, kind, person and sort to build a chronology. Use notes_stats to summarize a library.
+        Use resolve_link to check a saved citation in its scope and archive_find_in_doc to find matching pages within one PDF.
         Follow nextCursor with the same request and filters. If a cursor expires, restart the request.
         Page indices start at zero. Use render_page for a single page when stored text is missing or layout matters.
         Report page numbers and durable source links when present. Explain any missing text, facts, or provenance.

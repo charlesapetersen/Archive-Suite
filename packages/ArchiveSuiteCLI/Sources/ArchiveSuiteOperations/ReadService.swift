@@ -72,10 +72,12 @@ extension ReadService {
 
     package func prepare(_ request: ReadRequest, format: ReadFormat,
                          fits: @escaping @Sendable (Data) throws -> Bool = Wire.fitsText) throws -> PreparedRead {
-        let (scope, kind) = request.target
+        let (scope, expectedKind) = request.target
         let lock = try storage.acquireScopeLock(scope)
         guard var configuration = try storage.withLock({ try storage.load() }) else { throw ReadFailure.notFound }
         configuration.desktop = desktop
+        guard let kind = expectedKind ?? configuration.grants.first(where: { $0.id == scope })?.input.kind
+        else { throw ReadFailure.notFound }
         let grant = try configuration.grant(scope, kind: kind)
         let result: Data
         do {
@@ -126,28 +128,50 @@ extension ReadService {
     private func result(_ request: ReadRequest, format: ReadFormat, configuration: Configuration,
                         visibility: Visibility, fits: @escaping @Sendable (Data) throws -> Bool) throws -> Data {
         switch request {
-        case let .archiveSearch(_, query, tag, date, container, page):
+        case let .archiveSearch(_, query, tag, date, container, page, chronology, kind):
             return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .search(query: query, tag: tag, date: date, container: container,
-                        page: page, format: format, storage: storage)
+                        chronology: chronology, kind: kind, page: page, format: format, storage: storage)
         case let .archiveGet(_, ref, page, cursor):
             return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .get(ref, page: page, cursor: cursor, format: format, storage: storage)
+        case let .archiveFindInDoc(_, ref, query, page):
+            return try ArchiveView(visibility, configuration: configuration, metadata: false, fits: fits)
+                .findInDoc(ref, query: query, page: page, format: format, storage: storage)
         case let .renderPage(_, ref, page, maxPixels):
             return try ArchiveView(visibility, configuration: configuration, metadata: false)
                 .render(ref, page: page, maxPixels: maxPixels, format: format, storage: storage)
         case let .archiveStats(_, breakdown, page):
             return try ArchiveView(visibility, configuration: configuration, fits: fits, storage: storage)
                 .stats(breakdown: breakdown, page: page, format: format, storage: storage)
-        case let .notesSearch(_, query, kind, folder, page):
+        case let .notesSearch(_, query, kind, folder, page, chronology, tag):
             return try NotesView(visibility, configuration: configuration, fits: fits)
-                .search(query: query, kind: kind, folder: folder, page: page, format: format, storage: storage)
+                .search(query: query, kind: kind, folder: folder, chronology: chronology, tag: tag,
+                        page: page, format: format, storage: storage)
         case let .notesGet(_, ref, cursor):
             return try NotesView(visibility, configuration: configuration, fits: fits)
                 .get(ref: ref, cursor: cursor, format: format, storage: storage)
         case let .notesFolders(_, page):
             return try NotesView(visibility, configuration: configuration, fits: fits)
                 .folders(page: page, format: format, storage: storage)
+        case let .notesStats(_, breakdown, page):
+            return try NotesView(visibility, configuration: configuration, fits: fits)
+                .stats(breakdown: breakdown, page: page, format: format, storage: storage)
+        case let .resolveLink(_, url):
+            let link = try LinkResolution.parse(url)
+            let resolution: LinkResolution
+            switch (link, visibility.grant.input.kind) {
+            case let (.readerReveal(root, path, page, _), .archive):
+                resolution = try ArchiveView.resolve(root: root, relative: path, page: page,
+                                                     visibility: visibility, configuration: configuration, storage: storage)
+            case let (.notesOpen(id, block), .notes):
+                resolution = try NotesView(visibility, configuration: configuration)
+                    .resolve(id: id, block: block, storage: storage)
+            default:
+                resolution = .wrongScope
+            }
+            return try PageEncoder(format: format, key: configuration.key, binding: "", fits: fits)
+                .single(resolution.fields)
         }
     }
 
@@ -171,15 +195,18 @@ extension ReadService {
 }
 
 extension ReadRequest {
-    fileprivate var target: (UUID, GrantInput.Kind) {
+    fileprivate var target: (UUID, GrantInput.Kind?) {
         switch self {
-        case let .archiveSearch(scope, _, _, _, _, _),
+        case let .archiveSearch(scope, _, _, _, _, _, _, _),
              let .archiveGet(scope, _, _, _),
+             let .archiveFindInDoc(scope, _, _, _),
              let .renderPage(scope, _, _, _),
              let .archiveStats(scope, _, _): (scope, .archive)
-        case let .notesSearch(scope, _, _, _, _),
+        case let .notesSearch(scope, _, _, _, _, _, _),
              let .notesGet(scope, _, _),
+             let .notesStats(scope, _, _),
              let .notesFolders(scope, _): (scope, .notes)
+        case let .resolveLink(scope, _): (scope, nil)
         }
     }
 }

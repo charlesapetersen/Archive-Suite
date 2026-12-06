@@ -5,7 +5,7 @@ import SQLite3
 
 struct IndexFailure: Error {}
 
-/// Only opened while the CLI-owned process lock is held. There is one file per configured scope.
+/// One file per configured scope, opened under the process lock. A transient index stays in memory.
 final class SearchIndex {
     struct Hit {
         let ref: String
@@ -14,7 +14,7 @@ final class SearchIndex {
 
     private let connection: OpaquePointer
 
-    init(_ url: URL) throws {
+    convenience init(_ url: URL) throws {
         let fd = open(url.path, O_RDWR | O_CREAT | O_NOFOLLOW_ANY | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw ReadFailure.unavailable }
         defer { close(fd) }
@@ -27,30 +27,33 @@ final class SearchIndex {
             defer { close(sidecar) }
             do { try Storage.checkPrivate(sidecar, type: S_IFREG) } catch { throw IndexFailure() }
         }
+        try self.init(path: url.path, flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW)
+    }
+
+    convenience init() throws {
+        try self.init(path: ":memory:", flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
+    }
+
+    private init(path: String, flags: Int32) throws {
         var connection: OpaquePointer?
-        let status = sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW, nil)
+        let status = sqlite3_open_v2(path, &connection, flags, nil)
         guard status == SQLITE_OK, let connection else {
             sqlite3_close(connection)
             throw IndexFailure()
         }
         self.connection = connection
-        do {
-            sqlite3_busy_timeout(connection, 1_000)
-            try execute("PRAGMA journal_mode=DELETE")
-            try execute("PRAGMA temp_store=MEMORY")
-            try execute("PRAGMA secure_delete=ON")
-            try execute("PRAGMA trusted_schema=OFF")
-            try execute("CREATE TABLE IF NOT EXISTS state (signature TEXT PRIMARY KEY, dependencies BLOB)")
-            try execute("CREATE TABLE IF NOT EXISTS records (ref TEXT PRIMARY KEY, stamp TEXT NOT NULL, payload BLOB NOT NULL, lookup TEXT NOT NULL)")
-            try execute("""
-                CREATE VIRTUAL TABLE IF NOT EXISTS fulltext USING fts5(
-                    ref UNINDEXED, lookup, body, tokenize='unicode61 remove_diacritics 2'
-                )
-                """)
-        } catch {
-            sqlite3_close(connection)
-            throw error
-        }
+        sqlite3_busy_timeout(connection, 1_000)
+        try execute("PRAGMA journal_mode=DELETE")
+        try execute("PRAGMA temp_store=MEMORY")
+        try execute("PRAGMA secure_delete=ON")
+        try execute("PRAGMA trusted_schema=OFF")
+        try execute("CREATE TABLE IF NOT EXISTS state (signature TEXT PRIMARY KEY, dependencies BLOB)")
+        try execute("CREATE TABLE IF NOT EXISTS records (ref TEXT PRIMARY KEY, stamp TEXT NOT NULL, payload BLOB NOT NULL, lookup TEXT NOT NULL)")
+        try execute("""
+            CREATE VIRTUAL TABLE IF NOT EXISTS fulltext USING fts5(
+                ref UNINDEXED, lookup, body, tokenize='unicode61 remove_diacritics 2'
+            )
+            """)
     }
 
     deinit { sqlite3_close(connection) }
@@ -156,8 +159,17 @@ final class SearchIndex {
         }
     }
 
-    func hits(_ query: String, allowed: Set<String>) throws -> [Hit] {
-        if query.isEmpty { return allowed.sorted().map { Hit(ref: $0, snippet: "") } }
+    func indexText(_ body: String, at index: Int) throws {
+        try use("INSERT INTO fulltext(rowid, ref, body) VALUES (?, ?, ?)") { statement in
+            guard sqlite3_bind_int64(statement, 1, Int64(index) + 1) == SQLITE_OK else { throw IndexFailure() }
+            try Self.bind(String(index), 2, statement)
+            try Self.bind(body, 3, statement)
+            try Self.done(statement)
+        }
+    }
+
+    func hits(_ query: String, allowed: Set<String>? = nil) throws -> [Hit] {
+        if query.isEmpty { return (allowed ?? []).sorted().map { Hit(ref: $0, snippet: "") } }
         guard let expression = AdvancedSearchText.ftsExpression(op: .allWords, text: query, column: nil)
         else { return [] }
         // Language, quote and punctuation handling belong to the shared literal FTS expression.
@@ -169,7 +181,7 @@ final class SearchIndex {
             var hits: [Hit] = []
             while try Self.row(statement) {
                 let ref = Self.text(statement, 0)
-                if allowed.contains(ref) {
+                if allowed?.contains(ref) != false {
                     hits.append(Hit(ref: ref, snippet: Wire.prefix(Self.text(statement, 1), bytes: 512)))
                 }
             }

@@ -167,13 +167,28 @@ struct NotesInventory {
 }
 
 struct VisibleNote {
+    struct Passage {
+        let index: Int
+        let id: UUID?
+        let markdown: String
+    }
+
     let kind: Item.Kind
     let date: String?
+    let datePrecision: Item.DatePrecision?
+    let dateUncertain: Bool
     let quality: Int?
     let tags: [String]
     let title: String
     let body: String
     let provenance: [[String: String]]
+    let zotero: [ZoteroRef]
+    let passages: [Passage]
+    let sourceCounts: [UUID: Int]
+
+    var chronologyDate: String? { Item.archiveDate(date, precision: datePrecision)?.wireValue ?? date }
+    var people: [String] { zotero.compactMap(\.citation) + provenance.compactMap { $0["display"] } }
+    var lookup: String { ([title] + tags + zotero.map(\.itemKey) + people).joined(separator: "\n") }
 }
 
 final class NotesView {
@@ -210,10 +225,29 @@ final class NotesView {
         try fence(storage)
         guard let occurrence = inventory.occurrences.first(where: { $0.ref == ref }) else { throw ReadFailure.notFound }
         let note = try project(occurrence)
-        var metadata: [String: Any] = ["ref": ref, "title": note.title, "kind": note.kind.rawValue,
-                                       "tags": note.tags, "provenance": note.provenance]
-        metadata["date"] = note.date
-        metadata["quality"] = note.quality
+        var derived: [[String: Any]] = []
+        if note.kind == .note {
+            for candidate in inventory.occurrences where candidate.id != occurrence.id {
+                try Task.checkCancellation()
+                guard let item = try readableItem(candidate), item.kind == .extract else { continue }
+                let extract = project(item)
+                if let count = extract.sourceCounts[occurrence.id] {
+                    derived.append(derivedExtract(candidate, note: extract, count: count))
+                }
+            }
+        }
+        var metadata = try self.metadata(occurrence, note: note, derived: derived)
+        metadata["provenance"] = note.provenance
+        metadata["zotero"] = note.zotero.map { ref in
+            var fields = ["selectLink": ref.selectLink, "itemKey": ref.itemKey]
+            fields["citation"] = ref.citation
+            return fields
+        }
+        metadata["blocks"] = note.passages.compactMap { passage -> [String: Any]? in
+            guard let id = passage.id else { return nil }
+            return ["blockId": id.uuidString.lowercased(), "blockIndex": passage.index]
+        }
+        if note.passages.count == 1 { metadata["blockId"] = note.passages.first?.id?.uuidString.lowercased() }
         metadata["link"] = notesLink(occurrence.id, block: nil)?.absoluteString
         let actions = inventory.visibility.grant.input.writeActions ?? []
         let canChange = actions.contains(.notesAppend) || actions.contains(.notesTrash)
@@ -231,15 +265,19 @@ final class NotesView {
         return result
     }
 
-    func search(query: String, kind: ReadRequest.NoteKind?, folder: String?,
+    func search(query: String, kind: ReadRequest.NoteKind?, folder: String?, chronology options: ReadRequest.Chronology,
+                tag: String?,
                 page: ReadRequest.ListPage, format: ReadFormat, storage: Storage) throws -> Data {
         let query = try Wire.query(query)
+        let tag = try tag.map(ChronologyFilter.filterText)
+        let chronology = try ChronologyFilter(options)
         let folderID = try folder.map { ref -> UUID in
             for folder in inventory.graph.folders where try folderRef(folder.id) == ref { return folder.id }
             throw ReadFailure.notFound
         }
         try fence(storage)
-        var rows: [String: [String: Any]] = [:]
+        var matches: [String: (occurrence: NoteOccurrence, date: Int?)] = [:]
+        var derived: [UUID: [[String: Any]]] = [:]
         let signature = try indexSignature()
         let scope = inventory.visibility.grant.id
         func attempt() throws -> [SearchIndex.Hit] {
@@ -248,45 +286,155 @@ final class NotesView {
             var verified = Set<String>()
             try index.transaction {
                 for occurrence in inventory.occurrences {
-                    let note: VisibleNote
-                    do {
-                        note = try project(occurrence)
-                    } catch ReadFailure.tooLarge {
-                        continue
-                    } catch ReadFailure.unavailable {
-                        // Malformed Notes are unavailable individually. Verify the inventory below.
-                        continue
+                    try Task.checkCancellation()
+                    guard let item = try readableItem(occurrence) else { continue }
+                    let note = project(item)
+                    if note.kind == .extract {
+                        for (sourceID, count) in note.sourceCounts {
+                            derived[sourceID, default: []].append(derivedExtract(occurrence, note: note, count: count))
+                        }
                     }
                     verified.insert(occurrence.ref)
                     let stamp = occurrence.version.stamp + ":" + Wire.sha(Data(note.body.utf8))
                     try index.store(ref: occurrence.ref, stamp: stamp, payload: Data([0]),
-                                    lookup: ([note.title] + note.tags).joined(separator: "\n"), body: note.body)
+                                    lookup: note.lookup, body: note.body)
                     if let kind, note.kind.rawValue != kind.rawValue { continue }
                     if let folderID, inventory.graph.placements[occurrence.id]?.contains(folderID) != true { continue }
-                    rows[occurrence.ref] = ["ref": occurrence.ref, "title": note.title, "kind": note.kind.rawValue]
+                    guard ChronologyFilter.matchesTag(tag, in: note.tags),
+                          chronology.matches(date: note.chronologyDate, people: note.people) else { continue }
+                    matches[occurrence.ref] = (occurrence, note.chronologyDate.flatMap(AdvancedSearchText.dateKeys)?.lower)
                 }
                 guard try index.refs().isSubset(of: verified) else { throw IndexFailure() }
                 try index.setDependencies(Wire.encode(capturedDependencies()))
             }
-            return try index.hits(query, allowed: Set(rows.keys))
+            return try index.hits(query, allowed: Set(matches.keys))
         }
         let hits: [SearchIndex.Hit]
         do {
             hits = try attempt()
         } catch is IndexFailure {
             try storage.retire(scope: scope)
-            rows.removeAll()
+            matches.removeAll()
+            derived.removeAll()
             hits = try attempt()
         }
-        let ordered = hits.compactMap { hit -> [String: Any]? in
-            guard var row = rows[hit.ref] else { return nil }
+        let ordered = chronology.ordered(hits) { matches[$0]?.date }
+        let encoder = try pageEncoder(format, "notes_search", [query, kind?.rawValue ?? "", folder ?? "", tag ?? ""]
+                                      + chronology.binding)
+        let result = try encoder.list(ordered, page: page) { hit in
+            guard let occurrence = matches[hit.ref]?.occurrence else { throw ReadFailure.unavailable }
+            let note = try project(occurrence)
+            var row = try metadata(occurrence, note: note, derived: derived[occurrence.id] ?? [])
             row["snippet"] = hit.snippet
+            if let (passage, snippet) = try matchingPassage(in: note, query: query) {
+                row["blockIndex"] = passage.index
+                row["blockId"] = passage.id?.uuidString.lowercased()
+                row["snippet"] = snippet
+            }
             return row
         }
-        let result = try pageEncoder(format, "notes_search", [query, kind?.rawValue ?? "", folder ?? ""])
-            .list(ordered, page: page)
         try revalidate()
         return result
+    }
+
+    private func metadata(_ occurrence: NoteOccurrence, note: VisibleNote, derived: [[String: Any]]) throws -> [String: Any] {
+        var result: [String: Any] = ["ref": occurrence.ref, "title": note.title, "kind": note.kind.rawValue,
+                                     "dateUncertain": note.dateUncertain, "tags": note.tags,
+                                     "folders": try placements(of: occurrence.id)]
+        result["date"] = note.date
+        result["datePrecision"] = note.datePrecision?.rawValue
+        result["quality"] = note.quality
+        result["derivedExtracts"] = derived.sorted {
+            // Built by derivedExtract(), with a stable scoped ref to break title ties.
+            (($0["title"] as? String ?? ""), ($0["ref"] as? String ?? ""))
+                < (($1["title"] as? String ?? ""), ($1["ref"] as? String ?? ""))
+        }
+        return result
+    }
+
+    private func derivedExtract(_ occurrence: NoteOccurrence, note: VisibleNote, count: Int) -> [String: Any] {
+        ["ref": occurrence.ref, "title": note.title, "passageCount": count]
+    }
+
+    private func placements(of id: UUID) throws -> [[String: String]] {
+        let placed = inventory.graph.placements[id] ?? []
+        return try inventory.graph.folders.filter { placed.contains($0.id) }.map {
+            ["ref": try folderRef($0.id), "label": $0.name]
+        }
+    }
+
+    private func matchingPassage(in note: VisibleNote, query: String) throws -> (VisibleNote.Passage, String)? {
+        guard !query.isEmpty, !note.passages.isEmpty else { return nil }
+        let index = try SearchIndex()
+        try index.transaction {
+            for (offset, passage) in note.passages.enumerated() {
+                try index.indexText(passage.markdown, at: offset)
+            }
+        }
+        guard let hit = try index.hits(query).first, let offset = Int(hit.ref) else { return nil }
+        return (note.passages[offset], hit.snippet)
+    }
+
+    func stats(breakdown: ReadRequest.NotesBreakdown, page: ReadRequest.ListPage, format: ReadFormat,
+               storage: Storage) throws -> Data {
+        try fence(storage)
+        var values: [String: Int] = [:]
+        var counts: [String: Int] = [:]
+        var withDates = 0
+        var withTags = 0
+        var withZotero = 0
+        for occurrence in inventory.occurrences {
+            try Task.checkCancellation()
+            guard let item = try readableItem(occurrence) else { continue }
+            let date = Item.archiveDate(item.date, precision: item.datePrecision)?.wireValue ?? item.date
+            counts[item.kind.rawValue, default: 0] += 1
+            if date != nil { withDates += 1 }
+            if !item.tags.isEmpty { withTags += 1 }
+            if !item.zotero.isEmpty || item.blocks.contains(where: isShareableZoteroBlock) { withZotero += 1 }
+            let groups: [String]
+            switch breakdown {
+            case .tags: groups = item.tags
+            case .dates: groups = [date].compactMap { $0 }
+            case .kinds: groups = [item.kind.rawValue]
+            case .folders: groups = try (inventory.graph.placements[item.id] ?? []).map(folderRef)
+            }
+            for value in Set(groups) { values[value, default: 0] += 1 }
+        }
+        let labels = breakdown == .folders ? try Dictionary(uniqueKeysWithValues: inventory.graph.folders.map {
+            (try folderRef($0.id), $0.name)
+        }) : [:]
+        let rows = values.sorted { $0.key < $1.key }.map { value, count -> [String: Any] in
+            var row: [String: Any] = ["value": value, "count": count]
+            row["label"] = labels[value]
+            return row
+        }
+        let metadata: [String: Any] = ["total": counts.values.reduce(0, +), "byKind": counts, "withDates": withDates,
+                                       "withTags": withTags, "withZotero": withZotero]
+        let result = try pageEncoder(format, "notes_stats", [breakdown.rawValue])
+            .list(rows, page: page, metadata: metadata)
+        try revalidate()
+        return result
+    }
+
+    func resolve(id: UUID, block: Int?, storage: Storage) throws -> LinkResolution {
+        try fence(storage)
+        guard let occurrence = byID[id], let item = try readableItem(occurrence) else {
+            try revalidate()
+            return .missing
+        }
+        let note = project(item)
+        var fields: [String: Any] = ["ref": occurrence.ref, "kind": note.kind.rawValue, "title": note.title,
+                                     "container": ["folders": try placements(of: id)]]
+        if let block {
+            guard let passage = note.passages.first(where: { $0.index == block }) else {
+                try revalidate()
+                return .missing
+            }
+            fields["blockIndex"] = block
+            fields["blockId"] = passage.id?.uuidString.lowercased()
+        }
+        try revalidate()
+        return .resolved(fields)
     }
 
     func folders(page: ReadRequest.ListPage, format: ReadFormat, storage: Storage) throws -> Data {
@@ -328,33 +476,69 @@ final class NotesView {
     }
 
     private func project(_ occurrence: NoteOccurrence) throws -> VisibleNote {
-        let item = try materials[occurrence.id] ?? inventory.read(occurrence)
+        project(try materials[occurrence.id] ?? inventory.read(occurrence))
+    }
+
+    private func readableItem(_ occurrence: NoteOccurrence) throws -> Item? {
+        do {
+            return try materials[occurrence.id] ?? inventory.read(occurrence)
+        } catch ReadFailure.tooLarge {
+            return nil
+        } catch ReadFailure.unavailable {
+            // Verify the inventory again before publishing any result.
+            return nil
+        }
+    }
+
+    private func project(_ item: Item) -> VisibleNote {
         var parts = [item.trailingBodyRaw].compactMap { $0 }
+        var passages: [VisibleNote.Passage] = []
+        let leadingCount = item.passageCount - item.blocks.count
+        if leadingCount > 0, let leading = item.trailingBodyRaw {
+            passages.append(.init(index: 0, id: nil, markdown: leading))
+        }
         var provenance: [[String: String]] = []
+        var sourceCounts: [UUID: Int] = [:]
         var withheld = false
-        for block in item.blocks {
+        for (index, block) in item.blocks.enumerated() {
+            func include(_ source: [String: String]? = nil) {
+                parts.append(block.markdown)
+                passages.append(.init(index: index + leadingCount, id: block.blockId, markdown: block.markdown))
+                if let source { provenance.append(source) }
+            }
             guard !block.headerless else {
                 withheld = true
                 continue
             }
             switch block.kind {
             case .freeform where block.source == nil:
-                parts.append(block.markdown)
+                include()
                 continue
             case .readerDoc, .readerPage:
                 if let raw = block.source?.link, let link = readerSource(raw).link {
-                    parts.append(block.markdown)
-                    provenance.append(["kind": block.kind.rawValue, "link": link])
+                    include(["kind": block.kind.rawValue, "link": link])
+                    continue
+                }
+            case .zoteroItem, .zoteroAttachment:
+                if isShareableZoteroBlock(block) {
+                    var record = ["kind": block.kind.rawValue]
+                    record["selectLink"] = block.source?.zoteroSelect
+                    record["display"] = block.source?.display
+                    record["page"] = block.source?.page.map(String.init)
+                    include(record)
                     continue
                 }
             case .notePassage:
                 if let target = block.source?.notePassageTarget, let source = byID[target.id],
                    let note = try? self.item(source), note.kind == .note, note.blocks.allSatisfy(isShareableSourceBlock) {
                     sourcesUsed.insert(source.id)
-                    parts.append(block.markdown)
+                    sourceCounts[source.id, default: 0] += 1
                     var sourceRecord = ["kind": block.kind.rawValue, "ref": source.ref]
-                    sourceRecord["link"] = notesLink(target.id, block: target.block)?.absoluteString
-                    provenance.append(sourceRecord)
+                    let stableIndex = block.source?.sourceBlockId.flatMap { id in
+                        note.blocks.firstIndex { $0.blockId == id }.map { $0 + note.passageCount - note.blocks.count }
+                    }
+                    sourceRecord["link"] = notesLink(target.id, block: stableIndex ?? target.block)?.absoluteString
+                    include(sourceRecord)
                     continue
                 }
             default:
@@ -364,8 +548,9 @@ final class NotesView {
         }
         // Notes can seed an extract title from its first attached snapshot line.
         let title = item.kind == .extract && withheld ? "Extract" : item.title
-        return VisibleNote(kind: item.kind, date: item.date, quality: item.quality, tags: item.tags,
-                           title: title, body: parts.joined(separator: "\n"), provenance: provenance)
+        return VisibleNote(kind: item.kind, date: item.date, datePrecision: item.datePrecision, dateUncertain: item.dateUncertain,
+                           quality: item.quality, tags: item.tags, title: title, body: parts.joined(separator: "\n"),
+                           provenance: provenance, zotero: item.zotero, passages: passages, sourceCounts: sourceCounts)
     }
 
     func isShareableSourceBlock(_ block: Block) -> Bool {
@@ -375,9 +560,16 @@ final class NotesView {
             return block.source == nil
         case .readerDoc, .readerPage:
             return block.source?.link.map { readerSource($0).link != nil } ?? false
+        case .zoteroItem, .zoteroAttachment:
+            return isShareableZoteroBlock(block)
         default:
             return false
         }
+    }
+
+    private func isShareableZoteroBlock(_ block: Block) -> Bool {
+        (block.kind == .zoteroItem || block.kind == .zoteroAttachment) && !block.headerless
+            && block.source?.link == nil && block.source?.noteRef == nil
     }
 
     func readerSource(_ raw: String) -> SourceState {
