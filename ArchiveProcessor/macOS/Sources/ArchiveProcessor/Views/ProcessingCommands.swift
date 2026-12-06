@@ -39,8 +39,12 @@ extension Notification.Name {
     static let improveOCRFlaggedRequested = Notification.Name("ImproveOCRFlaggedRequested")
     /// Posted from Processing ▸ Import Institutional Compute Text… (W52.ux-processor-calm).
     static let importInstitutionalComputeRequested = Notification.Name("ImportInstitutionalComputeRequested")
+    /// Posted from Processing ▸ Accuracy & Cost Advisor… (W52.ux-processor-calm): opens the file-aware advisor sheet.
+    static let openAdvisorRequested = Notification.Name("OpenAdvisorRequested")
     /// Posted from Tools menu items to open a specific tool in `ToolsView` (W52.ux-processor-calm).
     static let openToolActionRequested = Notification.Name("OpenToolActionRequested")
+    /// Posted when Google Drive relay sign-in state changes in Settings › Capture.
+    static let driveCredentialsChanged = Notification.Name("DriveCredentialsChanged")
 }
 
 /// Whether a text field / field editor currently holds keyboard focus. Global shortcuts stand down when
@@ -111,6 +115,9 @@ struct ProcessingCommands: Commands {
             }
 
             Divider()
+            Button("Accuracy & Cost Advisor\u{2026}") {
+                NotificationCenter.default.post(name: .openAdvisorRequested, object: nil)
+            }
             Button("Import Institutional Compute Text\u{2026}") {
                 NotificationCenter.default.post(name: .importInstitutionalComputeRequested, object: nil)
             }

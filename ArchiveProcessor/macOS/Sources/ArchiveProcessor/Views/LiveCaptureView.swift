@@ -131,9 +131,7 @@ struct LiveCaptureView: View {
         }
         .onAppear {
             SystemTagsProvider.shared.warmUp()   // prime subject autocomplete
-            let savedClientId = UserDefaults.standard.string(forKey: DefaultsKeys.driveClientId) ?? ""
-            driveConfigured = !savedClientId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || (!KeychainHelper.isHeadlessTestMode && KeychainHelper.exists(account: DriveAuth.refreshTokenAccount))
+            refreshDriveCredentials()
             // W40.fix-processor-pending-invisible-after-relaunch: a session restored at launch shows its
             // staged rows (a failed document with its Retry) as soon as this pane appears, not only after
             // Start or the first page from the phone. A no-op unless every restored page is already staged
@@ -144,6 +142,12 @@ struct LiveCaptureView: View {
             }
         }
         .onDisappear { /* keep the session/server running across tab switches */ }
+        .onReceive(NotificationCenter.default.publisher(for: .driveCredentialsChanged)) { _ in
+            refreshDriveCredentials()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshDriveCredentials()
+        }
         // Auto-advancing tag card: pops up for each completed document segment as it arrives, and for each box or
         // folder marker once its label is read, then advances to the next.
         .sheet(item: Binding(
@@ -194,6 +198,11 @@ struct LiveCaptureView: View {
                 errorMessage: liveProc.statuses.first(where: { $0.id == target.id })?.errorMessage,
                 onDismiss: { liveProc.textViewerTarget = nil })
         }
+    }
+
+    private func refreshDriveCredentials() {
+        driveConfigured = !KeychainHelper.isHeadlessTestMode
+            && KeychainHelper.exists(account: DriveAuth.refreshTokenAccount)
     }
 
     // MARK: A1 — shared Processing list (per-item actions)

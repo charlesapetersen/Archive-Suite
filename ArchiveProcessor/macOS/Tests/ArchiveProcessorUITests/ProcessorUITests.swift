@@ -113,8 +113,11 @@ final class ProcessorUITests: XCTestCase {
                       "the multi-page explanation must describe the automatic re-OCR route")
         XCTAssertFalse(element("ap.ocr.taggingMode").exists,
                        "a PDF-only rebuild should show the explanation without a tagging choice")
-        XCTAssertTrue(element("ap.ocr.pdfPageCost").exists,
-                      "re-OCR calls the model once per page, so the cost pane must price PDF pages directly")
+        let toggle = element("ap.ocr.costBreakdownToggle")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "cost estimate offers Show breakdown")
+        toggle.click()
+        XCTAssertTrue(element("ap.ocr.pdfPageCost").waitForExistence(timeout: 5),
+                      "re-OCR calls the model once per page, so the cost breakdown must price PDF pages directly")
         attachScreenshot("processor-multipage-auto-reocr")
     }
 
@@ -1196,19 +1199,20 @@ final class ProcessorUITests: XCTestCase {
         relaunch(extra: ["-APUITestGeneralInterview"])
         let save = element("ap.generalInterview.save")
         if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-general-interview-missing") }
-        XCTAssertTrue(save.exists, "the general interview must open at first start")
-        XCTAssertTrue(app.staticTexts["Found on this Mac"].exists, "it must show what it found on this Mac")
-        let fill = app.buttons["Fill in"].firstMatch
-        XCTAssertTrue(fill.exists, "the starting points must be offered")
+        XCTAssertTrue(save.exists, "Quick Start must open at first start")
+        XCTAssertTrue(element("ap.quickStart.title").exists, "Quick Start heading must be shown")
+        XCTAssertTrue(element("ap.quickStart.choice.fastFree").exists, "Fast & Free choice must be offered")
+        XCTAssertTrue(element("ap.quickStart.choice.higherAccuracyMac").exists, "Higher Accuracy on this Mac choice must be offered")
+        XCTAssertTrue(element("ap.quickStart.choice.cloudAPI").exists, "Cloud AI choice must be offered")
         let preservation = element("ap.generalInterview.keepPreservationCopies")
-        XCTAssertTrue(preservation.exists, "The preservation choice must be prominent at setup.")
+        XCTAssertTrue(preservation.exists, "The Keep untouched originals choice must be prominent at setup.")
         XCTAssertEqual((preservation.value as? NSNumber)?.intValue ?? Int(preservation.value as? String ?? ""), 1)
         attachScreenshot("processor-general-interview")
         let skip = app.buttons["Skip: free, on this Mac"]
-        XCTAssertTrue(skip.exists, "the interview must offer a skip that stays free")
+        XCTAssertTrue(skip.exists, "Quick Start must offer a skip that stays free")
         skip.click()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip must close the interview")
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip must close Quick Start")
     }
 
     /// W49.proc-local-ocr-onboarding: a fresh setup offers the measured page readers by name, downloads only the one
@@ -1325,6 +1329,13 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(save.exists, "Cancel must leave the destination eligible for the first successful intake.")
 
         addCollectionInput(input)
+        // W52.ux-processor-calm: dropping/adding files never auto-pops SettingsAdvisorSheet;
+        // the file-aware Advisor opens on demand from Processing ▸ Accuracy & Cost Advisor….
+        XCTAssertFalse(save.exists, "Adding files must not auto-pop the Advisor sheet.")
+        app.menuBars.menuBarItems["Processing"].firstMatch.click()
+        let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
+        XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5), "Processing menu must offer Accuracy & Cost Advisor…")
+        advisorMenuItem.click()
         XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “First collection”"].waitForExistence(timeout: 10))
         attachScreenshot("processor-collection-picker-intake")
         element("ap.advisor.cancel").click()
@@ -1332,15 +1343,19 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: first.appendingPathComponent(".archivesuite").path))
 
         chooseCollection(second)
+        XCTAssertFalse(save.exists, "Switching collections must not auto-pop the Advisor sheet.")
+        app.menuBars.menuBarItems["Processing"].firstMatch.click()
+        XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
+        advisorMenuItem.click()
         XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “Second collection”"].waitForExistence(timeout: 10),
-                      "The queued files are available to the new destination before Start.")
+                      "The queued files are available to the new destination via Processing ▸ Accuracy & Cost Advisor….")
         element("ap.advisor.cancel").click()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
 
         chooseCollection(first)
         XCTAssertTrue(app.staticTexts[first.lastPathComponent].waitForExistence(timeout: 5))
         addCollectionInput(input)
-        XCTAssertFalse(save.exists, "Additional files must respect Skip for this destination.")
+        XCTAssertFalse(save.exists, "Additional files must not auto-pop the Advisor sheet.")
     }
 
     func testCollectionInterviewUsesDroppedFilesAndKeepsSavedAnswers() throws {
@@ -1349,6 +1364,12 @@ final class ProcessorUITests: XCTestCase {
                      "-outputDirectory", outputDirectory.path]
         relaunch(extra: flags)
         let save = element("ap.advisor.save")
+        XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
+        XCTAssertFalse(save.exists, "First drop must not auto-pop the Advisor sheet.")
+        app.menuBars.menuBarItems["Processing"].firstMatch.click()
+        let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
+        XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
+        advisorMenuItem.click()
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Compare routes & trade-offs: the collection “OUT”"].exists)
         element("ap.advisor.answers").click()
@@ -1366,10 +1387,14 @@ final class ProcessorUITests: XCTestCase {
 
         relaunch(extra: flags)
         XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
-        XCTAssertFalse(save.exists, "A later intake must keep the saved answers and suppress the automatic sheet.")
+        XCTAssertFalse(save.exists, "A later intake must keep the saved answers and never auto-pop the sheet.")
         XCTAssertEqual(try Data(contentsOf: settings), saved)
         openSettings("Processing")
         let answer = app.buttons["Answer again…"]
+        if !answer.exists {
+            let scopeDisclosure = app.descendants(matching: .any)["ap.settings.scopeDisclosure"].firstMatch
+            if scopeDisclosure.waitForExistence(timeout: 5) { scopeDisclosure.click() }
+        }
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         answer.click()
         XCTAssertTrue(save.waitForExistence(timeout: 5))

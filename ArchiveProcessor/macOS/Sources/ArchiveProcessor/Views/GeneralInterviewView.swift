@@ -24,7 +24,8 @@ struct GeneralInterviewView: View {
     @State private var readOnce = false
     /// Run again from Settings after it was answered: Cancel then leaves the answers as they are.
     @State private var rerun = GeneralInterviewAnswers.hasAnswers(SettingsLayerStore.shared.general)
-    @State private var choice: QuickStartChoice = .fastFree
+    @State private var choice: QuickStartChoice? = .fastFree
+    @State private var userChangedChoice = false
     @State private var showKeyWizard = false
     @State private var problem: String?
 
@@ -172,7 +173,10 @@ struct GeneralInterviewView: View {
         let selected = choice == option
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                if !disabled { choice = option }
+                if !disabled {
+                    choice = option
+                    userChangedChoice = true
+                }
             } label: {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: symbol)
@@ -212,17 +216,17 @@ struct GeneralInterviewView: View {
         .opacity(disabled ? 0.55 : 1)
     }
 
-    private func initialChoice() -> QuickStartChoice {
+    private func initialChoice() -> QuickStartChoice? {
         guard rerun else { return .fastFree }
         let current = ReaderChoice.current()
         switch current {
         case .managed:
-            return canRunHigherAccuracyMac ? .higherAccuracyMac : .fastFree
-        case .direct, .localAgent:
+            return canRunHigherAccuracyMac ? .higherAccuracyMac : nil
+        case .direct:
             return .cloudAPI
-        case .gateway:
-            return GatewayConfig.fromDefaults()?.isLocalModel == true && canRunHigherAccuracyMac
-                ? .higherAccuracyMac : .cloudAPI
+        case .localAgent, .gateway:
+            // Preserve subscription CLI or custom gateway unless the user explicitly picks a Quick Start card.
+            return nil
         case .appleVision, .onDevice:
             return .fastFree
         }
@@ -268,25 +272,28 @@ struct GeneralInterviewView: View {
     // MARK: Actions
 
     private func save() {
-        switch choice {
-        case .fastFree:
-            answers.staysOnMac = true
-            answers.staysOnMacChosen = true
-            answers.touch(.staysOnMac)
-            answers.setMoneyHabit(.none)
-        case .higherAccuracyMac:
-            answers.staysOnMac = true
-            answers.staysOnMacChosen = true
-            answers.touch(.staysOnMac)
-            answers.setMoneyHabit(.none)
-            answers.downloadsAllowed = true
-            answers.touch(.downloadsAllowed)
-        case .cloudAPI:
-            answers.staysOnMac = false
-            answers.staysOnMacChosen = true
-            answers.touch(.staysOnMac)
-            if answers.moneyHabit == .none {
-                answers.setMoneyHabit(.noCeiling)
+        let shouldApplyReader = !rerun || userChangedChoice
+        if shouldApplyReader, let selected = choice {
+            switch selected {
+            case .fastFree:
+                answers.staysOnMac = true
+                answers.staysOnMacChosen = true
+                answers.touch(.staysOnMac)
+                answers.setMoneyHabit(.none)
+            case .higherAccuracyMac:
+                answers.staysOnMac = true
+                answers.staysOnMacChosen = true
+                answers.touch(.staysOnMac)
+                answers.setMoneyHabit(.none)
+                answers.downloadsAllowed = true
+                answers.touch(.downloadsAllowed)
+            case .cloudAPI:
+                answers.staysOnMac = false
+                answers.staysOnMacChosen = true
+                answers.touch(.staysOnMac)
+                if answers.moneyHabit == .none {
+                    answers.setMoneyHabit(.noCeiling)
+                }
             }
         }
 
@@ -294,8 +301,9 @@ struct GeneralInterviewView: View {
         answers.apply(to: &layer, inventory: inventory)
         guard write(layer) else { return }
 
+        guard shouldApplyReader, let selected = choice else { return }
         let d = UserDefaults.standard
-        switch choice {
+        switch selected {
         case .fastFree:
             ReaderChoice.appleVision.apply(d)
             d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
@@ -318,7 +326,13 @@ struct GeneralInterviewView: View {
     private func skip() {
         var layer = store.general
         GeneralInterviewAnswers.skip(inventory, layer: &layer)
-        write(layer)
+        guard write(layer) else { return }
+        // Ensure Skip always leaves the app in a consistent Fast & Free on-this-Mac state (never leaving
+        // a previously selected cloud reader active while staysOnMac is true).
+        let d = UserDefaults.standard
+        ReaderChoice.appleVision.apply(d)
+        d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
+        d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
     }
 
     @discardableResult private func write(_ layer: SettingsLayer) -> Bool {

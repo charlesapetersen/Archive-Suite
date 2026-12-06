@@ -257,10 +257,10 @@ struct SettingsAdvancedTab: View {
                               help: "Shared university or institutional computers with GPUs that take jobs through a queue (such as Slurm). Enables cluster import controls and cluster options in the Accuracy & Cost Advisor.")
                 }
                 if scope.resolve(.cluster).value.bool == true {
-                    let gpus = Int(scope.resolve(.gpusPerJob).value.double ?? 1)
-                    Stepper(value: Binding(get: { max(1, min(16, gpus)) },
-                                           set: { scope.set(.gpusPerJob, .double(Double($0))) }), in: 1...16) {
-                        LabeledContent("GPUs per cluster job", value: "\(max(1, min(16, gpus)))")
+                    let gpus = max(1, min(16, scope.resolve(.gpusPerJob).value.int ?? 1))
+                    Stepper(value: Binding(get: { gpus },
+                                           set: { scope.set(.gpusPerJob, .int($0)) }), in: 1...16) {
+                        LabeledContent("GPUs per cluster job", value: "\(gpus)")
                     }
                 }
                 let fineTuning = FineTuningAnswer(rawValue: scope.resolve(.fineTuning).value.string ?? "") ?? .no

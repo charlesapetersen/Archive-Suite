@@ -195,6 +195,7 @@ struct SettingsCaptureTab: View {
                 } else {
                     driveSignedIn = true
                     driveStatus = "Signed in to Google Drive."
+                    NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
                 }
             }
         }
@@ -204,5 +205,6 @@ struct SettingsCaptureTab: View {
         DriveAuth(clientId: driveClientId, clientSecret: driveClientSecret).signOut()
         driveSignedIn = false
         driveStatus = "Signed out."
+        NotificationCenter.default.post(name: .driveCredentialsChanged, object: nil)
     }
 }

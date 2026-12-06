@@ -156,6 +156,7 @@ struct OCRView: View {
     @State private var hasConfiguredAPIKey = false
     @State private var outputDirectory: URL?
     @State private var showCostBreakdown = false
+    @State private var isImportingClusterText = false
     @State private var clusterImportProblem: String?
     /// A new output collection's advisor sheet (opened on demand; never auto-popped on first file drop).
     @State private var collectionInterview: SettingsAdvisor.Target?
@@ -850,8 +851,12 @@ struct OCRView: View {
             runControls
         }
         .onReceive(NotificationCenter.default.publisher(for: .importInstitutionalComputeRequested)) { _ in
-            guard !SheetGuard.sheetIsUp, !processor.isProcessing else { return }
+            guard !SheetGuard.sheetIsUp, !processor.isProcessing, !isImportingClusterText else { return }
             pickInstitutionalComputeFolder()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openAdvisorRequested)) { _ in
+            guard !SheetGuard.sheetIsUp, !processor.isProcessing else { return }
+            collectionInterview = outputDirectory.map { .collection($0) } ?? .general
         }
     }
 
@@ -1414,6 +1419,7 @@ struct OCRView: View {
         if processor.pendingRunInfo != nil { return "Resume or dismiss the interrupted run above first." }
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
         if checkingInputLocation { return "Checking the selected files’ location…" }
+        if isImportingClusterText { return "Reading institutional computing folder…" }
         if checkingCodexSignIn { return "Checking the Codex CLI sign-in…" }
         if droppedFiles.isEmpty {
             return preOCRedInput ? "Add PDFs or folders containing PDFs." : "Add images, PDFs or folders to process."
@@ -2053,7 +2059,9 @@ struct OCRView: View {
         panel.prompt = "Use This Folder"
         panel.message = "Choose the output folder of an institutional-computing run: the folder that holds its _meta folder."
         guard panel.runModal() == .OK, let folder = panel.url else { return }
+        isImportingClusterText = true
         Task {
+            defer { isImportingClusterText = false }
             guard await CloudDriveWarning.confirmUse(of: [folder]) else { return }
             clusterImportProblem = nil
             let result = await Task.detached { Result { try InstitutionalComputeImport.load(folder: folder) } }.value
