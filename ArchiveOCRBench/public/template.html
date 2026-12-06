@@ -810,7 +810,7 @@ function drawRank(focusKey) {
     ? `“Completed pages only” uses a separate check of up to ${comparable} photographs. That check set aside one photograph with a disputed reference transcript. A dash means the check had no result for that reader.`
     : "The table includes every model measured on this material, including those scoring below the chart cutoff.";
   if (data.routes.some(route => route.prior_ocr_truth)) {
-    get("headline-note").textContent += " “Earlier truth” marks results awaiting the four December 5 reference corrections. Word F1 measures how many words match in any order.";
+    get("headline-note").textContent += " “Earlier truth” marks results scored on a reference that predates the December 5 corrections. Word F1 measures how many words match in any order.";
   }
   const query = get("model-search").value.trim().toLowerCase(), filter = get("model-filter").value;
   const modelRows = Object.entries(chart.scores).map(([id, [accuracy, completed, count]]) => {

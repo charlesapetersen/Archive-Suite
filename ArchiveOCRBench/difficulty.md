@@ -1,6 +1,6 @@
 # Page difficulty, failures and cascades (W41.bench-difficulty)
 
-Built by `ArchiveOCRBench/build.py` from `segbench-results/ocr-pages.csv` and `ocr-pages-agree.csv` (`scripts/segbench/ocr_pages_export.py` writes them from the panels' private caches); edit `difficulty.py`, not this file. No new calls were made: every figure is the panel's measured reading of its 96 accuracy pages, by 29 routes.
+Built by `ArchiveOCRBench/build.py` from `segbench-results/ocr-pages.csv` and `ocr-pages-agree.csv` (`scripts/segbench/ocr_pages_export.py` writes them from the panels' private caches); edit `difficulty.py`, not this file. No new calls were made: every figure is the panel's measured reading of its 96 accuracy pages, by 30 routes.
 
 The owner's framing (2026-10-15): what matters most is that the text that comes back is accurate. A page that fails goes on to another model; it is not inaccurate text. So accuracy on answered pages and failures are ranked apart, with page difficulty in the picture so that a route that fails only hard pages is not flattered, and cascades are simulated to see whether cheap readers can take the easy pages.
 
@@ -10,37 +10,38 @@ The owner's framing (2026-10-15): what matters most is that the text that comes 
 
 | route | $ / 1,000 | answered | NES on answered | NES at average difficulty | page mix | poor readings | failed | failed pages that are hard | strict NES (bench) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Gemini 3.8 Flash | $3.22 | 94 | 96.73 | 96.71 | +0.14 | 6 | 2 | 1 | 94.72 |
-| Gemini 3.1 Pro | $21.92 | 94 | 96.50 | 96.48 | +0.14 | 10 | 2 | 1 | 94.49 |
+| Gemini 3.8 Flash | $3.22 | 94 | 96.73 | 96.70 | +0.14 | 6 | 2 | 1 | 94.72 |
+| Gemini 3.1 Pro | $21.92 | 94 | 96.50 | 96.47 | +0.14 | 10 | 2 | 1 | 94.49 |
 | Gemini 3.5 Flash | $6.23 | 94 | 96.03 | 96.00 | +0.14 | 7 | 2 | 1 | 94.02 |
-| Claude Sonnet 5.5 | $17.79 | 96 | 95.96 | 96.08 | +0.00 | 9 | 0 | – | 95.96 |
-| Qwen3.5 27B | $1.80 | 82 | 95.20 | 94.51 | +0.81 | 11 | 14 | 6 | 81.32 |
+| Claude Sonnet 5.5 | $17.79 | 96 | 95.96 | 96.07 | +0.00 | 9 | 0 | – | 95.96 |
+| Qwen3.5 27B | $1.80 | 82 | 95.20 | 94.52 | +0.80 | 11 | 14 | 6 | 81.32 |
 | GPT-5.4 Mini | $5.55 | 95 | 94.97 | 95.16 | -0.07 | 17 | 1 | 0 | 93.98 |
 | Qwen3.6 27B | $1.94 | 95 | 94.85 | 94.88 | +0.08 | 13 | 1 | 1 | 93.86 |
-| Gemini 3.5 Flash Lite | $1.57 | 94 | 94.58 | 94.56 | +0.14 | 12 | 2 | 1 | 92.61 |
+| Qwen3.6 27B fp8 (FarmShare) | $1.95 | 96 | 94.83 | 94.94 | +0.00 | 14 | 0 | – | 94.83 |
+| Gemini 3.5 Flash Lite | $1.57 | 94 | 94.58 | 94.55 | +0.14 | 12 | 2 | 1 | 92.61 |
 | Qwen3.8 Flash | $0.60 | 93 | 94.38 | 94.67 | -0.17 | 13 | 3 | 0 | 91.43 |
-| Gemini 3.1 Flash Lite | $1.17 | 93 | 94.04 | 94.01 | +0.15 | 13 | 3 | 2 | 91.10 |
-| Gemma 4 31B | $0.38 | 93 | 93.96 | 93.35 | +0.73 | 20 | 3 | 3 | 91.03 |
-| Qwen3.5 397B | $2.02 | 96 | 93.54 | 93.66 | +0.00 | 17 | 0 | – | 93.54 |
+| Gemini 3.1 Flash Lite | $1.17 | 93 | 94.04 | 94.00 | +0.15 | 13 | 3 | 2 | 91.10 |
+| Gemma 4 31B | $0.38 | 93 | 93.96 | 93.34 | +0.73 | 20 | 3 | 3 | 91.03 |
+| Qwen3.5 397B | $2.02 | 96 | 93.54 | 93.65 | +0.00 | 17 | 0 | – | 93.54 |
 | Qwen3.5-9B 4-bit (Mac) | free | 95 | 93.46 | 93.62 | -0.05 | 19 | 1 | 0 | 92.48 |
 | Qwen3-VL 235B | $1.22 | 96 | 93.45 | 93.57 | +0.00 | 16 | 0 | – | 93.45 |
 | Qwen3-VL 8B | $1.49 | 94 | 93.28 | 93.11 | +0.29 | 20 | 2 | 2 | 91.34 |
 | Qwen3.5 35B-A3B | $0.83 | 94 | 93.09 | 93.13 | +0.08 | 19 | 2 | 1 | 91.16 |
-| Qwen3-VL 8B 4-bit (Mac) | free | 92 | 93.07 | 92.91 | +0.28 | 21 | 4 | 3 | 89.19 |
+| Qwen3-VL 8B 4-bit (Mac) | free | 92 | 93.07 | 92.90 | +0.28 | 21 | 4 | 3 | 89.19 |
 | Qwen3.5 9B | $0.25 | 92 | 92.82 | 93.12 | -0.19 | 21 | 4 | 1 | 88.95 |
 | Mistral Large 4 | $2.69 | 96 | 92.68 | 92.79 | +0.00 | 19 | 0 | – | 92.68 |
 | GPT-5.6 Luna | $1.41 | 95 | 92.62 | 92.81 | -0.07 | 19 | 1 | 0 | 91.66 |
-| Qwen3.6 35B-A3B | $0.60 | 96 | 92.54 | 92.66 | +0.00 | 18 | 0 | – | 92.54 |
+| Qwen3.6 35B-A3B | $0.60 | 96 | 92.54 | 92.65 | +0.00 | 18 | 0 | – | 92.54 |
 | Mistral OCR 4.1 | $4.00 | 96 | 92.41 | 92.52 | +0.00 | 18 | 0 | – | 92.41 |
 | Gemma 4 26B-A4B | $0.41 | 86 | 91.88 | 90.85 | +1.15 | 22 | 10 | 5 | 82.31 |
-| Qwen3-VL 30B-A3B | $0.98 | 94 | 91.34 | 91.42 | +0.04 | 25 | 2 | 2 | 89.43 |
-| Mistral Medium 3.5 | $7.29 | 96 | 91.15 | 91.27 | +0.00 | 29 | 0 | – | 91.15 |
-| Mistral Small 24B | $0.32 | 94 | 90.91 | 90.69 | +0.35 | 24 | 2 | 2 | 89.02 |
-| LightOnOCR-3-4B 8-bit (Mac) | free | 96 | 89.79 | 89.91 | +0.00 | 26 | 0 | – | 89.79 |
+| Qwen3-VL 30B-A3B | $0.98 | 94 | 91.34 | 91.41 | +0.04 | 25 | 2 | 2 | 89.43 |
+| Mistral Medium 3.5 | $7.29 | 96 | 91.15 | 91.26 | +0.00 | 29 | 0 | – | 91.15 |
+| Mistral Small 24B | $0.32 | 94 | 90.91 | 90.69 | +0.34 | 24 | 2 | 2 | 89.02 |
+| LightOnOCR-3-4B 8-bit (Mac) | free | 96 | 89.79 | 89.90 | +0.00 | 26 | 0 | – | 89.79 |
 | OCRia-1 Q8_0 (Mac, llama.cpp; OCRia-1 licence) | free | 96 | 86.85 | 86.96 | +0.00 | 29 | 0 | – | 86.85 |
 | Apple Vision | free | 96 | 83.22 | 83.33 | +0.00 | 37 | 0 | – | 83.22 |
 
-Answered-only accuracy flatters most the routes that fail often: Gemma 4 26B-A4B (+1.15, 10 failed), Qwen3.5 27B (+0.81, 14 failed), Gemma 4 31B (+0.73, 3 failed). For the routes that answer everything the adjustment is a constant shift. Failures are a separate count; a cascade turns them into money, not into lost text (part 4).
+Answered-only accuracy flatters most the routes that fail often: Gemma 4 26B-A4B (+1.15, 10 failed), Qwen3.5 27B (+0.80, 14 failed), Gemma 4 31B (+0.73, 3 failed). For the routes that answer everything the adjustment is a constant shift. Failures are a separate count; a cascade turns them into money, not into lost text (part 4).
 
 ## 2. Page difficulty
 
@@ -48,11 +49,11 @@ A page's difficulty is one minus the mean NES of the other routes' answered read
 
 | tier | mean NES of all routes | typewritten | printed | handwritten | mixed |
 |---|---:|---:|---:|---:|---:|
-| easy | 99.44 | 24 | 8 | 0 | 0 |
-| middle | 97.42 | 17 | 11 | 4 | 0 |
-| hard | 81.51 | 9 | 9 | 12 | 2 |
+| easy | 99.45 | 23 | 9 | 0 | 0 |
+| middle | 97.46 | 18 | 10 | 4 | 0 |
+| hard | 81.67 | 9 | 9 | 12 | 2 |
 
-Handwritten pages: 0 easy, 4 middle, 12 hard; but 9 of the 32 hard pages are typewritten and 9 printed. The ten hardest pages average 65.46 NES across routes (printed, typewritten, mixed, printed, printed, handwritten, printed, handwritten, typewritten, typewritten). A page's difficulty and the number of routes that fail it are only loosely related (correlation 0.27): most failures are a call that errored, a reply that ran to the token limit or broke the reply format, or a refusal, not a reading that came out badly.
+Handwritten pages: 0 easy, 4 middle, 12 hard; but 9 of the 32 hard pages are typewritten and 9 printed. The ten hardest pages average 65.60 NES across routes (printed, typewritten, mixed, printed, printed, handwritten, printed, handwritten, typewritten, typewritten). A page's difficulty and the number of routes that fail it are only loosely related (correlation 0.26): most failures are a call that errored, a reply that ran to the token limit or broke the reply format, or a refusal, not a reading that came out badly.
 
 ### Accuracy on answered pages by difficulty and by kind
 
@@ -60,32 +61,33 @@ Each route's own thirds, from its leave-one-out difficulty; failed pages in brac
 
 | route | easy | middle | hard | typewritten | printed | handwritten |
 |---|---:|---:|---:|---:|---:|---:|
-| Gemini 3.8 Flash | 99.89 | 99.38 (1) | 90.82 (1) | 98.85 | 94.74 (2) | 95.81 |
-| Gemini 3.1 Pro | 99.78 | 99.31 (1) | 90.30 (1) | 98.85 | 94.51 (2) | 94.15 |
+| Gemini 3.8 Flash | 99.91 | 99.36 (1) | 90.82 (1) | 98.85 | 94.74 (2) | 95.81 |
+| Gemini 3.1 Pro | 99.80 | 99.29 (1) | 90.30 (1) | 98.85 | 94.51 (2) | 94.15 |
 | Gemini 3.5 Flash | 99.87 | 98.50 (1) | 89.58 (1) | 97.41 | 96.85 (2) | 92.84 |
-| Claude Sonnet 5.5 | 99.86 | 99.11 | 88.90 | 98.69 | 94.27 | 92.62 |
+| Claude Sonnet 5.5 | 99.89 | 99.09 | 88.90 | 98.69 | 94.27 | 92.62 |
 | Qwen3.5 27B | 99.80 (3) | 98.83 (5) | 86.30 (6) | 98.11 (6) | 93.42 (4) | 92.44 (4) |
 | GPT-5.4 Mini | 99.75 (1) | 98.69 | 86.62 | 97.56 (1) | 94.78 | 89.23 |
 | Qwen3.6 27B | 99.78 | 98.28 | 86.20 (1) | 97.60 (1) | 92.83 | 92.79 |
-| Gemini 3.5 Flash Lite | 99.56 | 98.16 (1) | 85.86 (1) | 97.67 | 92.57 (2) | 91.98 |
-| Qwen3.8 Flash | 99.66 (1) | 98.42 (2) | 85.46 | 97.43 (2) | 92.66 (1) | 91.35 |
-| Gemini 3.1 Flash Lite | 99.64 | 98.73 (1) | 83.22 (2) | 96.48 | 91.40 (2) | 92.49 (1) |
+| Qwen3.6 27B fp8 (FarmShare) | 99.77 | 98.62 | 86.09 | 97.31 | 92.96 | 93.38 |
+| Gemini 3.5 Flash Lite | 99.58 | 98.14 (1) | 85.86 (1) | 97.67 | 92.57 (2) | 91.98 |
+| Qwen3.8 Flash | 99.67 (1) | 98.42 (2) | 85.46 | 97.43 (2) | 92.66 (1) | 91.35 |
+| Gemini 3.1 Flash Lite | 99.66 | 98.70 (1) | 83.22 (2) | 96.48 | 91.40 (2) | 92.49 (1) |
 | Gemma 4 31B | 98.72 | 95.69 | 86.81 (3) | 96.79 (1) | 91.13 (2) | 91.04 |
 | Qwen3.5 397B | 99.75 | 98.02 | 82.83 | 96.29 | 91.75 | 91.00 |
-| Qwen3.5-9B 4-bit (Mac) | 99.56 | 98.17 (1) | 82.78 | 95.34 (1) | 94.38 | 88.22 |
+| Qwen3.5-9B 4-bit (Mac) | 99.56 | 98.34 (1) | 82.61 | 95.34 (1) | 94.38 | 88.22 |
 | Qwen3-VL 235B | 99.78 | 98.33 | 82.26 | 96.10 | 91.34 | 91.70 |
-| Qwen3-VL 8B | 99.75 | 96.89 | 82.54 (2) | 95.67 | 92.56 (1) | 90.79 (1) |
+| Qwen3-VL 8B | 99.77 | 96.87 | 82.54 (2) | 95.67 | 92.56 (1) | 90.79 (1) |
 | Qwen3.5 35B-A3B | 99.79 | 98.23 (1) | 81.06 (1) | 96.21 (2) | 91.87 | 88.54 |
-| Qwen3-VL 8B 4-bit (Mac) | 99.54 | 97.37 (1) | 81.33 (3) | 95.53 (2) | 93.08 (1) | 89.40 |
-| Qwen3.5 9B | 99.35 | 96.17 (3) | 82.93 (1) | 95.47 (3) | 90.94 (1) | 91.11 |
-| Mistral Large 4 | 99.67 | 97.05 | 81.31 | 95.58 | 90.45 | 92.35 |
-| GPT-5.6 Luna | 99.58 (1) | 97.93 | 80.57 | 97.03 (1) | 90.90 | 85.25 |
+| Qwen3-VL 8B 4-bit (Mac) | 99.55 | 97.36 (1) | 81.33 (3) | 95.53 (2) | 93.08 (1) | 89.40 |
+| Qwen3.5 9B | 99.34 | 96.18 (3) | 82.93 (1) | 95.47 (3) | 90.94 (1) | 91.11 |
+| Mistral Large 4 | 99.67 | 97.18 | 81.18 | 95.58 | 90.45 | 92.35 |
+| GPT-5.6 Luna | 99.58 (1) | 98.07 | 80.43 | 97.03 (1) | 90.90 | 85.25 |
 | Qwen3.6 35B-A3B | 99.79 | 97.73 | 80.10 | 95.81 | 90.41 | 88.93 |
 | Mistral OCR 4.1 | 99.44 | 97.80 | 79.98 | 95.80 | 89.43 | 89.25 |
 | Gemma 4 26B-A4B | 98.48 (1) | 96.64 (4) | 79.37 (5) | 95.51 (3) | 88.92 (6) | 86.86 |
-| Qwen3-VL 30B-A3B | 99.61 | 97.31 | 76.14 (2) | 95.68 | 89.70 (1) | 83.04 (1) |
-| Mistral Medium 3.5 | 98.69 | 96.52 | 78.24 | 94.78 | 89.39 | 85.21 |
-| Mistral Small 24B | 99.26 | 96.98 | 75.54 (2) | 95.56 (1) | 87.89 | 85.40 (1) |
+| Qwen3-VL 30B-A3B | 99.61 | 97.48 | 75.97 (2) | 95.68 | 89.70 (1) | 83.04 (1) |
+| Mistral Medium 3.5 | 98.72 | 96.30 | 78.42 | 94.78 | 89.39 | 85.21 |
+| Mistral Small 24B | 99.28 | 96.96 | 75.54 (2) | 95.56 (1) | 87.89 | 85.40 (1) |
 | LightOnOCR-3-4B 8-bit (Mac) | 98.15 | 95.21 | 76.02 | 90.95 | 89.76 | 90.10 |
 | OCRia-1 Q8_0 (Mac, llama.cpp; OCRia-1 licence) | 97.06 | 93.68 | 69.80 | 88.44 | 84.94 | 87.06 |
 | Apple Vision | 96.40 | 91.61 | 61.64 | 92.31 | 80.75 | 60.66 |
@@ -106,7 +108,7 @@ For each route that failed any page: where its failed pages sit in its own diffi
 | Gemini 3.1 Flash Lite | 3 | 71 | 2 | handwritten 1, printed 2 |
 | Gemma 4 31B | 3 | 91 | 3 | printed 2, typewritten 1 |
 | Gemini 3.8 Flash | 2 | 71 | 1 | printed 2 |
-| Gemini 3.1 Pro | 2 | 71 | 1 | printed 2 |
+| Gemini 3.1 Pro | 2 | 72 | 1 | printed 2 |
 | Gemini 3.5 Flash | 2 | 72 | 1 | printed 2 |
 | Gemini 3.5 Flash Lite | 2 | 72 | 1 | printed 2 |
 | Qwen3-VL 8B | 2 | 92 | 2 | handwritten 1, printed 1 |
@@ -236,9 +238,9 @@ On the 96 accuracy pages, against the truth's kind:
 
 | Vision's kind | pages | handwritten | mixed | printed | typewritten | easy | middle | hard | mean NES of all routes | route failures |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| photograph | 57 | 2 | 1 | 15 | 39 | 24 | 17 | 16 | 93.49 | 46 |
-| handwriting | 15 | 14 | 1 | 0 | 0 | 0 | 4 | 11 | 90.11 | 8 |
-| other | 24 | 0 | 0 | 13 | 11 | 8 | 11 | 5 | 92.80 | 7 |
+| photograph | 57 | 2 | 1 | 15 | 39 | 23 | 18 | 16 | 93.54 | 46 |
+| handwriting | 15 | 14 | 1 | 0 | 0 | 0 | 4 | 11 | 90.24 | 8 |
+| other | 24 | 0 | 0 | 13 | 11 | 9 | 10 | 5 | 92.87 | 7 |
 
 It calls 15 pages handwriting, 14 of them handwritten in the truth (1 mixed), and finds 14 of the truth's 16 handwritten pages. The models' own labels, for comparison: the 25 routes that label a page say handwritten on 7 to 16 of those 16 pages, and are right 90% to 100% of the times they say it. Typed and printed pages are photograph (54) or other (24, a page whose light reads as a scan's): the sorter separates handwriting and newspapers from the rest and says nothing about typewritten against printed. The pages it calls handwriting are hard ones, 11 of 15 in the hard third, so it predicts difficulty before anything reads the page.
 

@@ -1492,7 +1492,7 @@ const f2 = v => v === null || v === undefined ? '—' : v.toFixed(2);
 const HL = DATA.headline;
 if (DATA.routes.some(r => r.prior_ocr_truth)) {
   const note = document.getElementById('ocr-truth-note');
-  note.textContent = 'The four December 5 reference corrections are reflected in rows with word F1. “Earlier truth” marks results still awaiting rescore. Word F1 matches words without requiring the same order. Paired differences use the same reference revision.';
+  note.textContent = 'The December 5 reference corrections are reflected in rows with word F1. “Earlier truth” marks results scored on an older reference. Word F1 matches words without requiring the same order. Paired differences use the same reference revision.';
   note.hidden = false;
 }
 document.getElementById('head-meta').textContent = HL.rows[0].pages + ' pages, p081 apart';

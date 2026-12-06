@@ -2210,17 +2210,16 @@ def main():
                 sys.exit(f"{rid}: wrong panel size for {chart['key']}")
             chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
     ranking = headline(routes, family_rerun, printed_pilot)
-    if prior_truth:
-        refreshed = {r["id"] for r in ranking["rows"] if r.get("word_f1") is not None}
-        if fm96 and fm96.get("word_f1") is not None:
-            refreshed.add("apple-fm-27")
-        for r in routes:
-            r["prior_ocr_truth"] = r["id"] not in refreshed
-            if r["prior_ocr_truth"]:
-                r["name"] += " (earlier truth)"
-        for r in ranking["rows"]:
-            if r["id"] not in refreshed:
-                r["name"] += " (earlier truth)"
+    refreshed = {r["id"] for r in ranking["rows"] if r.get("word_f1") is not None}
+    if fm96 and fm96.get("word_f1") is not None:
+        refreshed.add("apple-fm-27")
+    for r in routes:
+        r["prior_ocr_truth"] = r["id"] not in refreshed
+        if r["prior_ocr_truth"]:
+            r["name"] += " (earlier truth)"
+    for r in ranking["rows"]:
+        if r["id"] not in refreshed:
+            r["name"] += " (earlier truth)"
     for e in extra:
         if e["hw"]["word_f1"] is None:
             e["name"] += " (earlier truth)"

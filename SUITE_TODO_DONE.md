@@ -21207,3 +21207,9 @@ the same three lines and landing them separately would silently revert part of t
   The broader light-mode accessibility audit reproduced the same three Inspector contrast findings and the same Zotero Settings disclosure finding on the original commit `58cd26ee5`.
   No migration written: nothing to migrate.
   <!-- /W52.notes-keyboard-nav -->
+
+- [x] **W52.ocr-96-rescore-truth-fixes — Offline `$0` rescore of cached 96-page OCR outputs after 2026-12-05 truth fixes (`p018`, `p034`, `p054`, `p076`) and `word_f1` addition [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench) (uses: light) — Completed 2026-12-06 (this commit).
+  The final five FarmShare runs reproduced all 495 original page rows exactly before replay against the four December 5 reference corrections. All 61 main-table routes (5,856 page scores) and both table-only variants now use the corrected reference and report strict NES and word F1. The final replay cost $0. [Measurement card and per-run results](ArchiveProcessor/segbench-results/ocr-96-rescore-truth-fixes.md).
+  Rebuilt ArchiveOCRBench and verified the generated scores and JavaScript, all 11 public-export tests, and 49 focused scorer, FarmShare and chart tests. The original cached replies remain available as replay evidence.
+  No migration written: nothing to migrate.
+  <!-- /W52.ocr-96-rescore-truth-fixes -->

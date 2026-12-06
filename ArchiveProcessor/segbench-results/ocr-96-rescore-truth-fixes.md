@@ -1,6 +1,6 @@
 # December 5 truth corrections on the 96-page OCR panel
 
-W52.ocr-96-rescore-truth-fixes · December 6, 2026 · Offline rescore checkpoint · $0
+W52.ocr-96-rescore-truth-fixes · December 6, 2026 · Offline rescore complete · $0
 
 ## Measurement card
 
@@ -14,9 +14,11 @@ W52.ocr-96-rescore-truth-fixes · December 6, 2026 · Offline rescore checkpoint
   | p076 | Include the scan provenance header and copyright footer. |
 
 - **Selection.** The same 96 frozen photographs. Three agreement-only pages remain outside the accuracy set. The headline also reports the uncorrectable p081 reference separately. These edits correct the cited passages. Other unchecked agreements may still favour a drafter.
-- **Comparison.** The first checkpoint (`3391f1d21`) refreshed 43 main-table routes. The second replayed 15 recovered cluster runs through their original parsers, reproduced all 1,485 published page-level NES scores exactly and checked every answer status. The older cluster tables used `truth-before-edits/` for the FarmShare runs and Qwen3.5 9B, and `truth-before-hands/` for the other three Sherlock runs. These snapshots explain the mismatch with the December 5 pre-edit reference. The replay then scored the same readings against `truth-before-20261205-durable-errors/` to establish the December 5 baseline, and used `ocr_panel_score.py` (`4e2e3de25`) for the corrected scores. It checked all 99 frozen JPEG hashes against the panel manifest. Thirteen runs also stored the matching hash and job ID in every reply. The older FarmShare jobs 1849744 and 1855425 stored a job summary and used the kit's pack hash check at run time. Their reply format carries no per-page hash. Coverage, failure labels and costs come from the original runs.
-- **Noise.** The four December 5 edits moved strict NES by −0.53 to +0.60 points across the 57 refreshed main-table routes. The earlier identical-input rerun floor was 0.49 NES points. Each route had 96 attempts. The scorer also drops standalone floating-block separators and reports order-free word F1, which counts matching words in any order, including repeated words. Failed readings score as empty. The replay held the readers and their replies fixed.
-- **Scope.** The main CSV contains 5,472 current scores from 57 routes and 384 earlier scores from four routes. One of the two table-only FarmShare variants is also current. The on-device Apple model, DeepSeek-OCR-2 and MinerU aggregates were refreshed in the first checkpoint. The 895 public-reference scores and separate image/crop experiments are outside this rescore. Replay cost $0, with no model requests.
+- **Comparison.** The first checkpoint (`3391f1d21`) refreshed 43 main-table routes. The second (`c20a054bf`) replayed 15 recovered cluster runs and the final pass replayed five more FarmShare runs. Together they reproduced all 1,980 published page-level NES scores exactly and checked every answer status. The original tables used `truth-before-edits/` for the FarmShare runs and Qwen3.5 9B, and `truth-before-hands/` for the other three Sherlock runs. The replay scored the same saved readings against `truth-before-20261205-durable-errors/` for the December 5 baseline, then used `ocr_panel_score.py` (`4e2e3de25`) for the corrected scores.
+
+  All 99 local frozen JPEG hashes matched the panel manifest. Thirteen runs also recorded the matching hash and job ID in every reply. The seven older FarmShare jobs used the runner's pack hash check and saved a job summary. Their reply format carries no per-page hash. The last five local job summaries and original page tables matched the published copies. Coverage, failure labels and costs come from the original runs.
+- **Noise.** The four December 5 edits moved strict NES by −0.53 to +0.60 points across the 61 refreshed main-table routes. The earlier identical-input rerun floor was 0.49 NES points. Each route had 96 attempts. The scorer also drops standalone floating-block separators and reports order-free word F1, which counts matching words in any order, including repeated words. Failed readings score as empty. The replay held the readers and their replies fixed.
+- **Scope.** The main CSV contains 5,856 current page scores across all 61 routes. Both table-only FarmShare variants are also current. The on-device Apple model, DeepSeek-OCR-2 and MinerU aggregates were refreshed in the first checkpoint. The 895 public-reference scores and separate image/crop experiments are outside this rescore. Replay cost $0, with no model requests.
 
 ## Recovered cluster runs
 
@@ -39,15 +41,10 @@ Strict NES and word F1 are in points over all 96 accuracy pages. December 5 pre-
 | `paddleocr-vl1.6-49202331` | 88.87 | 88.90 | 88.45 | -0.44 | 89.84 |
 | `xiaomi-ocr-0-49202334` | 88.67 | 88.70 | 89.07 | 0.37 | 91.12 |
 | `qwen3.6-27b-1849744` | 94.97 | 95.03 | 94.54 | -0.49 | 96.10 |
+| `qwen3.6-27b-1849739` | 95.25 | 95.32 | 94.83 | -0.49 | 96.19 |
+| `qwen3.6-27b-dyn-1849745` | 93.17 | 93.21 | 92.69 | -0.51 | 94.26 |
+| `qwen3.6-35b-a3b-1850004` | 94.51 | 94.50 | 94.02 | -0.48 | 96.38 |
+| `qwen3.5-122b-a10b-1850212` | 94.63 | 94.65 | 94.17 | -0.49 | 96.26 |
+| `qwen3.8-27b-1850053` | 93.10 | 93.14 | 93.47 | 0.34 | 95.75 |
 
-## Coverage still needed
-
-The extracted cache and the locally downloaded December 2 backup ZIP supplied the recovered runs above, including job 1855425 inside the ZIP. Five FarmShare jobs still need their original replies and the frozen input record. The benchmark keeps the earlier-reference label on affected rows and omits paired differences across reference revisions.
-
-| Missing run | Job | Use |
-| --- | --- | --- |
-| Qwen3.6 27B fp8 KV cache | 1849739 | Main table |
-| Qwen3.6 27B fp8 at load | 1849745 | Table-only variant |
-| Qwen3.6 35B-A3B | 1850004 | Main table |
-| Qwen3.5 122B-A10B | 1850212 | Main table |
-| Qwen3.8 27B | 1850053 | Main table |
+Jobs 1849744 (bf16 KV cache) and 1849745 (fp8 at load) are the table-only variants. The fp8-at-load variant answered 94 of 96 accuracy pages, and the other four runs in the final pass answered all 96.

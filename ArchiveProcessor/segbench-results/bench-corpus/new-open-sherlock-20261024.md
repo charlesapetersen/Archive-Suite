@@ -1,6 +1,6 @@
 # W46.ocr-new-open on Sherlock: three new open readers on the 895 and the 96
 
-The owner-panel figures in this report are the original measurements. The [December 5 rescore](../ocr-96-rescore-truth-fixes.md) records the current scores and the FarmShare runs still awaiting replay.
+The owner-panel figures in this report are the original measurements. Current NES and word F1 are in the [December 5 rescore](../ocr-96-rescore-truth-fixes.md).
 
 The untested open readers, run through the open sweep's own harness on Sherlock (submitted 2026-10-22,
 collected 2026-10-24; `SUITE_TODO_DONE.md`, W46.ocr-new-open). The settings were the same as the open sweep:

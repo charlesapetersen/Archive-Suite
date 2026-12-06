@@ -408,7 +408,7 @@
   },
   {
    "id": "qwen3.6-27b-farmshare",
-   "name": "Qwen3.6 27B fp8 (FarmShare) (earlier truth)",
+   "name": "Qwen3.6 27B fp8 (FarmShare)",
    "panel": "farmshare",
    "pair": "qwen3.6-27b",
    "std": 1.95,
@@ -419,10 +419,10 @@
     "photos_per_hour": 1054.7,
     "gpus": 1,
     "gpu_hours_per_100k": 94.8136910969944,
-    "word_f1": null,
+    "word_f1": 0.9618860568230576,
     "usd_per_1000": 1.945699494949495
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.5-27b-farmshare",
@@ -444,7 +444,7 @@
   },
   {
    "id": "qwen3.6-35b-a3b-farmshare",
-   "name": "Qwen3.6 35B-A3B (FarmShare) (earlier truth)",
+   "name": "Qwen3.6 35B-A3B (FarmShare)",
    "panel": "farmshare",
    "pair": "qwen3.6-35b-a3b",
    "std": 0.87,
@@ -455,14 +455,14 @@
     "photos_per_hour": 3327.0,
     "gpus": 1,
     "gpu_hours_per_100k": 30.057108506161708,
-    "word_f1": null,
+    "word_f1": 0.963796737947291,
     "usd_per_1000": 0.8731530303030303
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.5-122b-a10b-farmshare",
-   "name": "Qwen3.5 122B-A10B (FarmShare) (earlier truth)",
+   "name": "Qwen3.5 122B-A10B (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 2.02,
@@ -473,14 +473,14 @@
     "photos_per_hour": 729.4,
     "gpus": 4,
     "gpu_hours_per_100k": 137.09898546750753,
-    "word_f1": null,
+    "word_f1": 0.9625678012603597,
     "usd_per_1000": 2.0247670707070706
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.8-27b-farmshare",
-   "name": "Qwen3.8 27B (FarmShare) (earlier truth)",
+   "name": "Qwen3.8 27B (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.78,
@@ -491,10 +491,10 @@
     "photos_per_hour": 1063.2,
     "gpus": 1,
     "gpu_hours_per_100k": 94.05568096313017,
-    "word_f1": null,
+    "word_f1": 0.9574684620890855,
     "usd_per_1000": 0.7847862626262627
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "ling3-flash-vl-farmshare",
@@ -1844,7 +1844,7 @@
    }
   },
   {
-   "name": "Qwen3.6 27B, fp8 at load (FarmShare) (earlier truth)",
+   "name": "Qwen3.6 27B, fp8 at load (FarmShare)",
    "panel": "farmshare",
    "under": "qwen3.6-27b-farmshare",
    "std": 1.95,
@@ -1853,27 +1853,27 @@
     "photos_per_hour": 649.2,
     "gpus": 1,
     "gpu_hours_per_100k": 154.03573629081947,
-    "word_f1": null,
+    "word_f1": 0.9425529011725192,
     "usd_per_1000": 1.9512757731958763
    },
    "scores": {
     "overall": [
-     93.17,
+     92.69,
      94,
      96
     ],
     "typewritten": [
-     96.98,
+     97.09,
      50,
      50
     ],
     "printed": [
-     95.13,
+     93.16,
      28,
      28
     ],
     "handwritten": [
-     79.01,
+     79.24,
      14,
      16
     ],
@@ -1888,7 +1888,7 @@
      12
     ],
     "table_form": [
-     93.14,
+     92.88,
      4,
      4
     ]
@@ -2114,7 +2114,7 @@
      96
     ],
     "qwen3.6-27b-farmshare": [
-     95.25,
+     94.83,
      96,
      96
     ],
@@ -2124,17 +2124,17 @@
      96
     ],
     "qwen3.6-35b-a3b-farmshare": [
-     94.51,
+     94.02,
      96,
      96
     ],
     "qwen3.5-122b-a10b-farmshare": [
-     94.63,
+     94.17,
      96,
      96
     ],
     "qwen3.8-27b-farmshare": [
-     93.1,
+     93.47,
      96,
      96
     ],
@@ -2797,7 +2797,7 @@
      50
     ],
     "qwen3.6-27b-farmshare": [
-     97.22,
+     97.31,
      50,
      50
     ],
@@ -2807,17 +2807,17 @@
      50
     ],
     "qwen3.6-35b-a3b-farmshare": [
-     96.45,
+     96.55,
      50,
      50
     ],
     "qwen3.5-122b-a10b-farmshare": [
-     96.49,
+     96.6,
      50,
      50
     ],
     "qwen3.8-27b-farmshare": [
-     96.18,
+     96.3,
      50,
      50
     ],
@@ -3702,7 +3702,7 @@
      28
     ],
     "qwen3.6-27b-farmshare": [
-     94.93,
+     92.96,
      28,
      28
     ],
@@ -3712,17 +3712,17 @@
      28
     ],
     "qwen3.6-35b-a3b-farmshare": [
-     95.26,
+     93.29,
      28,
      28
     ],
     "qwen3.5-122b-a10b-farmshare": [
-     94.94,
+     93.01,
      28,
      28
     ],
     "qwen3.8-27b-farmshare": [
-     90.77,
+     91.66,
      28,
      28
     ],
@@ -4607,7 +4607,7 @@
      16
     ],
     "qwen3.6-27b-farmshare": [
-     92.8,
+     93.38,
      16,
      16
     ],
@@ -4617,17 +4617,17 @@
      16
     ],
     "qwen3.6-35b-a3b-farmshare": [
-     89.84,
+     89.98,
      16,
      16
     ],
     "qwen3.5-122b-a10b-farmshare": [
-     89.67,
+     89.92,
      16,
      16
     ],
     "qwen3.8-27b-farmshare": [
-     90.17,
+     90.5,
      16,
      16
     ],
@@ -6668,7 +6668,7 @@
      4
     ],
     "qwen3.6-27b-farmshare": [
-     94.97,
+     94.72,
      4,
      4
     ],
@@ -6678,17 +6678,17 @@
      4
     ],
     "qwen3.6-35b-a3b-farmshare": [
-     92.8,
+     92.67,
      4,
      4
     ],
     "qwen3.5-122b-a10b-farmshare": [
-     94.45,
+     94.29,
      4,
      4
     ],
     "qwen3.8-27b-farmshare": [
-     95.76,
+     95.8,
      4,
      4
     ],
@@ -7352,6 +7352,20 @@
     "usd_1000": 2.1
    },
    {
+    "label": "qwen3.6-27b-1849739",
+    "name": "Qwen3.6 27B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 94.83,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 93.51,
+    "per_hour": 1054.7,
+    "gpu_hours_100k": 95,
+    "usd_1000": 1.95
+   },
+   {
     "label": "qwen3.6-27b-1849744",
     "name": "Qwen3.6 27B",
     "kv": "bf16",
@@ -7378,6 +7392,34 @@
     "per_hour": 76.6,
     "gpu_hours_100k": 1305,
     "usd_1000": 0.33
+   },
+   {
+    "label": "qwen3.5-122b-a10b-1850212",
+    "name": "Qwen3.5 122B-A10B",
+    "kv": "fp8",
+    "gpus": 4,
+    "nes": 94.17,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 93.74,
+    "per_hour": 729.4,
+    "gpu_hours_100k": 137,
+    "usd_1000": 2.02
+   },
+   {
+    "label": "qwen3.6-35b-a3b-1850004",
+    "name": "Qwen3.6 35B-A3B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 94.02,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 94.08,
+    "per_hour": 3327.0,
+    "gpu_hours_100k": 30,
+    "usd_1000": 0.87
    },
    {
     "label": "qwen3.8-27b-sherlock-49202336",
@@ -7408,6 +7450,20 @@
     "usd_1000": null
    },
    {
+    "label": "qwen3.8-27b-1850053",
+    "name": "Qwen3.8 27B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 93.47,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 94.45,
+    "per_hour": 1063.2,
+    "gpu_hours_100k": 94,
+    "usd_1000": 0.78
+   },
+   {
     "label": "qwen3.5-9b-49202328",
     "name": "qwen3.5-9b",
     "kv": "bf16",
@@ -7434,6 +7490,20 @@
     "per_hour": 4909.1,
     "gpu_hours_100k": 20,
     "usd_1000": null
+   },
+   {
+    "label": "qwen3.6-27b-dyn-1849745",
+    "name": "Qwen3.6 27B, fp8 at load time",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 92.69,
+    "ok": 94,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 93.6,
+    "per_hour": 649.2,
+    "gpu_hours_100k": 154,
+    "usd_1000": 1.95
    },
    {
     "label": "chandra-ocr-2-52765248",
@@ -7630,76 +7700,6 @@
     "per_hour": 8106.9,
     "gpu_hours_100k": 12,
     "usd_1000": null
-   },
-   {
-    "label": "qwen3.6-27b-1849739",
-    "name": "Qwen3.6 27B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 95.25,
-    "ok": 96,
-    "n": 96,
-    "prior_ocr_truth": true,
-    "clippings": 93.51,
-    "per_hour": 1054.7,
-    "gpu_hours_100k": 95,
-    "usd_1000": 1.95
-   },
-   {
-    "label": "qwen3.5-122b-a10b-1850212",
-    "name": "Qwen3.5 122B-A10B",
-    "kv": "fp8",
-    "gpus": 4,
-    "nes": 94.63,
-    "ok": 96,
-    "n": 96,
-    "prior_ocr_truth": true,
-    "clippings": 93.74,
-    "per_hour": 729.4,
-    "gpu_hours_100k": 137,
-    "usd_1000": 2.02
-   },
-   {
-    "label": "qwen3.6-35b-a3b-1850004",
-    "name": "Qwen3.6 35B-A3B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 94.51,
-    "ok": 96,
-    "n": 96,
-    "prior_ocr_truth": true,
-    "clippings": 94.08,
-    "per_hour": 3327.0,
-    "gpu_hours_100k": 30,
-    "usd_1000": 0.87
-   },
-   {
-    "label": "qwen3.6-27b-dyn-1849745",
-    "name": "Qwen3.6 27B, fp8 at load time",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 93.17,
-    "ok": 94,
-    "n": 96,
-    "prior_ocr_truth": true,
-    "clippings": 93.6,
-    "per_hour": 649.2,
-    "gpu_hours_100k": 154,
-    "usd_1000": 1.95
-   },
-   {
-    "label": "qwen3.8-27b-1850053",
-    "name": "Qwen3.8 27B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 93.1,
-    "ok": 96,
-    "n": 96,
-    "prior_ocr_truth": true,
-    "clippings": 94.45,
-    "per_hour": 1063.2,
-    "gpu_hours_100k": 94,
-    "usd_1000": 0.78
    }
   ],
   "news": [
@@ -7895,9 +7895,9 @@
  },
  "difficulty": {
   "pages": 96,
-  "routes_n": 29,
+  "routes_n": 30,
   "wrong_bar": 90.0,
-  "mu": 92.92,
+  "mu": 92.99,
   "routes": [
    {
     "id": "gemini3.8-flash",
@@ -7908,7 +7908,7 @@
     "answered": 94,
     "failed": 2,
     "answered_nes": 96.73,
-    "adjusted": 96.71,
+    "adjusted": 96.7,
     "page_mix": 0.14,
     "wrong": 6,
     "fail_pctile": 71,
@@ -7918,13 +7918,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.89,
+      "answered_nes": 99.91,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 99.38,
+      "answered_nes": 99.36,
       "failed": 1,
       "n": 32,
       "wrong": 0
@@ -7968,23 +7968,23 @@
     "answered": 94,
     "failed": 2,
     "answered_nes": 96.5,
-    "adjusted": 96.48,
+    "adjusted": 96.47,
     "page_mix": 0.14,
     "wrong": 10,
-    "fail_pctile": 71,
+    "fail_pctile": 72,
     "fail_hard": 1,
     "fail_kinds": {
      "printed": 2
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.78,
+      "answered_nes": 99.8,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 99.31,
+      "answered_nes": 99.29,
       "failed": 1,
       "n": 32,
       "wrong": 0
@@ -8088,7 +8088,7 @@
     "answered": 96,
     "failed": 0,
     "answered_nes": 95.96,
-    "adjusted": 96.08,
+    "adjusted": 96.07,
     "page_mix": 0.0,
     "wrong": 9,
     "fail_pctile": null,
@@ -8096,13 +8096,13 @@
     "fail_kinds": {},
     "by_tier": {
      "easy": {
-      "answered_nes": 99.86,
+      "answered_nes": 99.89,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 99.11,
+      "answered_nes": 99.09,
       "failed": 0,
       "n": 32,
       "wrong": 0
@@ -8146,8 +8146,8 @@
     "answered": 82,
     "failed": 14,
     "answered_nes": 95.2,
-    "adjusted": 94.51,
-    "page_mix": 0.81,
+    "adjusted": 94.52,
+    "page_mix": 0.8,
     "wrong": 11,
     "fail_pctile": 59,
     "fail_hard": 6,
@@ -8320,6 +8320,64 @@
     }
    },
    {
+    "id": "qwen3.6-27b-farmshare",
+    "name": "Qwen3.6 27B fp8 (FarmShare)",
+    "price": 1.95,
+    "app": false,
+    "strict": 94.83,
+    "answered": 96,
+    "failed": 0,
+    "answered_nes": 94.83,
+    "adjusted": 94.94,
+    "page_mix": 0.0,
+    "wrong": 14,
+    "fail_pctile": null,
+    "fail_hard": 0,
+    "fail_kinds": {},
+    "by_tier": {
+     "easy": {
+      "answered_nes": 99.77,
+      "failed": 0,
+      "n": 32,
+      "wrong": 0
+     },
+     "middle": {
+      "answered_nes": 98.62,
+      "failed": 0,
+      "n": 32,
+      "wrong": 0
+     },
+     "hard": {
+      "answered_nes": 86.09,
+      "failed": 0,
+      "n": 32,
+      "wrong": 14
+     }
+    },
+    "by_kind": {
+     "handwritten": {
+      "answered_nes": 93.38,
+      "failed": 0,
+      "n": 16
+     },
+     "mixed": {
+      "answered_nes": 70.32,
+      "failed": 0,
+      "n": 2
+     },
+     "printed": {
+      "answered_nes": 92.96,
+      "failed": 0,
+      "n": 28
+     },
+     "typewritten": {
+      "answered_nes": 97.31,
+      "failed": 0,
+      "n": 50
+     }
+    }
+   },
+   {
     "id": "gemini3.5-flash-lite",
     "name": "Gemini 3.5 Flash Lite",
     "price": 1.57,
@@ -8328,7 +8386,7 @@
     "answered": 94,
     "failed": 2,
     "answered_nes": 94.58,
-    "adjusted": 94.56,
+    "adjusted": 94.55,
     "page_mix": 0.14,
     "wrong": 12,
     "fail_pctile": 72,
@@ -8338,13 +8396,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.56,
+      "answered_nes": 99.58,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 98.16,
+      "answered_nes": 98.14,
       "failed": 1,
       "n": 32,
       "wrong": 0
@@ -8399,7 +8457,7 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.66,
+      "answered_nes": 99.67,
       "failed": 1,
       "n": 32,
       "wrong": 0
@@ -8449,7 +8507,7 @@
     "answered": 93,
     "failed": 3,
     "answered_nes": 94.04,
-    "adjusted": 94.01,
+    "adjusted": 94.0,
     "page_mix": 0.15,
     "wrong": 13,
     "fail_pctile": 71,
@@ -8460,13 +8518,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.64,
+      "answered_nes": 99.66,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 98.73,
+      "answered_nes": 98.7,
       "failed": 1,
       "n": 32,
       "wrong": 0
@@ -8510,7 +8568,7 @@
     "answered": 93,
     "failed": 3,
     "answered_nes": 93.96,
-    "adjusted": 93.35,
+    "adjusted": 93.34,
     "page_mix": 0.73,
     "wrong": 20,
     "fail_pctile": 91,
@@ -8571,7 +8629,7 @@
     "answered": 96,
     "failed": 0,
     "answered_nes": 93.54,
-    "adjusted": 93.66,
+    "adjusted": 93.65,
     "page_mix": 0.0,
     "wrong": 17,
     "fail_pctile": null,
@@ -8645,13 +8703,13 @@
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 98.17,
+      "answered_nes": 98.34,
       "failed": 1,
       "n": 32,
       "wrong": 0
      },
      "hard": {
-      "answered_nes": 82.78,
+      "answered_nes": 82.61,
       "failed": 0,
       "n": 32,
       "wrong": 19
@@ -8758,13 +8816,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.75,
+      "answered_nes": 99.77,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 96.89,
+      "answered_nes": 96.87,
       "failed": 0,
       "n": 32,
       "wrong": 2
@@ -8868,7 +8926,7 @@
     "answered": 92,
     "failed": 4,
     "answered_nes": 93.07,
-    "adjusted": 92.91,
+    "adjusted": 92.9,
     "page_mix": 0.28,
     "wrong": 21,
     "fail_pctile": 74,
@@ -8880,13 +8938,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.54,
+      "answered_nes": 99.55,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 97.37,
+      "answered_nes": 97.36,
       "failed": 1,
       "n": 32,
       "wrong": 2
@@ -8941,13 +8999,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.35,
+      "answered_nes": 99.34,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 96.17,
+      "answered_nes": 96.18,
       "failed": 3,
       "n": 32,
       "wrong": 2
@@ -9005,13 +9063,13 @@
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 97.05,
+      "answered_nes": 97.18,
       "failed": 0,
       "n": 32,
       "wrong": 1
      },
      "hard": {
-      "answered_nes": 81.31,
+      "answered_nes": 81.18,
       "failed": 0,
       "n": 32,
       "wrong": 18
@@ -9065,13 +9123,13 @@
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 97.93,
+      "answered_nes": 98.07,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "hard": {
-      "answered_nes": 80.57,
+      "answered_nes": 80.43,
       "failed": 0,
       "n": 32,
       "wrong": 19
@@ -9109,7 +9167,7 @@
     "answered": 96,
     "failed": 0,
     "answered_nes": 92.54,
-    "adjusted": 92.66,
+    "adjusted": 92.65,
     "page_mix": 0.0,
     "wrong": 18,
     "fail_pctile": null,
@@ -9287,7 +9345,7 @@
     "answered": 94,
     "failed": 2,
     "answered_nes": 91.34,
-    "adjusted": 91.42,
+    "adjusted": 91.41,
     "page_mix": 0.04,
     "wrong": 25,
     "fail_pctile": 74,
@@ -9304,16 +9362,16 @@
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 97.31,
+      "answered_nes": 97.48,
       "failed": 0,
       "n": 32,
-      "wrong": 2
+      "wrong": 1
      },
      "hard": {
-      "answered_nes": 76.14,
+      "answered_nes": 75.97,
       "failed": 2,
       "n": 32,
-      "wrong": 23
+      "wrong": 24
      }
     },
     "by_kind": {
@@ -9348,7 +9406,7 @@
     "answered": 96,
     "failed": 0,
     "answered_nes": 91.15,
-    "adjusted": 91.27,
+    "adjusted": 91.26,
     "page_mix": 0.0,
     "wrong": 29,
     "fail_pctile": null,
@@ -9356,22 +9414,22 @@
     "fail_kinds": {},
     "by_tier": {
      "easy": {
-      "answered_nes": 98.69,
+      "answered_nes": 98.72,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 96.52,
+      "answered_nes": 96.3,
       "failed": 0,
       "n": 32,
-      "wrong": 3
+      "wrong": 4
      },
      "hard": {
-      "answered_nes": 78.24,
+      "answered_nes": 78.42,
       "failed": 0,
       "n": 32,
-      "wrong": 26
+      "wrong": 25
      }
     },
     "by_kind": {
@@ -9407,7 +9465,7 @@
     "failed": 2,
     "answered_nes": 90.91,
     "adjusted": 90.69,
-    "page_mix": 0.35,
+    "page_mix": 0.34,
     "wrong": 24,
     "fail_pctile": 94,
     "fail_hard": 2,
@@ -9417,13 +9475,13 @@
     },
     "by_tier": {
      "easy": {
-      "answered_nes": 99.26,
+      "answered_nes": 99.28,
       "failed": 0,
       "n": 32,
       "wrong": 0
      },
      "middle": {
-      "answered_nes": 96.98,
+      "answered_nes": 96.96,
       "failed": 0,
       "n": 32,
       "wrong": 3
@@ -9467,7 +9525,7 @@
     "answered": 96,
     "failed": 0,
     "answered_nes": 89.79,
-    "adjusted": 89.91,
+    "adjusted": 89.9,
     "page_mix": 0.0,
     "wrong": 26,
     "fail_pctile": null,
@@ -9638,14 +9696,14 @@
     "easy": {
      "handwritten": 0,
      "mixed": 0,
-     "printed": 8,
-     "typewritten": 24
+     "printed": 9,
+     "typewritten": 23
     },
     "middle": {
      "handwritten": 4,
      "mixed": 0,
-     "printed": 11,
-     "typewritten": 17
+     "printed": 10,
+     "typewritten": 18
     },
     "hard": {
      "handwritten": 12,
@@ -9655,63 +9713,63 @@
     }
    },
    "tier_mean": {
-    "easy": 99.44,
-    "middle": 97.42,
-    "hard": 81.51
+    "easy": 99.45,
+    "middle": 97.46,
+    "hard": 81.67
    },
    "hardest": [
     {
      "kind": "printed",
-     "mean_nes": 44.57,
+     "mean_nes": 44.58,
      "failed_by": 0
     },
     {
      "kind": "typewritten",
-     "mean_nes": 46.73,
+     "mean_nes": 46.75,
      "failed_by": 3
     },
     {
      "kind": "mixed",
-     "mean_nes": 48.44,
+     "mean_nes": 48.3,
      "failed_by": 1
     },
     {
      "kind": "printed",
-     "mean_nes": 55.24,
+     "mean_nes": 55.4,
      "failed_by": 1
     },
     {
      "kind": "printed",
-     "mean_nes": 73.28,
+     "mean_nes": 73.58,
      "failed_by": 9
     },
     {
      "kind": "handwritten",
-     "mean_nes": 73.86,
+     "mean_nes": 74.21,
      "failed_by": 1
     },
     {
      "kind": "printed",
-     "mean_nes": 75.72,
+     "mean_nes": 75.83,
      "failed_by": 0
     },
     {
      "kind": "handwritten",
-     "mean_nes": 76.85,
+     "mean_nes": 77.17,
      "failed_by": 0
     },
     {
      "kind": "typewritten",
-     "mean_nes": 79.36,
+     "mean_nes": 79.72,
      "failed_by": 2
     },
     {
      "kind": "typewritten",
-     "mean_nes": 80.55,
+     "mean_nes": 80.49,
      "failed_by": 1
     }
    ],
-   "fail_corr": 0.27
+   "fail_corr": 0.26
   },
   "curves": {
    "bins": [
@@ -9728,29 +9786,29 @@
     },
     {
      "n": 16,
-     "difficulty": 0.83,
+     "difficulty": 0.81,
      "kinds": {
       "handwritten": 0,
       "mixed": 0,
-      "printed": 4,
-      "typewritten": 12
+      "printed": 5,
+      "typewritten": 11
      },
      "route_failures": 4
     },
     {
      "n": 16,
-     "difficulty": 1.69,
+     "difficulty": 1.67,
      "kinds": {
       "handwritten": 0,
       "mixed": 0,
-      "printed": 4,
-      "typewritten": 12
+      "printed": 3,
+      "typewritten": 13
      },
      "route_failures": 11
     },
     {
      "n": 16,
-     "difficulty": 3.47,
+     "difficulty": 3.41,
      "kinds": {
       "handwritten": 4,
       "mixed": 0,
@@ -9761,7 +9819,7 @@
     },
     {
      "n": 16,
-     "difficulty": 9.62,
+     "difficulty": 9.47,
      "kinds": {
       "handwritten": 7,
       "mixed": 1,
@@ -9772,7 +9830,7 @@
     },
     {
      "n": 16,
-     "difficulty": 27.37,
+     "difficulty": 27.2,
      "kinds": {
       "handwritten": 5,
       "mixed": 1,
@@ -9785,15 +9843,15 @@
    "routes": {
     "claude-sonnet5.5": [
      {
-      "nes": 99.93,
+      "nes": 99.96,
       "failed": 0
      },
      {
-      "nes": 99.8,
+      "nes": 99.81,
       "failed": 0
      },
      {
-      "nes": 99.38,
+      "nes": 99.34,
       "failed": 0
      },
      {
@@ -9801,25 +9859,25 @@
       "failed": 0
      },
      {
-      "nes": 95.31,
+      "nes": 95.04,
       "failed": 0
      },
      {
-      "nes": 82.48,
+      "nes": 82.75,
       "failed": 0
      }
     ],
     "gemini3.1-pro": [
      {
-      "nes": 99.94,
+      "nes": 99.96,
       "failed": 0
      },
      {
-      "nes": 99.63,
+      "nes": 99.64,
       "failed": 0
      },
      {
-      "nes": 99.52,
+      "nes": 99.48,
       "failed": 1
      },
      {
@@ -9827,25 +9885,25 @@
       "failed": 0
      },
      {
-      "nes": 96.39,
+      "nes": 96.34,
       "failed": 0
      },
      {
-      "nes": 83.81,
+      "nes": 83.86,
       "failed": 1
      }
     ],
     "gemini3.8-flash": [
      {
-      "nes": 99.93,
+      "nes": 99.95,
       "failed": 0
      },
      {
-      "nes": 99.86,
+      "nes": 99.87,
       "failed": 0
      },
      {
-      "nes": 99.35,
+      "nes": 99.31,
       "failed": 1
      },
      {
@@ -9853,25 +9911,25 @@
       "failed": 0
      },
      {
-      "nes": 97.62,
+      "nes": 97.57,
       "failed": 0
      },
      {
-      "nes": 83.57,
+      "nes": 83.62,
       "failed": 1
      }
     ],
     "qwen3.5-397b": [
      {
-      "nes": 99.91,
+      "nes": 99.9,
       "failed": 0
      },
      {
-      "nes": 99.6,
+      "nes": 99.71,
       "failed": 0
      },
      {
-      "nes": 98.88,
+      "nes": 98.79,
       "failed": 0
      },
      {
@@ -9879,25 +9937,25 @@
       "failed": 0
      },
      {
-      "nes": 93.35,
+      "nes": 94.39,
       "failed": 0
      },
      {
-      "nes": 72.32,
+      "nes": 71.28,
       "failed": 0
      }
     ],
     "qwen3-vl-235b": [
      {
-      "nes": 99.82,
+      "nes": 99.85,
       "failed": 0
      },
      {
-      "nes": 99.73,
+      "nes": 99.79,
       "failed": 0
      },
      {
-      "nes": 98.34,
+      "nes": 98.25,
       "failed": 0
      },
      {
@@ -9905,25 +9963,25 @@
       "failed": 0
      },
      {
-      "nes": 93.32,
+      "nes": 94.47,
       "failed": 0
      },
      {
-      "nes": 71.2,
+      "nes": 70.05,
       "failed": 0
      }
     ],
     "qwen3.8-flash": [
      {
-      "nes": 99.83,
+      "nes": 99.86,
       "failed": 1
      },
      {
-      "nes": 99.5,
+      "nes": 99.49,
       "failed": 0
      },
      {
-      "nes": 98.8,
+      "nes": 98.79,
       "failed": 0
      },
      {
@@ -9931,25 +9989,25 @@
       "failed": 2
      },
      {
-      "nes": 93.65,
+      "nes": 94.8,
       "failed": 0
      },
      {
-      "nes": 77.28,
+      "nes": 76.12,
       "failed": 0
      }
     ],
     "gpt5.4-mini": [
      {
-      "nes": 99.79,
+      "nes": 99.83,
       "failed": 0
      },
      {
-      "nes": 99.71,
+      "nes": 99.72,
       "failed": 1
      },
      {
-      "nes": 98.75,
+      "nes": 98.7,
       "failed": 0
      },
      {
@@ -9957,25 +10015,25 @@
       "failed": 0
      },
      {
-      "nes": 93.54,
+      "nes": 94.62,
       "failed": 0
      },
      {
-      "nes": 79.71,
+      "nes": 78.62,
       "failed": 0
      }
     ],
     "gemini3.5-flash": [
      {
-      "nes": 99.92,
+      "nes": 99.95,
       "failed": 0
      },
      {
-      "nes": 99.82,
+      "nes": 99.79,
       "failed": 0
      },
      {
-      "nes": 99.22,
+      "nes": 99.23,
       "failed": 1
      },
      {
@@ -9983,25 +10041,25 @@
       "failed": 0
      },
      {
-      "nes": 97.14,
+      "nes": 97.01,
       "failed": 0
      },
      {
-      "nes": 81.52,
+      "nes": 81.66,
       "failed": 1
      }
     ],
     "mistral-large4": [
      {
-      "nes": 99.79,
+      "nes": 99.83,
       "failed": 0
      },
      {
-      "nes": 99.54,
+      "nes": 99.57,
       "failed": 0
      },
      {
-      "nes": 98.72,
+      "nes": 98.66,
       "failed": 0
      },
      {
@@ -10009,25 +10067,25 @@
       "failed": 0
      },
      {
-      "nes": 87.9,
+      "nes": 88.98,
       "failed": 0
      },
      {
-      "nes": 74.47,
+      "nes": 73.39,
       "failed": 0
      }
     ],
     "gemini3.5-flash-lite": [
      {
-      "nes": 99.9,
+      "nes": 99.89,
       "failed": 0
      },
      {
-      "nes": 99.23,
+      "nes": 99.28,
       "failed": 0
      },
      {
-      "nes": 98.64,
+      "nes": 98.6,
       "failed": 1
      },
      {
@@ -10035,11 +10093,11 @@
       "failed": 0
      },
      {
-      "nes": 94.77,
+      "nes": 94.61,
       "failed": 0
      },
      {
-      "nes": 76.35,
+      "nes": 76.52,
       "failed": 1
      }
     ],
@@ -10049,11 +10107,11 @@
       "failed": 0
      },
      {
-      "nes": 99.11,
+      "nes": 99.25,
       "failed": 0
      },
      {
-      "nes": 98.08,
+      "nes": 97.94,
       "failed": 0
      },
      {
@@ -10061,25 +10119,25 @@
       "failed": 0
      },
      {
-      "nes": 93.14,
+      "nes": 90.02,
       "failed": 0
      },
      {
-      "nes": 66.35,
+      "nes": 69.47,
       "failed": 0
      }
     ],
     "gpt5.6-luna": [
      {
-      "nes": 99.8,
+      "nes": 99.79,
       "failed": 0
      },
      {
-      "nes": 99.35,
+      "nes": 99.45,
       "failed": 1
      },
      {
-      "nes": 98.49,
+      "nes": 98.4,
       "failed": 0
      },
      {
@@ -10087,25 +10145,25 @@
       "failed": 0
      },
      {
-      "nes": 90.74,
+      "nes": 90.21,
       "failed": 0
      },
      {
-      "nes": 70.13,
+      "nes": 70.65,
       "failed": 0
      }
     ],
     "mistral-medium3.5": [
      {
-      "nes": 99.53,
+      "nes": 99.56,
       "failed": 0
      },
      {
-      "nes": 98.43,
+      "nes": 98.42,
       "failed": 0
      },
      {
-      "nes": 97.87,
+      "nes": 97.85,
       "failed": 0
      },
      {
@@ -10113,25 +10171,25 @@
       "failed": 0
      },
      {
-      "nes": 87.3,
+      "nes": 84.81,
       "failed": 0
      },
      {
-      "nes": 68.29,
+      "nes": 70.78,
       "failed": 0
      }
     ],
     "qwen3.6-27b": [
      {
-      "nes": 99.9,
+      "nes": 99.93,
       "failed": 0
      },
      {
-      "nes": 99.67,
+      "nes": 99.73,
       "failed": 0
      },
      {
-      "nes": 98.79,
+      "nes": 98.69,
       "failed": 0
      },
      {
@@ -10139,25 +10197,25 @@
       "failed": 0
      },
      {
-      "nes": 94.97,
+      "nes": 96.05,
       "failed": 0
      },
      {
-      "nes": 76.85,
+      "nes": 75.7,
       "failed": 1
      }
     ],
     "qwen3.6-35b-a3b": [
      {
-      "nes": 99.91,
+      "nes": 99.92,
       "failed": 0
      },
      {
-      "nes": 99.67,
+      "nes": 99.72,
       "failed": 0
      },
      {
-      "nes": 99.14,
+      "nes": 99.09,
       "failed": 0
      },
      {
@@ -10165,17 +10223,17 @@
       "failed": 0
      },
      {
-      "nes": 91.13,
+      "nes": 89.24,
       "failed": 0
      },
      {
-      "nes": 67.48,
+      "nes": 69.38,
       "failed": 0
      }
     ],
     "qwen3-vl-8b": [
      {
-      "nes": 99.86,
+      "nes": 99.89,
       "failed": 0
      },
      {
@@ -10183,7 +10241,7 @@
       "failed": 0
      },
      {
-      "nes": 98.63,
+      "nes": 98.59,
       "failed": 0
      },
      {
@@ -10191,25 +10249,25 @@
       "failed": 0
      },
      {
-      "nes": 91.45,
+      "nes": 92.51,
       "failed": 0
      },
      {
-      "nes": 72.36,
+      "nes": 71.16,
       "failed": 2
      }
     ],
     "gemini3.1-flash-lite": [
      {
-      "nes": 99.6,
+      "nes": 99.59,
       "failed": 0
      },
      {
-      "nes": 99.67,
+      "nes": 99.73,
       "failed": 0
      },
      {
-      "nes": 99.41,
+      "nes": 99.36,
       "failed": 1
      },
      {
@@ -10217,11 +10275,11 @@
       "failed": 0
      },
      {
-      "nes": 94.57,
+      "nes": 91.45,
       "failed": 1
      },
      {
-      "nes": 71.86,
+      "nes": 74.98,
       "failed": 1
      }
     ],
@@ -10231,11 +10289,11 @@
       "failed": 0
      },
      {
-      "nes": 99.67,
+      "nes": 99.72,
       "failed": 0
      },
      {
-      "nes": 98.99,
+      "nes": 98.93,
       "failed": 1
      },
      {
@@ -10243,25 +10301,25 @@
       "failed": 0
      },
      {
-      "nes": 91.76,
+      "nes": 91.5,
       "failed": 0
      },
      {
-      "nes": 68.83,
+      "nes": 69.1,
       "failed": 1
      }
     ],
     "gemma4-31b": [
      {
-      "nes": 99.69,
+      "nes": 99.74,
       "failed": 0
      },
      {
-      "nes": 98.16,
+      "nes": 98.14,
       "failed": 0
      },
      {
-      "nes": 96.53,
+      "nes": 96.5,
       "failed": 0
      },
      {
@@ -10269,25 +10327,25 @@
       "failed": 0
      },
      {
-      "nes": 92.13,
+      "nes": 92.24,
       "failed": 1
      },
      {
-      "nes": 80.11,
+      "nes": 79.99,
       "failed": 2
      }
     ],
     "qwen3-vl-30b-a3b": [
      {
-      "nes": 99.86,
+      "nes": 99.89,
       "failed": 0
      },
      {
-      "nes": 99.37,
+      "nes": 99.32,
       "failed": 0
      },
      {
-      "nes": 97.48,
+      "nes": 97.5,
       "failed": 0
      },
      {
@@ -10295,25 +10353,25 @@
       "failed": 0
      },
      {
-      "nes": 87.2,
+      "nes": 87.13,
       "failed": 2
      },
      {
-      "nes": 66.14,
+      "nes": 66.21,
       "failed": 0
      }
     ],
     "qwen3.5-9b": [
      {
-      "nes": 99.72,
+      "nes": 99.74,
       "failed": 0
      },
      {
-      "nes": 98.97,
+      "nes": 98.95,
       "failed": 0
      },
      {
-      "nes": 98.48,
+      "nes": 98.5,
       "failed": 2
      },
      {
@@ -10321,25 +10379,25 @@
       "failed": 1
      },
      {
-      "nes": 91.97,
+      "nes": 93.03,
       "failed": 1
      },
      {
-      "nes": 74.46,
+      "nes": 73.47,
       "failed": 0
      }
     ],
     "mistral-small-24b": [
      {
-      "nes": 99.38,
+      "nes": 99.41,
       "failed": 0
      },
      {
-      "nes": 99.15,
+      "nes": 99.14,
       "failed": 0
      },
      {
-      "nes": 98.63,
+      "nes": 98.6,
       "failed": 0
      },
      {
@@ -10347,25 +10405,25 @@
       "failed": 0
      },
      {
-      "nes": 85.39,
+      "nes": 83.46,
       "failed": 0
      },
      {
-      "nes": 64.29,
+      "nes": 66.49,
       "failed": 2
      }
     ],
     "gemma4-26b-a4b": [
      {
-      "nes": 99.3,
+      "nes": 99.36,
       "failed": 0
      },
      {
-      "nes": 98.29,
+      "nes": 98.23,
       "failed": 1
      },
      {
-      "nes": 96.75,
+      "nes": 96.74,
       "failed": 1
      },
      {
@@ -10373,25 +10431,25 @@
       "failed": 3
      },
      {
-      "nes": 84.83,
+      "nes": 85.62,
       "failed": 1
      },
      {
-      "nes": 71.63,
+      "nes": 70.65,
       "failed": 4
      }
     ],
     "qwen3.5-27b": [
      {
-      "nes": 99.91,
+      "nes": 99.94,
       "failed": 2
      },
      {
-      "nes": 99.71,
+      "nes": 99.77,
       "failed": 1
      },
      {
-      "nes": 99.03,
+      "nes": 98.93,
       "failed": 1
      },
      {
@@ -10399,25 +10457,25 @@
       "failed": 4
      },
      {
-      "nes": 93.45,
+      "nes": 94.62,
       "failed": 2
      },
      {
-      "nes": 77.96,
+      "nes": 76.6,
       "failed": 4
      }
     ],
     "apple-vision": [
      {
-      "nes": 98.97,
+      "nes": 98.95,
       "failed": 0
      },
      {
-      "nes": 97.45,
+      "nes": 97.34,
       "failed": 0
      },
      {
-      "nes": 96.55,
+      "nes": 96.68,
       "failed": 0
      },
      {
@@ -10425,25 +10483,25 @@
       "failed": 0
      },
      {
-      "nes": 68.4,
+      "nes": 68.19,
       "failed": 0
      },
      {
-      "nes": 52.44,
+      "nes": 52.65,
       "failed": 0
      }
     ],
     "qwen3-vl-8b-mlx4": [
      {
-      "nes": 99.87,
+      "nes": 99.9,
       "failed": 0
      },
      {
-      "nes": 99.21,
+      "nes": 99.2,
       "failed": 0
      },
      {
-      "nes": 98.65,
+      "nes": 98.63,
       "failed": 1
      },
      {
@@ -10451,25 +10509,25 @@
       "failed": 0
      },
      {
-      "nes": 90.39,
+      "nes": 91.51,
       "failed": 1
      },
      {
-      "nes": 71.63,
+      "nes": 70.43,
       "failed": 2
      }
     ],
     "lightonocr-3-4b-mlx8": [
      {
-      "nes": 99.65,
+      "nes": 99.69,
       "failed": 0
      },
      {
-      "nes": 98.63,
+      "nes": 97.93,
       "failed": 0
      },
      {
-      "nes": 95.82,
+      "nes": 96.48,
       "failed": 0
      },
      {
@@ -10477,25 +10535,25 @@
       "failed": 0
      },
      {
-      "nes": 81.58,
+      "nes": 82.62,
       "failed": 0
      },
      {
-      "nes": 70.46,
+      "nes": 69.42,
       "failed": 0
      }
     ],
     "qwen3.5-9b-mlx4": [
      {
-      "nes": 99.89,
+      "nes": 99.88,
       "failed": 0
      },
      {
-      "nes": 99.35,
+      "nes": 99.25,
       "failed": 0
      },
      {
-      "nes": 98.49,
+      "nes": 98.59,
       "failed": 0
      },
      {
@@ -10503,25 +10561,25 @@
       "failed": 1
      },
      {
-      "nes": 89.34,
+      "nes": 90.32,
       "failed": 0
      },
      {
-      "nes": 75.89,
+      "nes": 74.9,
       "failed": 0
      }
     ],
     "ocria-1-q8-gguf": [
      {
-      "nes": 98.25,
+      "nes": 97.71,
       "failed": 0
      },
      {
-      "nes": 96.17,
+      "nes": 96.41,
       "failed": 0
      },
      {
-      "nes": 95.96,
+      "nes": 96.26,
       "failed": 0
      },
      {
@@ -10529,11 +10587,37 @@
       "failed": 0
      },
      {
-      "nes": 78.22,
+      "nes": 78.06,
       "failed": 0
      },
      {
-      "nes": 61.37,
+      "nes": 61.54,
+      "failed": 0
+     }
+    ],
+    "qwen3.6-27b-farmshare": [
+     {
+      "nes": 99.93,
+      "failed": 0
+     },
+     {
+      "nes": 99.73,
+      "failed": 0
+     },
+     {
+      "nes": 98.9,
+      "failed": 0
+     },
+     {
+      "nes": 98.23,
+      "failed": 0
+     },
+     {
+      "nes": 95.47,
+      "failed": 0
+     },
+     {
+      "nes": 76.71,
       "failed": 0
      }
     ]
@@ -12594,11 +12678,11 @@
       "typewritten": 39
      },
      "tiers": {
-      "easy": 24,
-      "middle": 17,
+      "easy": 23,
+      "middle": 18,
       "hard": 16
      },
-     "mean_nes": 93.49,
+     "mean_nes": 93.54,
      "route_failures": 46
     },
     "handwriting": {
@@ -12614,7 +12698,7 @@
       "middle": 4,
       "hard": 11
      },
-     "mean_nes": 90.11,
+     "mean_nes": 90.24,
      "route_failures": 8
     },
     "other": {
@@ -12626,11 +12710,11 @@
       "typewritten": 11
      },
      "tiers": {
-      "easy": 8,
-      "middle": 11,
+      "easy": 9,
+      "middle": 10,
       "hard": 5
      },
-     "mean_nes": 92.8,
+     "mean_nes": 92.87,
      "route_failures": 7
     }
    },
@@ -13013,6 +13097,32 @@
     "public_pages": 0
    },
    {
+    "id": "qwen3.6-27b-farmshare",
+    "name": "Qwen3.6 27B fp8 (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 94.88,
+    "strict": 94.88,
+    "word_f1": 96.26,
+    "word_f1_answered": 96.26,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -0.01,
+     "lo": -0.51,
+     "hi": 0.51
+    },
+    "p081": [
+     true,
+     89.48
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "gemini3.5-flash-lite",
     "name": "Gemini 3.5 Flash Lite",
     "pages": 95,
@@ -13117,6 +13227,32 @@
     "public_pages": 0
    },
    {
+    "id": "qwen3.5-122b-a10b-farmshare",
+    "name": "Qwen3.5 122B-A10B (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 94.2,
+    "strict": 94.2,
+    "word_f1": 96.32,
+    "word_f1_answered": 96.32,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -0.68,
+     "lo": -1.78,
+     "hi": 0.38
+    },
+    "p081": [
+     true,
+     91.01
+    ],
+    "public_pages": 0
+   },
+   {
     "id": "gemini3.1-flash-lite",
     "name": "Gemini 3.1 Flash Lite",
     "pages": 95,
@@ -13141,6 +13277,32 @@
      90.3
     ],
     "public_pages": 0
+   },
+   {
+    "id": "qwen3.6-35b-a3b-farmshare",
+    "name": "Qwen3.6 35B-A3B (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 94.05,
+    "strict": 94.05,
+    "word_f1": 96.43,
+    "word_f1_answered": 96.43,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -0.82,
+     "lo": -2.0,
+     "hi": 0.16
+    },
+    "p081": [
+     true,
+     90.65
+    ],
+    "public_pages": 895
    },
    {
     "id": "qwen3.8-27b-sherlock",
@@ -13217,6 +13379,32 @@
     "p081": [
      true,
      90.47
+    ],
+    "public_pages": 0
+   },
+   {
+    "id": "qwen3.8-27b-farmshare",
+    "name": "Qwen3.8 27B (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 93.55,
+    "strict": 93.55,
+    "word_f1": 95.84,
+    "word_f1_answered": 95.84,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -1.32,
+     "lo": -2.85,
+     "hi": -0.06
+    },
+    "p081": [
+     true,
+     86.25
     ],
     "public_pages": 0
    },
@@ -14251,90 +14439,6 @@
     "p081": [
      true,
      8.21
-    ],
-    "public_pages": 0
-   },
-   {
-    "id": "qwen3.6-27b-farmshare",
-    "name": "Qwen3.6 27B fp8 (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 95.31,
-    "strict": 95.31,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     89.48
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3.5-122b-a10b-farmshare",
-    "name": "Qwen3.5 122B-A10B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 94.67,
-    "strict": 94.67,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     91.01
-    ],
-    "public_pages": 0
-   },
-   {
-    "id": "qwen3.6-35b-a3b-farmshare",
-    "name": "Qwen3.6 35B-A3B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 94.56,
-    "strict": 94.56,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     90.65
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3.8-27b-farmshare",
-    "name": "Qwen3.8 27B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 93.17,
-    "strict": 93.17,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     86.25
     ],
     "public_pages": 0
    },

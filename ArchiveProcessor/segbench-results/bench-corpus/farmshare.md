@@ -1,6 +1,6 @@
 # Free open-weight sweep on FarmShare (W43.sweep-farmshare)
 
-The owner-panel figures in this report are the original measurements. The [December 5 rescore](../ocr-96-rescore-truth-fixes.md) records the current scores and the FarmShare runs still awaiting replay.
+The owner-panel figures in this report are the original measurements. Current NES and word F1 are in the [December 5 rescore](../ocr-96-rescore-truth-fixes.md).
 
 The fixed original 440-page public reference set, not the later 895-page expansion. Three existing kit
 presets, official FP8 checkpoints, one L40S apiece: Qwen3.6 27B, Qwen3.5 27B, Qwen3.6 35B-A3B. Same panel

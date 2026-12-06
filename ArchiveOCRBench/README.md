@@ -108,7 +108,7 @@ those three boxes, whose results have different support from the Stanton and RG 
 The [measurement card](../ArchiveProcessor/segbench-results/seg-kit-c3-chatgpt.md) gives the two
 relabel-screen targets, the historical references, and the paired document intervals.
 
-The [December 5 OCR measurement card](../ArchiveProcessor/segbench-results/ocr-96-rescore-truth-fixes.md) records the four reference corrections and the offline rescore coverage. The benchmark marks results that still use an earlier reference revision. The main table has current NES and word F1 for 57 of 61 whole-page routes.
+The December 5 reference corrections are reflected in NES and word F1 for all 61 routes in `ocr-pages.csv` and both table-only FarmShare variants. Separate experiments scored on an older reference retain the “earlier truth” label. [Measurement card and offline replay results](../ArchiveProcessor/segbench-results/ocr-96-rescore-truth-fixes.md).
 
 ## Completeness rule
 
