@@ -148,6 +148,33 @@ final class PrintedNavigationFixtureTests: XCTestCase {
         }
     }
 
+    func testPrintedContentsAndIndexReplay() throws {
+        for book in try books() {
+            let pages = book.pages.map { page in
+                PrintedNavigation.Page(index: page.index, lines: page.lines.map { .init(text: $0.text, box: $0.box) })
+            }
+            let result = PrintedNavigation.find(in: pages, pageCount: pages.count)
+            let expected = book.navigation ?? []
+            XCTAssertEqual(result.pages.count, expected.count, book.id)
+            for (actual, section) in zip(result.pages, expected) {
+                XCTAssertEqual(actual.kind.rawValue, section.kind.rawValue, book.id)
+                let original = book.pages[actual.pageIndex].lines
+                XCTAssertEqual(original.first { $0.box == actual.heading?.box }?.id, section.heading, book.id)
+                XCTAssertEqual(actual.entries.count, section.entries.count, book.id)
+                for (entry, truth) in zip(actual.entries, section.entries) {
+                    XCTAssertEqual(entry.title, truth.title, book.id)
+                    XCTAssertEqual(entry.see, truth.see, truth.title)
+                    XCTAssertEqual(entry.sourceLines.compactMap { line in
+                        original.first { $0.box == line.box && $0.text == line.text }?.id
+                    }, truth.lines, truth.title)
+                    let targets = entry.references.flatMap(\.targets)
+                    XCTAssertEqual(targets.map { $0.folio.label }, truth.targets.map(\.folio), truth.title)
+                    XCTAssertEqual(targets.map(\.pageIndex), truth.targets.map(\.page), truth.title)
+                }
+            }
+        }
+    }
+
     func testPrintedNotesAndBibliographyReplay() throws {
         for book in try books() {
             let pages = try book.pages.map { page in
