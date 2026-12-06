@@ -12,6 +12,8 @@ struct FormattingToolbar: View {
             headingMenu
             Divider().frame(height: 16)
             blockGroup
+            Divider().frame(height: 16)
+            moreMenu
             Spacer()
         }
         .padding(.horizontal, 8)
@@ -42,17 +44,6 @@ struct FormattingToolbar: View {
                          identifier: "an.editor.toolbar.highlight",
                          help: "Highlight (⇧⌘H)") {
                 context.toggleHighlight()
-            }
-            toggleButton(systemImage: "strikethrough", active: context.state.isStrikethrough,
-                         identifier: "an.editor.toolbar.strikethrough",
-                         help: "Strikethrough") {
-                context.toggleStrikethrough()
-            }
-            toggleButton(systemImage: "chevron.left.forwardslash.chevron.right",
-                         active: context.state.isCode,
-                         identifier: "an.editor.toolbar.code",
-                         help: "Inline Code (⌥⌘C)") {
-                context.toggleInlineCode()
             }
             toggleButton(systemImage: "link", active: context.state.hasLink,
                          identifier: "an.editor.toolbar.link",
@@ -111,13 +102,53 @@ struct FormattingToolbar: View {
                          help: "Blockquote (⌥⌘Q)") {
                 context.toggleBlockquote()
             }
-            toggleButton(systemImage: "curlybraces",
-                         active: context.state.isCodeBlock,
-                         identifier: "an.editor.toolbar.codeblock",
-                         help: "Code Block (⌥⌘K)") {
-                context.toggleCodeBlock()
-            }
         }
+    }
+
+    // MARK: - More formatting (folded programmer styles, W52.ux-notes-calm)
+
+    private var hasMoreActive: Bool {
+        context.state.isStrikethrough || context.state.isCode || context.state.isCodeBlock
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button { context.toggleStrikethrough() } label: {
+                if context.state.isStrikethrough {
+                    Label("Strikethrough", systemImage: "checkmark")
+                } else {
+                    Text("Strikethrough")
+                }
+            }
+            .accessibilityIdentifier("an.editor.toolbar.strikethrough")
+            Button { context.toggleInlineCode() } label: {
+                if context.state.isCode {
+                    Label("Inline Code (⌥⌘C)", systemImage: "checkmark")
+                } else {
+                    Text("Inline Code (⌥⌘C)")
+                }
+            }
+            .accessibilityIdentifier("an.editor.toolbar.code")
+            Button { context.toggleCodeBlock() } label: {
+                if context.state.isCodeBlock {
+                    Label("Code Block (⌥⌘K)", systemImage: "checkmark")
+                } else {
+                    Text("Code Block (⌥⌘K)")
+                }
+            }
+            .accessibilityIdentifier("an.editor.toolbar.codeblock")
+        } label: {
+            Image(systemName: "ellipsis")
+                .frame(width: 24, height: 24)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .background(hasMoreActive ? Color.accentColor.opacity(0.15) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .help("More formatting: Strikethrough, Inline Code (⌥⌘C), Code Block (⌥⌘K)")
+        .accessibilityLabel("More formatting")
+        .accessibilityIdentifier("an.editor.toolbar.more")
     }
 
     // MARK: - Helpers

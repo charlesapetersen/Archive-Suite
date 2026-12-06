@@ -60,6 +60,39 @@ struct ZoteroSettings: Equatable, Sendable {
     }
 }
 
+/// Historian-friendly CSL citation style presets for `NotesSettingsView` (W52.ux-notes-calm).
+/// Presets write standard Zotero CSL style IDs directly to `ZoteroSettingsKey.styleID`; choosing
+/// `.custom` reveals the raw CSL style ID field so any journal/custom style remains supported.
+enum ZoteroCitationStylePreset: String, CaseIterable, Identifiable, Sendable {
+    case chicagoNotes = "chicago-note-bibliography"
+    case chicagoAuthorDate = "chicago-author-date"
+    case mla = "modern-language-association"
+    case apa = "apa"
+    case mhra = "modern-humanities-research-association"
+    case turabian = "turabian-fullnote-bibliography"
+    case custom = "__custom__"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .chicagoNotes: "Chicago Notes & Bibliography"
+        case .chicagoAuthorDate: "Chicago Author-Date"
+        case .mla: "MLA (9th ed.)"
+        case .apa: "APA (7th ed.)"
+        case .mhra: "MHRA"
+        case .turabian: "Turabian Notes & Bibliography"
+        case .custom: "Custom CSL Style\u{2026}"
+        }
+    }
+
+    static func preset(for styleID: String) -> Self {
+        let trimmed = styleID.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return .chicagoNotes }
+        return Self.allCases.first { $0 != .custom && $0.rawValue == trimmed } ?? .custom
+    }
+}
+
 /// Point-of-use accessor over `UserDefaults.standard`, mirroring ArchiveReader's `AppSettings`.
 /// Models read `ZoteroSettingsStore.current` at each action so an Options change takes effect
 /// on the next probe/detect without any observation plumbing.

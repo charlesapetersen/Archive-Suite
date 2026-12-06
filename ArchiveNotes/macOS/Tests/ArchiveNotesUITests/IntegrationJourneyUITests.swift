@@ -47,10 +47,13 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
         try withFixture {
             try requireCanonicalScratchFixtureForStoreWrites()
             _ = selectItem(uuid: Self.idReader)
+            let showAttach = mainWindow.descendants(matching: .any)["an.zotero.note.showAttach"].firstMatch
+            XCTAssertTrue(showAttach.waitForExistence(timeout: 10))
+            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+            showAttach.click()
             let input = app.textFields["an.zotero.note.link"]
             let attach = app.buttons["an.zotero.note.attach"]
             XCTAssertTrue(input.waitForExistence(timeout: 10))
-            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
             input.click()
             input.typeText(link)
             XCTAssertEqual(input.value as? String, link, "focus is on \(keyboardFocusDescription())")

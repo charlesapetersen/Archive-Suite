@@ -10,16 +10,31 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
 
     private var inspector: XCUIElement { mainWindow.descendants(matching: .any)["an.inspector"] }
 
-    /// The inspector holds the fields and the locations, not the tags; it follows the selection; the toolbar button,
-    /// the View menu and ⌥⌘I each close and open it.
+    /// W52.ux-notes-calm: on a fresh launch the inspector starts closed for a calm 3-pane workspace, the filter bar
+    /// hides Save/Clear until a filter is active, and the toolbar button / View menu / ⌥⌘I open and close the
+    /// inspector; inside it, Note options and Zotero stay collapsed until needed.
     func testInspectorHoldsTheFieldsFollowsTheSelectionAndToggles() throws {
         try withFixture {
             _ = selectItem(uuid: Self.idPlain)
-            XCTAssertTrue(inspector.waitForExistence(timeout: 10), "the inspector should be open by default")
+            XCTAssertFalse(inspector.exists, "the inspector should be closed by default on fresh launch")
+            XCTAssertFalse(mainWindow.buttons["an.filter.save"].exists, "Save as Smart Folder stays hidden with no filter")
+            XCTAssertFalse(mainWindow.buttons["an.filter.clear"].exists, "Clear All stays hidden with no filter")
+            XCTAssertFalse(mainWindow.descendants(matching: .any)["an.cell.instances.\(Self.idPlain)"].exists,
+                           "Folders (instances) column is opt-in")
+            shot("calm-3pane-default")
+
+            // A toolbar item and its button carry the same identifier.
+            let toggle = mainWindow.buttons["an.inspector.toggle"].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the toolbar has the inspector button")
+            toggle.click()
+            XCTAssertTrue(inspector.waitForExistence(timeout: 10), "the toolbar button opens the inspector")
             let inside = inspector.descendants(matching: .any)
-            XCTAssertTrue(inside["an.detail.roundup"].waitForExistence(timeout: 5), "Round-up is in the inspector")
-            XCTAssertTrue(inside["an.detail.date.field"].exists, "the date is in the inspector")
+            XCTAssertTrue(inside["an.detail.date.field"].waitForExistence(timeout: 5), "the date is in the inspector")
             XCTAssertTrue(inside["an.detail.locations"].exists, "the locations are in the inspector")
+            XCTAssertTrue(inside["an.detail.noteOptions.heading"].exists, "Note options disclosure is in the inspector")
+            XCTAssertFalse(inside["an.detail.roundup"].exists, "Round-up stays collapsed inside Note options by default")
+            XCTAssertTrue(inside["an.zotero.note.showAttach"].exists, "Empty Zotero collapses to + Attach Zotero reference…")
+            XCTAssertFalse(inside["an.zotero.note.link"].exists, "Zotero link field stays hidden until + Attach is clicked")
             XCTAssertFalse(inside["an.detail.tags.input"].exists, "the tags are not in the inspector")
             let scroll = mainWindow.descendants(matching: .any)["an.inspector"].firstMatch
             print("[inspector] the inspector is a \(scroll.elementType.rawValue) at \(scroll.frame)")
@@ -31,13 +46,44 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
             XCTAssertFalse(inside[ideasRemove].exists, "the plain note is not in Ideas")
             shot("inspector-plain")
 
+            // Editor chrome: More menu replaces programmer buttons; ⌘/ shows clear Raw Markdown banner.
+            XCTAssertTrue(mainWindow.descendants(matching: .any)["an.editor.toolbar.more"].exists,
+                          "FormattingToolbar should expose More menu")
+            XCTAssertFalse(mainWindow.descendants(matching: .any)["an.editor.toolbar.codeblock"].exists,
+                           "Code Block should be folded into More menu")
+            let rawToggle = mainWindow.buttons["an.editor.rawToggle"].firstMatch
+            XCTAssertTrue(rawToggle.waitForExistence(timeout: 5))
+            rawToggle.click()
+            XCTAssertTrue(mainWindow.descendants(matching: .any)["an.editor.rawBanner"].waitForExistence(timeout: 5),
+                          "Raw Markdown banner should appear when ⌘/ is active")
+            shot("calm-raw-banner")
+            mainWindow.buttons["an.editor.rawToggle"].firstMatch.click()
+            XCTAssertTrue(pollUntil(timeout: 5) {
+                !self.mainWindow.descendants(matching: .any)["an.editor.rawBanner"].exists
+            }, "Return to Styled should dismiss the Raw Markdown banner")
+
+            // Settings: historian Citation Style preset picker + collapsed Advanced Connection.
+            // Note: NotesFixtureUITestCase injects `-notes.zotero.cslStyleID archive-notes-ui-test`,
+            // which is a custom style, so Custom CSL Style… reveals the styleID field automatically.
+            app.typeKey(",", modifierFlags: .command)
+            let settings = app.windows.firstMatch
+            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.stylePreset"].waitForExistence(timeout: 5),
+                          "Settings should show the Citation style preset picker")
+            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.styleID"].exists,
+                          "Custom CSL style ID field appears when a non-preset style is active")
+            XCTAssertTrue(settings.descendants(matching: .any)["an.settings.zotero.advancedConnection"].exists,
+                          "Advanced Connection disclosure should exist in Settings")
+            XCTAssertFalse(settings.descendants(matching: .any)["an.settings.zotero.host"].exists,
+                           "Host/Port stay collapsed under Advanced Connection by default")
+            let settingsShot = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-calm-settings.png")
+            try? settings.screenshot().pngRepresentation.write(to: settingsShot, options: .atomic)
+            print("[shot] calm-settings: wrote \(settingsShot.path)")
+            app.typeKey("w", modifierFlags: .command)
+
             _ = selectItem(uuid: Self.idZotero)   // in Ideas only
             XCTAssertTrue(pollUntil(timeout: 10) { inside[ideasRemove].exists && !inside[readingRemove].exists },
                           "the inspector should follow the selection to the Zotero note's location")
 
-            // A toolbar item and its button carry the same identifier.
-            let toggle = mainWindow.buttons["an.inspector.toggle"].firstMatch
-            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the toolbar has the inspector button")
             let header = mainWindow.descendants(matching: .any)["an.detail.header"]
             toggle.click()
             XCTAssertTrue(pollUntil(timeout: 5) { !self.inspector.exists }, "the toolbar button closes the inspector")
@@ -51,10 +97,13 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
             clickViewMenuItem("Show Inspector")
             XCTAssertTrue(inspector.waitForExistence(timeout: 5), "View ▸ Show Inspector opens it")
 
+            // Leave the inspector closed so subsequent tests in this class see the fresh-launch default.
             app.typeKey("i", modifierFlags: [.command, .option])
             XCTAssertTrue(pollUntil(timeout: 5) { !self.inspector.exists }, "⌥⌘I closes the inspector")
             app.typeKey("i", modifierFlags: [.command, .option])
             XCTAssertTrue(inspector.waitForExistence(timeout: 5), "⌥⌘I opens the inspector")
+            toggle.click()
+            XCTAssertTrue(pollUntil(timeout: 5) { !self.inspector.exists }, "closing inspector restores calm default")
         }
     }
 
@@ -64,6 +113,9 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
         try withFixture {
             defer { chooseLayout("Side by Side") }
             _ = selectItem(uuid: Self.idPlain)
+            if !inspector.exists {
+                mainWindow.buttons["an.inspector.toggle"].firstMatch.click()
+            }
             XCTAssertTrue(inspector.waitForExistence(timeout: 10))
             chooseLayout("List Above Note")
             let list = mainWindow.descendants(matching: .any)["an.list.table"]
@@ -195,6 +247,9 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
             let folders = any["an.sidebar.newFolder"], header = any["an.detail.header"]
             let bold = any["an.editor.toolbar.bold"], tagBar = any["an.tagbar"], raw = any["an.editor.rawToggle"]
             defer {
+                if inspector.exists {
+                    mainWindow.buttons["an.inspector.toggle"].firstMatch.click()
+                }
                 for (shown, title) in [(folders, "Show Folders"), (header, "Show Note Header"),
                                        (bold, "Show Formatting Bar"), (tagBar, "Show Tag Bar")] where !shown.exists {
                     clickViewMenuItem(title)
@@ -215,6 +270,10 @@ final class InspectorPanelUITests: NotesFixtureUITestCase {
             XCTAssertTrue(raw.exists, "the Markdown toggle stays, in the editor's corner")
             clickViewMenuItem("Hide Tag Bar")
             XCTAssertTrue(pollUntil(timeout: 5) { !tagBar.exists }, "View ▸ Hide Tag Bar hides it")
+            if !inspector.exists {
+                mainWindow.buttons["an.inspector.toggle"].firstMatch.click()
+                XCTAssertTrue(inspector.waitForExistence(timeout: 5))
+            }
             let inspectorTags = inspector.descendants(matching: .any)["an.inspector.tags"]
             XCTAssertTrue(inspectorTags.waitForExistence(timeout: 5), "with the bar hidden, the inspector edits the tags")
             XCTAssertTrue(inspectorTags.descendants(matching: .any)["an.detail.tags.input"].exists,

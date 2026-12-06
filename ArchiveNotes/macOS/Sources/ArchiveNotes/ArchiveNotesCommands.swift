@@ -449,7 +449,7 @@ extension FocusedValues {
 /// nothing: the list renames a note, the inspector shows its dates, and with the bar hidden its tags.
 struct LayoutCommands: Commands {
     @AppStorage(NotesLayoutSettingsKey.layoutMode) private var layoutMode: NotesLayoutMode = .sideBySide
-    @AppStorage(NotesLayoutSettingsKey.showInspector) private var showingInspector = true
+    @AppStorage(NotesLayoutSettingsKey.showInspector) private var showingInspector = false
     @AppStorage(NotesLayoutSettingsKey.showTree) private var showingTree = true
     @AppStorage(NotesLayoutSettingsKey.showNoteHeader) private var showingNoteHeader = true
     @AppStorage(NotesLayoutSettingsKey.showFormattingBar) private var showingFormattingBar = true

@@ -174,7 +174,7 @@ enum NotesItemContextMenu {
             return sub
         }
 
-        let add = NSMenuItem(title: "Add to Folder", action: nil, keyEquivalent: "")
+        let add = NSMenuItem(title: "Also File in Folder", action: nil, keyEquivalent: "")
         add.submenu = folderSubmenu { target in Task { await nav.replicate(ids, to: target) } }
         menu.addItem(add)
 

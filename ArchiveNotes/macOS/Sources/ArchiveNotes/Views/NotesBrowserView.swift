@@ -35,7 +35,7 @@ struct NotesBrowserView: View {
     @AppStorage(NotesLayoutSettingsKey.detailWidth) private var detailWidth = NotesLayoutSettings.defaultDetailWidth
     @AppStorage(NotesLayoutSettingsKey.layoutMode)  private var layoutMode: NotesLayoutMode = .sideBySide
     @AppStorage(NotesLayoutSettingsKey.listHeight)  private var listHeight  = NotesLayoutSettings.defaultListHeight
-    @AppStorage(NotesLayoutSettingsKey.showInspector)  private var showingInspector = true
+    @AppStorage(NotesLayoutSettingsKey.showInspector)  private var showingInspector = false
     @AppStorage(NotesLayoutSettingsKey.inspectorWidth) private var inspectorWidth = NotesLayoutSettings.defaultInspectorWidth
 
     /// The right-hand panes' height, so the stacked list gives way before the note is squeezed.

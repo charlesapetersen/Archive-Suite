@@ -194,7 +194,7 @@ enum BlockHeaderChipAction: Int, CaseIterable {
     static func available(for box: SourceAnchorBox) -> [Self] {
         var actions: [Self] = []
         if box.anchor.notePassageTarget != nil { actions.append(.jump) }
-        if box.anchor.link != nil { actions += [.reveal, .preview] }
+        if box.anchor.link != nil { actions += [.preview, .reveal] }
         if box.anchor.link != nil && (box.kind == .readerPage || box.kind == .readerDoc) {
             actions += [.copyForZotero, .addToZotero]
         }
@@ -203,7 +203,14 @@ enum BlockHeaderChipAction: Int, CaseIterable {
         return actions
     }
 
-    var showsButton: Bool { self != .copyScannableCite }
+    /// Primary navigation actions stay inline on the chip; Zotero export/citation actions fold into
+    /// the chip's compact `•••` menu (W52.ux-notes-calm) while remaining in right-click, VoiceOver, and keyboard routes.
+    var showsButton: Bool {
+        switch self {
+        case .jump, .preview, .reveal, .openInZotero: true
+        case .copyForZotero, .addToZotero, .copyScannableCite: false
+        }
+    }
 
     var buttonTitle: String {
         switch self {
@@ -274,8 +281,8 @@ final class BlockHeaderChipView: NSView {
     private let containerLabel = NSTextField(labelWithString: "")
     /// What this chip offers, in button order (W49.notes-chip-access).
     private var actions: [BlockHeaderChipAction] { BlockHeaderChipAction.available(for: box) }
-    /// Retitled "Added to Zotero" once the add succeeds, by whichever route asked.
-    private weak var addButton: NSButton?
+    /// Tracks whether Add to Zotero succeeded for this chip so the `•••` menu reflects it.
+    private var didAddToZotero = false
 #if DEBUG
     var uiTestSourceNoteID: String? { box.anchor.notePassageTarget?.id.uuidString.lowercased() }
 #endif
@@ -380,8 +387,19 @@ final class BlockHeaderChipView: NSView {
                                        accessibilityDescription: "Jump to source")
                 button.imagePosition = .imageLeading
             }
-            if action == .addToZotero { addButton = button }
             views.append(button)
+        }
+
+        let overflow = actions.filter { !$0.showsButton }
+        if !overflow.isEmpty {
+            let more = NSButton(title: "•••", target: self, action: #selector(moreButtonClicked(_:)))
+            more.bezelStyle = .inline
+            more.controlSize = .small
+            more.font = .systemFont(ofSize: 10)
+            more.toolTip = "More source and Zotero actions"
+            more.setAccessibilityLabel("More source actions")
+            more.setAccessibilityIdentifier("an.chip.more")
+            views.append(more)
         }
 
         // W49.notes-chip-access — the same actions without the pointer on a button: a right-click on the chip,
@@ -437,6 +455,24 @@ final class BlockHeaderChipView: NSView {
             menu.addItem(item)
         }
         return menu
+    }
+
+    /// Overflow actions shown in the chip's `•••` menu.
+    func overflowMenu() -> NSMenu {
+        let menu = NSMenu(title: "More")
+        for action in actions where !action.showsButton {
+            let title = (action == .addToZotero && didAddToZotero) ? "Added to Zotero" : action.menuTitle
+            let item = NSMenuItem(title: title, action: #selector(menuItemChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = action.rawValue
+            item.toolTip = action.toolTip(for: box)
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    @objc private func moreButtonClicked(_ sender: NSButton) {
+        overflowMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 2), in: sender)
     }
 
     @objc private func buttonClicked(_ sender: NSButton) {
@@ -502,7 +538,7 @@ final class BlockHeaderChipView: NSView {
             }
             do {
                 try await ZoteroConnector().save(sources)
-                self?.addButton?.title = "Added to Zotero"
+                self?.didAddToZotero = true
             } catch {
                 self?.reportZoteroFailure(error as? ZoteroConnector.Failure ?? .notRunning)
             }

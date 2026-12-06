@@ -105,7 +105,7 @@ struct NotesTableView: NSViewRepresentable {
         let columns: [(id: String, title: String, width: CGFloat, minWidth: CGFloat, maxWidth: CGFloat, sortField: NoteSortField?)] = [
             ("kind",       "⬦",       28,  26,   34,  .kind),
             ("title",      "Title",   300, 180,  800, .title),
-            ("instances",  "In",      46,  40,   70,  nil),
+            ("instances",  "Folders", 64,  48,   90,  nil),   // opt-in (W52.ux-notes-calm)
             ("date",       "Date",    140, 100,  220, .date),
             ("sentWith",   "Sent with", 110, 80, 200, nil),   // opt-in (W40.suite-date-design)
             ("quality",    "Quality", 90,  70,   120, .quality),
@@ -361,7 +361,7 @@ struct NotesTableView: NSViewRepresentable {
                 tf.textColor = .labelColor
                 // VoiceOver reads the count in words; the blank cell still needs a name (the table exposes it
                 // whether or not it is marked an element). Set on every pass because the cell is reused.
-                tf.setAccessibilityLabel(n > 1 ? "In \(n) folders" : "Not replicated")
+                tf.setAccessibilityLabel(n > 1 ? "Filed in \(n) folders" : (n == 1 ? "Filed in 1 folder" : "Not filed in a folder"))
                 tf.setAccessibilityIdentifier("an.cell.instances.\(item.id.uuidString)")
 
             case "date":
@@ -516,7 +516,9 @@ struct NotesTableView: NSViewRepresentable {
             let symbol = (item?.kind == .extract) ? "quote.opening" : "doc.text"
             cell.imageView?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: item?.kind.rawValue)
             cell.imageView?.contentTintColor = .secondaryLabelColor
-            cell.setAccessibilityIdentifier(item.map { "an.cell.kind.\($0.id.uuidString)" })
+            let kindID = item.map { "an.cell.kind.\($0.id.uuidString)" }
+            cell.setAccessibilityIdentifier(kindID)
+            cell.imageView?.setAccessibilityIdentifier(kindID)
             return cell
         }
 

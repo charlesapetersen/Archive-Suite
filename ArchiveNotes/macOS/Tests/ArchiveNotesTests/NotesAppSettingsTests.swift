@@ -157,21 +157,21 @@ struct NotesAppSettingsTests {
 
     @Test func windowHiddenColumnsDefaultHidesSourcesInNoteWindowOnly() {
         let d = scratchDefaults()   // never toggled → per-window defaults apply
-        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["sources", "sentWith"])
-        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["sentWith"])
+        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["sources", "sentWith", "instances"])
+        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["sentWith", "instances"])
     }
 
-    /// W40.suite-date-design: the Sent-with column is opt-in. A set saved before it existed keeps it hidden; once
-    /// shown, it stays shown across a save and a load, in that window only.
+    /// W40.suite-date-design / W52.ux-notes-calm: `sentWith` and `instances` (Folders) are opt-in. A set saved
+    /// before they became opt-in keeps them hidden; once shown, they stay shown across a save and a load.
     @Test func sentWithColumnIsHiddenUntilShown() {
         let d = scratchDefaults()
-        d.set(["tags"], forKey: NotesLayoutSettingsKey.noteWindowHiddenColumns)   // saved before the column
-        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sentWith"])
-        NotesAppSettings.setWindowHiddenColumns(["tags"], for: .note, into: d)    // the user shows it
+        d.set(["tags"], forKey: NotesLayoutSettingsKey.noteWindowHiddenColumns)   // saved before opt-in columns
+        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sentWith", "instances"])
+        NotesAppSettings.setWindowHiddenColumns(["tags"], for: .note, into: d)    // the user shows both opt-in columns
         #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags"])
-        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["sentWith"])
-        NotesAppSettings.setWindowHiddenColumns(["tags", "sentWith"], for: .note, into: d)   // and hides it again
-        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sentWith"])
+        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["sentWith", "instances"])
+        NotesAppSettings.setWindowHiddenColumns(["tags", "sentWith", "instances"], for: .note, into: d)   // and hides them again
+        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sentWith", "instances"])
     }
 
     @Test func windowHiddenColumnsRoundTripsPerWindowIndependently() {
@@ -196,19 +196,20 @@ struct NotesAppSettingsTests {
         // Pre-W14.4 upgrade path: a legacy global hidden set seeds the first-open per-window default,
         // unioned with the window default (Note window also hides the blank "sources" column).
         NotesAppSettings.setHiddenColumns(["tags"], into: d)
-        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sources", "sentWith"])
-        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["tags", "sentWith"])
+        #expect(NotesAppSettings.windowHiddenColumns(for: .note, from: d) == ["tags", "sources", "sentWith", "instances"])
+        #expect(NotesAppSettings.windowHiddenColumns(for: .extract, from: d) == ["tags", "sentWith", "instances"])
     }
 
-    /// W40.notes-detail-layout: the inspector panel is shown by default, and its width clamps like the others.
-    @Test func inspectorDefaultsShownAndClampsItsWidth() {
+    /// W52.ux-notes-calm: the inspector panel defaults hidden on fresh launch for a calm 3-pane workspace,
+    /// and its width clamps like the others.
+    @Test func inspectorDefaultsHiddenAndClampsItsWidth() {
         let d = scratchDefaults()
-        #expect(NotesLayoutSettings(reading: d).showInspector == true)
+        #expect(NotesLayoutSettings(reading: d).showInspector == false)
         #expect(NotesLayoutSettings(reading: d).inspectorWidth == NotesLayoutSettings.defaultInspectorWidth)
         #expect(NotesLayoutSettings.inspectorWidthRange.contains(CGFloat(NotesLayoutSettings.defaultInspectorWidth)))
-        d.set(false, forKey: NotesLayoutSettingsKey.showInspector)
+        d.set(true, forKey: NotesLayoutSettingsKey.showInspector)
         d.set(10.0, forKey: NotesLayoutSettingsKey.inspectorWidth)
-        #expect(NotesLayoutSettings(reading: d).showInspector == false)
+        #expect(NotesLayoutSettings(reading: d).showInspector == true)
         #expect(NotesLayoutSettings(reading: d).inspectorWidth == NotesLayoutSettings.inspectorWidthMin)
         d.set(5000.0, forKey: NotesLayoutSettingsKey.inspectorWidth)
         #expect(NotesLayoutSettings(reading: d).inspectorWidth == NotesLayoutSettings.inspectorWidthMax)

@@ -21,6 +21,8 @@ final class AppearanceSettingUITests: NotesFixtureUITestCase {
         try withFixture {
             XCTAssertTrue(waitForIndexReady(timeout: 30))
 
+            // W52.ux-notes-calm hides Save as Smart Folder until a filter is active.
+            mainWindow.descendants(matching: .any)["an.filter.quality.1"].firstMatch.click()
             let save = mainWindow.buttons["an.filter.save"]
             XCTAssertTrue(save.waitForExistence(timeout: 5), "the filter bar's Save Search button should exist")
             save.click()

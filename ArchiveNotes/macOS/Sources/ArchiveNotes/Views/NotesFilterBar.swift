@@ -34,8 +34,10 @@ struct NotesFilterBar: View {
                 qualityToggles
                 tagFilter
                 datesButton
-                saveButton.filterBarTrailing()
-                clearAllButton.filterBarTrailing()
+                if nav.canClearAll || !pendingTag.isEmpty {
+                    saveButton.filterBarTrailing()
+                    clearAllButton.filterBarTrailing()
+                }
             }
             searchRow
             // Round-up is not a filter here (owner, notes-2 row 19): it is set in the inspector and searched

@@ -6,9 +6,12 @@ final class ScannableCiteUITests: NotesFixtureUITestCase {
         try withFixture {
             try requireCanonicalScratchFixtureForStoreWrites()
             _ = selectItem(uuid: Self.idZotero)
+            let showAttach = mainWindow.descendants(matching: .any)["an.zotero.note.showAttach"].firstMatch
+            XCTAssertTrue(showAttach.waitForExistence(timeout: 8))
+            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+            showAttach.click()
             let input = app.textFields["an.zotero.note.link"]
             XCTAssertTrue(input.waitForExistence(timeout: 8))
-            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
             input.click()
             input.typeText("zotero://select/library/items/ABCD1234")
             app.buttons["an.zotero.note.attach"].click()

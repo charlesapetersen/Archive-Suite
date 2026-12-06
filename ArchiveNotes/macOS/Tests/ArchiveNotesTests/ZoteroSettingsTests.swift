@@ -89,4 +89,12 @@ struct ZoteroSettingsTests {
         #expect(cfg.host == "127.0.0.1")
         #expect(cfg.port == 23119)
     }
+
+    @Test func citationStylePresetMapsKnownAndCustomIDs() {
+        #expect(ZoteroCitationStylePreset.preset(for: "") == .chicagoNotes)
+        #expect(ZoteroCitationStylePreset.preset(for: "chicago-note-bibliography") == .chicagoNotes)
+        #expect(ZoteroCitationStylePreset.preset(for: "apa") == .apa)
+        #expect(ZoteroCitationStylePreset.preset(for: "modern-language-association") == .mla)
+        #expect(ZoteroCitationStylePreset.preset(for: "my-journal-style") == .custom)
+    }
 }

@@ -14,6 +14,28 @@ struct NotesSettingsView: View {
     // Applied app-wide by `AppAppearance.follow()`, which watches this key (W48.appearance-notes).
     @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = AppAppearance.defaultValue
 
+    @State private var forceCustomStyle = false
+    @State private var showsAdvancedConnection = false
+
+    private var selectedPreset: ZoteroCitationStylePreset {
+        if forceCustomStyle { return .custom }
+        return ZoteroCitationStylePreset.preset(for: styleID)
+    }
+
+    private var presetBinding: Binding<ZoteroCitationStylePreset> {
+        Binding(
+            get: { selectedPreset },
+            set: { next in
+                if next == .custom {
+                    forceCustomStyle = true
+                } else {
+                    forceCustomStyle = false
+                    styleID = next.rawValue
+                }
+            }
+        )
+    }
+
     var body: some View {
         Form {
             Section {
@@ -25,11 +47,36 @@ struct NotesSettingsView: View {
 
             Section {
                 Toggle("Enable Zotero integration", isOn: $enabled)
-                Toggle("Detect Zotero links on the clipboard", isOn: $clipboardDetect)
-                    .disabled(!enabled)
-                TextField("Citation style ID", text: $styleID,
-                          prompt: Text(ZoteroSettings.defaultStyleID))
-                    .disabled(!enabled)
+                    .accessibilityIdentifier("an.settings.zotero.enabled")
+                if enabled {
+                    Toggle("Detect Zotero links on the clipboard", isOn: $clipboardDetect)
+                    Picker("Citation style", selection: presetBinding) {
+                        ForEach(ZoteroCitationStylePreset.allCases) { preset in
+                            Text(preset.displayName).tag(preset)
+                        }
+                    }
+                    .accessibilityIdentifier("an.settings.zotero.stylePreset")
+                    if selectedPreset == .custom {
+                        TextField("CSL style ID", text: $styleID,
+                                  prompt: Text(ZoteroSettings.defaultStyleID))
+                            .accessibilityIdentifier("an.settings.zotero.styleID")
+                    }
+                    DisclosureGroup(isExpanded: $showsAdvancedConnection) {
+                        TextField("Host", text: $host, prompt: Text(ZoteroSettings.defaultHost))
+                            .accessibilityIdentifier("an.settings.zotero.host")
+                        TextField("Port", value: $port, format: .number.grouping(.never))
+                            .accessibilityIdentifier("an.settings.zotero.port")
+                        // The Zotero client is made once, at launch, from these (W49.notes-polish-small).
+                        Text("A change to Host or Port takes effect the next time you open Archive Notes.")
+                            .font(.footnote)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("an.settings.zotero.relaunchHint")
+                    } label: {
+                        Text("Advanced Connection")
+                            .accessibilityIdentifier("an.settings.zotero.advancedConnection")
+                    }
+                }
             } header: {
                 Text("Zotero")
             } footer: {
@@ -39,20 +86,6 @@ struct NotesSettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.primary)
             }
-
-            Section {
-                TextField("Host", text: $host, prompt: Text(ZoteroSettings.defaultHost))
-                TextField("Port", value: $port, format: .number.grouping(.never))
-            } header: {
-                Text("Advanced")
-            } footer: {
-                // The Zotero client is made once, at launch, from these (W49.notes-polish-small).
-                Text("A change to Host or Port takes effect the next time you open Archive Notes.")
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("an.settings.zotero.relaunchHint")
-            }
-            .disabled(!enabled)
 
             // W24.cal1-toggle. Off by default; off, every date reads exactly as stored.
             Section {
@@ -69,8 +102,11 @@ struct NotesSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        // Tall enough that the Dates footer, the last section, shows whole (W40.fix-notes-visual-polish), with
-        // the Appearance row above Zotero (W48.appearance-notes) and the Host/Port note (W49.notes-polish-small).
-        .frame(width: 460, height: 610)
+        .onAppear {
+            showsAdvancedConnection = host.trimmingCharacters(in: .whitespaces) != ZoteroSettings.defaultHost
+                || port != ZoteroSettings.defaultPort
+        }
+        // Fits all grouped sections including the Dates footer cleanly even when Custom CSL style is shown.
+        .frame(width: 460, height: 540)
     }
 }

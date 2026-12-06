@@ -26,6 +26,7 @@ struct NoteMetadataInspector: View {
     let item: ItemSummary
     @EnvironmentObject private var sourcePreview: SourceBlockPreviewState
     @AppStorage(DisplayCalendarSettings.enabledKey) private var calendarsEnabled = false
+    @AppStorage(ZoteroSettingsKey.enabled) private var zoteroEnabled = true
 
     @State private var dateText = ""
     /// The calendar the date field is typed in (W24.cal1-validator) — `DateFieldEntry.seedText`.
@@ -48,6 +49,9 @@ struct NoteMetadataInspector: View {
     @State private var collectionRecords: [CollectionSettingsRecord] = []
     @State private var collectionRecordsFor: UUID?
     @State private var showsRoundupExplanation = false
+    /// Whether the Note options disclosure (Round-up note) is expanded: open when the note is a round-up,
+    /// collapsed otherwise (W52.ux-notes-calm), re-decided when selection changes.
+    @State private var showsNoteOptions = false
     /// Whether the Sent-with fields are unfolded: open for an item that has a sent-with date, folded otherwise
     /// (W40.suite-date-design), re-decided when the selection changes.
     @State private var showsSentWith = false
@@ -104,8 +108,6 @@ struct NoteMetadataInspector: View {
                 extractSourcesSection
                 Divider()
             } else {
-                roundupSection
-                Divider()
                 if let derivedExtracts, derivedExtracts.noteID == item.id, !derivedExtracts.refs.isEmpty {
                     derivedExtractsSection(derivedExtracts.refs)
                     Divider()
@@ -125,9 +127,15 @@ struct NoteMetadataInspector: View {
             Divider()
             // In the inspector rather than above the note (W40.notes-detail-layout, notes-1 row 32).
             LocationsInspector(nav: nav, itemId: item.id)
-            Divider()
-            NoteZoteroInspector(model: nav.model, itemID: item.id)
-                .id(item.id)
+            if zoteroEnabled && item.kind == .note {
+                Divider()
+                NoteZoteroInspector(model: nav.model, itemID: item.id)
+                    .id(item.id)
+            }
+            if item.kind == .note {
+                Divider()
+                noteOptionsSection
+            }
             Divider()
             NoteInfoSection(item: item, counts: details?.id == item.id ? details?.counts : nil)
         }
@@ -144,6 +152,9 @@ struct NoteMetadataInspector: View {
         .onChange(of: item.id) {   // re-seed only on selection change (WYSIWYG typing)…
             applyDates()           // …after a field still being typed in reaches its own item
             seed(from: item)
+        }
+        .onChange(of: item.roundup) { _, isRoundup in
+            if isRoundup { showsNoteOptions = true }
         }
         // …or when the calendar the fields are typed in changes (the stored date does not).
         .onChange(of: activeCalendar) {
@@ -203,6 +214,16 @@ struct NoteMetadataInspector: View {
     static let roundupExplanation = "For a note that gathers several loosely related documents, usually from one "
         + "year. Marked, it can be found with Advanced Search's Round-up note rule, and when its linked PDFs "
         + "share a year, Notes offers that year as the note's date."
+
+    private var noteOptionsSection: some View {
+        DisclosureGroup(isExpanded: $showsNoteOptions) {
+            roundupSection.padding(.top, 4)
+        } label: {
+            Text(item.roundup ? "Note options · Round-up" : "Note options")
+                .font(.caption)
+                .accessibilityIdentifier("an.detail.noteOptions.heading")
+        }
+    }
 
     private var roundupSection: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -351,7 +372,8 @@ struct NoteMetadataInspector: View {
                 .accessibilityLabel("Date")
                 .accessibilityIdentifier("an.detail.date.field")
             dateMessages(text: dateText, calendar: entryCalendar, id: "an.detail.date")
-            if let shown = item.displayDate(calendarsEnabled: calendarsEnabled), let p = item.datePrecision {
+            if let shown = item.displayDate(calendarsEnabled: calendarsEnabled), let p = item.datePrecision,
+               dateText.trimmingCharacters(in: .whitespaces) != shown {
                 Text("Saved as \(shown) (\(p.rawValue)).")
                     .font(.caption).foregroundStyle(.primary)
                     .accessibilityIdentifier("an.detail.date.saved")
@@ -495,11 +517,13 @@ struct NoteMetadataInspector: View {
                 .accessibilityIdentifier("an.detail.sentWith.field")
             dateMessages(text: swDateText, calendar: swEntryCalendar, id: "an.detail.sentWith")
 
-            Toggle("Sent-with date uncertain", isOn: sentWithUncertainBinding)
-                .disabled(item.sentWith == nil)
-                .accessibilityIdentifier("an.detail.sentWith.uncertain")
+            if item.sentWith != nil {
+                Toggle("Sent-with date uncertain", isOn: sentWithUncertainBinding)
+                    .accessibilityIdentifier("an.detail.sentWith.uncertain")
+            }
 
-            if let sent = item.displaySentWith(calendarsEnabled: calendarsEnabled) {
+            if let sent = item.displaySentWith(calendarsEnabled: calendarsEnabled),
+               item.sortsBySentWith || swDateText.trimmingCharacters(in: .whitespaces) != sent {
                 Text(item.sortsBySentWith
                      ? "Sent with: \(sent) — sorted by this date (no own date)."
                      : "Sent with: \(sent)")
@@ -527,6 +551,7 @@ struct NoteMetadataInspector: View {
     private func seed(from item: ItemSummary) {
         seedDates(from: item)
         showsSentWith = item.sentWith != nil || item.sentWithUncertain
+        showsNoteOptions = item.roundup
         additionalDateDraftFor = nil
     }
 
@@ -701,27 +726,35 @@ private struct AdditionalDateField<Messages: View>: View {
     }
 }
 
-/// The inspector's last section (W49.notes-polish-small): how long the note is, as of its last save, and when it was
-/// made and last changed.
+/// The inspector's last section (W49.notes-polish-small; compressed to a 1-line secondary footer in
+/// W52.ux-notes-calm): word count + last modified date, with full character count and creation date in tooltip.
 struct NoteInfoSection: View {
     let item: ItemSummary
     let counts: NoteTextStats.Counts?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Info").font(.subheadline.bold())
-            Text(countsText)
+        HStack(spacing: 4) {
+            Text(compactCountsText)
                 .accessibilityIdentifier("an.inspector.info.counts")
+            Text("·")
+                .accessibilityHidden(true)
             Text("Modified \(Self.timestamp(item.modified))")
                 .accessibilityIdentifier("an.inspector.info.modified")
-            Text("Created \(Self.timestamp(item.created))")
-                .accessibilityIdentifier("an.inspector.info.created")
         }
-        .font(.callout)
-        .foregroundStyle(.primary)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .help("\(countsText) · Created \(Self.timestamp(item.created))")
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("an.inspector.info")
+    }
+
+    var compactCountsText: String {
+        guard let counts else { return "Counting\u{2026}" }
+        let words = counts.words.formatted()
+        return "\(words) \(counts.words == 1 ? "word" : "words")"
     }
 
     var countsText: String {

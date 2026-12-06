@@ -42,7 +42,7 @@ final class ChipAccessTests: XCTestCase {
                                                            sourceTitle: "Source", sourceDateDisplay: ""),
                                       kind: .notePassage)
         XCTAssertEqual(BlockHeaderChipAction.available(for: reader),
-                       [.reveal, .preview, .copyForZotero, .addToZotero])
+                       [.preview, .reveal, .copyForZotero, .addToZotero])
         XCTAssertEqual(BlockHeaderChipAction.available(for: zotero), [.openInZotero, .copyScannableCite])
         XCTAssertEqual(BlockHeaderChipAction.available(for: passage), [.jump])
         XCTAssertEqual(BlockHeaderChipAction.available(for: SourceAnchorBox(anchor: SourceAnchor())), [])
@@ -50,8 +50,11 @@ final class ChipAccessTests: XCTestCase {
         for box in [reader, zotero, passage] {
             let chip = BlockHeaderChipView(box: box, onReveal: nil)
             let actions = BlockHeaderChipAction.available(for: box)
-            XCTAssertEqual(buttons(in: chip).map { $0.accessibilityIdentifier() },
-                           actions.filter(\.showsButton).map(\.identifier))
+            let hasOverflow = actions.contains { !$0.showsButton }
+            let expectedButtonIDs = actions.filter(\.showsButton).map(\.identifier) + (hasOverflow ? ["an.chip.more"] : [])
+            XCTAssertEqual(buttons(in: chip).map { $0.accessibilityIdentifier() }, expectedButtonIDs)
+            XCTAssertEqual(chip.overflowMenu().items.map(\.title),
+                           actions.filter { !$0.showsButton }.map(\.menuTitle))
             XCTAssertEqual(chip.menu?.items.map(\.title), actions.map(\.menuTitle))
             XCTAssertEqual(chip.accessibilityCustomActions()?.map(\.name), actions.map(\.menuTitle))
             XCTAssertTrue(chip.isAccessibilityElement())
@@ -130,8 +133,8 @@ final class ChipAccessTests: XCTestCase {
             XCTAssertTrue(chip.accessibilityParent() as? EditorTextView === editor)
         }
         let ids = chipElements.flatMap { buttons(in: $0).map { $0.accessibilityIdentifier() } }
-        XCTAssertEqual(ids, ["an.chip.reveal", "an.chip.preview", "an.chip.copyForZotero", "an.chip.addToZotero",
-                             "an.chip.zoteroOpen"])
+        XCTAssertEqual(ids, ["an.chip.preview", "an.chip.reveal", "an.chip.more",
+                             "an.chip.zoteroOpen", "an.chip.more"])
         // What VoiceOver walks: the chip element's own accessibility children, not its view tree.
         func axButtons(_ element: Any) -> [String] {
             let children = (element as? NSView)?.accessibilityChildren()

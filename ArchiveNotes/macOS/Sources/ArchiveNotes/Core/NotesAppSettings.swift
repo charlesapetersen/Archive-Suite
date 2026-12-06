@@ -136,7 +136,7 @@ struct NotesLayoutSettings: Equatable, Sendable {
         detailWidth = min(Self.detailWidthMax, max(Self.detailWidthMin, dw))
 
         showTree = d.object(forKey: NotesLayoutSettingsKey.showTree) as? Bool ?? true
-        showInspector = d.object(forKey: NotesLayoutSettingsKey.showInspector) as? Bool ?? true
+        showInspector = d.object(forKey: NotesLayoutSettingsKey.showInspector) as? Bool ?? false
         showFormattingBar = d.object(forKey: NotesLayoutSettingsKey.showFormattingBar) as? Bool ?? true
         showNoteHeader = d.object(forKey: NotesLayoutSettingsKey.showNoteHeader) as? Bool ?? true
         showTagBar = d.object(forKey: NotesLayoutSettingsKey.showTagBar) as? Bool ?? true
@@ -236,9 +236,9 @@ enum NotesAppSettings {
         let shown = optInColumns.subtracting(hidden).map { shownPrefix + $0 }
         store.set((Array(hidden.subtracting(optInColumns)) + shown).sorted(), forKey: hiddenColumnsKey(windowKind))
     }
-    /// Columns hidden until the user shows them. **Sent with** (W40.suite-date-design): few items have a sent-with
-    /// date and many users never set one, so the list does not give it a column unless asked.
-    static let optInColumns: Set<String> = ["sentWith"]
+    /// Columns hidden until the user shows them. **Sent with** (W40.suite-date-design) and **Folders**
+    /// (`instances`, W52.ux-notes-calm): few items need them on the default table, so the list stays calm until asked.
+    static let optInColumns: Set<String> = ["sentWith", "instances"]
     private static let shownPrefix = "shown:"
     /// The hidden-column set for a freshly-opened window (no explicit per-window choice yet): the Note
     /// window hides the always-blank "sources" column; the Extract window hides nothing. Any `legacy`

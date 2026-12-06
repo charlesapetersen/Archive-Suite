@@ -12,23 +12,44 @@ struct LocationsInspector: View {
     var body: some View {
         let folders = nav.locations(of: itemId)
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Image(systemName: folders.count > 1 ? "link" : "folder")
-                    .foregroundStyle(folders.count > 1 ? Color.accentColor : .secondary)
-                Text(folders.count > 1 ? "Replicated — in \(folders.count) folders"
-                                       : (folders.isEmpty ? "Locations" : "Location"))
-                    .font(.caption).foregroundStyle(.primary)
-            }
-            // Section marker goes on the HEADER row, NOT the enclosing VStack: an
-            // `.accessibilityIdentifier` on a container propagates to every descendant AX element
-            // (macOS SwiftUI), which would shadow the per-row `an.locations.remove` button id and make
-            // it unreachable to XCUITest (W8-S8 G8). Keeping it here marks the section without clobbering
-            // the controls inside it.
-            .accessibilityIdentifier("an.detail.locations")
             if folders.isEmpty {
-                Text("Not in any folder — reachable under All Notes.")
-                    .font(.caption).foregroundStyle(.primary)
+                Text("Not filed in a folder")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .help("Reachable under All Notes.")
+                    .accessibilityIdentifier("an.detail.locations")
+            } else if folders.count == 1, let folder = folders.first {
+                // Single folder: one quiet line (W52.ux-notes-calm). Keep `an.detail.locations` on the label
+                // rather than the HStack so macOS SwiftUI does not shadow `an.locations.remove.<id>`.
+                HStack(spacing: 6) {
+                    Text("Folder:")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("an.detail.locations")
+                    Button(folder.name) { nav.model.setFolderScope(folder.id) }
+                        .buttonStyle(.link).font(.caption)
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 4)
+                    Button {
+                        Task { await nav.removeMembership(itemId, from: folder.id) }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Remove from “\(folder.name)”")
+                    .accessibilityIdentifier("an.locations.remove.\(folder.id.uuidString.lowercased())")
+                }
             } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "link")
+                        .foregroundStyle(Color.accentColor)
+                    Text("Filed in \(folders.count) folders")
+                        .font(.caption).foregroundStyle(.primary)
+                }
+                // Section marker goes on the HEADER row, NOT the enclosing VStack: an
+                // `.accessibilityIdentifier` on a container propagates to every descendant AX element
+                // (macOS SwiftUI), which would shadow the per-row `an.locations.remove` button id and make
+                // it unreachable to XCUITest (W8-S8 G8). Keeping it here marks the section without clobbering
+                // the controls inside it.
+                .accessibilityIdentifier("an.detail.locations")
                 ForEach(folders) { folder in
                     HStack(spacing: 6) {
                         Image(systemName: "folder").foregroundStyle(.secondary)

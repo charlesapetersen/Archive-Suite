@@ -161,13 +161,13 @@ struct SourceArchiveInfoTests {
         }
         let reader = SourceAnchor(link: "archivereader://reveal?x", display: "a.pdf — p. 1", page: 1)
         let chip = BlockHeaderChipView(box: SourceAnchorBox(anchor: reader, kind: .readerPage), onReveal: nil)
-        #expect(ids(chip).contains("an.chip.copyForZotero"))
-        #expect(ids(chip).contains("an.chip.addToZotero"))
+        #expect(ids(chip).contains("an.chip.more"))
+        #expect(chip.overflowMenu().items.map(\.title) == ["Copy for Zotero", "Add to Zotero"])
         #expect(ids(chip).contains("an.chip.container"))
         let zotero = SourceAnchor(display: "Item", zoteroSelect: "zotero://select/items/ABC")
         let other = BlockHeaderChipView(box: SourceAnchorBox(anchor: zotero, kind: .zoteroItem), onReveal: nil)
-        #expect(!ids(other).contains("an.chip.copyForZotero"))
-        #expect(!ids(other).contains("an.chip.addToZotero"))
+        #expect(!other.overflowMenu().items.map(\.title).contains("Copy for Zotero"))
+        #expect(!other.overflowMenu().items.map(\.title).contains("Add to Zotero"))
         #expect(!ids(other).contains("an.chip.container"))
     }
 

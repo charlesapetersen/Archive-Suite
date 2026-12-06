@@ -104,11 +104,17 @@ final class TransientStateUITests: NotesFixtureUITestCase {
             TransientCheck.check("filter back to all kinds", in: app, test: self) {
                 kindFilter(in: window, to: "All")
             }
+            TransientCheck.check("activate a filter to reveal Save", in: app, test: self) {
+                window.descendants(matching: .any)["an.filter.quality.1"].firstMatch.click()
+            }
             TransientCheck.check("open the smart-folder sheet", in: app, test: self) {
                 window.buttons["an.filter.save"].click()
             }
             TransientCheck.check("close the smart-folder sheet", in: app, test: self) {
                 window.sheets.firstMatch.buttons["Cancel"].click()
+            }
+            TransientCheck.check("clear the filter", in: app, test: self) {
+                window.buttons["an.filter.clear"].click()
             }
             TransientCheck.check("hide the folder tree", in: app, test: self) {
                 window.descendants(matching: .any)["an.toggleTree"].firstMatch.click()

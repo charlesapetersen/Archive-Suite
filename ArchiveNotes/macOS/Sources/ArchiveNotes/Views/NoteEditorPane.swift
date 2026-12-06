@@ -76,7 +76,10 @@ struct NoteEditorPane: View {
                 zoteroBanner(ref)
                 Divider()
             }
-            if togglesInFormattingBar {
+            if isRaw {
+                rawModeBanner
+                Divider()
+            } else if togglesInFormattingBar {
                 // The Markdown toggle ends the formatting bar's row rather than taking a row of its own
                 // (W40.notes-window-panes; owner, notes-2 row 22).
                 HStack(spacing: 0) {
@@ -114,10 +117,10 @@ struct NoteEditorPane: View {
                 .id(bodyEditor.loadedID)
                 .id(extractEditorGeneration)
                 .disabled(!editorIsReady)
-                // Raw, or with the formatting bar hidden (View ▸ Hide Formatting Bar), the toggle floats in the
-                // editor's corner and the text starts at the top.
+                // With the formatting bar hidden in styled mode (View ▸ Hide Formatting Bar), the toggle floats in the
+                // editor's corner and the text starts at the top. In raw mode, `rawModeBanner` holds it at the top.
                 .overlay(alignment: .topTrailing) {
-                    if !togglesInFormattingBar {
+                    if !isRaw && !togglesInFormattingBar {
                         rawToggle
                             .padding(3)
                             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
@@ -613,11 +616,42 @@ struct NoteEditorPane: View {
             isRaw.toggle()
         } label: {
             Image(systemName: isRaw ? "doc.plaintext" : "doc.richtext")
-                .help(isRaw ? "Switch to styled mode" : "Switch to raw Markdown (⌘/)")
         }
         .buttonStyle(.borderless)
+        .help(isRaw ? "Return to styled editor (⌘/)" : "Edit raw Markdown source (⌘/)")
+        .accessibilityLabel(isRaw ? "Return to styled editor" : "Edit raw Markdown")
         .keyboardShortcut("/", modifiers: .command)
         .accessibilityIdentifier("an.editor.rawToggle")
+    }
+
+    /// Slim banner shown while editing raw Markdown (W52.ux-notes-calm), so `⌘/` never leaves the user
+    /// wondering why source markers appeared or how to return to the styled editor.
+    private var rawModeBanner: some View {
+        HStack(spacing: 8) {
+            Label("Raw Markdown", systemImage: "doc.plaintext")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text("⌘/ to switch")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer()
+            Button("Return to Styled") {
+                guard editorIsReady else { return }
+                isRaw = false
+            }
+            .controlSize(.small)
+            .fixedSize()
+            .help("Return to styled editor (⌘/)")
+            .keyboardShortcut("/", modifiers: .command)
+            .accessibilityIdentifier("an.editor.rawToggle")
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("an.editor.rawBanner")
     }
 
     /// W40.fix-notes-held-draft-reopen: the editor shows text a closed editor could not save, not the
@@ -743,7 +777,7 @@ struct TemplateBodyEditorPane: View {
                 }
                 .buttonStyle(.borderless)
                 .disabled(!canEdit)
-                .help(isRaw ? "Switch to styled mode" : "Switch to raw Markdown (⌘/)")
+                .help(isRaw ? "Return to styled editor (⌘/)" : "Edit raw Markdown source (⌘/)")
                 .keyboardShortcut("/", modifiers: .command)
                 .accessibilityIdentifier("an.template.editor.rawToggle")
             }

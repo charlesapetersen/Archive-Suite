@@ -71,8 +71,11 @@ class NotesFixtureUITestCase: XCTestCase {
 
     enum Layout: String { case sideBySide, stacked }
     /// The stacked list's height is pinned with it, so no earlier drag decides a later test's geometry.
+    /// Existing tests that predate W52.ux-notes-calm assume the inspector is open; tests checking the fresh-launch
+    /// default (`InspectorPanelUITests`) override `layoutLaunchArguments` to `[]`.
     static func layoutArguments(_ layout: Layout) -> [String] {
-        ["-an.layoutMode", layout.rawValue] + (layout == .stacked ? ["-an.listHeight", "240"] : [])
+        ["-an.layoutMode", layout.rawValue, "-an.showInspector", "YES"]
+            + (layout == .stacked ? ["-an.listHeight", "240"] : [])
     }
 
     /// Assert which layout `window` shows, by its divider: the stacked layout's is `an.divider.list`.
@@ -1116,6 +1119,11 @@ final class NotesGUITests: NotesFixtureUITestCase {
             try requireCanonicalScratchFixtureForStoreWrites()
             XCTAssertTrue(waitForIndexReady(timeout: 30))
             let window = mainWindow
+            // W52.ux-notes-calm hides Save as Smart Folder until a filter or search is active.
+            let search = window.textFields["an.filter.search"].firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.click()
+            search.typeText("note")
             let save = window.buttons["an.filter.save"]
             XCTAssertTrue(save.waitForExistence(timeout: 5))
             save.click()
@@ -1548,7 +1556,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
             app.activate()
             _ = pollUntil(timeout: 8) { app.activate(); return row.isHittable }
             row.rightClick()
-            let add = app.menuItems["Add to Folder"]
+            let add = app.menuItems["Also File in Folder"]
             guard add.waitForExistence(timeout: 5) else { return false }
             add.hover()   // open the submenu
             var ideas = add.menuItems["Ideas"]
@@ -2064,10 +2072,13 @@ final class NotesGUITests: NotesFixtureUITestCase {
             let banner = app.staticTexts["Zotero link on clipboard"].firstMatch
             XCTAssertTrue(banner.waitForExistence(timeout: 10))
             let before = rawMarkdown(inItemDir: Self.idReader) ?? ""
+            let showAttach = mainWindow.descendants(matching: .any)["an.zotero.note.showAttach"].firstMatch
+            XCTAssertTrue(showAttach.waitForExistence(timeout: 5))
+            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+            showAttach.click()
             let input = app.textFields["an.zotero.note.link"]
             let attach = app.buttons["an.zotero.note.attach"]
             XCTAssertTrue(input.waitForExistence(timeout: 5))
-            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
             let editorBefore = editor.value as? String
             input.click()
             input.typeText(link)
@@ -2367,8 +2378,8 @@ final class NotesGUITests: NotesFixtureUITestCase {
 
         // Give the target two placements so the whole-item action proves it clears every instance.
         row.rightClick()
-        let add = app.menuItems["Add to Folder"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "row menu should offer Add to Folder")
+        let add = app.menuItems["Also File in Folder"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "row menu should offer Also File in Folder")
         add.hover()
         var ideas = add.menuItems["Ideas"]
         if !ideas.waitForExistence(timeout: 3) { ideas = app.menuItems["Ideas"] }
@@ -2570,6 +2581,10 @@ final class NotesGUITests: NotesFixtureUITestCase {
             selectItem(uuid: Self.idReader)
             let before = try XCTUnwrap(rawMarkdown(inItemDir: Self.idReader))
             let dateLines = before.split(separator: "\n").filter { $0.hasPrefix("date") }
+            let noteOptions = mainWindow.descendants(matching: .any)["an.detail.noteOptions.heading"].firstMatch
+            XCTAssertTrue(noteOptions.waitForExistence(timeout: 10))
+            mainWindow.descendants(matching: .any)["an.inspector"].firstMatch.scroll(byDeltaX: 0, deltaY: -600)
+            noteOptions.click()
             let toggle = mainWindow.descendants(matching: .any)["an.detail.roundup"].firstMatch
             XCTAssertTrue(toggle.waitForExistence(timeout: 10))
             // The toggle says what it does where it is turned on (W40.fix-notes-small-fixes, notes-1 row 24),

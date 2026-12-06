@@ -31,6 +31,7 @@ final class VisualPolishUITests: NotesFixtureUITestCase {
     /// Save as Smart Folder cannot be confirmed with an empty name; Escape dismisses the sheet.
     func testSmartFolderSaveNeedsAName() throws {
         try withFixture {
+            mainWindow.descendants(matching: .any)["an.filter.quality.1"].firstMatch.click()
             let save = mainWindow.buttons["an.filter.save"]
             XCTAssertTrue(save.waitForExistence(timeout: 10))
             save.click()
