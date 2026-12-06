@@ -24,7 +24,7 @@ struct LocationsInspector: View {
                     Text("Folder:")
                         .font(.caption).foregroundStyle(.secondary)
                         .accessibilityIdentifier("an.detail.locations")
-                    Button(folder.name) { nav.model.setFolderScope(folder.id) }
+                    Button(folder.name) { nav.visitScope(.folder(folder.id)) }
                         .buttonStyle(.link).font(.caption)
                         .lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
@@ -53,7 +53,7 @@ struct LocationsInspector: View {
                 ForEach(folders) { folder in
                     HStack(spacing: 6) {
                         Image(systemName: "folder").foregroundStyle(.secondary)
-                        Button(folder.name) { nav.model.setFolderScope(folder.id) }
+                        Button(folder.name) { nav.visitScope(.folder(folder.id)) }
                             .buttonStyle(.link).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 4)
                         Button {

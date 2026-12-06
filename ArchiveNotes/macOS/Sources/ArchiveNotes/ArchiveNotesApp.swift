@@ -92,6 +92,7 @@ struct ArchiveNotesApp: App {
             ExtractCommands()
             TagCommands()
             LayoutCommands()
+            NotesNavigationCommands()
             AdvancedSearchCommands()
             DeleteCommands()
             // Edit ▸ Find (⌘F, ⌘G, ⇧⌘G, ⌘E) and the Mac's other text commands, sent to the editor's find bar

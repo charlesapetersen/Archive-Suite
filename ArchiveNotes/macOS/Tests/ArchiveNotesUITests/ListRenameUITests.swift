@@ -21,7 +21,7 @@ final class ListRenameUITests: NotesFixtureUITestCase {
             pause(1)
             seeded.click()
             shot("seeded-selected")
-            app.typeKey(.return, modifierFlags: [])
+            app.typeKey(.return, modifierFlags: .shift)
             pause(0.5)
             shot("seeded-return")
             app.typeText("Daily Schedule")

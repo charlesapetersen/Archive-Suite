@@ -58,6 +58,7 @@ final class NotesNavigationModel: ObservableObject {
             // Remember this window's kind featuring across launches (W7-S4). Only on a kind change,
             // and only when a persistence store was injected (the real app passes `.standard`; tests
             // pass nil so they neither read nor write `UserDefaults`).
+            if !applyingLocation { restoringLocation = nil }
             if filter.kind != oldValue.kind, let store = kindPersistStore {
                 NotesAppSettings.setWindowKindFilter(filter.kind, for: windowKind, into: store)
             }
@@ -81,7 +82,11 @@ final class NotesNavigationModel: ObservableObject {
             refreshScopeTextHits(clearing: false)
         }
     }
-    @Published var searchText: String = ""
+    @Published var searchText: String = "" {
+        didSet {
+            if searchText != oldValue && !applyingLocation { restoringLocation = nil }
+        }
+    }
 
     /// Active multi-level sort (header-click drives this; `ColumnPickerHeaderView` sets the secondary).
     @Published var sort: [NoteSortDescriptor] = NotesSort.default {
@@ -107,6 +112,8 @@ final class NotesNavigationModel: ObservableObject {
     @Published var selection: Set<UUID> = [] {
         didSet {
             guard selection != oldValue else { return }
+            passageRequest = nil
+            currentPassageBlock = nil
             pendingReopenID = nil   // a choice made before the items arrived wins over the reopen
             guard let lastOpenStore else { return }
             if let id = selectedItemID {
@@ -139,7 +146,7 @@ final class NotesNavigationModel: ObservableObject {
         set { paneMode = newValue ? .trash : .notes }
     }
 
-    enum PaneMode: Equatable { case notes, templates, trash }
+    enum PaneMode: Equatable, Sendable { case notes, templates, trash }
     @Published var paneMode: PaneMode = .notes
 
     /// Set by File ▸ New Template…; the templates manager clears it and opens its New Template sheet
@@ -275,6 +282,155 @@ final class NotesNavigationModel: ObservableObject {
         recompute()
     }
 
+    // MARK: Workspace navigation
+
+    @Published private(set) var passageRequest: NotesModel.OpenRequest?
+    private var currentPassageBlock: Int?
+    private var restoringLocation: NotesNavigationLocation?
+    private var applyingLocation = false
+    private var answeredKeyword = ""
+
+    var location: NotesNavigationLocation {
+        if let restoringLocation { return restoringLocation }
+        return NotesNavigationLocation(
+            windowKind: windowKind, scope: navigationScope, paneMode: paneMode,
+            filter: filter, keyword: searchText, sort: sort,
+            item: paneMode == .notes ? selectedItemID : nil, block: paneMode == .notes ? currentPassageBlock : nil
+        )
+    }
+
+    private var navigationScope: NotesNavigationLocation.Scope {
+        if let id = model.selectedFolderId { return .folder(id) }
+        if let id = model.selectedSmartId { return .smartFolder(id) }
+        if let search = model.scope { return .search(search) }
+        return .allNotes
+    }
+
+    var enclosingScope: NotesNavigationLocation.Scope? {
+        if paneMode != .notes { return .allNotes }
+        if let item = selectedItemID {
+            let folders = model.organization.foldersContaining(item: item)
+            if folders.count == 1, let folder = folders.first { return .folder(folder) }
+        }
+        switch navigationScope {
+        case .folder(let id):
+            let parent = model.organization.folders.first { $0.id == id }?.parentId
+            if selectedItemID != nil { return .folder(id) }
+            if let parent, parent != OrganizationStore.allNotesFolderId { return .folder(parent) }
+            return .allNotes
+        case .allNotes: return selectedItemID == nil ? nil : .allNotes
+        case .smartFolder, .search: return .allNotes
+        }
+    }
+
+    func visitScope(_ scope: NotesNavigationLocation.Scope, deselect: Bool = false) {
+        let origin = location
+        guard scope != navigationScope || paneMode != .notes || deselect else { return }
+        restoringLocation = nil
+        paneMode = .notes
+        if deselect { select(nil) }
+        applyScope(scope)
+        model.navigationHistory.visit(from: origin, to: location)
+    }
+
+    func visitPane(_ mode: PaneMode) {
+        guard paneMode != mode else { return }
+        let origin = location
+        restoringLocation = nil
+        paneMode = mode
+        model.navigationHistory.visit(from: origin, to: location)
+    }
+
+    func visitSelection(_ ids: Set<UUID>) {
+        guard selection != ids else { return }
+        let origin = location
+        restoringLocation = nil
+        selection = ids
+        model.navigationHistory.visit(from: origin, to: location)
+    }
+
+    /// Gather the source context before a cross-window jump can widen the shared folder scope.
+    func openLink(id: UUID, block: Int?) {
+        model.openItem(id: id, block: block, origin: location)
+    }
+
+    func visitOpenRequest(_ request: NotesModel.OpenRequest) {
+        let origin = request.origin ?? location
+        restoringLocation = nil
+        revealForOpen(request.id)
+        select(request.id)
+        currentPassageBlock = request.block
+        passageRequest = request
+        model.navigationHistory.visit(from: origin, to: location)
+    }
+
+    func neighbor(_ offset: Int) -> UUID? {
+        guard paneMode == .notes, let id = selectedItemID,
+              let row = displayed.firstIndex(where: { $0.id == id }),
+              displayed.indices.contains(row + offset) else { return nil }
+        return displayed[row + offset].id
+    }
+
+    func historyDestination(_ direction: NotesNavigationHistory.Direction) -> NotesNavigationLocation? {
+        model.navigationHistory.destination(direction, from: location) { destination in
+            if let id = destination.item, !model.allItems.contains(where: { $0.id == id }) { return false }
+            switch destination.scope {
+            case .folder(let id):
+                return model.organization.folders.contains { $0.id == id && $0.kind == .normal }
+            case .smartFolder(let id): return model.smartQuery(id) != nil
+            case .allNotes, .search: return true
+            }
+        }
+    }
+
+    func restoreLocation(_ destination: NotesNavigationLocation) {
+        applyingLocation = true
+        restoringLocation = destination
+        select(nil)
+        paneMode = destination.paneMode
+        clearUserFilters()
+        filter = destination.filter
+        searchText = destination.keyword
+        sort = destination.sort
+        applyScope(destination.scope)
+        applyingLocation = false
+        recompute()
+    }
+
+    private func applyScope(_ scope: NotesNavigationLocation.Scope) {
+        switch scope {
+        case .allNotes: model.setAllNotesScope()
+        case .folder(let id): model.setFolderScope(id)
+        case .smartFolder(let id): model.applySmartScope(id)
+        case .search(let search): model.runAdvancedSearch(search)
+        }
+    }
+
+    private func finishRestoringLocation(visibleIDs: Set<UUID>) {
+        guard !applyingLocation, let destination = restoringLocation else { return }
+        guard destination.scope == navigationScope else {
+            restoringLocation = nil
+            return
+        }
+        guard destination.keyword.trimmingCharacters(in: .whitespaces) == answeredKeyword,
+              scope?.textRules.allSatisfy({ scopeTextHits[$0.id] != nil }) != false
+        else { return }
+        restoringLocation = nil
+        guard let id = destination.item, visibleIDs.contains(id) else { return }
+        select(id)
+        currentPassageBlock = destination.block
+        passageRequest = model.makePassageRequest(id: id, block: destination.block)
+    }
+
+    /// Keep the passage in history while consuming its one-shot scroll. A reload or style switch
+    /// will then preserve the reader's current scroll position.
+    @discardableResult
+    func finishPassageScroll(token: Int) -> Bool {
+        guard passageRequest?.token == token else { return false }
+        passageRequest = nil
+        return true
+    }
+
     // MARK: Selection → detail
 
     /// The single selected item (nil unless exactly one row is selected), resolved from the shared
@@ -333,9 +489,28 @@ final class NotesNavigationModel: ObservableObject {
     /// Bumped to move the keyboard into the note's editor: a double-click on a row away from its title, Date or
     /// Tags cell, or the row menu's Open (W49.notes-polish-small). `NoteEditorPane` takes focus once the selected
     /// note's body is loaded.
-    @Published private(set) var editorFocusRequest = 0
+    @Published private(set) var editorFocusRequest: Int?
+    private var editorFocusSequence = 0
 
-    func requestEditorFocus() { editorFocusRequest &+= 1 }
+    func requestEditorFocus() {
+        editorFocusSequence &+= 1
+        editorFocusRequest = editorFocusSequence
+    }
+
+    func cancelEditorFocus() { editorFocusRequest = nil }
+
+    @Published private(set) var searchFocusRequest = 0
+    private var consumedSearchFocusRequest = 0
+
+    func requestSearchFocus() { searchFocusRequest &+= 1 }
+
+    func takeSearchFocusRequest(_ request: Int) -> Bool {
+        guard request == searchFocusRequest, request != consumedSearchFocusRequest else { return false }
+        consumedSearchFocusRequest = request
+        return true
+    }
+
+    func cancelSearchFocus() { consumedSearchFocusRequest = searchFocusRequest }
 
     // MARK: Metadata edits (front-matter date + front-matter-backed Quality mirror)
 
@@ -481,6 +656,7 @@ final class NotesNavigationModel: ObservableObject {
     /// (`NavigationModel.swift:239-248`): also invalidates any in-flight search and drops relevance sort.
     func clearUserFilters() {
         keywordSearchTask?.cancel()
+        answeredKeyword = ""
         ftsGeneration &+= 1        // invalidate any in-flight FTS result so it can't repopulate
         ftsIDs = nil
         ftsRank = [:]
@@ -527,9 +703,10 @@ final class NotesNavigationModel: ObservableObject {
     func removeFilter(_ facet: NotesFilterFacet) {
         switch facet {
         case .advancedSearch, .smartFolder:
-            model.setAllNotesScope()
+            visitScope(.allNotes)
         case .keyword:
             keywordSearchTask?.cancel()
+            answeredKeyword = ""
             ftsGeneration &+= 1
             ftsIDs = nil
             ftsRank = [:]
@@ -597,17 +774,25 @@ final class NotesNavigationModel: ObservableObject {
     /// Show the form's rules as the list: the shared scope becomes them, and this window's filter bar and search
     /// box are cleared (the form opened with them folded in), its kind control kept.
     func runAdvancedSearch(_ search: NotesAdvancedSearch) {
+        let origin = location
+        restoringLocation = nil
         clearUserFilters()
         paneMode = .notes
+        select(nil)
         model.runAdvancedSearch(search)
+        model.navigationHistory.visit(from: origin, to: location)
     }
 
     /// Save the form's rules as a new smart folder and open it.
     func saveAdvancedSearch(_ search: NotesAdvancedSearch, name: String) async {
         guard let id = await model.createSmartFolder(name: name, query: search) else { return }
+        let origin = location
+        restoringLocation = nil
         clearUserFilters()
         paneMode = .notes
+        select(nil)
         model.applySmartScope(id)
+        model.navigationHistory.visit(from: origin, to: location)
     }
 
     func updateSmartFolder(_ id: UUID, search: NotesAdvancedSearch) async {
@@ -1016,6 +1201,7 @@ final class NotesNavigationModel: ObservableObject {
         guard !Task.isCancelled, generation == ftsGeneration else { return }
         let ranked = query.isEmpty ? nil : await model.searchRanked(query, historicalSpelling: historicalSpellingFolding)
         guard !Task.isCancelled, generation == ftsGeneration else { return }
+        answeredKeyword = query
         if let ranked {
             ftsIDs = Set(ranked.ids)
             ftsRank = Dictionary(uniqueKeysWithValues: ranked.ids.enumerated().map { ($1, $0) })
@@ -1227,6 +1413,7 @@ final class NotesNavigationModel: ObservableObject {
         instanceCounts = result.instanceCounts
         displayed = result.orderedSummaries
         displayedGeneration &+= 1
+        finishRestoringLocation(visibleIDs: result.visibleIDs)
         lastRecomputeApplySeconds = CFAbsoluteTimeGetCurrent() - applyStart
     }
 }

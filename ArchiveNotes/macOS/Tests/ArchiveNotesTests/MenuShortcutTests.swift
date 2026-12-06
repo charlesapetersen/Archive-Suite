@@ -68,6 +68,14 @@ struct MenuShortcutTests {
         #expect(key(of: "Format ▸ Numbered List") == shortcut("o", [.command, .option]))
         #expect(key(of: "Edit ▸ Advanced Search…") == shortcut("f", [.command, .option, .shift]),
                 "Advanced Search must survive installation of TextEditingCommands: \(all.map(\.0))")
+        #expect(key(of: "Edit ▸ Search Library") == shortcut("f", [.command, .option]))
+        #expect(key(of: "Go ▸ Back") == shortcut("[", [.command]))
+        #expect(key(of: "Go ▸ Forward") == shortcut("]", [.command]))
+        for (number, title) in ["Focus Folders", "Focus Notes List", "Focus Editor", "Focus Inspector"].enumerated() {
+            #expect(key(of: "View ▸ \(title)") == shortcut(String(number + 1), [.command]))
+        }
+        #expect(key(of: "View ▸ Show Folders") == shortcut("s", [.command, .control]) ||
+                key(of: "View ▸ Hide Folders") == shortcut("s", [.command, .control]))
         #expect(all.contains { $0.0.hasPrefix("Edit ▸ ") && $0.1 == shortcut("f", [.command]) },
                 "⌘F is Edit ▸ Find: \(all.filter { $0.0.hasPrefix("Edit") }.map(\.0))")
     }

@@ -272,7 +272,7 @@ struct DisplayCalendarToggleTests {
         item.date = "1835"
         item.datePrecision = .year
         env.model.replaceItems([ItemSummary(item: item, mtime: 0)])
-        let view = RelatedNotesSection(model: env.model, source: UUID(), ids: [item.id])
+        let view = RelatedNotesSection(model: env.model, source: UUID(), ids: [item.id], open: { _ in })
             .frame(width: 260, alignment: .leading)
         let text = try recognizedText(in: view)
         #expect(text.contains("Related notes"), "OCR read: \(text)")

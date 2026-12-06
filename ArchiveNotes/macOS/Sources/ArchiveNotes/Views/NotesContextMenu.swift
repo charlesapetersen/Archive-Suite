@@ -30,8 +30,9 @@ enum NotesItemContextMenu {
 
         if selection.count == 1, let id = selection.first {
             let summary = model.allItems.first { $0.id == id }
-            let open = NSMenuItem(title: "Open", action: #selector(NotesMenuAction.fire), keyEquivalent: "")
-            let openAction = NotesMenuAction { nav.select(id); nav.requestEditorFocus() }
+            let open = NSMenuItem(title: "Open", action: #selector(NotesMenuAction.fire), keyEquivalent: "\r")
+            open.keyEquivalentModifierMask = []
+            let openAction = NotesMenuAction { nav.visitSelection([id]); nav.requestEditorFocus() }
             open.target = openAction
             open.representedObject = openAction
             menu.addItem(open)
@@ -69,7 +70,7 @@ enum NotesItemContextMenu {
                                                                        model: model, flushing: registry)
                             else { return }
                             nav.showingTemplates = false
-                            nav.select(newID)
+                            nav.visitSelection([newID])
                         }
                     }
                     item.target = trampoline

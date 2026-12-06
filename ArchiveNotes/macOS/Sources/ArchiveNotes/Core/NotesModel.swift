@@ -156,10 +156,14 @@ final class NotesModel: ObservableObject {
     /// kind. Shared across both windows via this single model (§16.1) — the only cross-window channel.
     /// `token` makes a repeat request to the SAME `(id, block)` re-fire, so jumping to the same passage
     /// twice still scrolls (the coalescing-counter idiom, cf. Reader `NavigationModel.requestScroll`).
+    @Published var navigationHistory = NotesNavigationHistory()
+    @Published var pendingNavigationLocation: NotesNavigationLocation?
+
     struct OpenRequest: Equatable, Sendable {
         let id: UUID
         let block: Int?
         let token: Int
+        var origin: NotesNavigationLocation? = nil
     }
     /// The current pending open request; the featuring window observes it, selects the item + scrolls,
     /// then calls `consumeOpen()`. `nil` when nothing is pending.
@@ -170,9 +174,15 @@ final class NotesModel: ObservableObject {
     /// `archivenotes://open` URL router. Publishes an `OpenRequest`; the featuring window consumes it.
     /// Pure signal: resolution/degradation (deleted note, wrong kind, stale ordinal) is the observer's
     /// job via `resolvePassage`/`NotePassageResolve` — this never throws and never touches the store.
-    func openItem(id: UUID, block: Int?) {
+    func openItem(id: UUID, block: Int?, origin: NotesNavigationLocation? = nil) {
+        var request = makePassageRequest(id: id, block: block)
+        request.origin = origin
+        pendingOpen = request
+    }
+
+    func makePassageRequest(id: UUID, block: Int?) -> OpenRequest {
         openToken &+= 1
-        pendingOpen = OpenRequest(id: id, block: block, token: openToken)
+        return OpenRequest(id: id, block: block, token: openToken)
     }
 
     /// Reveal a note's own Markdown file in Finder. The path is derived from NoteStore, and Finder
@@ -201,8 +211,8 @@ final class NotesModel: ObservableObject {
     @Published var pendingNewTemplate = false
 
     /// Clear the pending open request once a window has handled it.
-    func consumeOpen() {
-        pendingOpen = nil
+    func consumeOpen(ifCurrent request: OpenRequest? = nil) {
+        if request == nil || pendingOpen == request { pendingOpen = nil }
     }
 
     /// Resolve a note-passage provenance anchor against the current item set (W7-S3 degradation logic).

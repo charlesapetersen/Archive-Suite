@@ -13,10 +13,11 @@ import ArchiveNotesCore
 /// front-matter) not `ArchiveFile` (path, Finder tags); the columns are the Notes set
 /// (kind/title/instances/date/quality/tags); and the tags column draws the Reader's wrapping chips
 /// (`TagChipsView`, W40.suite-reader-notes-consistency), edited in place by a token field laid over the cell.
-/// Quality has an inline borderless menu; titles rename inline via Return, double-click, or the row context menu.
+/// Quality has an inline borderless menu; titles rename inline via Shift–Return, double-click, or the row menu.
 struct NotesTableView: NSViewRepresentable {
     @ObservedObject var model: NotesNavigationModel
     @Binding var selection: Set<UUID>
+    @Environment(\.notesKeyboardFocus) private var keyboardFocus
     var onDoubleClick: () -> Void
     var buildContextMenu: (Set<UUID>) -> NSMenu?
     /// Settings ▸ "Show dates in other calendars" (W24.cal1-toggle); the Date column follows it.
@@ -45,6 +46,7 @@ struct NotesTableView: NSViewRepresentable {
         scrollView.borderType = .noBorder
 
         let tableView = ContextMenuTableView()
+        keyboardFocus?.table = tableView
         tableView.setAccessibilityLabel("Notes")
         tableView.setAccessibilityIdentifier("an.table")
         tableView.style = .plain
@@ -95,11 +97,16 @@ struct NotesTableView: NSViewRepresentable {
                     let action = NotesMenuAction(perform)
                     item.target = action
                     item.representedObject = action
+                    if title == "Rename…" {
+                        item.keyEquivalent = "\r"
+                        item.keyEquivalentModifierMask = .shift
+                    }
                     menu.insertItem(item, at: 0)
                 }
             }
             return menu
         }
+        tableView.onOpenSelection = { [weak coordinator] in coordinator?.parent.onDoubleClick() }
         tableView.onRenameSelection = { [weak coordinator] in coordinator?.renameSelection() ?? false }
 
         let columns: [(id: String, title: String, width: CGFloat, minWidth: CGFloat, maxWidth: CGFloat, sortField: NoteSortField?)] = [
@@ -276,6 +283,7 @@ struct NotesTableView: NSViewRepresentable {
             var indexSet = IndexSet()
             for (i, id) in currentSnapshotIDs.enumerated() where sel.contains(id) { indexSet.insert(i) }
             tableView.selectRowIndexes(indexSet, byExtendingSelection: false)
+            if indexSet.count == 1, let row = indexSet.first { tableView.scrollRowToVisible(row) }
         }
 
         // MARK: Cell factory
@@ -537,6 +545,7 @@ struct NotesTableView: NSViewRepresentable {
                 newSel.insert(currentSnapshotIDs[i])
             }
             lastPushedSelection = newSel
+            if NSApp.currentEvent?.type == .keyDown { parent.model.cancelEditorFocus() }
             parent.selection = newSel
         }
 
@@ -837,11 +846,17 @@ final class NotesTableDataSource: NSTableViewDiffableDataSource<Int, UUID> {
 final class ContextMenuTableView: NSTableView {
     var contextMenuProvider: ((Set<UUID>) -> NSMenu?)?
     var onRenameSelection: (() -> Bool)?
+    var onOpenSelection: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
-        if [36, 76].contains(event.keyCode),
-           event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
-           onRenameSelection?() == true { return }
+        if [36, 76].contains(event.keyCode), selectedRowIndexes.count == 1 {
+            let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            if NotesNavigationCommand.isUnmodified(modifiers), let onOpenSelection {
+                onOpenSelection()
+                return
+            }
+            if modifiers == .shift, onRenameSelection?() == true { return }
+        }
         super.keyDown(with: event)
     }
 

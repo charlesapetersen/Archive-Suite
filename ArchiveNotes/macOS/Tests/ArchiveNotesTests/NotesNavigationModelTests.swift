@@ -30,6 +30,128 @@ struct NotesNavigationModelTests {
                            created: t, modified: t, mtime: 0, managedTags: [])
     }
 
+    @Test func historyRestoresFolderSelectionAndBranchesAfterBack() async throws {
+        let (model, index, root) = try await makeModel()
+        defer { Task { await cleanup(root, index) } }
+        let folder = try await model.organization.createFolder(name: "Parent")
+        let child = try await model.organization.createFolder(name: "Child", parent: folder.id)
+        let a = sum("A", kind: .note), b = sum("B", kind: .note)
+        try await model.organization.addMembership(item: a.id, folder: child.id)
+        try await model.organization.addMembership(item: b.id, folder: child.id)
+        model.replaceItems([a, b])
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        nav.visitScope(.folder(child.id))
+        #expect(nav.enclosingScope == .folder(folder.id))
+        nav.visitSelection([a.id])
+        let first = nav.location
+        #expect(nav.neighbor(-1) == nil)
+        #expect(nav.neighbor(1) == b.id)
+        nav.visitSelection([b.id])
+        let second = nav.location
+        #expect(nav.neighbor(1) == nil)
+        #expect(nav.enclosingScope == .folder(child.id))
+
+        let previous = try #require(nav.historyDestination(.back))
+        #expect(previous == first)
+        model.navigationHistory.travel(.back, from: second, to: previous)
+        nav.restoreLocation(previous)
+        #expect(nav.selectedItemID == a.id)
+        #expect(nav.historyDestination(.forward) == second)
+
+        nav.visitSelection([a.id])
+        #expect(nav.historyDestination(.forward) == second, "reselecting the same row is not a visit")
+        nav.visitScope(.allNotes)
+        #expect(nav.historyDestination(.forward) == nil)
+        #expect(nav.historyDestination(.back) == first)
+    }
+
+    @Test func sourceJumpRestoresSmartFolderAndPassageAcrossWindows() async throws {
+        let (model, index, root) = try await makeModel()
+        defer { Task { await cleanup(root, index) } }
+        let note = sum("Source", kind: .note), extract = sum("Quotation", kind: .extract)
+        let query = NotesAdvancedSearch(filter: NotesFilter(kind: .extracts), keyword: "")
+        let smart = try #require(await model.createSmartFolder(name: "Extracts", query: query))
+        model.replaceItems([note, extract])
+        let notes = NotesNavigationModel(model: model, defaultKind: .note)
+        let extracts = NotesNavigationModel(model: model, defaultKind: .extract)
+        extracts.visitScope(.smartFolder(smart))
+        extracts.visitSelection([extract.id])
+        let origin = extracts.location
+        extracts.openLink(id: note.id, block: 2)
+        notes.visitOpenRequest(try #require(model.pendingOpen))
+        let source = notes.location
+        #expect(source.scope == .allNotes)
+        #expect(source.block == 2)
+        #expect(notes.historyDestination(.back) == origin)
+
+        model.navigationHistory.travel(.back, from: source, to: origin)
+        extracts.restoreLocation(origin)
+        #expect(extracts.selectedItemID == extract.id)
+        #expect(model.selectedSmartId == smart)
+        #expect(extracts.historyDestination(.forward) == source)
+        model.navigationHistory.travel(.forward, from: extracts.location, to: source)
+        notes.restoreLocation(source)
+        #expect(notes.selectedItemID == note.id)
+        #expect(notes.passageRequest?.block == 2)
+        let token = try #require(notes.passageRequest?.token)
+        #expect(notes.finishPassageScroll(token: token))
+        #expect(notes.passageRequest == nil)
+        #expect(notes.location.block == 2)
+
+        model.replaceItems([note])
+        #expect(notes.historyDestination(.back)?.item != extract.id, "deleted notes should be skipped")
+    }
+
+    @Test func historyRestoresSelectionAfterKeywordAndSmartFolderResultsSettle() async throws {
+        let (model, index, root) = try await makeModelWithIndex()
+        defer { Task { await cleanup(root, index) } }
+        let a = sum("A", kind: .note), b = sum("B", kind: .note)
+        try await index.upsertBatch([
+            row(a.id, title: a.title, body: "merchant canal"),
+            row(b.id, title: b.title, body: "merchant railway"),
+        ])
+        model.replaceItems([a, b])
+        let query = NotesAdvancedSearch(filter: NotesFilter(kind: .notes), keyword: "merchant")
+        let smart = try #require(await model.createSmartFolder(name: "Merchants", query: query))
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        nav.visitScope(.smartFolder(smart))
+        await nav.waitForScopeTextHits()
+        nav.searchText = "canal"
+        await nav.runSearchAwaitingResult()
+        nav.visitSelection([a.id])
+        let canal = nav.location
+
+        nav.clearAll()
+        nav.visitScope(.allNotes, deselect: true)
+        nav.restoreLocation(canal)
+        #expect(nav.selectedItemID == nil, "selection waits while the two text queries settle")
+        await nav.waitForScopeTextHits()
+        await nav.runSearchAwaitingResult()
+        #expect(nav.displayed.map(\.id) == [a.id])
+        #expect(nav.selectedItemID == a.id)
+        #expect(nav.location == canal)
+    }
+
+    @Test func focusRequestsAreOneShotAndCanBeSuperseded() async throws {
+        let (model, index, root) = try await makeModel()
+        defer { Task { await cleanup(root, index) } }
+        let nav = NotesNavigationModel(model: model, defaultKind: .note)
+        nav.requestEditorFocus()
+        let first = try #require(nav.editorFocusRequest)
+        nav.cancelEditorFocus()
+        #expect(nav.editorFocusRequest == nil)
+        nav.requestEditorFocus()
+        #expect(nav.editorFocusRequest != first)
+
+        nav.requestSearchFocus()
+        let search = nav.searchFocusRequest
+        #expect(nav.takeSearchFocusRequest(search))
+        #expect(!nav.takeSearchFocusRequest(search))
+        nav.requestSearchFocus()
+        nav.cancelSearchFocus()
+        #expect(!nav.takeSearchFocusRequest(nav.searchFocusRequest))
+    }
+
     @Test func defaultKindSeededFromWindow() async throws {
         let (model, index, root) = try await makeModel()
         defer { Task { await cleanup(root, index) } }

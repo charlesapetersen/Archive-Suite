@@ -52,6 +52,10 @@ final class RelatedNotesUITests: NotesFixtureUITestCase {
 
             XCTAssertTrue(pollUntil(timeout: 10) { title.value as? String == "Moore on Intel culture" })
             XCTAssertFalse(heading.exists, "Links go only from the source to the target")
+            app.typeKey("[", modifierFlags: .command)
+            XCTAssertTrue(pollUntil(timeout: 10) { title.value as? String == "My First Note" })
+            app.typeKey("]", modifierFlags: .command)
+            XCTAssertTrue(pollUntil(timeout: 10) { title.value as? String == "Moore on Intel culture" })
             let targetCell = selectItem(uuid: target)
             targetCell.doubleClick()
             app.typeKey("a", modifierFlags: .command)

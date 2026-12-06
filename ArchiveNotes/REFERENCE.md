@@ -346,7 +346,7 @@ macOS/Sources/ArchiveNotes/
                                    hide/show + secondary sort + ContextMenuTableView). Columns
                                    kind/title/instances/date/quality/sources/tags; sources = distinct
                                    source notes for extracts (blank for notes, W7-S4); inline title rename
-                                   via Return/double-click/context menu (identity-bound, rejected save restores
+                                   via Shift–Return/double-click/context menu (identity-bound, rejected save restores
                                    display); inline Quality menu (None/1–3, W9.d4); Date and Tags cells edit in
                                    place by double-click or Edit Date / Edit Tags (W40.notes-detail-layout). Adapts Reader AppKitTableView
                                    (no NSTokenField) (W6-S3). Drag source (NotesTableDataSource
@@ -780,6 +780,11 @@ in the Reader and the Processor, is in `ArchiveReader/REFERENCE.md` §Keyboard m
 | File | Export… · Export Listed… · Page Setup… · Print… (W49.notes-export-print) | `⇧⌘E` · — · `⇧⌘P` · `⌘P` |
 | Edit | Paste as Source Block(s) | `⇧⌘V` |
 | Edit | Find ▸ Find… · Find Next · Find Previous · Use Selection for Find (the Mac's own, `TextEditingCommands`; the editor's find bar) | `⌘F` · `⌘G` · `⇧⌘G` · `⌘E` |
+| Edit | Search Library · Advanced Search… | `⌥⌘F` · `⇧⌥⌘F` |
+| Go | Back · Forward | `⌘[` · `⌘]` |
+| Go | Enclosing Folder · All Notes · Inbox | `⌥⌘←` · — · — |
+| Go | Previous Note · Next Note | `⌥⌘↑` · `⌥⌘↓` |
+| View | Focus Folders · Focus Notes List · Focus Editor · Focus Inspector | `⌘1` · `⌘2` · `⌘3` · `⌘4` |
 | View | Show/Hide Folders · Show/Hide Inspector · Show/Hide Note Header · Formatting Bar · Tag Bar · Layout (Side by Side / List Above Note) | `⌃⌘S` · `⌥⌘I` (`⌘I` is Italic) · — · — · — · — |
 | Format | Bold · Italic · Underline · Highlight · Inline Code · Link… | `⌘B` · `⌘I` · `⌘U` · `⇧⌘H` · `⌥⌘C` · `⌘K` |
 | Format | Body · Heading 1–6 | `⌥⌘0` · `⌥⌘1`–`⌥⌘6` |
@@ -787,8 +792,12 @@ in the Reader and the Processor, is in `ArchiveReader/REFERENCE.md` §Keyboard m
 | Note | Copy Link · Attach Zotero Link… · Auto-fill from Zotero… | `⇧⌘C` (the Reader's Copy Link(s)) · `⌃⌘Z` · `⌃⌥⌘Z` (Z for Zotero) |
 | Extract | Create Extract · Append to Extract… | `⌥⌘E` · — |
 
-- Not in the menu bar: `⌘/` switches the editor (and the template editor) between styled and raw Markdown, from the
-  button above it. The list's context menu (Open, Reveal in Finder, Copy Link, folders, Set Quality, Delete…) has no keys.
+- Return opens the selected note for editing. Shift–Return starts renaming it. The row menu shows both shortcuts.
+  Escape returns from the editor or library search to the notes list and keeps the search query. In-note Find uses
+  the editor's native find bar. `⌘/` switches between styled and raw Markdown.
+- Go history restores the visited window, folder or smart folder, and selected note or source passage. Previous and
+  Next Note follow the current list order. Focus Folders or Focus Inspector opens that pane if hidden. The Go, View,
+  Edit and row menus are the discovery points for navigation.
 - `W40.fix-notes-zotero-paste` (notes-2 rows 27, 28): ⌘V of a paste made only of `zotero://select/…` links attaches
   each as Attach Zotero Link… does (not in an extract or raw Markdown, where it stays text); a greyed Auto-fill shows
   why on a greyed line under it and in its tooltip (`ZoteroAutoFillMenuState`).

@@ -19,6 +19,7 @@ struct RelatedNotesSection: View {
     @ObservedObject var model: NotesModel
     let source: UUID
     let ids: [UUID]
+    let open: (UUID) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -28,7 +29,7 @@ struct RelatedNotesSection: View {
             ForEach(RelatedNoteRow.resolve(ids, in: model.allItems)) { row in
                 HStack(spacing: 6) {
                     Button {
-                        model.openItem(id: row.id, block: nil)
+                        open(row.id)
                     } label: {
                         if let target = row.target {
                             RelatedNoteLabel(item: target)
@@ -62,6 +63,8 @@ private struct RelatedNoteLinkStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // Make the gap between the title and date part of the link's hit area.
+            .contentShape(Rectangle())
             .foregroundStyle(isEnabled ? Color.accentColor : Color.secondary)
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

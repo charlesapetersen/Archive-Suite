@@ -41,6 +41,8 @@ struct NotesBrowserView: View {
     /// The right-hand panes' height, so the stacked list gives way before the note is squeezed.
     @State private var panesHeight = 0.0
     @State private var window: NSWindow?
+    @State private var keyboardFocus = NotesKeyboardFocus()
+    @FocusState private var paneFocus: NotesPaneFocus?
     @State private var didConfigureWindow = false
     @State private var selectedTemplateID: UUID?
     /// Tags ▸ Rename Tag…, Find Similar Tags… or Tag Changes from Other Apps… (W40.tag-rename-suite).
@@ -76,6 +78,18 @@ struct NotesBrowserView: View {
 
     var body: some View {
         browserContent
+            .environment(\.notesKeyboardFocus, keyboardFocus)
+            .focusedSceneValue(\.notesNavigationActions, navigationActions)
+            .onReceive(model.$pendingNavigationLocation) { destination in
+                guard let destination, destination.windowKind == nav.windowKind else { return }
+                DispatchQueue.main.async { restorePendingNavigation(destination) }
+            }
+            .onChange(of: showingTree) { _, visible in
+                if !visible && paneFocus == .sidebar { focus(.list) }
+            }
+            .onChange(of: showingInspector) { _, visible in
+                if !visible && paneFocus == .inspector { focus(.list) }
+            }
             .focusedSceneValue(\.folderZoteroExport, folderZoteroExportAction)
             .focusedSceneValue(\.refreshZoteroCitations, refreshZoteroAction)
     }
@@ -87,7 +101,7 @@ struct NotesBrowserView: View {
         let windowUndo = window?.undoManager ?? undoManager
         return HStack(spacing: 0) {
             if showingTree {
-                NotesFolderTreeView(model: model, nav: nav)
+                NotesFolderTreeView(model: model, nav: nav, paneFocus: $paneFocus)
                     .frame(width: treeWidth)
                     .transition(.move(edge: .leading))
                 PanelDivider(size: $treeWidth, panelBefore: true,
@@ -121,6 +135,10 @@ struct NotesBrowserView: View {
                              range: NotesLayoutSettings.inspectorWidthRange, label: "Inspector width",
                              id: "an.divider.inspector")
                 NoteInspectorPanel(nav: nav, selectedTemplateID: selectedTemplateID)
+                    .background(NotesInspectorFocusAnchor(focus: keyboardFocus))
+                    .focusable()
+                    .focused($paneFocus, equals: .inspector)
+                    .focusSection()
                     .frame(width: inspectorWidth)
             }
         }
@@ -231,6 +249,112 @@ struct NotesBrowserView: View {
             guard let window, let pending = pendingDeletion,
                   nav.pendingDeletion?.id == pending.id, !Task.isCancelled else { return }
             await presentDeletion(pending, in: window)
+        }
+    }
+
+    private var navigationActions: NotesNavigationActions? {
+        guard model.isLibraryOpen else { return nil }
+        var enabled: Set<NotesNavigationCommand> = [.allNotes, .sidebar, .list, .inspector, .librarySearch]
+        if nav.historyDestination(.back) != nil { enabled.insert(.back) }
+        if nav.historyDestination(.forward) != nil { enabled.insert(.forward) }
+        if nav.enclosingScope != nil { enabled.insert(.enclosing) }
+        if nav.isNormalFolder(OrganizationStore.inboxFolderId) { enabled.insert(.inbox) }
+        if nav.paneMode == .notes, nav.selectedItemID != nil { enabled.formUnion([.editor, .editNote]) }
+        if nav.neighbor(-1) != nil { enabled.insert(.previousNote) }
+        if nav.neighbor(1) != nil { enabled.insert(.nextNote) }
+        return NotesNavigationActions(enabled: enabled, perform: performNavigation)
+    }
+
+    private func performNavigation(_ command: NotesNavigationCommand) {
+        guard let window, window.isKeyWindow, window.attachedSheet == nil,
+              (window.firstResponder as? NSTextView)?.hasMarkedText() != true else { return }
+        if let target = command.focusTarget {
+            focus(target)
+            return
+        }
+        switch command {
+        case .back: travel(.back)
+        case .forward: travel(.forward)
+        case .enclosing:
+            if let scope = nav.enclosingScope { nav.visitScope(scope, deselect: true); focus(.list) }
+        case .allNotes: nav.visitScope(.allNotes, deselect: true); focus(.list)
+        case .inbox: nav.visitScope(.folder(OrganizationStore.inboxFolderId), deselect: true); focus(.list)
+        case .previousNote, .nextNote:
+            guard let id = nav.neighbor(command == .previousNote ? -1 : 1) else { return }
+            nav.visitSelection([id])
+            focus(.editor)
+        default: break
+        }
+    }
+
+    private func travel(_ direction: NotesNavigationHistory.Direction) {
+        guard model.pendingNavigationLocation == nil,
+              let destination = nav.historyDestination(direction) else { return }
+        model.navigationHistory.travel(direction, from: nav.location, to: destination)
+        nav.cancelEditorFocus()
+        if destination.windowKind == nav.windowKind {
+            restoreNavigation(destination)
+        } else {
+            model.pendingNavigationLocation = destination
+            openWindow(id: destination.windowKind == .extract ? NotesWindowID.extracts : NotesWindowID.notes)
+        }
+    }
+
+    private func restorePendingNavigation(_ destination: NotesNavigationLocation) {
+        guard model.pendingNavigationLocation == destination else { return }
+        model.pendingNavigationLocation = nil
+        restoreNavigation(destination)
+    }
+
+    private func restoreNavigation(_ destination: NotesNavigationLocation) {
+        nav.restoreLocation(destination)
+        if destination.paneMode == .notes { focus(.list) }
+    }
+
+    private func focus(_ target: NotesPaneFocus) {
+        if target != .editor { nav.cancelEditorFocus() }
+        if target != .search { nav.cancelSearchFocus() }
+        switch target {
+        case .sidebar, .inspector:
+            let wasHidden = (target == .sidebar && !showingTree) || (target == .inspector && !showingInspector)
+            if target == .sidebar { showingTree = true } else { showingInspector = true }
+            if target == .sidebar {
+                paneFocus = .sidebar
+                if wasHidden || !keyboardFocus.focusSidebar(in: window) {
+                    DispatchQueue.main.async {
+                        paneFocus = .sidebar
+                        keyboardFocus.focusSidebar(in: window)
+                    }
+                }
+            } else {
+                paneFocus = nil
+                if wasHidden || !keyboardFocus.focusInspector(in: window) {
+                    DispatchQueue.main.async {
+                        keyboardFocus.focusInspector(in: window)
+                    }
+                }
+            }
+        case .list, .search:
+            if nav.paneMode != .notes { nav.visitPane(.notes) }
+            if target == .search {
+                paneFocus = nil
+                nav.requestSearchFocus()
+            } else {
+                let hadPaneFocus = paneFocus != nil
+                paneFocus = nil
+                if !keyboardFocus.focusList(in: window) || hadPaneFocus {
+                    DispatchQueue.main.async { keyboardFocus.focusList(in: window) }
+                }
+            }
+        case .editor:
+            guard nav.paneMode == .notes, nav.selectedItemID != nil else { return }
+            // End a field edit before the deferred editor request. Any input focused after this
+            // takes precedence when the editor finishes loading.
+            if window?.firstResponder is NSTextView, !(window?.firstResponder is EditorTextView) {
+                keyboardFocus.focusList(in: window)
+            }
+            paneFocus = nil
+            nav.requestEditorFocus()
         }
     }
 
@@ -477,7 +601,7 @@ struct NotesBrowserView: View {
         switch action {
         case .reportSourceMissing:
             model.statusMessage = NotePassageResolve.sourceMissingStatus
-            DispatchQueue.main.async { model.consumeOpen() }
+            DispatchQueue.main.async { model.consumeOpen(ifCurrent: req) }
         case let .openFeaturingWindow(kind):
             let windowID = kind == .extract ? NotesWindowID.extracts : NotesWindowID.notes
             DispatchQueue.main.async { openWindow(id: windowID) }
@@ -513,7 +637,7 @@ struct NotesBrowserView: View {
                                                     flushing: flushRegistry) else { return }
             if kind == nav.windowKind {
                 nav.showingTemplates = false
-                nav.selection = [id]
+                nav.visitSelection([id])
             } else {
                 model.openItem(id: id, block: nil)
             }
@@ -636,7 +760,7 @@ private struct ItemListPane: View {
                     Divider()
                     NotesTableView(
                         model: nav,
-                        selection: $nav.selection,
+                        selection: Binding(get: { nav.selection }, set: { nav.visitSelection($0) }),
                         // Several rows show no editor; a request left pending would take the keyboard later.
                         onDoubleClick: { if nav.selection.count == 1 { nav.requestEditorFocus() } },
                         buildContextMenu: { selection in

@@ -776,8 +776,17 @@ final class EditorTextView: NSTextView {
         return super.validateMenuItem(menuItem)
     }
 
+    var onExitEditor: ((NSWindow?) -> Bool)?
+
     override func keyDown(with event: NSEvent) {
         guard isEditable else { return }
+        if event.keyCode == 53, NotesNavigationCommand.isUnmodified(event.modifierFlags), !hasMarkedText() {
+            if let scrollView = enclosingScrollView, scrollView.isFindBarVisible {
+                scrollView.isFindBarVisible = false
+                return
+            }
+            if onExitEditor?(window) == true { return }
+        }
         super.keyDown(with: event)
     }
 

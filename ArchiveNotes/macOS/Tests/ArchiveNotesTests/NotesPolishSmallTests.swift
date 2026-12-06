@@ -149,8 +149,10 @@ struct DuplicateNoteTests {
     func focusRequest() async throws {
         let env = try await makeEnv(); defer { Task { await cleanup(env) } }
         let nav = NotesNavigationModel(model: env.model, defaultKind: .note)
-        let before = nav.editorFocusRequest
+        #expect(nav.editorFocusRequest == nil)
         nav.requestEditorFocus()
-        #expect(nav.editorFocusRequest == before &+ 1)
+        let first = try #require(nav.editorFocusRequest)
+        nav.requestEditorFocus()
+        #expect(nav.editorFocusRequest == first &+ 1)
     }
 }

@@ -118,7 +118,8 @@ struct NoteMetadataInspector: View {
                 }
             }
             if let details, details.id == item.id, !details.related.isEmpty {
-                RelatedNotesSection(model: model, source: item.id, ids: details.related)
+                RelatedNotesSection(model: model, source: item.id, ids: details.related,
+                                    open: { nav.openLink(id: $0, block: nil) })
                 Divider()
             }
             dateSection
@@ -318,7 +319,7 @@ struct NoteMetadataInspector: View {
                 .accessibilityIdentifier("an.detail.derivedExtracts")
             ForEach(refs) { ref in
                 Button {
-                    nav.model.openItem(id: ref.id, block: nil)
+                    nav.openLink(id: ref.id, block: nil)
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "doc.text.magnifyingglass")

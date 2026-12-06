@@ -21199,3 +21199,11 @@ the same three lines and landing them separately would silently revert part of t
   VisionOCRKit's SwiftPM release build and all 2,180 regression checks passed under the shared heavy-work lock. ArchiveOCRBench rebuilt and passed all 11 public-export tests.
   No migration written: nothing to migrate.
   <!-- /W52.place-print-vision-hybrid -->
+
+- [x] **W52.notes-keyboard-nav — Standard macOS keyboard navigation in Archive Notes (`⌘[`/`⌘]` history, pane focus, search focus, and Go menu) [M]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: notes) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  The Go menu moves back and forward through notes, folders, smart folders and source passages across Notes and Extracts. It also offers Enclosing Folder, All Notes, Inbox and previous/next note in the current list order. Command–1 through Command–4 focus Folders, the notes list, the editor and the inspector. Return opens the selected note, Shift–Return renames it, and Escape takes the keyboard back to the list while keeping the library query.
+  Edit offers in-note Find, Search Library and Advanced Search on separate keys. View uses the Reader's Control–Command–S for Folders. The Go, View, Edit and row menus expose the new actions without adding toolbar controls.
+  Under the shared heavy-work lock, all 13 ArchiveNotesCore tests, all 1,664 Archive Notes unit tests, and Tart VM XCUITests (`KeyboardNavigationUITests` 2/2 and `RelatedNotesUITests` 1/1) passed.
+  The broader light-mode accessibility audit reproduced the same three Inspector contrast findings and the same Zotero Settings disclosure finding on the original commit `58cd26ee5`.
+  No migration written: nothing to migrate.
+  <!-- /W52.notes-keyboard-nav -->

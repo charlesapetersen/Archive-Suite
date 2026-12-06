@@ -293,7 +293,7 @@ enum DuplicateNoteFlow {
         }
         guard let copy = await nav.model.duplicateNote(id) else { return }
         nav.showingTemplates = false
-        nav.select(copy)
+        nav.visitSelection([copy])
     }
 }
 

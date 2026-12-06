@@ -101,6 +101,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     /// One-shot request to focus the text view when the host's first item finishes loading.
     var focusRequestToken: Int?
     var onFocusApplied: (() -> Void)?
+    var onExitEditor: ((NSWindow?) -> Bool)?
     /// W7-S3 — a pending jump-to-source scroll (nil = none). When its token changes, the editor scrolls
     /// the current content to the block's range (or the top when the ordinal is stale / absent).
     var scrollRequest: EditorScrollRequest?
@@ -241,6 +242,9 @@ struct MarkdownEditorView: NSViewRepresentable {
         coordinator.isInViewUpdate = true
         defer { coordinator.isInViewUpdate = false }
         coordinator.parent = self
+        textView.onExitEditor = { [weak coordinator] window in
+            coordinator?.parent.onExitEditor?(window) == true
+        }
         // SwiftUI's .disabled does not disable an AppKit document view automatically. Keep the old
         // body readable during a switch, but refuse input until its identity matches the selection.
         textView.isEditable = isEnabled

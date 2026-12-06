@@ -20,6 +20,7 @@ struct NotesFolderTreeView: View {
 
     // Real @State, not a computed Binding: OutlineGroup rows don't fire a computed Binding's setter
     // (Reader SidebarView.swift:8-13). Tags: allNotesTag · smartPrefix+uuid · uuid.
+    var paneFocus: FocusState<NotesPaneFocus?>.Binding
     @State private var selection: String?
 
     // Mutation sheets/dialogs.
@@ -46,15 +47,21 @@ struct NotesFolderTreeView: View {
     private static let smartPrefix = "SS:"
 
     var body: some View {
-        List(selection: $selection) {
+        List(selection: Binding(get: { selection }, set: { newValue in
+            guard selection != newValue else { return }
+            selection = newValue
+            applySelection(newValue)
+        })) {
             smartFolderSection
             normalFolderSection
             templatesSection
         }
         .listStyle(.sidebar)
+        .accessibilityLabel("Folders")
+        .accessibilityIdentifier("an.sidebar.list")
+        .focused(paneFocus, equals: .sidebar)
         .safeAreaInset(edge: .bottom) { bottomBar }
         .onAppear { syncSelectionFromModel() }
-        .onChange(of: selection) { _, new in applySelection(new) }
         .onChange(of: model.selectedFolderId) { _, _ in syncSelectionFromModel() }
         .onChange(of: model.selectedSmartId) { _, _ in syncSelectionFromModel() }
         .onChange(of: nav.paneMode) { _, _ in syncSelectionFromModel() }
@@ -75,7 +82,7 @@ struct NotesFolderTreeView: View {
                            confirmLabel: "Create", name: $newFolderText) { name in
                 Task {
                     if let id = await model.createFolder(name: name, under: parent) {
-                        model.setFolderScope(id)
+                        nav.visitScope(.folder(id))
                     }
                 }
             }
@@ -429,7 +436,7 @@ struct NotesFolderTreeView: View {
 
     /// Enter the per-window templates-manager mode and reflect it in the sidebar selection.
     private func showTemplates() {
-        nav.showingTemplates = true
+        nav.visitPane(.templates)
         selection = Self.templatesTag
     }
 
@@ -480,7 +487,7 @@ struct NotesFolderTreeView: View {
                 // the 27.2 guest: a 15 s timeout with it, 0.6 s without), the editor probes' failure again.
                 if !(UserDefaults.standard.string(forKey: "ANUITestStorePath") ?? "").isEmpty,
                    !UserDefaults.standard.bool(forKey: "ANUITestNoHiddenProbes") {
-                    Text(dropTarget.map { "\($0.zone) \($0.folder.uuidString)" } ?? "none")
+                    Text(verbatim: dropTarget.map { "\($0.zone) \($0.folder.uuidString)" } ?? "none")
                         .font(.system(size: 2)).opacity(0.05)
                         .accessibilityIdentifier("an.sidebar.test.dropTarget")
                 }
@@ -500,18 +507,16 @@ struct NotesFolderTreeView: View {
     // MARK: Selection sync (mirrors SidebarView.applySelection / syncSelectionFromModel)
 
     private func applySelection(_ new: String?) {
-        if new == Self.templatesTag { nav.showingTemplates = true; return }
-        if new == Self.trashTag { nav.showingTrash = true; return }
-        // An unsaved Advanced Search selects no row; the sync to nil must not undo it (W40.notes-advanced-search).
+        if new == Self.templatesTag { nav.visitPane(.templates); return }
+        if new == Self.trashTag { nav.visitPane(.trash); return }
         if new == nil, model.scopeIsUnsavedSearch { return }
-        nav.showingTemplates = false   // any folder/smart/All-Notes selection leaves templates or Trash mode
-        guard let new, new != Self.allNotesTag else { model.setAllNotesScope(); return }
+        guard let new, new != Self.allNotesTag else { nav.visitScope(.allNotes); return }
         if new.hasPrefix(Self.smartPrefix) {
             if let id = UUID(uuidString: String(new.dropFirst(Self.smartPrefix.count))) {
-                model.applySmartScope(id)
+                nav.visitScope(.smartFolder(id))
             }
         } else if let id = UUID(uuidString: new) {
-            model.setFolderScope(id)
+            nav.visitScope(.folder(id))
         }
     }
 
@@ -520,7 +525,17 @@ struct NotesFolderTreeView: View {
         if nav.showingTemplates { want = Self.templatesTag }
         else if nav.showingTrash { want = Self.trashTag }
         else if let s = model.selectedSmartId { want = Self.smartPrefix + s.uuidString }
-        else if let f = model.selectedFolderId { want = f.uuidString }
+        else if let f = model.selectedFolderId {
+            want = f.uuidString
+            // A Go or history command can reach a folder inside a collapsed branch.
+            var folder = f
+            var seen: Set<UUID> = [f]
+            while let parent = model.organization.folders.first(where: { $0.id == folder })?.parentId,
+                  seen.insert(parent).inserted {
+                expandedFolders.insert(parent)
+                folder = parent
+            }
+        }
         else if model.scopeIsUnsavedSearch { want = nil }
         else { want = Self.allNotesTag }
         if selection != want { selection = want }

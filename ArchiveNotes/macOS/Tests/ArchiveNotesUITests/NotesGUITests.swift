@@ -2152,7 +2152,7 @@ final class NotesGUITests: NotesFixtureUITestCase {
             XCTAssertEqual(mdFiles(inItemDir: id), originalFiles)
 
             cell.click()
-            app.typeKey(.return, modifierFlags: [])
+            app.typeKey(.return, modifierFlags: .shift)
             app.typeText("Retitled Reference")
             app.typeKey(.return, modifierFlags: [])
             XCTAssertTrue(pollUntil(timeout: 10) {
@@ -2974,6 +2974,14 @@ final class NotesGUITests: NotesFixtureUITestCase {
                       "Jump to Source should front + focus the Note window (W14.4 b)")
         XCTAssertFalse(isKey(extractWin),
                        "the Extracts window should have resigned key back to the Note window")
+
+        app.typeKey("[", modifierFlags: .command)
+        XCTAssertTrue(pollUntil(timeout: 15) { isKey(extractWin) },
+                      "Back should return to the Extracts window that originated the jump")
+        XCTAssertTrue(pollUntil(timeout: 10) { !((extractEditor.value as? String) ?? "").isEmpty })
+        app.typeKey("]", modifierFlags: .command)
+        XCTAssertTrue(pollUntil(timeout: 15) { isKey(noteWin) },
+                      "Forward should return to the source note's window")
 
         closeExtractsWindow(extractWin)
     }

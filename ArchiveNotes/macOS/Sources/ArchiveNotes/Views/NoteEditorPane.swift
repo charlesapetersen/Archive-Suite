@@ -14,15 +14,13 @@ struct NoteEditorPane: View {
     /// W14.4(b) — used to bring THIS window forward when it consumes a jump-to-source / new-extract
     /// open request (the singleton `Window` scene fronts the existing window; it never duplicates).
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.notesKeyboardFocus) private var keyboardFocus
 
     @StateObject private var bodyEditor = NoteBodyEditorModel()
     @State private var isRaw = false
     /// View ▸ Hide Formatting Bar (W40.notes-window-panes); the Format menu still formats.
     @AppStorage(NotesLayoutSettingsKey.showFormattingBar) private var showingFormattingBar = true
     @State private var parseFailureMessage: String?
-    /// W7-S3 — a pending jump-to-source request this window should honor (select the note + scroll to
-    /// its block). Set by `handleOpen`; the scroll fires once `bodyEditor.loadedID` reaches the target.
-    @State private var jumpTarget: NotesModel.OpenRequest?
     /// Set in `onAppear`; until then an open request is left pending for `onAppear` to handle (W9.b5-fu1).
     @State private var hasAppeared = false
     @State private var initialEditorFocusRequested = false
@@ -239,9 +237,9 @@ struct NoteEditorPane: View {
         }
         // A double-click on a row or Open (W49.notes-polish-small): re-arm the one-shot focus request; it lands
         // now if the body is loaded, or when `requestInitialEditorFocusIfReady` sees it load.
-        .onReceive(nav.$editorFocusRequest.dropFirst()) { _ in
-            initialEditorFocusCompleted = false
-            initialEditorFocusRequested = true
+        .onReceive(nav.$editorFocusRequest.dropFirst()) { request in
+            initialEditorFocusCompleted = request == nil
+            initialEditorFocusRequested = request != nil
             editorFocusToken &+= 1
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
@@ -259,6 +257,7 @@ struct NoteEditorPane: View {
     private var bodyEditorView: MarkdownEditorView {
         let editorItemID = bodyEditor.loadedID
         let editorGeneration = bodyEditor.reloadGeneration
+        let requestedScroll = scrollRequest
         var view = MarkdownEditorView(
             markdown: Binding(
                 get: { bodyEditor.markdown },
@@ -286,30 +285,40 @@ struct NoteEditorPane: View {
                 guard let previewPopover else { return nil }
                 return await previewPopover.thumbnail(for: anchor)
             },
-            onJumpBlock: { [model = nav.model] anchor in
+            onJumpBlock: { anchor in
                 // W7-S3: extract provenance chip → in-app navigation to the source note + block.
                 // The chip's action fires on the main thread; assumeIsolated satisfies the
                 // @Sendable callback type without an async hop.
                 guard let target = anchor.notePassageTarget else { return }
-                MainActor.assumeIsolated { model.openItem(id: target.id, block: target.block) }
+                MainActor.assumeIsolated { nav.openLink(id: target.id, block: target.block) }
             },
             passageSummaries: nav.model.allItems,   // resolve chip live titles / missing state
             passageGeneration: nav.model.itemsGeneration,   // reactive chip-title refresh (W14.4 c)
             contentID: bodyEditor.loadedID,
             revealFirstBlockOnModeSwitch: nav.selectedSummary?.kind == .extract,
             onStyledSwitchApplied: { extractEditorGeneration &+= 1 },
-            focusRequestToken: initialEditorFocusRequested && !initialEditorFocusCompleted ? editorFocusToken : nil,
+            // During a note switch the outgoing editor stays mounted while its draft flushes.
+            // Only the newly selected editor may consume the request.
+            focusRequestToken: editorIsReady && initialEditorFocusRequested && !initialEditorFocusCompleted
+                ? editorFocusToken : nil,
             onFocusApplied: {
-                DispatchQueue.main.async { initialEditorFocusCompleted = true }
+                let token = editorFocusToken
+                DispatchQueue.main.async {
+                    if editorFocusToken == token { initialEditorFocusCompleted = true }
+                }
             },
-            scrollRequest: scrollRequest,
+            onExitEditor: { window in
+                nav.cancelEditorFocus()
+                return keyboardFocus?.focusList(in: window) == true
+            },
+            scrollRequest: requestedScroll,
             onScrollOutcome: { hitExact in
                 // Runs inside updateNSView — defer state mutation out of the view-update pass.
                 DispatchQueue.main.async {
+                    guard let token = requestedScroll?.token, nav.finishPassageScroll(token: token) else { return }
                     if !hitExact {
                         nav.model.statusMessage = "The source note has changed since this extract was made."
                     }
-                    jumpTarget = nil
                 }
             }
         )
@@ -422,7 +431,7 @@ struct NoteEditorPane: View {
     /// The scroll request to hand the editor: present only once the target item's body is actually
     /// loaded (`loadedID` matches), so the block-ordinal map maps against the right note's content.
     private var scrollRequest: EditorScrollRequest? {
-        guard let t = jumpTarget, bodyEditor.loadedID == t.id else { return nil }
+        guard let t = nav.passageRequest, nav.selectedItemID == t.id, bodyEditor.loadedID == t.id else { return nil }
         return EditorScrollRequest(token: t.token, block: t.block)
     }
 
@@ -442,22 +451,18 @@ struct NoteEditorPane: View {
         guard let req else { return }
         switch NotePassageResolve.openAction(forItemID: req.id, block: req.block,
                                              among: nav.model.allItems, windowKind: nav.windowKind) {
-        case let .selectAndScroll(id, _):
-            // Make sure the note is reachable in this window's list (user filters, then the shared
-            // folder scope) before selecting it.
-            nav.revealForOpen(id)
-            nav.select(id)          // triggers the body load via the selectedItemID onChange
-            jumpTarget = req        // arm the scroll; fires when loadedID reaches the target
+        case .selectAndScroll:
+            nav.visitOpenRequest(req)
             // W14.4(b): bring THIS window (the one featuring the target's kind) to the front + focus it,
             // so a jump-to-source or a freshly-created extract isn't stranded behind the initiating
             // window. Only this window reached `.selectAndScroll` (others `.ignore`), so exactly the
             // featuring window raises. `openWindow` fronts the singleton scene without duplicating it.
             openWindow(id: nav.windowKind == .extract ? NotesWindowID.extracts : NotesWindowID.notes)
             NSApp.activate(ignoringOtherApps: true)
-            DispatchQueue.main.async { nav.model.consumeOpen() }
+            DispatchQueue.main.async { nav.model.consumeOpen(ifCurrent: req) }
         case .reportSourceMissing:
             nav.model.statusMessage = NotePassageResolve.sourceMissingStatus
-            DispatchQueue.main.async { nav.model.consumeOpen() }
+            DispatchQueue.main.async { nav.model.consumeOpen(ifCurrent: req) }
         case let .openFeaturingWindow(kind):
             // W9.b5-fu1: the featuring window may be closed, leaving no pane to act. Opening it mounts
             // its pane, whose `onAppear` picks up the still-pending request; if it is already open this

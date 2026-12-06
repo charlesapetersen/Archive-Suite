@@ -20,6 +20,8 @@ import ArchiveNotesCore
 /// window's kind alone is worth saving (a Notes-only smart folder, W9.d9).
 struct NotesFilterBar: View {
     @ObservedObject var nav: NotesNavigationModel
+    @FocusState private var searchFocused: Bool
+    @Environment(\.notesKeyboardFocus) private var keyboardFocus
 
     @State private var pendingTag = ""
     @State private var showingSaveSheet = false
@@ -48,6 +50,10 @@ struct NotesFilterBar: View {
             if !chips.isEmpty { activeFilterChipRow(chips) }
         }
         .padding(8)
+        // The field can be mounted by this very command when leaving Templates or Trash.
+        .onChange(of: nav.searchFocusRequest, initial: true) { _, latest in
+            if nav.takeSearchFocusRequest(latest) { searchFocused = true }
+        }
         .sheet(isPresented: $showingSaveSheet) {
             NameEntrySheet(title: "Save as Smart Folder",
                            message: "Saves the current filters and keyword as a reusable smart folder.",
@@ -203,6 +209,11 @@ struct NotesFilterBar: View {
                 .accessibilityHidden(true)
             TextField("Search notes…", text: $nav.searchText)
                 .textFieldStyle(.roundedBorder)
+                .focused($searchFocused)
+                .onExitCommand {
+                    nav.cancelEditorFocus()
+                    keyboardFocus?.focusList(in: NSApp.keyWindow)
+                }
                 .controlSize(.large)
                 .frame(minWidth: 160, idealWidth: 320, maxWidth: 380)
                 .help("Search the notes' titles and text")

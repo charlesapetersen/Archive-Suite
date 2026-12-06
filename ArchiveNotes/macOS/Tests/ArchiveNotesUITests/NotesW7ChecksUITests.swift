@@ -263,7 +263,7 @@ final class NotesW7ChecksUITests: NotesFixtureUITestCase {
             // Rename the source note through the list's inline rename (G17's gesture).
             let cell = selectItem(uuid: Self.idReader)
             cell.click()
-            app.typeKey(.return, modifierFlags: [])
+            app.typeKey(.return, modifierFlags: .shift)
             app.typeText("Moore renamed")
             app.typeKey(.return, modifierFlags: [])
             XCTAssertTrue(pollUntil(timeout: 10) {
