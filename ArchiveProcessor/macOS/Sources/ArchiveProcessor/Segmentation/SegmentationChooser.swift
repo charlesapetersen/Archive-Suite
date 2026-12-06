@@ -169,7 +169,8 @@ struct SegmentationRow: Equatable, Sendable {
     /// There is no batch figure: the engine sends every window interactively, so §4's "batch beside list" has
     /// nothing to describe until a batch route exists.
     static func make(_ approach: SegmentationApproach, options: SegmentationOptions, pageCount: Int,
-                     routes: SegmentationRoutes, today: Date = Date()) -> SegmentationRow {
+                     routes: SegmentationRoutes, today: Date = Date(),
+                     requiredProviders: Set<WindowProvider>? = nil) -> SegmentationRow {
         let n = max(0, pageCount)
         let entry = options.approach(approach)
         let label = entry?.label ?? approach.rawValue
@@ -194,7 +195,7 @@ struct SegmentationRow: Equatable, Sendable {
         }
 
         // Which providers this approach needs, and which of them the user can reach.
-        let providers = providerOrder(entry)
+        let providers = providerOrder(entry).filter { requiredProviders?.contains($0) != false }
         let missing = providers.filter { !routes.canRun($0, approach: approach) }
         let missingKeys = missing.filter {
             $0 != .local && !routes.hasKey($0) && ($0 != .openai || routes.chatGPTRoute != .codexCLI)
@@ -209,7 +210,8 @@ struct SegmentationRow: Equatable, Sendable {
         }
 
         let (lines, notes, dollars, costUnconfirmed) = approach.proposesBoundaries
-            ? costLines(entry, pageCount: n, routes: routes, today: today, approach: approach)
+            ? costLines(entry, pageCount: n, routes: routes, today: today, approach: approach,
+                        requiredProviders: requiredProviders)
             : (["No cost"], [], 0, false)
 
         // The 2B checked against an online model (W46.seg-review-rule): the 2B's boundaries, the partner's cost, and
@@ -217,7 +219,8 @@ struct SegmentationRow: Equatable, Sendable {
         if approach == .local, let partner = routes.localPartner {
             var alone = routes
             alone.localPartner = nil
-            let other = make(partner, options: options, pageCount: n, routes: alone, today: today)
+            let other = make(partner, options: options, pageCount: n, routes: alone, today: today,
+                             requiredProviders: requiredProviders)
             let why = [reason, other.unavailableReason.map { "Its second model, \(other.label): " + $0.prefix(1).lowercased() + $0.dropFirst() }]
                 .compactMap { $0 }
             return SegmentationRow(
@@ -303,7 +306,8 @@ struct SegmentationRow: Equatable, Sendable {
     /// API price of the same calls, labelled approximate, with "Using ChatGPT plan".
     private static func costLines(_ entry: SegmentationOptions.Approach, pageCount n: Int,
                                   routes: SegmentationRoutes, today: Date,
-                                  approach: SegmentationApproach) -> ([String], [String], Double?, Bool) {
+                                  approach: SegmentationApproach,
+                                  requiredProviders: Set<WindowProvider>?) -> ([String], [String], Double?, Bool) {
         let models = (entry.cost?.perModel ?? [:]).sorted { $0.key < $1.key }
         let day = dayString(today)
         var apiList = 0.0, anyAPI = false
@@ -315,7 +319,8 @@ struct SegmentationRow: Equatable, Sendable {
         for (key, cost) in models {
             let tokens = entry.tokensPer1000Pages?[key]
             // problems() refuses a model outside the catalog, so this never skips in a shipped file.
-            guard let provider = WindowVoter.catalog.first(where: { $0.modelID == tokens?.model })?.provider
+            guard let provider = WindowVoter.catalog.first(where: { $0.modelID == tokens?.model })?.provider,
+                  requiredProviders?.contains(provider) != false
             else { continue }
             // problems() refuses a price on a model on this Mac: it is never priced, only said to be free.
             if provider == .local {

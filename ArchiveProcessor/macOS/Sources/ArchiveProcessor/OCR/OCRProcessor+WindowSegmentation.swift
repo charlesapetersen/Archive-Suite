@@ -15,13 +15,37 @@ struct WindowStopPrompt: Equatable {
     /// A pending-run manifest exists, so stopping keeps the answers so far for a later resume.
     let canResumeLater: Bool
     var title: String = defaultTitle
-    var offersBilledAPI = false
+    var billedSwitches: [WindowBilledSwitch] = []
+    var offersBilledAPI: Bool { !billedSwitches.isEmpty }
 
     static let defaultTitle = "Segmentation could not finish"
 }
 
+enum WindowBilledSwitch: Equatable {
+    case openAI
+    case claude(ClaudeWindowRoute)
+
+    var name: String {
+        switch self {
+        case .openAI: "OpenAI API"
+        case .claude(.anthropicAPI): "Anthropic API"
+        case .claude(.openRouter): "OpenRouter API"
+        case .claude: "Claude Code"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .openAI: "Using the OpenAI key will bill unanswered ChatGPT requests for this resume."
+        case .claude(.unverifiedClaudeCode):
+            "Claude Code may bill its own API key for unanswered Claude requests."
+        case .claude: "Using the \(name) will bill unanswered Claude requests for this resume."
+        }
+    }
+}
+
 enum WindowStopChoice: Equatable {
-    case useBilledAPI
+    case useBilledAPI(WindowBilledSwitch)
     /// Every gap the model did not answer is flagged, and the user checks them now.
     case checkMyself
     /// End the run here (resumable when `canResumeLater`).
@@ -445,7 +469,8 @@ extension OCRProcessor {
     /// The approach's proposal for every gap, or nil when the run stops here. A usage limit or an error that no
     /// window can get past asks the user whether to check the unanswered gaps themselves or stop.
     private func windowProposals(pages: WindowStagePages, approach: SegmentationApproach,
-                                 partner: SegmentationApproach?, approvedBilledAPI: Bool = false) async -> [GapProposal]? {
+                                 partner: SegmentationApproach?, approvedOpenAI: Bool = false,
+                                 approvedClaude: ClaudeWindowRoute? = nil) async -> [GapProposal]? {
         let spec: ApproachSpec
         do {
             guard let options = SegmentationOptionsStore.shared else { throw SegmentationOptionsError.missingResource }
@@ -465,29 +490,42 @@ extension OCRProcessor {
                                 start: window.lowerBound, end: window.upperBound)] == nil
             }
         }
-        if (isResumingChatGPTWindows || windowBoundaryReview?.retainsTaggingReview == true),
-           !spec.voters.contains(where: { hasUnansweredWindows($0, answers: prior) }) {
+        func pendingProviders(_ answers: [WindowKey: WindowAnswer]) -> Set<WindowProvider> {
+            Set(spec.voters.filter { hasUnansweredWindows($0, answers: answers) }.map(\.provider))
+        }
+        let providers = pendingProviders(prior)
+        if (isResumingWindowSegmentation || windowBoundaryReview?.retainsTaggingReview == true), providers.isEmpty {
             let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
             return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts)
         }
 
-        func needsChatGPT(_ answers: [WindowKey: WindowAnswer]) -> Bool {
-            spec.voters.contains { $0.provider == .openai && hasUnansweredWindows($0, answers: answers) }
-        }
-        let savedRoute = activeChatGPTWindowRoute
-        let accountsRoute = ChatGPTRoute.stored()
+        let savedChatGPT = activeChatGPTWindowRoute
+        let savedClaude = activeClaudeWindowRoute
+        let chatGPTPreference = ChatGPTRoute.stored()
+        let canOfferAnthropic = isResumingWindowSegmentation && approvedClaude == nil
+            && savedClaude?.usesCLI == true && providers.contains(.anthropic)
+            && ClaudeRoute.stored() == .apiKey && KeychainHelper.exists(account: LLMProvider.anthropic.rawValue)
         func stopOrSwitch(message: String, answered: [WindowKey: WindowAnswer],
                           title: String = WindowStopPrompt.defaultTitle,
-                          requiresApproval: Bool = false) async -> [GapProposal]? {
-            let canSwitch = isResumingChatGPTWindows && !approvedBilledAPI && needsChatGPT(answered)
-                && accountsRoute == .apiKey && (savedRoute == .plan || savedRoute == .codexCLI)
+                          requiredSwitch: WindowBilledSwitch? = nil) async -> [GapProposal]? {
+            let pending = pendingProviders(answered)
+            let canSwitchChatGPT = isResumingWindowSegmentation && !approvedOpenAI && pending.contains(.openai)
+                && chatGPTPreference == .apiKey && (savedChatGPT == .plan || savedChatGPT == .codexCLI)
                 && KeychainHelper.exists(account: LLMProvider.openai.rawValue)
-            let offerBilledAPI = requiresApproval || canSwitch
-            let choice = await askWindowStop(
-                message: message, title: title, offersBilledAPI: offerBilledAPI)
-            if choice == .useBilledAPI, offerBilledAPI {
-                return await windowProposals(pages: pages, approach: approach, partner: partner,
-                                             approvedBilledAPI: true)
+            let canSwitchClaude = canOfferAnthropic && pending.contains(.anthropic)
+            let eligible: [WindowBilledSwitch] = [canSwitchClaude ? .claude(.anthropicAPI) : nil,
+                                                 canSwitchChatGPT ? .openAI : nil].compactMap { $0 }
+            let offers = requiredSwitch.map { [$0] } ?? eligible
+            let choice = await askWindowStop(message: message, title: title, billedSwitches: offers)
+            if case .useBilledAPI(let offer) = choice, offers.contains(offer) {
+                switch offer {
+                case .openAI:
+                    return await windowProposals(pages: pages, approach: approach, partner: partner,
+                                                 approvedOpenAI: true, approvedClaude: approvedClaude)
+                case .claude(let route):
+                    return await windowProposals(pages: pages, approach: approach, partner: partner,
+                                                 approvedOpenAI: approvedOpenAI, approvedClaude: route)
+                }
             }
             return finishWindowStop(choice, pages: pages, spec: spec, answered: answered, message: message)
         }
@@ -502,30 +540,69 @@ extension OCRProcessor {
                 await self?.askPlanCheck(prompt) ?? false
             }
         let claudeBinary = ClaudeCLIBilling.binaryPath()
-        var routes = SegmentationRoutes.current(chatGPTRoute: approvedBilledAPI ? .apiKey : savedRoute)
+        var routes = SegmentationRoutes.current(chatGPTRoute: approvedOpenAI ? .apiKey : savedChatGPT)
+        routes.hasClaudeCLI = claudeBinary != nil
         routes.localPartner = partner
         let transport: any WindowTransport
         let injected = windowTransportOverride.map({ Result<any WindowTransport, WindowStageTransport.Missing>.success($0) })
             ?? windowTransportFactory?(spec, gate)
-        if injected == nil, routes.claudeUsesCLI, spec.voters.contains(where: { $0.provider == .anthropic }) {
-            routes.claudeBilling = await ClaudeCLIUsage.shared.refresh(binary: claudeBinary, force: true)
+        var boundClaude = approvedClaude ?? savedClaude
+        if injected == nil, providers.contains(.anthropic) {
+            if boundClaude?.usesCLI ?? routes.claudeUsesCLI {
+                routes.claudeBilling = await ClaudeCLIUsage.shared.refresh(binary: claudeBinary, force: true)
+            }
+            guard !Task.isCancelled else { return nil }
+            if boundClaude == nil {
+                boundClaude = WindowStageTransport.selectedClaudeRoute(in: spec, routes: routes)
+                if isResumingWindowSegmentation {
+                    guard let selected = boundClaude else {
+                        return await stopOrSwitch(message: "Restore a Claude connection to resume segmentation.",
+                                                  answered: prior)
+                    }
+                    if selected != .plan {
+                        let offer = WindowBilledSwitch.claude(selected)
+                        return await stopOrSwitch(message: "This interrupted run did not record its Claude connection.",
+                                                  answered: prior, title: "Use \(offer.name)?", requiredSwitch: offer)
+                    }
+                }
+            }
+            if boundClaude == .unverifiedClaudeCode {
+                if routes.claudeBilling == .subscription {
+                    boundClaude = .plan
+                } else if isResumingWindowSegmentation, approvedClaude == nil {
+                    let offer = WindowBilledSwitch.claude(canOfferAnthropic ? .anthropicAPI : .unverifiedClaudeCode)
+                    return await stopOrSwitch(message: "Claude Code could not confirm a subscription for this resumed run.",
+                                              answered: prior, title: "Use \(offer.name)?", requiredSwitch: offer)
+                }
+            }
+            if boundClaude == .plan, routes.claudeBilling != .subscription {
+                return await stopOrSwitch(message: "Claude Code could not confirm the saved Claude plan connection.",
+                                          answered: prior)
+            }
+            // The spend estimate and the transport use the same connection for any remaining Claude windows.
+            if let boundClaude {
+                routes.claudeRoute = boundClaude.usesCLI ? .plan : .apiKey
+                if !boundClaude.usesCLI { routes.hasClaudeCLI = false }
+                if boundClaude == .openRouter { routes.hasAnthropicKey = false }
+            }
         }
         guard !Task.isCancelled else { return nil }
         switch injected ?? WindowStageTransport.current(
             spec, claudeBinary: routes.claudeUsesCLI ? claudeBinary : nil,
             claudeBilling: routes.claudeBilling, claudeRoute: routes.claudeUsesCLI ? .plan : .apiKey,
-            chatGPTRoute: routes.chatGPTRoute, allowChatGPTPlanFallback: savedRoute == nil && !approvedBilledAPI,
-            gate: gate, checkClaudeBilling: monthlySpend != nil
+            chatGPTRoute: routes.chatGPTRoute, allowChatGPTPlanFallback: savedChatGPT == nil && !approvedOpenAI,
+            gate: gate, checkClaudeBilling: monthlySpend != nil || boundClaude == .plan,
+            boundClaude: boundClaude, requiredProviders: providers
         ) {
         case .success(let t): transport = t
         case .failure(let missing):
             return await stopOrSwitch(message: missing.description, answered: prior)
         }
-        if isResumingChatGPTWindows, savedRoute == nil, !approvedBilledAPI, needsChatGPT(prior),
+        if isResumingWindowSegmentation, savedChatGPT == nil, !approvedOpenAI, providers.contains(.openai),
            (transport as? RoutingWindowTransport)?.routes[.openai] is APIWindowTransport {
             return await stopOrSwitch(
                 message: "This interrupted run did not record its ChatGPT connection.",
-                answered: prior, title: "Use the billed OpenAI API?", requiresApproval: true)
+                answered: prior, title: "Use the billed OpenAI API?", requiredSwitch: .openAI)
         }
 
         statusMessage = "Proposing boundaries for \(pages.urls.count) pages…"
@@ -565,14 +642,10 @@ extension OCRProcessor {
 
         guard !Task.isCancelled else { return nil }
         let estimatedSpend: Double?
-        if monthlySpend != nil, pages.urls.count > 1, let options = SegmentationOptionsStore.shared {
-            let needsRequests = spec.voters.contains { hasUnansweredWindows($0, answers: prior) }
-            let row = SegmentationRow.make(approach, options: options, pageCount: pages.urls.count, routes: routes)
-            if needsRequests {
-                estimatedSpend = row.costUnconfirmed ? nil : (row.apiDollars ?? 0)
-            } else {
-                estimatedSpend = 0
-            }
+        if monthlySpend != nil, !providers.isEmpty, pages.urls.count > 1, let options = SegmentationOptionsStore.shared {
+            let row = SegmentationRow.make(approach, options: options, pageCount: pages.urls.count,
+                                           routes: routes, requiredProviders: providers)
+            estimatedSpend = row.costUnconfirmed ? nil : (row.apiDollars ?? 0)
         } else {
             estimatedSpend = 0
         }
@@ -642,11 +715,11 @@ extension OCRProcessor {
         activePendingRun != nil || activePendingBatch?.usesWindowSegmentation == true
     }
 
-    private func askWindowStop(message: String, title: String, offersBilledAPI: Bool = false) async -> WindowStopChoice? {
+    private func askWindowStop(message: String, title: String, billedSwitches: [WindowBilledSwitch] = []) async -> WindowStopChoice? {
         // A cancelled task must not arm a new prompt after Stop released the old one.
         guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return nil }
         windowStopPrompt = WindowStopPrompt(message: message, canResumeLater: canResumeWindowStage,
-                                           title: title, offersBilledAPI: offersBilledAPI)
+                                           title: title, billedSwitches: billedSwitches)
         let choice = await withCheckedContinuation { continuation in
             windowStopContinuation = continuation
         }
@@ -693,7 +766,7 @@ extension OCRProcessor {
 
     /// Called by the stop prompt.
     func answerWindowStop(_ choice: WindowStopChoice) {
-        guard choice != .useBilledAPI || windowStopPrompt?.offersBilledAPI == true else { return }
+        if case .useBilledAPI(let route) = choice, windowStopPrompt?.billedSwitches.contains(route) != true { return }
         windowStopContinuation?.resume(returning: choice)
         windowStopContinuation = nil
     }

@@ -1916,7 +1916,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/OCRProcessor+WindowSegmentation.swift, windowProposals; Segmentation/SegmentationChooser.swift, SegmentationRoutes.current; RunSegmentation.swift, WindowStageTransport.route; the three resume paths in OCRProcessor+Pipeline.swift.
 - **Suspected behaviour:** A saved plan-based voter with unfinished windows can use the now-selected billed Anthropic API as soon as Resume reaches segmentation. The ChatGPT approval logic covers a different voter.
 - **Would confirm or clear it:** Extend the S-069 contract with a stand-in Claude CLI and Anthropic key, one answered window and one outstanding one. Save under the plan, switch the preference to API key, and assert ordinary, mixed and paid-batch resume send no billed request without approval. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s104-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s104-verify` (this commit). Ordinary, mixed-PDF and paid-batch Resume use the saved Claude connection. A billed switch requires approval for that resume.
+- **Evidence:** The unpatched run attempted two Anthropic requests on ordinary Resume, two on paid-batch Resume and three on mixed-PDF Resume before approval. The fixed regression checks the saved plan, reuses answered windows, and sends only the outstanding requests after explicit approval. [Red and green results](evidence/processor/W49.proc-s104-verify.md).
 
 ### S-105 · Staged phone box and folder labels can lose explicit marker numbers in Process Files
 

@@ -34,6 +34,14 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-05) — Resume could bill the Anthropic API for Claude document breaks
+
+Resuming an interrupted run keeps its saved Claude connection and window answers. If the saved plan cannot finish and the
+Anthropic API is selected, the app asks before billing the remaining windows. An interrupted run with an unrecorded
+connection or unconfirmed Claude Code billing also asks before using a potentially billed connection.
+[Verification record](../verification/evidence/processor/W49.proc-s104-verify.md).
+(accepted: fixed by W49.proc-s104-verify in this commit)
+
 ## FIXED (2026-12-04) — Manual Review ignored Cancel during preparation and could lose draft edits on Quit
 
 Cancel now stops preparation and prevents the preview from opening. Once Confirm starts writing files, the write runs

@@ -161,7 +161,8 @@ enum SegmentationReviewTestDriver {
         }
         check("26 the poll records that OCR collection is complete", true)
         batch = collected
-        guard let spec = try? SegmentationOptionsStore.shared?.spec(for: .claude),
+        guard let options = SegmentationOptionsStore.shared,
+              let spec = try? options.spec(for: .claude),
               let seeded = try? await WindowSegmenter(transport: FakeTransport(verdicts: [:]))
                 .segment(pages: urls.map { _ in PageInput(jpeg: jpeg, text: "text") },
                          photoKinds: [.folder, nil, nil, nil, nil, nil], approach: spec)
@@ -274,7 +275,8 @@ enum SegmentationReviewTestDriver {
             return
         }
 
-        guard let spec = try? SegmentationOptionsStore.shared?.spec(for: .openai),
+        guard let options = SegmentationOptionsStore.shared,
+              let spec = try? options.spec(for: .openai),
               let seeded = try? await WindowSegmenter(transport: FakeTransport(verdicts: [:]))
                 .segment(pages: urls.map { _ in PageInput(jpeg: jpeg, text: "text") },
                          photoKinds: [.folder, nil, nil, nil, nil, nil], approach: spec),
@@ -284,6 +286,11 @@ enum SegmentationReviewTestDriver {
             return
         }
         let saved = seeded.answered.filter { $0.key == first }
+        let remainingClaude = SegmentationRow.make(.mix, options: options, pageCount: urls.count,
+                                                   routes: SegmentationRoutes(hasAnthropicKey: true),
+                                                   requiredProviders: [.anthropic])
+        check("S-104 estimated spend still covers an outstanding Claude voter after ChatGPT is done",
+              remainingClaude.canRun && (remainingClaude.apiDollars ?? 0) > 0)
         let unansweredAttachments = Set(seeded.answered.keys.filter { $0 != first }.map { key in
             (key.start..<key.end).map { WindowPromptRenderer.fileName($0 + 1) }
         })
@@ -399,7 +406,7 @@ enum SegmentationReviewTestDriver {
             check("S-069 \(label) \(legacy ? "has no recorded Codex route" : "uses Codex for only the two unanswered windows")",
                   legacy ? codexCalls.isEmpty : codexUsedSavedWindows)
             if prompted, approve {
-                processor.answerWindowStop(.useBilledAPI)
+                processor.answerWindowStop(.useBilledAPI(.openAI))
                 let usedAPI = await waitFor { requests.paths.withLock { $0.count >= 2 } }
                 check("S-069 explicit approval sends only two OpenAI window requests",
                       usedAPI && requests.paths.withLock { $0 == Array(repeating: "/v1/chat/completions", count: 2) })
@@ -425,6 +432,237 @@ enum SegmentationReviewTestDriver {
         await replay(label: "paid-batch Resume", paidBatch: true, approve: true)
         await replay(label: "ordinary Resume", paidBatch: false)
         await replay(label: "older ordinary Resume", paidBatch: false, legacy: true)
+    }
+
+    /// Replay a Claude plan run through each real Resume entry point with the Anthropic key selected in Accounts.
+    static func checkClaudeConnectionOnResume(in directory: URL, check: (String, Bool) -> Void) async {
+        let fm = FileManager.default
+        let dir = directory.appendingPathComponent("claude-resume", isDirectory: true)
+        let urls = (1...6).map { dir.appendingPathComponent("page-\($0).jpg") }
+        let outputs = urls.map { $0.deletingPathExtension().appendingPathExtension("pdf") }
+        let mixedSource = dir.appendingPathComponent("source.pdf")
+        let claude = dir.appendingPathComponent("claude-fixture")
+        let claudeLog = claude.appendingPathExtension("log")
+        let claudeAuth = claude.appendingPathExtension("auth")
+        let jpeg = syntheticJPEG()
+        let gemini = LLMModel.geminiModels[0]
+        let builder = makeProcessor(urls: urls)
+        let results = Dictionary(uniqueKeysWithValues: builder.jobs.enumerated().compactMap { index, job in
+            job.result.map { (String(index), $0) }
+        })
+        let paths = Dictionary(uniqueKeysWithValues: outputs.enumerated().map { (String($0.offset), $0.element.path) })
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for (index, url) in urls.enumerated() {
+                try jpeg.write(to: url)
+                guard let result = results[String(index)] else { throw CocoaError(.fileWriteUnknown) }
+                try PDFGenerator().generate(imageURL: url, result: result, model: gemini,
+                                            outputURL: outputs[index], textLayer: nil)
+            }
+            try fm.copyItem(at: outputs[0], to: mixedSource)
+            try """
+            #!/bin/sh
+            if [ "$1" = auth ]; then
+                if [ -f '\(claudeAuth.path)' ]; then
+                    cat '\(claudeAuth.path)'
+                else
+                    echo '{"loggedIn":true,"apiProvider":"firstParty","authMethod":"claude.ai"}'
+                fi
+                exit 0
+            fi
+            printf '%s\\n' "$(printf '%s ' *.jpg)" >> '\(claudeLog.path)'
+            cat > /dev/null
+            sleep 1
+            echo 'not logged in (fixture stop)' >&2
+            exit 1
+            """.write(to: claude, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: claude.path)
+        } catch {
+            check("S-104 synthetic replay files created (\(error.localizedDescription))", false)
+            return
+        }
+        guard let spec = try? SegmentationOptionsStore.shared?.spec(for: .claude),
+              let seeded = try? await WindowSegmenter(transport: FakeTransport(verdicts: [:]))
+                .segment(pages: urls.map { _ in PageInput(jpeg: jpeg, text: "text") },
+                         photoKinds: [.folder, nil, nil, nil, nil, nil], approach: spec),
+              let first = seeded.answered.keys.min(by: { ($0.start, $0.end) < ($1.start, $1.end) }),
+              seeded.answered.count == 3 else {
+            check("S-104 three Claude windows prepared", false)
+            return
+        }
+        let saved = seeded.answered.filter { $0.key == first }
+
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let original = defaults.volatileDomain(forName: domain)
+        var arguments = original
+        arguments[DefaultsKeys.localAgentTool] = LocalAgentTool.claude.rawValue
+        arguments[DefaultsKeys.localAgentBinaryPath] = claude.path
+        arguments["APBatchResumeAnthropicStandIn"] = true
+        let requests = OSAllocatedUnfairLock(initialState: [String]())
+        NetworkSession.testTransport = { request in
+            let url = request.url!
+            if url.host == "generativelanguage.googleapis.com" {
+                let body = #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"[document_start]\nA saved reading."}]}}]}"#
+                return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            requests.withLock { $0.append(url.path) }
+            try await Task.sleep(for: .milliseconds(250))
+            throw WindowTransportError.fatal("stubbed API response")
+        }
+        func setPreference(_ route: ClaudeRoute) {
+            arguments[DefaultsKeys.segmentationClaudeRoute] = route.rawValue
+            defaults.setVolatileDomain(arguments, forName: domain)
+        }
+        func clearJournals() {
+            OCRProcessor.deletePendingBatch()
+            OCRProcessor().dismissPendingRun()
+            OCRProcessor().dismissPendingMixedPDF()
+        }
+        defer {
+            clearJournals()
+            NetworkSession.testTransport = nil
+            defaults.setVolatileDomain(original, forName: domain)
+        }
+        setPreference(.plan)
+        _ = await ClaudeCLIUsage.shared.refresh(binary: claude.path, force: true)
+        guard NetworkSession.testTransportIsActive, ClaudeCLIBilling.binaryPath() == claude.path,
+              KeychainHelper.exists(account: LLMProvider.anthropic.rawValue),
+              WindowStageTransport.claudeRouteAtStart(in: spec) == .plan else {
+            check("S-104 all credentials and requests are stubbed", false)
+            return
+        }
+        builder.rotationMode = .off
+        builder.activeClaudeWindowRoute = .plan
+
+        for label in ["ordinary", "paid-batch", "older ordinary", "unverified ordinary", "mixed"] {
+            clearJournals()
+            try? fm.removeItem(at: claudeLog)
+            try? fm.removeItem(at: claudeAuth)
+            requests.withLock { $0.removeAll() }
+            setPreference(.plan)
+            let provider = LLMProvider.gemini
+            switch label {
+            case "mixed":
+                // This journal precedes the image/segmentation journal, so it has cached PDF readings and no windows yet.
+                var config = SessionProcessingConfig.fromProcessFilesRunStart()
+                config.visionTextLLM = nil
+                config.segmentationApproach = .claude
+                guard builder.beginMixedPDFJournal(originalFiles: urls + [mixedSource], pdfIndices: [urls.count],
+                            outputDirectory: dir, provider: provider, model: gemini, thinkingLevel: nil,
+                            batchMode: false, enableTagging: true, enableCollectionSegmentation: false,
+                            confirmCollectionIDs: false, reviewDocumentSegmentation: false, segmentationContext: .init(),
+                            gatewayConfig: nil, localAgent: nil, runConfig: config),
+                      builder.persistMixedPDFMutation({ pending in
+                          for page in 0..<2 {
+                              pending.pageResults[OCRProcessor.mixedPDFPageKey(index: urls.count, page: page)] = results["0"]
+                          }
+                      }),
+                      OCRProcessor.loadPendingMixedPDF()?.runtimeConfig.claudeWindowRoute == .plan
+                else { check("S-104 mixed journal saved with plan", false); continue }
+            case "paid-batch":
+                let id = "batches/claude-resume"
+                var batch = OCRProcessor.PendingBatch(
+                    batchId: id, provider: provider, model: gemini, thinkingLevel: nil, fileURLs: urls,
+                    outputDirectory: dir, enableTagging: true, sendPreviousImage: false, submittedAt: Date(),
+                    runFingerprint: OCRProcessor.runFingerprint(files: urls, outputDirectory: dir, taggingMode: .automatic,
+                                                                enableTagging: true, batchMode: true, preserveInputOrder: true),
+                    lifecycleVersion: OCRProcessor.PendingBatch.currentLifecycleVersion, consumedChunkIds: [id],
+                    completedResults: results, completedOutputPaths: paths)
+                batch.segmentationApproach = .claude
+                batch.claudeWindowRoute = .plan
+                batch.resultsCollected = true
+                batch.segmentationWindows = saved
+                guard var signed = OCRProcessor.savePendingBatch(batch),
+                      OCRProcessor._testReadPendingBatch(from: OCRProcessor.pendingBatchURL)?.claudeWindowRoute == .plan else {
+                    check("S-104 paid-batch journal saved with plan", false)
+                    continue
+                }
+                signed.claudeWindowRoute = .anthropicAPI
+                check("S-104 paid-batch journal rejects a changed Claude route",
+                      !OCRProcessor.pendingBatchIsSelfConsistent(signed))
+            default:
+                var runtime = builder.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil)
+                runtime.segmentationApproach = .claude
+                if label == "older ordinary" { runtime.claudeWindowRoute = nil }
+                if label == "unverified ordinary" {
+                    try? "{}".write(to: claudeAuth, atomically: true, encoding: .utf8)
+                    _ = await ClaudeCLIUsage.shared.refresh(binary: claude.path, force: true)
+                    runtime.claudeWindowRoute = WindowStageTransport.claudeRouteAtStart(in: spec)
+                    guard runtime.claudeWindowRoute == .unverifiedClaudeCode else {
+                        check("S-104 journal records unverified Claude Code", false)
+                        continue
+                    }
+                    let billed = #"{"loggedIn":true,"apiProvider":"firstParty","authMethod":"api_key"}"#
+                    try? billed.write(to: claudeAuth, atomically: true, encoding: .utf8)
+                }
+                var run = OCRProcessor.PendingRun(
+                    provider: provider, model: gemini, thinkingLevel: nil, fileURLs: urls, outputDirectory: dir,
+                    enableTagging: true, enableCollectionSegmentation: false, confirmCollectionIDs: false,
+                    reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
+                    sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: nil,
+                    completedResults: results, runFingerprint: nil, exportOriginals: false, localAgent: nil,
+                    runtimeConfig: runtime)
+                run.completedOutputPaths = paths
+                run.segmentationWindows = saved
+                run.runFingerprint = OCRProcessor.pendingRunFingerprintV2(run)
+                guard OCRProcessor._testWritePendingRun(run, to: OCRProcessor.pendingRunURL) else {
+                    check("S-104 ordinary journal saved", false)
+                    continue
+                }
+                if label == "ordinary" {
+                    run.runtimeConfig?.claudeWindowRoute = .anthropicAPI
+                    check("S-104 ordinary journal rejects a changed Claude route",
+                          !OCRProcessor.pendingRunIsSelfConsistent(run))
+                }
+            }
+
+            setPreference(label == "unverified ordinary" ? .plan : .apiKey)
+            let processor = OCRProcessor()
+            let task = Task {
+                switch label {
+                case "mixed": await processor.resumeMixedPDF(apiKey: "fixture-ocr-key", keyProvider: provider)
+                case "paid-batch": await processor.resumeBatch(apiKey: "fixture-ocr-key")
+                default: await processor.resumeRun(apiKey: "fixture-ocr-key")
+                }
+            }
+            processor.processingTask = task
+            let prompted = await waitFor {
+                if processor.awaitingBoxFolderConfirmation { processor.confirmBoxFolderReview() }
+                if processor.planCheckPrompt != nil { processor.answerPlanCheck(goOn: true) }
+                return processor.windowStopPrompt != nil
+            }
+            let sent = requests.withLock { $0 }
+            let expectedSwitch: WindowBilledSwitch = label == "unverified ordinary"
+                ? .claude(.unverifiedClaudeCode) : .claude(.anthropicAPI)
+            check("S-104 \(label) Resume gets a choice before any Anthropic request (observed \(sent), status: \(processor.statusMessage))",
+                  prompted && processor.windowStopPrompt?.billedSwitches == [expectedSwitch] && sent.isEmpty)
+            let calls = (try? String(contentsOf: claudeLog, encoding: .utf8))?.split(separator: "\n") ?? []
+            let attachments = calls.map { $0.split(separator: " ").map(String.init) }
+            let outstanding = seeded.answered.keys.filter { label == "mixed" || $0 != first }
+            let expected = Set(outstanding.map { ($0.start..<$0.end).map { WindowPromptRenderer.fileName($0 + 1) } })
+            if label == "older ordinary" || label == "unverified ordinary" {
+                check("S-104 \(label) Resume makes zero Claude Code window calls before approval", calls.isEmpty)
+            } else {
+                check("S-104 \(label) Resume tries Claude Code for only the outstanding windows",
+                      attachments.count == outstanding.count && Set(attachments) == expected)
+            }
+            if prompted, label == "paid-batch", processor.windowStopPrompt?.billedSwitches == [expectedSwitch] {
+                processor.answerWindowStop(.useBilledAPI(expectedSwitch))
+                let usedAPI = await waitFor { requests.withLock { $0.count >= outstanding.count } }
+                check("S-104 approval sends only unanswered windows to Anthropic",
+                      usedAPI && requests.withLock { $0 == Array(repeating: "/v1/messages", count: outstanding.count) })
+                processor.cancel()
+            } else if prompted, processor.windowStopPrompt?.canResumeLater == true {
+                processor.answerWindowStop(.stop)
+            } else {
+                processor.cancel()
+            }
+            await task.value
+            if label != "paid-batch" {
+                check("S-104 \(label) Stop sends no billed request", requests.withLock { $0.isEmpty })
+            }
+        }
     }
 
     private static func startBatchResume(transport: FakeTransport, staleGrouping: [Bool] = [])

@@ -892,6 +892,7 @@ enum BatchResumeTestDriver {
         if journalsAreRedirected {
             await SegmentationReviewTestDriver.checkPaidBatchResume(in: outDir, check: check)
             await SegmentationReviewTestDriver.checkChatGPTConnectionOnResume(in: outDir, check: check)
+            await SegmentationReviewTestDriver.checkClaudeConnectionOnResume(in: outDir, check: check)
         }
 
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }

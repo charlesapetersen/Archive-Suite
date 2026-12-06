@@ -119,10 +119,12 @@ struct KeychainHelper {
 
     #if DEBUG
     private static func hasBatchResumeStandInKey(_ account: String) -> Bool {
-        account == LLMProvider.openai.rawValue
-            && ProcessInfo.processInfo.environment[OCRProcessor.batchResumeTestEnvKey] == "1"
-            && UserDefaults.standard.bool(forKey: "APBatchResumeOpenAIStandIn")
-            && NetworkSession.testTransportIsActive
+        guard ProcessInfo.processInfo.environment[OCRProcessor.batchResumeTestEnvKey] == "1",
+              NetworkSession.testTransportIsActive else { return false }
+        return (account == LLMProvider.openai.rawValue
+                && UserDefaults.standard.bool(forKey: "APBatchResumeOpenAIStandIn"))
+            || (account == LLMProvider.anthropic.rawValue
+                && UserDefaults.standard.bool(forKey: "APBatchResumeAnthropicStandIn"))
     }
     #endif
 

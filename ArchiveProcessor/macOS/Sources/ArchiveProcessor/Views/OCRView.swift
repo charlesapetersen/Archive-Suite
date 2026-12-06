@@ -2358,18 +2358,19 @@ private struct SegmentationStagePresentations: ViewModifier {
                    isPresented: Binding(get: { processor.windowStopPrompt != nil }, set: { _ in })) {
                 Button("Check the rest myself") { processor.answerWindowStop(.checkMyself) }
                     .keyboardShortcut(.defaultAction)
-                if processor.windowStopPrompt?.offersBilledAPI == true {
-                    Button("Use billed OpenAI API") { processor.answerWindowStop(.useBilledAPI) }
+                if processor.windowStopPrompt?.billedSwitches.contains(.openAI) == true {
+                    Button("Use billed OpenAI API") { processor.answerWindowStop(.useBilledAPI(.openAI)) }
                 }
-                // Stop is offered only when the run can be resumed: a paid batch's journal is already retired
-                // here, so stopping would leave its finished OCR untagged with nothing to resume from.
+                if let claude = processor.windowStopPrompt?.billedSwitches.first(where: { $0 != .openAI }) {
+                    Button("Use billed \(claude.name)") { processor.answerWindowStop(.useBilledAPI(claude)) }
+                }
+                // Stop is offered only when a recovery journal can keep the run's progress.
                 if processor.windowStopPrompt?.canResumeLater == true {
                     Button("Stop and resume later", role: .cancel) { processor.answerWindowStop(.stop) }
                 }
             } message: {
                 Text((processor.windowStopPrompt?.message ?? "")
-                     + (processor.windowStopPrompt?.offersBilledAPI == true
-                        ? "\n\nUsing the OpenAI key will bill unanswered ChatGPT requests for this resume." : "")
+                     + (processor.windowStopPrompt?.billedSwitches.map { "\n\n" + $0.message }.joined() ?? "")
                      + (processor.windowStopPrompt?.canResumeLater == true
                         ? "\n\nYou can check every boundary the model did not answer yourself, or stop and resume later."
                         : "\n\nYou can check every boundary the model did not answer yourself."))

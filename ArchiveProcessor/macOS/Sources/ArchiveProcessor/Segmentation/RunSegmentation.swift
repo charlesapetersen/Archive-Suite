@@ -198,6 +198,13 @@ enum FlaggedReview {
 
 // MARK: - Transports for a run
 
+/// The connection chosen for Claude's windows, independent of the preference used to choose it at Start.
+enum ClaudeWindowRoute: String, Codable, Sendable {
+    case plan, unverifiedClaudeCode, anthropicAPI, openRouter
+
+    var usesCLI: Bool { self == .plan || self == .unverifiedClaudeCode }
+}
+
 enum WindowStageTransport {
     struct Missing: Error, Equatable, CustomStringConvertible {
         let description: String
@@ -209,9 +216,23 @@ enum WindowStageTransport {
 
     private static func route(for provider: WindowProvider, in spec: ApproachSpec,
                               hasKey: (WindowProvider) -> Bool, hasClaudeCLI: Bool, claude: ClaudeRoute,
-                              hasChatGPTPlan: Bool, hasCodexCLI: Bool, chatGPT: ChatGPTRoute) -> Result<Route, Missing> {
+                              hasChatGPTPlan: Bool, hasCodexCLI: Bool, chatGPT: ChatGPTRoute,
+                              boundClaude: ClaudeWindowRoute? = nil) -> Result<Route, Missing> {
         if provider == .local { return .success(.local) }
         let keyed = hasKey(provider)
+        if provider == .anthropic, let boundClaude {
+            switch boundClaude {
+            case .plan, .unverifiedClaudeCode:
+                return hasClaudeCLI ? .success(.claudeCLI)
+                    : .failure(Missing(description: "Restore the saved Claude Code connection to resume segmentation."))
+            case .anthropicAPI:
+                return keyed ? .success(.api)
+                    : .failure(Missing(description: "Restore the Anthropic API key to resume segmentation."))
+            case .openRouter:
+                return hasKey(.openrouter) ? .success(.claudeThroughOpenRouter)
+                    : .failure(Missing(description: "Restore the OpenRouter API key to resume Claude segmentation."))
+            }
+        }
         if provider == .anthropic, hasClaudeCLI, claude == .plan || !keyed {
             return .success(.claudeCLI)
         }
@@ -245,6 +266,30 @@ enum WindowStageTransport {
         }
     }
 
+    static func selectedClaudeRoute(in spec: ApproachSpec, routes: SegmentationRoutes) -> ClaudeWindowRoute? {
+        switch route(for: .anthropic, in: spec, hasKey: routes.hasKey,
+                     hasClaudeCLI: routes.hasClaudeCLI, claude: routes.claudeRoute,
+                     hasChatGPTPlan: routes.hasChatGPTPlan, hasCodexCLI: routes.hasCodexCLI,
+                     chatGPT: routes.chatGPTRoute) {
+        case .success(.claudeCLI):
+            return routes.claudeBilling == .subscription ? .plan : .unverifiedClaudeCode
+        case .success(.api): return .anthropicAPI
+        case .success(.claudeThroughOpenRouter): return .openRouter
+        default: return nil
+        }
+    }
+
+    @MainActor
+    static func claudeRouteAtStart(in spec: ApproachSpec) -> ClaudeWindowRoute? {
+        guard spec.voters.contains(where: { $0.provider == .anthropic }) else { return nil }
+        let binary = ClaudeCLIBilling.binaryPath()
+        var routes = SegmentationRoutes.current()
+        routes.hasClaudeCLI = binary != nil
+        // The chooser already displays this sign-in category. Recheck it before sending any windows.
+        routes.claudeBilling = ClaudeCLIUsage.shared.billing(for: binary)
+        return selectedClaudeRoute(in: spec, routes: routes)
+    }
+
     /// Use the same routing rules before spending on OCR, from the view's credential snapshot.
     static func credentialIssue(_ spec: ApproachSpec, routes: SegmentationRoutes) -> Missing? {
         for voter in spec.voters {
@@ -266,16 +311,19 @@ enum WindowStageTransport {
                      gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false, http: APIWindowTransport.HTTP? = nil,
                      local: (baseURL: String, modelID: String) = (LocalSegmenter.defaultBaseURL,
                                                                   LocalSegmenter.defaultModelID),
-                     localProbe: (@Sendable (String) async throws -> [String])? = nil)
+                     localProbe: (@Sendable (String) async throws -> [String])? = nil,
+                     boundClaude: ClaudeWindowRoute? = nil, requiredProviders: Set<WindowProvider>? = nil)
         -> Result<any WindowTransport, Missing> {
         var routes: [WindowProvider: any WindowTransport] = [:]
         var api = APIWindowTransport(keys: keys.filter { !$0.value.isEmpty })
         if let http { api.http = http }
         for voter in spec.voters where routes[voter.provider] == nil {
             let provider = voter.provider
+            guard requiredProviders?.contains(provider) != false else { continue }
             switch Self.route(for: provider, in: spec, hasKey: { !(keys[$0] ?? "").isEmpty },
                               hasClaudeCLI: claudeBinary != nil, claude: route,
-                              hasChatGPTPlan: chatGPT != nil, hasCodexCLI: codexBinary != nil, chatGPT: chatGPTRoute) {
+                              hasChatGPTPlan: chatGPT != nil, hasCodexCLI: codexBinary != nil, chatGPT: chatGPTRoute,
+                              boundClaude: boundClaude) {
             case .success(.local):
                 var transport = LocalWindowTransport(baseURL: local.baseURL, modelID: local.modelID)
                 if let http { transport.http = http }
@@ -310,33 +358,36 @@ enum WindowStageTransport {
                         claudeBinary: String?, claudeBilling: ClaudeCLIBilling, claudeRoute: ClaudeRoute,
                         chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil,
                         allowChatGPTPlanFallback: Bool = true,
-                        gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false)
+                        gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false,
+                        boundClaude: ClaudeWindowRoute? = nil, requiredProviders: Set<WindowProvider>)
         -> Result<any WindowTransport, Missing> {
         // The model on this Mac must be the shipped one or carry the training kit's manifest (W46.kit-gate).
-        if spec.voters.contains(where: { $0.provider == .local }),
+        if requiredProviders.contains(.local),
            let why = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)) {
             return .failure(Missing(description: why))
         }
         let chatGPTRoute = requestedChatGPTRoute ?? ChatGPTRoute.stored(defaults)
-        let providers = Set(spec.voters.map(\.provider))
         var keys: [WindowProvider: String] = [:]
-        for p in providers where p != .openai || chatGPTRoute != .codexCLI {
+        for p in requiredProviders where p != .openai || chatGPTRoute != .codexCLI {
+            if p == .anthropic, let boundClaude, boundClaude != .anthropicAPI { continue }
             guard let account = p.keychainAccount else { continue }
             keys[p] = KeychainHelper.load(account: account.rawValue) ?? ""
         }
         // Claude's windows with no Anthropic key may go through OpenRouter (W41.app-openrouter-claude): read its key.
-        if keys[.anthropic]?.isEmpty == true, keys[.openrouter] == nil {
+        if requiredProviders.contains(.anthropic), keys[.openrouter] == nil,
+           boundClaude == .openRouter || (boundClaude == nil && keys[.anthropic]?.isEmpty == true) {
             keys[.openrouter] = KeychainHelper.load(account: LLMProvider.openrouter.rawValue) ?? ""
         }
         return make(spec, keys: keys,
                     claudeBinary: claudeBinary, route: claudeRoute, claudeBilling: claudeBilling,
-                    chatGPT: providers.contains(.openai)
+                    chatGPT: requiredProviders.contains(.openai)
                         && (chatGPTRoute == .plan || (chatGPTRoute == .apiKey && allowChatGPTPlanFallback))
                         && ChatGPTAuth.shared.isSignedIn ? ChatGPTAuth.shared : nil,
                     chatGPTRoute: chatGPTRoute,
-                    codexBinary: providers.contains(.openai) && chatGPTRoute == .codexCLI
+                    codexBinary: requiredProviders.contains(.openai) && chatGPTRoute == .codexCLI
                         ? CodexWindowTransport.binaryPath(defaults) : nil,
                     gate: gate, checkClaudeBilling: checkClaudeBilling,
-                    local: (LocalSegmenter.baseURL(defaults), LocalSegmenter.modelID(defaults)))
+                    local: (LocalSegmenter.baseURL(defaults), LocalSegmenter.modelID(defaults)),
+                    boundClaude: boundClaude, requiredProviders: requiredProviders)
     }
 }
