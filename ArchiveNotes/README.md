@@ -11,29 +11,23 @@ page (survives a computer move), attach Zotero references, organize with folders
 replication, and search everything full-text — designed to stay fast at **100,000 notes / 2 million
 words**.
 
-## Prime directive — file safety
+## Install
 
-- Archive Notes writes **only its own store** (UUID-folder Markdown + assets inside the `.archivenotes` library
-  the user made with File ▸ New Library… or opened with Open Library…; the first launch offers `~/Documents`). The archive **corpus is read-only** — durable-link
-  resolution and page rendering only; never a tag write, move, rename, or delete on a corpus file. (The
-  code guarantees this, not the OS: a granted archive folder is writable from Notes' sandbox.)
-- The **only** Finder-tag writer is `NotesTagProjector`, which mirrors a note's front-matter subjects,
-  canonical Quality (`Q1`–`Q3`; 0/unrated has no Q tag), and date into the existing
-  Year/Month/Day/Decade facets on that note's **own** `.md` file via
-  `ArchiveCore.CoordinatedTagWriter` — never onto corpus PDFs. Front matter remains authoritative, and
-  Notes records only the date facets it actually introduces so a matching third-party date tag stays
-  untouched. `Q1`–`Q3` are always Notes' own: a hand-applied `Q` tag that front-matter does not hold is
-  replaced or removed on the note's next save.
-- Never test against the real store or corpus — scratch/`mktemp`/`TESTOUT` output only. Full protocol:
-  [GUI_SAFETY.md](GUI_SAFETY.md).
+Requires **Apple silicon (M1 or later)** and **macOS 14 Sonoma or later**. Open the notarized
+Archive Suite DMG and drag Archive Notes to Applications. [Suite downloads](../README.md#install)
+
+Try the [Quick Start](../docs/QUICK_START.md#3-write-a-note-with-a-source-in-archive-notes) to write
+a note that cites a source page.
+
+## Library storage
+
+Choose **File ▸ New Library…** or **Open Library…**. A library is a single `.archivenotes` item in
+Finder containing Markdown notes and their attachments. Notes saves subjects, dates and quality
+in the Markdown front matter. It reads archive PDFs to display source pages and leaves the PDFs
+in place. Keep the library and your working archive on a local disk. Cloud drives can create
+conflicting copies or interrupt access.
 
 ## What it does
-
-> **Status:** W0–W8 shipped — the app is built and **data-safe** (all five tag-safety invariants, the
-> delete-last-instance guard, atomic writes, and autosave/flush are verified). The post-ship
-> **gap-closure** pass (W9) that wired the last built-but-unexposed features closed 2026-10-11; its
-> deferrals and deviations are in `../execution-plans/archive-notes/00-overview.md` §17.
-> [CLAUDE.md](CLAUDE.md) is the authoritative record.
 
 - **Notes** — a note is a single Markdown file with a title, date, quality rating, and
   subjects, all in durable YAML front-matter. Styled editor with a raw-Markdown toggle (⌘/).
@@ -115,8 +109,7 @@ store or corpus** — [GUI_SAFETY.md](GUI_SAFETY.md).
 - [CLAUDE.md](CLAUDE.md) — authoritative app guide: Core Directive, stack & build, the full
   Implementation Map.
 - [AGENTS.md](AGENTS.md) — multi-agent / worktree workflow, ownership lanes, and verification policy.
-- [GUI_SAFETY.md](GUI_SAFETY.md) — the test/GUI file-safety protocol (the one write surface,
-  scratch-only rules, the DEBUG scratch-write guard).
+- [GUI_SAFETY.md](GUI_SAFETY.md) — file safety when testing against a scratch library and archive.
 - [SMOKE_TEST.md](SMOKE_TEST.md) — the manual/driven GUI smoke-test procedure and record.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — open limits; fixed history in
   [KNOWN_ISSUES_HISTORY.md](KNOWN_ISSUES_HISTORY.md).
@@ -130,7 +123,7 @@ XcodeGen build · sandboxed; the store is an `.archivenotes` library package the
 shared [`ArchiveCore`](../packages/ArchiveCore) package for tags, PDF parsing, durable links, and the
 suite marker. The store is a set of UUID-folder Markdown notes (`NoteStore`), indexed into a
 disposable FTS5 cache (`NotesIndex`); folders/memberships/templates live in an
-`OrganizationStore` graph; `NotesTagProjector` is the single audited Finder-tag write surface. The index is
+`OrganizationStore` graph. The index is
 brought up to date from disk at launch and on File ▸ Reload Library, which also picks up notes and an
 `organization.json` changed outside the app (a sync service, another Mac) without a relaunch. Domain
 logic stays UI-free so the safety-critical write path is testable in isolation.

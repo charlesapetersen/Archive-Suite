@@ -4,11 +4,16 @@ The iPhone companion to **Archive Processor**'s Live Capture: photograph each pa
 it arrives in the Processor on the Mac, which reads, tags and files it. The phone keeps every photo on disk until
 the Mac confirms it has saved it, so a dropped connection loses nothing.
 
-Version **1.0** (`MARKETING_VERSION`, build `CURRENT_PROJECT_VERSION` 1 in `project.yml`), kept equal to the
-Android companion's (`../ArchiveCapture/app/build.gradle.kts`). Bump both together. The app icon is drawn by
-`swift release/make-app-icons.swift ios` from the repo root, the same tile as the Android launcher icon.
+## Install through TestFlight
 
-## Build
+Requires **iOS 17 or later** and Archive Processor on an Apple silicon Mac with macOS 14 or later.
+Install **TestFlight** from the App Store on your iPhone. Open your Archive Capture TestFlight
+invitation, tap **Accept** if prompted, and then **Install**. TestFlight builds expire after 90 days.
+The real-iPhone Wi-Fi and Drive relay checks on TestFlight are part of the prerelease acceptance pass.
+[Pair with the Mac](#pair-with-the-mac) · [Suite installation](../../README.md#install) ·
+[Quick Start](../../docs/QUICK_START.md#try-live-capture-with-a-phone)
+
+## Build from source
 
 Needs Xcode and XcodeGen (`brew install xcodegen`). The `.xcodeproj` is generated and gitignored.
 
@@ -49,15 +54,15 @@ A free Apple ID's install stops opening after seven days; steps 2 and 3 reinstal
 
 ## Pair with the Mac
 
-1. On the Mac, open Archive Processor's **Live Capture** tab. The **Pair the phone** box shows a QR code.
+1. On the Mac, open Archive Processor's **Live Capture** tab and click **Start**. The **Pair the phone** box shows a QR code.
 2. In Archive Capture, pick how the phone is connected, then tap **Scan QR code** and point the camera at it.
    Allow Local Network access when asked.
    - **Wi-Fi** — phone and Mac on the same network. Use it only on a network you trust.
-   - **Cable** — the USB cable, for networks that keep devices apart; the Mac reaches the phone through the cable
-     itself, so nothing else needs setting up.
-   - **Cloud** — your own Google Drive. Optional; it needs your own iOS OAuth client in the gitignored
-     `Config/DriveLocal.xcconfig` (`Config/Drive.xcconfig` says how; steps in
-     [`../ArchiveCapture/README-oauth.md`](../ArchiveCapture/README-oauth.md)). Without it, Drive sign-in is hidden.
+   - **Cable** — connect the phone by USB, unlock it and tap **Trust** if asked.
+   - **Cloud** — available when the build is configured for Google Drive. Sign in on the Mac in
+     **Settings ▸ Capture** before starting Live Capture, then use the same Google account on the phone.
+     Source builds get their OAuth client from `Config/DriveLocal.xcconfig`.
+     [Drive setup for source builds](../ArchiveCapture/README-oauth.md)
 
 Pairing is by QR only. **Show QR** on the Mac pairs a new phone.
 
@@ -82,8 +87,8 @@ free Apple ID can only install on your own devices). Two routes:
   Optional overrides: `BUNDLE_ID`, `BUILD_NUMBER` (defaults to `git rev-list --count HEAD`, increasing on each
   commit), `EXPORT_METHOD` (`app-store-connect`, `release-testing`, `ad-hoc`, or `development`), `--archive-only`.
   `Info.plist` already declares `ITSAppUsesNonExemptEncryption = false`, all camera/photo/local-network/Bonjour usage
-  keys, and `PrivacyInfo.xcprivacy` declares the `UserDefaults` required-reason API (`CA92.1`), so uploads clear App
-  Store Connect validation cleanly. External testers wait for Apple's beta review of the first build.
+  keys, and `PrivacyInfo.xcprivacy` declares the `UserDefaults` required-reason API (`CA92.1`).
+  External testing starts after Apple approves the build for beta testing.
 - **Ad hoc**: up to 100 registered devices per year. Add each tester's UDID in the developer portal, run
   `DEVELOPMENT_TEAM=<team id> EXPORT_METHOD=release-testing release/build-ios-archive.sh 1.0.0`, and send the
   exported `.ipa` (installed through Finder or Apple Configurator).

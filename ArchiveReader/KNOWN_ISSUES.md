@@ -49,17 +49,13 @@ Keep the PDF and its `.archivesuite.json` companion together. When renaming the 
 companion to match, keeping the full PDF filename before `.archivesuite.json`. Reader's Finder
 rename repair offer uses embedded Suite identity and is available for PDFs filed with that identity.
 
-## Finder tags are no longer written or mirrored (W49.storage-finder-drop-mirror, 2026-11-28)
+## Catalogue companions and legacy Finder tags (W49.storage-finder-drop-mirror, 2026-11-28)
 
-- **New Processor output carries no Finder tags.** Owner call (2026-11-27 walkthrough, `W49.storage-finder-drop-mirror`,
-  superseding `W49.storage-finder-owner-ok`): Finder-tag writing and mirroring are removed across Processor, Reader, and
-  Archive Notes. A PDF the Processor files keeps its fields, read state included, only in its catalogue companion. A
-  folder read without File ▸ Use Catalogue Companions for This Folder lists only legacy Read- or Unread-tagged PDFs.
-  A folder left in Finder-tag mode offers Catalogue Mode when a companion is present. The offer appears
-  below the listed files or in the empty state (W49.storage-finder-reader-mirror). A companion
-  filed while the folder is open counts as soon as the file watcher reports it (W49.reader-mirror-followups). One-way
-  reading and adopting of pre-app legacy Finder-tagged folders remain intact (accepted: owner call,
-  `W49.storage-finder-drop-mirror`).
+- **New Processor output stores its fields in catalogue companions.** Reader updates the companion
+  in Catalogue Mode. A folder left in Finder-tag mode lists legacy Read- or Unread-tagged PDFs and
+  offers Catalogue Mode when companions are present. Legacy mode supports deliberate Finder-tag
+  edits. The one-way adoption tool can carry those tags into a separate catalogue archive
+  (accepted: owner call, `W49.storage-finder-drop-mirror`).
 
 ## Accessibility audit of the preview and document windows (W49.ui-fails-under-coverage, 2026-11-27)
 

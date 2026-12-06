@@ -237,19 +237,20 @@ Photograph documents with a phone companion — **Android** (`ArchiveCapture/`, 
 
 ## Settings & Tools
 
-- **Settings window (⌘,)** — `Views/SettingsView.swift`, a `Settings { }` scene: seven tabs in the standard toolbar at one window size (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md` §5, Option B, owner 2026-11-25), each a grouped `Form` in `Views/Settings/`. Search accepts setting names and common terms across all tabs and opens each result at its control or group. **Processing** (`SettingsProcessingTab`): the scope bar (`SettingsScopeModel`, `SettingsScope.swift`: general defaults or the output folder's collection, its project and interview, the values it holds; layered rows (`SettingsKey`) show whether their value comes from the app, general settings, the project or the collection, and removing a saved choice restores the inherited value), Keep pages on this Mac and its privacy explanation beside This Mac and how you work and the four workflow presets (`SettingsPresets.swift`; none stored, the highlight is the matching one; Local HD is a managed Reader or the user's own server on this Mac, and choosing it uses a downloaded managed model, else that server, else asks to download the recommended model, never rewriting the server fields, `WorkflowPreset.localHDPlan`), one **Reader** menu (`SettingsReaderPicker.swift`, `ReaderChoice`: Apple Vision, the on-device model, the CLI, the gateway or a provider's model, standing for the four backend flags and the per-provider model), the handwriting split, Apple Vision's languages and text-only model, documents and tagging (the segmentation chooser), numeric date order and image dates, privacy and spending (no training, the spending limit, batch pricing), an "N Advanced settings in use" line (`AdvancedInUseBanner`, View and Restore Defaults), and the one estimate (`SettingsEstimateFooter`: 1,000 pages, details, and **Compare routes & trade-offs…**, which opens the settings sheet). **Appearance**: System, Light and Dark. Light Settings uses a tinted background behind the grouped controls. **Output**: preservation copies, PDF form, sizes, columns, the separate image, straightening, rotation, skip, Finder colours, the subject vocabulary (`TagVocabularySheet`). **Capture**: live mode, labels, the Drive relay behind a disclosure. **Models**: built-in and downloadable models, including Apple Vision, the Qwen page readers, Gemma 3 12B and the newspaper layout helper. **Accounts**: the CLI agent and the ChatGPT plan, API keys. **Advanced** (`SettingsAdvancedTab`): the groups of `SettingsAdvanced` (`Settings/SettingsTabs.swift`), each with its reason: "Offer lower-scoring and experimental choices" (`DefaultsKeys.offerExperimentalRoutes` → `RouteTier`, which replaced the level switch for route rows: a loss, a floor, a trained model under the kit minimums or a lower-scoring reader is Advanced, `SettingsAdvanced.tier(of:)`/`why`), post-correction, the low-confidence switches, the hand placer and scanned-newspaper downloads, the gateway and local-server fields, the CLI path and model, the local segmenter server, custom models and prompt, thinking, the cascade, Vision tuning, pre-OCRed input, per-format searchable pages, previous image, image size, workers and the log. **One home per key:** `SettingsTabOwnership`; Processing owns the Tagging and Segmentation pickers. Process Files shows the tagging mode and keeps its batch-sized Advisor shortcut. Checked by `SettingsTabsTestDriver` / `scripts/test-settings-tabs.sh` (the table, each tab file's writes against it, the Advanced defaults against every literal `@AppStorage` default, route tiers, the reader flags and presets, and that no retired panel or split wording is back); the window: `SettingsTabsUITests` (VM, light and dark shots of every tab, the collection scope, the Advanced line, a preset). UI-test launches offer the experimental choices (`UITestLaunch.allSettingsShown`) unless a test passes `-offerExperimentalRoutes`. Shared with the main window via `@AppStorage`/UserDefaults + Keychain.
+- **Settings window (⌘,)** — `Views/SettingsView.swift`, a `Settings { }` scene: six tabs in the standard toolbar at one window size (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md` §5, Option B, owner 2026-11-25), each a grouped `Form` in `Views/Settings/`. Search accepts setting names and common terms across all tabs and opens each result at its control or group. **Processing** (`SettingsProcessingTab`): the scope bar (`SettingsScopeModel`, `SettingsScope.swift`: general defaults or the output folder's collection, its project and interview, the values it holds; layered rows (`SettingsKey`) show whether their value comes from the app, general settings, the project or the collection, and removing a saved choice restores the inherited value), Keep pages on this Mac and its privacy explanation beside This Mac and how you work and the three standard workflow presets (`SettingsPresets.swift`; none stored, the highlight is the matching one; Local HD is a managed Reader or the user's own server on this Mac, and choosing it uses a downloaded managed model, else that server, else asks to download the recommended model, never rewriting the server fields, `WorkflowPreset.localHDPlan`), one **Reader** menu (`SettingsReaderPicker.swift`, `ReaderChoice`: Apple Vision, the on-device model, the CLI, the gateway or a provider's model, standing for the four backend flags and the per-provider model), the handwriting split, Apple Vision's languages and text-only model, documents and tagging (the segmentation chooser), numeric date order and image dates, privacy and spending (no training, the spending limit, batch pricing), an "N Advanced settings in use" line (`AdvancedInUseBanner`, View and Restore Defaults), and the one estimate (`SettingsEstimateFooter`: 1,000 pages, details, and **Accuracy & Cost Advisor…**, which opens the settings sheet). Processing also holds Appearance (System, Light and Dark). Light Settings uses a tinted background behind the grouped controls. **Output**: preservation copies, PDF form, sizes, columns, the separate image, straightening, rotation, skip, container marker colours, the subject vocabulary (`TagVocabularySheet`). **Capture**: live mode, labels, the Drive relay behind a disclosure. **Models**: built-in and downloadable models, including Apple Vision, the Qwen page readers, Gemma 3 12B and the newspaper layout helper. **Accounts**: the CLI agent and the ChatGPT plan, API keys. **Advanced** (`SettingsAdvancedTab`): the groups of `SettingsAdvanced` (`Settings/SettingsTabs.swift`), each with its reason: "Offer lower-scoring and experimental choices" (`DefaultsKeys.offerExperimentalRoutes` → `RouteTier`, which replaced the level switch for route rows: a loss, a floor, a trained model under the kit minimums or a lower-scoring reader is Advanced, `SettingsAdvanced.tier(of:)`/`why`), post-correction, the low-confidence switches, the hand placer and scanned-newspaper downloads, the gateway and local-server fields, the CLI path and model, the local segmenter server, custom models and prompt, thinking, the cascade, Vision tuning, pre-OCRed input, per-format searchable pages, previous image, image size, workers and the log. **One home per key:** `SettingsTabOwnership`; Processing owns the Tagging and Segmentation pickers. Process Files shows the tagging mode and keeps its batch-sized Advisor shortcut. Checked by `SettingsTabsTestDriver` / `scripts/test-settings-tabs.sh` (the table, each tab file's writes against it, the Advanced defaults against every literal `@AppStorage` default, route tiers, the reader flags and presets, and that no retired panel or split wording is back); the window: `SettingsTabsUITests` (VM, light and dark shots of every tab, the collection scope, the Advanced line, a preset). UI-test launches offer the experimental choices (`UITestLaunch.allSettingsShown`) unless a test passes `-offerExperimentalRoutes`. Shared with the main window via `@AppStorage`/UserDefaults + Keychain.
 - **Tools tab** — `Views/ToolsView.swift`: **Compare Models** + **Test Resolution** (one-off diagnostics via `OCRProcessor.performResolutionTestCall`; Test Resolution reads at six fixed points, 10/20/40/60/80/100%, and shows text, a similarity badge and a word diff, no cost; disabled with no API key) + **Processing History** (past Process Files runs and their estimated cost).
 
 ---
 
 ## Settings Handbook
 
-How the figures in Settings and the Advisor ("Compare routes & trade-offs…") were measured, and what each processing
-stage does to a page. The Settings window says each of these in a sentence and links here from its `?` popovers
-(`Handbook` in `Views/SettingsView.swift`); this is the long form the redesign moved out of the window
-(W49.proc-settings-docs-tests-cleanup; the redesign plan's §6.4, deleted on shipping, readable at d1a9e011). Every route the bench
-measured, including those the app does not run, is in [ArchiveOCRBench](../ArchiveOCRBench/README.md) (its "How to
-read the page" and "Limits" sections).
+Open **Settings** (⌘,) to change how Processor reads and files your pages. **Search Settings**
+finds controls across Processing, Output, Capture, Models, Accounts and Advanced. Open
+**Accuracy & Cost Advisor…** in Processing for estimates on your material. The `?` popovers
+link to the measurements below. [Full benchmark and limits](../ArchiveOCRBench/README.md)
+
+Processor files each PDF with a separate `.archivesuite.json` catalogue record for Reader.
+Keep the pair together when copying your archive. [Try the Quick Start](../docs/QUICK_START.md)
 
 ### Reading figures
 
@@ -278,7 +279,8 @@ score zero. Manual grouping scores zero before checking. The after-checking esti
 break you review is corrected. The time limit applies to machine time, with your checking time shown separately.
 On-device steps run in sequence. Online steps can overlap them. Subscription routes use the plan's usage allowance.
 
-Measure checks a sample on this Mac. On a 141-page test set the document type check got 137 pages right.
+Measure checks a sample on this Mac and requires macOS 26 or later. On a 141-page test set the
+document type check got 137 pages right.
 You can edit the mix, including types it cannot detect. Registers use the figures for forms and tables.
 Document mix, period, languages and scripts determine which internal or public test material the Advisor uses.
 The usual comparison uses an English-language, 20th-century, Latin-alphabet panel.
@@ -310,9 +312,11 @@ Qwen3-VL scored higher on the pages it finished than its overall score suggests,
 reader retries its failures. These figures help compare the tested models on the same material. Your Mac and pages can
 give different results.
 
-The page readers share about 1.3 GB of support software and load one model at a time. A 16 GB Mac may need other
-apps closed during a run. Long answers can reach the reader's reply limit, especially whole newspaper pages. Read
-newspapers in regions or configure a fallback if you want a second reader to try those failures.
+Download a supported reader in **Settings ▸ Models**. The app sets up about 1.3 GB of shared MLX
+support software and loads one model at a time. A 16 GB Mac may need other apps closed during a run.
+The separate macOS on-device reader requires macOS 27 with Apple Intelligence enabled. Long answers
+can reach the reader's reply limit, especially whole newspaper pages. Read newspapers in regions
+or configure a fallback to have a second reader try those failures.
 
 On Apple silicon Macs with at least 18 GB of memory, OvisOCR3 is an optional page reader for photographed
 print and typescript. Download it in **Settings › Models**, choose **Apple Vision** as Reader in
@@ -335,8 +339,9 @@ are shown is corrected. Places the model is unsure of are shown to you to check,
 possible; places it is sure of are not shown, and a few of them are wrong.
 
 The local boundary model learned from one archive. On different material, especially handwriting, check the suggested
-breaks. The test-box and public figures for the app's downloadable 2B model use the higher-precision build run
-on FarmShare. The downloadable 8-bit build was checked on the development and locked boxes.
+breaks. The test-box and public figures for the 2B model use the higher-precision build run on FarmShare.
+The 8-bit build was checked on the development and locked boxes. The app offers downloads only
+when the model weights are published and available.
 A paid second model can flag disagreements and leave the local suggestions intact. Skim the other breaks too,
 since both models can make the same mistake. See [the segmentation results](../ArchiveOCRBench/README.md) for the
 test runs, the after-training comparisons and the accuracy estimates. In the

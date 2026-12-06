@@ -21241,3 +21241,10 @@ the same three lines and landing them separately would silently revert part of t
   Verified under the shared heavy-work lock with a warning-free Mac Debug build, 100 ArchiveProcessorTests via xcrun xctest, 97 release-driver lint checks, 95 Android unit tests, and 22 offline relay checks. The relay regression decoded QR images before and after sign-in, confirmed the same direct pairing fields and a published Drive epoch, and checked that sign-in leaves a stopped session stopped. An independent review checked the receiver lifecycle and Android scanner retry. The Android Compose regression checked warning visibility and accessibility.
   No migration written: nothing to migrate.
   <!-- /W50.rc-drive-signin-live-refresh -->
+
+- [x] **W50.rc-docs-sync — Release documentation sweep for the 1.0 READMEs and Help [S-M]** · §Archive Suite 1.0 release readiness (lane: docs,suite) (uses: light,build) — Completed 2026-12-06 (this commit).
+  The suite and five app READMEs describe the notarized Mac DMG with Agent Tools, signed Android APK, and iPhone TestFlight install. The docs explain the PDF catalogue companions, Notes metadata in Markdown, and one-way adoption of existing Finder tags. Reader’s explicit legacy-mode edits remain documented.
+  Processor’s README and Help handbook cover the six searchable Settings tabs, downloadable local models, both PDF formats, unified metadata, and the Gemini 3.8 Flash comparison. Quick Start follows the current first-run screens, and Processor explains cloud reading on its first-run card.
+  Verified with a warning-free clean Processor Debug build under the shared heavy-work lock, local Markdown and Help anchor checks, the sample ZIP integrity check, and a redacted staged secrets scan.
+  No migration written: nothing to migrate.
+  <!-- /W50.rc-docs-sync -->

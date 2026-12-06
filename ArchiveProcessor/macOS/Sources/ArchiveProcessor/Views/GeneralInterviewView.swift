@@ -65,7 +65,7 @@ struct GeneralInterviewView: View {
                 choiceCard(
                     .fastFree,
                     title: "Fast & Free on this Mac",
-                    subtitle: "Uses built-in Apple Vision. Instant on typed and printed pages, $0, and nothing leaves this Mac.",
+                    subtitle: "Uses built-in Apple Vision to read typed and printed pages quickly, on this Mac and free of charge.",
                     symbol: "bolt"
                 )
 
@@ -158,7 +158,7 @@ struct GeneralInterviewView: View {
     }
 
     private var cloudSubtitle: String {
-        "Best accuracy on handwriting, dates, and tagging using your own Gemini, Claude, OpenAI, Mistral, or OpenRouter API key."
+        "Send pages to a cloud model to read difficult scans and suggest dates and tags. Uses your own API key."
     }
 
     @ViewBuilder

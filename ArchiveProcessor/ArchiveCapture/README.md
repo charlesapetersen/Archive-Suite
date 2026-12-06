@@ -4,11 +4,16 @@ The phone companion to **Archive Processor**'s Live Capture: photograph each pag
 it arrives in the Processor on the Mac, which reads, tags and files it. The phone keeps every photo on disk until
 the Mac confirms it has saved it, so a dropped connection loses nothing.
 
-Release version starts at **1.0.0** with Android version code **1**. Pass the suite release version and the next
-Android version code to the release build script. The version may include a prerelease suffix such as
-`1.0.0-beta.1`.
+## Install the signed APK
 
-## Build
+Requires **Android 8.0 or later** and Archive Processor on an Apple silicon Mac with macOS 14 or
+later. Open the signed Archive Capture APK shared with your beta invitation or attached to the
+public suite release. Android may ask you to allow installs from the app that opened the APK.
+After installation, open Archive Capture and allow camera access.
+[Pair with the Mac](#pair-with-the-mac) · [Suite downloads](../../README.md#install) ·
+[Quick Start](../../docs/QUICK_START.md#try-live-capture-with-a-phone)
+
+## Build from source
 
 Needs JDK 21 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.properties`). No device is needed to build
 or to run the unit tests.
@@ -21,7 +26,7 @@ cd ArchiveProcessor/ArchiveCapture
 The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. A first release build fetches the lint tooling, so
 run it online once.
 
-## Install on a phone (sideload)
+## Install a debug build over USB
 
 1. On the phone: Settings ▸ About phone ▸ tap **Build number** seven times, then Settings ▸ System ▸ Developer
    options ▸ turn on **USB debugging**.
@@ -32,19 +37,21 @@ Without a cable, copy the APK to the phone and open it; Android asks once to all
 
 ## Pair with the Mac
 
-1. On the Mac, open Archive Processor's **Live Capture** tab. The **Pair the phone** box shows a QR code.
+1. On the Mac, open Archive Processor's **Live Capture** tab and click **Start**. The **Pair the phone** box shows a QR code.
 2. In Archive Capture, choose how the phone is connected, then point the camera at the QR code:
    - **Wired (USB cable)** — the most reliable, and needs no shared network. Needs USB debugging on; the Processor
      keeps `adb reverse` in place itself.
    - **Wi-Fi (same network)** — phone and Mac on one network (port 48627). Use it only on a network you trust.
-   - **Cloud (Google Drive)** — your own Google Drive, for when neither works. Optional, and needs a one-time
-     Google setup: [`README-oauth.md`](README-oauth.md).
+   - **Cloud (Google Drive)** — for networks that block direct connections. In **Settings ▸ Capture**,
+     sign in to Drive on the Mac before starting Live Capture. Sign in with the same Google account
+     on the phone. A source build needs its own [Drive setup](README-oauth.md).
 
 Pairing is by QR only. **Show QR** on the Mac pairs a new phone.
 
 ## Release builds for testers
 
-Build the APK from the suite root. Android uses the signing certificate to decide whether an APK can update
+Build the APK from the suite root. Pass the suite release version, such as `1.0.0` or `1.0.0-beta.1`,
+and the next Android version code. Android uses the signing certificate to decide whether an APK can update
 an installed app, and uses the integer version code to order updates. Set `ANDROID_HOME` if your SDK is
 outside the default Homebrew location. The script uses SDK Build-Tools 36.0.0.
 
@@ -69,8 +76,8 @@ outside the default Homebrew location. The script uses SDK Build-Tools 36.0.0.
    release/build-android-apk.sh 1.0.0 1
    ```
 4. The script verifies the signature, package, version and non-debuggable manifest, then writes
-   `/tmp/ArchiveCapture-1.0.0.apk`. Hand testers that APK with the sideload instructions above. Keep the same
-   package and signing key and increase the version code for every distributed update, even when the visible
+   `/tmp/ArchiveCapture-1.0.0.apk`. Share that APK with the [signed install instructions](#install-the-signed-apk).
+   Keep the same package and signing key and increase the version code for every distributed update, even when the visible
    version name stays the same. Use the same signed build when testing Google Drive.
 
 Run the emulator checks before handing the build to testers.

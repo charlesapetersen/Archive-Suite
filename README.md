@@ -6,38 +6,41 @@ of thousands of scanned pages.
 
 | App | Role | Does |
 |-----|------|------|
-| **Archive Processor** | *Capture · OCR · Tag* | Photograph or import document images, OCR them (Apple Vision, app-managed local MLX models, or bring-your-own Gemini/Mistral/OpenRouter/Claude keys), and write archival PDFs (searchable or 2‑page image + OCR text) with per-PDF `.archivesuite.json` catalogue companions and optional Finder tags (subject, date, quality `Q1`–`Q3`, color, read state). Includes iPhone + Android capture companions (Live Capture). |
-| **Archive Reader** | *Find · Read · Triage* | Read and triage the PDFs the Processor produces: discovery walks your archive folder directly — **no Spotlight**, so a stale or dead index can never hide your files (~100k PDFs in ~10 s, instant warm start from a local cache, kept live by FSEvents) — chronological navigation, filter by subject/quality/read‑state/date, full‑text search, a two‑up image+OCR viewer, safe catalogue and Finder-tag editing, and one‑keystroke Read/Unread triage. |
+| **Archive Processor** | *Capture · OCR · Tag* | Import scans or capture with the Android and iPhone companions. Read pages with Apple Vision, downloadable models on your Mac, or a cloud model using your own key. File searchable or image-plus-text PDFs with `.archivesuite.json` catalogue companions. |
+| **Archive Reader** | *Find · Read · Triage* | Browse PDFs directly from your archive folder. Search OCR text, filter by subject or date, read the scan alongside its text, and update catalogue fields such as quality and read state. |
 | **Archive Notes** | *Note · Extract · Cite* | Provenance‑first Markdown note‑taking (`.archivenotes` libraries backed by a local SQLite FTS5 index) from the documents you read: notes and extracts keep **durable links** back to the exact source page (surviving moves), Zotero references, folders / smart folders / replication, and full‑text search — designed for 100k notes / 2M words. |
 
-They are **three separate apps by design** — you can run any one alone — but they share one contract
-and ship together. The Processor *writes* archival PDFs, catalogue records, and tags; the Reader *reads
-and edits* them; Notes *builds on* the Reader's durable links to cite exactly where a note came from.
+You can run each app on its own. Processor files each PDF with a catalogue companion that holds
+its subjects, dates, and other archive fields. Reader edits those fields in the companion. Notes uses
+Reader’s durable links to cite the exact source page and stores its own metadata in the Markdown
+note. Keep each PDF and its `.archivesuite.json` file together when copying or backing up an archive.
 The shared contracts are documented in [`SPEC/tag-format.md`](SPEC/tag-format.md) and
 [`SPEC/catalogue.md`](SPEC/catalogue.md).
 
 ```
    Archive Processor                         Archive Reader                        Archive Notes
    ┌───────────────────┐   archival PDFs    ┌───────────────────┐   durable links  ┌───────────────────┐
-   │ capture / import  │   + catalogue /    │ find (folder walk)│  ──────────────▶ │ Markdown notes    │
+   │ capture / import  │   + catalogue      │ find (folder walk)│  ──────────────▶ │ Markdown notes    │
    │ OCR (Vision / MLX │  ───────────────▶  │ read (image+OCR)  │   (archivereader │ extracts & quotes │
-   │ / API gateways)   │    Finder tags     │ triage / filter   │    source URIs)  │ Zotero & search   │
+   │ / API gateways)   │    companions      │ triage / filter   │    source URIs)  │ Zotero & search   │
    │ tag & classify    │                    │ edit safely       │                  │                   │
    └───────────────────┘                    └───────────────────┘                  └───────────────────┘
 ```
 
 ## Install
 
-The macOS release requires an Apple silicon Mac (M1 or later) with macOS 14
-Sonoma or later. Each app includes its third-party notices under
-`Contents/Resources/ThirdParty`. In Finder, Control-click the app and choose
-**Show Package Contents** to find them.
+The 1.0 Mac apps require an **Apple silicon Mac (M1 or later)** with **macOS 14 Sonoma or later**.
+The first distribution is a closed beta. Use the builds shared by the beta organizer. Public
+downloads will appear on the [Releases page](https://github.com/charlesapetersen/Archive-Suite/releases).
+During release preparation you can also [build from source](#build-from-source).
 
-**Build from source** — see [Build from source](#build-from-source) below. That is currently the only
-route: the earlier DMGs were built for private use and have been withdrawn, and no public release is
-posted yet. When one is, it will appear on the
-[Releases page](https://github.com/charlesapetersen/Archive-Suite/releases) as a single DMG holding
-all three apps plus **Agent Tools**.
+- **Mac.** Open the Apple-notarized Archive Suite DMG and drag **Archive Processor**, **Archive
+  Reader**, and **Archive Notes** to **Applications**. The disk image also includes **Agent Tools**.
+  Each app’s third-party notices are under `Contents/Resources/ThirdParty` inside its package.
+- **Android.** On an Android 8.0 or later phone, open the signed Archive Capture APK from the suite
+  release and follow Android’s install prompt. [Android instructions](ArchiveProcessor/ArchiveCapture/README.md)
+- **iPhone.** On an iPhone running iOS 17 or later, install TestFlight, open your Archive Capture
+  invitation, and tap **Install**. [iPhone instructions](ArchiveProcessor/ArchiveCaptureiOS/README.md)
 
 In any macOS app, choose **Help ▸ Check for Updates…** to look for a newer
 Archive Suite release. The check runs on demand and sends a public GitHub
@@ -45,19 +48,17 @@ request with no account, cookies, or installed version. Stable builds look for
 stable releases. Beta and release-candidate builds can also find published
 previews. If an update is available, you can open its release page in your browser.
 
-A note for whenever that lands: unsigned / self‑signed builds are **not notarized**. On macOS 15+
-(Sequoia and later), macOS removed the old Control‑click → Open shortcut; the first time you open each
-app from Applications, dismiss the Gatekeeper alert and then go to
-**System Settings ▸ Privacy & Security ▸ Open Anyway**. After that they launch normally.
-
-You can build just the apps you need, but the Suite is designed to be used together.
-
 The [five-minute Quick Start](docs/QUICK_START.md) uses a small Library of Congress sample
 to make a searchable PDF, open it in Reader and cite it in Notes.
 The [showcase mini-archives](docs/showcase-mini-archives/README.md) add Civil War correspondence,
 French constitutional dates, and a footnoted historical essay with a starter Notes library.
 
 ## Bring an existing archive
+
+Reader can browse legacy Finder-tagged folders. To adopt those tags into a catalogue, use the
+source checkout’s adoption tool to review a proposed catalogue and file copies into a separate
+archive. The import is one-way and preserves the originals. Future catalogue edits live in the
+companions. [Legacy Finder-tag adoption](SPEC/adoption.md)
 
 Use the Personal Repository Migration Kit from this source checkout. Start with
 `ArchiveProcessor/scripts/migrate-archive.sh` in Terminal and review the proposed records in a local
@@ -115,11 +116,9 @@ this same staging step. [MCPB packaging and signing](https://github.com/modelcon
 
 ## The irreplaceable-files guarantee
 
-Archival images cannot be re‑shot and their tagging is enormously time‑consuming. **Archive Reader
-never deletes, moves, renames, or alters any file's bytes or location** — the *only* thing it ever
-changes is a file's macOS Finder tags, and only as a deliberate, verified, reversible action routed
-through a single audited writer. See [`ArchiveReader/CLAUDE.md`](ArchiveReader/CLAUDE.md) → Core
-Directive.
+Archive Reader preserves the original PDFs and images in place. Catalogue metadata edits go to
+separate records, and Notes edits its own library. Reader’s legacy Finder-tag mode still allows
+deliberate edits to existing tagged archives. [Catalogue saves and recovery](SPEC/catalogue.md#guarded-local-saves-and-recovery)
 
 ## Repository layout
 
@@ -198,20 +197,17 @@ The suite smoke dispatcher starts with the shared packages, then their app consu
 Use `reader`, `notes`, or `processor` to run one app lane instead. The Processor lane makes two small OCR
 requests; all other lanes are free and do not use a corpus.
 
-**Optional — the Drive cloud relay.** Live Capture's LAN and USB transports need no setup at all. The
-Google Drive relay, for reading rooms whose Wi‑Fi blocks device‑to‑device traffic, needs an OAuth
-client you create yourself: it is bound to your app's package name and signing key, so no shared one
-can exist. Steps: [`ArchiveProcessor/ArchiveCapture/README-oauth.md`](ArchiveProcessor/ArchiveCapture/README-oauth.md).
-Builds without it work fine — only Drive sign-in is disabled.
+**Optional Drive relay for source builds.** Wi-Fi and USB work without a Google account. To build
+Archive Capture with Cloud mode enabled, configure an OAuth client for your companion app’s identity
+and signing setup. [Drive setup for source builds](ArchiveProcessor/ArchiveCapture/README-oauth.md)
 
 ## Status and expectations
 
-This is a working tool built for one historian's own archive, published because it may be useful to
-others doing the same work — not a supported product. It is maintained by an AI agent under the
-conventions in [CLAUDE.md](CLAUDE.md), with no CI. Known limitations are recorded honestly in each
-app's `KNOWN_ISSUES.md`, including an
-[accepted, unfixed weakness](ArchiveProcessor/KNOWN_ISSUES.md) in the Live Capture LAN transport —
-read that before using Live Capture over untrusted Wi‑Fi.
+Keep working archives and Notes libraries on a local disk and back them up with their companion
+files. Live Capture over Wi-Fi uses unencrypted HTTP. On an untrusted network, use a USB cable or
+the Google Drive relay where available. See the known limits for
+[Processor](ArchiveProcessor/KNOWN_ISSUES.md), [Reader](ArchiveReader/KNOWN_ISSUES.md), and
+[Notes](ArchiveNotes/KNOWN_ISSUES.md).
 
 ## Licence
 

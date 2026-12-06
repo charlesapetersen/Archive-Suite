@@ -4,6 +4,9 @@ In about five minutes, turn a historical scan into a searchable PDF and write a 
 to its source page. Start with the printed broadside. The four handwritten manuscript pages are
 there for comparison afterward.
 
+Use an Apple silicon Mac (M1 or later) with macOS 14 Sonoma or later.
+[Install Archive Suite and the phone companions](../README.md#install).
+
 ## Set up a practice folder
 
 Download the [Gettysburg Address sample ZIP](sample-mini-archive.zip?raw=true) (under 1 MB) and
@@ -14,13 +17,11 @@ drive. The sample includes the Library of Congress credits.
 
 ## 1. Make a searchable PDF in Archive Processor
 
-1. Open **Archive Processor**. Acknowledge the local-storage notice. In **Set up Archive
-   Processor**, click **Skip: free, on this Mac**. On a fresh setup, this uses Apple Vision to
-   recognize text without an account.
+1. Open **Archive Processor**. In **Quick Start**, click **Skip: free, on this Mac**.
+   On a fresh setup, this uses Apple Vision to recognize text without an account.
 2. In **Process Files**, click **Add Files…** and open **01 Gettysburg Address - printed
    broadside.jpg** from **Scans**. Under **Output Folder**, click **Choose…** and select
-   **Practice Archive**. If the new collection’s **Compare routes & trade-offs** sheet opens,
-   click **Cancel** to keep the current settings.
+   **Practice Archive**.
 3. Click **Start**. Wait for the run to finish. If Processor says the broadside’s rotation is
    unsure, you can still open the PDF. The scan is already upright. Keep the PDF and its matching
    `.archivesuite.json` file together. The small JSON file holds the PDF’s catalogue information.
@@ -32,9 +33,9 @@ button beside that message.
 
 ## 2. Open the PDF and copy its page link in Archive Reader
 
-1. Open **Archive Reader**. Acknowledge the local-storage notice and use **File ▸ Choose Archive
-   Folder…** to select **Practice Archive**. If Reader offers **Use Catalogue Companions for This
-   Folder**, click it.
+1. Open **Archive Reader**. Use **File ▸ Choose Archive Folder…** to select **Practice Archive**.
+   Reader opens the practice archive in Catalogue Mode. If you previously chose Finder-tag mode
+   for that folder, select **File ▸ Use Catalogue Companions for This Folder**.
 2. Double-click the broadside in the list. The viewer shows the scan and the recognized text.
    Choose **Edit ▸ Copy Archive Link to This Page**.
 
@@ -44,11 +45,9 @@ Rescan Archive Folder**.
 
 ## 3. Write a note with a source in Archive Notes
 
-1. Open **Archive Notes**. Acknowledge the local-storage notice. Name the new library **Practice
+1. Open **Archive Notes** and click **New Library…**. Name the new library **Practice
    Notes**, select **Archive Suite Sample** as its location and click **Make Library**. If Notes
    asks whether **Archive Suite Sample** is inside an archive, choose **Not in an Archive**.
-   Click **Restart and Switch**. If you cancelled the first prompt, use **File ▸ New Library…**
-   to bring it back.
 2. Choose **File ▸ Choose Archive Folder…** and select **Practice Archive** so Notes can preview
    its PDF. Choose **File ▸ New Note**. Click in the note body and write an observation such as
    “The broadside places Lincoln’s portrait above the speech.” Press Return and choose **Edit ▸

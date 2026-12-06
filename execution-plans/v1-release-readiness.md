@@ -51,11 +51,11 @@ Owner updates (2026-11-30 and **2026-12-02**):
 - **Decoupled to next release (owner, 2026-12-02):** `W46.newspaper-photo-truth`, `W49.proc-read-flag-newspaper-app`, and `W49.proc-read-flag-newspaper-whole-app` no longer block `W50.rc-reverify`.
 - **Cross-family pre-RC review (owner, 2026-12-02, Decision 3):** Pair two different model families for the pre-RC delta architecture review (`W49.proc-arch-review`) and `W50.rc-reverify` sign-off; require a failing test or cross-family refute-check for every finding.
 
-- **`W50.rc-docs-sync` [S-M]** (`lane: docs,suite`, `uses: light`):
-  - Sweep root `README.md`, `ArchiveProcessor/README.md`, `ArchiveReader/README.md`, `ArchiveNotes/README.md`, `ArchiveCapture/README.md`, `ArchiveCaptureiOS/README.md`, and in-app Help / first-launch copy so there are zero contradictions with the shipped 1.0 apps:
-    - Remove obsolete Finder-tag writing/mirroring claims (`W49.storage-finder-drop-mirror`) and clearly explain catalogue-native `.archivesuite.json` companions + one-way legacy Finder-tag adoption.
-    - Update Processor README for the current 7-tab Settings with search, app-managed local MLX models, searchable + 2-page PDFs, unified metadata, and `W46.model-sweep-owner-gemini` Gemini 3.8 Flash figures.
-    - Remove stale "in active development ahead of user testing" disclaimers, state Apple Silicon (M1+) & macOS 14+ clearly, document notarized DMG + Android APK + iPhone TestFlight installation, and link to `docs/QUICK_START.md`.
+- **`W50.rc-docs-sync`** — Complete. The suite and five app READMEs, Processor’s Settings
+  Handbook, and onboarding copy describe the catalogue workflow, one-way legacy adoption, and
+  1.0 install paths. The [Quick Start](../docs/QUICK_START.md) follows the current screens.
+  Processor’s Settings uses six searchable tabs since Appearance moved into Processing.
+  See [SUITE_TODO_DONE.md](../SUITE_TODO_DONE.md) for verification.
 
 - **`W50.rc-clean-vm-smoke` [M · Tier-2]** (`lane: suite`, `uses: build,vm`):
   - Build `/tmp/ArchiveSuite-1.0.0-beta.1.dmg` in **Release** mode via `release/build-suite-dmg.sh`, transfer it to a **clean Tart VM** (no Xcode, no Homebrew, no local signing cert, no pre-seeded `Application Support` symlinks or caches), mount the DMG, drag all three `.app` bundles into `/Applications`, and verify end to end:

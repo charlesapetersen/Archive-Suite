@@ -1,41 +1,48 @@
 # Archive Reader
 
-A native macOS app for **reading and triaging** large collections of historical-document PDFs that
-were OCR'd and tagged by [**Archive Processor**](../ArchiveProcessor) (its sibling). Built for
-historians and archivists working through thousands of scanned documents.
+A native macOS app for reading and triaging historical PDFs, including PDFs filed by
+[Archive Processor](../ArchiveProcessor/README.md). Built for historians and archivists working
+through thousands of scanned documents.
 
 Archive Reader is the *reading & triage* companion to Archive Processor's *capture & tagging*: find
 tagged PDFs, list them in chronological order, filter by tag / quality / read-state, search the
 OCR text, read them two-up (image + OCR text), copy text and file links, edit tags, and mark
-documents Read as you go. It ships with Archive Processor and Archive Notes as **Archive Suite** (this monorepo).
+documents Read as you go.
 
-## Prime directive — the files are irreplaceable
+## Install
 
-Archival images cannot be re-shot and their tagging was extremely time-consuming. Archive Reader
-**never deletes, moves, renames, or alters any existing archive file's bytes or location.** It changes
-**macOS Finder tags** only as a deliberate, verified, reversible user action through a single audited
-writer. Choosing a folder (in the Reader, or in Archive Notes) also creates one small identity file,
-`.archive-suite-root.json`, at the archive root if it has none; it is never rewritten. Reopening, browsing
-and tagging create no marker.
-Keep that identity file with the folder so copied archive links continue to resolve. See [CLAUDE.md](CLAUDE.md) → Core Directive & Safety
-Protocol.
+Requires **Apple silicon (M1 or later)** and **macOS 14 Sonoma or later**. Open the notarized
+Archive Suite DMG and drag Archive Reader to Applications. [Suite downloads](../README.md#install)
 
-Keep your archive folder on this Mac, outside iCloud Drive, OneDrive, Google Drive, Dropbox or
-another cloud drive. Cloud storage can download many files at once, create conflicting copies, or
-lose Finder tags. Reader warns when you choose an archive folder that macOS identifies as cloud-managed.
+Try the [Quick Start](../docs/QUICK_START.md#2-open-the-pdf-and-copy-its-page-link-in-archive-reader)
+with the sample archive.
+
+## Archive storage
+
+Reader preserves source PDFs and images in place. In Catalogue Mode, a deliberate metadata edit
+saves to the matching `<PDF filename>.archivesuite.json` record. Choosing an archive folder can
+create the small identity file `.archive-suite-root.json`. Keep it with the folder so copied
+archive links still work when the folder moves.
+
+Reader also opens legacy Finder-tagged folders, where deliberate Finder-tag edits remain available.
+To carry those tags forward into catalogue records, review and copy the archive using the one-way
+adoption tool. Later edits to the catalogue belong in the companions.
+[Legacy Finder-tag adoption](../SPEC/adoption.md) ·
+[Catalogue saves and recovery](../SPEC/catalogue.md#guarded-local-saves-and-recovery)
+
+Keep your working archive on a local disk. Cloud drives can interrupt access or split PDFs from
+their companions. Reader warns when macOS identifies the selected folder as cloud-managed.
 
 ## What it does
 
-> **Status:** in active development ahead of user testing; `CLAUDE.md` is the authoritative record and
-> `KNOWN_ISSUES.md` lists the open limits.
-
 - **Browse ordinary PDFs** by choosing **File ▸ Use Catalogue Companions for This Folder**.
-  Reader lists the PDFs and searches their existing text. A first metadata edit, container change, or
-  Manual Review creates a verified catalogue companion beside the relevant PDF. Browsing alone writes
-  no companion, and the original PDF bytes are preserved.
-- **Find** every PDF tagged `Read`/`Unread` under your archive root by walking the folder itself — no
-  Spotlight, so a stale or dead index can never hide your files. ~102k PDFs walk in ~10 s, a warm start
-  paints from the local index while it revalidates, and FSEvents keeps it live.
+  Reader selects Catalogue Mode automatically when a first scan finds catalogue companions and no
+  legacy `Read` or `Unread` PDFs. It lists the PDFs and searches their existing text. A first metadata
+  edit, container change, or Manual Review creates a verified catalogue companion beside the relevant
+  PDF. Browsing alone writes no companion, and the original PDF bytes are preserved.
+- **Find** PDFs by walking the archive folder directly. In legacy Finder-tag mode, the list includes
+  PDFs tagged `Read` or `Unread`. A warm start shows the local index while Reader checks the folder
+  for changes.
 - **Navigation window** shows Flag, Document date, File name, File tags, Quality and Read on a fresh
   setup. Needs attention appears when the library has files to check. Use **View ▸ Columns** or
   right-click a table header to add Type, Capture marker, Container or Item fields. Right-click a header
@@ -116,9 +123,9 @@ mark the start and continuation pages, choose **End Document & Tag**, and enter 
 You can close the review mid-card and resume it from the same menu. The outline lets you
 correct earlier groups and add or remove subjects across selected documents.
 
-**Save Changes to Existing Files…** shows proposed changes before updating Finder tags, item
-fields or verified catalogue records. **Review Updated Fields…** shows filed changes you can
-accept as the basis for the next save while keeping your draft decisions. **Save Existing Container
+**Save Changes to Existing Files…** previews updates to the catalogue companions in Catalogue
+Mode, or to Finder tags and item fields in legacy mode. **Review Updated Fields…** shows filed
+changes you can accept as the basis for the next save while keeping your draft decisions. **Save Existing Container
 Labels…** previews changes to matching filed runs, including files outside the review. Use the
 Library's Edit menu to undo a verified save. Container and item-field undo belongs to the
 current Reader window.

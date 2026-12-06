@@ -1,39 +1,50 @@
 # Archive Processor
 
-A native macOS application for processing historical archive photograph collections. Archive Processor performs OCR on scanned documents using cloud LLM providers or on-device Apple Vision, generates searchable PDFs, applies intelligent filesystem tags, and organizes files into archival collections.
+A native macOS app that reads historical scans and photographs with Apple Vision, downloadable local
+models, or cloud models. Archive Processor files reading PDFs with catalogue companions that store
+subjects, dates and other archive metadata.
 
 Built for archivists, historians, and researchers working with large digitized document collections.
 
-The app has three areas, selectable at the top of the window, plus a native Settings window:
+**Process Files** and **Live Capture** are the two areas of the main window.
 
 - **Process Files** — drop in images (or a folder) and run OCR + tagging + organization as a batch.
 - **Live Capture** — photograph documents with an **Android or iPhone** companion app and stream them to the Mac; optionally OCR/tag/PDF **each segment as you shoot** so processing finishes with capture.
-- **Tools** — one-off diagnostics: compare OCR across models, test how image resolution affects OCR, and look back over past runs.
-- **Settings (⌘,)** — all durable settings (provider, model, API key, rotation, tagging options, live-capture mode) in one place, with a live cost estimate for 1,000 files that updates as you change settings.
+
+Use the **Tools** menu for one-off diagnostics and **Settings** (⌘,) to configure processing and output.
 
 Keep your source files in a folder on this Mac, outside iCloud Drive, OneDrive, Google Drive, Dropbox
-or another cloud drive. Cloud storage can download many files at once, create conflicting copies, or
-lose Finder tags. The Processor explains this at first launch and warns before reading a selection
+or another cloud drive. Cloud storage can download many files at once or split PDFs from their
+companions. Processor warns before reading a selection
 that macOS identifies as cloud-managed.
+
+## Install
+
+Requires **Apple silicon (M1 or later)** and **macOS 14 Sonoma or later**. Open the notarized
+Archive Suite DMG and drag Archive Processor to Applications. The same DMG includes Archive Reader,
+Archive Notes and Agent Tools. [Suite downloads and phone setup](../README.md#install)
+
+Try the [Quick Start](../docs/QUICK_START.md) to file a sample PDF and open it in Reader.
 
 ## Features
 
 ### Cloud and on-device OCR
 
-Process scanned images through any of five cloud LLM providers or the free, local Apple Vision backend:
-
-| Provider | Models | Thinking Mode | Batch Processing |
-|----------|--------|---------------|------------------|
-| **Anthropic** | Claude Sonnet 4.6, Claude Opus 4.6 | Low / High | Yes |
-| **Google Gemini** | 3.8 Flash (default), 3.5 Flash Lite, 3.1 Flash Lite, 3.5 Flash, 3.1 Pro, 3 Flash Preview, 2.5 Flash, 2.5 Flash Lite, 2.5 Pro | Low / High | Yes |
-| **Mistral** | Mistral OCR 4.1 (`mistral-ocr-latest`) | — | Yes |
-| **OpenAI (ChatGPT)** | GPT-5.4 mini (default), GPT-5 nano, GPT-5 mini, GPT-5.4, GPT-5.5 | Low / High (reasoning models) | — |
-| **OpenRouter** | Qwen3-VL 235B (default), Qwen3.6 27B, GLM-5.3 Flash, Qwen3.8 Flash, Qwen3.5 9B — each pinned to one host | — | — |
-| **Apple Vision** | macOS Vision | — | — |
+Processor supports API keys from Anthropic, Google Gemini, Mistral, OpenAI and OpenRouter.
+Gemini 3.8 Flash is the initial Gemini and OpenRouter choice. Anthropic, Gemini and Mistral
+offer batch processing through direct API keys. [Provider and model reference](REFERENCE.md#llm-provider--model-selection)
 
 - Also supports an **OpenAI-compatible API Gateway** (custom base URL + model ID) for self-hosted or proxied endpoints, with user-supplied pricing for cost estimates — including a one-click **"Fill in OpenAI preset"** that prefills OpenAI's public endpoint, model, and pricing (a custom base URL then covers **Azure OpenAI** / proxies)
 - Or a **Local Agent CLI backend** — for an enterprise/subscription **Claude Code**, **Gemini CLI**, or **OpenAI Codex** entitlement with **no API key**: pick *Local CLI Agent* in Settings, point it at the installed CLI, and OCR runs through your existing subscription login (a guided *Set up* wizard for Claude Code and Gemini CLI, and a *Detect & Verify* check, are built in; Codex is chosen in the Settings tool picker). Only Claude Code has been checked end to end so far. Batch mode is skipped on this path; cost shows "Included in your subscription — usage limits apply."
-- Or choose **Apple Vision (on this Mac)** in Settings for free, on-device transcription with no API key or network request. It uses the Mac's performance cores and exposes language, fast-recognition, confidence, and custom-vocabulary controls. At the Standard or Advanced settings level, clear **Languages** in Reading to detect the language on each page. To specify languages, enter comma-separated tags such as `en-US, fr-FR`. With **Use an LLM for text-only judgement** off, choose **No tagging** in Settings › Processing for an offline run. Turn it on to send only Vision's extracted text (never the image) to a separately selected direct LLM for classification, dates, segmentation, and generated tags. Vision is strongest on clean typescript and weaker on handwriting or heavily skewed scans, where cloud vision-language models can be preferable, so it remains an added backend rather than the default.
+- **Apple Vision (on this Mac)** is the default on a fresh setup. It reads locally for free and works
+  best on clean typescript and print. For an offline run, choose **No tagging** and turn off cloud
+  text-only steps in **Settings ▸ Processing**. Choose local rotation in **Output** and leave image
+  correction off in **Advanced**.
+- **App-managed local models** read difficult scans or handwriting on the Mac after a one-time
+  download. Open **Settings ▸ Models** to see the models offered for your memory and their download
+  sizes. Processor sets up the shared MLX runtime and loads one model at a time. More capable
+  readers can require 16 GB or more of memory, and first reads include model-loading time.
+  [Local model benchmarks](REFERENCE.md#local-model-benchmarks)
 - Switch providers and models at any time (in **Settings**)
 - API keys stored securely in macOS Keychain
 - Cost estimation displayed before processing (standard pricing, and batch pricing too when batch mode is on)
@@ -48,10 +59,9 @@ Process scanned images through any of five cloud LLM providers or the free, loca
 
 ### Guided API-Key Setup
 
-You bring your own API keys, and the app makes that easy. A **first-run wizard** (and a **Set up keys**
-button in Settings) walks you through creating and pasting a **free** Gemini or Mistral key — both
-providers offer an OCR-capable free tier with **no credit card required** — or a pay-as-you-go **Anthropic**
-or **OpenAI** key (an OpenRouter key is pasted straight into Settings):
+On the first-run **Quick Start**, choose **Cloud AI with an API key** and **Add API key…**.
+You can also manage keys in **Settings ▸ Accounts**. Check your provider’s pricing and data terms
+before running a batch.
 
 - Step-by-step instructions with the exact console page to open for each provider
 - Paste-and-validate: a key that doesn't look right gets a warning, and **Validate key** confirms it with a
@@ -63,10 +73,13 @@ or **OpenAI** key (an OpenRouter key is pasted straight into Settings):
 
 ### PDF Output
 
-Each input image produces a two-page PDF:
+Choose the reading layout in **Settings ▸ Output ▸ PDF format**.
 
-- **Page 1:** The original image with any detected rotation applied
-- **Page 2:** Extracted OCR text with provider, model, and date metadata. Page height adjusts dynamically — text never overflows to a third page.
+- **Image + separate text page** produces a two-page PDF for each scan, with the image first
+  and its OCR text second. Merged documents keep that order for each scan.
+- **One searchable page where possible** fits an invisible text layer onto the image so you can
+  search and select text where it appears. Handwritten, mixed and register pages keep the separate
+  text page. Per-format choices are in **Settings ▸ Advanced**.
 
 ### Multi-Page Document Merging
 
@@ -75,6 +88,14 @@ When enabled, continuation pages are merged into a single PDF with their documen
 ### Image Orientation Correction
 
 Archive Processor checks whether each page is upright. In the recommended mode, two models on this Mac check the page first. If they cannot settle it, a remote gateway or OpenRouter can ask Gemini 3.7 Flash. The run estimate includes those calls. For folder photographs, the app uses the folder tab to judge orientation. In Settings you can choose a comparative model check on every page, use only the Mac's Vision detector, or turn rotation checks off. If a comparative check gets no usable vote, the app falls back to Apple Vision and reports the failed check and any pages left unturned in the run summary. The optional run log names the affected files.
+
+In the rotation comparison, the routes using 3.8 Flash and 3.7 Flash each got 116 of 119 held-out
+pages right at all four turns. Both started with the same local check.
+For dating documents with no year in their text, swapping in 3.8 Flash for the image step found
+52 of 91 years (57.1%) versus 53 of 91 (58.2%) with 3.7 Flash. Across all 227 scored documents,
+the counts were 183 and 184. Both routes supplied a false explicit year on 14 of 90 undated
+documents. The 3.8 run used Google AI Ultra through Colab and kept the 3.7 text pass for dating.
+[Gemini 3.8 Flash comparison](segbench-results/model-sweep-owner-gemini.md)
 
 To check rotation by hand, turn on **Review rotation** in Settings (it needs a detection mode). It is its own short pass, before the segmentation review: radio buttons for 0°, 90°, 180°, 270° with live thumbnail preview, and `[`/`]` rotate the focused image in 90° increments.
 
@@ -214,20 +235,12 @@ new, billable request.
 Choose **Tagging mode** and **Segmentation** in Settings › Processing, under **Documents and tagging**.
 Process Files shows the tagging mode for the run and explains when the selected input or reader changes what runs.
 
-When tagging is enabled, the app:
-
-1. **Segments** files into logical documents based on classifications (box/folder labels create boundaries; continuation pages are grouped with their document start)
-2. **Generates tags** for each segment via LLM, including:
-   - Year and month tags (e.g., `1968`, `03 March`)
-   - `Date Uncertain` when dates cannot be determined
-   - 2–6 subject tags (e.g., `Democratic Party`, `taxes`, `education`)
-   - Document format (letter, memo, report, etc.)
-   - Author and recipient information
-3. **Applies macOS Finder tags** to output PDFs:
-   - Text tags via `NSURLTagNamesKey`
-   - Color labels: Red for boxes, Purple for folders
-   - An **`Unread`** tag as the **last** tag on every output in automatic and manual tagging modes so freshly processed files are easy to spot and triage
-4. **Files a catalogue companion** beside each PDF, with its document membership and the applicable fields
+Processor groups continuation pages with their document start, with box and folder labels as
+boundaries. In automatic tagging, supported cloud routes use one metadata request per document
+to suggest subjects, dates, correspondents, item fields and enclosure links. Separate evidence
+checks and specialized routes can still make additional requests. Review the suggestions before
+filing. Reader gets the saved fields and document membership from the catalogue companion.
+[Metadata request and evidence checks](prompts.md#11-the-one-metadata-call-tags-date-names-item-fields-enclosure)
 
 ### Custom Tag Vocabularies
 
@@ -300,33 +313,40 @@ With No tagging, Undo can reopen an earlier page or label decision from Collecti
 ### Help, run history, and tools
 
 Use **Help › Handbook** for the Settings Handbook. **Help** also offers **Copy Diagnostics Info**,
-**Export Logs…**, and **Report a Bug / Send Feedback…**.
+**Export Logs…**, **Report a Bug / Send Feedback…**, and **Check for Updates…**.
 
-**Help › Run History** and **Window › Processing History** open the same window. It shows past Process
-Files runs, with the provider, model, file counts, and estimated cost for each run. You can also open
-the history from **Tools › View History…**. No API key is needed.
+**Help ▸ Run History** and **Tools ▸ Processing History** open the same window. It shows past Process
+Files runs with the provider, model, file counts and estimated cost.
 
-The **Tools** tab (next to Process Files and Live Capture) also offers two OCR diagnostics:
+The **Tools** menu also offers two OCR diagnostics.
 
 - **Compare Models** — run one image through several provider/model combinations side by side, with diff highlighting, and adopt a model directly from the results.
 - **Test Resolution** — OCR one image at 10, 20, 40, 60, 80 and 100% resolution and compare each reading with the full-size one (a similarity score and a word diff), then adopt a resolution. It shows the text, not the cost, and needs an API key, so it doesn't run with Apple Vision.
 
 ### Settings window (⌘,)
 
-All durable settings live in a native macOS Settings window: provider/model/API mode, a **separate API-key field per provider** (Anthropic / Gemini / Mistral / OpenAI / OpenRouter, plus Gateway when the gateway is on, each in the Keychain), Apple Vision's no-key local controls, input & processing (pre-OCR, batch, image resolution), rotation, tagging & segmentation options, custom models, and the Live Capture processing mode. The tagging **mode** dropdown is in Settings and also in the Process Files view for quick access; the output folder is chosen in the Process Files view.
+Use **Search Settings** from any of the six tabs to jump to a setting.
+
+| Tab | What you can change |
+| --- | --- |
+| **Processing** | Reader, document grouping, tagging, privacy, spending limits, Quick Start and appearance |
+| **Output** | PDF format, rotation, preservation copies and subject vocabulary |
+| **Capture** | Live Capture processing mode, container labels and Google Drive relay |
+| **Models** | Download and manage local readers and layout helpers |
+| **Accounts** | API keys stored in Keychain and command-line agent setup |
+| **Advanced** | Optional processing steps, experimental routes and custom backends |
 
 **Item fields on this Mac.** With fresh OCR and automatic tagging, a Mac model or Local Agent run suggests kind and byline from Qwen3-VL 8B and publication date from Qwen3.5 4B. The Reader's Checks section
 marks the suggestions as lower confidence and lets you confirm them. Turn off **Fill item fields on this Mac**
 under **Settings › Processing** to stop the two calls.
 
-Run `mlx_vlm.server --host 127.0.0.1 --port 8080` with the 4-bit models
-`mlx-community/Qwen3-VL-8B-Instruct-4bit` and `lmstudio-community/Qwen3.5-4B-MLX-4bit` available. The local
-requests stay on this Mac. The benchmark measured about 15.5 seconds and 9.0 GB peak for the 8B call, and about
-5.0 seconds and 4.8 GB peak for the 4B call, per document. Vision reading and loading or switching models add time.
+Download the models in **Settings ▸ Models** for the app-managed route. Item-field requests on this
+route stay on the Mac. The benchmark measured about 15.5 seconds and 9.0 GB peak for the 8B call
+and about 5.0 seconds and 4.8 GB peak for the 4B call per document. Reading the pages and loading
+or switching models add time.
 
-**Appearance** (top of Settings): System (the default, follows macOS), Light or Dark. The choice applies at once to every window, sheet and panel, and is restored at the next launch. The same setting, under the same name, is in the Reader and Notes.
-
-A **pinned pane on the right** recomputes live for 1,000 files (at your standard image size) as you change settings:
+The estimate in **Processing** updates as you change settings and shows cost and processing time
+for 1,000 pages.
 
 - **Cost** — broken out by phase: OCR, **rotation** (LLM rotation calls, which weren't counted before), tagging, collection ID and segmentation, with a standard total and, when batch mode is on, a batch total. Apple Vision, the Local Agent and a gateway with no pricing show a note in place of dollar figures.
 - **Time** — an estimate of *processing* time (network + LLM generation only, not human interaction), broken out per phase, calibrated from measured latencies and the pipeline's concurrency (OCR 4-wide, tagging 6-wide; rotation overlaps OCR). Interactive (non-batch) processing; batch mode returns asynchronously.
@@ -338,7 +358,8 @@ The image-resolution slider is a **target fraction of a standard image size** (d
 ### Catalogue companions
 
 Process Files and Live Capture file each new PDF with a matching `<PDF filename>.archivesuite.json`.
-The companion stores the PDF's current archive fields and its link to the document. A merged document
+The companion stores the PDF's current archive fields and its link to the document. Filed PDFs
+carry their archive metadata in the companions. A merged document
 has one PDF and one companion. When a document is split across PDFs, keep all of its pairs together
 so every page can find the companion that owns the shared document fields. OCR text stays in the PDF.
 
@@ -348,8 +369,8 @@ pairs before releasing the saved source photos.
 
 ### Preservation copies
 
-The initial setup interview keeps full-resolution originals by default. You can turn this off in
-**Settings › Processing › Answer the setup questions…**. Keeping them adds the size of the intake files
+**Keep untouched originals** is available in **Quick Start** and **Settings ▸ Output**.
+Keeping them adds the size of the intake files
 to your archive. Processor shows the known size before filing. Live Capture keeps the exact bytes
 the Mac received from the phone, and Process Files keeps the native files you admitted.
 In Finder, each new copy takes the filed PDF's base name and keeps its original extension.
@@ -379,14 +400,12 @@ Process PDFs that already contain OCR text (e.g., from a previous run):
   **Skip Labels and Start** still files PDFs in the tree. Folder labels use the folder names, even with Collection ID off.
 - Supported formats: JPEG, PNG, TIFF, HEIC, plus PDF (a multi-page PDF is read again page by page; with pre-OCRed input, PDFs only)
 
-**Compare routes & trade-offs** opens when you add the first files for a new output folder. It can also open for
-files already queued when you change the output folder. You can close the Advisor or open it yourself in
-**Settings › Processing** with that collection selected.
+Open **Accuracy & Cost Advisor…** in **Settings ▸ Processing** to compare routes for the selected
+collection.
 
 ### Other Features
 
 - **Cost estimator** — shows estimated cost before processing, updated dynamically as options change
-- **Source tag pass-through** — optionally copy existing Finder tags from source files to output PDFs
 - **Progress tracking** — real-time status messages and progress bar
 - **Error display** — full error text visible in the file pane
 - **Log file** — Turn on *Write a processing log file* in Settings to save a text file after processing. It lists the full source path and reason for each failed input.
@@ -398,11 +417,20 @@ Photograph documents with a phone and stream them straight into the pipeline —
 
 **On the phone:** shoot document pages with a full-resolution shutter; mark **Box** (red) and **Folder** (purple) with dedicated buttons; **End segment** finishes a document. Minimal on-phone tagging per segment: **Quality** (Unrated or Q1–Q3, with a per-page Q3 override via long-press) and **year/month**. Photos and their grouping/tags are written to disk immediately and uploaded via a durable, auto-retrying queue — so a photo (which can't be re-taken) is never lost, even across an app crash or an unplugged cable. (On Android, if the phone's saved record was out of date when the app died, the photos it recovers are held on the phone until you tap **Review** to tag and send them.) As each segment is confirmed on the Mac, its photos **leave the phone** (with a transfer animation), so images stream to the Mac in segments rather than piling up on the device.
 
-**Pairing:** the Mac shows a QR code (host / port / token); the phone scans it (or you can enter host/port/token manually). Each app first asks how the phone is connected (Android: Wired, Wi-Fi or Cloud; iPhone: Cable, Wi-Fi or Cloud) before it scans. Works over the LAN, and **both phones** also work over the **USB cable** with no shared Wi-Fi: for Android the Mac auto-runs `adb reverse` so the phone reaches `127.0.0.1`; for the iPhone the Mac opens tunnels into the app through macOS's `usbmuxd` and the app relays its uploads into them (open the app with the phone plugged in and unlocked; it must trust the Mac). The QR shows even when the Mac has no Wi-Fi address, for cable or cloud pairing. Pairing is stable across Mac restarts (persisted token + pinned port); the QR hides once a phone is paired. Once paired, the phone opens straight to the capture screen — use **Re-pair** there to return to the scanner and switch connection (e.g. from the cable to Wi-Fi) or Macs; captured photos are kept and upload once reconnected.
+**Pairing.** Start **Live Capture** on the Mac. Choose a connection on the phone and scan the Mac’s
+QR code. Use **Re-pair** on the phone to switch to another Mac or connection. Queued photos stay
+on the phone until they can be sent. [Android](ArchiveCapture/README.md#pair-with-the-mac) ·
+[iPhone](ArchiveCaptureiOS/README.md#pair-with-the-mac)
 
-**Transports (all behind one seam — same never-lose-a-photo pipeline):** direct **LAN** (default), **USB local relay** (Android over `adb reverse`; iPhone over usbmux tunnels into a local relay in the app), and a **Google Drive cloud relay** — the wireless fallback for **client-isolated networks** (public/guest/airport Wi-Fi that blocks device-to-device) and **off-site** capture. In cloud mode the phone uploads each captured object to the user's Google Drive and the Mac pulls + ingests them through the same segment pipeline (the Mac deletes each object after a durable receipt). The Mac side ships, and so does the **Android** phone side (checked end to end over a real Drive account; `drive.file` scope). On the **iPhone** the Drive transport is built, but Drive sign-in does not work yet: the app still carries a placeholder Google sign-in client id.
+**Connections.** Wi-Fi uses unencrypted HTTP and is for trusted networks. Both phones support USB.
+For networks that block direct connections, use the Google Drive relay with a build that offers
+Cloud mode. Sign in with the same Google account on both devices and start Live Capture after
+signing in on the Mac. Android’s signed APK was checked on a physical phone with the relay.
+The iPhone Wi-Fi and Drive checks on TestFlight are pending.
 
-**On the Mac**, each completed document segment pops an **auto-advancing tag card** — add subject tags (with autocomplete from your existing Finder tags) and adjust the phone's date/0–3 Quality rating. `0` is Unrated and writes no tag; `1`–`3` write canonical `Q1`–`Q3`. Tagging and saving are keyboard-driven (↑/↓ to pick a suggestion, ⇥ to complete, ⏎ to add a tag or, on an empty field, save and advance, ⌫ to delete the previous tag, esc to clear what you typed); **Skip** is a button only.
+**On the Mac**, use the tag card to add subjects and adjust the phone’s date or quality rating.
+Filed PDFs carry those choices in the catalogue companion. In the tag field, use ↑/↓ to pick a
+suggestion, Tab to complete it and Return to add it. Return on an empty field saves and advances.
 
 **Backup folder.** Every photo received from the phone is also kept in a durable, easy-to-find folder — **`~/Pictures/Archive Processor Live Capture`** — until the run's output is fully written. A **Backup Folder** button in the Live Capture tab opens it in Finder, so if anything goes wrong you can recover and copy the original photos yourself (they can't be re-taken).
 
@@ -425,11 +453,18 @@ OpenRouter’s instruction to refuse providers that may train still applies when
 - **UI:** SwiftUI (macOS native + iPhone companion), Jetpack Compose + CameraX (Android); iPhone capture uses AVFoundation
 - **Concurrency:** Swift async/await with TaskGroup for parallel processing (Swift 6 strict concurrency)
 - **PDF Generation:** Core Graphics with DCTDecode JPEG embedding and CTFramesetter for text layout
-- **Filesystem Tagging:** NSFileManager extended attributes (`NSURLTagNamesKey`, `NSURLLabelNumberKey`)
+- **Archive metadata:** `.archivesuite.json` companions for filed PDFs via ArchiveCore
 - **Networking:** URLSession with automatic retry and exponential backoff. Live Capture rides one transport-agnostic ingest seam: a lightweight `NWListener` HTTP receiver for the LAN/USB routes (Bearer-token auth; `GET /ping`, `POST /photo`, `POST /segment/complete`, `POST /session/complete`, `POST /phone/status`, `POST /session/disconnect`), plus a Google Drive object-store relay (`RelayObjectStore`/`FileRelay`) for the wireless cloud fallback
 - **Settings sharing:** durable settings persist in `UserDefaults`/`@AppStorage` (shared across the main window and the Settings window) + Keychain for API keys
 - **Key Storage:** macOS Keychain via Security framework
 - **Project Generation:** XcodeGen (`project.yml`)
+
+## Known limits
+
+Live Capture over Wi-Fi uses unencrypted HTTP. The Advisor’s document-kind measurement requires
+macOS 26 or later. The optional Apple Intelligence reader requires macOS 27, while built-in Apple
+Vision is available on macOS 14. Local readers need a one-time download and sufficient memory.
+[Known issues](KNOWN_ISSUES.md) · [Settings Handbook](REFERENCE.md#settings-handbook)
 
 ## Building
 
@@ -505,7 +540,7 @@ ArchiveProcessor/macOS/Sources/ArchiveProcessor/
 │   ├── DocumentSegmenter.swift        # Document boundary detection
 │   ├── TagGenerator.swift             # LLM-based tag generation
 │   ├── CollectionSegmenter.swift      # Collection identification and organization
-│   ├── MacOSTagger.swift              # macOS Finder tag application (+ trailing "Unread")
+│   ├── MacOSTagger.swift              # Legacy source tags and tags on working copies
 │   ├── ProcessorTagsWindow.swift      # Window ▸ Tags: rename, merge, remove over both vocabularies
 │   └── SystemTagsProvider.swift       # Subject autocomplete over the persisted TagVocabulary
 ├── Capture/                           # Live Capture
@@ -521,7 +556,7 @@ ArchiveProcessor/macOS/Sources/ArchiveProcessor/
 └── Views/
     ├── OCRView.swift                  # Process Files UI — main view (controlPanel + filePanel)
     ├── OCRView+*.swift                # extracted sheets/rows/diff: FileRowView, OCRRetrySheet, Segmentation/DocumentSegment/Collection review sheets, ModelSelection/ModelTestResults/ModelTestTypes, Resolution drop/test sheets, WordDiff
-    ├── SettingsView.swift             # Settings window (⌘,): seven tabs in Views/Settings/ + the `?` help popover and Handbook links
+    ├── SettingsView.swift             # Settings window (⌘,), tab search and Handbook links
     ├── ManageModelsView.swift         # Add/remove custom model IDs
     ├── ProviderKeyWizard.swift        # Guided first-run BYO-key setup
     ├── ToolsView.swift                # Compare Models + Test Resolution + Processing History
