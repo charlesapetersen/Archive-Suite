@@ -226,6 +226,11 @@ struct ContainerCatalog: Sendable {
 
     var isEmpty: Bool { rows.isEmpty }
 
+    static func workspace(rows: [String: ContainerRow]) -> ContainerCatalog {
+        ContainerCatalog(rootPath: "", rows: rows, rootLevelMap: .missing, fileDirectories: [],
+                         facetLists: facetLists(rows), warnings: [], contexts: [:])
+    }
+
     /// The shown values of `facet` across the listed files, with how many files carry each, most first.
     func facetValues(_ facet: ContainerFacet) -> [FacetValue] { facetLists[facet] ?? [] }
 

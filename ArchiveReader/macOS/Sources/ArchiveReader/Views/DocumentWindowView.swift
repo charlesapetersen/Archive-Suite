@@ -39,6 +39,11 @@ struct DocumentWindowView: View {
     private let handleWidth: CGFloat = 10
     private let minPane: CGFloat = 140
 
+    private func updateWorkspaceContext() {
+        let source = linkContext.source(for: model.currentURL.map { LibraryIndexPath($0).value })
+        model.updateArchiveContext(target: source?.target, index: source?.index)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             // View ▸ Thumbnails (W40.reader-page-views). The contact sheet shows every page itself, so the
@@ -86,17 +91,26 @@ struct DocumentWindowView: View {
         .onChange(of: model.showingThumbnails) { _, visible in thumbnailsVisible = visible }
         .onChange(of: model.invertingImages) { _, on in invertImages = on }
         .onChange(of: findFocused) { model.findFieldFocused = findFocused }
-        .onReceive(linkContext.$target.combineLatest(linkContext.$jpegPartnerIndex)) { target, index in
-            model.updateArchiveContext(target: target, index: index)
+        .onReceive(linkContext.$target.combineLatest(linkContext.$jpegPartnerIndex, linkContext.$additionalSources)
+            .receive(on: DispatchQueue.main)) { _, _, _ in
+            updateWorkspaceContext()
         }
+        .onChange(of: model.currentFilePath) { _, _ in updateWorkspaceContext() }
         .onAppear {
-            model.followCatalogueRotation(router.nav)
+            let navigation = router.nav ?? router.navigationModel()
+            model.canReadDocument = { [weak navigation] in navigation?.liveDocumentIsGranted($0) == true }
+            model.followCatalogueRotation(navigation)
             model.showingTagEditor = infoVisible
             model.showingThumbnails = thumbnailsVisible
             model.invertingImages = invertImages
             fraction = defaultFraction
             let openingSelection = router.documentWindows.takePendingReveal(for: selection) ?? selection
-            if let openingSelection { model.load(openingSelection) }
+            if let openingSelection {
+                guard openingSelection.filePaths.allSatisfy({
+                    navigation.liveDocumentIsGranted(ExactFileURL.make($0))
+                }) else { return }
+                model.load(openingSelection)
+            }
             prefetchImagePages()
             if let page = openingSelection?.initialPage {
                 model.goToPDFPage(page)

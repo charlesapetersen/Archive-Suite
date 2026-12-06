@@ -111,8 +111,8 @@ extension NavigationModel {
         var total = 0, noDate = 0, noQuality = 0, dateUncertain = 0, bothReadUnread = 0, markers = 0
     }
     var dataQuality: DataQuality {
-        var q = DataQuality(); q.total = library.files.count
-        for f in library.files {
+        var q = DataQuality(); q.total = presentationLibrary.files.count
+        for f in presentationLibrary.files {
             if f.tags.year == nil { q.noDate += 1 }
             if f.tags.quality == nil { q.noQuality += 1 }
             if f.tags.dateUncertain { q.dateUncertain += 1 }
@@ -172,6 +172,10 @@ extension NavigationModel {
 
     /// `paths` nil copies the list's selection; the document window passes its open file.
     func copyArchiveLinks(paths: [String]? = nil) {
+        if hasAdditionalArchives {
+            copyWorkspaceArchiveLinks(paths: paths)
+            return
+        }
         let files = tagTargets(paths)
         guard !files.isEmpty, let rootPath = rootStore.discoveredPathPrefix else {
             statusMessage = "Choose an archive folder first."
@@ -207,7 +211,10 @@ extension NavigationModel {
     /// Shared by navigation and document/preview copies. No marker write until every read-side
     /// prerequisite is ready. Return the committed target synchronously (Combine publishes later).
     func prepareArchiveLinkCopy(for fileURL: URL? = nil) -> ArchiveLinkTarget? {
-        guard let root = rootStore.root, let rootPath = rootStore.discoveredPathPrefix else {
+        let filePath = fileURL.map { LibraryIndexPath($0).value }
+        let store = filePath.flatMap(archiveStore(containingPath:)) ?? rootStore
+        guard let archive = workspaceRoots.first(where: { $0.store === store }),
+              let root = store.root, let rootPath = store.discoveredPathPrefix else {
             statusMessage = "Choose an archive folder first."
             return nil
         }
@@ -220,24 +227,33 @@ extension NavigationModel {
             statusMessage = reason.message
             return nil
         }
-        guard library.jpegPartnerScanStatus == .ready,
-              let index = library.jpegPartnerIndex, index.isClean else {
-            statusMessage = jpegPartnerUnavailableMessage
+        guard archive.library.jpegPartnerScanStatus == .ready,
+              let index = archive.library.jpegPartnerIndex, index.isClean else {
+            statusMessage = jpegPartnerUnavailableMessage(for: archive.library)
             announce(statusMessage)
             return nil
         }
-        guard let marker = rootStore.prepareMarkerForLinkCopy() else {
-            statusMessage = rootStore.markerState.degradation?.message ?? "Choose an archive folder first."
+        if let marker = RootMarkerState.reading(root).durableMarker,
+           workspaceRoots.contains(where: { item in
+               item.store !== store && item.store.root.map { RootMarkerState.reading($0).durableMarker?.guid == marker.guid } == true
+           }) {
+            statusMessage = "More than one open folder has this archive’s identity. Close one copy before copying its link."
+            return nil
+        }
+        guard let marker = store.prepareMarkerForLinkCopy() else {
+            statusMessage = store.markerState.degradation?.message ?? "Choose an archive folder first."
             return nil
         }
         publishLinkTarget()
         return ArchiveLinkTarget(rootPath: rootPath, marker: marker,
                                  mainRootPath: ReaderArchiveLayout(grantedRoot: root).mainRoot.path,
-                                 preferenceGUID: rootStore.preferenceGUID)
+                                 preferenceGUID: store.preferenceGUID)
     }
 
-    var jpegPartnerUnavailableMessage: String {
-        switch library.jpegPartnerScanStatus {
+    var jpegPartnerUnavailableMessage: String { jpegPartnerUnavailableMessage(for: library) }
+
+    private func jpegPartnerUnavailableMessage(for archive: ArchiveLibrary) -> String {
+        switch archive.jpegPartnerScanStatus {
         case .needsCommonParentGrant:
             return "Choose the common folder containing both “\(ReaderArchiveLayout.mainDirectoryName)” and “\(ReaderArchiveLayout.jpegDirectoryName)” to use JPEG partners."
         case .scanning:
@@ -404,14 +420,14 @@ extension NavigationModel {
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
-        for url in limited { NSWorkspace.shared.open(url) }
+        for url in limited where liveDocumentIsGranted(url) { NSWorkspace.shared.open(url) }
     }
 
     /// File ▸ Print… from the list prints one file; with several selected it is off (W49.reader-print-open-app).
     var printFileURL: URL? { selectedFiles.count == 1 ? selectedFiles.first?.url : nil }
 
     func printSelection() {
-        guard let url = printFileURL else { return }
+        guard let url = printFileURL, liveDocumentIsGranted(url) else { return }
         if let refusal = ReaderPrinting.print(url) { statusMessage = refusal }
     }
 }

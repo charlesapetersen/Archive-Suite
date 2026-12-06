@@ -192,7 +192,7 @@ struct ArchiveReaderCommands: Commands {
                 if let doc, let linkContext { doc.copyArchivePageLink(context: linkContext) }
             }
             .keyboardShortcut(.copyPageLink)
-            .disabled(noReadingPane || linkContext?.target == nil)
+            .disabled(noReadingPane || linkContext?.source(for: doc?.currentURL.map { LibraryIndexPath($0).value }) == nil)
         }
 
         // File
@@ -205,6 +205,11 @@ struct ArchiveReaderCommands: Commands {
                 }
             }
             .keyboardShortcut(.chooseFolder)
+            Button("Add Archive Folder…") {
+                router.requestOnNavigation(openNavigationWindow: { openWindow(id: WindowID.navigation) }) {
+                    $0.chooseRoot(adding: true)
+                }
+            }
             Menu("Open Recent") {
                 let recent = RecentArchiveFolders.decode(recentFoldersData)
                 let current = nav?.rootStore.root?.path
@@ -224,8 +229,8 @@ struct ArchiveReaderCommands: Commands {
             }
             Menu("Recently Opened") {
                 let recent = readingHistory.recentlyOpened.filter { record in
-                    guard let root = router.nav?.rootStore.root else { return true }
-                    return RecentReaderDocuments.isInArchive(record.path, root: root)
+                    guard let model = router.nav else { return true }
+                    return model.archiveStore(containingPath: record.path) != nil
                 }
                 if recent.isEmpty { Button("No Recently Opened Documents") {}.disabled(true) }
                 ForEach(recent) { record in
@@ -233,11 +238,11 @@ struct ArchiveReaderCommands: Commands {
                     let name = url.lastPathComponent
                     let duplicate = recent.filter { URL(fileURLWithPath: $0.path).lastPathComponent == name }.count > 1
                     Button(duplicate ? "\(name) — \(url.deletingLastPathComponent().path)" : name) {
-                        if let root = router.nav?.rootStore.root, RecentReaderDocuments.canOpen(record.path, root: root) {
+                        if let root = router.nav?.archiveStore(containingPath: record.path)?.root, RecentReaderDocuments.canOpen(record.path, root: root) {
                             openWindow(id: WindowID.document, value: DocumentSelection(filePaths: [record.path]))
                         } else {
                             router.requestOnNavigation(openNavigationWindow: { openWindow(id: WindowID.navigation) }) { model in
-                                guard let root = model.rootStore.root, RecentReaderDocuments.canOpen(record.path, root: root) else {
+                                guard let root = model.archiveStore(containingPath: record.path)?.root, RecentReaderDocuments.canOpen(record.path, root: root) else {
                                     model.statusMessage = "This document is no longer available in the open archive."
                                     model.announce(model.statusMessage)
                                     return
@@ -255,10 +260,10 @@ struct ArchiveReaderCommands: Commands {
                 .keyboardShortcut(.rescan)
                 .disabled(nav == nil)
             Toggle("Use Catalogue Companions for This Folder", isOn: Binding(
-                get: { nav?.library.usesCatalogue ?? false },
-                set: { nav?.setCatalogueMode($0) }
+                get: { nav?.scopedArchive?.library.usesCatalogue ?? false },
+                set: { nav?.setScopedCatalogueMode($0) }
             ))
-            .disabled(nav?.rootStore.root == nil || nav?.catalogueEditSaving == true || nav?.tagBatch != nil)
+            .disabled(nav?.scopedArchive == nil || nav?.catalogueEditSaving == true || nav?.tagBatch != nil)
             Button(ReaderCommand.saveSearch.title) { nav?.showingSaveDialog = true }
                 .disabled(nav == nil)
             Button("Review Documents…") { nav?.showingManualReview = true }

@@ -91,6 +91,23 @@ lose Finder tags. Reader warns when you choose an archive folder that macOS iden
 - **Settings** (⌘,) groups preferences under **General**, **Reading & Copy**, and **Advanced / Library**.
 - Fully keyboard-operable.
 
+## Work with several archive folders
+
+Choose **File ▸ Add Archive Folder…** to open another folder alongside the one already open.
+When there are several folders, use **All Files** to search them together, or select an archive or
+subfolder in the sidebar to narrow the results. The **+** next to **Archives** adds another folder.
+Right-click an archive there to remove it from the workspace.
+
+Search, filters, smart folders, and container values cover the open archives. If two files have the
+same name, Reader shows which archive and folder each file is in. Each archive keeps its own folder
+access and exclusions. In **Settings ▸ Advanced / Library ▸ Excluded folders**, choose the archive
+whose exclusions you want to change. An archive link opens the file or page in the folder where it was
+copied, including after that folder moves. Open that archive in Reader before following its link.
+
+The folder opened with **Choose Archive Folder…** is the primary archive for metadata edits. Additional
+folders can be browsed and cited from the same workspace. To make one of those folders the primary
+archive, remove the current primary archive from the sidebar. Reader takes the next available archive.
+
 ## Review filed PDFs
 
 From the Library, choose **File → Review Documents…** to use the selection or review the PDFs

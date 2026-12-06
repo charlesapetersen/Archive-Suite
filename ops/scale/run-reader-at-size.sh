@@ -17,7 +17,7 @@
 # process under test, and any difference fails the run: the subject cannot vouch for itself.
 #
 #   ./ops/scale/run-reader-at-size.sh
-#   ./ops/scale/run-reader-at-size.sh --only sample      # or: --only synthetic, --only chain
+#   ./ops/scale/run-reader-at-size.sh --only sample      # or: --only synthetic, --only workspace, --only chain
 #   ./ops/scale/run-reader-at-size.sh --optimized        # build with -O, as Release ships
 #
 # Without --optimized the numbers are a Debug (-Onone) build's, which is what the unit bundle normally
@@ -53,6 +53,7 @@ case "$SAMPLE$SYNTHETIC" in
   *"Google Drive"*) echo "refusing: a root names the real corpus" >&2; exit 2 ;;
 esac
 [ "$ONLY" = chain ] && OUT="$HOME/Library/Caches/ArchiveSuiteScale/reader-chain"
+[ "$ONLY" = workspace ] && OUT="$HOME/Library/Caches/ArchiveSuiteScale/reader-workspace-at-size"
 [ "$OPTIMIZED" = 1 ] && OUT="$OUT-O"
 mkdir -p "$OUT"
 FAILED=0
@@ -105,7 +106,7 @@ if [ "$ONLY" = chain ]; then
   }
   serve & SERVER=$!
 fi
-if [ "$ONLY" != synthetic ] && [ "$ONLY" != chain ]; then
+if [ "$ONLY" != synthetic ] && [ "$ONLY" != workspace ] && [ "$ONLY" != chain ]; then
   [ -d "$SAMPLE" ] || { echo "no sample at $SAMPLE — run ArchiveReader/scripts/rehearsal-sample.py make" >&2; exit 2; }
   printf 'sample=%s\n' "$SAMPLE" >> "$HANDSHAKE.tmp"
   only_filter="-only-testing:ArchiveReaderTests/ReaderAtSizeTests/testIndexSearchAndHealthOnTheRealSample"
@@ -113,7 +114,10 @@ fi
 if [ "$ONLY" != sample ] && [ "$ONLY" != chain ]; then
   [ -d "$SYNTHETIC" ] || { echo "no synthetic tree at $SYNTHETIC — run ops/scale/run-scale-verify.sh --keep" >&2; exit 2; }
   printf 'synthetic=%s\n' "$SYNTHETIC" >> "$HANDSHAKE.tmp"
-  only_filter="$only_filter -only-testing:ArchiveReaderTests/ReaderAtSizeTests/testListAtOneHundredFiftyThousandFiles -only-testing:ArchiveReaderTests/ReaderAtSizeTests/testCatalogueAtOneHundredFiftyThousandFiles"
+  only_filter="$only_filter -only-testing:ArchiveReaderTests/ReaderAtSizeTests/testWorkspaceListAtOneHundredFiftyThousandRows"
+  if [ "$ONLY" != workspace ]; then
+    only_filter="$only_filter -only-testing:ArchiveReaderTests/ReaderAtSizeTests/testListAtOneHundredFiftyThousandFiles -only-testing:ArchiveReaderTests/ReaderAtSizeTests/testCatalogueAtOneHundredFiftyThousandFiles"
+  fi
 fi
 [ -z "$ONLY" ] && only_filter="-only-testing:ArchiveReaderTests/ReaderAtSizeTests"
 # Which build the time budgets in ReaderAtSizeTests apply to (W40.fix-reader-list-recompute-at-size).
@@ -161,7 +165,7 @@ if count == 0: sys.exit("listing: no paths under " + root)
 PY
 }
 
-if [ "$ONLY" != synthetic ] && [ -d "$SAMPLE" ]; then
+if [ "$ONLY" != synthetic ] && [ "$ONLY" != workspace ] && [ -d "$SAMPLE" ]; then
   listing "$SAMPLE" > "$OUT/sample-before.tsv" || { echo "could not list the sample" >&2; exit 2; }
   echo "sample listed: $(wc -l < "$OUT/sample-before.tsv" | tr -d ' ') paths"
 fi
@@ -184,7 +188,7 @@ grep -qE "Test Case.*' skipped" "$LOG" && fail "a case SKIPPED — the handshake
 # Compiler diagnostics only (a path:line: prefix); the test host's own os_log noise is not a warning.
 grep -E '^/.*:[0-9]+:[0-9]+: (error|warning): ' "$LOG" | sort -u | head -20
 
-if [ "$ONLY" != synthetic ] && [ -d "$SAMPLE" ]; then
+if [ "$ONLY" != synthetic ] && [ "$ONLY" != workspace ] && [ -d "$SAMPLE" ]; then
   if ! listing "$SAMPLE" > "$OUT/sample-after.tsv"; then
     fail "could not list the sample after the run"
   elif cmp -s "$OUT/sample-before.tsv" "$OUT/sample-after.tsv"; then

@@ -10,13 +10,27 @@ import ArchiveCore
 final class DeepLinkRouter: ObservableObject {
     let documentWindows = DocumentWindowRegistry()
 
+    private var retainedNavigation: NavigationModel?
+
+    func navigationModel() -> NavigationModel {
+        if let retainedNavigation { return retainedNavigation }
+        let model = NavigationModel()
+        retainedNavigation = model
+        return model
+    }
+
     weak var nav: NavigationModel? {
         didSet {
+            nav?.documentWindows = documentWindows
             objectWillChange.send()   // Settings' Excluded folders reads the root through it (W49.reader-ux-gaps-small)
             if let nav, chooseRootPending { runPendingChooseRoot(on: nav) }
             if let nav, let action = pendingNavigationAction {
                 pendingNavigationAction = nil
                 DispatchQueue.main.async { action(nav) }
+            }
+            if let nav, let pendingLink {
+                self.pendingLink = nil
+                DispatchQueue.main.async { self.dispatch(pendingLink, on: nav) }
             }
             if nav != nil {
                 DispatchQueue.main.async { ReaderShortcutBridge.shared.flushIfReady() }
@@ -26,6 +40,7 @@ final class DeepLinkRouter: ObservableObject {
 
     /// A menu command for the navigation window's model given with none attached (File ▸ Open Recent with only a
     /// document window open, W49.reader-ux-gaps-small): run once the window it opens has attached its model.
+    private var pendingLink: DurableLink?
     private var pendingNavigationAction: ((NavigationModel) -> Void)?
 
     func requestOnNavigation(openNavigationWindow: () -> Void, _ action: @escaping (NavigationModel) -> Void) {
@@ -60,9 +75,13 @@ final class DeepLinkRouter: ObservableObject {
     }
 
     func handle(_ url: URL) {
-        guard case .readerReveal(let guid, let rel, let page, let jpeg) = DurableLink(url: url) else {
-            return
-        }
-        nav?.revealAndSelect(rootGUID: guid, relativePath: rel, page: page, jpegRelativePath: jpeg)
+        guard let link = DurableLink(url: url), case .readerReveal = link else { return }
+        if let nav { dispatch(link, on: nav) }
+        else { pendingLink = link }
+    }
+
+    private func dispatch(_ link: DurableLink, on nav: NavigationModel) {
+        guard case .readerReveal(let guid, let rel, let page, let jpeg) = link else { return }
+        nav.revealAndSelect(rootGUID: guid, relativePath: rel, page: page, jpegRelativePath: jpeg)
     }
 }

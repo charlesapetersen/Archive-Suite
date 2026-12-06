@@ -70,7 +70,7 @@ func containerDisclosure(model: NavigationModel, files: [ArchiveFile], undoManag
     let file = files.count == 1 ? files.first : nil
     let editor = hasCatalog ? file.flatMap { model.containerCatalog.editor(forPath: $0.path) } : nil
     let detail = editor == nil ? nil : file.flatMap { model.containerCatalog.detail(forPath: $0.path) }
-    if !files.isEmpty, model.containerTree != nil {
+    if !files.isEmpty, model.containerTree != nil || model.hasAdditionalArchives {
         InspectorDisclosure("Container", id: "ar.inspector.container",
                             hasWarning: model.containerEditError != nil || !(editor?.warnings.isEmpty ?? true)
                                 || !(detail?.disagreements.isEmpty ?? true)) {
@@ -82,7 +82,17 @@ func containerDisclosure(model: NavigationModel, files: [ArchiveFile], undoManag
                                                                           forPath: file.path, undo: undoManager) },
                                  onShowWarning: { model.selectContainerWarning($0) })
                     .id(file.path)
-            } else if hasCatalog, files.count > 1 {
+            } else if let file, let row = model.containerRow(for: file.path), model.hasAdditionalArchives {
+                Grid(alignment: .leading) {
+                    ForEach(row.summary, id: \.field) { value in
+                        GridRow {
+                            Text(value.field.label).foregroundStyle(.secondary)
+                            Text(value.text).textSelection(.enabled)
+                        }
+                    }
+                }
+            } else if hasCatalog, files.count > 1,
+                      files.allSatisfy({ model.archiveStore(containingPath: $0.path) === model.rootStore }) {
                 ContainerSelectionSection(count: files.count, error: model.containerEditError,
                                           saving: model.containerEditSaving,
                                           onSet: { model.setContainerFieldForSelection($0, $1, paths: files.map(\.path),

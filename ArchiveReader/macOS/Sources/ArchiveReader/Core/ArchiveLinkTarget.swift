@@ -45,6 +45,24 @@ final class ArchiveLinkContext: ObservableObject {
     @Published private(set) var target: ArchiveLinkTarget?
     @Published private(set) var jpegPartnerIndex: JPEGPartnerIndex?
 
+    struct Source: Equatable {
+        let target: ArchiveLinkTarget
+        let index: JPEGPartnerIndex
+    }
+    @Published private(set) var additionalSources: [Source] = []
+
+    func setAdditionalSources(_ sources: [Source]) {
+        if additionalSources != sources { additionalSources = sources }
+    }
+
+    func source(for path: String?) -> Source? {
+        guard let path else { return nil }
+        if let target, let jpegPartnerIndex, ReaderArchiveLayout.isContained(path: path, underRootPath: target.rootPath) {
+            return Source(target: target, index: jpegPartnerIndex)
+        }
+        return additionalSources.first { ReaderArchiveLayout.isContained(path: path, underRootPath: $0.target.rootPath) }
+    }
+
     /// Live preparation, owned by NavigationModel; invoked only by the explicit copy command.
     var prepareForCopy: ((URL) -> ArchiveLinkTarget?)?
     var copyFailureMessage: (() -> String)?

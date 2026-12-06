@@ -13,8 +13,8 @@ extension NavigationModel {
         return catalogueSnapshot?.editableFacts(at: relative, physicalPageIndex: physicalPageIndex)
     }
 
-    func resolvedLibraryRoot(_ url: URL) -> ResolvedLibraryRoot {
-        ResolvedLibraryRoot(url: url, markerGUID: rootStore.rootMarker?.guid,
+    func resolvedLibraryRoot(_ url: URL, store: RootFolderStore? = nil) -> ResolvedLibraryRoot {
+        ResolvedLibraryRoot(url: url, markerGUID: (store ?? rootStore).rootMarker?.guid,
                             catalogueInstance: catalogueInstance(for: url))
     }
 
@@ -26,15 +26,40 @@ extension NavigationModel {
         } else {
             scope = nil
         }
+        indexer.grantedRootPath = rootStore.discoveredPathPrefix
         indexer.setRootCache(scope)
     }
 
     func startLibrary(_ url: URL) {
+        excludedFoldersForPrimaryRoot()
         configureContentIndex(for: url)
         let resolved = resolvedLibraryRoot(url)
         library.start(scope: url, markerGUID: resolved.markerGUID, catalogueInstance: resolved.catalogueInstance)
         // The tag ledger's Undo and Redo follow the mode at once (W49.reader-catalogue-undo-guard).
         refreshUndoHistory()
+    }
+
+    var scopedArchive: (store: RootFolderStore, library: ArchiveLibrary)? {
+        if let path = filter.pathPrefix, let store = archiveStore(containingPath: path),
+           let entry = additionalRoots.first(where: { $0.store === store }) {
+            return (store, entry.library)
+        }
+        return rootStore.root == nil ? nil : (rootStore, library)
+    }
+
+    func setScopedCatalogueMode(_ enabled: Bool) {
+        guard let archive = scopedArchive else { return }
+        if archive.store === rootStore {
+            setCatalogueMode(enabled)
+        } else if let entry = additionalRoots.first(where: { $0.store === archive.store }) {
+            setCatalogueMode(enabled, for: entry)
+        }
+    }
+
+    func setCatalogueMode(_ enabled: Bool, for entry: ReaderWorkspaceRoot) {
+        guard let root = entry.store.root, saveCatalogueMode(enabled, for: root) else { return }
+        startWorkspaceArchive(entry)
+        refreshFullTextSearchIfActive()
     }
 
     func setCatalogueMode(_ enabled: Bool) {
@@ -60,7 +85,7 @@ extension NavigationModel {
         return library.usesCatalogue
     }
 
-    private func saveCatalogueMode(_ enabled: Bool, for root: URL) -> Bool {
+    func saveCatalogueMode(_ enabled: Bool, for root: URL) -> Bool {
         guard let key = cataloguePreferenceKey(for: root) else { return false }
         if defaults.string(forKey: key).flatMap(UUID.init(uuidString:)) == nil {
             defaults.set(UUID().uuidString, forKey: key)
@@ -69,7 +94,7 @@ extension NavigationModel {
         return true
     }
 
-    private func catalogueChoice(for root: URL) -> Bool? {
+    func catalogueChoice(for root: URL) -> Bool? {
 #if DEBUG
         if library.isFixtureRoot {
             return fixtureCatalogueChoice ?? defaults.object(forKey: "ARUITestCatalogue").map { _ in

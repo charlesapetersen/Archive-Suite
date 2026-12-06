@@ -508,12 +508,16 @@ extension AdvancedSearch {
 
     /// The rules with every folder rule outside `rootPath` dropped (groups included), and whether any was.
     func droppingFolders(outside rootPath: String?) -> (search: AdvancedSearch, dropped: Bool) {
+        droppingFolders(outside: rootPath.map { [$0] } ?? [])
+    }
+
+    func droppingFolders(outside rootPaths: [String]) -> (search: AdvancedSearch, dropped: Bool) {
         var dropped = false
         func clean(_ rules: [SearchRule]) -> [SearchRule] {
             rules.compactMap { r in
                 if r.field == .group { var g = r; g.children = clean(r.children); return g }
                 guard r.field == .folder, !r.text.isEmpty,
-                      NavigationModel.sanitizedPathPrefix(r.text, against: rootPath) == nil else { return r }
+                      !rootPaths.contains(where: { NavigationModel.sanitizedPathPrefix(r.text, against: $0) != nil }) else { return r }
                 dropped = true
                 return nil
             }

@@ -39,6 +39,12 @@ struct PreviewSheet: View {
     @AppStorage("ar.preview.thumbnailsVisible") private var thumbnailsVisible = false
     @AppStorage("ar.preview.invertImages") private var invertImages = false
 
+    private func loadGrantedSelection(_ selection: DocumentSelection, showing: String? = nil) {
+        var granted = selection
+        granted.filePaths = selection.filePaths.filter { nav.liveDocumentIsGranted(ExactFileURL.make($0)) }
+        model.load(granted, showing: showing)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -51,10 +57,11 @@ struct PreviewSheet: View {
         .accessibilityIdentifier("ar.preview.content")
         .archiveLinkCopyError(model: model)
         .onAppear {
+            model.canReadDocument = { [weak nav] in nav?.liveDocumentIsGranted($0) == true }
             model.followCatalogueRotation(nav)
             model.showingThumbnails = thumbnailsVisible
             model.invertingImages = invertImages
-            model.load(selection)
+            loadGrantedSelection(selection)
             published = model            // → the nav window publishes it to the scene while we are up
             DispatchQueue.main.async { model.leftController.focus() }
         }
@@ -63,7 +70,11 @@ struct PreviewSheet: View {
         .onChange(of: model.invertingImages) { _, on in invertImages = on }
         // ↑/↓ browse the underlying file list: move the nav selection, then re-load the preview to match. After
         // ⇧↑/⇧↓ it opens on the row just added (the cursor), not on the run's first file.
-        .onChange(of: nav.selection) { model.load(nav.documentSelection(), showing: nav.selectionCursorPath) }
+        .onChange(of: nav.selection) { loadGrantedSelection(nav.documentSelection(), showing: nav.selectionCursorPath) }
+        .onChange(of: model.currentFilePath) { _, _ in
+            let source = nav.linkContext?.source(for: model.currentURL.map { LibraryIndexPath($0).value })
+            model.updateArchiveContext(target: source?.target, index: source?.index)
+        }
         // The list marks the file shown here "on view" (W40.reader-selection-current).
         .onChange(of: model.currentFilePath, initial: true) { nav.noteFileOnView(model.currentFilePath, by: model) }
         // Space toggles the preview closed (Finder-style); Esc also closes via the Done button.

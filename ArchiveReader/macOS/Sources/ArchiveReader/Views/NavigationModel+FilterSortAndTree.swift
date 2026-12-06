@@ -32,7 +32,7 @@ extension NavigationModel {
     }
 
     var emptyListState: LibraryEmptyState? {
-        let state = LibraryEmptyState.forPhase(library.phase, rowCount: library.files.count,
+        let state = LibraryEmptyState.forPhase(presentationLibrary.phase, rowCount: presentationLibrary.files.count,
                                                displayedCount: displayed.count)
         if state == .filteredOut, case .unavailable = indexFailure,
            ftsPaths?.isEmpty == true, !fullTextQuery.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -81,7 +81,7 @@ extension NavigationModel {
             marks.needsAttention = Set(formatStatuses.lazy.filter { $0.value.needsAttention }.map(\.key))
         }
         if sort.contains(where: { $0.field == .container }) {
-            marks.containers = containerCatalog.rows.compactMapValues { $0.cell.isEmpty ? nil : $0.cell }
+            marks.containers = presentationContainerRows.compactMapValues { $0.cell.isEmpty ? nil : $0.cell }
         }
         if sort.contains(where: { $0.field == .itemFields }) {
             marks.itemFields = itemFields.compactMapValues(\.columnText)
@@ -113,13 +113,14 @@ extension NavigationModel {
     func refreshFormatStatuses() {
         formatGeneration += 1
         let generation = formatGeneration
-        let paths = ReaderStages.measure("model.formatStatuses.paths") { library.files.map(\.path) }
+        let paths = ReaderStages.measure("model.formatStatuses.paths") { presentationLibrary.files.map(\.path) }
         Task { [weak self] in
             guard let self else { return }
-            let statuses = await self.indexer.formatStatuses(for: paths)
-            let classifications = await self.indexer.classifications(for: paths)
-            let itemFields = await self.indexer.itemFields(for: paths)
-            let count = await self.indexer.needsAttentionCount(among: paths)   // R-5: scope to the current library
+            let statuses = await self.workspaceIndexValues(for: paths) { await $0.formatStatuses(for: $1) }
+            let classifications = await self.workspaceIndexValues(for: paths) { await $0.classifications(for: $1) }
+            let itemFields = await self.workspaceIndexValues(for: paths) { await $0.itemFields(for: $1) }
+            let count = self.hasAdditionalArchives ? statuses.values.filter(\.needsAttention).count
+                : await self.indexer.needsAttentionCount(among: paths)
             guard generation == self.formatGeneration else { return }   // superseded by a newer refresh
             ReaderStages.measure("model.formatStatuses.publish") {
                 self.formatStatuses = statuses
@@ -176,7 +177,7 @@ extension NavigationModel {
         guard let d = defaults.data(forKey: viewStateKey),
               let s = try? JSONDecoder().decode(ViewState.self, from: d) else { return }
         var f = s.filter
-        f.pathPrefix = Self.sanitizedPathPrefix(f.pathPrefix, against: rootStore.discoveredPathPrefix)
+        f.pathPrefix = workspacePathPrefix(f.pathPrefix)
         filter = f
         // Coerce a persisted .relevance (stale from an older build) to the default sort.
         if !s.sort.isEmpty { sort = s.sort.first?.field == .relevance ? LibrarySort.default : s.sort }
@@ -225,9 +226,10 @@ extension NavigationModel {
         ftsSearchTask = Task { [weak self] in
             guard let self else { return }
             let result: ContentIndex.RankedSearch? = q.isEmpty
-                ? nil : await self.indexer.searchRanked(q, snippetLimit: self.ftsSnippetLimit,
-                                                       bodyOnly: self.library.usesCatalogue,
-                                                       historicalSpelling: historicalSpelling)
+                ? nil : await self.workspaceRankedSearch(snippetLimit: self.ftsSnippetLimit) { index, catalogue, limit in
+                    await index.searchRanked(q, snippetLimit: limit, bodyOnly: catalogue,
+                                             historicalSpelling: historicalSpelling)
+                }
             guard generation == self.ftsGeneration else { return }   // superseded by a newer search
             if let result {
                 self.ftsPaths = Set(result.paths)
@@ -306,7 +308,7 @@ extension NavigationModel {
         while snippetFill.resultGeneration == generation, !snippetFill.pending.isEmpty {
             let batch = Array(snippetFill.pending.suffix(Self.snippetFillBatch).reversed())
             snippetFill.pending.removeLast(batch.count)
-            let filled = await indexer.snippets(query, for: batch, bodyOnly: library.usesCatalogue,
+            let filled = await workspaceSnippets(query, for: batch,
                                                 approximateBranches: approximateBranches, historicalSpelling: historicalSpelling)
             guard snippetFill.resultGeneration == generation, ftsGeneration == generation else { return }
             // What the time budget did not reach goes back on the queue, still first in line.
@@ -346,7 +348,7 @@ extension NavigationModel {
     /// spelling most files use (`tagCounts`). Computed on demand (the finder is opened rarely) — never
     /// on the render path.
     var subjectFileCounts: [String: Int] {
-        Dictionary(uniqueKeysWithValues: tagCounts(library.files.lazy.map(\.subjects)).map { ($0.tag, $0.count) })
+        Dictionary(uniqueKeysWithValues: tagCounts(presentationLibrary.files.lazy.map(\.subjects)).map { ($0.tag, $0.count) })
     }
 
     /// The spelling the library already uses for `tag`, by tag identity, or nil when it has no such tag.
@@ -400,7 +402,7 @@ extension NavigationModel {
     /// show, or one the library changed since the list was built), or there are too many: the caller scans.
     func displayedPositions(of ids: Set<ArchiveFile.ID>) -> [Int]? {
         guard ids.count <= Self.selectionLookupLimit, !displayed.isEmpty else { return nil }
-        let rows = library.files(atPaths: ids.map(\.path))
+        let rows = presentationLibrary.files(atPaths: ids.map(\.path))
         guard rows.count == ids.count else { return nil }
         let sort = self.sort, marks = lastSortMarks, rank = ftsRank ?? baseRank
         var positions: [Int] = []
@@ -488,24 +490,24 @@ extension NavigationModel {
     // "unchanged" only ever
     // yields a briefly-stale derived cache, self-healing on the next real change; never a data risk.
 
-    /// React to a new `library.files`: rebuild only what actually changed, then recompute + index.
+    /// React to a new `presentationLibrary.files`: rebuild only what actually changed, then recompute + index.
     func libraryDidChange() {
-        let change = library.takeChange()
+        let change = presentationLibrary.takeChange()
         if ReaderStages.measure("model.applyRowChanges", { applyRowChanges(change) }) {
 #if DEBUG
             rowPatchesForTesting += 1
 #endif
             return
         }
-        let files = library.files
+        let files = presentationLibrary.files
         let ps = LibraryChangeSignature.paths(files)
         let pathsChanged = ps != pathsSig
-        if pathsChanged { pathsSig = ps; folderTree = ReaderStages.measure("model.buildFolderTree") { buildFolderTree() } }            // paths → folder tree
+        if pathsChanged { pathsSig = ps; ReaderStages.measure("model.buildFolderTree") { rebuildFolderTrees() } }            // paths → folder tree
         // Tag edits leave the path set alone. At scale the cache + sort pass used to block the
         // first frame with the verified chip for ~400 ms (50k rows, Debug). Prepare immutable data
         // off-main; smaller libraries keep the cheap synchronous path. No write or ledger work moves.
         if !pathsChanged, files.count >= 1_000 {
-            let revision = libraryRevision, view = viewRevision, filesRevision = library.filesRevision
+            let revision = libraryRevision, view = viewRevision, filesRevision = presentationLibrary.filesRevision
             let input = presentationInput(files), previousSubjects = subjectsSig
             let preparation = Task.detached(priority: .userInitiated) {
                 ReaderStages.measure("presentation.prepare") {
@@ -689,7 +691,7 @@ extension NavigationModel {
     /// newer refresh, or a whole rebuild that set them itself, supersedes it.
     func refreshSubjectsInBackground() {
         subjectsGeneration += 1
-        let generation = subjectsGeneration, files = library.files, previous = subjectsSig
+        let generation = subjectsGeneration, files = presentationLibrary.files, previous = subjectsSig
         Task { [weak self] in
             let result = await Task.detached(priority: .userInitiated) {
                 ReaderStages.measure("model.subjects (background)") { () -> (Int, [String]?) in
@@ -729,17 +731,20 @@ extension NavigationModel {
     }
 
     func finishLibraryChangeStages(_ files: [ArchiveFile], pathsChanged: Bool) {
-        // Filter excluded folders before indexing so excluded files are never added to the content index.
-        let filesToIndex = indexableFiles(files)
-        indexer.startIndexing(filesToIndex)             // incremental; no-op if running
+        indexPrimaryArchive(hasAdditionalArchives ? library.files : files)
         if library.usesCatalogue { refreshCatalogueEditHistory() }
         checkImproveOCRReceipts(libraryChanged: true)   // W44.reocr-reader: replaced files keep their dates
         if pathsChanged {
             refreshFormatStatuses()     // format status is path-keyed; tag-only edits can't change it
-            refreshContainers()         // so are containers: a container file is read for the paths listed
+            if !hasAdditionalArchives { refreshContainers() }
         }
-        restoreSelectionIfNeeded()                      // reading-session resume
-        applyPendingRevealIfPossible()                  // deep-link reveal deferral
+        restoreSelectionIfNeeded()
+        applyPendingRevealIfPossible()
+    }
+
+    func indexPrimaryArchive(_ files: [ArchiveFile]) {
+        let filesToIndex = indexableFiles(files)
+        indexer.startIndexing(filesToIndex)
         // Prune stale index rows — separate from startIndexing (a destructive delete must never ride
         // a harmless-on-empty indexing emission). Gated: settled + non-empty + root known.
         // Uses filesToIndex (excludes user-excluded folders) so excluded paths are eligible for pruning.

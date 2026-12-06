@@ -87,14 +87,14 @@ extension NavigationWindowView {
 
     var statusBar: some View {
         HStack {
-            if model.library.phase.isScanning {
+            if model.presentationLibrary.phase.isScanning {
                 ProgressView().controlSize(.small)
                 // Identified so a UI test can tell "cached rows, still revalidating" from "settled":
                 // rows on screen WITH this label is the revalidating paint, rows on screen WITHOUT it
                 // is settled, and a first scan has no rows at all (`W26.verify-fu2`).
                 Text("Scanning…").accessibilityIdentifier("ar.status.scanning")
             }
-            Text("\(model.displayed.count) shown · \(model.library.files.count) total in \(model.library.scopeDescription)")
+            Text("\(model.displayed.count) shown · \(model.presentationLibrary.files.count) total in \(model.presentationLibrary.scopeDescription)")
                 .foregroundStyle(.primary)
             if model.library.jpegPartnerScanStatus == .scanning {
                 ProgressView().controlSize(.small)
@@ -113,7 +113,7 @@ extension NavigationWindowView {
             // Degraded discovery says so here rather than leaving a confident-looking count over a list
             // that is missing whatever the pass could not read (the same treatment as a degraded
             // content index below, W23.m9).
-            if let f = model.library.discoveryFailure {
+            if let f = model.presentationLibrary.discoveryFailure {
                 Label(f.message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(ReaderColors.warning)
                     .lineLimit(1).truncationMode(.tail)
@@ -200,7 +200,8 @@ extension NavigationWindowView {
         // Open button — otherwise the menu shortcut opens the doc window but orphans the sheet.
         model.showingPreview = false
         let sel = model.documentSelection()
-        guard !sel.filePaths.isEmpty else { return }
+        guard !sel.filePaths.isEmpty, sel.filePaths.allSatisfy({ model.liveDocumentIsGranted(ExactFileURL.make($0)) })
+        else { return }
         openWindow(id: WindowID.document, value: sel)
     }
 }
@@ -346,7 +347,8 @@ extension View {
                                openWindow: OpenWindowAction) -> some View {
         focusedSceneValue(\.archiveLinkContext, context)
             .onChange(of: model.openViewerRequest) {
-                guard let sel = model.openViewerSelection, !sel.filePaths.isEmpty else { return }
+                guard let sel = model.openViewerSelection, !sel.filePaths.isEmpty,
+                      sel.filePaths.allSatisfy({ model.liveDocumentIsGranted(ExactFileURL.make($0)) }) else { return }
                 windows.open(sel) { openWindow(id: WindowID.document, value: $0) }
             }
     }

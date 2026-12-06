@@ -210,10 +210,11 @@ extension DocumentViewerModel {
             return
         }
         archiveLinkError = nil
-        copyArchivePageLink(target: target)
+        let index = context.source(for: LibraryIndexPath(urls[index]).value)?.index
+        copyArchivePageLink(target: target, partnerIndex: index)
     }
 
-    func copyArchivePageLink(target: ArchiveLinkTarget) {
+    func copyArchivePageLink(target: ArchiveLinkTarget, partnerIndex: JPEGPartnerIndex? = nil) {
         guard urls.indices.contains(index), let marker = target.marker else { return }
         // Snapshot the page at command time. Rendering is asynchronous, but a later document/page change
         // must not silently turn the user's copied citation into whatever happens to be visible later.
@@ -221,7 +222,7 @@ extension DocumentViewerModel {
         let page = focusedPageNumber
         let immediateItem = ArchiveLinkWriter.pageLinkWithoutThumbnail(
             fileURL: fileURL, page: page, rootPath: target.rootPath, marker: marker,
-            mainRootPath: target.mainRootPath, jpegPartnerIndex: jpegPartnerIndex
+            mainRootPath: target.mainRootPath, jpegPartnerIndex: partnerIndex ?? jpegPartnerIndex
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([immediateItem])
@@ -232,7 +233,7 @@ extension DocumentViewerModel {
             let item = await ArchiveLinkWriter.pageLink(
                 fileURL: fileURL, page: page, rootPath: target.rootPath, marker: marker,
                 thumbnailer: thumbnailer, mainRootPath: target.mainRootPath,
-                jpegPartnerIndex: jpegPartnerIndex
+                jpegPartnerIndex: partnerIndex ?? jpegPartnerIndex
             )
             guard archivePageLinkCopyGeneration == generation,
                   NSPasteboard.general.changeCount == expectedChangeCount else { return }
@@ -261,6 +262,12 @@ extension DocumentViewerModel {
         imageSource = .pdf
         guard urls.indices.contains(index) else { current = nil; loadError = nil; loaded = nil; return }
         let url = urls[index]
+        guard canReadDocument?(url) != false else {
+            current = nil
+            loaded = nil
+            loadError = "This document is no longer available in an open archive."
+            return
+        }
         #if DEBUG
         if reportsSwitches {   // the document window, not the preview
             ViewerSwitchProbe.shared?.switchStarted(bitmapReady: imagePrefetcher.image(path: url.path, pageIndex: 0) != nil)
@@ -308,7 +315,8 @@ extension DocumentViewerModel {
     /// The explicit action shared by both viewers. File Provider may take time, and moving to another
     /// file while it works must never switch the viewer back when the download finishes.
     func downloadAndShow() {
-        guard let url = currentURL, let cloudState, cloudState != .downloading else { return }
+        guard let url = currentURL, canReadDocument?(url) != false,
+              let cloudState, cloudState != .downloading else { return }
         self.cloudState = .downloading
         downloadTask = Task { [weak self] in
             let downloaded = await Task.detached(priority: .userInitiated) { ViewerCloudFile.download(url) }.value
@@ -337,6 +345,7 @@ extension DocumentViewerModel {
     func prepareNeighbours() {
         guard !Self.prefetchDisabled else { return }
         let wanted = [index + 1, index - 1].filter { urls.indices.contains($0) }.map { urls[$0] }
+            .filter { canReadDocument?($0) != false }
         var partners: [String: URL] = [:]
         for url in wanted { if let partner = jpegPartnerURL(for: url) { partners[url.path] = partner } }
         neighbours.retain(documents: Set(wanted.map(\.path)), jpegs: Set(partners.values.map(\.path)))

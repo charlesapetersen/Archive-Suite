@@ -26,6 +26,15 @@ final class DocumentWindowRegistry {
         entries.removeAll { $0.window == nil || $0.window === window || $0.viewer == nil }
     }
 
+    func closeDocuments(in rootPath: String) {
+        func contained(_ path: String) -> Bool { ReaderArchiveLayout.isContained(path: path, underRootPath: rootPath) }
+        pending = pending.filter { !contained($0.key) }
+        let windows = entries.compactMap { entry in
+            entry.viewer?.urls.contains(where: { contained(LibraryIndexPath($0).value) }) == true ? entry.window : nil
+        }
+        windows.forEach { $0.close() }
+    }
+
     func takePendingReveal(for selection: DocumentSelection?) -> DocumentSelection? {
         guard let selection, let path = selection.filePaths.first,
               selection == DocumentSelection(filePaths: [path]) else { return nil }

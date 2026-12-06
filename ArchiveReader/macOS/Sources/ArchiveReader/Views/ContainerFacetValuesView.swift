@@ -11,7 +11,7 @@ struct ContainerFacetFilterPopover: View {
         self.done = done
         self.openLevels = openLevels
         let initial = model.filter.activeContainerFacets.first?.facet
-            ?? ContainerFacet.allCases.first { !model.containerCatalog.facetValues($0).isEmpty }
+            ?? ContainerFacet.allCases.first { !model.presentationContainerCatalog.facetValues($0).isEmpty }
             ?? .container
         _facet = State(initialValue: initial)
     }
@@ -28,7 +28,7 @@ struct ContainerFacetFilterPopover: View {
             .labelsHidden()
             ContainerFacetValuesView(scope: .init(facet: facet, constraints: constraints,
                                                   revision: model.containerCatalogRevision),
-                                     catalog: model.containerCatalog, selected: model.filter.containerFacet(facet),
+                                     catalog: model.presentationContainerCatalog, selected: model.filter.containerFacet(facet),
                                      clear: { model.filter.setContainerFacet(facet, nil) },
                                      choose: { model.filter.setContainerFacet(facet, $0) })
             HStack {

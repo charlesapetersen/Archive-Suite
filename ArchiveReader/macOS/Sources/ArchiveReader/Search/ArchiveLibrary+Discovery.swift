@@ -249,7 +249,16 @@ extension ArchiveLibrary {
                 }
                 return
             }
-            let scan = CorpusWalker.scanFingerprints(root: jpegRoot,
+            guard let rootPath = CorpusWalker.discoveredPathPrefix(for: scope),
+                  let jpegPath = CorpusWalker.discoveredPathPrefix(for: jpegRoot),
+                  ReaderArchiveLayout.isContained(path: jpegPath, underRootPath: rootPath) else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.finishJPEGPartnerScan(nil, status: .incomplete, generation: generation,
+                                                rootGeneration: rootGeneration)
+                }
+                return
+            }
+            let scan = CorpusWalker.scanFingerprints(root: jpegRoot, followFileSymlinks: false,
                                                        isCancelled: { cancellation.isCancelled })
             let fresh = JPEGPartnerIndex(jpegRoot: jpegRoot, scan: scan)
             DispatchQueue.main.async { [weak self] in

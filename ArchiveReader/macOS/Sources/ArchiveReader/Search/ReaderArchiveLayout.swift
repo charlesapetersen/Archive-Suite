@@ -19,8 +19,10 @@ struct ReaderArchiveLayout: Equatable, Sendable {
         self.grantedRoot = grantedRoot
         let mainCandidate = grantedRoot.appendingPathComponent(Self.mainDirectoryName, isDirectory: true)
         var isDirectory: ObjCBool = false
-        let containsMainTree = FileManager.default.fileExists(atPath: mainCandidate.path,
-                                                               isDirectory: &isDirectory) && isDirectory.boolValue
+        let values = try? mainCandidate.resourceValues(forKeys: [.isSymbolicLinkKey])
+        let containsMainTree = values?.isSymbolicLink == false
+            && FileManager.default.fileExists(atPath: mainCandidate.path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
         mainRoot = containsMainTree ? mainCandidate : grantedRoot
         jpegRoot = grantedRoot.appendingPathComponent(Self.jpegDirectoryName, isDirectory: true)
         needsCommonParentGrant = grantedRoot.lastPathComponent == Self.mainDirectoryName

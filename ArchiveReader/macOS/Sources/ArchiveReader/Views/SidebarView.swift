@@ -57,19 +57,37 @@ struct SidebarView: View {
                 .padding(.trailing, 8)
             }
 
-            Section("Folders") {
-                SidebarItemRow(name: "All Files", systemImage: "tray.full", count: model.folderTree?.fileCount)
+            Section {
+                SidebarItemRow(name: "All Files", systemImage: "tray.full", count: model.hasAdditionalArchives ? model.archiveFolderTrees.reduce(0) { $0 + $1.fileCount } : model.folderTree?.fileCount)
                     .tag(SidebarView.allFilesTag)
                     .accessibilityIdentifier("ar.sidebar.allFiles")
-                if let root = model.folderTree {
-                    OutlineGroup(root.children, children: \.childrenOrNil) { node in
-                        SidebarItemRow(name: node.name, systemImage: "folder", count: node.fileCount)
-                            .tag(node.path)
-                            .help(node.path)
-                            .accessibilityIdentifier("ar.sidebar.folder")
-                            .contextMenu { folderMenu(node.path) }
+                if model.hasAdditionalArchives {
+                    OutlineGroup(model.archiveFolderTrees, children: \.childrenOrNil) { node in
+                        let isRoot = model.archiveFolderTrees.contains(where: { $0.path == node.path })
+                        folderRow(node, isRoot: isRoot)
+                    }
+                    ForEach(model.additionalRoots.filter { $0.store.root == nil }, id: \.id) { entry in
+                        Label(entry.savedName, systemImage: "externaldrive.badge.exclamationmark")
+                            .foregroundStyle(.secondary)
+                            .help("Archive folder unavailable")
+                            .contextMenu { Button("Remove Archive Folder") { model.removeArchive(entry) } }
+                    }
+                } else if let root = model.folderTree {
+                    OutlineGroup(root.children, children: \.childrenOrNil) { folderRow($0, isRoot: false) }
+                }
+            } header: {
+                HStack {
+                    Text(model.hasAdditionalArchives ? "Archives" : "Folders")
+                    if model.hasAdditionalArchives {
+                        Spacer()
+                        Button { model.chooseRoot(adding: true) } label: { Image(systemName: "plus") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Add Archive Folder")
+                            .help("Add another archive folder")
+                            .accessibilityIdentifier("ar.sidebar.addArchive")
                     }
                 }
+                .padding(.trailing, 8)
             }
         }
         .listStyle(.sidebar)
@@ -77,6 +95,34 @@ struct SidebarView: View {
         .onChange(of: selection) { _, new in applySelection(new) }
         .onChange(of: model.filter.pathPrefix) { _, _ in syncSelectionFromModel() }
         .onChange(of: model.scope?.id) { _, _ in syncSelectionFromModel() }
+    }
+
+    private func folderRow(_ node: FolderNode, isRoot: Bool) -> some View {
+        SidebarItemRow(name: node.name, systemImage: isRoot ? "archivebox" : "folder", count: node.fileCount)
+            .tag(node.path)
+            .help(node.path)
+            .accessibilityIdentifier(isRoot ? "ar.sidebar.archive" : "ar.sidebar.folder")
+            .contextMenu {
+                if isRoot {
+                    Button(ReaderCommand.revealInFinder.title) { model.revealFolderInFinder(node.path) }
+                    if let entry = model.additionalRoots.first(where: { $0.store.discoveredPathPrefix == node.path }) {
+                        Toggle("Use Catalogue Companions for This Folder", isOn: Binding(
+                            get: { entry.library.usesCatalogue },
+                            set: { model.setCatalogueMode($0, for: entry) }
+                        ))
+                    }
+                    Button("Remove Archive Folder") {
+                        if let entry = model.additionalRoots.first(where: { $0.store.discoveredPathPrefix == node.path }) {
+                            model.removeArchive(entry)
+                        } else {
+                            model.removePrimaryArchive()
+                        }
+                    }
+                    .disabled(node.path == model.rootStore.discoveredPathPrefix && !model.canChangePrimaryArchive)
+                } else {
+                    folderMenu(node.path)
+                }
+            }
     }
 
     /// A folder's right-click menu (W49.reader-ux-gaps-small).
@@ -87,6 +133,7 @@ struct SidebarView: View {
             .accessibilityIdentifier("ar.sidebar.folder.exclude")
         Button(ReaderCommand.containerLevels.title) { model.openContainerLevels(forFolder: path) }
             .accessibilityIdentifier("ar.sidebar.folder.containerLevels")
+            .disabled(model.archiveStore(containingPath: path) !== model.rootStore)
     }
 
     /// Perform the action for a newly-clicked row: enter a smart-folder scope, or scope to a folder.

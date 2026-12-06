@@ -444,10 +444,17 @@ enum CorpusWatchWork {
             var pathChanges: [CorpusPathChange] = []
             var subtreePaths = request.subtrees
 
+            let grantPath = CorpusWalker.discoveredPathPrefix(for: root) ?? root.path
+            func staysInsideGrant(_ url: URL) -> Bool {
+                guard let resolved = CorpusWalker.discoveredPathPrefix(for: url) else { return true }
+                return LibraryIndexPath(resolved).isContained(in: LibraryIndexPath(grantPath))
+            }
+
             for path in request.paths.sorted() {
                 guard !cancellation.isCancelled else { break }
                 let url = ExactFileURL.make(path)
-                let inspection = CorpusWalker.inspect(url)
+                let inspection: CorpusPathInspection = staysInsideGrant(url)
+                    ? CorpusWalker.inspect(url, followFileSymlinks: false) : .nonRegular
                 switch inspection {
                 case .directory where CorpusWatchEligibility.includes(url, under: root):
                     subtreePaths.insert(path)
@@ -483,7 +490,9 @@ enum CorpusWatchWork {
             for path in compacted.sorted() {
                 guard !cancellation.isCancelled else { break }
                 let url = ExactFileURL.make(path, isDirectory: true)
-                switch CorpusWalker.inspect(url) {
+                let inspection: CorpusPathInspection = staysInsideGrant(url)
+                    ? CorpusWalker.inspect(url, followFileSymlinks: false) : .nonRegular
+                switch inspection {
                 case .directory where CorpusWatchEligibility.includes(url, under: root):
                     subtreeChanges.append(CorpusSubtreeChange(
                         url: url,

@@ -20,7 +20,6 @@ struct OptionsView: View {
     @AppStorage(DisplayCalendarSettings.enabledKey) private var calendarsEnabled = false
     // Applied app-wide by `AppAppearance.follow()`, which watches this key (W48.appearance-reader).
     @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = AppAppearance.defaultValue
-    @ObservedObject private var excludedFolders = ExcludedFoldersStore.shared
     /// Holds the navigation window's model, whose root the excluded folders are relative to.
     @EnvironmentObject private var deepLinkRouter: DeepLinkRouter
 
@@ -109,36 +108,78 @@ struct OptionsView: View {
         Form {
             TagHistorySettings(nav: deepLinkRouter.nav)
             ItemTypeSettingsSection()
-            Section("Excluded folders") {
-                Text("Files in these folders are hidden from the library and not indexed for search.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                if excludedFolders.excludedRelativePaths.isEmpty {
-                    Text("No folders excluded.")
-                        .foregroundStyle(.tertiary)
-                } else {
-                    ForEach(excludedFolders.excludedRelativePaths, id: \.self) { rel in
-                        HStack {
-                            Image(systemName: "folder.badge.minus")
-                                .foregroundStyle(.secondary)
-                            Text(rel)
-                            Spacer()
-                            Button(role: .destructive) {
-                                excludedFolders.remove(rel)
-                            } label: {
-                                Image(systemName: "trash")
-                            }
-                            .buttonStyle(.borderless)
-                        }
-                    }
-                }
-                // W49.reader-ux-gaps-small: off with no folder open, and a refused pick says why.
-                ExcludedFolderAddButton(rootStore: deepLinkRouter.nav?.rootStore, excludedFolders: excludedFolders)
+            if let model = deepLinkRouter.nav {
+                WorkspaceExclusionsSettings(model: model)
+            } else {
+                ExclusionsSettings(store: nil, excludedFolders: .shared)
             }
         }
         .formStyle(.grouped)
     }
 
+}
+
+private struct WorkspaceExclusionsSettings: View {
+    @ObservedObject var model: NavigationModel
+    @State private var selection: UUID?
+
+    var body: some View {
+        let entry = model.additionalRoots.first { $0.id == selection && $0.store.root != nil }
+        Section("Excluded folders") {
+            if model.hasAdditionalArchives {
+                Picker("Archive", selection: $selection) {
+                    if let url = model.rootStore.root {
+                        Text(model.archiveLabel(for: url)).tag(UUID?.none)
+                    }
+                    ForEach(model.additionalRoots, id: \.id) { root in
+                        if let url = root.store.root {
+                            Text(model.archiveLabel(for: url)).tag(Optional(root.id))
+                        }
+                    }
+                }
+            }
+            ExclusionsSettingsContents(store: entry?.store ?? model.rootStore,
+                                       excludedFolders: entry?.exclusions ?? model.excludedFolders)
+        }
+    }
+}
+
+private struct ExclusionsSettings: View {
+    let store: RootFolderStore?
+    let excludedFolders: ExcludedFoldersStore
+
+    var body: some View {
+        Section("Excluded folders") {
+            ExclusionsSettingsContents(store: store, excludedFolders: excludedFolders)
+        }
+    }
+}
+
+private struct ExclusionsSettingsContents: View {
+    let store: RootFolderStore?
+    @ObservedObject var excludedFolders: ExcludedFoldersStore
+
+    var body: some View {
+        Text("Files in these folders are hidden from the library and not indexed for search.")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        if excludedFolders.excludedRelativePaths.isEmpty {
+            Text("No folders excluded.").foregroundStyle(.tertiary)
+        } else {
+            ForEach(excludedFolders.excludedRelativePaths, id: \.self) { rel in
+                HStack {
+                    Image(systemName: "folder.badge.minus").foregroundStyle(.secondary)
+                    Text(rel)
+                    Spacer()
+                    Button(role: .destructive) { excludedFolders.remove(rel) } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+        ExcludedFolderAddButton(rootStore: store, excludedFolders: excludedFolders)
+    }
 }
 
 /// Settings ▸ Excluded folders' Add Folder…, observing the root it needs.

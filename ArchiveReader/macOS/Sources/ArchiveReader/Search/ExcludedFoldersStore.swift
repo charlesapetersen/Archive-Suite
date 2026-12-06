@@ -11,7 +11,8 @@ final class ExcludedFoldersStore: ObservableObject {
 
     @Published private(set) var excludedRelativePaths: [String] = []
 
-    private let key = "ar.excludedFolders"
+    private static let legacyKey = "ar.excludedFolders"
+    private var key: String
 
     /// Injected so a test can exclude a folder without writing the owner's real `ar.excludedFolders`.
     /// The hazard is the same shape as `W26.fixturehang`'s fixture pin: `SymlinkedRootTests` set
@@ -22,6 +23,22 @@ final class ExcludedFoldersStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.key = Self.legacyKey
+        excludedRelativePaths = defaults.stringArray(forKey: key) ?? []
+    }
+
+    /// The original root keeps reading the original key. Other archives never inherit its folders.
+    func useRoot(_ id: String?, canUseLegacyKey: Bool) {
+        let ownerKey = "ar.excludedFolders.originalRoot"
+        if let id, canUseLegacyKey, defaults.string(forKey: ownerKey) == nil {
+            defaults.set(id, forKey: ownerKey)
+        }
+        let newKey = id.map {
+            defaults.string(forKey: ownerKey) == $0
+                ? Self.legacyKey : Self.legacyKey + "." + $0
+        } ?? Self.legacyKey
+        guard newKey != key else { return }
+        key = newKey
         excludedRelativePaths = defaults.stringArray(forKey: key) ?? []
     }
 

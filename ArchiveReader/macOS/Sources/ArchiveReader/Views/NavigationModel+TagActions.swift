@@ -67,7 +67,9 @@ extension NavigationModel {
         let layout = ReaderArchiveLayout(grantedRoot: root)
         guard !layout.needsCommonParentGrant else { return false }
         let mainRoot = layout.mainRoot
-        return ReaderArchiveLayout.isContained(url, inRootPath: mainRoot.path)
+        return rootStore.discoveredPathPrefix.map {
+            ReaderArchiveLayout.isContained(url, inRootPath: $0)
+        } == true && ReaderArchiveLayout.isContained(url, inRootPath: mainRoot.path)
     }
 
     /// The trees whose Read and Unread tags Reader may change: MAIN and, beside it under the granted
@@ -76,11 +78,15 @@ extension NavigationModel {
         guard let root = rootStore.root else { return [] }
         let layout = ReaderArchiveLayout(grantedRoot: root)
         guard !layout.needsCommonParentGrant else { return [] }
-        return layout.mainRoot == layout.grantedRoot ? [layout.mainRoot] : [layout.mainRoot, layout.jpegRoot]
+        guard layout.mainRoot != root else { return [root] }
+        guard ReaderArchiveLayout.isContained(layout.jpegRoot, inRootPath: root.path) else { return [layout.mainRoot] }
+        return [layout.mainRoot, layout.jpegRoot]
     }
 
     func isInsideReadStateTree(_ url: URL) -> Bool {
-        readStateRoots().contains { ReaderArchiveLayout.isContained(url, inRootPath: $0.path) }
+        guard let prefix = rootStore.discoveredPathPrefix,
+              ReaderArchiveLayout.isContained(url, inRootPath: prefix) else { return false }
+        return readStateRoots().contains { ReaderArchiveLayout.isContained(url, inRootPath: $0.path) }
     }
 
     /// The library rows for these paths, in the order given; a path the library does not hold is left out.

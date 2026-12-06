@@ -254,12 +254,15 @@ public enum CorpusWalker {
         /// Regular files examined per `onBatch` call. A batch may contain no matching entries: progress
         /// must still advance across a large untagged tree. Batches only affect delivery, never the result.
         public var batchSize: Int
+        /// Use physical entries for callers that assign each item to one granted root.
+        public var followFileSymlinks: Bool
 
         public init(enumerationOptions: FileManager.DirectoryEnumerationOptions =
                         [.skipsHiddenFiles, .skipsPackageDescendants],
-                    batchSize: Int = 500) {
+                    batchSize: Int = 500, followFileSymlinks: Bool = true) {
             self.enumerationOptions = enumerationOptions
             self.batchSize = max(1, batchSize)
+            self.followFileSymlinks = followFileSymlinks
         }
     }
 
@@ -397,7 +400,7 @@ public enum CorpusWalker {
     /// before the resource read. FSEvents paths originate as strings, but callers may also pass a URL
     /// that has previously cached values; a Finder-tag-only change updates ctime, not content mtime,
     /// and must never be hidden behind an old backing `NSURL` cache.
-    public static func inspect(_ path: URL,
+    public static func inspect(_ path: URL, followFileSymlinks: Bool = true,
                                predicate: @escaping @Sendable ([String]) -> Bool = tracksReadState)
         -> CorpusPathInspection {
         withDatalessMaterializationDisabled {
@@ -409,7 +412,7 @@ public enum CorpusWalker {
                 return URL(fileURLWithFileSystemRepresentation: raw,
                            isDirectory: false, relativeTo: nil)
             }
-            switch FileStat.capture(url) {
+            switch FileStat.capture(url, followSymlinks: followFileSymlinks) {
             case .vanished:
                 return .vanished
             case let .failed(reason):
@@ -540,7 +543,7 @@ public enum CorpusWalker {
                 continue
             }
 
-            switch FileStat.capture(url) {
+            switch FileStat.capture(url, followSymlinks: options.followFileSymlinks) {
             case .vanished:
                 // Enumerated, then gone. Not a denial, not a tag failure, never persisted.
                 vanished += 1

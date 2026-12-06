@@ -54,7 +54,7 @@ struct ArchiveReaderApp: App {
             if ArchiveTestHost.isUnitTestHost {
                 ArchiveTestHost.HiddenWindowStub()
             } else {
-                NavigationWindowView()
+                NavigationWindowView(model: deepLinkRouter.navigationModel())
                     .environmentObject(deepLinkRouter)
                     .environmentObject(linkContext)
                     .task {

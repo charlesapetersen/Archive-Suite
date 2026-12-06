@@ -16,6 +16,8 @@ import ArchiveCore
 @MainActor
 final class DocumentViewerModel: ObservableObject {
     @Published var urls: [URL] = []
+    /// Live grant check installed by the window or preview before it loads documents.
+    var canReadDocument: ((URL) -> Bool)?
     @Published var index = 0 { didSet { if index != oldValue { loadCurrent() } } }
     /// Which page pair of the current document the two panes show.
     @Published var pair = 0

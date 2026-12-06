@@ -190,7 +190,7 @@ extension NavigationModel {
     /// folder granted alone, and the folder of every selected file.
     func zoteroProtectedFolders(_ files: [ArchiveFile]) -> [URL] {
         var folders = files.map { $0.url.deletingLastPathComponent() }
-        if let granted = rootStore.root {
+        for granted in workspaceRoots.compactMap({ $0.store.root }) {
             folders.append(granted)
             let layout = ReaderArchiveLayout(grantedRoot: granted)
             folders.append(layout.jpegRoot)
@@ -201,7 +201,7 @@ extension NavigationModel {
                 folders.append(parent.appendingPathComponent(ReaderArchiveLayout.jpegDirectoryName, isDirectory: true))
             }
         }
-        if let prefix = rootStore.discoveredPathPrefix { folders.append(URL(fileURLWithPath: prefix, isDirectory: true)) }
+        folders.append(contentsOf: archivePrefixes.map { URL(fileURLWithPath: $0, isDirectory: true) })
         return folders
     }
 

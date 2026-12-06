@@ -13,11 +13,13 @@ struct TagBatchStatus: Equatable {
 /// The archive folders a tag change may write, read once on the main actor so the lanes of a batch can check
 /// them off it: MAIN for every change, and the read-state trees for one that touches only Read and Unread.
 struct TagWriteBounds: Sendable {
+    var grant: String? = nil
     let mainRoot: String?
     let readStateRoots: [String]
 
     func allows(_ url: URL, readStateOnly: Bool) -> Bool {
-        readStateOnly ? readStateRoots.contains { ReaderArchiveLayout.isContained(url, inRootPath: $0) }
+        if let grant, !ReaderArchiveLayout.isContained(url, inRootPath: grant) { return false }
+        return readStateOnly ? readStateRoots.contains { ReaderArchiveLayout.isContained(url, inRootPath: $0) }
             : mainRoot.map { ReaderArchiveLayout.isContained(url, inRootPath: $0) } ?? false
     }
 }
@@ -30,7 +32,7 @@ extension NavigationModel {
             let layout = ReaderArchiveLayout(grantedRoot: root)
             if !layout.needsCommonParentGrant { main = layout.mainRoot.path }
         }
-        return TagWriteBounds(mainRoot: main, readStateRoots: readStateRoots().map(\.path))
+        return TagWriteBounds(grant: rootStore.discoveredPathPrefix, mainRoot: main, readStateRoots: readStateRoots().map(\.path))
     }
 
     /// True, with the reason on the status line, while a batch runs: no other Reader tag change starts until it

@@ -5,7 +5,7 @@ import ArchiveCoreUI
 
 /// The file-navigation window — a Finder-Smart-Folder-like browser over the tagged corpus.
 struct NavigationWindowView: View {
-    @StateObject var model: NavigationModel
+    @ObservedObject var model: NavigationModel
     @EnvironmentObject var deepLinkRouter: DeepLinkRouter
     @EnvironmentObject var linkContext: ArchiveLinkContext
     @Environment(\.openWindow) var openWindow
@@ -39,9 +39,8 @@ struct NavigationWindowView: View {
     /// put it back (W40.fix-reader-inspector-narrow).
     @State var widening: (from: NSRect, to: NSRect)?
 
-    init() { _model = StateObject(wrappedValue: NavigationModel()) }
-    /// A model the caller made, so a render guard can host the window over throwaway defaults.
-    init(model: NavigationModel) { _model = StateObject(wrappedValue: model) }
+
+    init(model: NavigationModel) { self.model = model }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -379,7 +378,7 @@ struct NavigationWindowView: View {
     /// must quote that count.
     @ViewBuilder private var tableOverlay: some View {
         // A first scan is the one phase where a list-blanking spinner is honest: there are no rows yet.
-        if model.library.phase.isFirstScan {
+        if model.presentationLibrary.phase.isFirstScan {
             VStack(spacing: 12) {
                 ProgressView().controlSize(.large)
                 Text("Finding tagged documents…").font(.headline).foregroundStyle(.secondary)
@@ -423,7 +422,7 @@ struct NavigationWindowView: View {
             case .scanning:
                 ContentUnavailableView(model.library.usesCatalogue ? "Looking for PDFs…" : "Looking for tagged documents…",
                                        systemImage: "magnifyingglass",
-                                       description: Text("Scanning \(model.library.scopeDescription)."))
+                                       description: Text("Scanning \(model.presentationLibrary.scopeDescription)."))
             case let .couldNotLook(failure):
                 ContentUnavailableView {
                     Label(failure.message, systemImage: "exclamationmark.triangle.fill")
@@ -529,10 +528,10 @@ struct NavigationWindowView: View {
     /// Live progress under the first-scan spinner — a real count, which the Spotlight path could never
     /// give (it reported only "gathering" until it was done).
     var firstScanDetail: String {
-        guard case let .firstScan(done, seen) = model.library.phase, seen > 0 else {
-            return "in \(model.library.scopeDescription)"
+        guard case let .firstScan(done, seen) = model.presentationLibrary.phase, seen > 0 else {
+            return "in \(model.presentationLibrary.scopeDescription)"
         }
-        return "\(done) tagged of \(seen) scanned in \(model.library.scopeDescription)"
+        return "\(done) tagged of \(seen) scanned in \(model.presentationLibrary.scopeDescription)"
     }
 
     /// Subject tags plus date/quality tokens, comma-joined for the "File tags" column.

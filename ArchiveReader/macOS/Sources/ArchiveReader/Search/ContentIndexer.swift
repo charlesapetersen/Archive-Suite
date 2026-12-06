@@ -50,6 +50,7 @@ final class ContentIndexer: ObservableObject {
     /// Published so the status bar can show a degraded index instead of an idle one.
     @Published private(set) var failure: Failure?
 
+    var grantedRootPath: String?
     private var index: ContentIndex
     private(set) var rootCacheScope: ReaderRootCacheScope?
     private var previousClose: Task<Void, Never>?
@@ -205,7 +206,8 @@ final class ContentIndexer: ObservableObject {
         launch(files)
     }
 
-    private func launch(_ files: [ArchiveFile]) {
+    private func launch(_ rows: [ArchiveFile]) {
+        let rootPath = grantedRootPath
         generation += 1
         let gen = generation
         let idx = index
@@ -225,6 +227,12 @@ final class ContentIndexer: ObservableObject {
             // Pull all stored stamps in one query to partition work without per-file actor round-trips.
             let existing = await idx.existingStamps()
             let previouslyCatalogue = await idx.existingCataloguePaths()
+            // Old warm snapshots can contain file symlinks. Verify physical provenance
+            // before the index reads the PDF or any neighboring item-fields file.
+            let files = CorpusWalker.withDatalessMaterializationDisabled {
+                guard let rootPath else { return rows }
+                return rows.filter { Self.isPhysicallyInside($0.url, rootPath: rootPath) }
+            }
             let datalessPaths = files.filter(\.isDataless).map(\.path)
             var cacheRowsDropped = 0
             if !datalessPaths.isEmpty {
@@ -293,7 +301,7 @@ final class ContentIndexer: ObservableObject {
                 while queued < workers, let f = workIter.next() {
                     group.addTask(priority: .utility) {
                         guard !Task.isCancelled else { return nil }
-                        return Self.extractRow(f, user: userFields[f.path] ?? [:],
+                        return Self.extractRow(f, user: userFields[f.path] ?? [:], rootPath: rootPath,
                                                extractPDF: extractPDF)
                     }
                     queued += 1
@@ -326,7 +334,7 @@ final class ContentIndexer: ObservableObject {
                     if let f = workIter.next() {
                         group.addTask(priority: .utility) {
                             guard !Task.isCancelled else { return nil }
-                            return Self.extractRow(f, user: userFields[f.path] ?? [:],
+                            return Self.extractRow(f, user: userFields[f.path] ?? [:], rootPath: rootPath,
                                                extractPDF: extractPDF)
                         }
                     }
@@ -371,17 +379,23 @@ final class ContentIndexer: ObservableObject {
         return out
     }
 
+    private nonisolated static func isPhysicallyInside(_ url: URL, rootPath: String) -> Bool {
+        guard let path = CorpusWalker.discoveredPathPrefix(for: url) else { return false }
+        return ReaderArchiveLayout.isContained(path: path, underRootPath: rootPath)
+    }
+
     /// Each extraction worker owns the thread-scoped dataless policy for exactly its synchronous
     /// PDF open. The outer `isDataless` filter is the ordinary path; this guard closes the race where
     /// a local file becomes a placeholder after discovery but before `PDFDocument(url:)`.
     private nonisolated static func extractRow(
-        _ file: ArchiveFile, user: [CheckableField: String],
+        _ file: ArchiveFile, user: [CheckableField: String], rootPath: String?,
         extractPDF: @Sendable (URL) -> ExtractedContent?
     ) -> IndexRow {
         CorpusWalker.withDatalessMaterializationDisabled {
             let path = file.path
             let stamp = Self.stamp(file)
-            if let content = extractPDF(file.url) {
+            if rootPath.map({ Self.isPhysicallyInside(file.url, rootPath: $0) }) != false,
+               let content = extractPDF(file.url) {
                 let documentFields = content.textPages.compactMap { $0.header?.itemFields }
                     .flatMap { fields in fields.lines.map { $0.value } }.joined(separator: "\n")
                 return IndexRow(path: path, mtime: stamp.mtime, identity: stamp.identity, name: file.name,

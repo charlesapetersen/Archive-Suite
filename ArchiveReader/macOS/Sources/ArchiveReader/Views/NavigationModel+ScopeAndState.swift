@@ -156,7 +156,7 @@ extension NavigationModel {
         /// From `prepared()`: tested with `matchesPrepared`.
         let rules: AdvancedSearch
         let context: RuleContext
-        /// The `library.filesRevision` its rows were counted at.
+        /// The `presentationLibrary.filesRevision` its rows were counted at.
         let filesRevision: UInt64
 
         func counts(_ file: ArchiveFile, excluded: [String]) -> Bool {
@@ -170,14 +170,14 @@ extension NavigationModel {
     /// whole-library pass per edit (W40.fix-reader-advanced-many-rules).
     func countWithBasis(_ search: AdvancedSearch,
                                 cancellable: Bool = false) async -> (basis: CountBasis, count: Int) {
-        let rules = search.droppingFolders(outside: rootStore.discoveredPathPrefix).search
+        let rules = search.droppingFolders(outside: archivePrefixes).search
         let hits = await textHits(for: rules, stopOnCancel: cancellable)
         var context = ruleContext(for: rules)
         context.textHits = hits
         context.catalogueHits = await catalogueHits(for: rules, stopOnCancel: cancellable)
-        let files = library.files, excluded = excludedAbsolutePrefixes()
+        let files = presentationLibrary.files, excluded = excludedAbsolutePrefixes()
         let basis = CountBasis(search: search, rules: rules.prepared(), context: context,
-                               filesRevision: library.filesRevision)
+                               filesRevision: presentationLibrary.filesRevision)
         if cancellable, Task.isCancelled { return (basis, 0) }
         let pass = Task.detached(priority: .userInitiated) {
             ReaderStages.measure("model.countMatches.rows") {
@@ -217,17 +217,19 @@ extension NavigationModel {
 
     /// The excluded folders as absolute path prefixes, as the list and the counts test them.
     func excludedAbsolutePrefixes() -> [String] {
-        rootStore.discoveredPathPrefix.map { excludedFolders.absolutePrefixes(rootPath: $0) } ?? []
+        workspaceRoots.flatMap { item in
+            item.store.discoveredPathPrefix.map { item.exclusions.absolutePrefixes(rootPath: $0) } ?? []
+        }
     }
 
-    private func textExpressions(for search: AdvancedSearch, catalogueMode: Bool, stopOnCancel: Bool) async
+    private func textExpressions(for search: AdvancedSearch, catalogueMode: Bool, index: ContentIndexer, stopOnCancel: Bool) async
         -> [UUID: String] {
         var expressions: [UUID: String] = [:]
         for rule in search.textRules {
             if stopOnCancel, Task.isCancelled { break }
             guard let expression = rule.ftsExpression(catalogueMode: catalogueMode) else { continue }
             if rule.supportsSimilarSpellings, rule.allowSimilarSpellings {
-                expressions[rule.id] = await indexer.fuzzyOCRExpression(expression,
+                expressions[rule.id] = await index.fuzzyOCRExpression(expression,
                     words: AdvancedSearch.words(rule.text), bodyOnly: catalogueMode)
             } else {
                 expressions[rule.id] = expression
@@ -239,16 +241,17 @@ extension NavigationModel {
     /// Each active text rule's index answer, by rule id.
     func textHits(for search: AdvancedSearch, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
         let historicalSpelling = historicalSpellingFolding
-        let expressions = await textExpressions(for: search, catalogueMode: library.usesCatalogue,
-                                                stopOnCancel: stopOnCancel)
-        return await textHits(expressions, historicalSpelling: historicalSpelling, stopOnCancel: stopOnCancel)
-    }
-
-    private func textHits(_ expressions: [UUID: String], historicalSpelling: Bool, stopOnCancel: Bool = false) async -> [UUID: Set<String>] {
         var hits: [UUID: Set<String>] = [:]
-        for (id, expression) in expressions {
-            if stopOnCancel, Task.isCancelled { break }
-            hits[id] = Set(await indexer.search(expression: expression, historicalSpelling: historicalSpelling))
+        let sources = hasAdditionalArchives ? workspaceRoots.filter { $0.store.root != nil }
+            : [(store: rootStore, library: library, indexer: indexer, exclusions: excludedFolders)]
+        for root in sources {
+            let expressions = await textExpressions(for: search, catalogueMode: root.library.usesCatalogue,
+                                                    index: root.indexer, stopOnCancel: stopOnCancel)
+            for (id, expression) in expressions {
+                if stopOnCancel, Task.isCancelled { return hits }
+                let paths = await root.indexer.search(expression: expression, historicalSpelling: historicalSpelling)
+                hits[id, default: []].formUnion(paths)
+            }
         }
         return hits
     }
@@ -260,7 +263,10 @@ extension NavigationModel {
         for rule in search.catalogueRules {
             if stopOnCancel, Task.isCancelled { break }
             guard let expression = rule.catalogueExpression else { continue }
-            hits[rule.id] = await indexer.catalogueHits(ftsExpression: expression, historicalSpelling: historicalSpelling)
+            for root in workspaceRoots where !hasAdditionalArchives || root.store.root != nil {
+                let values = await root.indexer.catalogueHits(ftsExpression: expression, historicalSpelling: historicalSpelling)
+                hits[rule.id, default: [:]].merge(values) { first, _ in first }
+            }
         }
         return hits
     }
@@ -297,11 +303,11 @@ extension NavigationModel {
 
     /// Set the scope and start its text rules; the user filters are left alone.
     func setScope(_ search: SavedSearch, saved: Bool, announce: Bool) {
-        let (rules, dropped) = search.search.droppingFolders(outside: rootStore.discoveredPathPrefix)
+        let (rules, dropped) = search.search.droppingFolders(outside: archivePrefixes)
         if dropped, announce {
             statusMessage = "A folder in this search isn't under the current archive root — that rule is left out."
         }
-        let rulesChanged = scope?.id != search.id || scope?.search != search.search
+        let rulesChanged = scope?.id != search.id || scopeRules != rules
         scope = search
         scopeIsSaved = saved
         guard rulesChanged else { return }   // a rename: the rows, their answers and the sort all stand
@@ -355,28 +361,30 @@ extension NavigationModel {
         let historicalSpelling = historicalSpellingFolding
         Task { [weak self] in
             guard let self else { return }
-            let catalogueMode = self.library.usesCatalogue
-            let expressions = await self.textExpressions(for: rules, catalogueMode: catalogueMode,
-                                                         stopOnCancel: false)
-            guard generation == self.baseFtsGeneration else { return }
-            var ranked: ContentIndex.RankedSearch?
-            if let expression = rules.rankingExpression(catalogueMode: catalogueMode, resolvedExpressions: expressions) {
-                ranked = await self.indexer.searchRanked(expression: expression, snippetLimit: 0,
-                                                             historicalSpelling: historicalSpelling)
+            let ranked = await self.workspaceRankedSearch(snippetLimit: 0) { index, catalogue, _ in
+                let expressions = await self.textExpressions(for: rules, catalogueMode: catalogue, index: index,
+                                                             stopOnCancel: false)
+                guard let expression = rules.rankingExpression(catalogueMode: catalogue, resolvedExpressions: expressions) else {
+                    return ContentIndex.RankedSearch(paths: [], snippets: [:])
+                }
+                return await index.searchRanked(expression: expression, snippetLimit: 0,
+                                                historicalSpelling: historicalSpelling)
             }
-            // One positive text rule is its own ranking expression: its hits are the ranked paths, not a second query.
+            guard generation == self.baseFtsGeneration else { return }
             let textRules = rules.textRules
             let hits: [UUID: Set<String>]
-            if textRules.count == 1, textRules[0].op != .noWords, let ranked {
+            if textRules.count == 1, textRules[0].op != .noWords, rules.rankingExpression != nil {
                 hits = [textRules[0].id: Set(ranked.paths)]
             } else {
-                hits = await self.textHits(expressions, historicalSpelling: historicalSpelling)
+                hits = await self.textHits(for: rules)
             }
             let catalogueHits = await self.catalogueHits(for: rules)
             guard generation == self.baseFtsGeneration else { return }
             self.baseTextHits = hits
             self.baseCatalogueHits = catalogueHits
-            self.baseRank = ranked.map { Dictionary($0.paths.enumerated().map { ($1, $0) }) { a, _ in a } }
+            self.baseRank = rules.rankingExpression.map { _ in
+                Dictionary(ranked.paths.enumerated().map { ($1, $0) }) { a, _ in a }
+            }
             self.recompute()
         }
     }
@@ -398,14 +406,14 @@ extension NavigationModel {
     /// pages — for each currently-selected file, using the content index's classifications. Works
     /// over the whole library in filename order; a no-op with a note when classification is missing.
     func extendSelectionToDocumentRun() {
-        let files = library.files.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        let files = presentationLibrary.files.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         let paths = files.map(\.path)
         let snapshot = selection                              // the selection we're extending
         let selected = Set(selectedFiles.map(\.path))
         guard !selected.isEmpty else { return }
         Task { [weak self] in
             guard let self else { return }
-            let cls = await self.indexer.classifications(for: paths)
+            let cls = await self.workspaceIndexValues(for: paths) { await $0.classifications(for: $1) }
             // The await releases the main actor; if the user changed the selection meanwhile, abandon
             // this stale run instead of mixing a stale snapshot with the current selection (which would
             // pollute it). The selection itself is the epoch — no separate generation counter needed.
@@ -417,7 +425,12 @@ extension NavigationModel {
             var newSel = snapshot
             for (i, p) in paths.enumerated() where selected.contains(p) {
                 if let range = DocumentRuns.runContaining(i, classifications: classifications) {
-                    for j in range where visible.contains(files[j].id) { newSel.insert(files[j].id) }
+                    let archive = self.archiveStore(containingPath: p)
+                    for j in range where visible.contains(files[j].id) {
+                        if !self.hasAdditionalArchives || self.archiveStore(containingPath: files[j].path) === archive {
+                            newSel.insert(files[j].id)
+                        }
+                    }
                 }
             }
             if newSel != self.selection {
@@ -502,7 +515,8 @@ extension NavigationModel {
     }
 
     func calendarKey(for file: ArchiveFile) -> (guid: UUID, path: String)? {
-        guard let guid = rootStore.preferenceGUID, let root = rootStore.discoveredPathPrefix else { return nil }
+        guard let store = archiveStore(containingPath: file.path), let guid = store.preferenceGUID,
+              let root = store.discoveredPathPrefix else { return nil }
         let prefix = root.hasSuffix("/") ? root : root + "/"
         let path = file.path
         guard path.hasPrefix(prefix) else { return nil }
@@ -610,9 +624,9 @@ extension NavigationModel {
     func recompute() {
         viewRevision &+= 1
         builtFilterAndSort = (filter, sort)
-        let input = presentationInput(library.files)
+        let input = presentationInput(presentationLibrary.files)
         present(ReaderStages.measure("presentation.build") { input.build() }, marks: input.marks,
-                filesRevision: library.filesRevision)
+                filesRevision: presentationLibrary.filesRevision)
     }
 
     /// The filter and sort the last recompute was asked for.
@@ -633,11 +647,11 @@ extension NavigationModel {
     /// Choosing a folder, a smart folder or All Files, and a chip's ✕, build this way too
     /// (W40.fix-reader-scope-exit-main).
     func recomputeInBackground() {
-        guard library.files.count >= 1_000 else { recompute(); return }
+        guard presentationLibrary.files.count >= 1_000 else { recompute(); return }
         viewRevision &+= 1
         builtFilterAndSort = (filter, sort)
-        let view = viewRevision, filesRevision = library.filesRevision
-        let input = presentationInput(library.files)
+        let view = viewRevision, filesRevision = presentationLibrary.filesRevision
+        let input = presentationInput(presentationLibrary.files)
         presentedFilesRevision = nil
         listBuildPending = true
         listBuild = Task { [weak self] in
@@ -648,7 +662,7 @@ extension NavigationModel {
                 }
                 return (result, rowIndex)
             }.value
-            guard let self, self.viewRevision == view, self.library.filesRevision == filesRevision else { return }
+            guard let self, self.viewRevision == view, self.presentationLibrary.filesRevision == filesRevision else { return }
             self.present(result, marks: input.marks, filesRevision: filesRevision, rowIndex: rowIndex)
         }
     }
@@ -663,7 +677,7 @@ extension NavigationModel {
         while listBuildPending, Date() < deadline { try? await Task.sleep(nanoseconds: 5_000_000) }
     }
 
-    /// The `library.filesRevision` that `displayed` was built from, so a row patch knows whether its change
+    /// The `presentationLibrary.filesRevision` that `displayed` was built from, so a row patch knows whether its change
     /// set starts where the list stands (W40.fix-reader-change-incremental).
 
     func present(_ result: LibraryPresentation, marks: SortMarks, filesRevision: UInt64,
@@ -706,8 +720,8 @@ extension NavigationModel {
         let statuses = formatStatuses
         // Not applied until the catalog for this root has been built (a facet restored at launch would hide
         // every row until then).
-        let containers = filter.activeContainerFacets.isEmpty || containerCatalog.rootPath != containerTree?.path
-            ? nil : containerCatalog.rows
+        let containers = filter.activeContainerFacets.isEmpty || (!hasAdditionalArchives && containerCatalog.rootPath != containerTree?.path)
+            ? nil : presentationContainerRows
         return { file in
             if let rules, let context, !rules.matches(file, context) { return false }
             guard filter.matches(file) else { return false }
@@ -727,8 +741,8 @@ extension NavigationModel {
         }
         if search.uses(.flagged) { context.flagged = flags.flagged }
         // Only the catalog built for this root: an older one's rows would match the wrong files.
-        if search.uses(.container), containerCatalog.rootPath == containerTree?.path {
-            context.containers = containerCatalog.rows
+        if search.uses(.container), (hasAdditionalArchives || containerCatalog.rootPath == containerTree?.path) {
+            context.containers = presentationContainerRows
         }
         return context
     }

@@ -11,7 +11,9 @@ extension NavigationModel {
     /// Adds the folder to Settings ▸ Excluded folders. A list scoped to it, or to a folder inside it, goes back to
     /// All Files, since its files leave the list.
     func excludeFolder(_ path: String) {
-        guard let rootPath = rootStore.discoveredPathPrefix else { return }
+        let archive = archiveStore(containingPath: path) ?? rootStore
+        guard let item = workspaceRoots.first(where: { $0.store === archive }),
+              let rootPath = archive.discoveredPathPrefix else { return }
         let name = URL(fileURLWithPath: path).lastPathComponent
         let placement = ExcludedFoldersStore.placement(of: path, rootPath: rootPath)
         guard case let .inside(relative) = placement else {
@@ -23,7 +25,7 @@ extension NavigationModel {
         if scope == nil, let shown = filter.pathPrefix, shown == path || shown.hasPrefix(path + "/") {
             setFolderScope(nil)
         }
-        excludedFolders.add(relative)
+        item.exclusions.add(relative)
         statusMessage = "Excluded “\(name)”. Its files are hidden until it is removed in Settings ▸ Excluded folders."
         announce(statusMessage)
     }

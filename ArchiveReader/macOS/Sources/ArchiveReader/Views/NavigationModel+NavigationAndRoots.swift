@@ -11,19 +11,22 @@ extension NavigationModel {
     /// target is visible, then selects and scrolls to it. If the library is still gathering, the
     /// reveal is deferred until the target appears (or settled-absence gives up).
     func revealAndSelect(rootGUID: UUID, relativePath: String, page: Int?, jpegRelativePath: String? = nil) {
-        guard let rootPath = rootStore.discoveredPathPrefix else {
-            statusMessage = "No archive folder is open. Choose one in File ▸ Choose Archive Folder…"
+        let opened = workspaceRoots.filter { $0.store.root != nil }
+        guard !opened.isEmpty else {
+            statusMessage = "No archive folder is open. Choose one in the File menu."
             return
         }
-        // An open root whose identity is degraded can't be compared against — say why, rather than
-        // blaming the link for pointing somewhere else. (W23.m6)
-        guard let marker = rootStore.rootMarker else {
-            statusMessage = rootStore.markerState.degradation?.message
-                ?? "This archive folder has no identity to match the link against."
-            return
+        let matches = opened.filter { item in
+            item.store.root.map { RootMarkerState.reading($0).durableMarker?.guid == rootGUID } == true
         }
-        guard marker.guid == rootGUID else {
-            statusMessage = "This link points at a different archive. Choose it in File ▸ Choose Archive Folder…"
+        guard matches.count == 1, let rootPath = matches[0].store.discoveredPathPrefix else {
+            if matches.count > 1 {
+                statusMessage = "More than one open folder has this archive’s identity. Close one copy to follow the link."
+            } else if opened.count == 1, let store = opened.first?.store, store.rootMarker == nil {
+                statusMessage = store.markerState.degradation?.message ?? "This archive folder has no identity to match the link against."
+            } else {
+                statusMessage = "This link points at a different archive. Open its folder in the File menu."
+            }
             return
         }
         // Built from the spelling the LIBRARY holds, because that is what `applyPendingRevealIfPossible`
@@ -34,7 +37,8 @@ extension NavigationModel {
         // Unicode, so on a volume storing a decomposed name it would produce a spelling the walk never
         // emitted and the match below would miss — trading this item's bug for `W26.idx`'s. The same
         // joiner `ExcludedFoldersStore` uses.
-        let targetPath = rootPath + "/" + relativePath
+        let targetPath = (rootPath.hasSuffix("/") ? rootPath : rootPath + "/") + relativePath
+        pendingRevealRootGUID = rootGUID
         pendingReveal = targetPath
         pendingRevealPage = page
         pendingRevealJPEGRelativePath = jpegRelativePath
@@ -50,8 +54,18 @@ extension NavigationModel {
     /// `libraryDidChange` emission. Gives up after 3 settled (non-gathering) misses.
     func applyPendingRevealIfPossible() {
         guard let targetPath = pendingReveal else { return }
+        let owner = archiveStore(containingPath: targetPath)
+        if let guid = pendingRevealRootGUID,
+           owner?.root.map({ RootMarkerState.reading($0).durableMarker?.guid }) != guid {
+            pendingReveal = nil
+            pendingRevealPage = nil
+            pendingRevealJPEGRelativePath = nil
+            return
+        }
         // Check if the target is in the current library files.
-        if let file = library.files.first(where: { $0.path == targetPath }) {
+        if let file = presentationLibrary.files(atPaths: [targetPath]).first,
+           liveDocumentIsGranted(file.url),
+           !excludedAbsolutePrefixes().contains(where: { LibraryIndexPath(targetPath).isContained(in: LibraryIndexPath($0)) }) {
             selection = [file.id]
             requestScroll(to: file.id)
             statusMessage = ""
@@ -75,10 +89,11 @@ extension NavigationModel {
         // and a degraded pass may have omitted the target merely because it could not reach it — counting
         // either one as a miss would turn "I could not look" back into "the document is not here" after
         // three retries, the same category error W26 removes from discovery.
-        guard library.phase.isSettled else { return }
+        guard let archive = archiveStore(containingPath: targetPath),
+              workspaceRoots.first(where: { $0.store === archive })?.library.phase.isSettled == true else { return }
         // Settled but target not found — increment the confirmation counter.
         pendingRevealSettledMisses += 1
-        if pendingRevealSettledMisses >= 3 {
+        if hasAdditionalArchives || pendingRevealSettledMisses >= 3 {
             statusMessage = "Document not found in the current archive."
             pendingReveal = nil
             pendingRevealPage = nil
@@ -125,7 +140,7 @@ extension NavigationModel {
             // Searches counted at different revisions (a change landed between them) are not one state to
             // move from; the change's own pass, already queued, recounts.
             let revisions = Set(bases.values.map(\.filesRevision))
-            self.smartFolderCountsRevision = revisions.first ?? self.library.filesRevision
+            self.smartFolderCountsRevision = revisions.first ?? self.presentationLibrary.filesRevision
             self.smartFolderCountsLive = revisions.count <= 1
         }
     }
@@ -173,14 +188,31 @@ extension NavigationModel {
     /// Build the sidebar folder tree from the discovered file paths under the archive root — no extra
     /// disk scan (stays within the tagged universe). Each node's `fileCount` is its recursive total.
     func buildFolderTree() -> FolderNode? {
-        guard let rootPath = rootStore.discoveredPathPrefix, !library.files.isEmpty else { return nil }
+        guard let path = rootStore.discoveredPathPrefix, !library.files.isEmpty else { return nil }
+        return buildFolderTree(rootPath: path, files: library.files, exclusions: excludedFolders)
+    }
+
+    func rebuildFolderTrees() {
+        if !hasAdditionalArchives {
+            folderTree = buildFolderTree()
+            if !archiveFolderTrees.isEmpty { archiveFolderTrees = [] }
+            return
+        }
+        archiveFolderTrees = workspaceRoots.compactMap { item in
+            guard let url = item.store.root, let path = item.store.discoveredPathPrefix else { return nil }
+            let tree = buildFolderTree(rootPath: path, files: item.library.files, exclusions: item.exclusions)
+            return FolderNode(path: path, name: archiveLabel(for: url), fileCount: tree.fileCount, children: tree.children)
+        }
+    }
+
+    private func buildFolderTree(rootPath: String, files: [ArchiveFile], exclusions: ExcludedFoldersStore) -> FolderNode {
         let root = rootPath.hasSuffix("/") ? String(rootPath.dropLast()) : rootPath
         final class Mut { var count = 0; var children: [String: Mut] = [:] }
         let top = Mut()
-        let hasExclusions = !excludedFolders.excludedRelativePaths.isEmpty
-        for f in library.files {
+        let hasExclusions = !exclusions.excludedRelativePaths.isEmpty
+        for f in files {
             let path = f.path
-            if hasExclusions, excludedFolders.isExcludedAbsolute(path, rootPath: rootPath) { continue }
+            if hasExclusions, exclusions.isExcludedAbsolute(path, rootPath: rootPath) { continue }
             top.count += 1                                  // recursive total at the root
             guard path.hasPrefix(root + "/") else { continue }
             var comps = String(path.dropFirst(root.count + 1)).split(separator: "/").map(String.init)
@@ -205,21 +237,21 @@ extension NavigationModel {
     // MARK: Root selection
 
 
-    func chooseRoot() {
-        guard !choosingRoot else { return }
+    func chooseRoot(adding: Bool = false) {
+        guard adding ? !choosingRoot : canChangePrimaryArchive else { return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose Archive Folder"
+        panel.prompt = adding ? "Add Archive Folder" : "Choose Archive Folder"
         panel.message = "Choose the folder where your archive PDFs are saved."
             + " If your archive has separate PDF and JPEG folders, choose the folder that contains both."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         choosingRoot = true
         Task {
             defer { choosingRoot = false }
-            guard await CloudDriveWarning.confirmUse(of: [url]) else { return }
-            adoptChosenRoot(url)
+            guard await CloudDriveWarning.confirmUse(of: [url]), !primaryArchiveIsBusy else { return }
+            if adding { addArchive(url) } else { adoptChosenRoot(url) }
         }
     }
 
@@ -229,18 +261,20 @@ extension NavigationModel {
         // root's view state alone rather than tearing it down for a root we did not get.
         // (`W26.symroot-fu1`.)
         let outgoing = rootStore.root
-        if let refusal = rootStore.setRoot(url) {
+        let previousPrefix = rootStore.discoveredPathPrefix
+        if let refusal = rootStore.setRoot(url, allows: { allowsArchive($0, except: rootStore) }) {
             statusMessage = refusal.message
             announce(statusMessage)
             return
         }
         resetForAdoptedRoot(leaving: outgoing)
+        closeViewersForDepartedGrant(previousPrefix)
     }
 
     /// File ▸ Open Recent (W49.reader-ux-gaps-small): reopen a folder opened before, through its bookmark. A folder
     /// that no longer opens says why and leaves the current one showing, as a refused pick does.
     func openRecentRoot(_ entry: RecentArchiveFolder) {
-        guard !choosingRoot else { return }
+        guard canChangePrimaryArchive else { return }
         choosingRoot = true
         Task {
             defer { choosingRoot = false }
@@ -253,13 +287,17 @@ extension NavigationModel {
                 if accessing { url.stopAccessingSecurityScopedResource() }
                 guard confirmed else { return }
             }
+            guard !primaryArchiveIsBusy else { return }
             let outgoing = rootStore.root
-            if let refusal = rootStore.setRoot(bookmark: entry.bookmark, name: entry.name) {
+            let previousPrefix = rootStore.discoveredPathPrefix
+            if let refusal = rootStore.setRoot(bookmark: entry.bookmark, name: entry.name,
+                                                allows: { self.allowsArchive($0, except: self.rootStore) }) {
                 statusMessage = refusal.message
                 announce(statusMessage)
                 return
             }
             resetForAdoptedRoot(leaving: outgoing)
+            closeViewersForDepartedGrant(previousPrefix)
         }
     }
 
@@ -321,14 +359,15 @@ extension NavigationModel {
     /// External changes normally arrive through `CorpusWatcher`. This read-only command remains the
     /// immediate recovery path when the event channel is unavailable or the operator wants a full proof.
     func rescan() {
-        guard rootStore.root != nil else {
+        guard !archivePrefixes.isEmpty else {
             statusMessage = "No archive folder is open. Choose one in File ▸ Choose Archive Folder…"
             announce(statusMessage)
             return
         }
         library.rescan()
+        additionalRoots.forEach { $0.library.rescan() }
         refreshContainers(force: true)   // the container files are read again, though no path changed
-        statusMessage = "Rescanning \(library.scopeDescription)…"
+        statusMessage = "Rescanning \(presentationLibrary.scopeDescription)…"
         announce(statusMessage)
     }
 

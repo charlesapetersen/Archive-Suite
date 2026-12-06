@@ -9,7 +9,7 @@ import ArchiveCore
 @MainActor
 final class RootFolderStore: ObservableObject {
     /// Mirrored to `ImproveOCRArchive`, which keys the OCR Poor flag records by this root (W44.reocr-reader).
-    @Published private(set) var root: URL? { didSet { ImproveOCRArchive.shared.rootURL = root } }
+    @Published private(set) var root: URL? { didSet { if isPrimary { ImproveOCRArchive.shared.rootURL = root } } }
 
     /// The prefix every path a discovery pass reports under `root` is spelled with — computed once
     /// here, at adoption, and `nil` exactly when there is no root.
@@ -37,22 +37,54 @@ final class RootFolderStore: ObservableObject {
     /// Aliases by path and, once available, durable GUID keep choices stable across marker creation/moves.
     @Published private(set) var preferenceGUID: UUID?
 
-    private var accessing: URL?
-    private let key = "archiveRootBookmark"
+    // A successful start is balanced even when the navigation model is destroyed.
+    private final class Access {
+        let url: URL
+        init(_ url: URL) { self.url = url }
+        deinit { url.stopAccessingSecurityScopedResource() }
+    }
+
+    private var accessing: Access?
+    private let key: String
+    private var sessionBookmark: Data?
+    private var isFixture: Bool {
+#if DEBUG
+        return defaults.string(forKey: "ARUITestRootPath") != nil
+#else
+        return false
+#endif
+    }
+    var exclusionIdentity: String? {
+        root.map { root in
+            ReaderRootIdentity.capture(root)?.key
+                ?? Data(root.path.utf8).base64EncodedString()
+        }
+    }
+
+    var bookmark: Data? { isFixture ? sessionBookmark : defaults.data(forKey: key) }
+
+    private func saveBookmark(_ data: Data?) {
+        if isFixture { sessionBookmark = data }
+        else if let data { defaults.set(data, forKey: key) }
+        else { defaults.removeObject(forKey: key) }
+    }
     /// Injected so the adoption path — which WRITES `archiveRootBookmark` — is testable without going
     /// anywhere near the owner's real root (the 2026-07-11 incident). Production always passes
     /// `.standard`; only tests pass a throwaway suite.
     private let defaults: UserDefaults
-    var hasSavedBookmark: Bool { defaults.data(forKey: key) != nil }
+    private var isPrimary: Bool { key == "archiveRootBookmark" }
+    var hasSavedBookmark: Bool { bookmark != nil }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, bookmarkKey: String = "archiveRootBookmark") {
         self.defaults = defaults
+        self.key = bookmarkKey
 #if DEBUG
         // XCUITest sets -ARUITestRootPath <path> via launchArguments. The argument domain is
         // volatile (never written to disk), so this can never shadow a normal launch. We set
         // `root` directly without persisting a bookmark and without reading/writing
         // `archiveRootBookmark` — the real root is never touched.
-        if let path = defaults.string(forKey: "ARUITestRootPath"), !path.isEmpty {
+        if bookmarkKey == "archiveRootBookmark",
+           let path = defaults.string(forKey: "ARUITestRootPath"), !path.isEmpty {
             adoptTestRoot(URL(fileURLWithPath: path, isDirectory: true))
             return
         }
@@ -72,9 +104,12 @@ final class RootFolderStore: ObservableObject {
         case couldNotBookmark(URL, String)
         /// A File ▸ Open Recent folder whose bookmark no longer opens it: moved, deleted, or on a disk not connected.
         case recentUnavailable(String)
+        case overlappingFolder
 
         var message: String {
             switch self {
+            case .overlappingFolder:
+                return "That folder is already open or overlaps another open archive folder."
             case let .recentUnavailable(name):
                 return "Could not open “\(name)”. It may have been moved, renamed or deleted, "
                     + "or its disk may not be connected."
@@ -100,20 +135,24 @@ final class RootFolderStore: ObservableObject {
     /// every other root byte-unchanged), so no root that works today can shift — and the bookmark is
     /// minted for the same URL that is adopted, so the scope belongs to the root we keep.
     @discardableResult
-    func setRoot(_ url: URL) -> RootPickRefusal? {
+    func setRoot(_ url: URL, allows: (URL) -> Bool = { _ in true }) -> RootPickRefusal? {
         guard let target = CorpusWalker.canonicalRoot(url) else { return .unreadable(url) }
+        guard allows(target) else { return .overlappingFolder }
         // `target` is freshly chosen in an open panel (accessible this session). Persist a
         // security-scoped bookmark to regain access on relaunch, then adopt the new scope and release
         // the previous one.
         do {
             let data = try target.bookmarkData(options: .withSecurityScope,
                                                includingResourceValuesForKeys: nil, relativeTo: nil)
-            defaults.set(data, forKey: key)
-            let previous = accessing
-            _ = target.startAccessingSecurityScopedResource() // true for bookmark URLs; no-op for panel URLs
-            accessing = target
-            if let previous, previous != target { previous.stopAccessingSecurityScopedResource() }
+            var stale = false
+            if let scoped = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil,
+                                     bookmarkDataIsStale: &stale), scoped.startAccessingSecurityScopedResource() {
+                accessing = Access(scoped)
+            } else {
+                accessing = target.startAccessingSecurityScopedResource() ? Access(target) : nil
+            }
             adopt(target)
+            saveBookmark(data)
             // Choosing a folder gives it its archive identity, so Notes accepts the folder the Reader
             // is showing with no further step (owner, W40.root-marker-auto, 2026-11-06). This is the
             // Core Directive's one named write into the archive root. A folder that cannot be written
@@ -130,7 +169,8 @@ final class RootFolderStore: ObservableObject {
     /// adopts the saved one. Nothing is written unless the folder opens: a dead entry leaves the current root and
     /// `archiveRootBookmark` as they were.
     @discardableResult
-    func setRoot(bookmark data: Data, name: String) -> RootPickRefusal? {
+    func setRoot(bookmark data: Data, name: String, ensureIdentity: Bool = true,
+                 allows: (URL) -> Bool = { _ in true }) -> RootPickRefusal? {
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil,
                                  bookmarkDataIsStale: &stale) else { return .recentUnavailable(name) }
@@ -140,21 +180,27 @@ final class RootFolderStore: ObservableObject {
             url.stopAccessingSecurityScopedResource()
             return .recentUnavailable(name)
         }
+        guard allows(url) else {
+            url.stopAccessingSecurityScopedResource()
+            return .overlappingFolder
+        }
         // Refreshed while access is held, as `reResolveSavedRoot` does.
         let saved = stale ? (try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil,
                                                    relativeTo: nil)) ?? data : data
-        defaults.set(saved, forKey: key)
-        let previous = accessing
-        accessing = url
-        previous?.stopAccessingSecurityScopedResource()   // after the new access is live, as `reResolveSavedRoot` does
+        saveBookmark(saved)
+        accessing = Access(url)
         adopt(url)
-        ensureMarker()   // as a pick does: the folder chosen gets its archive identity
+        if ensureIdentity { ensureMarker() }   // as a pick does: the folder chosen gets its archive identity
         return nil
     }
 
     func clear() {
-        stopAccessing()
-        defaults.removeObject(forKey: key)
+        saveBookmark(nil)
+        disconnect()
+    }
+
+    func disconnect() {
+        accessing = nil
         root = nil
         discoveredPathPrefix = nil
         preferenceGUID = nil
@@ -167,13 +213,9 @@ final class RootFolderStore: ObservableObject {
     /// rather than leaving the library watching a dead pathname. The bookmark remains persisted so a
     /// later window activation can retry after the volume is mounted again.
     @discardableResult
-    func reResolveSavedRoot() -> URL? {
-        guard let data = defaults.data(forKey: key) else {
-            stopAccessing()
-            root = nil
-            discoveredPathPrefix = nil
-            preferenceGUID = nil
-            markerState = .noRoot
+    func reResolveSavedRoot(allows: (URL) -> Bool = { _ in true }) -> URL? {
+        guard let data = bookmark else {
+            disconnect()
             return nil
         }
         var stale = false
@@ -184,30 +226,25 @@ final class RootFolderStore: ObservableObject {
             // so leave `root` nil (user re-picks) rather than appearing connected. (Fix)
             guard url.startAccessingSecurityScopedResource() else {
                 NSLog("RootFolderStore: saved root is no longer accessible; user must re-pick.")
-                stopAccessing()
-                root = nil
-                discoveredPathPrefix = nil
-                preferenceGUID = nil
-                markerState = .noRoot
+                disconnect()
                 return nil
             }
-            let previous = accessing
-            accessing = url
-            previous?.stopAccessingSecurityScopedResource() // balance the old lifetime after new access is live
+            guard allows(url) else {
+                url.stopAccessingSecurityScopedResource()
+                disconnect()
+                return nil
+            }
+            accessing = Access(url)
             adopt(url)
             // Refresh a stale bookmark WHILE access is still held — never drop the scope first. (Fix)
             if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope,
                                                         includingResourceValuesForKeys: nil, relativeTo: nil) {
-                defaults.set(fresh, forKey: key)
+                saveBookmark(fresh)
             }
             return url
         } catch {
             NSLog("RootFolderStore: could not resolve saved bookmark: \(error)")
-            stopAccessing()
-            root = nil
-            discoveredPathPrefix = nil
-            preferenceGUID = nil
-            markerState = .noRoot
+            disconnect()
             return nil
         }
     }
@@ -246,10 +283,6 @@ final class RootFolderStore: ObservableObject {
     }
 
     private func resolveSaved() { _ = reResolveSavedRoot() }
-
-    private func stopAccessing() {
-        if let a = accessing { a.stopAccessingSecurityScopedResource(); accessing = nil }
-    }
 
     /// Create the marker if it is absent, else re-read it. The two callers are choosing a folder
     /// (`setRoot`) and an archive-link copy, which still creates one for a root chosen before
@@ -291,7 +324,7 @@ final class RootFolderStore: ObservableObject {
            let scoped = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil,
                                  bookmarkDataIsStale: &stale),
            scoped.startAccessingSecurityScopedResource() {
-            accessing = scoped
+            accessing = Access(scoped)
         } else {
             NSLog("RootFolderStore: fixture root \(url.path) has no security scope; writes may be quarantined")
         }

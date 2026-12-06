@@ -402,8 +402,7 @@ extension AppKitTableView {
                 let type = file.itemType
                 let dotColor = type.flatMap { parent.model.itemTypeMarkerColours.colour(for: $0) }
                     .map(ItemTypePreferences.nsColor)
-                let disambiguator = parent.model.isDuplicatedName(file.name)
-                    ? DuplicateNames.disambiguator(for: file.url) : nil
+                let disambiguator = parent.model.workspaceDisambiguator(for: file)
                 Self.configureNameTextField(tf, name: file.name, dotColor: dotColor,
                                             typeLabel: dotColor == nil ? type?.displayName : nil,
                                             disambiguator: disambiguator,

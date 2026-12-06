@@ -420,6 +420,46 @@ final class ReaderAtSizeTests: XCTestCase {
         XCTAssertLessThan(againSeconds, coldSeconds, "unchanged PDFs are not parsed again")
     }
 
+    func testWorkspaceListAtOneHundredFiftyThousandRows() throws {
+        _ = try root("synthetic")   // run only when the corpus-size lane was requested
+        let first = scratch.appendingPathComponent("Research Papers", isDirectory: true)
+        let second = scratch.appendingPathComponent("Minutes", isDirectory: true)
+        for root in [first, second] {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        }
+        let defaults = fixtureDefaults(pinnedTo: first)
+        let indexer = ContentIndexer(url: scratch.appendingPathComponent("workspace.sqlite3"))
+        let model = NavigationModel(defaults: defaults, indexer: indexer, workspaceCacheDirectory: scratch)
+        let firstPath = try XCTUnwrap(model.rootStore.discoveredPathPrefix)
+        model.addArchive(second)
+        let archive = try XCTUnwrap(model.additionalRoots.first)
+        let secondPath = try XCTUnwrap(archive.store.discoveredPathPrefix)
+
+        // Build rows without extraction. The two roots contain the same names in the same folders.
+        // The scratch workspace test covers disk discovery and OCR in the separate per-root indexes.
+        let rowCount = 75_000
+        let tags = DocumentTags.parse(raw: ["Unread", "1981", "Research"], labelNumber: nil)
+        func rows(under root: String) -> [ArchiveFile] {
+            (0..<rowCount).map { i in
+                let name = "Paper \(i).pdf"
+                let url = ExactFileURL.make(root + "/Box \(i / 1000)/" + name)
+                return ArchiveFile(url: url, name: name, fileType: "PDF", tags: tags, contentModified: nil)
+            }
+        }
+        model.filter = LibraryFilter()
+        model.library.replaceFilesForTesting(rows(under: firstPath))
+        archive.library.replaceFilesForTesting(rows(under: secondPath))
+        let (_, elapsed) = time { model.refreshWorkspace() }
+        XCTAssertEqual(model.displayed.count, rowCount * 2)
+        XCTAssertEqual(model.archiveFolderTrees.map(\.fileCount), [rowCount, rowCount])
+        XCTAssertTrue(model.isDuplicatedName("Paper 0.pdf"))
+        model.setFolderScope(secondPath)
+        model.recompute()
+        XCTAssertEqual(model.displayed.count, rowCount)
+        XCTAssertTrue(model.displayed.allSatisfy { $0.path.hasPrefix(secondPath + "/") })
+        print("D7 workspace two archives, \(rowCount * 2) rows merged and presented in \(ms(elapsed))")
+    }
+
     func testListAtOneHundredFiftyThousandFiles() async throws {
         let root = try root("synthetic")
         let footprintStart = footprintMiB()

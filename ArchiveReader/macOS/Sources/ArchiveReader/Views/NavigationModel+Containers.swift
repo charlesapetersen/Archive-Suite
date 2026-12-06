@@ -49,7 +49,7 @@ extension NavigationModel {
         return (layout.mainRoot, prefix + "/" + ReaderArchiveLayout.mainDirectoryName)
     }
 
-    func containerRow(for path: String) -> ContainerRow? { containerCatalog.rows[path] }
+    func containerRow(for path: String) -> ContainerRow? { presentationContainerRows[path] }
 
     /// Rebuild the catalog off the main thread when the listed paths changed, or always when `force` (a rescan, the
     /// level map just saved). One build at a time; a change during one runs a single further build when it lands.
@@ -86,7 +86,8 @@ extension NavigationModel {
             if generation == self.containerGeneration {
                 self.containerCatalog = catalog
                 self.containerEditSaving = false   // an edit's catalog is published (W47.ct-reader-edit)
-                let scopeTestsContainers = self.containerValuesChanged(signature: valuesSig)
+                if self.hasAdditionalArchives { self.workspaceContainerRowsChanged() }
+                let scopeTestsContainers = !self.hasAdditionalArchives && self.containerValuesChanged(signature: valuesSig)
                 if scopeTestsContainers || !self.filter.activeContainerFacets.isEmpty
                     || self.sort.contains(where: { $0.field == .container }) {
                     self.recompute()

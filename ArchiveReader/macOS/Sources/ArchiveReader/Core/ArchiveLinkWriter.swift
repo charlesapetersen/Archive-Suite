@@ -178,7 +178,7 @@ enum ArchiveLinkWriter {
         return String(path.dropFirst(prefix.count))
     }
 
-    private static func pasteboardItem(
+    static func pasteboardItem(
         entries: [ArchiveLinkPayload.Entry], plainURLs: [String]
     ) -> NSPasteboardItem {
         let item = NSPasteboardItem()

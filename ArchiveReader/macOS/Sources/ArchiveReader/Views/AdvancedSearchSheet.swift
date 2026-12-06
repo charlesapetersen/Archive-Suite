@@ -376,7 +376,7 @@ private struct RuleValueView: View {
                 .popover(isPresented: $showingContainerValues) {
                     ContainerFacetValuesView(scope: .init(facet: rule.containerFacet, constraints: otherFacets,
                                                           revision: model.containerCatalogRevision),
-                                             catalog: model.containerCatalog,
+                                             catalog: model.presentationContainerCatalog,
                                              selected: rule.text.isEmpty ? nil : rule.text) { value in
                         rule.text = value
                         showingContainerValues = false

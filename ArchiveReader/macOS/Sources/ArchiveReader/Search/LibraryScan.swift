@@ -27,7 +27,7 @@ enum LibraryScan {
                      onBatch: (@Sendable (CorpusScanBatch) -> Void)? = nil) -> DiscoveryPass {
         CorpusWalker.withDatalessMaterializationDisabled {
             let before = CorpusRootFingerprint.capture(root)
-            let result = CorpusWalker.scan(root: root, isCancelled: isCancelled, onBatch: onBatch)
+            let result = CorpusWalker.scan(root: root, options: .init(followFileSymlinks: false), isCancelled: isCancelled, onBatch: onBatch)
             let after = CorpusRootFingerprint.capture(root)
             return DiscoveryPass(result: result, rootStability: .between(before, after))
         }
@@ -49,7 +49,7 @@ enum LibraryScan {
         CorpusWalker.withDatalessMaterializationDisabled {
             let before = CorpusRootFingerprint.capture(root)
             let fingerprints = CorpusWalker.scanFingerprints(
-                root: root, options: options, isCancelled: isCancelled,
+                root: root, options: options, followFileSymlinks: false, isCancelled: isCancelled,
                 onProgress: { seen in onBatch?(CorpusScanBatch(entries: [], filesSeen: seen)) }
             )
 
@@ -71,7 +71,7 @@ enum LibraryScan {
                     } else {
                         // Predicate true means a successful tag read returns the raw entry whether it
                         // currently carries Read/Unread or not. A FRESH URL is built inside inspect.
-                        switch CorpusWalker.inspect(item.url, predicate: { _ in true }) {
+                        switch CorpusWalker.inspect(item.url, followFileSymlinks: false, predicate: { _ in true }) {
                         case let .tracked(fresh):
                             entry = fresh
                         case let .unreadable(failure):

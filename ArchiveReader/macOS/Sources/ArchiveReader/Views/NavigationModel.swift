@@ -50,6 +50,12 @@ final class AdvancedSearchDraft: ObservableObject {
 final class NavigationModel: ObservableObject {
     let library: ArchiveLibrary
     let rootStore: RootFolderStore
+    let workspaceCacheDirectory: URL
+    static let workspaceKey = "ar.workspace.additionalFolders"
+    var additionalRoots: [ReaderWorkspaceRoot] = []
+    var combinedLibrary: ArchiveLibrary?
+    var combinedContainerCatalog: ContainerCatalog = .empty
+    @Published var archiveFolderTrees: [FolderNode] = []
     let indexer: ContentIndexer
     /// App-owned thumbnail renderer used when the batch Copy Archive Link(s) path vends rich payloads.
     let thumbnailer: PDFThumbnailer?
@@ -273,7 +279,7 @@ final class NavigationModel: ObservableObject {
         if needsAttentionCount == 0 { hidden.insert("warning") }
         if classifications.isEmpty { hidden.insert(AppKitTableView.captureMarkerColumnID) }
         if itemFields.isEmpty { hidden.insert(AppKitTableView.itemFieldsColumnID) }
-        if containerCatalog.isEmpty { hidden.insert(AppKitTableView.containerColumnID) }
+        if presentationContainerRows.isEmpty { hidden.insert(AppKitTableView.containerColumnID) }
         return hidden
     }
     /// Columns with library-specific values are available when at least one file can fill them.
@@ -282,7 +288,7 @@ final class NavigationModel: ObservableObject {
         case "warning": return needsAttentionCount > 0
         case AppKitTableView.captureMarkerColumnID: return !classifications.isEmpty
         case AppKitTableView.itemFieldsColumnID: return !itemFields.isEmpty
-        case AppKitTableView.containerColumnID: return !containerCatalog.isEmpty
+        case AppKitTableView.containerColumnID: return !presentationContainerRows.isEmpty
         default: return true
         }
     }
@@ -346,6 +352,8 @@ final class NavigationModel: ObservableObject {
     /// W23.m4: app-level carrier so a DOCUMENT window can write page links. This model is the single
     /// writer (see `publishLinkTarget`), so a root switch can never leave another window citing the old
     /// archive. Weak — the context is owned by the app scene, which outlives this model.
+    var pendingRevealRootGUID: UUID?
+    weak var documentWindows: DocumentWindowRegistry?
     weak var linkContext: ArchiveLinkContext?
 
     /// Ledger-derived history only; refreshed at launch, action boundaries and archive switches.
@@ -365,12 +373,14 @@ final class NavigationModel: ObservableObject {
     /// observes it, and nothing it persists reaches the owner's `ar.excludedFolders`.
     init(defaults: UserDefaults = .standard, excludedFolders: ExcludedFoldersStore? = nil,
          indexer: ContentIndexer = ContentIndexer(),
+         workspaceCacheDirectory: URL = ArchiveLibrary.defaultLibraryIndexURL.deletingLastPathComponent(),
          thumbnailer: PDFThumbnailer? = ArchiveTestHost.isUnitTestHost ? nil : ArchiveLinkThumbnailer.shared) {
         self.defaults = defaults
         self.savedSearches = SavedSearchStore(defaults: defaults)
         self.flags = FlagStore(defaults: defaults)
         self.hiddenColumns = AppSettings.hiddenColumns(in: defaults, defaultHidden: AppKitTableView.optionalColumnIDs)
         self.indexer = indexer
+        self.workspaceCacheDirectory = workspaceCacheDirectory
         self.thumbnailer = thumbnailer
         self.library = ArchiveLibrary(defaults: defaults)
         self.rootStore = RootFolderStore(defaults: defaults)
@@ -379,13 +389,18 @@ final class NavigationModel: ObservableObject {
             ?? (defaults === UserDefaults.standard ? .shared : ExcludedFoldersStore(defaults: defaults))
         library.setRootResolver { [weak self] in
             guard let self else { return nil }
-            let url = self.rootStore.reResolveSavedRoot()
+            let oldPrefix = self.rootStore.discoveredPathPrefix
+            let url = self.rootStore.reResolveSavedRoot { self.allowsArchive($0, except: self.rootStore) }
+            self.closeViewersForDepartedGrant(oldPrefix)
+            self.excludedFoldersForPrimaryRoot()
             self.configureContentIndex(for: url)
-            return url.map(self.resolvedLibraryRoot)
+            return url.map { self.resolvedLibraryRoot($0) }
         }
         library.onCatalogueOnlyRoot = { [weak self] in self?.autoEnterCatalogueMode(for: $0) ?? false }
         library.onExternalTagChanges = { [weak self] in self?.folderDateRecordsSeeExternal($0) }   // W49…fu2
         filter.read = AppSettings.defaultReadFilter
+        excludedFoldersForPrimaryRoot()
+        restoreAdditionalArchives()
         restoreViewState()   // last session's filter + sort override the defaults (C2)
         filterSearchText = filter.searchText   // seed from restored state
         // ArchiveLibrary is @MainActor and only mutates `files` on the main actor, so this publisher
@@ -399,7 +414,18 @@ final class NavigationModel: ObservableObject {
                 let revision = self.libraryRevision
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.libraryRevision == revision else { return }
-                    ReaderStages.measure("model.libraryDidChange") { self.libraryDidChange() }
+                    ReaderStages.measure("model.libraryDidChange") {
+                        if self.hasAdditionalArchives {
+                            let change = self.library.takeChange()
+                            if change.rows == nil || !change.fields.isSubset(of: .tags) {
+                                self.indexPrimaryArchive(self.library.files)
+                                self.refreshContainers()
+                            }
+                            self.refreshWorkspace()
+                        } else {
+                            self.libraryDidChange()
+                        }
+                    }
                 }
             } }
             .store(in: &cancellables)
@@ -432,12 +458,20 @@ final class NavigationModel: ObservableObject {
             } }
             .store(in: &cancellables)
         indexer.$failure
-            .sink { [weak self] f in MainActor.assumeIsolated { self?.indexFailure = f } }
+            .sink { [weak self] f in MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.hasAdditionalArchives { DispatchQueue.main.async { [weak self] in self?.refreshWorkspaceIndexStatus() } }
+                else { self.indexFailure = f }
+            } }
             .store(in: &cancellables)
         indexer.$progress
             .sink { [weak self] p in MainActor.assumeIsolated {
-                self?.indexProgress.value = p
-                if self?.isIndexing != (p != nil) { self?.isIndexing = p != nil }
+                if self?.hasAdditionalArchives == true {
+                    DispatchQueue.main.async { [weak self] in self?.refreshWorkspaceIndexStatus() }
+                } else {
+                    self?.indexProgress.value = p
+                    if self?.isIndexing != (p != nil) { self?.isIndexing = p != nil }
+                }
                 if p == nil {
                     self?.refreshFormatStatuses()           // a pass just finished → fold in new detection flags
                     self?.refreshFullTextSearchIfActive()   // Part B: newly indexed files may now match the active query
@@ -490,7 +524,8 @@ final class NavigationModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated {
                 guard let self else { return }
-                self.folderTree = self.buildFolderTree()
+                self.rebuildFolderTrees()
+                if self.hasAdditionalArchives { self.indexer.startIndexing(self.indexableFiles(self.library.files)) }
                 self.refreshSmartFolderCounts()
                 self.recompute()
                 self.pruneExcludedFromIndex()
@@ -544,6 +579,7 @@ final class NavigationModel: ObservableObject {
         library.$phase
             .receive(on: DispatchQueue.main)
             .sink { [weak self] phase in MainActor.assumeIsolated {
+                if self?.hasAdditionalArchives == true { self?.refreshWorkspace(rowsChanged: false) }
                 if phase.isSettled { self?.refreshContainers() }   // offers the map once the build is current
                 // W40.tag-rename-suite: other apps' tag changes, offered once each per session.
                 if phase.isSettled, !ArchiveTestHost.isUnitTestHost {
@@ -562,6 +598,11 @@ final class NavigationModel: ObservableObject {
             }
         }
         refreshUndoHistory()
+    }
+
+    func excludedFoldersForPrimaryRoot() {
+        guard defaults.string(forKey: fixtureRootKey) == nil else { return }
+        excludedFolders.useRoot(rootStore.exclusionIdentity, canUseLegacyKey: true)
     }
 
     /// W40.suite-item-types: read both item-type settings and give the library the root's colours. Writes
@@ -598,11 +639,16 @@ final class NavigationModel: ObservableObject {
     /// Retry a root bookmark after an ejection/mount event, then apply the no-timer fallback for a
     /// volume that cannot provide FSEvents. Called from the navigation window's activation notice.
     func applicationDidBecomeActive(now: Date = Date()) {
-        if rootStore.root == nil, rootStore.hasSavedBookmark {
-            if let restored = rootStore.reResolveSavedRoot() {
-                startLibrary(restored)
+        if rootStore.root == nil, rootStore.hasSavedBookmark,
+           let restored = rootStore.reResolveSavedRoot(allows: { allowsArchive($0, except: rootStore) }) {
+            startLibrary(restored)
+        }
+        for entry in additionalRoots {
+            if entry.store.root != nil {
+                entry.library.revalidateOnActivation(now: now)
+            } else if entry.store.reResolveSavedRoot(allows: { allowsArchive($0, except: entry.store) }) != nil {
+                startWorkspaceArchive(entry)
             }
-            return
         }
         library.revalidateOnActivation(now: now)
         checkImproveOCRReceipts()
@@ -627,6 +673,14 @@ final class NavigationModel: ObservableObject {
                             jpegRootPath: layout?.jpegRoot.path,
                             jpegPartnerIndex: library.jpegPartnerIndex,
                             preferenceGUID: rootStore.preferenceGUID)
+        linkContext?.setAdditionalSources(additionalRoots.compactMap { entry in
+            guard let url = entry.store.root, let prefix = entry.store.discoveredPathPrefix,
+                  let index = entry.library.jpegPartnerIndex, index.isClean else { return nil }
+            let target = ArchiveLinkTarget(rootPath: prefix, marker: entry.store.rootMarker,
+                                           mainRootPath: ReaderArchiveLayout(grantedRoot: url).mainRoot.path,
+                                           preferenceGUID: entry.store.preferenceGUID)
+            return ArchiveLinkContext.Source(target: target, index: index)
+        })
     }
 
 
