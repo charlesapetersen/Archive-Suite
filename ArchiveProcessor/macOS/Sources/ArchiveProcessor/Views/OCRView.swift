@@ -179,7 +179,7 @@ struct OCRView: View {
     @State private var containerLevelsError: String?
     /// A drop or Add Files whose folders hold folders: whether to read those too is asked first.
     @State private var treeQuestion: TreeQuestion?
-    @State private var inputLocationCheck: Task<Void, Never>?
+    @State private var inputLocationCheck: Task<ProcessorShortcutBridge.Admission, Never>?
     private var checkingInputLocation: Bool { inputLocationCheck != nil }
     /// A tree being read in the background, and the file list's generation: Clear and Start bump it, so a walk that
     /// ends after either adds nothing.
@@ -596,7 +596,6 @@ struct OCRView: View {
             processor.checkForPendingBatch()
             // Warm the system-tag suggestions if a manual tagging mode is already selected.
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
-            ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
             // W49.proc-run-queue-verify (S-081): the queue is saved beside the interrupted-run journal.
 #if DEBUG
             if let queued = ProcessorUITestConfiguration.queuedPath, processor.runQueue.isEmpty {
@@ -628,7 +627,6 @@ struct OCRView: View {
         .onDisappear { inputLocationCheck?.cancel() }
         .onChange(of: taggingModeRaw) { _, _ in
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
-            ProcessorShortcutBridge.attach { urls in handleDroppedURLs(urls) }
         }
         // W49.proc-run-queue-verify (S-082): every change that can let the queue go on re-runs the advance: a run ending,
         // a review or banner closing, Resume Queue, a batch added or removed.
@@ -740,7 +738,8 @@ struct OCRView: View {
             chooseOutputDirectory()
         }
         .modifier(ImproveOCRHooks(selection: $improveOCR, message: $improveOCRMessage, files: droppedFiles,
-                                  canOpen: !isInReviewMode && !processor.isProcessing))
+                                  canOpen: { !isInReviewMode && !processor.isProcessing },
+                                  openShortcutFiles: admitShortcutURLs))
         .onChange(of: scenePhase) { _, phase in
             // Returning from the Settings window: pick up any changed key / output folder. (The model is
             // no longer re-synced here — it is read live from `ModelSelectionStore`, which also covers the
@@ -1798,19 +1797,34 @@ struct OCRView: View {
         admit(urls, sortAll: true)
     }
 
+    private func admitShortcutURLs(_ urls: [URL]) async -> ProcessorShortcutBridge.Admission {
+        guard let check = admit(urls, sortAll: true) else {
+            return .refused(isInReviewMode ? "Finish the current review and try again."
+                            : "Finish the current file selection and try again.")
+        }
+        return await check.value
+    }
+
     /// W47.ct-processor-intake: a folder holding folders is read as a tree only when the user says so; otherwise, and
     /// for every other drop, its own files as before (`ProcessFilesTree.collect`).
-    private func admit(_ urls: [URL], sortAll: Bool) {
-        guard canAddFiles, !urls.isEmpty else { return }
+    @discardableResult
+    private func admit(_ urls: [URL], sortAll: Bool) -> Task<ProcessorShortcutBridge.Admission, Never>? {
+        guard canAddFiles, !urls.isEmpty else { return nil }
         let generation = intakeGeneration
-        inputLocationCheck = Task {
+        let check = Task { () -> ProcessorShortcutBridge.Admission in
             defer { inputLocationCheck = nil }
-            guard await CloudDriveWarning.confirmUse(of: urls),
-                  generation == intakeGeneration, !isInReviewMode else { return }
+            let approved = await CloudDriveWarning.confirmUse(of: urls)
+            guard !Task.isCancelled, generation == intakeGeneration else {
+                return .refused("The file selection was cancelled.")
+            }
+            guard approved else { return .refused("The location was not approved.") }
+            guard !isInReviewMode else { return .refused("Finish the current review and try again.") }
             // W49.proc-run-queue: files dropped or added while a run is active are queued, by `add`, once their folders
             // are read the way the idle intake reads them (S-083).
-            admitCheckedURLs(urls, sortAll: sortAll)
+            return admitCheckedURLs(urls, sortAll: sortAll)
         }
+        inputLocationCheck = check
+        return check
     }
 
     /// The headless test drivers make their own processors and keep their queue in memory; the window's is saved.
@@ -1849,23 +1863,26 @@ struct OCRView: View {
         }
     }
 
-    private func admitCheckedURLs(_ urls: [URL], sortAll: Bool) {
+    private func admitCheckedURLs(_ urls: [URL], sortAll: Bool) -> ProcessorShortcutBridge.Admission {
         let holding = urls.filter(ProcessFilesTree.hasSubfolders)
         guard holding.isEmpty else {
             treeQuestion = TreeQuestion(urls: urls, sortAll: sortAll, names: holding.map(\.lastPathComponent))
-            return
+            return .awaitingFolderChoice
         }
-        add(ProcessFilesTree.collect(urls, accept: isImageFile, sortAll: sortAll, readSubfolders: false))
+        return add(ProcessFilesTree.collect(urls, accept: isImageFile, sortAll: sortAll, readSubfolders: false))
     }
 
-    private func add(_ given: ProcessFilesTree.Intake) {
+    @discardableResult
+    private func add(_ given: ProcessFilesTree.Intake) -> ProcessorShortcutBridge.Admission {
+        let noFiles = "No supported files were found in the selection."
         let conditions = processor.runQueueConditions
         if conditions.runActive || conditions.runHeld {
             // W49.proc-run-queue: queued behind the run, without the files it or a waiting batch already has (S-083).
             // A run waiting in manual tagging has `isProcessing` false, and its list is not to be added to either.
             let result = processor.runQueue.enqueue(given, activeURLs: droppedFiles)
             repeatedIntakeNote = result.skipped.isEmpty ? nil : Self.repeatedIntakeNote(result.skipped, queued: true)
-            return
+            if result.addedCount > 0 { return .queued(result.addedCount) }
+            return .refused(repeatedIntakeNote ?? noFiles)
         }
         // S-048: a file already in the list, however it is named, is not listed or read a second time.
         let (intake, repeated) = ProcessFilesTree.withoutRepeats(given, listed: droppedFiles)
@@ -1876,7 +1893,9 @@ struct OCRView: View {
         flatDotFolders.merge(intake.flatDotFolders) { $1 }
         var seen = Set(foldersBeyondDepth)
         foldersBeyondDepth.append(contentsOf: intake.foldersBeyondDepth.filter { seen.insert($0).inserted })
-        if !intake.files.isEmpty { offerCollectionInterviewForPendingIntake() }
+        guard !intake.files.isEmpty else { return .refused(repeatedIntakeNote ?? noFiles) }
+        offerCollectionInterviewForPendingIntake()
+        return .added(intake.files.count)
     }
 
     private static func repeatedIntakeNote(_ repeated: [URL], queued: Bool = false) -> String {

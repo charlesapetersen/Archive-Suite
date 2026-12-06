@@ -1,34 +1,69 @@
 import AppIntents
-import ArchiveCore
 import Foundation
-import UniformTypeIdentifiers
 
 extension Notification.Name {
-    static let processorShortcutOpenURLs = Notification.Name("ProcessorShortcutOpenURLs")
+    static let processorShortcutShowFiles = Notification.Name("ProcessorShortcutShowFiles")
 }
 
 @MainActor
 enum ProcessorShortcutBridge {
-    static var pendingURLs: [URL] = []
-    static var handler: (([URL]) -> Void)?
-
-    static func enqueueURLs(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
-        if let handler {
-            handler(urls)
-        } else {
-            pendingURLs = urls
-        }
-        NotificationCenter.default.post(name: .processorShortcutOpenURLs, object: nil)
+    enum Request {
+        case openFiles([URL])
+        case improveOCR([URL])
     }
 
-    static func attach(_ newHandler: @escaping ([URL]) -> Void) {
-        handler = newHandler
-        if !pendingURLs.isEmpty {
-            let urls = pendingURLs
-            pendingURLs = []
-            newHandler(urls)
+    enum Admission: Sendable {
+        case added(Int)
+        case queued(Int)
+        case awaitingFolderChoice
+        case waitingForFilesTab
+        case refused(String)
+
+        var dialog: String {
+            switch self {
+            case .added(let count): "Added \(count) \(count == 1 ? "file" : "files") in Archive Processor."
+            case .queued(let count): "Queued \(count) \(count == 1 ? "file" : "files") behind the current run."
+            case .awaitingFolderChoice: "Choose which subfolders to include in Archive Processor."
+            case .waitingForFilesTab: "Queued for Process Files in Archive Processor."
+            case .refused(let reason): "Archive Processor refused the selection. \(reason)"
+            }
         }
+    }
+
+    private typealias Receive = @MainActor (Request, Bool) async -> Admission
+    private static var handler: (owner: UUID, receive: Receive)?
+    private static var pending: [Request] = []
+    private static var draining = false
+
+    static func enqueueURLs(_ urls: [URL]) async -> Admission {
+        await submit(.openFiles(urls))
+    }
+
+    static func submit(_ request: Request) async -> Admission {
+        NotificationCenter.default.post(name: .processorShortcutShowFiles, object: nil)
+        // From another tab or a cold launch the Files view has not mounted yet. Keep every selection
+        // until that view can take it, in the same order the shortcuts sent them.
+        guard !draining, let handler else {
+            pending.append(request)
+            return .waitingForFilesTab
+        }
+        return await handler.receive(request, false)
+    }
+
+    static func attach(owner: UUID, receive: @escaping @MainActor (Request, Bool) async -> Admission) {
+        handler = (owner, receive)
+        guard !pending.isEmpty, !draining else { return }
+        draining = true
+        Task {
+            defer { draining = false }
+            while let handler, !pending.isEmpty {
+                _ = await handler.receive(pending.removeFirst(), true)
+            }
+        }
+    }
+
+    static func detach(owner: UUID) {
+        if handler?.owner == owner { handler = nil }
     }
 }
 
@@ -48,9 +83,8 @@ struct OpenFolderInProcessorIntent: AppIntent {
         guard !urls.isEmpty else {
             return .result(dialog: "No readable local files or folders were provided.")
         }
-        ProcessorShortcutBridge.enqueueURLs(urls)
-        let summary = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) items"
-        return .result(dialog: "Opened \(summary) in Archive Processor.")
+        let admission = await ProcessorShortcutBridge.enqueueURLs(urls)
+        return .result(dialog: "\(admission.dialog)")
     }
 }
 
@@ -66,19 +100,24 @@ struct ImproveOCRFilesIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let urls = files.compactMap(\.fileURL)
-        guard !urls.isEmpty else {
-            return .result(dialog: "No readable PDF files were provided.")
+        let summary = await Self.submit(files.compactMap(\.fileURL))
+        return .result(dialog: "\(summary)")
+    }
+
+    @MainActor
+    static func submit(_ urls: [URL]) async -> String {
+        guard !urls.isEmpty else { return "No readable local PDFs were provided." }
+        let limit = 8
+        let result = await ProcessorShortcutBridge.submit(.improveOCR(Array(urls.prefix(limit))))
+        let summary: String
+        if case .added(let count) = result {
+            summary = "Opened \(count) \(count == 1 ? "PDF" : "PDFs") for Improve OCR."
+        } else {
+            summary = result.dialog
         }
-        var components = URLComponents()
-        components.scheme = ImproveOCRRequest.scheme
-        components.host = "improve-ocr"
-        components.queryItems = urls.prefix(8).map { URLQueryItem(name: "file", value: $0.path) }
-        if let url = components.url {
-            ImproveOCRHandoff.pending = url
-            NotificationCenter.default.post(name: .improveOCRHandoff, object: nil)
-        }
-        return .result(dialog: "Queued \(min(urls.count, 8)) PDF(s) for Improve OCR.")
+        guard urls.count > limit else { return summary }
+        let skipped = urls.count - limit
+        return summary + " The shortcut takes the first \(limit) PDFs. \(skipped) \(skipped == 1 ? "PDF was" : "PDFs were") left out."
     }
 }
 

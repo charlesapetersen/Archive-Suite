@@ -21171,3 +21171,8 @@ the same three lines and landing them separately would silently revert part of t
   Verified the Debug build, 71 Processor unit tests, eight focused VM tests, settings and preset checks, both photo-reread contracts, 213 Improve OCR checks and release-driver lint under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-sfix-residuals-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-sfix-residuals-verify -->
+- [x] **W49.shortcuts-processor-intents-verify — Verify and fix S-086–S-087: the Improve OCR Files shortcut can never open anything, and Open Folder loses files off the Files tab [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  The unpatched parser refused the Improve OCR shortcut's link, and a scratch folder sent through Open Folder from Tools returned to an empty Files list. Improve OCR now opens local PDFs directly and reports when the eight-file limit leaves PDFs out. Open Folder selects Process Files before handing off, detaches its handler with the view, and reports whether the selection was added, queued, or refused.
+  Verified under the shared heavy-work lock with a warning-free Debug build, 68 Processor unit tests, 16 request tests, three focused Tart VM tests, and release-driver lint. [Unpatched and patched results](verification/evidence/processor/W49.shortcuts-processor-intents-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.shortcuts-processor-intents-verify -->

@@ -64,6 +64,11 @@ struct ImproveOCRRequestTests {
 
     // MARK: - Malformed requests
 
+    @Test func refusesRawLocalPathsInExternalLinks() {
+        #expect(parseError("archiveprocessor://improve-ocr?file=%2Ftmp%2FShortcut%20%26%20scan.pdf")
+                == .unknownParameter("file"))
+    }
+
     @Test func refusesOtherSchemesHostsAndURLParts() {
         #expect(parseError("archivereader://improve-ocr?request=\(request)") == .notImproveOCR)
         #expect(parseError("archiveprocessor://improve?request=\(request)") == .notImproveOCR)

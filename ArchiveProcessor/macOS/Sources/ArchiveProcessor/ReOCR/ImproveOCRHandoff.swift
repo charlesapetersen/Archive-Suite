@@ -25,6 +25,27 @@ enum ImproveOCRHandoff {
     /// when it appears.
     static var pending: URL?
 
+    /// Shortcuts already supplied local files. Keep this intake in-process so an external URL
+    /// cannot name an arbitrary path or bypass the Reader hand-off's archive checks.
+    static func handleLocalFiles(_ urls: [URL]) async -> Outcome {
+        guard !urls.isEmpty else { return .message("No local PDFs were provided.") }
+        guard urls.allSatisfy(\.isFileURL) else { return .message("Choose local PDF files.") }
+        guard await CloudDriveWarning.confirmUse(of: urls) else { return .message("The location was not approved.") }
+
+        var seen = Set<URL>()
+        var files: [URL] = []
+        for url in urls {
+            let file = url.standardizedFileURL
+            guard file.pathExtension.lowercased() == "pdf",
+                  (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                  FileManager.default.isReadableFile(atPath: file.path) else {
+                return .message("“\(url.lastPathComponent)” is not a readable PDF file.")
+            }
+            if seen.insert(file).inserted { files.append(file) }
+        }
+        return .open(files)
+    }
+
     static func handle(_ url: URL, connection: ReOCRSupportConnection, defaults: UserDefaults = .standard,
                        chooseRoot: @MainActor (UUID) async -> URL? = askForRoot) async -> Outcome {
         let request: ImproveOCRRequest

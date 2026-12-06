@@ -1772,7 +1772,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Intents/ProcessorAppIntents.swift:73-81`; `packages/ArchiveCore/Sources/ArchiveCore/Links/ImproveOCRRequest.swift:86-111`.
 - **Suspected behaviour:** the intent builds `archiveprocessor://improve-ocr?file=…`; the parser accepts `request`, `root` and `rel` only and throws `unknownParameter`, so every run ends in "This Improve OCR link cannot be read" while the dialog says "Queued N PDF(s)".
 - **Would confirm it:** `ImproveOCRRequest(url: "archiveprocessor://improve-ocr?file=%2Ftmp%2Fa.pdf")` throws today. Clear if the intent's link parses and reaches the Improve OCR list.
-- **Status:** `open` — `W49.shortcuts-processor-intents-verify`.
+- **Status:** `fixed` — `W49.shortcuts-processor-intents-verify` (this commit). The intent passes local PDFs directly to the Improve OCR list and reports when it leaves files out at the eight-PDF limit.
+- **Evidence:** The unpatched parser threw `unknownParameter("file")`. The patched VM test listed the first eight of nine local PDFs and verified the truncation message. [Unpatched and patched results](evidence/processor/W49.shortcuts-processor-intents-verify.md).
 
 ### S-087 · The Open Folder shortcut may lose its files off the Files tab and report "Opened" when refused
 
@@ -1780,7 +1781,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Intents/ProcessorAppIntents.swift:15-23, :52-53`; `Views/OCRView.swift:596, :615, :618, :1855`; `ContentView.swift:208-210, :242-248`.
 - **Suspected behaviour:** the stored handler is never detached and `OCRView` is destroyed on the other tabs, so on Live Capture or Tools the stale closure writes into a torn-down view and the new view finds nothing; `admit` drops silently in review mode or during a location check; the dialog is unconditional.
 - **Would confirm it:** a VM XCUITest on the Tools tab feeding a scratch URL through the bridge; the Files list stays empty today. Clear if the files appear.
-- **Status:** `open` — `W49.shortcuts-processor-intents-verify`.
+- **Status:** `fixed` — `W49.shortcuts-processor-intents-verify` (this commit). The bridge selects Process Files before intake and detaches the handler when that view closes. The shortcut reports the intake result.
+- **Evidence:** The unpatched VM test returned from Tools to an empty file list. The patched tests showed the scratch PDF, verified the refusal for a repeated folder, and verified the queue and dialog with a simulated active run. [Unpatched and patched results](evidence/processor/W49.shortcuts-processor-intents-verify.md).
 
 ### S-088 · The "Link printed footnotes and endnotes" switch is ignored by merges, resume, rotation regen and manual review
 

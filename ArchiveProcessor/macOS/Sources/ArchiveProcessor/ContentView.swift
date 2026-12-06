@@ -10,6 +10,7 @@ struct ContentView: View {
     @ObservedObject private var gemma = ManagedGemma.shared
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
 #if DEBUG
+    @State private var shortcutTestDialog = ""
     @State private var mode: Mode = (
         ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1"
         || ProcessorUITestConfiguration.showsLiveCaptureFinishingScrim
@@ -76,6 +77,9 @@ struct ContentView: View {
             }
             if ProcessorUITestConfiguration.showsLiveCaptureEmptyPaneClear {
                 capture.liveProcessor._uiTestShowEmptyPaneClear()
+            }
+            if ProcessorUITestConfiguration.simulatesActiveShortcutRun {
+                processor.isProcessing = true
             }
             if ProcessorUITestConfiguration.showsFlaggedReview {
                 processor._uiTestShowFlaggedReview()
@@ -231,7 +235,7 @@ struct ContentView: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .processorShortcutOpenURLs)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .processorShortcutShowFiles)) { _ in
             mode = .files
         }
         .onReceive(NotificationCenter.default.publisher(for: .cycleProviderRequested)) { _ in
@@ -251,6 +255,24 @@ struct ContentView: View {
                 .pickerStyle(.segmented)
                 .frame(width: 320)
                 .accessibilityIdentifier("ap.mode.picker")   // finds the main window in every mode (UI tests)
+#if DEBUG
+                if let url = ProcessorUITestConfiguration.shortcutInput {
+                    Button("Send Shortcut Input") {
+                        Task {
+                            if ProcessorUITestConfiguration.shortcutsImproveOCR {
+                                let files = (try? FileManager.default.contentsOfDirectory(
+                                    at: url, includingPropertiesForKeys: nil)) ?? []
+                                shortcutTestDialog = await ImproveOCRFilesIntent.submit(
+                                    files.sorted { $0.lastPathComponent < $1.lastPathComponent })
+                            } else {
+                                shortcutTestDialog = await ProcessorShortcutBridge.enqueueURLs([url]).dialog
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("ap.uitest.shortcutInput")
+                    Text(shortcutTestDialog).accessibilityIdentifier("ap.uitest.shortcutDialog")
+                }
+#endif
                 if mode == .live && capture.serverRunning {
                     Label("Live", systemImage: "dot.radiowaves.left.and.right")
                         .font(.caption).foregroundStyle(.green)

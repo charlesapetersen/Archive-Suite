@@ -7,9 +7,12 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible
 ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 
-- Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
-  and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
-  "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
+
+## FIXED (S-086, S-087, 2026-12-06) — Shortcuts lost Improve OCR and Open Folder selections
+
+Improve OCR opens the local PDF list and reports files left out at the eight-PDF limit. Open Folder switches
+to Process Files, adds or queues the selection, and reports when intake refuses it.
+[Unpatched and patched results](../verification/evidence/processor/W49.shortcuts-processor-intents-verify.md).
 
 ## FIXED (S-102, S-111, 2026-12-06) — Own-server requests overlapped app-managed model work
 

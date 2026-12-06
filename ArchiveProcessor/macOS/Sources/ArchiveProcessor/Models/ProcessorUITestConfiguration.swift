@@ -97,6 +97,9 @@ enum ProcessorUITestConfiguration {
     static var offersCollectionInterview: Bool { arguments.contains("-APUITestCollectionInterview") }
 
     static var outputDirectory: URL? { urlValue(after: "-APUITestOutputDirectory") }
+    static var shortcutInput: URL? { isActive ? urlValue(after: "-APUITestShortcutInput") : nil }
+    static var shortcutsImproveOCR: Bool { shortcutInput != nil && arguments.contains("-APUITestShortcutImproveOCR") }
+    static var simulatesActiveShortcutRun: Bool { shortcutInput != nil && arguments.contains("-APUITestShortcutActiveRun") }
 
     static var manualReviewInput: URL? { manualReviewFolder(after: "-APUITestManualReviewInput") }
     static var manualReviewOutput: URL? { manualReviewFolder(after: "-APUITestManualReviewOutput") }

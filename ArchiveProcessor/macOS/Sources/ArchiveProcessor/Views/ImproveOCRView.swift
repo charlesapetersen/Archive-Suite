@@ -361,12 +361,15 @@ struct ImproveOCRHooks: ViewModifier {
     @Binding var selection: ImproveOCRSelection?
     @Binding var message: String?
     let files: [URL]
-    let canOpen: Bool
+    let canOpen: () -> Bool
+    let openShortcutFiles: ([URL]) async -> ProcessorShortcutBridge.Admission
+    @State private var shortcutHandlerID: UUID?
+    @State private var shortcutRefusal: String?
     @State private var showsHistory = false
     @State private var requestTask: Task<Void, Never>?
 
     private var canShowDialog: Bool {
-        canOpen && selection == nil && !showsHistory && requestTask == nil && !SheetGuard.sheetIsUp
+        canOpen() && selection == nil && !showsHistory && requestTask == nil && !SheetGuard.sheetIsUp
     }
 
     func body(content: Content) -> some View {
@@ -377,8 +380,24 @@ struct ImproveOCRHooks: ViewModifier {
                 if !pdfs.isEmpty { selection = ImproveOCRSelection(files: pdfs) }
             }
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHandoff)) { _ in takePending() }
-            .onAppear { Self.recoverOnce(); takePending() }
-            .onDisappear { requestTask?.cancel() }
+            .onAppear {
+                Self.recoverOnce()
+                takePending()
+                let id = UUID()
+                shortcutHandlerID = id
+                ProcessorShortcutBridge.attach(owner: id) { request, wasQueued in
+                    let result = await receiveShortcut(request, owner: id)
+                    if wasQueued, shortcutHandlerID == id, case .refused = result {
+                        shortcutRefusal = result.dialog
+                    }
+                    return result
+                }
+            }
+            .onDisappear {
+                if let id = shortcutHandlerID { ProcessorShortcutBridge.detach(owner: id) }
+                shortcutHandlerID = nil
+                requestTask?.cancel()
+            }
             .sheet(item: $selection, onDismiss: { requestTask?.cancel() }) {
                 ImproveOCRView(files: $0.files, pairs: $0.pairs, finderWarning: $0.finderWarning)
             }
@@ -414,6 +433,13 @@ struct ImproveOCRHooks: ViewModifier {
                     }
                 }
             }
+            .alert("Shortcut Input", isPresented: Binding(
+                get: { shortcutRefusal != nil }, set: { if !$0 { shortcutRefusal = nil } }
+            )) {
+                Button("OK") { shortcutRefusal = nil }
+            } message: {
+                Text(shortcutRefusal ?? "")
+            }
             .alert("Improve OCR", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK") { message = nil }
             } message: {
@@ -423,6 +449,27 @@ struct ImproveOCRHooks: ViewModifier {
 }
 
 extension ImproveOCRHooks {
+    private func receiveShortcut(_ request: ProcessorShortcutBridge.Request, owner: UUID) async
+        -> ProcessorShortcutBridge.Admission {
+        guard shortcutHandlerID == owner else { return .refused("Process Files closed. Try again.") }
+        switch request {
+        case .openFiles(let urls):
+            return await openShortcutFiles(urls)
+        case .improveOCR(let urls):
+            let busy = "Finish the current run or dialog and try again."
+            guard canShowDialog else { return .refused(busy) }
+            let outcome = await ImproveOCRHandoff.handleLocalFiles(urls)
+            guard shortcutHandlerID == owner, canShowDialog else { return .refused(busy) }
+            switch outcome {
+            case .open(let files, let pairs):
+                selection = ImproveOCRSelection(files: files, pairs: pairs)
+                return .added(files.count)
+            case .message(let reason):
+                return .refused(reason)
+            }
+        }
+    }
+
     /// Summary/warning message for Find Flagged Files (S-072, S-077).
     static func foundMessage(folderName: String, found: ReOCRFlaggedFinder.Found) -> String? {
         var warnings: [String] = []
