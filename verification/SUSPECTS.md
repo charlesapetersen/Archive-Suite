@@ -2067,3 +2067,18 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Suspected behaviour:** `recordNoteLinks` and `forgetOutputWarnings` key and remove entries by `source.lastPathComponent` instead of `standardizedFileURL`, so `dirB/page.jpg` succeeding or being cleaned up erases `dirA/page.jpg`'s unread-scan warning from `noteLinkWarningSuffix` and the run log.
 - **Would confirm or clear it:** With scratch inputs `dirA/page.jpg` (unread page `[1]`) and `dirB/page.jpg` (fully read), assert `dirA`'s unread-scan warning survives `recordNoteLinks(.init(), forSource: dirB)` and `forgetOutputWarnings(forSources: [dirB])` in both `noteLinkWarningSuffix` and the run log.
 - **Status:** `fixed` — `W49.proc-s120-verify`. Reproduced with two `doc.pdf` files in separate scratch folders. The run summary and log now retain the first warning when the second file succeeds or is removed. Both identify colliding names with distinguishing folder paths. [Unpatched and patched evidence](evidence/processor/W49.proc-s120-verify.md).
+
+### S-121 · A failed queue restore write can erase the saved batches
+
+- **Raised:** 2026-12-06 · W49.proc-arch-review · Codex, reviewed through `f57b87bd9`.
+- **Where:** `ProcessingQueueStore.persist(in:)` and `save()`, introduced by `a5c76fb5e`.
+- **Observed:** Forced the atomic replacement write to fail by placing a directory at its target path. The unpatched store loaded the batch into memory, logged a write error, and removed the previous queue. An independent read-back through `ProcessingQueueFiles.restore` returned no batch. The same read-back recovered the batch in the successful-write control. The scratch Swift run used the production store and queue code with a path-identity stand-in for file intake.
+- **Status:** Scratch reproduction recorded. Independent reproduction and fix queued as `W49.proc-s121-verify`.
+
+### S-122 · Live Capture can keep advertising the old Drive sign-in
+
+- **Raised:** 2026-12-06 · W49.proc-arch-review · Codex source reading at `f57b87bd9`.
+- **Where:** `CaptureSession.startCloudRelay`, its `.driveCredentialsChanged` observer, and `relayReceiverDidFail`; `SettingsCaptureTab.signOutDrive`; `DriveAuth.accessToken`; `LiveCaptureView.pairingPayload`. The notification-to-start path was added in `008dd7ed8`.
+- **Suspected behaviour:** Settings signs out using a separate auth instance and posts the same notification as sign-in. A running watcher skips startup and can use its cached token for the previous account. A failed startup also leaves the QR's started flag true, preventing a later sign-in from retrying. LAN pairing can remain available throughout.
+- **Would confirm or clear it:** Use a scratch relay with fake credentials and a fake token transport. Start with a working watcher, then sign out and sign in as another account. Check which account subsequent polls use and when the QR advertises Cloud. Separately fail initial folder setup and sign in again after restoring access. Check that an already-stopped session stays stopped. Capture the failing test before changing the receiver.
+- **Status:** Suspect. Failing-test-first verification queued as `W49.proc-s122-verify`.

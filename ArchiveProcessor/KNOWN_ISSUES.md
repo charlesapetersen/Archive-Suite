@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## Found by the 2026-12-06 architecture review
+
+- Reopening Process Files can remove previously saved queue files even when the replacement cannot be saved.
+  The open window still shows the batches, but the next launch cannot recover them. Reproduced with a failed
+  atomic write in the unpatched queue store on scratch data. [Review record](../old/W49.proc-arch-review-20261206.md). (queued: W49.proc-s121-verify)
+
 ## FIXED (2026-12-06) — Signing into Google Drive left the running Live Capture QR without Cloud pairing
 
 - Signing in on the Mac starts the Drive watcher in the current session and adds the relay code to the pairing QR.
