@@ -15,8 +15,8 @@ import os
 /// - **Keep-alive by context.** A loaded model stays `keepAliveLiveCapture` after its last read while a Live Capture
 ///   session is receiving (a model load costs seconds on every label otherwise), `keepAliveIdle` when none is. Memory
 ///   pressure unloads an idle model at once.
-/// - **Stage batching.** A stage that reads many pages with one model (`withStage`) keeps that model loaded until the
-///   stage ends, and a read for another model waits for it, so pages never alternate between two models.
+/// - **Stage batching.** A stage that reads many pages with one model (`withStage`) keeps that model loaded between
+///   reads. Other models wait for the stage to end, though the stage itself can take an external server turn.
 @MainActor
 final class LocalModelSupervisor {
     struct Model: Hashable, Sendable {
@@ -76,6 +76,19 @@ final class LocalModelSupervisor {
         case runtime, installer, software, model, tooLarge, unload, start, reader, stopped, installing
     }
 
+    enum ExternalServerFailure: LocalizedError {
+        case unload, stopped
+
+        var errorDescription: String? {
+            switch self {
+            case .unload:
+                "The app’s managed model did not exit, so the request to your model server was skipped."
+            case .stopped:
+                "The request to your model server on this Mac was stopped."
+            }
+        }
+    }
+
     /// Which part of an install is running; the model's download says how much of it has arrived (0 to 1).
     enum InstallStep: Sendable, Equatable { case waiting, software, model(Double) }
 
@@ -105,8 +118,10 @@ final class LocalModelSupervisor {
     /// Stopped workers whose processes may not have exited yet. Nothing loads until they have.
     private var retiring: [Worker] = []
     private var busy = false
+    /// Identifies the caller's scope even when the stage calls across actors.
+    @TaskLocal private static var stageScope: UUID?
     /// `used` once a read in the stage has run: only then does the stage hold its model loaded.
-    private var stage: (model: Model, depth: Int, used: Bool)?
+    private var stage: (model: Model, scopes: Set<UUID>, used: Bool)?
     /// Bumped when a model's reader is turned off, so reads already waiting for it stop.
     private var evictions: [Model: Int] = [:]
     /// Memory pressure that came while a read ran or a stage held the model: acted on when they finish. True if critical.
@@ -371,15 +386,17 @@ final class LocalModelSupervisor {
         }
     }
 
-    /// Keeps `model` loaded for the whole of `body` once a read in it has run, and reads for another model wait until
-    /// it returns. For a stage that reads many pages with one model. A stage that reads nothing (its pages went to a
-    /// server outside the app) leaves whatever is loaded to its keep-alive.
+    /// Keeps `model` loaded once a read in `body` has run and makes other models wait for the stage to end.
+    /// An external server call from inside the stage still unloads the worker before sending. A stage that takes
+    /// neither kind of turn leaves any resident worker to its keep-alive.
     func withStage<T>(_ model: Model, _ body: () async throws -> T) async throws -> T {
         while let pinned = stage, pinned.model != model { try await wait() }
-        stage = (model, (stage?.depth ?? 0) + 1, stage?.used ?? false)
+        let scope = UUID()
+        if stage == nil { stage = (model, [], false) }
+        stage?.scopes.insert(scope)
         note("stage \(model.name)")
-        defer { endStage() }
-        return try await body()
+        defer { endStage(scope) }
+        return try await Self.$stageScope.withValue(scope) { try await body() }
     }
 
     /// Runs an external large-memory process (such as VisionOCRKit's `HandPlacer`, ~4.6–6.8 GB PyTorch) alone against
@@ -427,32 +444,49 @@ final class LocalModelSupervisor {
         }
     }
 
-    /// Serializes an async request to an external loopback server on this Mac (such as Ollama or LM Studio,
-    /// `OpenAICompatibleClient.streamLocally` with `managed == nil`) against managed MLX workers
-    /// (W49.proc-s071-check / S-071): waits for any active read or stage to finish, unloads any resident MLX worker,
-    /// holds the supervisor's exclusivity turn while `body` runs, and releases it when `body` returns or throws.
+    /// Waits for active work and any other stage, then lets a loopback server request run after the managed worker
+    /// exits. A caller inside the active stage can borrow its turn for an external request, such as a Gemma label read
+    /// before the stage decides whether it needs its managed fallback. The next managed read loads its worker lazily.
     func withExternalServerTurn<T: Sendable>(
         named name: String,
-        _ body: @Sendable () async throws -> T
+        _ body: @escaping @Sendable () async throws -> T
     ) async throws -> T {
         let started = generation
-        while busy || removing || stage != nil {
-            guard started == generation else { throw Failure.stopped }
+        while busy || removing || !stageAllowsExternalServer {
+            guard started == generation else { throw ExternalServerFailure.stopped }
             try await wait()
         }
-        guard started == generation else { throw Failure.stopped }
-        busy = true
-        idle?.cancel()
-        idle = nil
-        defer { release() }
-        try await unload()
         try Task.checkCancellation()
-        guard started == generation else { throw Failure.stopped }
+        guard started == generation else { throw ExternalServerFailure.stopped }
+        busy = true
+        defer { release() }
+        do { try await unload() }
+        catch Failure.unload { throw ExternalServerFailure.unload }
+        try Task.checkCancellation()
+        guard started == generation else { throw ExternalServerFailure.stopped }
         note("external server \(name)")
-        defer { note("external server end \(name)") }
-        let value = try await body()
-        guard started == generation else { throw Failure.stopped }
-        return value
+        let request = Task {
+            try Task.checkCancellation()
+            return try await body()
+        }
+        activeExternalCancel = { request.cancel() }
+        defer {
+            activeExternalCancel = nil
+            note("external server end \(name)")
+        }
+        let result = await withTaskCancellationHandler {
+            await request.result
+        } onCancel: {
+            request.cancel()
+        }
+        try Task.checkCancellation()
+        guard started == generation else { throw ExternalServerFailure.stopped }
+        return try result.get()
+    }
+
+    private var stageAllowsExternalServer: Bool {
+        guard let stage else { return true }
+        return Self.stageScope.map { stage.scopes.contains($0) } ?? false
     }
 
     /// Synchronous off-main bridge for `withExternalModel` (used by `PDFGenerator.handPlacement`, S-059).
@@ -486,15 +520,14 @@ final class LocalModelSupervisor {
         return try outcome.get()
     }
 
-    private func endStage() {
-        guard let pinned = stage else { return }
-        stage = pinned.depth > 1 ? (pinned.model, pinned.depth - 1, pinned.used) : nil
-        if stage == nil {
-            note("stage end \(pinned.model.name)")
-            wakeAll()
-            scheduleIdle()
-            applyPendingPressure()
-        }
+    private func endStage(_ scope: UUID) {
+        stage?.scopes.remove(scope)
+        guard let pinned = stage, pinned.scopes.isEmpty else { return }
+        stage = nil
+        note("stage end \(pinned.model.name)")
+        wakeAll()
+        scheduleIdle()
+        applyPendingPressure()
     }
 
     // MARK: - Live Capture and stopping

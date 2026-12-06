@@ -1,5 +1,6 @@
 import Foundation
 import ArchiveCore
+import OSLog
 
 /// W47.ct-capture-gemma — Gemma 3 12B on a server on this Mac, for a label's repository, collection title, collection
 /// number and date where the gateway is off or is itself a local model (owner, 2026-11-13: "GPT 5.6 Luna on the
@@ -162,9 +163,16 @@ enum ContainerLabelGemma {
             ? ImageEncoding.uprightJPEG(url: photo, rotationDegrees: rotation, longEdge: imageLongSide) : nil
         guard let sent = source ?? encoded else { return nil }
         if let server {
-            if let answer = await readExternal(jpeg: sent, server: server, gateway: gateway, style: style) {
-                let fields = ContainerLabelReader.localModelFields(fromReply: answer)
-                if !fields.isEmpty { return fields }
+            do {
+                if let answer = try await readExternal(jpeg: sent, server: server, gateway: gateway, style: style) {
+                    let fields = ContainerLabelReader.localModelFields(fromReply: answer)
+                    if !fields.isEmpty { return fields }
+                }
+            } catch is CancellationError {
+                return nil
+            } catch {
+                ProcessorLog.localModels.warning("Gemma label reading: \(error.localizedDescription, privacy: .public)")
+                return nil
             }
         } else {
             await ManagedGemma.shared.offerIfNeeded()
@@ -178,10 +186,12 @@ enum ContainerLabelGemma {
     }
 
     private static func readExternal(jpeg: Data, server: Server, gateway: GatewayConfig?,
-                                     style: RequestStyle) async -> String? {
+                                     style: RequestStyle) async throws -> String? {
         guard let request = request(jpeg: jpeg, server: server, style: style) else { return nil }
-        guard let (data, response) = try? await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0),
-              (response as? HTTPURLResponse)?.statusCode == 200 else {
+        let reply = try await LocalModelSupervisor.serving.withExternalServerTurn(named: server.modelID) {
+            try? await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0)
+        }
+        guard let (data, response) = reply, (response as? HTTPURLResponse)?.statusCode == 200 else {
             if !Task.isCancelled { await memory.failed(candidates(gateway: gateway), now: Date()) }
             return nil
         }

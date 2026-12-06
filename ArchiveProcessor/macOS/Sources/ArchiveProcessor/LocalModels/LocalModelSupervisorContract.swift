@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// (`scripts/test-local-models.sh`). A stand-in worker on the system Python plays each model: it serves the same
 /// protocol as `LocalModelWorker.py`, loads nothing, and takes a second to exit when stopped, so a supervisor that did
 /// not wait for the exit would start the next worker beside it. Each worker reports how many others were alive when it
-/// started. Loopback only, no model, no network, $0, never the corpus.
+/// started. Loopback only, no model weights, no outside network, $0, never the corpus.
 @MainActor
 enum LocalModelSupervisorContract {
     /// Also the stand-in for `ManagedLocalOCRContract`: `download` writes a megabyte of weights in four steps (and fails
@@ -53,6 +53,13 @@ enum LocalModelSupervisorContract {
                 return
             if data["prompt"] == "SLOW":
                 time.sleep(2)
+            if data["prompt"] == "HOLD":
+                hold = os.path.join(os.environ["HOME"], "hold-start")
+                open(hold, "w").close()
+                deadline = time.monotonic() + 12
+                while not os.path.exists(hold + ".release") and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                os.remove(hold)
             text = "%s %d %d %d" % (os.environ["ARCHIVE_MODEL_REPO"], os.getpid(), others, data["max_tokens"])
             if (os.environ["ARCHIVE_MODEL_REPO"] == "mlx-community/Qwen3-VL-8B-Instruct-4bit"
                     and data["prompt"].startswith("This photo was taken in an archive reading room.")):
@@ -412,7 +419,175 @@ enum LocalModelSupervisorContract {
         } catch {
             check("11b PDFGenerator hand placement fixture", false, error.localizedDescription)
         }
+        out += await externalRequests(supervisor: s, model: a, root: root, photo: sampleJPG, python: python)
         return out
+    }
+
+    /// Use real loopback requests. The own server records whether the managed read and process are
+    /// still present when each request arrives. Neither stand-in loads model weights.
+    private static func externalRequests(supervisor: LocalModelSupervisor, model: LocalModelSupervisor.Model,
+                                         root: URL, photo: URL, python: URL) async -> [(String, Bool, String)] {
+        let script = root.appending(path: "own-server.py")
+        let portFile = root.appending(path: "own-server.port")
+        let requestLog = root.appending(path: "own-server.log")
+        let hold = root.appending(path: "hold-start")
+        let release = root.appending(path: "hold-start.release")
+        let fixture = #"""
+        import json, os, sys
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        root, portfile, log = sys.argv[1:]
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                model = request["model"]
+                route = request["messages"][0]["content"] if model == "own-text" else model
+                reading = int(os.path.exists(os.path.join(root, "hold-start")))
+                workers = len(os.listdir(os.path.join(root, "alive")))
+                with open(log, "a") as f:
+                    f.write(f"{route}: active={reading} workers={workers}\n")
+                answer = '{"collection_title": "Fixture papers"}' if model == "gemma-3-12b-it-fixture" else "OK"
+                body = json.dumps({"choices": [{"message": {"content": answer}, "finish_reason": "stop"}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def log_message(self, *_):
+                pass
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        with open(portfile, "w") as f:
+            f.write(str(server.server_port))
+        server.serve_forever()
+        """#
+        let server = Process()
+        server.executableURL = python
+        server.arguments = [script.path, root.path, portFile.path, requestLog.path]
+        do {
+            try Data(fixture.utf8).write(to: script)
+            try server.run()
+        } catch {
+            return [("S-102 start the own-server fixture", false, "\(error)")]
+        }
+        defer {
+            server.terminate()
+            server.waitUntilExit()
+        }
+
+        var port: UInt16?
+        for _ in 0..<100 {
+            port = (try? String(contentsOf: portFile, encoding: .utf8)).flatMap(UInt16.init)
+            if port != nil { break }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        guard let port, FileManager.default.fileExists(atPath: photo.path) else {
+            return [("S-102 prepare the own server and label photo", false, "missing fixture")]
+        }
+        let baseURL = "http://127.0.0.1:\(port)/v1"
+        let gateway = GatewayConfig(baseURL: baseURL, modelID: "own-text", displayName: "Stand-in own server",
+                                    inputCostPer1M: nil, outputCostPer1M: nil, localModel: true)
+        let client = OpenAICompatibleClient.gateway(gateway)
+        let savedSupervisor = LocalModelSupervisor.testOverride
+        let savedList = ContainerLabelGemma.listModels
+        LocalModelSupervisor.testOverride = supervisor
+        let gemma = "gemma-3-12b-it-fixture"
+        ContainerLabelGemma.listModels = { $0 == baseURL ? [gemma] : [] }
+        await ContainerLabelGemma.forget()
+        defer {
+            ContainerLabelGemma.listModels = savedList
+            LocalModelSupervisor.testOverride = savedSupervisor
+        }
+
+        let managed = Task {
+            try? await supervisor.read(model, image: Data([1]), prompt: "HOLD", maxTokens: 1, timeout: 20)
+        }
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: hold.path) { break }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        guard FileManager.default.fileExists(atPath: hold.path) else {
+            managed.cancel()
+            _ = await managed.value
+            return [("S-102 hold the managed read open", false, "the worker did not receive the read")]
+        }
+
+        let tagging = Task { try? await client.textCompletion(prompt: "tagging") }
+        let classification = Task { try? await client.textCompletion(prompt: "classification", maxTokens: 64) }
+        let label = Task { await ContainerLabelGemma.read(photo: photo, rotation: 0, gateway: gateway) }
+        let warmUp = Task {
+            try? await LocalWindowTransport.warmUp(baseURL: baseURL, modelID: "segmenter", http: {
+                try await NetworkSession.loopback.data(for: $0)
+            })
+        }
+        try? await Task.sleep(for: .seconds(2))
+        try? Data().write(to: release)
+        let managedReply = await managed.value
+        let taggingReply = await tagging.value
+        let classificationReply = await classification.value
+        let fields = await label.value
+        let warmedUp = await warmUp.value != nil
+        func arrivals() -> [Substring] {
+            ((try? String(contentsOf: requestLog, encoding: .utf8)) ?? "").split(separator: "\n")
+        }
+        let log = arrivals()
+        let routes = [("tagging", taggingReply == "OK"), ("classification", classificationReply == "OK"),
+                      (gemma, fields?[.collectionTitle] == "Fixture papers"), ("segmenter", warmedUp)]
+        var checks = routes.map { route, answered in
+            let seen = log.filter { $0.hasPrefix("\(route):") }
+            let ok = managedReply != nil && answered && seen == [Substring("\(route): active=0 workers=0")]
+            return ("S-102 \(route) waits and answers", ok, "managed answered=\(managedReply != nil) answered=\(answered) \(seen)")
+        }
+
+        let staged = Task {
+            try await supervisor.withStage(model) {
+                // Detached to represent a different caller that did not enter this stage.
+                let outsider = Task.detached { try await client.textCompletion(prompt: "unrelated") }
+                try? await Task.sleep(for: .milliseconds(250))
+                let fields = await ContainerLabelGemma.read(photo: photo, rotation: 0, gateway: gateway)
+                outsider.cancel()
+                let cancelled: Bool
+                if case .failure(let error) = await outsider.result { cancelled = error is CancellationError }
+                else { cancelled = false }
+                return (fields?[.collectionTitle], cancelled)
+            }
+        }
+        let watchdog = Task {
+            try await Task.sleep(for: .seconds(8))
+            staged.cancel()
+        }
+        let stagedResult = try? await staged.value
+        watchdog.cancel()
+        checks.append(("S-102 the label can take its own stage's turn", stagedResult?.0 == "Fixture papers",
+                       "\(String(describing: stagedResult))"))
+        checks.append(("S-102 an unrelated stage waiter cancels without sending",
+                       stagedResult?.1 == true && !arrivals().contains { $0.hasPrefix("unrelated:") },
+                       "\(arrivals())"))
+
+        let stopStarted = root.appending(path: "stop-started")
+        let stopCancelled = root.appending(path: "stop-cancelled")
+        let stopped = Task {
+            try await supervisor.withExternalServerTurn(named: "stop fixture") {
+                try Data().write(to: stopStarted)
+                do { try await Task.sleep(for: .seconds(5)) }
+                catch is CancellationError {
+                    try Data().write(to: stopCancelled)
+                    throw CancellationError()
+                }
+            }
+        }
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: stopStarted.path) { break }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        supervisor.stopAll()
+        if case .failure(let error) = await stopped.result,
+           case .stopped? = error as? LocalModelSupervisor.ExternalServerFailure {
+            checks.append(("S-102 stopping an active turn reports an own-server failure",
+                           FileManager.default.fileExists(atPath: stopCancelled.path)
+                               && error.localizedDescription.contains("your model server"), error.localizedDescription))
+        } else {
+            checks.append(("S-102 stopping an active turn reports an own-server failure", false, "wrong result"))
+        }
+        await ContainerLabelGemma.forget()
+        return checks
     }
 }
 #endif

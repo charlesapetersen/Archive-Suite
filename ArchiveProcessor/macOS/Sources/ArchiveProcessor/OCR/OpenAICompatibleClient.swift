@@ -223,6 +223,7 @@ struct OpenAICompatibleClient: Sendable {
         let request = try makeRequest(body: body, timeoutInterval: requestTimeout)
         do {
             guard let managed else {
+                guard NetworkSession.isLoopback(request.url) else { return try await stream(request) }
                 return try await LocalModelSupervisor.serving.withExternalServerTurn(named: modelID) {
                     try await stream(request)
                 }
@@ -234,6 +235,8 @@ struct OpenAICompatibleClient: Sendable {
             // A bigger local model can run past the timeout before reaching the cap, or before its loop is long
             // enough to see. Same failure as a cut reply: not read again (another 10 minutes), escalated when allowed.
             return LocalModelRoute.timedOutReply
+        } catch let error as LocalModelSupervisor.ExternalServerFailure {
+            return OCRResult(text: nil, classification: nil, errorMessage: error.localizedDescription, errorCode: "503")
         } catch let error as LocalModelSupervisor.Failure {
             return Self.managedFailure(error)
         }
@@ -349,6 +352,11 @@ struct OpenAICompatibleClient: Sendable {
             return try await LocalModelSupervisor.serving.withEndpoint(managed) { url, secret in
                 try await NetworkSession.data(for: Self.pointed(request, at: url, secret: secret), policy: .nonIdempotent,
                                               maxRetries: 0, followRedirects: false)
+            }
+        }
+        if localModel, NetworkSession.isLoopback(request.url) {
+            return try await LocalModelSupervisor.serving.withExternalServerTurn(named: modelID) {
+                try await NetworkSession.data(for: request, policy: .nonIdempotent, billing: billing)
             }
         }
         return try await NetworkSession.data(for: request, policy: .nonIdempotent, billing: billing)

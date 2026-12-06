@@ -21156,3 +21156,6 @@ the same three lines and landing them separately would silently revert part of t
   Verified the Debug build, 68 Processor unit tests, 71 deferred-output checks, 62 printed-note checks with two PDF/A-2b validations, 15 merge safety checks, release-driver lint and the pipeline seam under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-s103-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s103-verify -->
+- [x] **W49.proc-external-server-turns-verify — Verify and fix S-102: own-server requests bypassed the supervisor turn** · §The settings layer — W46.settings · SHIPPED 2026-12-06 (this commit)
+  Tagging, classification, Gemma, and 2B warm-up reached a scratch loopback server during a held managed read on unpatched code. Local chat, Gemma, and both 2B requests now take the supervisor turn. Gemma can use its own stage's turn, queued cancellation sends nothing, and stop and unload failures have separate own-server messages. The 68 XCTest cases, local-models contract, and release-driver lint passed under the heavy-work lock. [Verification](verification/evidence/processor/W49.proc-external-server-turns-verify.md).
+  <!-- /W49.proc-external-server-turns-verify -->

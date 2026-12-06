@@ -286,7 +286,7 @@ struct LocalWindowTransport: WindowTransport {
         }
     }
 
-    private func answer(_ r: WindowRequest, http: APIWindowTransport.HTTP) async throws -> String {
+    private func answer(_ r: WindowRequest, http: @escaping APIWindowTransport.HTTP) async throws -> String {
         let (data, response) = try await Self.call(try Self.request(r, baseURL: baseURL, modelID: modelID),
                                                    baseURL: baseURL, http: http)
         guard let status = (response as? HTTPURLResponse)?.statusCode else {
@@ -304,10 +304,17 @@ struct LocalWindowTransport: WindowTransport {
     /// Sends one request. A refused connection means the server is gone: the run stops. A timeout or a dropped
     /// connection is this window's failure (a slow window on a busy Mac is not a stopped server); if the server has
     /// gone, the retry is refused and stops the run then.
-    static func call(_ request: URLRequest, baseURL: String, http: APIWindowTransport.HTTP) async throws
+    static func call(_ request: URLRequest, baseURL: String, http: @escaping APIWindowTransport.HTTP) async throws
         -> (Data, URLResponse) {
         do {
+            if NetworkSession.isLoopback(request.url) {
+                return try await LocalModelSupervisor.serving.withExternalServerTurn(named: "2B segmenter") {
+                    try await NetworkSession.withMLXChatSlot(request) { try await http(request) }
+                }
+            }
             return try await NetworkSession.withMLXChatSlot(request) { try await http(request) }
+        } catch let e as LocalModelSupervisor.ExternalServerFailure {
+            throw WindowTransportError.fatal(e.localizedDescription)
         } catch let e as URLError {
             switch e.code {
             case .timedOut: throw WindowTransportError.failed("the local model did not answer in time")
@@ -322,7 +329,7 @@ struct LocalWindowTransport: WindowTransport {
 
     /// Loads the model with a one-token text call, downloading it first if the server has not yet. A failure stops the
     /// run with the server's reason: most often the repository is not published or the Model setting is wrong.
-    static func warmUp(baseURL: String, modelID: String, http: APIWindowTransport.HTTP) async throws {
+    static func warmUp(baseURL: String, modelID: String, http: @escaping APIWindowTransport.HTTP) async throws {
         let base = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
         guard let url = URL(string: "\(base)/chat/completions") else {
             throw WindowTransportError.fatal("Invalid server address: \(baseURL)")
