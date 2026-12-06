@@ -108,13 +108,15 @@ struct NotesFilterBar: View {
                 .accessibilityHidden(true)
             NoteTagChipsField(tags: $nav.filter.tags, draft: $pendingTag, placeholder: "Filter by tag…",
                               identifier: "an.filter.tagInput", chipIdentifier: "an.filter.tagChip",
-                              suggestions: { NoteTagChipsField.suggestions(in: nav.model.allItems) })
+                              suggestions: {
+                                  NoteTagChipsField.suggestions(in: nav.model.allItems, seed: nav.model.seededTags)
+                              })
         }
         // As wide as the field alone until a tag is chosen, so Dates follows it as in the Reader's bar; chosen tags get
         // room to sit beside the field before they wrap.
         .frame(minWidth: Self.tagFilterMinWidth, idealWidth: nav.filter.tags.isEmpty ? Self.tagFilterMinWidth : 300,
                maxWidth: nav.filter.tags.isEmpty ? Self.tagFilterMinWidth : 360, alignment: .leading)
-        .help("Filter by tag — type to autocomplete the tags on notes; Return adds it; ✕ removes it")
+        .help("Filter by tag — type to autocomplete library tags; Return adds it; ✕ removes it")
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("an.filter.tags")
     }

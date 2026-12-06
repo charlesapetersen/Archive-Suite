@@ -111,6 +111,7 @@ store or corpus** — [GUI_SAFETY.md](GUI_SAFETY.md).
 
 ## Project docs
 
+- [DEVONthink tag seeding](tools/devonthink-import/README.md) — prepare an empty library with your tags ready to use.
 - [CLAUDE.md](CLAUDE.md) — authoritative app guide: Core Directive, stack & build, the full
   Implementation Map.
 - [AGENTS.md](AGENTS.md) — multi-agent / worktree workflow, ownership lanes, and verification policy.

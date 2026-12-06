@@ -14,7 +14,7 @@ import ArchiveNotesCore
 /// against the actor's latest item, not replacements assembled from this view's potentially stale list.
 ///
 /// The add field is the suite's shared tag field (`SubjectEntryField`, W40.fix-notes-tag-entry; owner session
-/// notes-1 row 26): it autocompletes from the tags already on notes, and Return or a comma adds what is typed and
+/// notes-1 row 26): it autocompletes from the library's tags, and Return or a comma adds what is typed and
 /// keeps the keyboard for the next tag. There is no Add button. Edits run one at a time in the order they were
 /// made, so several tags typed in a row all land, and the field is never disabled while one saves (a disabled
 /// field would lose the keyboard after every tag).
@@ -120,7 +120,7 @@ struct NoteTagBar: View {
     private var field: some View {
         SubjectEntryField(draft: $draft, placeholder: "Add tag…", identifier: "an.detail.tags.input",
                           fillsInAnyCase: true,
-                          suggestions: { Self.suggestions(for: item, in: model.allItems) },
+                          suggestions: { Self.suggestions(for: item, in: model.allItems, seed: model.seededTags) },
                           onAdd: { enqueue(.add($0)) })
     }
 
@@ -141,7 +141,7 @@ struct NoteTagBar: View {
 
     /// The tags on other notes, in the form a save would write them (`NotesTagVocabulary.titleCased`: a note's
     /// front matter may hold "intel" where another holds "Intel"), most used first, leaving out the ones `item` has.
-    static func suggestions(for item: ItemSummary, in items: [ItemSummary]) -> [String] {
+    static func suggestions(for item: ItemSummary, in items: [ItemSummary], seed: [String] = []) -> [String] {
         let own = Set(item.managedTags.map(NotesTagVocabulary.titleCased))
         var counts: [String: Int] = [:]
         for other in items where other.id != item.id {
@@ -149,7 +149,8 @@ struct NoteTagBar: View {
                 counts[tag, default: 0] += 1
             }
         }
-        return counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+        let used = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+        return NotesTagVocabulary.addingSeed(seed, to: used, excluding: own)
     }
 
     /// What the list's Tags cell does when its tags are edited in place (W40.notes-detail-layout): the tags to add

@@ -47,6 +47,8 @@ final class NotesModel: ObservableObject {
     /// differ by kind/sort/selection while reading one source of truth. Loaded on bootstrap and
     /// refreshable via `reloadItems()`.
     @Published var allItems: [ItemSummary] = []
+    /// Available in tag fields even before the first note is made.
+    @Published private(set) var seededTags: [String] = []
 
     /// Bumped on every `replaceItems` (create/rename/delete/reindex). A cheap O(1) signal the extract
     /// editor uses to re-resolve provenance-chip live titles when the shared item set changes, without
@@ -470,6 +472,7 @@ final class NotesModel: ObservableObject {
     }
 
     private func loadLibrary(_ root: URL, index: NotesIndex) async {
+        loadTagSeed(in: root)
         do {
             try await index.open()
             do {
@@ -492,6 +495,14 @@ final class NotesModel: ObservableObject {
         await reloadTemplates()
         await reloadTrash()
         await buildIndexFromDisk()   // (re)build the disposable index from disk, then flip ready (§3.4)
+    }
+
+    private func loadTagSeed(in root: URL) {
+        do {
+            seededTags = NotesTagVocabulary.normalizedSubjects(try LibraryTagSeed.read(in: root))
+        } catch {
+            statusMessage = "Couldn’t read the library’s tag suggestions."
+        }
     }
 
     // MARK: Pure & shared helpers

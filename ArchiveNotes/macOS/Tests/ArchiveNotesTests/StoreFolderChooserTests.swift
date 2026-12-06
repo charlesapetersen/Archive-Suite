@@ -84,6 +84,26 @@ final class StoreFolderChooserTests: XCTestCase {
 
     // MARK: Which places qualify
 
+    func testOpeningAnEmptySeededLibraryProvidesTagsBeforeAnyNotesExist() async throws {
+        let root = try folder("Seeded.archivenotes")
+        _ = try RootMarker.ensure(at: root, kind: .notes, name: "Seeded")
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("items"),
+                                                withIntermediateDirectories: false)
+        try Data(#"["20 draft letters", "20 Draft Letters", "  correspondence  "]"#.utf8)
+            .write(to: root.appendingPathComponent(LibraryTagSeed.filename))
+        XCTAssertEqual(StoreFolderChooser.check(root), .store)
+        try remember(root)
+        let appSupport = try folder("Index")
+        let model = NotesModel(rootStore: launchStore(), appSupport: appSupport, notificationCenter: center)
+        await model.bootstrap()
+        XCTAssertTrue(model.isLibrarySettled)
+        XCTAssertTrue(model.allItems.isEmpty)
+        XCTAssertEqual(NoteTagChipsField.suggestions(in: model.allItems, seed: model.seededTags),
+                       ["20 Draft Letters", "Correspondence"])
+        let note = model.blankItem(kind: .note, title: "First note")
+        XCTAssertTrue(note.tags.isEmpty)
+    }
+
     func testCheckClassifiesLibraries() async throws {
         let marked = try await makeStore("marked.archivenotes", noteTitle: "A")
         XCTAssertEqual(StoreFolderChooser.check(marked), .store)

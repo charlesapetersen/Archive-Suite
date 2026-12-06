@@ -25,6 +25,16 @@ final class NoteTagSuggestionsTests: XCTestCase {
         XCTAssertEqual(NoteTagBar.suggestions(for: note, in: [note]), [])
     }
 
+    func testSeedAddsUnusedSuggestionsAfterUsedTags() {
+        let note = summary(["On This Note"])
+        let other = summary(["biology", "On This Note"])
+        let seed = ["Biology", "10 Letters", "On This Note"]
+        XCTAssertEqual(NoteTagBar.suggestions(for: note, in: [note, other], seed: seed),
+                       ["Biology", "10 Letters"])
+        XCTAssertEqual(NoteTagChipsField.suggestions(in: [other], seed: seed),
+                       ["On This Note", "biology", "10 Letters"])
+    }
+
     /// W40.fix-notes-tag-fields: the filter bar's and Advanced Search's tag field suggest every tag on a note, in
     /// each spelling a note has, since the filter bar matches a tag's spelling exactly.
     func testSearchFieldsSuggestEveryTagInEachSpellingMostUsedFirst() {

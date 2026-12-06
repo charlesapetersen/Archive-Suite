@@ -3,6 +3,19 @@ import Foundation
 import Testing
 
 struct NotesLibraryTests {
+    @Test func tagSeedIsOptionalAndReadableWithoutOpeningNotes() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("LibraryTagSeed-\(UUID())")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let file = scratch.appendingPathComponent(LibraryTagSeed.filename)
+        #expect(try LibraryTagSeed.read(in: scratch) == [])
+        let tags = ["20 Draft Letters", "A, B", "Écriture"]
+        try JSONEncoder().encode(tags).write(to: file)
+        #expect(try LibraryTagSeed.read(in: scratch) == tags)
+        try Data(#"["valid", 42]"#.utf8).write(to: file)
+        #expect(throws: DecodingError.self) { try LibraryTagSeed.read(in: scratch) }
+    }
+
     @Test func opensEditsAndSearchesAnExistingLibrary() async throws {
         let scratch = FileManager.default.temporaryDirectory
             .appendingPathComponent("ArchiveNotesCoreTests-\(UUID())", isDirectory: true)

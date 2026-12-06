@@ -5,7 +5,7 @@ import ArchiveNotesCore
 /// The tags a search asks for, as chips with a remove button, and the suite's tag field to add more
 /// (W40.fix-notes-tag-fields; owner session notes-2 rows 20 and 24: the filter bar's tag field was far too small and
 /// neither it nor Advanced Search autocompleted, and Advanced Search kept its tags as plain words). The field is the
-/// tag bar's `SubjectEntryField`: it suggests the tags already on notes, and Return or a comma adds what is typed and
+/// tag bar's `SubjectEntryField`: it suggests the library's tags, and Return or a comma adds what is typed and
 /// keeps the keyboard for the next tag. The chips wrap (`FlowLayout`), so the field keeps its width however many tags
 /// are chosen. They are the Reader's list chips (`TagChip`), as in the tag bar under the note.
 struct NoteTagChipsField: View {
@@ -45,13 +45,14 @@ struct NoteTagChipsField: View {
     }
 
     /// The tags on notes in their stored spellings, most used first, then by name.
-    static func suggestions(in items: [ItemSummary]) -> [String] {
+    static func suggestions(in items: [ItemSummary], seed: [String] = []) -> [String] {
         var counts: [String: Int] = [:]
         for item in items {
             for tag in Set(item.managedTags) where !tag.trimmingCharacters(in: .whitespaces).isEmpty {
                 counts[tag, default: 0] += 1
             }
         }
-        return counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+        let used = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+        return NotesTagVocabulary.addingSeed(seed, to: used)
     }
 }

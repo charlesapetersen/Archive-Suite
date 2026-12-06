@@ -136,7 +136,9 @@ struct TemplateInspector: View {
                               }),
                               draft: $tagDraft, placeholder: "Add tag…",
                               identifier: "an.template.tags.field", chipIdentifier: "an.template.tags.chip",
-                              suggestions: { NoteTagChipsField.suggestions(in: model.allItems) })
+                              suggestions: {
+                                  NoteTagChipsField.suggestions(in: model.allItems, seed: model.seededTags)
+                              })
         }
     }
 

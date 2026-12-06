@@ -97,7 +97,10 @@ struct NoteBulkInspector: View {
             }
             SubjectEntryField(draft: $draft, placeholder: "Add tag to all…", identifier: "an.bulk.tags.input",
                               fillsInAnyCase: true,
-                              suggestions: { Self.suggestions(excluding: tags, count: items.count, in: nav.model.allItems) },
+                              suggestions: {
+                                  Self.suggestions(excluding: tags, count: items.count, in: nav.model.allItems,
+                                                   seed: nav.model.seededTags)
+                              },
                               onAdd: { raw in
                                   let tag = raw.trimmingCharacters(in: .whitespacesAndNewlines)
                                   guard !tag.isEmpty else { return }
@@ -110,9 +113,10 @@ struct NoteBulkInspector: View {
 
     /// The tags on notes, most used first, less the ones every selected note already has.
     private static func suggestions(excluding tags: [NoteBulkTags.Entry], count: Int,
-                                    in all: [ItemSummary]) -> [String] {
+                                    in all: [ItemSummary], seed: [String]) -> [String] {
         let onAll = Set(tags.filter { $0.count == count }.map(\.tag))
-        return NoteBulkTags.tags(in: all).map(\.tag).filter { !onAll.contains($0) }
+        let used = NoteBulkTags.tags(in: all).map(\.tag).filter { !onAll.contains($0) }
+        return NotesTagVocabulary.addingSeed(seed, to: used, excluding: onAll)
     }
 
     /// Runs the edits one after another in the order they were made.

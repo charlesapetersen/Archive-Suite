@@ -41,7 +41,9 @@ struct NotesAdvancedSearchSheet: View {
             }
             ScrollView {
                 NotesRuleListView(rules: $search.rules, folders: folderChoices, depth: 0,
-                                  tagSuggestions: { NoteTagChipsField.suggestions(in: nav.model.allItems) })
+                                  tagSuggestions: {
+                                      NoteTagChipsField.suggestions(in: nav.model.allItems, seed: nav.model.seededTags)
+                                  })
                     .padding(.vertical, 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

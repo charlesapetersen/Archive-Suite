@@ -17,6 +17,14 @@ enum NotesTagVocabulary {
         }
     }
 
+    /// Keep usage-ranked entries ahead of unused suggestions and preserve stored spellings.
+    static func addingSeed(_ seed: [String], to used: [String], excluding: Set<String> = []) -> [String] {
+        guard !seed.isEmpty else { return used }
+        var seen = Set(used.map { titleCased($0).lowercased() })
+        seen.formUnion(excluding.map { titleCased($0).lowercased() })
+        return used + seed.sorted().filter { seen.insert(titleCased($0).lowercased()).inserted }
+    }
+
     /// The only quality spellings this app writes. `Q0` means unrated and is represented by the
     /// absence of a quality token, never by a `Q0` Finder tag.
     static let qualityTokens: Set<String> = ["Q1", "Q2", "Q3"]
