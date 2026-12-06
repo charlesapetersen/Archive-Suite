@@ -10,9 +10,6 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
-- Note links can still be wrong in two narrow cases: a note with a second paragraph followed by a note whose number was
-  not read, and a lone "(Berlin, 1958)" place-and-date in a book whose bibliography prints years in parentheses.
-  (queued: W49.proc-note-link-residuals)
 - The one metadata call: when its image call fails the run falls back to text with no warning and the date record says
   "no measured image route"; a reply whose `date` is null is not kept for resume, so a resumed run buys the call again;
   the cost estimate prices Auto Date runs as if they made the one call. (queued: W49.proc-unified-signals-verify)
@@ -23,6 +20,12 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
   beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
   (queued: W49.proc-external-server-turns-verify)
+
+## FIXED (2026-12-06) — A missing note number or a place and year could produce a wrong link
+
+The linker leaves a missing note number unlinked if a later, more indented line could be the actual note start.
+It also leaves a lone parenthesis such as "(Berlin, 1958)" unlinked when the text could be a place and year.
+(accepted: fixed by W49.proc-note-link-residuals in this commit)
 
 ## FIXED (2026-12-06) — Merged and resumed PDFs ignored the printed-note link switch
 

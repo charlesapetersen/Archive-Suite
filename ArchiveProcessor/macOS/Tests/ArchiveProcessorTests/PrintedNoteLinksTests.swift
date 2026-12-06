@@ -3,8 +3,8 @@ import ProcessorCore
 import XCTest
 
 final class PrintedNoteLinksTests: XCTestCase {
-    private func line(_ text: String, at y: CGFloat, height: CGFloat = 0.02) -> PrintedNoteLinks.Line {
-        PrintedNoteLinks.Line(text: text, box: CGRect(x: 0.11, y: y, width: 0.69, height: height))
+    private func line(_ text: String, at y: CGFloat, x: CGFloat = 0.11, height: CGFloat = 0.02) -> PrintedNoteLinks.Line {
+        PrintedNoteLinks.Line(text: text, box: CGRect(x: x, y: y, width: 0.69, height: height))
     }
 
     private func marker(_ s: String, at y: CGFloat) -> PrintedNoteLinks.Site {
@@ -455,6 +455,23 @@ final class PrintedNoteLinksTests: XCTestCase {
         XCTAssertEqual(PrintedNoteLinks.find(in: [body, flush]).map(\.note.minY), [0.26, 0.35])
     }
 
+    func testMissingNoteLabelAbstainsWhenPreviousNoteHasAnIndentedSecondParagraph() {
+        let body = page(0, [line("Chapter One", at: 0.16), line("First reference.", at: 0.30),
+                            line("Second reference.", at: 0.36), line("Third reference.", at: 0.42)],
+                        markers: [marker("1", at: 0.30), marker("2", at: 0.36), marker("3", at: 0.42)])
+        let notes = page(1, [
+            line("Endnotes", at: 0.16),
+            line("1. The first paragraph of note one.", at: 0.26, x: 0.13),
+            line("The second paragraph of note one.", at: 0.29, x: 0.13),
+            line("The second note, whose number the reading lost.", at: 0.32, x: 0.15),
+            line("3. The third note.", at: 0.35, x: 0.13),
+        ])
+
+        let links = PrintedNoteLinks.find(in: [body, notes])
+        XCTAssertEqual(links.map(\.marker.minY), [0.30, 0.42])
+        XCTAssertEqual(links.map(\.note.minY), [0.26, 0.35])
+    }
+
     /// W49.proc-note-link-rules-verify (S-092): a place and a year in parentheses is not a citation, even when the place
     /// is also an author's surname in the bibliography; a real author-year citation of the same entry still links.
     func testPlaceAndYearParenthesisIsNotACitation() {
@@ -473,12 +490,11 @@ final class PrintedNoteLinksTests: XCTestCase {
         let links = BibliographyCitationLinks.find(in: [body, refs])
         XCTAssertEqual(links.map(\.marker.minY), [0.32], "only (Berlin 1958) is a citation: \(links.map(\.marker))")
 
-        // A bibliography that prints the year in parentheses cites "(Berlin, 1958)": that links, but not in a group
-        // where another "Name, Year" names no entry, nor where the name is printed as a place of publication.
+        // A citation signal supports the comma form when the bibliography prints years in parentheses.
         let apaBody = page(0, [
             line("The crises of those years (Berlin, 1958; Cuba, 1962) shaped the debate.", at: 0.20),
             line("An old imprint (Washington, 1925) is cited here.", at: 0.26),
-            line("Liberty has two concepts (Berlin, 1958).", at: 0.32),
+            line("Liberty has two concepts (see Berlin, 1958).", at: 0.32),
         ])
         let apaRefs = page(1, [
             line("References", at: 0.14),
@@ -488,5 +504,25 @@ final class PrintedNoteLinksTests: XCTestCase {
                                   box: CGRect(x: 0.10, y: 0.26, width: 0.72, height: 0.018)),
         ])
         XCTAssertEqual(BibliographyCitationLinks.find(in: [apaBody, apaRefs]).map(\.marker.minY), [0.32])
+    }
+
+    func testLonePlaceAndYearAbstainsInCommaCitationStyle() {
+        let body = page(0, [
+            line("A diplomatic crisis (Berlin, 1958) escalated tensions.", at: 0.20),
+            line("Compare the arguments (Berlin, 1958; Smith, 1963).", at: 0.26),
+            line("For the source, look here (see Berlin, 1958).", at: 0.32),
+            line("The later argument adds a distinction (Berlin, 1958a).", at: 0.38),
+            line("The definition appears here (Berlin, 1958, p. 12).", at: 0.44),
+        ])
+        let refs = page(1, [
+            line("References", at: 0.14),
+            line("Berlin, I. (1958). Two concepts of liberty.", at: 0.22),
+            line("Berlin, I. (1958a). Historical inevitability.", at: 0.26),
+            line("Smith, J. (1963). Institutions.", at: 0.30),
+        ])
+
+        let links = BibliographyCitationLinks.find(in: [body, refs])
+        XCTAssertEqual(links.map(\.marker.minY), [0.26, 0.26, 0.32, 0.38, 0.44])
+        XCTAssertEqual(links.map(\.note.minY), [0.22, 0.30, 0.22, 0.26, 0.22])
     }
 }

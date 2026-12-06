@@ -272,9 +272,10 @@ public enum BibliographyCitationLinks {
             // Split grouped citations on ';', tracking exact character offset for each clause.
             var clauseStart = insideStart
             let parts = inside.split(separator: ";", omittingEmptySubsequences: false)
+            let isStandalone = parts.count == 1
             // S-092: a group in which a "Name, Year" clause names no entry ("(Berlin, 1958; Cuba, 1962)") reads as
             // places and dates: none of its "Name, Year" clauses is linked.
-            let placesAndDates = parts.contains { part in
+            let placesAndDates = !isStandalone && parts.contains { part in
                 let clause = part.trimmingCharacters(in: .whitespaces)
                 return isCommaYearClause(clause) && matchCitationClause(clause, index: index) == nil
             }
@@ -283,7 +284,7 @@ public enum BibliographyCitationLinks {
                 let leadingWS = partStr.prefix(while: \.isWhitespace).count
                 let trimmed = partStr.trimmingCharacters(in: .whitespaces)
                 if !(placesAndDates && isCommaYearClause(trimmed)),
-                   let match = matchCitationClause(trimmed, index: index) {
+                   let match = matchCitationClause(trimmed, index: index, isStandalone: isStandalone) {
                     let absStart = clauseStart + leadingWS + match.relOffset
                     let absEnd = absStart + match.relLen
                     if let box = subBox(for: absStart..<absEnd, in: spans) {
@@ -309,7 +310,8 @@ public enum BibliographyCitationLinks {
 
     private static func matchCitationClause(
         _ clause: String,
-        index: Index
+        index: Index,
+        isStandalone: Bool = false
     ) -> (entry: Entry, relOffset: Int, relLen: Int)? {
         guard clause.count >= 5, !clause.contains("="), !clause.contains("<"), !clause.contains(">"), !clause.contains("%") else {
             return nil
@@ -346,7 +348,11 @@ public enum BibliographyCitationLinks {
         // S-092: "(Berlin, 1958)" is a citation only where the bibliography's style writes one so; where the lead is
         // printed in the bibliography as a place of publication, or an entry header naming it could not be parsed (its
         // entry is not in the index), the clause is not linked.
-        if isCommaYearClause(working), !index.commaCitations { return nil }
+        if isCommaYearClause(working) {
+            guard index.commaCitations else { return nil }
+            // An unqualified "Berlin, 1958" could equally be a place and date.
+            if isStandalone, offset == 0, suffix.isEmpty, m.range.upperBound == working.endIndex { return nil }
+        }
         if index.imprintPlaces.contains(leadKey) { return nil }
         if index.unparsedHeaders.contains(leadKey) { return nil }
         let byExact = index.byExact

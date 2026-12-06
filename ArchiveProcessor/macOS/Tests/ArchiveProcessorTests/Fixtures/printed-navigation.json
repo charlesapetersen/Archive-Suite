@@ -66,7 +66,8 @@
     "pages": [
       {"index": 0, "lines": [
         {"id": "place-group", "text": "The conference dates were (Berlin, 1958; Roma, 1961).", "box": [0.11, 0.20, 0.69, 0.02]},
-        {"id": "author", "text": "The author describes it differently (Berlin, 1958).", "box": [0.11, 0.32, 0.69, 0.02]}
+        {"id": "place", "text": "An earlier meeting (Berlin, 1958) reached an agreement.", "box": [0.11, 0.26, 0.69, 0.02]},
+        {"id": "author", "text": "The author describes it differently (see Berlin, 1958).", "box": [0.11, 0.32, 0.69, 0.02]}
       ]},
       {"index": 1, "lines": [
         {"id": "refs", "text": "References", "box": [0.11, 0.14, 0.52, 0.02]},
