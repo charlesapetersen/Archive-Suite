@@ -46,7 +46,9 @@ The OCR layer uses an embedded fixed-pitch CID font. `SearchableWriter` fits hor
 keeps 0.40 horizontally scaled ems clear before a same-line neighbour, and maps each grapheme to its UTF-16
 sequence through `ToUnicode`. Quartz supplies the visible layer. The writer adds OCR streams to the fresh Quartz
 PDF, preserving its existing streams and metadata. Use object-level copying when merging files that already
-carry this layer. Bidirectional ordering and vertical writing modes are tracked under `W52.searchable-pdf-rtl-cjk`.
+carry this layer. CoreText supplies visual order and proportional advances for Arabic-script, Hebrew,
+CJK and Devanagari horizontal runs. Tall CJK columns use a top-to-bottom text matrix and are written
+from right to left. OCR line boxes set the size and position of the layer in either direction.
 
 The page-kind detector, text-layer reader, compression and timing runs start from `Prefs.Snapshot.defaults`,
 the same typed defaults used by preferences registration. Taking that snapshot reads no saved preferences and

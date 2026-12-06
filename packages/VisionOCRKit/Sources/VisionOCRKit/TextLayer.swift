@@ -39,12 +39,33 @@ public enum TextLayer {
         public var isEmpty: Bool { observations.isEmpty }
     }
 
-    /// Vision's lines on `image` as the engine reads them (in bands, split at column gutters). nil when Vision fails.
+    /// Vision's lines on `image` as the engine reads them (in bands, split at column gutters).
     /// Synchronous and seconds a page: call it off the main thread.
     public static func visionLines(of image: CGImage) -> Lines? {
+        visionLines(of: image, reading: nil)
+    }
+
+    /// When a reading is available, use Vision's model for its predominant script where supported.
+    public static func visionLines(of image: CGImage, reading: String?) -> Lines? {
         assert(!Thread.isMainThread, "TextLayer.visionLines on the main thread")
-        guard let read = try? Recogniser.recognisePage(image, settings: EnginePageKind.settings,
+        var settings = EnginePageKind.settings
+        let script = reading.flatMap(OCRScriptLayout.Script.predominant)
+        if let reading, let script {
+            let language = script.language(for: reading)
+            if let available = Recogniser.supportedLanguages(fast: settings.fast).first(where: {
+                $0 == language || $0.hasPrefix(language + "-")
+            }) {
+                settings.languages = available
+            }
+        }
+        guard var read = try? Recogniser.recognisePage(image, settings: settings,
+                                                       keepRightToLeft: script == .arabic || script == .hebrew,
                                                        isCancelled: { Task.isCancelled }) else { return nil }
+        if let script, script.ratio(in: read.map(\.text).joined(separator: "\n")) < 0.25 {
+            // Vision can return Latin guesses when it has no model for the script.
+            // Such guesses cannot provide reliable line boxes for the supplied text.
+            read = []
+        }
         return Lines(observations: read, placement: .visionOwn)
     }
 
@@ -60,6 +81,16 @@ public enum TextLayer {
     /// `lines` with `reading`'s words aligned onto them. A nil or empty reading, or one under half of whose words
     /// anchor (the aligner's own guard), keeps Vision's words. `aspect` is the image's height over its width.
     public static func aligned(_ lines: Lines, reading: String?, aspect: Double) -> Lines {
+        if let reading, OCRScriptLayout.Script.predominant(in: reading) == .cjk {
+            // A CJK transcription often uses paragraph breaks where Vision uses
+            // line/column breaks. Compare the continuous text before splitting words.
+            let ordered = SearchableWriter.layers(lines.observations,
+                in: CGRect(x: 0, y: 0, width: 1, height: aspect), joinHyphenated: false)
+                .flatMap(\.lines).map(\.text).joined(separator: "\n")
+            if continuousCJKMatches(ordered, reading: reading) {
+                return Lines(observations: lines.observations, placement: .aligned)
+            }
+        }
         let words = reading.map(Recogniser.modelWords) ?? []
         guard !lines.isEmpty, !words.isEmpty else { return Lines(observations: lines.observations, placement: .visionOwn) }
         let after = Recogniser.alignedReading(of: lines.observations, from: words, aspect: aspect)
@@ -67,6 +98,27 @@ public enum TextLayer {
         // Unchanged lines are either a reading that says what Vision says or one the aligner's guard refused; the
         // two are told apart by the share of Vision's words the reading holds, the guard's own half.
         return Lines(observations: after, placement: changed || sharesHalf(lines.words, words) ? .aligned : .visionOwn)
+    }
+
+    public static func continuousCJKMatches(_ extracted: String, reading: String) -> Bool {
+        guard OCRScriptLayout.Script.predominant(in: reading) == .cjk,
+              !reading.unicodeScalars.contains(where: OCRScriptLayout.isHangul) else { return false }
+        let expected = ignoringCJKBreaks(Recogniser.modelText(reading))
+        return !expected.isEmpty && ignoringCJKBreaks(extracted) == expected
+    }
+
+    private static func ignoringCJKBreaks(_ text: String) -> String {
+        func joins(_ character: Character) -> Bool {
+            character.unicodeScalars.contains { OCRScriptLayout.isCJK($0) || (0x3000...0x303F).contains($0.value) }
+        }
+        var result = ""
+        for part in text.split(whereSeparator: \.isWhitespace) {
+            if let previous = result.last, let next = part.first, !joins(previous) || !joins(next) {
+                result.append(" ")
+            }
+            result.append(contentsOf: part)
+        }
+        return result
     }
 
     /// Whether at least half of `vision`'s words are among `reading`'s, compared as the aligner compares them.

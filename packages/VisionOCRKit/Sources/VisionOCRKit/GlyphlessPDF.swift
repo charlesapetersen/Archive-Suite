@@ -17,7 +17,7 @@ struct GlyphlessPDF {
     private var banks: [[[UInt16]]] = []
     private var pages: [String] = []
 
-    mutating func append(_ characters: some Sequence<Character>, at run: SearchableWriter.Run,
+    mutating func append(_ text: String, cells: [OCRScriptLayout.Cell]?, at run: SearchableWriter.Run,
                          transform: CGAffineTransform?, to content: inout String) {
         // The line transform handles the four page orientations. Keep horizontal
         // fitting in Tz so extractors measure the same scaled em as the PDF writer.
@@ -26,22 +26,35 @@ struct GlyphlessPDF {
         let position = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]
             .map(Self.number).joined(separator: " ")
         let size = Self.number(run.size)
-        content += "BT 3 Tr \(Self.number(100 * run.horizontalScale)) Tz \(position) Tm\n"
+        let advance = cells.map { $0.reduce(CGFloat.zero) { $0 + $1.advance } }
+        let scalePerUnit = advance.map { 100 * run.advance / (run.size * Self.advanceEms * $0) }
+        let positioned = cells ?? text.map { OCRScriptLayout.Cell(character: $0, advance: 1) }
+        guard let first = positioned.first else { return }
+        func scale(for cell: OCRScriptLayout.Cell) -> CGFloat {
+            scalePerUnit.map { $0 * cell.advance } ?? (100 * run.horizontalScale)
+        }
+        var currentScale = scale(for: first)
+        content += "BT 3 Tr \(Self.number(currentScale)) Tz \(position) Tm\n"
 
         var currentBank: Int?
-        for character in characters {
+        for cell in positioned {
             // Use exact UTF-16, including distinct canonically equivalent spellings.
             // One CID per grapheme keeps a base and its combining marks at one position.
-            let units = Array(String(character).utf16)
+            let units = Array(String(cell.character).utf16)
             let code = code(for: units)
-            if currentBank != code.bank {
+            let cellScale = scale(for: cell)
+            if currentBank != code.bank || currentScale != cellScale {
                 if currentBank != nil { content += "> Tj\n" }
-                content += "/\(Self.resourcePrefix)\(code.bank) \(size) Tf <"
+                if currentBank != code.bank { content += "/\(Self.resourcePrefix)\(code.bank) \(size) Tf " }
+                if currentScale != cellScale { content += "\(Self.number(cellScale)) Tz " }
+                content += "<"
                 currentBank = code.bank
+                currentScale = cellScale
             }
             content += Self.hex(code.cid)
         }
-        content += "> Tj\nET\n"
+        if currentBank != nil { content += "> Tj\n" }
+        content += "ET\n"
     }
 
     mutating func finishPage(_ content: String) { pages.append(content) }

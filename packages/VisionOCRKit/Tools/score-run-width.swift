@@ -109,8 +109,9 @@ func census(of raw: [SearchableWriter.Observation], nextPage: [SearchableWriter.
         // tool blind to C20's symptom, which is a run losing both directions at
         // once. Measuring what the app draws is never the harder defence.
         let ceiling = ceilings[position]
+        let repeatedCellShare = OCRScriptLayout.horizontalCells(observation.text).flatMap(OCRScriptLayout.repeatedCellShare)
         switch SearchableWriter.placement(of: observation, in: region, ceiling: ceiling,
-                                          rightLimit: limit) {
+                                          rightLimit: limit, repeatedCellShare: repeatedCellShare) {
         case .refused:
             c.refused += 1
         case .placed(let run):

@@ -254,48 +254,24 @@ public enum SearchableWriter {
             let (lines, frame) = (layer.lines, layer.region)
             let ceilings = ceilings(for: lines, in: frame)
             for (position, observation) in lines.enumerated() {
+                let cells = layer.vertical ? nil : OCRScriptLayout.horizontalCells(observation.text)
+                if cells?.isEmpty == true {
+                    skipped.append(Unplaced(page: pageNumber, text: observation.text, reason: "no selectable characters"))
+                    continue
+                }
                 switch placement(of: observation, in: frame, ceiling: ceilings[position],
                                  rightLimit: rightLimit(for: position, among: lines, in: frame),
-                                 gapAbove: gapAbove(for: position, among: lines, in: frame)) {
+                                 gapAbove: gapAbove(for: position, among: lines, in: frame),
+                                 repeatedCellShare: cells.flatMap(OCRScriptLayout.repeatedCellShare)) {
                 case .refused(let reason):
                     skipped.append(Unplaced(page: pageNumber, text: observation.text, reason: reason))
                 case .placed(let run):
-                    textLayer.append(visualCharacters(of: observation.text), at: run,
+                    textLayer.append(observation.text, cells: cells, at: run,
                                      transform: layer.transform, to: &content)
                 }
             }
         }
         return content
-    }
-
-    /// Preserve the standalone writer's logical copy order for bidirectional text.
-    /// PDFKit derives that order from visual order, which CoreText resolves for us.
-    /// Widths and positioning still use the horizontal fixed-pitch run.
-    private static func visualCharacters(of text: String) -> [Character] {
-        let characters = Array(text)
-        guard text.unicodeScalars.contains(where: Recogniser.isRightToLeft) else { return characters }
-
-        var offset = 0
-        let clusters = characters.map { character in
-            let start = offset
-            offset += String(character).utf16.count
-            return (offset: start, character: character)
-        }
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text))
-        let runs = CTLineGetGlyphRuns(line) as! [CTRun]
-        var visual: [Character] = []
-        var included = Set<Int>()
-        for run in runs {
-            let range = CTRunGetStringRange(run)
-            let members = clusters.filter { cluster in
-                cluster.offset >= range.location && cluster.offset - range.location < range.length
-            }
-            let ordered = CTRunGetStatus(run).contains(.rightToLeft) ? Array(members.reversed()) : members
-            for cluster in ordered where included.insert(cluster.offset).inserted {
-                visual.append(cluster.character)
-            }
-        }
-        return visual.count == characters.count ? visual : characters
     }
 
     /// The observations a page's text layer is actually built from: everything
@@ -364,19 +340,31 @@ public enum SearchableWriter {
     /// groups and leave a line undrawn and unreported (invariant 1).
     static func layers(_ raw: [Observation], nextPage: [Observation] = [], in region: CGRect,
                        joinHyphenated: Bool = true)
-        -> [(lines: [Observation], region: CGRect, transform: CGAffineTransform?)] {
+        -> [(lines: [Observation], region: CGRect, transform: CGAffineTransform?, vertical: Bool)] {
         func turn(_ o: Observation) -> Int { (((o.quarterTurns ?? 0) % 4) + 4) % 4 }
-        var out = [(lines: prepared(raw.filter { turn($0) == 0 },
-                                    nextPage: nextPage.filter { turn($0) == 0 },
+        let aspect = region.width > 0 ? region.height / region.width : 1
+        func vertical(_ o: Observation) -> Bool { OCRScriptLayout.isVertical(o, aspect: aspect) }
+        let horizontal = raw.filter { !vertical($0) }
+        var out = [(lines: prepared(horizontal.filter { turn($0) == 0 },
+                                    nextPage: nextPage.filter { turn($0) == 0 && !vertical($0) },
                                     in: region, joinHyphenated: joinHyphenated),
-                    region: region, transform: CGAffineTransform?.none)]
+                    region: region, transform: CGAffineTransform?.none, vertical: false)]
         for turns in 1...3 {
-            let group = raw.filter { turn($0) == turns }
+            let group = horizontal.filter { turn($0) == turns }
             guard !group.isEmpty else { continue }
             let frame = turnedFrame(turns, of: region)
             out.append((prepared(group.map { uprighted($0, turns) }, in: frame.region,
                                  joinHyphenated: joinHyphenated),
-                        frame.region, frame.transform))
+                        frame.region, frame.transform, false))
+        }
+        let columns = raw.filter(vertical)
+        if !columns.isEmpty {
+            // In this frame top-to-bottom is the advance axis and rows are
+            // ordered from the right edge of the original page.
+            let frame = turnedFrame(3, of: region)
+            let ordered = deduplicated(columns.map { uprighted($0, 3) }, in: frame.region)
+                .sorted { ($0.boundingBox.y, $0.boundingBox.x) < ($1.boundingBox.y, $1.boundingBox.x) }
+            out.append((ordered, frame.region, frame.transform, true))
         }
         return out
     }
@@ -990,8 +978,8 @@ public enum SearchableWriter {
     ///
     /// With a gutter (`columnGutter`), the lines crossing it — headings, running
     /// heads, anything set across both columns — cut the slab into sections, top
-    /// to bottom. Each section is its left column then its right, each column
-    /// ordered again the same way (a third column), and each crossing line comes
+    /// to bottom. A section reads left column first, or right column first when
+    /// most of its lines are RTL. Each column can be split again, and each crossing line comes
     /// before the section under it. A line crossing a gutter by less than a line
     /// height is not a crossing line but its column's (`readsAcross`). A slab with no
     /// gutter of its own takes the nearest slab's when its lines stand on both sides of
@@ -1116,9 +1104,11 @@ public enum SearchableWriter {
             if onLeft { left[section].append(kept) } else { right[section].append(kept) }
         }
         var out: [Observation] = []
+        let rightFirst = lines.lazy.filter { Recogniser.readsRightToLeft($0.text) }.count * 2 > lines.count
         for section in 0...across.count {
             if section > 0 { out.append(across[section - 1]) }
-            for part in [left[section], right[section]] {
+            let parts = rightFirst ? [right[section], left[section]] : [left[section], right[section]]
+            for part in parts {
                 if let cut = reordered(part, aspect: aspect, depth: depth + 1, clearing: clearing,
                                        visit: visit, leaf: leaf) {
                     out += cut.lines
@@ -2040,7 +2030,8 @@ public enum SearchableWriter {
         in box: CGRect,
         ceiling: CGFloat,
         rightLimit: CGFloat,
-        gapAbove: CGFloat = .greatestFiniteMagnitude
+        gapAbove: CGFloat = .greatestFiniteMagnitude,
+        repeatedCellShare: CGFloat? = nil
     ) -> Placement {
         guard !observation.text.isEmpty else { return .refused("empty text") }
 
@@ -2058,7 +2049,6 @@ public enum SearchableWriter {
         }
 
         let idealHeight = height * idealShare
-        let size = min(idealHeight, ceiling)
         let naturalEms = CGFloat(observation.text.count) * GlyphlessPDF.advanceEms
         var advance = width
         if rightLimit < .greatestFiniteMagnitude {
@@ -2066,6 +2056,11 @@ public enum SearchableWriter {
             let allowed = (rightLimit - left) / (1 + scaledReserveEms / naturalEms)
             if allowed > 0 { advance = min(width, allowed) }
         }
+        // Poppler treats overlapping copies within 0.10 em as fake bold.
+        // A tall scan box can make narrow repeated letters such as لل look like
+        // one to it. Keep their fitted x positions and cap the font height.
+        let repeatedCellCeiling = repeatedCellShare.map { advance * $0 / 0.12 } ?? .greatestFiniteMagnitude
+        let size = min(idealHeight, ceiling, repeatedCellCeiling)
         let horizontalScale = advance / (size * naturalEms)
         guard size > 0, horizontalScale.isFinite, horizontalScale > 0 else {
             return .refused("invalid text scale")

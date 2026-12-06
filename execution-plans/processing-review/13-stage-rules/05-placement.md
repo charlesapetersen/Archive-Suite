@@ -47,9 +47,9 @@ a page [M] `place-hands-cost.md`):
   +15.1) [M] `place-hands-lines.md`.
 - Reading copy: the layer is placed on the image stage 01 produces. Deskew after OCR is stage 01's rule (median line
   angle 1° or more; `place-geom.md`, `place-geom-real5.md`); the layer is carried through the rotation.
-- Must not run (text page only): scripts the writer has no path for (Hebrew, Arabic: no RTL path) or Vision gives no
-  word boxes for (CJK, Thai) [M] F-placement §6.6-6.7; model-normalised readings (modernised spelling, expanded
-  abbreviations) [I] F-placement §6.7.2; mark transcripts, until stage 06 rules (P11-1).
+- Arabic-script, Hebrew, CJK and Devanagari print can use the placed layer where OCR supplies matching line
+  geometry (W52.searchable-pdf-rtl-cjk). Tall CJK columns advance down the page. Thai, model-normalised
+  readings and mark transcripts use the text page (F-placement §6.7, P11-1).
 - Output: PDF/A-2b once the writer declares it (XMP `pdfaid`, sRGB output intent): 50 of 50 PDFs pass veraPDF 1.30;
   PDF/A-2u needs complete ToUnicode maps (19 of 20 lab PDFs pass, all after the maps) [M] `place-print.md`.
 
@@ -65,7 +65,7 @@ not a level, so the field is kept and the schema needs it or the level.
  "kinds":["typewritten","printed","handwritten"],
  "rules":[{"id":"place-print-aligned","text":"Print: Vision's line geometry with the reader's words aligned onto it, one run per line.","source":"place-print.md §Verdict","switch":null},
   {"id":"place-hands","text":"Handwriting keeps a text page. The image also gets a layer when the reading keeps at least 70% of the detected lines and the ordered alignment confidence is 0.9 or more, with all words kept in order.","source":"place-hands-lines.md §Verdict","switch":{"id":"place.hand_on_image","label":"Also place handwritten text on the page image where the aligner is sure (every hand page keeps a text page)","default":false}},
-  {"id":"place-text-only-scripts","text":"Text page only for RTL scripts, CJK and Thai, model-normalised readings and mark transcripts.","source":"F-placement.md §6","switch":null}],
+  {"id":"place-text-only-scripts","text":"Text page only for Thai, model-normalised readings and mark transcripts.","source":"F-placement.md §6","switch":null}],
  "fallback":"text-page"}
 ```
 
@@ -160,7 +160,7 @@ line layer [M] `place-print.md`; no row. R6 services (Azure, Textract, Document 
   not classed as bound or curled) the layer itself loses −19.8 (−26.2 to −12.8) against flat pages, −17.1 (−23.5 to
   −9.4) without the tagged handwritten and clipping pairs, and blla's own lines as level runs lose as much, so it is
   the level run on a line that fans [M] `place-curved-owner.md`.
-- An RTL path in the writer, or word boxes for CJK and Thai.
+- Thai text geometry.
 
 ## 7. Owner calls
 
@@ -199,7 +199,7 @@ Decided on 2026-11-06 (section "Owner's calls (2026-11-06)" below); kept as the 
 - Gaps (`12-settings-design.md` §3.9): `cost` on `hand-ppocrv6-ctc`, `hand-orli-ctc` and `text-page`, and `time` and
   `memory` on `text-page` (no file states them; all three run no model call [I]); `source` on most `time` and `memory`
   objects; a level for `hand-ppocrv6-ctc` on owner hands (only the −17.9 difference exists); aligner and writer seconds a page on print; R6 services' geometry on our pages;
-  RTL and CJK placement; plan readings (R5) on hands, whether they keep lines.
+  RTL and CJK placement coverage on owner material; plan readings (R5) on hands, whether they keep lines.
 
 ## 9. Profile test expectations
 
@@ -212,7 +212,8 @@ Decided on 2026-11-06 (section "Owner's calls (2026-11-06)" below); kept as the 
 | cluster | `vision-lines-aligned` | `hand-blla-ctc` default; `hand-ppocrv6-ctc` when the user sets the detector (Bentham 53.2) |
 | plus coding agent | as the base profile | as the base profile; no placement training measured |
 
-Switch off, every profile: `text-page` on handwritten pages. A page in an RTL or CJK script: `text-page`.
+Switch off, every profile: `text-page` on handwritten pages. Print placement for RTL and CJK requires
+usable line geometry from the OCR.
 
 ## Owner's calls (2026-11-06)
 

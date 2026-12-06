@@ -21261,3 +21261,10 @@ the same three lines and landing them separately would silently revert part of t
   Verified under the shared heavy-work lock with a clean Debug build, 100/100 ArchiveProcessorTests via xcrun xctest, 97/97 release-driver lint, full test-recovery.sh, and Tart VM ProcessorUITests/testFinishPreparationCanBeCancelled (0 crashes, visually audited).
   No migration written: nothing to migrate.
   <!-- /W50.rc-live-finish-cancel-ux -->
+
+- [x] **W52.searchable-pdf-rtl-cjk — Selectable RTL, CJK and Devanagari text layers in VisionOCRKit [M-L · Tier-2]** · §Broader historian adoption & 1.1 feature batch (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  The glyphless PDF writer uses CoreText for bidirectional order and proportional glyph advances. It lays tall CJK columns out top to bottom and orders them from right to left. Processor can now write one searchable page for Arabic, Hebrew, Ottoman Turkish, Persian, CJK and Devanagari. It places OCR over the ink when line boxes match, uses an unplaced layer when it can retain the whole reading, and falls back to the two-page form when needed. Thai still uses the two-page form.
+  PDFKit drag selection and logical copy passed on 10 synthetic samples and four scans from MuHARAF, Naval Kishore Press and OmniDocBench. All 14 passed PDF/A-2b validation and rendered pixel-for-pixel like the originals. Poppler and MuPDF can reattach RTL combining marks or move punctuation, and MuPDF can return mixed-direction runs in visual order.
+  Tier-2 review and a Processor Debug build passed. The offline Process Files smoke produced two searchable PDFs. The Processor text-layer run recorded 299 passes, including 25/25 veraPDF PDF/A-2b validations. SwiftPM passed all four XCTest cases, including 2,183 standalone checks. The standalone recognition helper type-checked, and release-driver lint passed all 97 files.
+  No migration written: nothing to migrate.
+  <!-- /W52.searchable-pdf-rtl-cjk -->

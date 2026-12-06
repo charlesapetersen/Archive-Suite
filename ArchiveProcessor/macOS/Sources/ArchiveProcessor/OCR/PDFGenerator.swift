@@ -566,7 +566,9 @@ struct PDFGenerator {
         // The engine's Vision reading stalls on the main thread (W42.int-s3); a caller there gets no layer.
         guard !Thread.isMainThread else { return (nil, .textPage("written on the main thread")) }
         guard let cg = image.decoded(), cg.width > 0,
-              let vision = TextLayer.visionLines(of: cg) else { return (nil, .textPage("Vision could not read the image")) }
+              let vision = TextLayer.visionLines(of: cg, reading: reading) else {
+            return (nil, .textPage("Vision could not read the image"))
+        }
         guard !vision.isEmpty else { return (nil, .textPage("Vision found no lines")) }
         visionInk = vision
         let lines = TextLayer.aligned(vision, reading: reading, aspect: Double(cg.height) / Double(cg.width))
@@ -589,7 +591,7 @@ struct PDFGenerator {
         var ink: TextLayer.Lines?
         if Thread.isMainThread { why = "written on the main thread" }
         else if let cg = image.decoded(), cg.width > 0 {
-            ink = TextLayer.visionLines(of: cg)
+            ink = TextLayer.visionLines(of: cg, reading: reading)
             if let vision = ink, !vision.isEmpty {
                 why = "the reading did not align with Vision's lines"
                 let lines = TextLayer.aligned(vision, reading: reading, aspect: Double(cg.height) / Double(cg.width))
@@ -606,7 +608,8 @@ struct PDFGenerator {
         }
         let lines = OutputForm.unplacedLines(reading)
         let unplacedLayer = TextLayer.lines(lines)
-        guard !lines.isEmpty, let written = writeLayer(image, lines: unplacedLayer) else {
+        guard !lines.isEmpty, let written = writeLayer(image, lines: unplacedLayer),
+              written.unplaced == 0, OutputForm.holds(written.page.string ?? "", every: reading) else {
             return (.textPage("the reading could not be written as a layer"), nil, nil)
         }
         return (TextLayerOutcome(route: .unplaced, reason: why, lines: lines.count, unplaced: written.unplaced),

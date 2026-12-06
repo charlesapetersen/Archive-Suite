@@ -56,7 +56,9 @@ enum OutputForm: String, Codable, Sendable {
 
     /// Whether `layer` (a page's text read back) holds every word of `reading`, as many times as the reading has it,
     /// compared as lower-case letters and digits: the searchable form's test that the layer lost nothing.
-    static func holds(_ layer: String, every reading: String) -> Bool { missingWords(layer, reading).isEmpty }
+    static func holds(_ layer: String, every reading: String) -> Bool {
+        TextLayer.continuousCJKMatches(layer, reading: reading) || missingWords(layer, reading).isEmpty
+    }
 
     /// The words of `reading` that `layer` lacks (one entry per missing occurrence). A word broken by a hyphen at a line
     /// end counts whole, as the writer joins it (`SearchableWriter.compose`, `joinHyphenated`), and in its two halves too.

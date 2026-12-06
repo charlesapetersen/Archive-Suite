@@ -2,6 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — The searchable form excluded RTL and CJK readings
+Arabic-script, Hebrew, CJK and Devanagari readings can be copied from the image page. Processor puts
+the text over its ink where the OCR supplies matching line boxes, including top-to-bottom CJK columns.
+The searchable form can also carry the complete reading in an unplaced layer when the line boxes are missing.
+PDFKit preserves the source graphemes. Poppler and MuPDF can reattach RTL combining marks or move neutral
+punctuation during extraction. MuPDF can return mixed-direction runs in visual order.
+(accepted: the format refusal was fixed by W52.searchable-pdf-rtl-cjk. Extractor behavior is recorded in its completion entry.)
+
 ## FIXED (2026-12-06) — Live Capture could get stuck after pressing Finish
 - Finish shows whether it is waiting for the phone, checking Drive, processing captures, updating staged
   documents, or filing. Cancel and Escape return to the session with the originals and staged work available.

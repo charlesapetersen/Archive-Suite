@@ -322,9 +322,10 @@ keeps its text page (owner, 2026-11-17). Readers need nothing new; a file may mi
   searchable page's header before its text, as a text page's string holds it.
 - **The layer.** Placed on Vision's lines where the reading aligns with them (`vision-lines-aligned`); otherwise the
   reading's own lines, unplaced, down the image (route `unplaced`: handwriting, a kind the placement rule keeps off
-  the image, a reading that does not align), and the run log names those pages. A page the form cannot hold (no
-  reading, a right-to-left, CJK or Thai reading the writer has no path for, an image that cannot be embedded) is
-  written as a pair instead, and the run log says why.
+  the image, a reading that does not align), and the run log names those pages. Arabic-script, Hebrew, CJK
+  and Devanagari readings can use either layer route. The positioned route requires matching OCR geometry.
+  The searchable form is written as a pair if it cannot hold the reading, including Thai, missing text,
+  an incomplete layer, or an image that cannot be embedded. The run log says why.
 - **Merges may mix the forms** (`mergeDocumentPDFs`): each source's pages in order, the merged XMP's list built from
   each source's (empty for its pair pages). A merge with no searchable page writes no list.
 - **What changes it.** The date-evidence line (W46.date-route-header) is written into the carried header, the page

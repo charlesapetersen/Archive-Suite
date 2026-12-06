@@ -12,9 +12,8 @@ import ProcessorCore
 ///
 /// What has to be true:
 ///   1. The rule (`TextLayerRule`): print kinds are placed, handwritten and mixed pages go to the hand placer once it
-///      is downloaded (the text page alone before, with the switch off, or when the reading reflows), an unknown kind is
-///      placed only when the reading aligns, and a reading in
-///      a right-to-left script or in CJK or Thai gets no layer.
+///      is downloaded (the text page alone before, with the switch off, or when the reading reflows). An unknown kind
+///      is placed only when the reading aligns. RTL and CJK readings can be placed, and Thai still gets a text page.
 ///   2. Each output still has its two pages, the text page first line `Extracted text.`, and the image page's text,
 ///      read back through PDFKit, holds the reading: a selection over each drawn line returns that line's words, in
 ///      order (the strict line pass, `05-placement.md` §3), on the JPEG fast path, the re-encoded path and a turned page.
@@ -174,7 +173,7 @@ enum TextLayerTestDriver {
             ("handwritten", .handwritten, reading, .standard),
             ("handwritten, switch off", .handwritten, reading, PDFGenerator.TextLayerOptions(placeHandOnImage: false)),
             ("unknown kind, unrelated reading", nil, "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do", .standard),
-            ("Hebrew reading", .printed, "שלום עולם זה מכתב ארוך מאוד על התקציב", .standard),
+            ("Hebrew reading without matching ink", .printed, "שלום עולם זה מכתב ארוך מאוד על התקציב", .standard),
             ("no layer asked for", .typewritten, reading, nil),
         ]
         for (name, kind, text, options) in cases {
@@ -677,6 +676,7 @@ enum TextLayerTestDriver {
         check("7 an unknown kind is not matched by a named kind",
               OutputForm.form(format: "jpeg", kind: nil, searchableFor: ["*/printed"]) == .imageAndText)
         check("7 no setting: image-plus-text", OutputForm.form(format: "jpeg", kind: .printed, searchableFor: []) == .imageAndText)
+        await multiscriptSearchableChecks(in: dir)
         check("7 a word the writer joins across a line-end hyphen is held",
               OutputForm.holds("the document is here", every: "the docu-\nment is here"))
         check("7 a missing word is named", OutputForm.missingWords("a b", "a b c c") == ["c", "c"])
@@ -753,8 +753,11 @@ enum TextLayerTestDriver {
                 if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
                     try? FileManager.default.copyItem(at: out, to: URL(fileURLWithPath: keep).appendingPathComponent(name))
                 }
-                guard o?.form == .searchable, o?.compression == nil, let page = PDFDocument(url: out)?.page(at: 0)?.pageRef
-                else { return nil }
+                guard o?.form == .searchable, o?.compression == nil,
+                      let page = PDFDocument(url: out)?.page(at: 0)?.pageRef else {
+                    lines.append("DETAIL 7 camera \(name): \(o?.compression ?? o?.formFallback ?? "could not read output")")
+                    return nil
+                }
                 let box = page.getBoxRect(.mediaBox)
                 let w = Int(box.width * 2), h = Int(box.height * 2)
                 guard let g = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
@@ -840,7 +843,7 @@ enum TextLayerTestDriver {
         } == true)
 
         // Pages the form cannot hold are written as pairs, and say why.
-        for (label, text, kind) in [("Hebrew", "שלום עולם זה מכתב ארוך מאוד על התקציב", OCRPageKind.printed),
+        for (label, text, kind) in [("Thai", "ข้อความภาษาไทย", OCRPageKind.printed),
                                     ("no reading", "", .typewritten), ("a kind not chosen", reading, .forms)] {
             let out = dir.appendingPathComponent("fallback-\(UUID().uuidString).pdf")
             let f = await write(text, kind: kind, name: "x.jpg", to: out)
@@ -928,6 +931,37 @@ enum TextLayerTestDriver {
             }
         }
         lines.append("SIZE searchable \(size(typed)) bytes, unplaced \(size(hand)) bytes")
+    }
+
+    private static func multiscriptSearchableChecks(in dir: URL) async {
+        let samples = [
+            ("chinese", "PingFangSC-Regular", ["历史档案研究中心", "这些文件记录过去", "我们在图书馆读书"]),
+            ("arabic", "Geeza Pro", ["مرحبا بكم في المكتبة", "تاريخ المدينة القديمة", "هذه رسالة من صديق"]),
+            ("hebrew", "Arial Hebrew", ["שלום חברים", "זה מכתב חשוב"])
+        ]
+        for (name, font, text) in samples {
+            let reading = text.joined(separator: "\n")
+            let output = dir.appendingPathComponent("searchable-\(name).pdf")
+            guard let scan = drawPage(text, to: dir.appendingPathComponent("\(name).jpg"), type: "public.jpeg",
+                                      fontName: font),
+                  let result = await write(scan, reading: reading, kind: .printed, rotation: 0, to: output,
+                                           options: .init(searchableFor: ["jpeg/printed"])),
+                  let document = PDFDocument(url: output), let page = document.page(at: 0) else {
+                check("7 \(name) searchable page written", false)
+                continue
+            }
+            let extracted = page.string ?? ""
+            check("7 \(name) print has one searchable image page with the complete reading (\(result.layer.route.rawValue))",
+                  document.pageCount == 1 && OutputForm.holds(extracted, every: reading),
+                  "\(document.pageCount) page(s), \(result.layer), \(extracted)")
+            if name == "chinese" {
+                check("7 Chinese print uses the positioned Vision layer", result.layer.route == .visionLinesAligned,
+                      "\(result.layer)")
+            }
+            if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
+                try? FileManager.default.copyItem(at: output, to: URL(fileURLWithPath: keep).appendingPathComponent(output.lastPathComponent))
+            }
+        }
     }
 
     private static func childProcessChecks(_ dir: URL, jpeg: URL) async {
@@ -1126,8 +1160,13 @@ enum TextLayerTestDriver {
         check("1 mixed, placer not downloaded: text page", d(.mixed) == .textPage(TextLayerRule.notDownloadedReason))
         check("1 handwritten, switch off: text page", d(.handwritten, hand: false) == .textPage(TextLayerRule.switchOffReason))
         check("1 unknown kind: placed only when aligned", d(nil) == .place(requireAligned: true))
-        check("1 Arabic: text page", { if case .textPage = d(.printed, "مرحبا بالعالم هذه رسالة") { return true }; return false }())
-        check("1 Chinese: text page", { if case .textPage = d(.printed, "这是一封很长的信关于预算") { return true }; return false }())
+        for (label, reading) in [("Arabic", "مرحبا بالعالم هذه رسالة"), ("Hebrew", "כתבתי מכתב"),
+                                 ("Ottoman Turkish", "دولت عليهٔ عثمانيه"), ("Persian", "نامهٔ تهران"),
+                                 ("Chinese", "这是一封很长的信关于预算"), ("Devanagari", "देवनागरी हिन्दी")] {
+            check("1 \(label): eligible for placement", d(.printed, reading) == .place(requireAligned: false)
+                  && OutputForm.searchableRefusal(reading: reading, handwritten: false) == nil)
+        }
+        check("1 Thai: text page", d(.printed, "ข้อความภาษาไทย") == .textPage("Thai: Vision gives no word boxes for it"))
         check("1 a stray Hebrew word in English: placed",
               d(.printed, "The word שלום is Hebrew for peace and is printed in this letter here") == .place(requireAligned: false))
         check("1 no reading: placed (Vision's own words)", d(.printed, nil) == .place(requireAligned: false))
@@ -1375,7 +1414,8 @@ enum TextLayerTestDriver {
     /// `pale`: dark grey type on grey paper, as a phone's photo of a page arrives; `camera`: a phone's tags on the file
     /// (W42.stroke-weight-processor).
     static func drawPage(_ text: [String], to url: URL, type: String, skew: Double = 0,
-                         pale: Bool = false, camera: Bool = false, lineSpacing: Int = 70) -> URL? {
+                         pale: Bool = false, camera: Bool = false, lineSpacing: Int = 70,
+                         fontName: String? = nil) -> URL? {
         guard let ctx = CGContext(data: nil, width: pageW, height: pageH, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -1383,8 +1423,8 @@ enum TextLayerTestDriver {
         ctx.setFillColor(CGColor(red: paper, green: paper, blue: paper, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: pageW, height: pageH))
         ctx.setFillColor(CGColor(red: ink, green: ink, blue: ink, alpha: 1))
-        let font = pale ? CTFontCreateWithName("Times-Roman" as CFString, 36, nil)
-                        : CTFontCreateWithName("Courier" as CFString, 34, nil)
+        let font = CTFontCreateWithName((fontName ?? (pale ? "Times-Roman" : "Courier")) as CFString,
+                                        fontName == nil ? (pale ? 36 : 34) : 44, nil)
         // A positive skew makes the lines fall to the right, as ReadingCopy measures it (y down): clockwise on paper.
         ctx.translateBy(x: CGFloat(pageW) / 2, y: CGFloat(pageH) / 2)
         ctx.rotate(by: CGFloat(-skew * .pi / 180))

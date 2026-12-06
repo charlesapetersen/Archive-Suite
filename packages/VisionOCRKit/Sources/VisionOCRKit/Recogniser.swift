@@ -300,7 +300,8 @@ public enum Recogniser {
                 guard let page = doc.page(at: index), let image = render(page, settings: settings)
                 else { throw Failure.unreadablePage(index + 1) }
                 out.append(PageOut(page: index + 1, width: image.width, height: image.height,
-                                   observations: withoutStrayScript(try recognise(image, settings: settings))))
+                                   observations: withoutStrayScript(try recognise(image, settings: settings),
+                                                                    languages: settings.languages)))
             }
         } else {
             // An image input, which the drop box accepts alongside PDFs. This
@@ -318,7 +319,8 @@ public enum Recogniser {
                                width: sideways ? image.height : image.width,
                                height: sideways ? image.width : image.height,
                                observations: withoutStrayScript(
-                                   try recognise(image, orientation: orientation, settings: settings))))
+                                   try recognise(image, orientation: orientation, settings: settings),
+                                   languages: settings.languages)))
         }
 
         func object(_ p: PageOut) -> [String: Any] {
@@ -618,11 +620,12 @@ public enum Recogniser {
     /// The boxes reaching into a gutter are brought in to their ink by the callers,
     /// once a page's readings are merged (`fittedToGutters`, C52).
     static func recognisePage(_ image: CGImage, settings: Prefs.Snapshot,
+                              keepRightToLeft: Bool = false,
                               isCancelled: () -> Bool = { false })
         throws -> [SearchableWriter.Observation] {
-        withoutStrayScript(
-            splitAtGutter(try recogniseInBands(image, settings: settings, isCancelled: isCancelled),
-                          of: image, settings: settings, isCancelled: isCancelled))
+        let lines = splitAtGutter(try recogniseInBands(image, settings: settings, isCancelled: isCancelled),
+                                  of: image, settings: settings, isCancelled: isCancelled)
+        return keepRightToLeft ? lines : withoutStrayScript(lines, languages: settings.languages)
     }
 
     // MARK: - Arabic and Hebrew misread on a Latin page (C46)
@@ -663,8 +666,10 @@ public enum Recogniser {
     /// German page being detected as what it is; and filtering in the writer, where
     /// the lines could be reported, because `finerReading` would by then have put an
     /// Arabic reading over a line the coarse copy had read in English.
-    static func withoutStrayScript(_ observations: [SearchableWriter.Observation])
+    static func withoutStrayScript(_ observations: [SearchableWriter.Observation], languages: String = "")
         -> [SearchableWriter.Observation] {
+        let primary = Runner.splitList(languages).first?.lowercased().split(separator: "-").first
+        if primary == "ar" || primary == "he" || primary == "fa" { return observations }
         func letters(_ o: SearchableWriter.Observation) -> (all: Int, rtl: Int, words: Bool) {
             var all = 0, rtl = 0, words = false
             for s in o.text.unicodeScalars where s.properties.isAlphabetic || s.properties.numericType != nil {
@@ -980,7 +985,7 @@ public enum Recogniser {
                 // Again over the whole page: each strip was judged Latin on its own.
                 return withoutStrayScript(try recognisePage(bitmap, regions: regions,
                                                             settings: settings,
-                                                            isCancelled: isCancelled))
+                                                            isCancelled: isCancelled), languages: settings.languages)
             }
             return try recognisePage(bitmap, settings: settings, isCancelled: isCancelled)
         }
@@ -991,7 +996,8 @@ public enum Recogniser {
             // Each reading was judged on its own letters; the page is judged on what it keeps.
             merged = withoutStrayScript(
                 finerReading(of: lines, from: finer, aspect: Double(page.height) / Double(page.width))
-                    + linesOnlyFiner(lines, finer, aspect: Double(page.height) / Double(page.width)))
+                    + linesOnlyFiner(lines, finer, aspect: Double(page.height) / Double(page.width)),
+                languages: settings.languages)
             fitOn = page
         }
         // C50. The grey render the copy was thresholded from, on the copy's own grid.

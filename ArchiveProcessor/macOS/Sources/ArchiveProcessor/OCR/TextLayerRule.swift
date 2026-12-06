@@ -112,7 +112,7 @@ enum TextLayerRule {
     /// A page of unknown kind is placed only if its reading aligns with Vision's lines.
     static func decide(kind: PageKindName?, reading: String?, placeHandOnImage: Bool,
                        handPlacerInstalled: Bool) -> Decision {
-        // Scripts the writer has no path for (right to left) or Vision gives no word boxes for (F-placement §6.6-6.7).
+        // Thai still has no verified geometry path (F-placement §6.7).
         if let reading, let script = unplaceableScript(reading) { return .textPage(script) }
         switch kind {
         case .handwritten?, .mixed?, .registers?:
@@ -137,22 +137,13 @@ enum TextLayerRule {
         return result.imported?.kind.flatMap(PageKindName.init(rawValue:))
     }
 
-    /// The script a reading is in when the layer cannot hold it: right to left (Hebrew, Arabic, Syriac, Thaana, N'Ko),
-    /// or CJK and Thai. A reading counts when a fifth of its letters are in one; a stray quoted word does not.
+    /// A reading counts as Thai when a fifth of its letters are Thai, so a stray quoted word does not count.
     static func unplaceableScript(_ text: String) -> String? {
-        var letters = 0, rtl = 0, cjk = 0
+        var letters = 0, thai = 0
         for s in text.unicodeScalars where s.properties.isAlphabetic {
             letters += 1
-            switch s.value {
-            case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF: rtl += 1
-            case 0x0E00...0x0E7F, 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF,
-                 0xF900...0xFAFF, 0x20000...0x2FA1F: cjk += 1
-            default: break
-            }
+            if (0x0E00...0x0E7F).contains(s.value) { thai += 1 }
         }
-        guard letters > 0 else { return nil }
-        if rtl * 5 >= letters { return "a right-to-left script: the writer has no right-to-left path" }
-        if cjk * 5 >= letters { return "CJK or Thai: Vision gives no word boxes for it" }
-        return nil
+        return letters > 0 && thai * 5 >= letters ? "Thai: Vision gives no word boxes for it" : nil
     }
 }

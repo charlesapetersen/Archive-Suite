@@ -34,10 +34,10 @@ let package = Package(
             dependencies: ["VisionOCRKit"],
             path: "Helper"
         ),
-        // Run the standalone suite against the package-built recognition helper.
+        // Exercise the library and run the standalone suite with the package-built helper.
         .testTarget(
             name: "VisionOCRKitTests",
-            dependencies: ["visionocr-recognise"],
+            dependencies: ["VisionOCRKit", "visionocr-recognise"],
             path: "PackageTests/VisionOCRKitTests"
         ),
     ]
