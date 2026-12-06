@@ -16,12 +16,23 @@ fi
 
 work=$(mktemp -d)
 source "$PWD/scripts/test-child.sh"
+# The Process Files run records history in preferences. Give the scratch app its own preferences
+# domain and keep its recovery journals with the other scratch files.
+scratch_app="$work/ArchiveProcessor.app"
+scratch_id="org.archivesuite.test.localmodels.${work##*.}"
+processor_test_after_stop() {
+    defaults delete "$scratch_id" >/dev/null 2>&1 || true
+}
 processor_test_init "$work"
+ditto "${bin%/Contents/MacOS/ArchiveProcessor}" "$scratch_app"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $scratch_id" "$scratch_app/Contents/Info.plist"
+codesign --force --sign "Archive Suite Dev" --preserve-metadata=entitlements,flags "$scratch_app"
+mkdir -p "$work/home"
 report="$work/result.txt"
 log="$work/app.log"
-ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" \
-    LOCALMODELS_TEST=1 LOCALMODELS_TEST_OUT="$report" \
-    processor_test_start pid "$bin" >"$log" 2>&1
+CFFIXED_USER_HOME="$work/home" ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" \
+    LOCALMODELS_TEST=1 LOCALMODELS_TEST_OUT="$report" LOCALMODELS_TEST_STATE="$work/state" \
+    processor_test_start pid "$scratch_app/Contents/MacOS/ArchiveProcessor" -readContainerLabels YES >"$log" 2>&1
 
 # The physical-Mac proofs (LOCALMODELS_SCRATCH_GEMMA_ROOT, LOCALMODELS_SCRATCH_OCR_ROOT, under the heavy lock) install and
 # load real models: the OCR proof's fresh install fetches the runtime from the network.

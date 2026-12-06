@@ -16,7 +16,14 @@ extension OCRProcessor {
         containerLabelSpendNote = nil
         guard ContainerLabelCapture.enabled, !preOCRedInput, !Task.isCancelled else { return nil }
         let root = outputDirectory.resolvingSymlinksInPath().standardizedFileURL.pathComponents
-        struct Label { let type: ItemType; let source: URL; let output: URL; let text: String; let rotation: Int }
+        struct Label {
+            let type: ItemType
+            let source: URL
+            let output: URL
+            let text: String
+            let rotation: Int
+            let isPhoneMarker: Bool
+        }
         var labels: [Label] = []
         var seenOutputs = Set<URL>()
         var skipped = 0
@@ -36,7 +43,8 @@ extension OCRProcessor {
                   FileManager.default.fileExists(atPath: output.path),
                   seenOutputs.insert(output).inserted else { skipped += 1; continue }
             labels.append(Label(type: type, source: job.sourceURL, output: output, text: job.result?.text ?? "",
-                                rotation: job.result?.rotationDegrees ?? 0))
+                                rotation: job.result?.rotationDegrees ?? 0,
+                                isPhoneMarker: job.phoneGroupType?.itemType == type))
         }
         let skippedNote = skipped == 0 ? nil
             : "\(skipped) box or folder label\(skipped == 1 ? " was" : "s were") not recorded: \(skipped == 1 ? "its PDF was" : "their PDFs were") not where the run left \(skipped == 1 ? "it" : "them"), or shared one with another label."
@@ -73,7 +81,8 @@ extension OCRProcessor {
             for label in labels {
                 guard !Task.isCancelled else { cancelled = true; return }
                 let r = await ContainerLabelCapture.readLabel(type: label.type, text: label.text, photo: label.source,
-                                                              rotation: label.rotation, gateway: gateway)
+                                                              rotation: label.rotation, gateway: gateway,
+                                                              liveMarker: label.isPhoneMarker)
                 guard !Task.isCancelled else {
                     if r.gatewayCalled { dollars += r.dollars; calls += 1 }
                     cancelled = true

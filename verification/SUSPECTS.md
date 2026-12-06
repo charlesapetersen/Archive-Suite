@@ -1925,7 +1925,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/OCRProcessor+Containers.swift, recordContainerLabels; Capture/ContainerLabelCapture.swift, readLabel; OCR/OCRProcessor+ReviewFlows.swift, applyPreGroupedClassifications.
 - **Suspected behaviour:** Phone marker types survive handoff, but Process Files omits the liveMarker argument that allows the explicit-number fallback when the ordinary parser has no number.
 - **Would confirm or clear it:** Send a scratch phone group through Stage for Later and Process Files. Use a marker with the word Box and its number on separate lines, an empty number from the ordinary parser and no usable model answer. Check the filed container proposal against the Live Capture control. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s105-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s105-verify` (this commit). Staged phone box and folder labels use the same explicit identifier recovery as Live Capture. Conflicting identifiers stay blank.
+- **Evidence:** The unpatched Process Files run filed both markers without their identifiers. The patched run filed `Box 1` and `A` as label proposals and kept the conflicting folder field blank. [Unpatched and patched results](evidence/processor/W49.proc-s105-verify.md).
 
 ### S-106 · Process Files can date a document using the parent folder's order
 

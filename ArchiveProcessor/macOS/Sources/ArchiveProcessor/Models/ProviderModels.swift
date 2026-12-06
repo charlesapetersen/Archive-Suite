@@ -773,6 +773,8 @@ struct OCRJob: Identifiable {
     var status: JobStatus = .pending
     var result: OCRResult?
     var classification: DocumentClassification?
+    /// The phone's group type, set when this run applies its staged capture handoff.
+    var phoneGroupType: CaptureGroupType?
     var appliedTags: [String] = []
     /// Rebuilt multi-page PDFs report layer notes by source page in the run log.
     var pdfLayerLogNotes: [String]?

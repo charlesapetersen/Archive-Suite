@@ -113,6 +113,7 @@ extension OCRProcessor {
             let type = i < preGroupedTypes.count ? preGroupedTypes[i] : .document
             let isStart = i < preGroupedBoundaries.count ? preGroupedBoundaries[i] : true
             let cls = type.classification(isStart: isStart)
+            jobs[i].phoneGroupType = type
             jobs[i].classification = cls
             if let r = jobs[i].result {
                 jobs[i].result = r.with(classification: cls, rotationDegrees: r.rotationDegrees)

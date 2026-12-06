@@ -548,6 +548,123 @@ enum LocalModelsTestDriver {
         check("13 competing explicit folder letters leave the field blank",
               conflicting.visionText.contains("Folder H") && conflicting.fields[.folder] == nil,
               "Vision transcribed ‘\(conflicting.visionText)’")
+
+        guard let folder = photo("Test Folder", font: "Helvetica", rotation: 0),
+              let conflictingFolder = photo("Test Folder H", font: "Helvetica", rotation: 0) else {
+            check("S-105 create scratch folder markers", false)
+            return
+        }
+        await stagedMarkerNumberChecks(box: box, folder: folder, conflictingFolder: conflictingFolder,
+                                       wire: wire, remote: remote, reply: reply)
+    }
+
+    /// The capture label reader sees headings without numbers, while the page reader also sees the identifiers.
+    /// The label model returns no fields on either route. Compare Live Capture's read with Process Files' saved record.
+    private static func stagedMarkerNumberChecks(box: URL, folder: URL, conflictingFolder: URL,
+                                                 wire: Wire, remote: GatewayConfig,
+                                                 reply: (String, String) -> String) async {
+        let env = ProcessInfo.processInfo.environment
+        guard let backup = env["ARCHIVEPROC_TEST_BACKUP_ROOT"], !backup.isEmpty,
+              let state = env["LOCALMODELS_TEST_STATE"],
+              OCRProcessor.pendingStateDirectoryFromEnvironment.resolvingSymlinksInPath().path
+                == URL(fileURLWithPath: state).resolvingSymlinksInPath().path,
+              URL(fileURLWithPath: state).resolvingSymlinksInPath().path
+                != OCRProcessor.realPendingStateDirectory().resolvingSymlinksInPath().path else {
+            check("S-105 isolated backup and recovery state", false)
+            return
+        }
+        let root = box.deletingLastPathComponent()
+        let stagedBackup = root.appendingPathComponent("staged-backup", isDirectory: true)
+        setenv("ARCHIVEPROC_TEST_BACKUP_ROOT", stagedBackup.path, 1)
+        defer { setenv("ARCHIVEPROC_TEST_BACKUP_ROOT", backup, 1) }
+        guard CaptureSession.backupRoot.path == stagedBackup.path else {
+            check("S-105 use a fresh scratch session", false)
+            return
+        }
+        let session = CaptureSession()
+        session.beginStageSessionForTest()
+        let markers: [(String, URL, CaptureGroupType, ContainerField, String?)] = [
+            ("box", box, .box, .container, "Box 1"),
+            ("folder", folder, .folder, .folder, "A"),
+            ("conflicting folder", conflictingFolder, .folder, .folder, nil),
+        ]
+        let text = "Test\n\nBox\n\n1\n\nFolder\n\nA"
+        let noFields = reply("{}", "stop")
+        wire.reset(["remote-gateway": noFields])
+        var liveValues: [ContainerValue?] = []
+        for (index, marker) in markers.enumerated() {
+            let (name, photo, groupType, field, expected) = marker
+            guard let jpeg = try? Data(contentsOf: photo),
+                  session.ingest(jpeg: jpeg, groupId: "marker-\(index)", seq: index + 1, type: groupType,
+                                 quality: nil, year: nil, month: nil, deviceName: "Test Phone") != nil else {
+                check("S-105 receive \(name) into Stage for Later", false)
+                return
+            }
+            let type: ItemType = groupType == .box ? .box : .folder
+            let read = await ContainerLabelCapture.readLabel(type: type, text: text, photo: photo, rotation: 0,
+                                                             gateway: remote, liveMarker: true)
+            let value = read.fields[field]
+            liveValues.append(value)
+            let parsed = ContainerLabelReader.proposals(lines: read.visionText.components(separatedBy: .newlines),
+                                                        type: type)
+            check("S-105 \(name) Live Capture control", read.gatewayCalled && !read.modelAnswered
+                  && !read.visionText.isEmpty && parsed[field] == nil && value?.value == expected
+                  && value?.reader == expected.map { _ in ContainerLabelCapture.ocrTextReader }
+                  && (expected != nil || read.visionText.contains("Folder H")),
+                  "Vision: \(read.visionText), proposal: \(value?.value ?? "missing")")
+        }
+
+        let handoff = session.orderedFilesAndGroups()
+        eq("S-105 staged handoff marker types", handoff.types, markers.map { $0.2 })
+        eq("S-105 staged handoff boundaries", handoff.boundaries, [true, true, true])
+        session.registerHandoff(handoff.files)
+        let processor = OCRProcessor()
+        processor.captureSession = session
+        processor.preGroupedBoundaries = handoff.boundaries
+        processor.preGroupedTypes = handoff.types
+        processor.preGroupedQualities = handoff.qualities
+        processor.preGroupedYears = handoff.years
+        processor.preGroupedMonths = handoff.months
+        processor.preGroupedSubjects = handoff.subjects
+        processor.taggingMode = .none
+        processor.rotationMode = .off
+        processor.mergeDocuments = false
+        let output = root.appendingPathComponent("process-files", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        } catch {
+            check("S-105 create Process Files output directory", false, "\(error)")
+            return
+        }
+        wire.reset(["remote-gateway": noFields],
+                   queued: Array(repeating: reply("[document_start]\n" + text, "stop"), count: markers.count))
+        await processor.startProcessing(
+            files: handoff.files, provider: .gemini, model: remote.asLLMModel(), thinkingLevel: nil, apiKey: "",
+            outputDirectory: output, batchMode: false, enableTagging: false, reviewFreshDocumentSegmentation: false,
+            segmentationContext: .init(previousTextCharCount: 0, sendPreviousImage: false,
+                                       customPrompt: nil, imageScale: 1), gatewayConfig: remote)
+        eq("S-105 three page reads and three empty label replies", wire.hosts,
+           Array(repeating: "remote-gateway.invalid", count: 2 * markers.count))
+        guard let runs = ContainerFileStore.load(directory: output).document?.runs,
+              processor.jobs.count == markers.count, processor.jobs.allSatisfy({ $0.status == .succeeded }) else {
+            check("S-105 Process Files filed the marker records", false, processor.statusMessage)
+            return
+        }
+        eq("S-105 completed handoff is retired from the staged list", session.orderedFilesAndGroups().files.count, 0)
+        for (index, marker) in markers.enumerated() {
+            let (name, _, groupType, field, expected) = marker
+            let job = processor.jobs[index]
+            let level: ContainerLevel = groupType == .box ? .box : .folder
+            let pdf = processor.outputURLMap[job.sourceURL]
+            let run = runs.first { $0.level == level && $0.start == pdf?.lastPathComponent }
+            let value = run?.fields[field]
+            let live = liveValues[index]
+            check("S-105 \(name) Process Files proposal matches Live Capture", run != nil
+                  && pdf.map { FileManager.default.fileExists(atPath: $0.path) } == true
+                  && value?.value == expected && value?.value == live?.value
+                  && value?.reader == live?.reader && value?.source == live?.source,
+                  "filed: \(value?.value ?? "missing"), Live Capture: \(live?.value ?? "missing"), PDF: \(pdf?.lastPathComponent ?? "missing")")
+        }
     }
 
     /// A scratch label with both camera orientation and a separate clockwise correction from the run.

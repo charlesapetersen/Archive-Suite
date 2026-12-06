@@ -101,6 +101,14 @@ Start for loose photos. (accepted: fixed by W40.fix-android-walkthrough-vision-c
   the operator enters the identifier by hand.
   (accepted: fixed by W40.fix-android-walkthrough-label-reading)
 
+## FIXED (S-105, 2026-12-05) — Process Files missed identifiers on staged phone labels
+
+When a phone Box or Folder photo goes through Stage for Later, Process Files now checks for its explicit
+identifier in the Vision and page OCR readings if the ordinary label read leaves it blank. If the readings
+disagree, the proposal stays blank for review in Archive Reader.
+[Verification evidence](../verification/evidence/processor/W49.proc-s105-verify.md).
+(accepted: fixed by W49.proc-s105-verify)
+
 ## FIXED (2026-12-01) — Live Capture label previews appeared sideways
 
 - Box and Folder cards show a larger photo at the rotation already used to read the label. The operator can turn
