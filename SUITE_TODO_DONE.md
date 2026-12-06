@@ -21230,3 +21230,9 @@ the same three lines and landing them separately would silently revert part of t
   Under the shared heavy-work lock, ArchiveNotesCore passed 12 tests, Archive Notes passed 1,666 unit tests, and Python passed four tests. The staged change contains code, documentation and synthetic fixtures.
   No migration written: nothing to migrate.
   <!-- /W49.notes-devonthink-tag-seed -->
+- [x] **W52.processor-keyboard-nav — Standard macOS keyboard navigation in Archive Processor (`⌘1`/`⌘2`, `⌘[`/`⌘]`, queue/review traversal, and menu discoverability) [S-M]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: processor) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Added Process Files and Live Capture shortcuts in View, with section cycling in the main window and in Settings. The Go menu exposes previous and next, Quick Look and Find for files, waiting batches, capture groups and review pages. Search appears on demand. Return keeps the filter and returns focus to the list. Escape clears the filter or dismisses the preview. Processing offers Remove from Queue for pending selections, including multiple files, while preserving the source files and phone grouping.
+  Commands follow the frontmost window, and standard Tab traversal and text editing are preserved. Switching modes retains the Files list. The existing processing shortcuts and the calmed toolbar remain in place.
+  Verified under the shared heavy-work lock with a clean Debug build, 100/100 ArchiveProcessorTests (including ProcessorNavigationTests), 97/97 release-driver lint, and 6/6 Tart VM KeyboardNavigationUITests (0 crashes).
+  No migration written: nothing to migrate.
+  <!-- /W52.processor-keyboard-nav -->

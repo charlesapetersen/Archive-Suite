@@ -390,26 +390,32 @@ each name is shown with the words it was read from, or marked inferred.
 
 ---
 
-## Keyboard map (the menu bar — `Views/ProcessingCommands.swift`)
-
-Audited across the suite by `W40.fix-suite-shortcuts` (2026-11-06); the shared table is in
-`ArchiveReader/REFERENCE.md` §Keyboard map, *Across the suite*.
+## Keyboard map
 
 | Menu | Command | Key |
 |---|---|---|
-| File | Add Files… · Choose Output Folder… | `⌘O` · `⇧⌘O` (the suite's choose-folder key) |
-| Processing | Start Processing · Stop Processing · Cycle Provider | `⌘R` · `⌘.` · `⌥⌘P` |
 | App | Settings… | `⌘,` |
+| File | Add Files… · Choose Output Folder… | `⌘O` · `⇧⌘O` |
+| View | Process Files · Live Capture | `⌘1` · `⌘2` |
+| View | Previous Section · Next Section | `⇧⌘[` · `⇧⌘]` |
+| Go | Previous Item · Next Item | `⌘[` · `⌘]` |
+| Go | Quick Look | `Space` with the list or review canvas focused |
+| Go | Find in Current View… | `⌘F` |
+| Processing | Start Processing · Stop Processing · Cycle Provider | `⌘R` · `⌘.` · `⌥⌘P` |
+| Processing | Remove from Queue | `⌘Delete` |
 
-- Each menu item posts a request that `OCRView` (or `ContentView`, for Cycle Provider) carries out under its button's
-  own guard: Start only when Start is enabled, Stop only while a run or its review is up, Add Files… not mid-run.
-  With Live Capture or Tools in front nothing listens, as the buttons are not there. Start and Stop stand down while a
-  text field is being edited (`TextEditingGuard`), and Stop and both panels while a sheet or alert is up
-  (`SheetGuard`), so ⌘. never takes an answer from under a question such as the plan check's Go on / Stop here.
-- Sheets keep their own keys: `Return` / `Esc` / `⌘Return` on their buttons.
-- File ▸ New is removed (the Processor has no document to make); Add Files… and Choose Output Folder… stand in its
-  place since `W40.fix-suite-shortcuts`, which also added Stop Processing. Tested in `ProcessorUITests`
-  (`testFileMenuShortcutsOpenTheirPanels`); the Processor has no unit bundle for the menu-bar clash check.
+- The section commands cycle through the two main modes or the tabs in the frontmost Settings window.
+  `⌃Tab` and `⌃⇧Tab` also cycle when focus is outside a text editor. Plain Tab and Shift-Tab move between controls.
+- In Process Files, the item commands move through the displayed files or the focused waiting-batch list.
+  In Manual Review and Segment Review they move through pages. In Live Capture they move through captured groups.
+  A group or waiting batch previews its first photo or file.
+- Find reveals the current view's filter. Return moves focus back to the list with the filter applied.
+  Escape closes the filter and restores the complete list. In the file list, Shift-Up and Shift-Down extend the
+  selection. Remove from Queue removes pending selections from the list while leaving their source files on disk.
+- A field editor keeps its typing, Space, and Command-Delete. Review keys act on their own window and sheets keep
+  their own Return and Escape actions. Navigation uses the existing control order for Full Keyboard Access and VoiceOver.
+  See [Apple's keyboard guidance](https://developer.apple.com/design/human-interface-guidelines/keyboards/)
+  and [the suite's shared shortcuts](../ArchiveReader/REFERENCE.md#keyboard-map-one-table-readercommand-in-corereadercommandtableswift).
 
 ## Test Files
 - Located in `Test Files/` directory within the project (gitignored; **not in git** — no recovery via git).

@@ -25,6 +25,7 @@ struct ContentView: View {
 #endif
     @AppStorage(DefaultsKeys.hasSeenKeyOnboarding) private var hasSeenKeyOnboarding = false
     @AppStorage(DefaultsKeys.hasSeenGeneralInterview) private var hasSeenGeneralInterview = false
+    @State private var hasShownFiles = false
     @State private var onboardingSheet: FirstLaunchOnboarding.Sheet?
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
@@ -79,6 +80,17 @@ struct ContentView: View {
             }
             if ProcessorUITestConfiguration.simulatesActiveShortcutRun {
                 processor.isProcessing = true
+            }
+            ProcessorUITestConfiguration.receiveKeyboardNavigationPhotos(in: capture)
+            if ProcessorUITestConfiguration.showsKeyboardRotationReview,
+               let photos = ProcessorUITestConfiguration.droppedImages {
+                processor.documentReviewFiles = photos
+                processor.jobs = photos.map { OCRJob(sourceURL: $0) }
+                processor.documentReviewItems = photos.enumerated().map { index, url in
+                    DocumentReviewItem(fileIndex: index, fileName: url.lastPathComponent, fileURL: url)
+                }
+                processor.reviewRotationOnly = true
+                processor.awaitingDocumentReview = true
             }
             if ProcessorUITestConfiguration.showsFlaggedReview {
                 processor._uiTestShowFlaggedReview()
@@ -273,14 +285,35 @@ struct ContentView: View {
             }
             Divider()
 
-            switch mode {
-            case .files:
-                OCRView(processor: processor, capture: capture)
-            case .live:
-                LiveCaptureView(session: capture, processor: processor, liveProc: capture.liveProcessor, onProcess: { mode = .files })
+            ZStack {
+                if mode == .files || hasShownFiles {
+                    // Keep the file list and any in-flight intake alive when looking at Live Capture.
+                    OCRView(processor: processor, capture: capture, isActive: mode == .files)
+                        .opacity(mode == .files ? 1 : 0)
+                        .accessibilityHidden(mode != .files)
+                        .disabled(mode != .files)
+                        .allowsHitTesting(mode == .files)
+                        .onAppear { hasShownFiles = true }
+                }
+                if mode == .live {
+                    LiveCaptureView(session: capture, processor: processor, liveProc: capture.liveProcessor,
+                                    onProcess: { mode = .files })
+                }
             }
         }
         .frame(minWidth: 900, minHeight: 700)
+        .windowNavigation([
+            .showSection(0): { mode = .files },
+            .showSection(1): { mode = .live },
+            .previousSection: { cycleMode(-1) },
+            .nextSection: { cycleMode(1) },
+        ])
+    }
+
+    private func cycleMode(_ direction: Int) {
+        if let next = ProcessorNavigation.neighbor(in: Mode.allCases, from: mode, by: direction, wrapping: true) {
+            mode = next
+        }
     }
 
     private func presentNextOnboardingSheet() {

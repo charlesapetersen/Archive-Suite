@@ -60,6 +60,7 @@ struct ArchiveProcessorApp: App {
         .commands {
             ProcessorFileCommands()
             ProcessingCommands()
+            ProcessorNavigationCommands()
             ProcessorToolsCommands()
             DiagnosticsCommands()
             UpdateCheckCommands()

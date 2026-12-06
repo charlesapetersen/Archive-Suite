@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveCoreUI
 
 // MARK: - The review of flagged boundaries (W36.seg-opt-review)
 
@@ -11,6 +12,7 @@ struct FlaggedBoundaryReviewSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
     @FocusState private var keyboardFocused: Bool
+    @State private var pagePreview: URL?
 
     private var history: ReviewUndoHistory { processor.windowBoundaryReview?.history ?? localHistory }
     private var items: [FlaggedGapItem] { processor.flaggedGapItems }
@@ -34,6 +36,8 @@ struct FlaggedBoundaryReviewSheet: View {
         .focused($keyboardFocused)
         .focusEffectDisabled()
         .onAppear { keyboardFocused = true }
+        .windowNavigation(navigation, contentFocused: keyboardFocused)
+        .filePreviewSheet($pagePreview) { keyboardFocused = true }
         .onKeyPress(characters: ["z", "Z"]) { history.handleKey($0) }
         .onKeyPress(characters: ["s", "S"]) { _ in answer(.split); return .handled }
         .onKeyPress(characters: ["j", "J"]) { _ in answer(.join); return .handled }
@@ -43,6 +47,19 @@ struct FlaggedBoundaryReviewSheet: View {
             confirmDiscardRun("Your answers so far will be lost.") { processor.cancel() }
             return .handled
         }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        guard items.indices.contains(focus) else { return [:] }
+        let item = items[focus]
+        var commands: WindowNavigation.Actions = [
+            .previousItem: { move(-1); keyboardFocused = true },
+            .nextItem: { move(1); keyboardFocused = true },
+        ]
+        if let page = item.displayedPages.first(where: { $0.id == item.id + 1 }) {
+            commands[.preview] = { pagePreview = page.url }
+        }
+        return commands
     }
 
     private var header: some View {

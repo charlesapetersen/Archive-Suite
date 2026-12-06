@@ -1,4 +1,6 @@
 import SwiftUI
+import ArchiveCoreUI
+import ProcessorCore
 import UniformTypeIdentifiers
 import PDFKit
 import ImageIO
@@ -14,6 +16,10 @@ struct DocumentSegmentReviewSheet: View {
     }
     @State private var thumbnailSize: CGFloat = 400
     @State private var focusedIndex: Int = 0
+    @State private var pagePreview: URL?
+    @State private var showsFilter = false
+    @State private var query = ""
+    @State private var filterFocused = false
     /// Owner call 33: enclosures whose OCR-proposed cover a split or an edit changed, refreshed when a row's class or
     /// removal changes rather than on every redraw.
     @State private var coverOptions: [Int: OCRProcessor.EnclosureCoverOptions] = [:]
@@ -150,11 +156,19 @@ struct DocumentSegmentReviewSheet: View {
                 Divider()
             }
 
+            if showsFilter {
+                NavigationFilter("Filter Review Pages", query: $query, focus: $filterFocused,
+                                 resume: focusPages, close: closeFilter)
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+            }
+
             // Document list
             ScrollViewReader { scrollProxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(processor.documentReviewItems.indices, id: \.self) { idx in
+                        if visibleIndices.isEmpty { Text("No matching pages").foregroundStyle(.secondary) }
+                        ForEach(visibleIndices, id: \.self) { idx in
                             let options = coverOptions[processor.documentReviewItems[idx].fileIndex]
                             DocumentReviewRow(
                                 item: reviewItem(at: idx),
@@ -168,6 +182,9 @@ struct DocumentSegmentReviewSheet: View {
                                 coverChoice: options.map(reviewCoverBinding)
                             )
                             .id(idx)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("ap.segmentReview.page.\(idx + 1)")
+                            .accessibilityAddTraits(idx == focusedIndex ? .isSelected : [])
                             // A click anywhere in a row, its radios included, makes it the row the keys act on
                             // and gives the keys back to the window.
                             .simultaneousGesture(TapGesture().onEnded { focusedIndex = idx; keysFocused = true })
@@ -216,78 +233,137 @@ struct DocumentSegmentReviewSheet: View {
         .focusEffectDisabled()
         .focused($keysFocused)
         .onAppear { keysFocused = true; refreshCoverOptions() }
+        .windowNavigation(navigation, contentFocused: keysFocused, filterFocused: filterFocused)
+        .filePreviewSheet($pagePreview, onDismiss: focusPages)
         .onChange(of: coverSignature) { _, _ in refreshCoverOptions() }
         .onKeyPress(characters: CharacterSet(charactersIn: "zZ")) {
             history.handleKey($0, in: undoScope)
         }
-        .onKeyPress(.upArrow) {
-            if focusedIndex > 0 { focusedIndex -= 1 }
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            move(press.key == .upArrow ? -1 : 1)
             return .handled
         }
-        .onKeyPress(.downArrow) {
-            if focusedIndex < processor.documentReviewItems.count - 1 { focusedIndex += 1 }
-            return .handled
-        }
-        .onKeyPress(.leftArrow) {
-            if rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                let current = processor.documentReviewItems[focusedIndex].rotationDegrees
-                focusedItem.rotationDegrees.wrappedValue = (current - 90 + 360) % 360
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if rotationOnly, visibleIndices.contains(focusedIndex) {
+                let delta = press.key == .leftArrow ? 270 : 90
+                focusedItem.rotationDegrees.wrappedValue = (focusedItem.rotationDegrees.wrappedValue + delta) % 360
             }
             return .handled
         }
-        .onKeyPress(.rightArrow) {
-            if rotationOnly, focusedIndex < processor.documentReviewItems.count {
-                focusedItem.rotationDegrees.wrappedValue = (focusedItem.rotationDegrees.wrappedValue + 90) % 360
-            }
-            return .handled
-        }
-        .onKeyPress(characters: CharacterSet(charactersIn: "1")) { _ in
-            if !rotationOnly, showDocClasses, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "1")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if !rotationOnly, showDocClasses, visibleIndices.contains(focusedIndex) {
                 focusedItem.classification.wrappedValue = .documentStart
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "2")) { _ in
-            if !rotationOnly, showDocClasses, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "2")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if !rotationOnly, showDocClasses, visibleIndices.contains(focusedIndex) {
                 focusedItem.classification.wrappedValue = .documentContinuation
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "xX")) { _ in
-            if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "xX")) { press in
+            guard keysFocused, press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
+            if !rotationOnly, visibleIndices.contains(focusedIndex) {
                 focusedItem.markedForRemoval.wrappedValue.toggle()
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "3")) { _ in
-            if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "3")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if !rotationOnly, visibleIndices.contains(focusedIndex) {
                 focusedItem.classification.wrappedValue = .boxLabel
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "4")) { _ in
-            if !rotationOnly, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "4")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if !rotationOnly, visibleIndices.contains(focusedIndex) {
                 focusedItem.classification.wrappedValue = .folderLabel
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "[")) { _ in
-            if rotationOnly, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "[")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if rotationOnly, visibleIndices.contains(focusedIndex) {
                 let current = processor.documentReviewItems[focusedIndex].rotationDegrees
                 focusedItem.rotationDegrees.wrappedValue = (current - 90 + 360) % 360
             }
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "]")) { _ in
-            if rotationOnly, focusedIndex < processor.documentReviewItems.count {
+        .onKeyPress(characters: CharacterSet(charactersIn: "]")) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            if rotationOnly, visibleIndices.contains(focusedIndex) {
                 focusedItem.rotationDegrees.wrappedValue = (focusedItem.rotationDegrees.wrappedValue + 90) % 360
             }
             return .handled
         }
         // Return confirms and moves past the dialog; Escape cancels the run. (The window is a bare
         // NSWindow, so the Confirm/Cancel button key-equivalents don't fire — handle keys here.)
-        .onKeyPress(.return) { processor.confirmDocumentReview(); return .handled }
-        .onKeyPress(.escape) { confirmDiscardRun("Your review progress will be lost.") { processor.cancel() }; return .handled }
+        .onKeyPress(.return) {
+            guard keysFocused, !TextEditingGuard.isEditingText else { return .ignored }
+            processor.confirmDocumentReview()
+            return .handled
+        }
+        .onKeyPress(.escape) {
+            guard !TextEditingGuard.isEditingText else { return .ignored }
+            if keysFocused {
+                confirmDiscardRun("Your review progress will be lost.") { processor.cancel() }
+            } else {
+                focusPages()
+            }
+            return .handled
+        }
+    }
+
+    private var visibleIndices: [Int] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return processor.documentReviewItems.indices.filter {
+            query.isEmpty || processor.documentReviewItems[$0].fileName.localizedStandardContains(query)
+        }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        var commands: WindowNavigation.Actions = [.find: {
+                keysFocused = false
+                showsFilter = true
+                filterFocused = true
+            }]
+        let order = visibleIndices
+        if ProcessorNavigation.neighbor(in: order, from: focusedIndex, by: -1) != nil {
+            commands[.previousItem] = { move(-1) }
+        }
+        if ProcessorNavigation.neighbor(in: order, from: focusedIndex, by: 1) != nil {
+            commands[.nextItem] = { move(1) }
+        }
+        if visibleIndices.contains(focusedIndex) {
+            commands[.preview] = { pagePreview = processor.documentReviewItems[focusedIndex].fileURL }
+        }
+        if showsFilter { commands[.escape] = closeFilter }
+        return commands
+    }
+
+    private func move(_ offset: Int) {
+        if let next = ProcessorNavigation.neighbor(in: visibleIndices, from: focusedIndex, by: offset) {
+            focusPages()
+            focusedIndex = next
+        }
+    }
+
+    private func focusPages() {
+        filterFocused = false
+        keysFocused = true
+    }
+
+    private func closeFilter() {
+        guard filterFocused || !TextEditingGuard.isEditingText else { return }
+        showsFilter = false
+        query = ""
+        focusPages()
     }
 }
 

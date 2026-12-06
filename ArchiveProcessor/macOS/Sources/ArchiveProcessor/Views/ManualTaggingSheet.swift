@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import ArchiveCore
+import ArchiveCoreUI
 
 /// Sequential manual tagging — one document segment at a time. Shows all page images in the
 /// segment plus editable date fields and an autocompleting subject-tag input. In `.autoDate`
@@ -65,7 +66,6 @@ struct ManualTaggingSheet: View {
                 .focused($canvasFocused)
                 .onKeyPress(.leftArrow) { moveFocusedImage(-1); return .handled }
                 .onKeyPress(.rightArrow) { moveFocusedImage(1); return .handled }
-                .onKeyPress(.space) { showPreview.toggle(); return .handled }
                 .onKeyPress(.escape) {
                     if showPreview { showPreview = false; return .handled }
                     return .ignored
@@ -113,6 +113,7 @@ struct ManualTaggingSheet: View {
             guard currentDatesValid, !(NSApp.keyWindow?.firstResponder is NSTextView) else { return .ignored }
             return history.handleKey(press)
         }
+        .windowNavigation(pageNavigation, contentFocused: canvasFocused)
         .onAppear {
             SystemTagsProvider.shared.warmUp()
             canvasFocused = true
@@ -176,6 +177,17 @@ struct ManualTaggingSheet: View {
         if !processor.persistManualTaggingProgress(completed: false, cardIndices: changed, revisingSavedCardsOnly: true) {
             processor.stopAfterReviewSaveFailure()
         }
+    }
+
+    private var pageNavigation: WindowNavigation.Actions {
+        guard !currentImages.isEmpty else { return [:] }
+        var commands: WindowNavigation.Actions = [
+            .previousItem: { moveFocusedImage(-1); canvasFocused = true },
+            .nextItem: { moveFocusedImage(1); canvasFocused = true },
+            .preview: { showPreview.toggle(); canvasFocused = true },
+        ]
+        if showPreview { commands[.escape] = { showPreview = false } }
+        return commands
     }
 
     private func moveFocusedImage(_ delta: Int) {

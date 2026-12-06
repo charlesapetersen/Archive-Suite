@@ -13,6 +13,12 @@ struct LiveCaptureView: View {
     @ObservedObject var session: CaptureSession
     @ObservedObject var processor: OCRProcessor
     @ObservedObject var liveProc: LiveCaptureProcessor
+    @State private var selectedGroupID: String?
+    @State private var capturePreview: URL?
+    @State private var captureQuery = ""
+    @State private var showsCaptureFilter = false
+    @State private var captureFilterFocused = false
+    @FocusState private var capturedGroupsFocused: Bool
     /// Switch the app back to the Files tab after staging captured photos for processing.
     var onProcess: () -> Void
 
@@ -780,6 +786,11 @@ struct LiveCaptureView: View {
 
             Divider()
 
+            if showsCaptureFilter {
+                NavigationFilter("Filter Captured Groups", query: $captureQuery, focus: $captureFilterFocused,
+                                 resume: focusCapturedGroups, close: closeCaptureFilter)
+                    .padding(.vertical, 6)
+            }
             if session.photos.isEmpty {
                 Spacer()
                 if let summary = liveProc.finalizeSummary {
@@ -839,17 +850,80 @@ struct LiveCaptureView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .padding(.top, 8)
                 }
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        ForEach(Array(session.groups.enumerated()), id: \.element.id) { idx, group in
-                            groupSection(index: idx + 1, group: group)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 16) {
+                            if visibleGroups.isEmpty { Text("No matching groups").foregroundStyle(.secondary) }
+                            ForEach(visibleGroups, id: \.element.id) { idx, group in
+                                groupSection(index: idx + 1, group: group)
+                                    .id(group.id)
+                            }
                         }
+                        .padding(.top, 8)
                     }
-                    .padding(.top, 8)
+                    .focusable()
+                    .focused($capturedGroupsFocused)
+                    .onChange(of: selectedGroupID) { _, group in
+                        if let group { proxy.scrollTo(group, anchor: .center) }
+                    }
                 }
             }
         }
         .disabled(liveProc.stagingRecoveryBlocked)
+        .windowNavigation(liveProc.stagingRecoveryBlocked || liveProc.isFinishingScrimUp ? [:] : captureNavigation,
+                          contentFocused: capturedGroupsFocused, filterFocused: captureFilterFocused)
+        .filePreviewSheet($capturePreview, onDismiss: focusCapturedGroups)
+    }
+
+    private var visibleGroups: [(offset: Int, element: CaptureGroup)] {
+        let query = captureQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        return session.groups.enumerated().filter { index, group in
+            query.isEmpty || "Group \(index + 1) \(group.type.rawValue)".localizedStandardContains(query)
+                || group.photos.contains { $0.url.lastPathComponent.localizedStandardContains(query) }
+        }
+    }
+
+    private var captureNavigation: WindowNavigation.Actions {
+        var commands: WindowNavigation.Actions = [:]
+        if !session.photos.isEmpty {
+            commands[.find] = {
+                capturedGroupsFocused = false
+                showsCaptureFilter = true
+                captureFilterFocused = true
+            }
+        }
+        let order = visibleGroups.map { $0.element.id }
+        if ProcessorNavigation.neighbor(in: order, from: selectedGroupID, by: -1) != nil {
+            commands[.previousItem] = { moveCapturedGroup(-1) }
+        }
+        if ProcessorNavigation.neighbor(in: order, from: selectedGroupID, by: 1) != nil {
+            commands[.nextItem] = { moveCapturedGroup(1) }
+        }
+        if let photo = visibleGroups.first(where: { $0.element.id == selectedGroupID })?.element.photos.first {
+            commands[.preview] = { capturePreview = photo.url }
+        }
+        if showsCaptureFilter { commands[.escape] = closeCaptureFilter }
+        else if !session.photos.isEmpty && !capturedGroupsFocused { commands[.escape] = focusCapturedGroups }
+        return commands
+    }
+
+    private func moveCapturedGroup(_ direction: Int) {
+        let groups = visibleGroups.map { $0.element.id }
+        guard let next = ProcessorNavigation.neighbor(in: groups, from: selectedGroupID, by: direction) else { return }
+        selectedGroupID = next
+        focusCapturedGroups()
+    }
+
+    private func focusCapturedGroups() {
+        captureFilterFocused = false
+        capturedGroupsFocused = !session.photos.isEmpty
+    }
+
+    private func closeCaptureFilter() {
+        guard captureFilterFocused || !TextEditingGuard.isEditingText else { return }
+        showsCaptureFilter = false
+        captureQuery = ""
+        focusCapturedGroups()
     }
 
     /// The dot for the Finder colour the user chose for a group's item type (W40.suite-item-types).
@@ -876,6 +950,16 @@ struct LiveCaptureView: View {
                 Text("\(group.photos.count)")
                     .font(.caption).foregroundStyle(.primary)
             }
+            .background(selectedGroupID == group.id ? Color.accentColor.opacity(0.18) : .clear,
+                        in: RoundedRectangle(cornerRadius: 4))
+            .contentShape(Rectangle())
+            .onTapGesture {
+                selectedGroupID = group.id
+                focusCapturedGroups()
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(selectedGroupID == group.id ? .isSelected : [])
+            .accessibilityIdentifier("live.group.\(index)")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
                 ForEach(group.photos) { photo in
                     ArchiveThumbnail(url: photo.url, maxSize: 300)
@@ -1405,6 +1489,8 @@ struct LiveRotationReviewSheet: View {
     @ObservedObject var liveProc: LiveCaptureProcessor
     @State private var thumbnailSize: CGFloat = 320
     @State private var focusedIndex = 0
+    @State private var pagePreview: URL?
+    @FocusState private var pagesFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1441,11 +1527,13 @@ struct LiveRotationReviewSheet: View {
                                             thumbnailSize: thumbnailSize,
                                             isFocused: idx == focusedIndex)
                                 .id(idx)
-                                .onTapGesture { focusedIndex = idx }
+                                .onTapGesture { focusedIndex = idx; pagesFocused = true }
                         }
                     }
                     .padding()
                 }
+                .focusable()
+                .focused($pagesFocused)
                 .onChange(of: focusedIndex) { _, n in withAnimation { proxy.scrollTo(n, anchor: .center) } }
             }
 
@@ -1466,12 +1554,36 @@ struct LiveRotationReviewSheet: View {
             .padding()
         }
         .frame(minWidth: 800, idealWidth: 1200, maxWidth: .infinity, minHeight: 700, idealHeight: 1000, maxHeight: .infinity)
-        .onKeyPress(.upArrow) { if focusedIndex > 0 { focusedIndex -= 1 }; return .handled }
-        .onKeyPress(.downArrow) { if focusedIndex < liveProc.rotationReviewPages.count - 1 { focusedIndex += 1 }; return .handled }
-        .onKeyPress(.leftArrow) { rotate(-90); return .handled }
-        .onKeyPress(.rightArrow) { rotate(90); return .handled }
-        .onKeyPress(characters: CharacterSet(charactersIn: "[")) { _ in rotate(-90); return .handled }
-        .onKeyPress(characters: CharacterSet(charactersIn: "]")) { _ in rotate(90); return .handled }
+        .onAppear { pagesFocused = true }
+        .filePreviewSheet($pagePreview) { pagesFocused = true }
+        .windowNavigation(navigation, contentFocused: pagesFocused)
+        .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow, "[", "]"]) { press in
+            guard pagesFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            switch press.key {
+            case .upArrow: move(-1)
+            case .downArrow: move(1)
+            case .leftArrow, "[": rotate(-90)
+            case .rightArrow, "]": rotate(90)
+            default: return .ignored
+            }
+            return .handled
+        }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        guard liveProc.rotationReviewPages.indices.contains(focusedIndex) else { return [:] }
+        return [
+            .previousItem: { move(-1) },
+            .nextItem: { move(1) },
+            .preview: { pagePreview = liveProc.rotationReviewPages[focusedIndex].sourceURL },
+        ]
+    }
+
+    private func move(_ direction: Int) {
+        let next = focusedIndex + direction
+        guard liveProc.rotationReviewPages.indices.contains(next) else { return }
+        focusedIndex = next
+        pagesFocused = true
     }
 
     private func rotate(_ delta: Int) {

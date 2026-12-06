@@ -2,6 +2,7 @@ import SwiftUI
 import ArchiveCore
 import ArchiveCoreUI
 import AppKit
+import ProcessorCore
 
 /// Native confirmation before discarding an in-progress run from a review dialog. Uses a modal
 /// `NSAlert` (not SwiftUI `.alert`) so it works reliably inside the bare review `NSWindow`. The safe
@@ -40,6 +41,9 @@ struct ManualSegmentTagView: View {
     @State private var showPreview = false
     @State private var localReviewHistory = ReviewUndoHistory()
     @FocusState private var canvasFocused: Bool
+    @State private var filterFocused = false
+    @State private var showsFilter = false
+    @State private var query = ""
 
     private var reviewHistory: ReviewUndoHistory {
         processor.segmentTagCollectionReview?.history ?? processor.heldRotationReview?.history ?? localReviewHistory
@@ -63,6 +67,11 @@ struct ManualSegmentTagView: View {
         VStack(spacing: 0) {
             header
             Divider()
+            if showsFilter && !tagging {
+                NavigationFilter("Filter Remaining Photos", query: $query, focus: $filterFocused,
+                                 resume: focusCanvas, close: closeFilter)
+                    .padding(8)
+            }
             canvas.disabled(tagging)
             Divider()
             filmstrip.disabled(tagging)
@@ -82,6 +91,7 @@ struct ManualSegmentTagView: View {
                     .padding(.trailing, 24)
             }
         }
+        .windowNavigation(tagging ? [:] : navigation, contentFocused: canvasFocused, filterFocused: filterFocused)
         .onAppear {
             SystemTagsProvider.shared.warmUp()
             canvasFocused = true
@@ -93,6 +103,55 @@ struct ManualSegmentTagView: View {
             guard !tagging else { return .ignored }
             return reviewHistory.handleKey(press)
         }
+    }
+
+    private var visiblePhotos: [Int] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return images.indices.filter {
+            !processor.manualSegConsumed.contains($0)
+                && (query.isEmpty || images[$0].url.lastPathComponent.localizedStandardContains(query))
+        }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        if showPreview {
+            return [.preview: { showPreview = false }, .escape: { showPreview = false }]
+        }
+        var commands: WindowNavigation.Actions = [.find: {
+                canvasFocused = false
+                showsFilter = true
+                filterFocused = true
+            }]
+        let order = visiblePhotos
+        if ProcessorNavigation.neighbor(in: order, from: focus, by: -1) != nil {
+            commands[.previousItem] = { movePhoto(-1) }
+        }
+        if ProcessorNavigation.neighbor(in: order, from: focus, by: 1) != nil {
+            commands[.nextItem] = { movePhoto(1) }
+        }
+        if visiblePhotos.contains(focus) {
+            commands[.preview] = { focusCanvas(); showPreview = true }
+        }
+        if showsFilter { commands[.escape] = closeFilter }
+        return commands
+    }
+
+    private func movePhoto(_ direction: Int) {
+        guard let next = ProcessorNavigation.neighbor(in: visiblePhotos, from: focus, by: direction) else { return }
+        processor.manualSegFocus = next
+        focusCanvas()
+    }
+
+    private func focusCanvas() {
+        filterFocused = false
+        canvasFocused = true
+    }
+
+    private func closeFilter() {
+        guard filterFocused || !TextEditingGuard.isEditingText else { return }
+        showsFilter = false
+        query = ""
+        focusCanvas()
     }
 
     // MARK: Header
@@ -157,12 +216,16 @@ struct ManualSegmentTagView: View {
         .focusable(true)
         .focused($canvasFocused)
         .onTapGesture { canvasFocused = true }
-        .onKeyPress(.leftArrow) { processor.manualSegAdvanceFocus(-1); return .handled }
-        .onKeyPress(.rightArrow) { processor.manualSegAdvanceFocus(1); return .handled }
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            guard canvasFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            movePhoto(press.key == .leftArrow ? -1 : 1)
+            return .handled
+        }
         .onKeyPress(.return) { processor.manualSegEndAndTag(); return .handled }
-        .onKeyPress(.space) { showPreview.toggle(); return .handled }
         .onKeyPress(.escape) {
             if showPreview { showPreview = false; return .handled }
+            guard !TextEditingGuard.isEditingText else { return .ignored }
+            if !canvasFocused { focusCanvas(); return .handled }
             confirmDiscardRun("Your tagging progress in this review will be lost.") { processor.cancel() }
             return .handled
         }
@@ -213,8 +276,11 @@ struct ManualSegmentTagView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: true) {
                 HStack(spacing: 8) {
-                    ForEach(images.indices.filter { !processor.manualSegConsumed.contains($0) }, id: \.self) { i in
+                    ForEach(visiblePhotos, id: \.self) { i in
                         filmstripCell(i).id(i)
+                    }
+                    if showsFilter && visiblePhotos.isEmpty && remainingPages > 0 {
+                        Text("No matching photos").foregroundStyle(.secondary)
                     }
                     if remainingPages == 0 {
                         Text("All documents tagged — click Finish ▸")

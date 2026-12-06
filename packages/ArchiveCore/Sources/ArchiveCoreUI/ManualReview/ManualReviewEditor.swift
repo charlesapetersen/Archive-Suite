@@ -35,6 +35,7 @@ public struct ManualReviewEditor: View {
     private let read: Read?
     private let sourceDetails: ((ManualReviewDraft, ManualReviewDraft.Page) -> [String])?
     private let archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)?
+    private let keyboardNavigation: Bool
     private let close: () -> Void
     @State private var error: String?
     @State private var saveError: String?
@@ -49,6 +50,11 @@ public struct ManualReviewEditor: View {
     @State private var marker: Marker?
     @State private var correction: Correction?
     @State private var reading: [ReadingKey: String] = [:]
+    @State private var showsPageFilter = false
+    @State private var pageQuery = ""
+    @State private var pagePreview: ManualReviewDraft.Page?
+    @State private var pageFilterFocused = false
+    @FocusState private var filmstripFocused: Bool
 
     private struct Marker: Identifiable {
         let id = UUID()
@@ -80,7 +86,7 @@ public struct ManualReviewEditor: View {
                 labels: Prepare? = nil, export: @escaping Prepare, recover: Prepare? = nil, read: Read? = nil,
                 refresh: Prepare? = nil, sourceDetails: ((ManualReviewDraft, ManualReviewDraft.Page) -> [String])? = nil,
                 archivedRotation: ((ManualReviewDraft, ManualReviewDraft.Page) -> Int)? = nil,
-                close: @escaping () -> Void) {
+                keyboardNavigation: Bool = false, close: @escaping () -> Void) {
         _draft = State(initialValue: draft)
         _saver = State(initialValue: ManualReviewSaveCoordinator(store: store, persistedRevision: draft.revision,
                                                                  debounce: Self.saveDebounce))
@@ -94,6 +100,7 @@ public struct ManualReviewEditor: View {
         self.read = read
         self.sourceDetails = sourceDetails
         self.archivedRotation = archivedRotation
+        self.keyboardNavigation = keyboardNavigation
         self.close = close
     }
 
@@ -125,7 +132,7 @@ public struct ManualReviewEditor: View {
                         .accessibilityIdentifier("manualReview.cancel")
                 }
                 Button("Close") { closeAfterFlush() }
-                    .keyboardShortcut(busy ? nil : .cancelAction)
+                    .keyboardShortcut(busy || keyboardNavigation ? nil : .cancelAction)
                     .disabled(busy)
             }
             if let error {
@@ -145,6 +152,10 @@ public struct ManualReviewEditor: View {
                     ScrollView { Text(draft.skippedInputs.joined(separator: "\n")).frame(maxWidth: .infinity, alignment: .leading) }
                         .frame(maxHeight: 85)
                 }
+            }
+            if showsPageFilter {
+                NavigationFilter("Filter Review Pages", query: $pageQuery, focus: $pageFilterFocused,
+                                 resume: focusFilmstrip, close: closePageFilter)
             }
             filmstrip
             Divider()
@@ -193,7 +204,24 @@ public struct ManualReviewEditor: View {
         }
         .padding()
         .frame(minWidth: 810, idealWidth: 1000, minHeight: 580, idealHeight: 740)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("manualReview.editor")
+        .windowNavigation(keyboardNavigation && !busy ? navigation : [:], contentFocused: filmstripFocused,
+                          filterFocused: pageFilterFocused)
+        .sheet(item: $pagePreview, onDismiss: focusFilmstrip) { page in
+            if let source = sourceByID[page.sourceID] {
+                VStack {
+                    Text(source.relativePath).font(.headline)
+                    ReviewPageImage(page: page, source: source, root: root, kind: draft.kind, size: 1500,
+                                    baseRotation: archivedRotation?(draft, page) ?? 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Button("Done") { pagePreview = nil }
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding()
+                .frame(minWidth: 640, minHeight: 540)
+            }
+        }
         .sheet(item: $marker) { proposed in markerSheet(proposed) }
         .sheet(item: $correction) { proposed in correctionSheet(proposed) }
         .sheet(item: $preview) { proposed in previewSheet(proposed) }
@@ -225,16 +253,75 @@ public struct ManualReviewEditor: View {
         selected.isEmpty ? "\(targets.count) finished documents" : "\(targets.count) selected documents"
     }
 
+    private var visiblePages: [ManualReviewDraft.Page] {
+        let query = pageQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return draft.state.pages }
+        let sources = sourceByID
+        return draft.state.pages.filter {
+            sources[$0.sourceID]?.relativePath.localizedStandardContains(query) == true
+        }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        var actions: WindowNavigation.Actions = [
+            .find: {
+                filmstripFocused = false
+                showsPageFilter = true
+                pageFilterFocused = true
+            },
+        ]
+        if let prior = adjacentPage(-1) { actions[.previousItem] = { navigate(to: prior) } }
+        if let next = adjacentPage(1) { actions[.nextItem] = { navigate(to: next) } }
+        if let page = current, sourceByID[page.sourceID] != nil, visiblePages.contains(where: { $0.id == page.id }) {
+            actions[.preview] = { pagePreview = page }
+        }
+        if showsPageFilter { actions[.escape] = closePageFilter }
+        else if !filmstripFocused { actions[.escape] = focusFilmstrip }
+        return actions
+    }
+
+    private func adjacentPage(_ direction: Int) -> UUID? {
+        let pages = visiblePages.filter { page in
+            draft.state.card.map { page.disposition == .document($0.documentID) } ?? true
+        }
+        guard let index = pages.firstIndex(where: { $0.id == draft.state.cursor }) else {
+            return (direction > 0 ? pages.first : pages.last)?.id
+        }
+        let next = index + direction
+        return pages.indices.contains(next) ? pages[next].id : nil
+    }
+
+    private func navigate(to page: UUID) {
+        focusFilmstrip()
+        update { $0.select(page) }
+    }
+
+    private func focusFilmstrip() {
+        pageFilterFocused = false
+        filmstripFocused = true
+    }
+
+    private func closePageFilter() {
+        // Escape belongs to a field editor elsewhere in the review, including a card's text fields.
+        if !pageFilterFocused, NSApp.keyWindow?.firstResponder is NSTextView { return }
+        showsPageFilter = false
+        pageQuery = ""
+        focusFilmstrip()
+    }
+
     private var filmstrip: some View {
         let sources = sourceByID
+        let visible = Set(visiblePages.map(\.id))
         return ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
+                    if visible.isEmpty { Text("No matching pages").foregroundStyle(.secondary).padding() }
                     ForEach(Array(draft.state.pages.enumerated()), id: \.element.id) { number, page in
-                        if let source = sources[page.sourceID] {
+                        if visible.contains(page.id), let source = sources[page.sourceID] {
                             let picked = page.id == draft.state.cursor
                             Button {
-                                update { $0.select(page.id) }
+                                if keyboardNavigation { navigate(to: page.id) }
+                                else { update { $0.select(page.id) } }
                             } label: {
                                 VStack(spacing: 3) {
                                     ReviewPageImage(page: page, source: source, root: root, kind: draft.kind, size: 100,
@@ -251,11 +338,20 @@ public struct ManualReviewEditor: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("manualReview.page.\(number + 1)")
+                            .accessibilityAddTraits(picked ? .isSelected : [])
                             .id(page.id)
                         }
                     }
                 }
                 .frame(height: 113)
+            }
+            .focusable(keyboardNavigation)
+            .focused($filmstripFocused)
+            .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+                guard keyboardNavigation, filmstripFocused, press.modifiers.isEmpty,
+                      let page = adjacentPage(press.key == .leftArrow ? -1 : 1) else { return .ignored }
+                navigate(to: page)
+                return .handled
             }
             .onChange(of: draft.state.cursor, initial: true) { _, cursor in
                 if let cursor { proxy.scrollTo(cursor, anchor: .center) }

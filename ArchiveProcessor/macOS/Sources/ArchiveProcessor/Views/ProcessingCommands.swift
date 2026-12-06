@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ArchiveCoreUI
 
 // Discoverable main-window keyboard shortcuts, exposed as a menu-bar `CommandMenu` so they show their
 // key equivalents in the menu (⌘R, ⌘⌥P) and route through AppKit's menu system rather than hijacking
@@ -51,9 +52,7 @@ extension Notification.Name {
 /// this is true so they never steal a keystroke from the user while they are typing into a field.
 enum TextEditingGuard {
     @MainActor static var isEditingText: Bool {
-        guard let responder = NSApp.keyWindow?.firstResponder else { return false }
-        if let textView = responder as? NSTextView { return textView.isFieldEditor || textView.isEditable }
-        return responder is NSTextField
+        WindowNavigation.isEditingText
     }
 }
 
@@ -102,6 +101,8 @@ struct ProcessingCommands: Commands {
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
 
+            Divider()
+            NavigationMenuItem("Remove from Queue", .remove)
             Divider()
             Button("Improve OCR\u{2026}") {
                 NotificationCenter.default.post(name: .improveOCRRequested, object: nil)

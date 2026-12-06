@@ -5,6 +5,7 @@ import ArchiveCoreUI
 /// manifest, so Resume Run continues after relaunch either way; what a quit can still lose is the pages being read at
 /// that moment, which would be read (and paid for) again. So it offers to wait for them first.
 final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
+    private var navigationMonitor: Any?
 #if DEBUG
     nonisolated static var launchesWindowlessTest: Bool {
         LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch
@@ -12,6 +13,9 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
 #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        navigationMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            ProcessorNavigationKeys.handle(event)
+        }
         OCRProcessor.quitApp = { NSApp.terminate(nil) }
 #if DEBUG
         if LocalModelsTestDriver.isWindowlessLaunch {
@@ -23,6 +27,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let navigationMonitor { NSEvent.removeMonitor(navigationMonitor) }
         ManagedLocalOCR.shared.cancelAll()
         ManagedItemFieldsText.shared.cancelAll()
         ManagedGemma.shared.stop()

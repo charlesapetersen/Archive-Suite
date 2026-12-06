@@ -1,3 +1,4 @@
+import ArchiveCoreUI
 import ProcessorCore
 import SwiftUI
 
@@ -7,6 +8,14 @@ struct ProcessingQueueBar: View {
     @ObservedObject var store: ProcessingQueueStore
     /// What an unpaused queue waits for (`ProcessingRunQueue.wait`), nil when it is about to start its next batch.
     var wait: ProcessingRunQueue.Wait?
+    var isActive: Bool
+
+    @State private var selectedID: UUID?
+    @State private var preview: URL?
+    @State private var showsFilter = false
+    @State private var query = ""
+    @FocusState private var batchesFocused: Bool
+    @State private var filterFocused = false
 
     /// W49.proc-run-queue-verify: what the queue is doing and what Stop does to it, in a line.
     private var note: String? {
@@ -61,25 +70,48 @@ struct ProcessingQueueBar: View {
                         .accessibilityIdentifier("ap.runQueue.note")
                 }
 
-                ForEach(store.waiting.prefix(4)) { batch in
-                    HStack(spacing: 6) {
-                        Text(batch.label)
-                            .font(.caption)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer()
-                        Button {
-                            store.remove(id: batch.id)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                if showsFilter {
+                    NavigationFilter("Filter Waiting Batches", query: $query, focus: $filterFocused,
+                                     resume: focusBatches, close: closeFilter)
+                }
+                VStack(spacing: 6) {
+                    ForEach(displayedBatches) { batch in
+                        HStack(spacing: 6) {
+                            Text(batch.label)
+                                .font(.caption)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                                .onTapGesture { selectedID = batch.id; focusBatches() }
+                                .accessibilityAddTraits(selectedID == batch.id ? .isSelected : [])
+                                .accessibilityIdentifier("ap.runQueue.batch.\(batch.label)")
+                            Button {
+                                store.remove(id: batch.id)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(batch.label) from queue")
+                            .help("Remove from queue")
                         }
-                        .buttonStyle(.plain)
-                        .help("Remove from queue")
+                        .background(batch.id == selectedID ? Color.accentColor.opacity(0.18) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 4))
+                    }
+                    if displayedBatches.isEmpty {
+                        Text("No matching batches").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if store.batchCount > 4 {
-                    Text("+ \(store.batchCount - 4) more queued…")
+                .focusable(isActive)
+                .focused($batchesFocused)
+                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                    guard batchesFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+                    move(press.key == .upArrow ? -1 : 1)
+                    return .handled
+                }
+                if !showsFilter && store.batchCount > displayedBatches.count {
+                    Text("+ \(store.batchCount - displayedBatches.count) more queued…")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -90,6 +122,76 @@ struct ProcessingQueueBar: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .accessibilityElement(children: .contain)   // its note and buttons keep their own identifiers
             .accessibilityIdentifier("ap.runQueue.bar")
+            .filePreviewSheet($preview, onDismiss: focusBatches)
+            .windowNavigation(isActive && (batchesFocused || filterFocused || showsFilter) ? navigation : [:],
+                              contentFocused: batchesFocused, filterFocused: filterFocused)
+            .onChange(of: isActive) { _, active in
+                if !active {
+                    batchesFocused = false
+                    filterFocused = false
+                }
+            }
         }
+    }
+
+    private var filteredBatches: [ProcessingRunQueue.Batch] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return store.waiting.filter { batch in
+            query.isEmpty || batch.label.localizedStandardContains(query)
+                || batch.urls.contains { $0.lastPathComponent.localizedStandardContains(query) }
+        }
+    }
+
+    private var displayedBatches: [ProcessingRunQueue.Batch] {
+        let batches = filteredBatches
+        guard let index = batches.firstIndex(where: { $0.id == selectedID }), index >= 4 else {
+            return Array(batches.prefix(4))
+        }
+        return Array(batches[(index - 3)...index])
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        var commands: WindowNavigation.Actions = [.find: {
+                batchesFocused = false
+                showsFilter = true
+                filterFocused = true
+            }]
+        let order = filteredBatches.map(\.id)
+        if ProcessorNavigation.neighbor(in: order, from: selectedID, by: -1) != nil {
+            commands[.previousItem] = { move(-1) }
+        }
+        if ProcessorNavigation.neighbor(in: order, from: selectedID, by: 1) != nil {
+            commands[.nextItem] = { move(1) }
+        }
+        if let selected = filteredBatches.first(where: { $0.id == selectedID }) {
+            if let first = selected.urls.first { commands[.preview] = { preview = first } }
+            commands[.remove] = {
+                guard !TextEditingGuard.isEditingText else { return }
+                store.remove(id: selected.id)
+                selectedID = nil
+            }
+        }
+        if showsFilter { commands[.escape] = closeFilter }
+        return commands
+    }
+
+    private func move(_ direction: Int) {
+        let ids = filteredBatches.map(\.id)
+        if let id = ProcessorNavigation.neighbor(in: ids, from: selectedID, by: direction) {
+            selectedID = id
+            focusBatches()
+        }
+    }
+
+    private func focusBatches() {
+        filterFocused = false
+        batchesFocused = true
+    }
+
+    private func closeFilter() {
+        guard filterFocused || !TextEditingGuard.isEditingText else { return }
+        showsFilter = false
+        query = ""
+        focusBatches()
     }
 }

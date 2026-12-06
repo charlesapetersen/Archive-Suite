@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import ArchiveCore
+import ArchiveCoreUI
+import ProcessorCore
 
 extension Notification.Name {
     /// Posted when the API key changes in Settings, so the main window reloads it from the Keychain.
@@ -90,6 +92,7 @@ struct SettingsView: View {
                     .tag(t)
             }
         }
+        .windowNavigation(navigation, filterFocused: focusedSearchTab != nil)
         .environmentObject(scope)
         .onChange(of: tab) { _, _ in query = "" }
         .onChange(of: query) { _, _ in
@@ -97,6 +100,28 @@ struct SettingsView: View {
         }
         .onChange(of: outputPath) { _, _ in scope.reload() }
         .onChange(of: store.collectionRevision) { _, _ in scope.reload() }
+    }
+
+    private var navigation: WindowNavigation.Actions {
+        var commands: WindowNavigation.Actions = [
+            .previousSection: { cycleTab(-1) },
+            .nextSection: { cycleTab(1) },
+            .find: { focusedSearchTab = tab },
+        ]
+        if isSearching || focusedSearchTab != nil { commands[.escape] = cancelSearch }
+        return commands
+    }
+
+    private func cycleTab(_ direction: Int) {
+        if let next = ProcessorNavigation.neighbor(in: SettingsTab.allCases, from: tab, by: direction, wrapping: true) {
+            cancelSearch()
+            tab = next
+        }
+    }
+
+    private func cancelSearch() {
+        query = ""
+        focusedSearchTab = nil
     }
 
     private func panel(_ t: SettingsTab) -> some View {

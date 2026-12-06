@@ -329,16 +329,20 @@ final class ManualReviewUITests: XCTestCase {
 
 /// Scratch photos and an empty export folder for one Manual Review test, never the real corpus.
 @MainActor
-private struct ReviewFixture {
+struct ReviewFixture {
     let input: URL
     let output: URL
     let count: Int
+    private let stateRoot: URL
 
     init(photos: Int, width: Int, height: Int) throws {
         let temporary = FileManager.default.temporaryDirectory
         input = temporary.appendingPathComponent("Manual-review-input-\(UUID().uuidString)", isDirectory: true)
         output = temporary.appendingPathComponent("Manual-review-output-\(UUID().uuidString)", isDirectory: true)
         count = photos
+        stateRoot = temporary.appendingPathComponent("Manual-review-state-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: stateRoot.appendingPathComponent("state"),
+                                                withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: input, withIntermediateDirectories: false)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
         for index in 0..<photos {
@@ -363,6 +367,7 @@ private struct ReviewFixture {
     func remove() {
         try? FileManager.default.removeItem(at: input)
         try? FileManager.default.removeItem(at: output)
+        try? FileManager.default.removeItem(at: stateRoot)
     }
 
     func launch(_ extra: [String] = []) -> XCUIApplication {
@@ -371,6 +376,8 @@ private struct ReviewFixture {
             "-APUITestMode", "-APUITestManualReviewInput", input.path, "-APUITestManualReviewOutput", output.path
         ] + extra)
         app.launchEnvironment["ARCHIVEPROC_HEADLESS"] = "1"
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = stateRoot.appendingPathComponent("state")
+            .resolvingSymlinksInPath().path
         app.launch()
         return app
     }

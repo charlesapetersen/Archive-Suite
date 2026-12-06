@@ -32,7 +32,7 @@ struct ProcessorManualReviewWindow: View {
                     }
                     let suffix = reading.reused ? "Reused Apple Vision reading.\n\n" : ""
                     return suffix + (reading.text ?? reading.message ?? reading.status.textPageNotice ?? "")
-                }, close: {
+                }, keyboardNavigation: true, close: {
                     self.current = nil
                     reload()
                 })

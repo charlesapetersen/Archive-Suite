@@ -250,6 +250,23 @@ enum ProcessorUITestConfiguration {
         }
     }
 
+    static var showsKeyboardRotationReview: Bool {
+        isActive && arguments.contains("-APUITestKeyboardRotationReview")
+    }
+
+    @MainActor static func receiveKeyboardNavigationPhotos(in session: CaptureSession) {
+        guard arguments.contains("-APUITestKeyboardCapture"), let photos = droppedImages, session.photos.isEmpty else {
+            return
+        }
+        session.beginStageSessionForTest()
+        for (index, photo) in photos.enumerated() {
+            guard let data = try? Data(contentsOf: photo) else { continue }
+            session.ingest(jpeg: data, groupId: "keyboard-\(index)", seq: index + 1,
+                           type: index == 0 ? .folder : .document,
+                           quality: nil, year: nil, month: nil, deviceName: "Scratch phone")
+        }
+    }
+
     /// Opens the review of flagged boundaries (W36.seg-opt-review) on two synthetic gaps, with no run, OCR,
     /// model call or output behind it. The answers land in a DEBUG-only label once Done is pressed.
     /// Opens the general interview as at first start (W46.settings-interviews); the UI suite's launches are headless,

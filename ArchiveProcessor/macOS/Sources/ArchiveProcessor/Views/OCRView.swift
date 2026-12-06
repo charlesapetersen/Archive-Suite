@@ -11,6 +11,7 @@ struct OCRView: View {
     /// Shared processor (injected so the Live Capture tab can stage files into this view).
     @ObservedObject var processor: OCRProcessor
     @ObservedObject var capture: CaptureSession
+    let isActive: Bool
 
     // Persisted via @AppStorage (UserDefaults)
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
@@ -219,6 +220,14 @@ struct OCRView: View {
     // Inline segmentation edit & review navigation
     @State private var editingFileIndex: Int? = nil
     @State private var reviewFocusedIndex: Int = 0
+    @State private var fileSelection: Set<URL> = []
+    @State private var queueCursor: URL?
+    @State private var queueAnchor: URL?
+    @State private var filePreview: URL?
+    @State private var showsFileFilter = false
+    @State private var fileQuery = ""
+    @State private var fileFilterFocused = false
+    @FocusState private var fileListFocused: Bool
 
     // Per-item inline-disclosure (Files pane): which row is expanded + action sheet targets.
     @State private var expandedFileID: String?
@@ -241,7 +250,8 @@ struct OCRView: View {
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var settingsStore = SettingsLayerStore.shared
 
-    init(processor: OCRProcessor, capture: CaptureSession) {
+    init(processor: OCRProcessor, capture: CaptureSession, isActive: Bool = true) {
+        self.isActive = isActive
         _processor = ObservedObject(wrappedValue: processor)
         _capture = ObservedObject(wrappedValue: capture)
 #if DEBUG
@@ -626,6 +636,14 @@ struct OCRView: View {
 #endif
         }
         .onDisappear { inputLocationCheck?.cancel() }
+        .onChange(of: isActive) { _, active in
+            if active {
+                advanceRunQueueIfReady()
+            } else {
+                fileFilterFocused = false
+                fileListFocused = false
+            }
+        }
         .onChange(of: taggingModeRaw) { _, _ in
             if taggingMode.isManual { SystemTagsProvider.shared.warmUp() }
         }
@@ -715,7 +733,7 @@ struct OCRView: View {
         .onReceive(NotificationCenter.default.publisher(for: .startProcessingRequested)) { _ in
             // ⌘R: run the normal Start action, but only when it's actually allowed and no field is being
             // edited — the shortcut is guarded exactly like the Start button.
-            guard !TextEditingGuard.isEditingText, canStartProcessing else { return }
+            guard isActive, !TextEditingGuard.isEditingText, canStartProcessing else { return }
             startProcessing()
         }
         // ⌘., ⌘O and ⇧⌘O (W40.fix-suite-shortcuts) do what the Cancel, Add Files… and Choose… buttons do,
@@ -723,20 +741,20 @@ struct OCRView: View {
         // The two panels take no keystroke from a field, so only Stop stands down while one is edited (there
         // ⌘. ends the editing).
         .onReceive(NotificationCenter.default.publisher(for: .stopProcessingRequested)) { _ in
-            guard !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp, processor.isProcessing || isInReviewMode
+            guard isActive, !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp, processor.isProcessing || isInReviewMode
             else { return }
             processor.requestStop()   // W49.proc-stop-saves-inflight: waits for the pages being read, as the button does
         }
         .onReceive(NotificationCenter.default.publisher(for: .addFilesRequested)) { _ in
-            guard !SheetGuard.sheetIsUp, !isInReviewMode, !processor.isProcessing else { return }
+            guard isActive, !SheetGuard.sheetIsUp, !isInReviewMode, !processor.isProcessing else { return }
             selectFiles()
         }
         .onReceive(NotificationCenter.default.publisher(for: .chooseOutputFolderRequested)) { _ in
-            guard !SheetGuard.sheetIsUp else { return }
+            guard isActive, !SheetGuard.sheetIsUp else { return }
             chooseOutputDirectory()
         }
         .modifier(ImproveOCRHooks(selection: $improveOCR, message: $improveOCRMessage, files: droppedFiles,
-                                  canOpen: { !isInReviewMode && !processor.isProcessing },
+                                  canOpen: { isActive && !isInReviewMode && !processor.isProcessing },
                                   openShortcutFiles: admitShortcutURLs))
         .onChange(of: scenePhase) { _, phase in
             // Returning from the Settings window: pick up any changed key / output folder. (The model is
@@ -1458,7 +1476,8 @@ struct OCRView: View {
         // The header stays put above the list, so Add Files… and Clear are in reach at any scroll position
         // (it scrolled away with 60 files; W40.fix-processor-visual-polish).
         VStack(alignment: .leading, spacing: 12) {
-            ProcessingQueueBar(store: processor.runQueue, wait: processor.runQueue.wait(runQueueConditions))
+            ProcessingQueueBar(store: processor.runQueue, wait: processor.runQueue.wait(runQueueConditions),
+                               isActive: isActive)
             HStack {
                 Text("Files")
                     .font(.title2)
@@ -1471,7 +1490,7 @@ struct OCRView: View {
                     .buttonStyle(.bordered)
                     .disabled(!canAddFiles)
                     if !droppedFiles.isEmpty || !foldersBeyondDepth.isEmpty || !processor.treeIntakeWarnings.isEmpty {
-                        Button("Clear") { replaceFiles(with: []); captureBoundaries = []; captureTypes = []; captureQualities = []; captureYears = []; captureMonths = []; captureSubjects = []; processor.jobs = []; processor.segments = []; processor.collectionSegments = []; processor.progress = 0; processor.statusMessage = ""; processor.failedFiles = [:] }
+                        Button("Clear") { replaceFiles(with: []); processor.jobs = []; processor.segments = []; processor.collectionSegments = []; processor.progress = 0; processor.statusMessage = ""; processor.failedFiles = [:] }
                             .buttonStyle(.bordered)
                             .disabled(processor.isProcessing)   // Clear mid-run would wipe processor.jobs out from under the running task (wasted paid calls, discarded output)
                     }
@@ -1490,6 +1509,10 @@ struct OCRView: View {
             }
             if processor.isProcessing {
                 runProgress
+            }
+            if showsFileFilter {
+                NavigationFilter("Filter Files", query: $fileQuery, focus: $fileFilterFocused,
+                                 resume: focusFileList, close: closeFileFilter)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -1708,18 +1731,24 @@ struct OCRView: View {
     }
 
     private var fileList: some View {
+        let visibleFiles = filteredFiles
+        let fileIndices = indicesByFile
         let jobsBySource = Dictionary(processor.jobs.map { ($0.sourceURL, $0) }, uniquingKeysWith: { _, last in last })
         return ZStack {
             ScrollViewReader { scrollProxy in
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(zip(droppedFiles.indices, droppedFiles)), id: \.0) { index, url in
+                    if visibleFiles.isEmpty {
+                        Text("No matching files").foregroundStyle(.secondary).padding()
+                    }
+                    ForEach(visibleFiles, id: \.self) { url in
+                        let index = fileIndices[url] ?? 0
                         let job = jobsBySource[url].map { processor.automaticReviewPreview(for: $0) }
                         let itemID = job?.id.uuidString ?? url.path
                         FileRowView(
                             url: url,
                             job: job,
                             showTags: processor.awaitingFinalReview,
-                            isFocused: isInReviewMode && index == reviewFocusedIndex,
+                            isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
                             isReOCRSource: processor.reOCRSourceURLs.contains(url),
                             actions: ItemActionHandler { action, id in performFileAction(action, on: id) },
                             isExpanded: expandedFileID == itemID,
@@ -1727,17 +1756,25 @@ struct OCRView: View {
                         )
                         .overlay(alignment: .bottomTrailing) { pageKindLine(url) }
                         .contentShape(Rectangle())
-                        .id(index)
+                        .id(url)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("ap.files.row.\(url.lastPathComponent)")
+                        .accessibilityAddTraits((isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url))
+                                                ? .isSelected : [])
                         .onTapGesture(count: 2) {
                             if isInReviewMode, let jobIndex = reviewJobIndex(for: index) {
                                 editingFileIndex = jobIndex
                             }
                         }
                         .onTapGesture(count: 1) {
+                            fileListFocused = true
                             if isInReviewMode {
                                 reviewFocusedIndex = index
                             } else {
-                                expandedFileID = (expandedFileID == itemID) ? nil : itemID
+                                selectQueuedFile(url, modifiers: NSEvent.modifierFlags)
+                                if !NSEvent.modifierFlags.contains(.command) {
+                                    expandedFileID = (expandedFileID == itemID) ? nil : itemID
+                                }
                             }
                         }
                     }
@@ -1745,8 +1782,8 @@ struct OCRView: View {
                 .padding(.vertical, 4)
                 .background(Color(nsColor: .controlBackgroundColor))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-                .onChange(of: reviewFocusedIndex) { _, newIndex in
-                    withAnimation { scrollProxy.scrollTo(newIndex, anchor: .center) }
+                .onChange(of: currentFile) { _, file in
+                    if let file { withAnimation { scrollProxy.scrollTo(file, anchor: .center) } }
                 }
                 .onChange(of: processor.awaitingFinalReview) { _, entering in
                     // Reset review focus each time a review begins — otherwise a smaller second run leaves
@@ -1765,42 +1802,171 @@ struct OCRView: View {
                 }
             }
         }
-        .focusable(isInReviewMode)
-        .onKeyPress(.upArrow) {
-            guard isInReviewMode else { return .ignored }
-            if reviewFocusedIndex > 0 { reviewFocusedIndex -= 1 }
-            return .handled
-        }
-        .onKeyPress(.downArrow) {
-            guard isInReviewMode else { return .ignored }
-            if reviewFocusedIndex < droppedFiles.count - 1 { reviewFocusedIndex += 1 }
+        .focusable(isActive)
+        .focused($fileListFocused)
+        .filePreviewSheet($filePreview, onDismiss: focusFileList)
+        .windowNavigation(isActive ? fileNavigation : [:], contentFocused: fileListFocused, filterFocused: fileFilterFocused)
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            guard fileListFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            moveFile(press.key == .upArrow ? -1 : 1)
             return .handled
         }
         .onKeyPress(.return) {
-            guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
+            guard let jobIndex = focusedReviewJobIndex else { return .ignored }
             editingFileIndex = jobIndex
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "1")) { _ in
-            guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
+        .onKeyPress(characters: CharacterSet(charactersIn: "1")) { press in
+            guard press.isUnmodifiedNavigationKey, let jobIndex = focusedReviewJobIndex else { return .ignored }
             processor.editReviewClassification(at: jobIndex, to: .documentStart)
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "2")) { _ in
-            guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
+        .onKeyPress(characters: CharacterSet(charactersIn: "2")) { press in
+            guard press.isUnmodifiedNavigationKey, let jobIndex = focusedReviewJobIndex else { return .ignored }
             processor.editReviewClassification(at: jobIndex, to: .documentContinuation)
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "3")) { _ in
-            guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
+        .onKeyPress(characters: CharacterSet(charactersIn: "3")) { press in
+            guard press.isUnmodifiedNavigationKey, let jobIndex = focusedReviewJobIndex else { return .ignored }
             processor.editReviewClassification(at: jobIndex, to: .boxLabel)
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "4")) { _ in
-            guard isInReviewMode, let jobIndex = reviewJobIndex(for: reviewFocusedIndex) else { return .ignored }
+        .onKeyPress(characters: CharacterSet(charactersIn: "4")) { press in
+            guard press.isUnmodifiedNavigationKey, let jobIndex = focusedReviewJobIndex else { return .ignored }
             processor.editReviewClassification(at: jobIndex, to: .folderLabel)
             return .handled
         }
+    }
+
+    private var indicesByFile: [URL: Int] {
+        Dictionary(droppedFiles.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private var filteredFiles: [URL] {
+        let query = fileQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        return query.isEmpty ? droppedFiles : droppedFiles.filter { $0.lastPathComponent.localizedStandardContains(query) }
+    }
+
+    private var currentFile: URL? {
+        if isInReviewMode {
+            return droppedFiles.indices.contains(reviewFocusedIndex) ? droppedFiles[reviewFocusedIndex] : nil
+        }
+        return queueCursor
+    }
+
+    private var focusedReviewJobIndex: Int? {
+        guard isInReviewMode, fileListFocused, let currentFile, filteredFiles.contains(currentFile) else { return nil }
+        return reviewJobIndex(for: reviewFocusedIndex)
+    }
+
+    private var fileNavigation: WindowNavigation.Actions {
+        var actions: WindowNavigation.Actions = [
+            .find: {
+                fileListFocused = false
+                showsFileFilter = true
+                fileFilterFocused = true
+            },
+        ]
+        let order = filteredFiles
+        if ProcessorNavigation.neighbor(in: order, from: currentFile, by: -1) != nil {
+            actions[.previousItem] = { moveFile(-1) }
+        }
+        if ProcessorNavigation.neighbor(in: order, from: currentFile, by: 1) != nil {
+            actions[.nextItem] = { moveFile(1) }
+        }
+        if let file = currentFile, order.contains(file) {
+            actions[.preview] = { filePreview = file }
+            if !isInReviewMode && !fileSelection.isEmpty {
+                actions[.extendPreviousItem] = { moveFile(-1, extending: true) }
+                actions[.extendNextItem] = { moveFile(1, extending: true) }
+            }
+        }
+        if !removableFiles.isEmpty { actions[.remove] = removeQueuedFiles }
+        if showsFileFilter { actions[.escape] = closeFileFilter }
+        else if !fileListFocused { actions[.escape] = focusFileList }
+        return actions
+    }
+
+    private var removableFiles: Set<URL> {
+        let conditions = processor.runQueueConditions
+        guard canAddFiles, !readingTree, !conditions.runActive, !conditions.runHeld,
+              !conditions.draining, !conditions.recoveryPending else { return [] }
+        return fileSelection.intersection(filteredFiles).subtracting(lastRunFiles)
+    }
+
+    private func removeQueuedFiles() {
+        let removing = removableFiles
+        guard !removing.isEmpty, !TextEditingGuard.isEditingText else { return }
+
+        // Keep phone metadata aligned and retain a group's start when its first photo is removed.
+        let kept = droppedFiles.indices.filter { !removing.contains(droppedFiles[$0]) }
+        if !captureBoundaries.isEmpty {
+            let keptCapture = kept.filter { captureBoundaries.indices.contains($0) }
+            captureTypes = retainedValues(captureTypes, at: keptCapture)
+            captureQualities = retainedValues(captureQualities, at: keptCapture)
+            captureYears = retainedValues(captureYears, at: keptCapture)
+            captureMonths = retainedValues(captureMonths, at: keptCapture)
+            captureSubjects = retainedValues(captureSubjects, at: keptCapture)
+            captureBoundaries = ProcessorNavigation.retainedBoundaries(captureBoundaries, keeping: keptCapture)
+        }
+        stagedSelection.subtract(removing)
+        droppedSubfolders = droppedSubfolders.filter { !removing.contains($0.key) }
+        flatDotFolders = flatDotFolders.filter { !removing.contains($0.key) }
+        droppedFiles = kept.map { droppedFiles[$0] }
+        fileSelection.subtract(removing)
+        if let queueCursor, removing.contains(queueCursor) { self.queueCursor = nil }
+        if let queueAnchor, removing.contains(queueAnchor) { self.queueAnchor = queueCursor }
+        expandedFileID = nil
+        if droppedFiles.isEmpty {
+            replaceFiles(with: [])
+            closeFileFilter()
+        }
+    }
+
+    private func retainedValues<T>(_ values: [T], at indices: [Int]) -> [T] {
+        guard values.count == captureBoundaries.count else { return [] }
+        return indices.map { values[$0] }
+    }
+
+    private func selectQueuedFile(_ file: URL, modifiers: NSEvent.ModifierFlags = []) {
+        if modifiers.contains(.command) {
+            if fileSelection.remove(file) != nil {
+                queueCursor = filteredFiles.first { fileSelection.contains($0) }
+                queueAnchor = queueCursor
+                return
+            }
+            fileSelection.insert(file)
+            queueAnchor = file
+        } else if modifiers.contains(.shift), let queueAnchor,
+                  let anchor = filteredFiles.firstIndex(of: queueAnchor), let end = filteredFiles.firstIndex(of: file) {
+            fileSelection = Set(filteredFiles[min(anchor, end)...max(anchor, end)])
+        } else {
+            fileSelection = [file]
+            queueAnchor = file
+        }
+        queueCursor = file
+    }
+
+    private func moveFile(_ direction: Int, extending: Bool = false) {
+        guard let next = ProcessorNavigation.neighbor(in: filteredFiles, from: currentFile, by: direction) else { return }
+        focusFileList()
+        if isInReviewMode, let index = indicesByFile[next] {
+            reviewFocusedIndex = index
+        } else {
+            selectQueuedFile(next, modifiers: extending ? .shift : [])
+        }
+    }
+
+    private func focusFileList() {
+        fileFilterFocused = false
+        fileListFocused = !droppedFiles.isEmpty
+    }
+
+    private func closeFileFilter() {
+        guard fileFilterFocused || !TextEditingGuard.isEditingText else { return }
+        showsFileFilter = false
+        fileQuery = ""
+        focusFileList()
     }
 
     // MARK: - Per-item actions (Files pane inline disclosure)
@@ -1939,7 +2105,7 @@ struct OCRView: View {
     }
 
     private func advanceRunQueueIfReady() {
-        guard let next = processor.runQueue.advance(runQueueConditions) else { return }
+        guard isActive, let next = processor.runQueue.advance(runQueueConditions) else { return }
         let files = next.urls.filter { FileManager.default.fileExists(atPath: $0.path) }
         replaceFiles(with: [])
         if files.count < next.urls.count {
@@ -1997,7 +2163,21 @@ struct OCRView: View {
 
     private func replaceFiles(with files: [URL]) {
         droppedFiles = files
+        fileSelection = []
+        queueCursor = nil
+        queueAnchor = nil
+        filePreview = nil
+        showsFileFilter = false
+        fileQuery = ""
+        fileFilterFocused = false
+        lastRunFiles = []
         stagedSelection = []
+        captureBoundaries = []
+        captureTypes = []
+        captureQualities = []
+        captureYears = []
+        captureMonths = []
+        captureSubjects = []
         droppedSubfolders = [:]
         flatDotFolders = [:]
         foldersBeyondDepth = []
