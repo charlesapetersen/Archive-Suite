@@ -1871,7 +1871,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsPresets.swift:62, :106, :161, :189`; `Views/Settings/SettingsOutputTab.swift:12-15, :38, :167-170`; `Views/OCRView.swift:108-113, :364, :394-395`; the rule: `Models/ProviderModels.swift:1063-1072`.
 - **Suspected behaviour:** with Keep pages on this Mac, a remote gateway URL and the local box ticked: the Local HD tile is highlighted ("Free and offline") and clicking it does nothing; the Output tab says rotation stays on Local Vision while the run makes LLM rotation calls to the remote host; OCRView asks for no gateway key and the run fails every page with an auth error when none is saved. `KNOWN_ISSUES.md` says the S-068 fix covers the picker, the Processing tab and the run.
 - **Would confirm it:** `SettingsTabsUITests` S-068 case extended: `ap.settings.preset.localHD` is selected and `ap.settings.rotationFallback` is present today. Clear if neither.
-- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+- **Status:** `fixed` by `W49.proc-sfix-residuals-verify` (2026-12-06, Codex GPT-6). The Local HD preset, Output rotation note and Start key check use the gateway’s loopback rule. A remote URL with the local box checked requires the saved gateway key. [Before and after](evidence/processor/W49.proc-sfix-residuals-verify.md).
 
 ### S-099 · Find Flagged Files no longer stops at its limit
 
@@ -1879,7 +1879,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ReOCR/ReOCRFlaggedFinder.swift:11, :39-47`; `Views/ImproveOCRView.swift:398`.
 - **Suspected behaviour:** `c3f112777` moved `if files.count == limit { truncated = true; break }` from the `for` loop into a `switch` case, where `break` leaves the switch only; the walk continues through the whole tree with an `lstat` and a companion read (up to 16 MB) per PDF, and the detached task is never cancelled when the sheet closes. The list stays capped at 500, so the cost is time and I/O.
 - **Would confirm it:** five flagged PDFs, `find(in:limit: 1)`; `scanned == 5` today. Clear if `scanned == 2 && truncated`.
-- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+- **Status:** `fixed` by `W49.proc-sfix-residuals-verify` (2026-12-06, Codex GPT-6). The finder stops when one more flagged PDF proves truncation. With five flagged PDFs and a limit of one, it inspects two. Dismissing the sheet or leaving Files cancels the scan. [Before and after](evidence/processor/W49.proc-sfix-residuals-verify.md).
 
 ### S-100 · A Finder-tag read failure counts as "not flagged" in Find Flagged Files
 
@@ -1887,7 +1887,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ReOCR/ReOCRFlaggedFinder.swift:57-62`; `packages/ArchiveCore/Sources/ArchiveCore/Tags/TagReading.swift` (`tagNames`).
 - **Suspected behaviour:** `tagNames` is nil on a read failure and its doc says nil is "unknown", but the finder maps it to `.unflagged`, so a PDF with no companion whose tag attribute cannot be read is counted as checked and clean, the S-072 shape on the other branch.
 - **Would confirm it:** `FlaggedFinderMessageUITests` with a companion-less PDF whose tag attribute is unreadable; the alert says nothing today. Clear if it reports a record that could not be read.
-- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+- **Status:** `fixed` by `W49.proc-sfix-residuals-verify` (2026-12-06, Codex GPT-6). A PDF whose Finder tags cannot be read contributes to the unreadable-record warning. It stays out of the list of flagged files. [Before and after](evidence/processor/W49.proc-sfix-residuals-verify.md).
 
 ### S-101 · The S-073 failed-reread flag may be lost on Stop and Resume
 
@@ -1895,7 +1895,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/VisionPhotoRetry.swift:65-67, :81, :84-88`; `OCR/OCRProcessor+OCR.swift:1656`.
 - **Suspected behaviour:** the reservation is journaled before the read and a cancelled read sets no flag; on Resume the `tried.contains(index)` guard returns Vision text with `visionPhotoRetryFailed == nil`, so the page that a fresh run would report as a failed reread says nothing. The failure reason is dropped by `try?`.
 - **Would confirm it:** `VisionPhotoRetryContract`: `visionPhotoRetryIndices = [0]` with no completed result, then `rereadVisionPhoto(first, index: 0)`; the flag is nil today. Clear if true.
-- **Status:** `open` — `W49.proc-sfix-residuals-verify`.
+- **Status:** `fixed` by `W49.proc-sfix-residuals-verify` (2026-12-06, Codex GPT-6). Resume counts an interrupted reserved reread and keeps the Vision text. The processing log retains the reason for a failed or interrupted reread. [Before and after](evidence/processor/W49.proc-sfix-residuals-verify.md).
 
 ### S-102 · Own-server tagging, classification and Gemma label requests may bypass the supervisor turn
 

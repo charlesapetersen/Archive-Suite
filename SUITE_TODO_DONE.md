@@ -21165,3 +21165,9 @@ the same three lines and landing them separately would silently revert part of t
   Verified the Debug build, all 68 Processor unit tests, local-models and segmentation-engine checks, and release-driver lint under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s111-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s111-verify -->
+
+- [x] **W49.proc-sfix-residuals-verify — Verify and fix S-098–S-101: remote gateway settings, Find Flagged Files and interrupted photo rereads [S-M]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Reproduced all four suspects on unpatched code. The Local HD preset, Output rotation note and Start key check now use the gateway’s loopback rule. Find Flagged Files in `ProcessorCore` stops when the next flagged PDF proves truncation, cancels with its request and reports unreadable Finder tags. Resume counts an interrupted Ovis reservation and keeps the failure reason for the processing log.
+  Verified the Debug build, 71 Processor unit tests, eight focused VM tests, settings and preset checks, both photo-reread contracts, 213 Improve OCR checks and release-driver lint under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-sfix-residuals-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-sfix-residuals-verify -->

@@ -11,8 +11,11 @@ struct SettingsOutputTab: View {
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalServer = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
-    /// The gateway is a model on this Mac: the user's own server marked local, or one the app runs itself.
-    private var gatewayLocalModel: Bool { gatewayLocalServer || !gatewayManagedModel.isEmpty }
+    @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
+    private var gatewayReadsOnThisMac: Bool {
+        ManagedOCRModel(rawValue: gatewayManagedModel) != nil
+            || GatewayConfig.customReadsOnThisMac(localModel: gatewayLocalServer, baseURL: gatewayBaseURL)
+    }
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
@@ -35,7 +38,7 @@ struct SettingsOutputTab: View {
     private var hasMeasuredRotation: Bool {
         guard !useAppleVision, !useGateway || GatewayConfig.fromDefaults() != nil else { return false }
         return LLMRotationDetector.hasMeasuredRoute(provider: selectedProvider, usesGateway: useGateway,
-                                                    usesLocalAgent: useLocalAgent, gatewayIsLocal: gatewayLocalModel)
+                                                    usesLocalAgent: useLocalAgent, gatewayIsLocal: gatewayReadsOnThisMac)
     }
 
     /// A direct Gemini, Claude or OpenAI key: rotation calls ask the run's own OCR model (owner, 2026-11-24).
@@ -167,7 +170,7 @@ struct SettingsOutputTab: View {
             if rotationMode.orderings > 0, !preOCRedInput, !LLMRotationDetector.hasRoute(
                 provider: useAppleVision ? .appleVision : selectedProvider,
                 usesGateway: useGateway && GatewayConfig.fromDefaults() != nil, usesLocalAgent: useLocalAgent,
-                gatewayIsLocal: gatewayLocalModel) {
+                gatewayIsLocal: gatewayReadsOnThisMac) {
                 Text("This reader has no LLM rotation check, so pages are checked with Local Vision instead.")
                     .font(.caption).foregroundStyle(.primary)
                     .accessibilityIdentifier("ap.settings.rotationFallback")

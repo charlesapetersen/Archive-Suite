@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// W49.proc-settings-redesign-core — the Settings window as tabs in the standard toolbar, in the design's order
@@ -679,6 +680,56 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(gw.title.contains("local server on this Mac"), "remote gateway must not be labeled local: \(gw.title)")
         XCTAssertFalse(gw.isEnabled, "remote gateway must be disabled under Keep pages on this Mac")
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func testRemoteGatewayMarkedLocalDoesNotMatchLocalHDOrSkipRotationAndKeyChecks() throws {
+        let state = scratchRoot.appendingPathComponent("state", isDirectory: true)
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: false)
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
+        let image = scratchRoot.appendingPathComponent("IN/Photo.jpg")
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64,
+            bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0))
+        try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:])).write(to: image)
+        let settings = try XCTUnwrap(launch(["-APUITestKeepPagesOnMac",
+            "-useAppleVision", "NO", "-useGateway", "YES", "-useLocalAgent", "NO",
+            "-gatewayBaseURL", "https://gateway.s068.invalid/v1", "-gatewayModelID", "s068-custom-model",
+            "-gatewayDisplayName", "S068 Remote", "-gatewayLocalModel", "YES", "-gatewayManagedModel", "",
+            "-preOCRedInput", "NO", "-rotationModeRaw", "llmSingle"]))
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
+        if "\(keep.value ?? "")" != "1" { keep.click() }
+        XCTAssertTrue(waitUntil { "\(keep.value ?? "")" == "1" })
+        let localHD = settings.buttons["ap.settings.preset.localHD"].firstMatch
+        let caption = settings.descendants(matching: .any)["ap.settings.preset.caption"].firstMatch
+        XCTAssertTrue(localHD.exists)
+        XCTAssertFalse(localHD.isSelected, "A remote gateway must not select Local HD")
+        XCTAssertTrue(text(of: caption).contains("match no workflow preset"), text(of: caption))
+        shoot(settings, "s098-remote-local-hd")
+
+        XCTAssertTrue(app.showSettingsPanel("Output"))
+        settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -220)
+        LayoutGuard.waitUntilSettled(settings)
+        let fallback = settings.descendants(matching: .any)["ap.settings.rotationFallback"].firstMatch
+        XCTAssertFalse(fallback.exists, "The remote gateway has an LLM rotation route")
+        shoot(settings, "s098-remote-rotation")
+        settings.typeKey("w", modifierFlags: .command)
+        app.buttons["Add Files…"].firstMatch.click()
+        let open = app.buttons["Open"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(image.path)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(open.isEnabled)
+        open.click()
+        XCTAssertTrue(open.waitForNonExistence(timeout: 10))
+        let missingKey = "No gateway key is saved"
+        let reason = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ AND (label BEGINSWITH %@ OR value BEGINSWITH %@)",
+            "ap.ocr.startBlockedReason", missingKey, missingKey)).firstMatch
+        XCTAssertTrue(reason.waitForExistence(timeout: 8), "Start must explain the missing gateway key")
+        XCTAssertFalse(app.buttons["ap.ocr.start"].firstMatch.isEnabled, "Start must wait for a gateway key")
+        shoot(app.windows.firstMatch, "s098-missing-gateway-key")
     }
 
     func testSearchablePlacementCanBeSetForOneInputFormat() throws {

@@ -841,6 +841,8 @@ struct OCRResult: Codable {
     var visionLineConfidence: Double? = nil
     /// The optional local Ovis photo reread failed and Apple Vision's reading was kept (W49.proc-s073-check).
     var visionPhotoRetryFailed: Bool? = nil
+    /// The failed reread's diagnostic for the processing log.
+    var visionPhotoRetryFailureReason: String? = nil
     /// One-based source page numbers when this result combines the readings of a multi-page PDF.
     var flaggedPDFPages: [Int]? = nil
     /// The image corrector changed this text. The first reader still owns classification and rotation.
@@ -876,6 +878,7 @@ struct OCRResult: Codable {
         copy.readPoorly = nil
         copy.visionLineConfidence = nil
         copy.visionPhotoRetryFailed = nil
+        copy.visionPhotoRetryFailureReason = nil
         copy.pageReader = reader
         return copy
     }
@@ -918,6 +921,7 @@ struct OCRResult: Codable {
         copy.flaggedPDFPages = flaggedPDFPages
         copy.visionLineConfidence = visionLineConfidence
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed
+        copy.visionPhotoRetryFailureReason = visionPhotoRetryFailureReason
         return copy
     }
 
@@ -939,6 +943,7 @@ struct OCRResult: Codable {
         copy.flaggedPDFPages = flaggedPDFPages
         copy.visionLineConfidence = visionLineConfidence
         copy.visionPhotoRetryFailed = visionPhotoRetryFailed
+        copy.visionPhotoRetryFailureReason = visionPhotoRetryFailureReason
         return copy
     }
 }
@@ -1063,7 +1068,7 @@ struct GatewayConfig: Codable, Equatable {
 
     /// Whether a custom gateway's local-model setting actually stays on this Mac (checkbox on AND loopback URL; S-068).
     static func customReadsOnThisMac(localModel: Bool, baseURL: String) -> Bool {
-        localModel && LocalModelRoute.isLoopback(baseURL)
+        localModel && LocalModelRoute.isLoopback(normalizedBaseURL(baseURL))
     }
 
     /// Whether the stored gateway is a model on this Mac: the user's own loopback server marked local, or an app-managed model.

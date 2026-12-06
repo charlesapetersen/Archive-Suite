@@ -60,7 +60,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
                 && !d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
         case .localHD:
             if case .managed(let model) = reader { return model.canBeDefaultReader }
-            return reader == .gateway && d.bool(forKey: DefaultsKeys.gatewayLocalModel)
+            return reader == .gateway && Self.customGatewayIsLocal(d)
         case .cloud:
             if case .direct = reader { return true }
             return false
@@ -84,10 +84,15 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         if let m = presetReaders.first(where: installed) ?? ManagedOCRModel.allCases.first(where: {
             $0.canBeDefaultReader && installed($0)
         }) { return .managed(m) }
-        let base = d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? ""
-        let model = d.string(forKey: DefaultsKeys.gatewayModelID) ?? ""
-        if d.bool(forKey: DefaultsKeys.gatewayLocalModel), LocalModelRoute.isLoopback(base), !model.isEmpty { return .ownServer }
+        if Self.customGatewayIsLocal(d) { return .ownServer }
         return presetReaders.first.map { .download($0) } ?? .unavailable
+    }
+
+    private static func customGatewayIsLocal(_ d: UserDefaults) -> Bool {
+        let model = d.string(forKey: DefaultsKeys.gatewayModelID) ?? ""
+        return !model.isEmpty && GatewayConfig.customReadsOnThisMac(
+            localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel),
+            baseURL: d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? "")
     }
 
     /// Why the preset cannot be applied on this Mac, or nil when it can. `grayOffMac`: "Keep pages on this Mac" is on,
@@ -143,6 +148,8 @@ struct WorkflowPresetRow: View {
     @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
+    @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
+    @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID = ""
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment = false
     @AppStorage(DefaultsKeys.ocrPostCorrection) private var ocrPostCorrection = false
@@ -154,8 +161,9 @@ struct WorkflowPresetRow: View {
     @State private var downloading: ManagedOCRModel?
 
     var body: some View {
-        _ = (useAppleVision, useGateway, useLocalAgent, gatewayLocalModel, gatewayManagedModel, modelStore.selectedModelIDs,
-             managedOCR.states, visionUseLLMJudgment, ocrPostCorrection, taggingModeRaw, enableCollectionSegmentation)
+        _ = (useAppleVision, useGateway, useLocalAgent, gatewayLocalModel, gatewayBaseURL, gatewayModelID, gatewayManagedModel,
+             modelStore.selectedModelIDs, managedOCR.states, visionUseLLMJudgment, ocrPostCorrection, taggingModeRaw,
+             enableCollectionSegmentation)
         let cluster = scope.store.resolver(for: nil).resolve(.cluster).value.bool ?? false
         let grayOffMac = ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)
         return VStack(alignment: .leading, spacing: 6) {

@@ -110,8 +110,10 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     @State private var confirmOCRDownload = false
-    /// The gateway is a model on this Mac: the user's own server marked local, or one the app runs itself.
-    private var gatewayLocalModel: Bool { gatewayLocalServer || !gatewayManagedModel.isEmpty }
+    private var gatewayReadsOnThisMac: Bool {
+        ManagedOCRModel(rawValue: gatewayManagedModel) != nil
+            || GatewayConfig.customReadsOnThisMac(localModel: gatewayLocalServer, baseURL: gatewayBaseURL)
+    }
     @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL: String = ""
     @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID: String = ""
     @AppStorage(DefaultsKeys.gatewayDisplayName) private var gatewayDisplayName: String = ""
@@ -364,7 +366,7 @@ struct OCRView: View {
 
     private var apiKeyAccount: String? {
         guard runNeedsAPIKey else { return nil }
-        if !useAppleVision && useGateway { return gatewayLocalModel ? nil : "Gateway" }
+        if !useAppleVision && useGateway { return gatewayReadsOnThisMac ? nil : "Gateway" }
         return selectedProvider.rawValue
     }
 
@@ -394,7 +396,7 @@ struct OCRView: View {
             return GatewayConfig.storedKey(localModel: false)
         }
 #endif
-        if runNeedsAPIKey && !useAppleVision && useGateway && gatewayLocalModel {
+        if runNeedsAPIKey && !useAppleVision && useGateway && gatewayReadsOnThisMac {
             return LocalModelRoute.placeholderKey
         }
         return nil
@@ -667,7 +669,7 @@ struct OCRView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshSystemReaderAvailability()
         }
-        .onChange(of: "\(gatewayLocalModel)|\(gatewayBaseURL)|\(gatewayModelID)") { _, _ in
+        .onChange(of: "\(gatewayReadsOnThisMac)|\(gatewayBaseURL)|\(gatewayModelID)") { _, _ in
             if pageKindsActive && useAppleVision { pageKinds.update(droppedFiles) }
         }
         .onChange(of: useAppleVision) { _, _ in

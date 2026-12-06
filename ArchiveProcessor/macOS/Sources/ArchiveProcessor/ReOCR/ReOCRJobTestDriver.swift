@@ -3,6 +3,7 @@ import AppKit
 import ArchiveCore
 import ImageIO
 import PDFKit
+import ProcessorCore
 
 /// Headless, $0 self-test of one file's Improve OCR run (W44.reocr-processor), gated by `REOCR_JOB_TEST=1` (does
 /// nothing in normal use), with a fake reader: no model call, no network, no window. Fixtures are Processor output in

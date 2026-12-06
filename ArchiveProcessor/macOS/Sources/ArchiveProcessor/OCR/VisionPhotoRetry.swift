@@ -62,13 +62,22 @@ extension OCRProcessor {
     ) async -> OCRResult {
         var vision = first
         vision.visionLineConfidence = nil
-        guard VisionPhotoRetry.needsRereading(first), let pending = activePendingRun,
-              let tried = pending.visionPhotoRetryIndices, tried.count < VisionPhotoRetry.limit,
-              !tried.contains(index), pending.fileURLs.indices.contains(index),
+        func keepingVisionAfterFailure(_ reason: String) -> OCRResult {
+            vision.visionPhotoRetryFailed = true
+            vision.visionPhotoRetryFailureReason = reason
+            return vision
+        }
+        guard let pending = activePendingRun, let tried = pending.visionPhotoRetryIndices,
+              pending.fileURLs.indices.contains(index),
               VisionPhotoRetry.isImageInput(pending.fileURLs[index]),
               pending.fileURLs[index].standardizedFileURL == imageURL.standardizedFileURL,
-              let gateway = VisionPhotoRetry.installedReader(), !Task.isCancelled, !drainingPages
-        else { return vision }
+              !Task.isCancelled, !drainingPages else { return vision }
+        if tried.contains(index) {
+            guard pending.completedResults[String(index)] == nil else { return vision }
+            return keepingVisionAfterFailure("The run stopped before saving the reread result.")
+        }
+        guard VisionPhotoRetry.needsRereading(first), tried.count < VisionPhotoRetry.limit,
+              let gateway = VisionPhotoRetry.installedReader() else { return vision }
 
         let entry = pending.runtimeConfig?.pageReaders?.entry(for: imageURL)
         guard entry?.choice.reason != .override,
@@ -81,16 +90,20 @@ extension OCRProcessor {
               reserveVisionPhotoRetry(index: index, jobID: jobID) else { return vision }
 
         statusMessage = "Re-reading a photo with OvisOCR3…"
-        guard let reply = try? await read(imageURL, gateway), !Task.isCancelled,
-              reply.errorMessage == nil, reply.errorCode == nil,
-              let text = reply.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else {
-            if !Task.isCancelled { vision.visionPhotoRetryFailed = true }
-            return vision
+        do {
+            let reply = try await read(imageURL, gateway)
+            guard !Task.isCancelled else { return vision }
+            if let reason = reply.errorMessage ?? reply.errorCode { return keepingVisionAfterFailure(reason) }
+            guard let text = reply.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return keepingVisionAfterFailure("OvisOCR3 returned no text.")
+            }
+            return vision.keepingVisionMetadata(withLocalRereading: text, reader: PageReaderRecord(
+                kind: kind.kind.rawValue, confidence: kind.confidence, reason: .lowVisionConfidence,
+                provider: gateway.displayName, model: gateway.modelID))
+        } catch {
+            guard !Task.isCancelled else { return vision }
+            return keepingVisionAfterFailure(error.localizedDescription)
         }
-        return vision.keepingVisionMetadata(withLocalRereading: text, reader: PageReaderRecord(
-            kind: kind.kind.rawValue, confidence: kind.confidence, reason: .lowVisionConfidence,
-            provider: gateway.displayName, model: gateway.modelID))
     }
 
     private func reserveVisionPhotoRetry(index: Int, jobID: OCRJob.ID) -> Bool {

@@ -10,10 +10,6 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
-- S-068 residue: the Local HD preset tile, the Output tab's rotation note and the Start gate's key check still treat a
-  remote gateway with the local box ticked as local; Find Flagged Files no longer stops at its 500-file limit (it walks
-  the whole tree) and counts a PDF whose Finder tags cannot be read as not flagged; the S-073 failed-reread notice is
-  lost when a run is stopped during the reread and resumed. (queued: W49.proc-sfix-residuals-verify)
 
 ## FIXED (S-102, S-111, 2026-12-06) — Own-server requests overlapped app-managed model work
 
@@ -23,6 +19,14 @@ window votes also wait for the managed worker to exit. Cancelling either while i
 [S-102 reproduction and fix](../verification/evidence/processor/W49.proc-external-server-turns-verify.md) ·
 [S-111 ordering and cancellation](../verification/evidence/processor/W49.proc-s111-verify.md).
 (accepted: fixed by W49.proc-external-server-turns-verify in 07411ad33)
+
+## FIXED (2026-12-06) — Remote gateway settings, flagged-file search, and interrupted photo rereads
+
+The Local HD preset, Output tab and Start check recognise a custom gateway as local only when it actually
+runs on this Mac. Find Flagged Files stops at its limit and warns when a file’s OCR Poor status is unreadable.
+After Resume, the run counts interrupted optional rereads and retains the reason in the processing log.
+[Reproduction and verification](../verification/evidence/processor/W49.proc-sfix-residuals-verify.md).
+(accepted: fixed by W49.proc-sfix-residuals-verify in this commit)
 
 ## FIXED (2026-12-06) — Unified metadata fallback, Resume and Auto Date pricing
 

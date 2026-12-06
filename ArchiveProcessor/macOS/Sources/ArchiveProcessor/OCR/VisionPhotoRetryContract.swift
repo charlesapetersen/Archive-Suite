@@ -129,17 +129,22 @@ enum VisionPhotoRetryContract {
               "High confidence, handwriting and scans should leave the budget intact")
 
         var reservedBeforeReading = false
+        let readError = CocoaError(.fileReadCorruptFile)
         let failed = await processor.rereadVisionPhoto(first, imageURL: pages[0], index: 0, jobID: processor.jobs[0].id) { _, _ in
             let saved = OCRProcessor._testReadPendingRun(from: manifest)
             reservedBeforeReading = saved?.visionPhotoRetryIndices == [0]
                 && saved.map(OCRProcessor.pendingRunIsSelfConsistent) == true
-            throw CocoaError(.fileReadCorruptFile)
+            throw readError
         }
         check(reservedBeforeReading && failed.text == first.text && failed.visionPhotoRetryFailed == true,
               "Failed reread should keep Vision, consume a durable slot, and record visionPhotoRetryFailed")
         let preserved = failed.with(classification: .documentStart, rotationDegrees: 90)
-        check(preserved.visionPhotoRetryFailed == true,
-              "visionPhotoRetryFailed should survive reclassification and rotation")
+        check(preserved.visionPhotoRetryFailed == true
+              && preserved.visionPhotoRetryFailureReason == readError.localizedDescription,
+              "The failed-reread flag and original error should survive reclassification and rotation")
+        let savedFailure = try? JSONDecoder().decode(OCRResult.self, from: JSONEncoder().encode(preserved))
+        check(savedFailure?.visionPhotoRetryFailureReason == readError.localizedDescription,
+              "The failed-reread reason should survive the pending result's JSON round trip")
         let historySnapshot = RunHistorySnapshot(
             startedAt: Date(), provider: .appleVision, gatewayConfig: nil, localAgent: nil,
             imageTokenProvider: nil, model: model, visionTextProvider: nil, visionTextModel: nil,
@@ -163,6 +168,13 @@ enum VisionPhotoRetryContract {
               "Resume should use only four of the original five slots. Read \(attempts()), kept \(promoted.count)")
         check(resumed.jobs.first?.result?.text == first.text,
               "Resume should not reserve the interrupted photo again")
+        let interrupted = resumed.jobs.first?.result
+        check(interrupted?.visionPhotoRetryFailed == true,
+              "Resume should report the reserved reread with no completed result as failed; flag: \(String(describing: interrupted?.visionPhotoRetryFailed))")
+        check(interrupted?.visionPhotoRetryFailureReason?.contains("stopped before saving") == true,
+              "Resume should preserve why the first reread was incomplete")
+        check(resumed.runDoneMessage(succeeded: pages.count, failed: 0).contains("reread failed on 1 page"),
+              "The completion summary should include the interrupted reread")
         check(promoted.allSatisfy { $0.sourceURL != pages[7] && $0.sourceURL != pages[8] },
               "Handwriting and scans are ineligible")
         check(promoted.allSatisfy { $0.result?.text == "Dear Sir, the stub read this page." },

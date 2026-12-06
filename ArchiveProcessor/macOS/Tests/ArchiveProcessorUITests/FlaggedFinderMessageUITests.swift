@@ -86,6 +86,34 @@ final class FlaggedFinderMessageUITests: XCTestCase {
         dismissAnySheetButton("OK")
     }
 
+    func testUnreadableFinderTagsReportedForPDFWithoutCompanion() throws {
+        let box = scratch.appendingPathComponent("S100 Box", isDirectory: true)
+        try FileManager.default.createDirectory(at: box, withIntermediateDirectories: true)
+        let pdf = box.appendingPathComponent("Unreadable-tags.pdf")
+        try makePDF(pdf)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["+a", "everyone deny readextattr", pdf.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        XCTAssertEqual(chmod.terminationStatus, 0)
+        let read = getxattr(pdf.path, "com.apple.metadata:_kMDItemUserTags", nil, 0, 0, 0)
+        let readError = errno
+        XCTAssertEqual(read, -1)
+        XCTAssertEqual(readError, EACCES, "The fixture must deny reading extended attributes")
+
+        app.launch()
+        app.activate()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+        chooseFolderForFlaggedFiles(box)
+        let message = alertText()
+        print("[s100] unreadable Finder tags: \(message ?? "<none>")")
+        shot("s100-unreadable-finder-tags")
+        XCTAssertTrue(message?.contains("1 catalogue record could not be read") == true, message ?? "<none>")
+        XCTAssertFalse(dialog.exists)
+        dismissAnySheetButton("OK")
+    }
+
     private var dialog: XCUIElement { app.descendants(matching: .any)["ap.reocr.dialog"] }
 
     private func chooseFolderForFlaggedFiles(_ folder: URL) {

@@ -1,6 +1,7 @@
 import AppKit
 import ArchiveCoreUI
 import ArchiveCore
+import ProcessorCore
 import SwiftUI
 
 // MARK: - Improve OCR: the dialog (W44.reocr-processor)
@@ -378,7 +379,9 @@ struct ImproveOCRHooks: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHandoff)) { _ in takePending() }
             .onAppear { Self.recoverOnce(); takePending() }
             .onDisappear { requestTask?.cancel() }
-            .sheet(item: $selection) { ImproveOCRView(files: $0.files, pairs: $0.pairs, finderWarning: $0.finderWarning) }
+            .sheet(item: $selection, onDismiss: { requestTask?.cancel() }) {
+                ImproveOCRView(files: $0.files, pairs: $0.pairs, finderWarning: $0.finderWarning)
+            }
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHistoryRequested)) { _ in
                 guard canShowDialog else { return }
                 showsHistory = true
@@ -394,8 +397,13 @@ struct ImproveOCRHooks: ViewModifier {
                 guard panel.runModal() == .OK, let folder = panel.url else { return }
                 requestTask = Task {
                     defer { requestTask = nil }
-                    guard await CloudDriveWarning.confirmUse(of: [folder]) else { return }
-                    let found = await Task.detached { ReOCRFlaggedFinder.find(in: folder) }.value
+                    guard await CloudDriveWarning.confirmUse(of: [folder]), !Task.isCancelled else { return }
+                    let scan = Task.detached(priority: .utility) { ReOCRFlaggedFinder.find(in: folder) }
+                    let found = await withTaskCancellationHandler {
+                        await scan.value
+                    } onCancel: {
+                        scan.cancel()
+                    }
                     guard !Task.isCancelled else { return }
                     if found.files.isEmpty {
                         message = Self.foundMessage(folderName: folder.lastPathComponent, found: found)
@@ -430,7 +438,7 @@ extension ImproveOCRHooks {
             warnings.append("\(n) \(n == 1 ? "folder" : "folders") could not be read.")
         }
         if found.files.isEmpty {
-            let base = "No PDF in \(folderName) is flagged OCR Poor (\(found.scanned) checked)."
+            let base = "No PDFs flagged OCR Poor were found in \(folderName) (\(found.scanned) examined)."
             return warnings.isEmpty ? base : base + " " + warnings.joined(separator: " ")
         }
         return warnings.isEmpty ? nil : warnings.joined(separator: " ")

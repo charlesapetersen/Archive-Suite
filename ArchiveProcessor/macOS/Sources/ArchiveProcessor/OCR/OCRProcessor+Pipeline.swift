@@ -4392,8 +4392,9 @@ extension OCRProcessor {
         }
         if !rotationRows.isEmpty { lines += ["", "Rotation warnings:"] + rotationRows }
         let failedPhotoRereadRows = jobs.compactMap { job -> String? in
-            guard job.status == .succeeded, job.result?.visionPhotoRetryFailed == true else { return nil }
-            return "  \u{2022} \(job.sourceURL.lastPathComponent): Optional Ovis photo reread failed; kept Apple Vision text."
+            guard job.status == .succeeded, let result = job.result, result.visionPhotoRetryFailed == true else { return nil }
+            let reason = result.visionPhotoRetryFailureReason.map { " " + $0 } ?? ""
+            return "  \u{2022} \(job.sourceURL.lastPathComponent): Optional Ovis photo reread failed; kept Apple Vision text." + reason
         }
         if !failedPhotoRereadRows.isEmpty {
             lines += ["", "Optional Ovis photo reread warnings:"] + failedPhotoRereadRows
