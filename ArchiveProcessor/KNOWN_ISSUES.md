@@ -34,6 +34,12 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-06) — Adoption verification held temporary PDF objects across the catalogue scan
+
+The shared catalogue reader releases temporary PDF and companion objects after each file. Adoption verification
+keeps the catalogue facts for the full inventory. [Verification record](../verification/evidence/processor/W49.proc-s110-verify.md).
+(accepted: fixed by W49.proc-s110-verify in this commit)
+
 ## FIXED (2026-12-06) — Resume could mix votes from two local segmenters
 
 Ordinary, mixed-PDF and batch resumes use the local server and model saved at Start. Each saved local window

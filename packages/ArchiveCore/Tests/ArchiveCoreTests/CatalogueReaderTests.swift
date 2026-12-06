@@ -1,4 +1,5 @@
 import Foundation
+import os
 import PDFKit
 import Testing
 @testable import ArchiveCore
@@ -176,6 +177,38 @@ struct CatalogueReaderTests {
                 #expect(failure(otherReader.discover().facts(at: path).document) == .missing(.owner))
             }
         }
+    }
+
+    @Test func snapshotDrainsEachReadAndResolvesOwnersAcrossPaths() throws {
+        try withRoot { root in
+            let memberPath = "Part.pdf"
+            let ownerPath = "Owner.pdf"
+            try writePDF(member, named: memberPath, in: root)
+            try record(for: member, owner: owner).write(to: companion(memberPath, in: root))
+            try writePDF(owner, named: ownerPath, in: root)
+            try record(for: owner, owner: owner, title: "Original").write(to: companion(ownerPath, in: root))
+
+            let previous = OSAllocatedUnfairLock(initialState: AutoreleasedRead())
+            let reader = try CatalogueReader(grantedRoot: root, rootInstanceID: rootID, mode: .adopted) { fd, occurrence in
+                previous.withLock { state in
+                    #expect(state.object == nil, "Previous PDF read still has an autoreleased object")
+                    state.object = Unmanaged.passRetained(ReadLifetime()).autorelease().takeUnretainedValue()
+                }
+                return try Self.identify(fd, occurrence)
+            }
+            try autoreleasepool {
+                let snapshot = reader.snapshot(.init(relativePDFPaths: [memberPath, ownerPath], isComplete: true))
+                #expect(previous.withLock { $0.object == nil }, "Final PDF read still has an autoreleased object")
+                let resolvedTitle = try title(in: snapshot.facts(at: memberPath, physicalPageIndex: 0))
+                #expect(resolvedTitle == "Original")
+            }
+        }
+    }
+
+    private final class ReadLifetime: NSObject, @unchecked Sendable {}
+
+    private struct AutoreleasedRead: Sendable {
+        weak var object: ReadLifetime?
     }
 
     @Test func stalePathsSymlinksAndRootReplacementFailClosed() throws {

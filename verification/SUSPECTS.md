@@ -1968,7 +1968,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Adoption/AdoptionVerification.swift, run; ArchiveCore CatalogueReader.snapshot and CataloguePDFIdentity.identify.
 - **Suspected behaviour:** The snapshot's cold PDF opens and XMP decodes all run before the verifier's per-file pool. How much transient memory accumulates over that stage needs measurement.
 - **Would confirm or clear it:** Run adoption verify on matched N and 4N synthetic catalogued PDFs. Measure peak RSS during CatalogueReader.snapshot and compare with a per-path pool control, accounting separately for the retained catalogue facts. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s110-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s110-verify` (this commit). Each path read drains temporary PDF and companion objects while keeping the catalogue facts in one snapshot.
+- **Evidence:** At 512 synthetic catalogued PDFs, peak RSS rose 6.25 MiB during the unpatched scan, 5.41 MiB with the per-path control, and 5.39 MiB after the fix. The clean and deliberately broken fixtures produced the same verification verdicts. [Unpatched and patched results](evidence/processor/W49.proc-s110-verify.md).
 
 ### S-111 · A same-Mac 2B voter can call its server during managed-model work
 

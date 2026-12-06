@@ -21036,3 +21036,7 @@ the same three lines and landing them separately would silently revert part of t
   Under the shared heavy-work lock, passed the ArchiveCore and Processor unit suites, the Processor Debug build, and Reader and Notes smoke checks. All ten new tests passed, including the CSL-JSON round trip through the installed Zotero importer.
   No migration written: nothing to migrate.
   <!-- /W52.intl-note-migration-fixtures -->
+- [x] **W49.proc-s110-verify — Verify and fix S-110: adoption verification can retain transient PDF memory across a full catalogue scan [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,machine) — Completed 2026-12-06 (this commit).
+  At 512 synthetic PDFs, scanning the unpatched catalogue added 6.25 MiB to peak RSS. The per-path control added 5.41 MiB and the patched scan added 5.39 MiB. The shared snapshot now drains temporary PDF and companion objects after each read and keeps the facts needed to resolve cross-file associations. Clean and broken fixtures produced identical verification verdicts before and after the fix.
+  The Debug build, 68 adoption checks, 62 Processor unit tests, ArchiveCore package suite and focused Reader and Notes tests passed under the shared heavy-work lock. No migration written: nothing to migrate. [Verification evidence](verification/evidence/processor/W49.proc-s110-verify.md).
+  <!-- /W49.proc-s110-verify -->

@@ -145,7 +145,10 @@ public struct CatalogueReader: Sendable {
                             result = prior
                             read = previous.reads[key]
                         } else {
-                            (result, read) = readFile(path: path, in: root, remembered: remembered[key])
+                            // Drain PDF and companion decoding temporaries before reading the next path.
+                            (result, read) = autoreleasepool {
+                                readFile(path: path, in: root, remembered: remembered[key])
+                            }
                         }
                         files[key] = result
                         if let read { reads[key] = read }
