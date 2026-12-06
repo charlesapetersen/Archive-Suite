@@ -29,7 +29,7 @@ import farmshare_expanded_report as X
 S, P = X.S, X.R.P
 FIELDS = ['page', 'ok', 'outcome', 'nes', 'chrf', 'words', 'hyp_words', 'missed', 'added', 'illegible', 'kind',
           'table_form', 'handwritten', 'clippings', 'tables', 'date_bin', 'prompt_tokens', 'completion_tokens', 'wall_s',
-          'status', 'finish']
+          'status', 'finish', 'word_f1']
 PRESET_SUFFIX = {'panel': '', 'native': '-native', 'pipeline': '-pipeline'}
 REPETITIVE = 0.12  # zlib ratio below which a capped reply is a loop (open-sweep-20261019.md's threshold)
 

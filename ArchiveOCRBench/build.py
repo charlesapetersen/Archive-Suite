@@ -373,6 +373,7 @@ def farmshare_run(run, kinds, op, price=None):
     return ({"overall": overall, **{k: sc(rr) for k, rr in by_kind_pages.items()}},
             {"photos_per_hour": tp["pages_per_hour_per_gpu"], "gpus": tp["gpus"],
              "gpu_hours_per_100k": 100000 / tp["pages_per_hour_per_gpu"],
+             "word_f1": acc.get("word_f1"),
              "usd_per_1000": usd, "usd_per_1000_by_kind": by_kind})
 
 
@@ -979,11 +980,12 @@ def farmshare(op, own_routes):
         truth.append({"label": s["label"], "name": PRESET_NAMES.get(env["FS_PRESET"], env["FS_PRESET"]),
                       "kv": env.get("FS_KV") or ("bf16" if kv and kv.group(1) == "auto" else (kv.group(1) if kv else "?")),
                       "gpus": t["gpus"], "nes": round(100 * a["nes"], 2), "ok": a["ok"], "n": a["n"],
+                      "prior_ocr_truth": "word_f1" not in a,
                       "clippings": round(100 * s["clippings"]["nes"], 2), "per_hour": t["pages_per_hour_per_gpu"],
                       "gpu_hours_100k": round(100000 / t["pages_per_hour_per_gpu"]),  # already per GPU
                       "usd_1000": cents(run_price(op, env["FS_PRESET"], t, entered[f.parent.name]))
                                   if f.parent.name in entered else usd(env["FS_PRESET"], t)})
-    truth.sort(key=lambda r: -r["nes"])
+    truth.sort(key=lambda r: (r["prior_ocr_truth"], -r["nes"]))
     nb = newsbench_table()
     news = []
     for f in sorted((FARMSHARE_ROOT / "news").glob("*/summary.json")):
@@ -2219,7 +2221,8 @@ def main():
         for r in ranking["rows"]:
             if r["id"] not in refreshed:
                 r["name"] += " (earlier truth)"
-        for e in extra:
+    for e in extra:
+        if e["hw"]["word_f1"] is None:
             e["name"] += " (earlier truth)"
     built = {"routes": routes, "table_only": extra, "charts": charts, "tag_charts": tag_charts, "segmentation": segmentation(op), "handwriting": handwriting(), "r6_spot": json.loads(R6_SPOT.read_text()), "note_link_rules": json.loads(NOTE_LINK_RULES.read_text()),
              "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": ranking, "rerun_noise": rerun_noise(),

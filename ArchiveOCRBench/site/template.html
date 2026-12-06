@@ -1388,11 +1388,11 @@ if (noteLinkPilot) {
 const FS = DATA.farmshare;
 const n0 = v => Math.round(v).toLocaleString();
 const best = FS.truth[0];
-document.getElementById('fs-lede').textContent = 'Open-weight models on FarmShare L40S GPUs. The highest score on these 96 pages, ' + best.name + ', scored ' +
-  best.nes.toFixed(2) + ' NES with every page answered, at ' + n0(best.per_hour) + ' photos an hour, which is about ' + n0(best.gpu_hours_100k) +
+document.getElementById('fs-lede').textContent = 'Open-weight models on Stanford clusters. Among runs scored against the current reference, ' + best.name + ' scored ' +
+  best.nes.toFixed(2) + ' NES, answered ' + best.ok + '/' + best.n + ' pages, and read ' + n0(best.per_hour) + ' photos an hour per GPU, which is about ' + n0(best.gpu_hours_100k) +
   ' GPU-hours for 100,000 photos' + (best.usd_1000 ? ', or ' + money(best.usd_1000) + ' per 1,000 photos at OpenRouter\'s rate for the same model' : '') + '. Sub-point score differences are not a ranking.' + (FS.bulk ? ' The separate Qwen3.6 27B pilot on ' + FS.bulk.pages.toLocaleString() + ' real corpus pages across ' + FS.bulk.gpus + ' GPUs read ' +
   n0(FS.bulk.per_hour_total) + ' pages an hour in all, with ' + FS.bulk.failed + ' failed; at OpenRouter\'s rate it would have cost ' + money(FS.bulk.usd_total) + ' (' + money(FS.bulk.usd_1000) + ' per 1,000 pages).' : '');
-document.getElementById('fs-truth-rows').innerHTML = FS.truth.map(r => '<tr><td>' + r.name + '</td><td>' + r.kv + '</td><td>' + r.nes.toFixed(2) +
+document.getElementById('fs-truth-rows').innerHTML = FS.truth.map(r => '<tr><td>' + r.name + (r.prior_ocr_truth ? ' (earlier truth)' : '') + '</td><td>' + r.kv + '</td><td>' + r.nes.toFixed(2) +
   '</td><td>' + r.ok + '/' + r.n + '</td><td>' + r.clippings.toFixed(2) + '</td><td>' + (r.usd_1000 ? money(r.usd_1000) : 'free, fits on the Mac') + '</td><td>' + n0(r.per_hour) + '</td><td>' + n0(r.gpu_hours_100k) + '</td></tr>').join('');
 document.getElementById('fs-news-rows').innerHTML = FS.news.map(r => '<tr><td>' + r.name + '</td><td>' + r.how + '</td><td>' + r.overall.toFixed(3) +
   '</td><td>' + r.broadsheet.toFixed(3) + '</td><td>' + r.page.toFixed(3) + '</td><td>' + r.answered + '</td><td>' + (r.fits_mac ? 'free, fits on the Mac' : r.usd_1000 ? money(r.usd_1000) : 'no tokens recorded') + '</td><td>' + n0(r.per_hour) + '</td></tr>').join('') +

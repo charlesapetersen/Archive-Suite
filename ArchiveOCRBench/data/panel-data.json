@@ -419,13 +419,14 @@
     "photos_per_hour": 1054.7,
     "gpus": 1,
     "gpu_hours_per_100k": 94.8136910969944,
+    "word_f1": null,
     "usd_per_1000": 1.945699494949495
    },
    "prior_ocr_truth": true
   },
   {
    "id": "qwen3.5-27b-farmshare",
-   "name": "Qwen3.5 27B (FarmShare) (earlier truth)",
+   "name": "Qwen3.5 27B (FarmShare)",
    "panel": "farmshare",
    "pair": "qwen3.5-27b",
    "std": 2.1,
@@ -436,9 +437,10 @@
     "photos_per_hour": 1025.6,
     "gpus": 1,
     "gpu_hours_per_100k": 97.50390015600625,
+    "word_f1": 0.9675363234463946,
     "usd_per_1000": 2.104759090909091
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.6-35b-a3b-farmshare",
@@ -453,6 +455,7 @@
     "photos_per_hour": 3327.0,
     "gpus": 1,
     "gpu_hours_per_100k": 30.057108506161708,
+    "word_f1": null,
     "usd_per_1000": 0.8731530303030303
    },
    "prior_ocr_truth": true
@@ -470,6 +473,7 @@
     "photos_per_hour": 729.4,
     "gpus": 4,
     "gpu_hours_per_100k": 137.09898546750753,
+    "word_f1": null,
     "usd_per_1000": 2.0247670707070706
    },
    "prior_ocr_truth": true
@@ -487,13 +491,14 @@
     "photos_per_hour": 1063.2,
     "gpus": 1,
     "gpu_hours_per_100k": 94.05568096313017,
+    "word_f1": null,
     "usd_per_1000": 0.7847862626262627
    },
    "prior_ocr_truth": true
   },
   {
    "id": "ling3-flash-vl-farmshare",
-   "name": "Ling 3 Flash VL fp8 (FarmShare) (earlier truth)",
+   "name": "Ling 3 Flash VL fp8 (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.33,
@@ -504,13 +509,14 @@
     "photos_per_hour": 76.6,
     "gpus": 4,
     "gpu_hours_per_100k": 1305.4830287206266,
+    "word_f1": 0.9653210137905396,
     "usd_per_1000": 0.32656484848484846
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3-vl-8b-farmshare",
-   "name": "Qwen3-VL 8B (FarmShare) (earlier truth)",
+   "name": "Qwen3-VL 8B (FarmShare)",
    "panel": "farmshare",
    "pair": "qwen3-vl-8b",
    "std": 1.37,
@@ -521,13 +527,14 @@
     "photos_per_hour": 1105.5,
     "gpus": 1,
     "gpu_hours_per_100k": 90.45680687471732,
+    "word_f1": 0.9482007538387974,
     "usd_per_1000": 1.3686122448979592
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.5-9b-sherlock",
-   "name": "Qwen3.5 9B (Sherlock) (earlier truth)",
+   "name": "Qwen3.5 9B (Sherlock)",
    "panel": "farmshare",
    "pair": "qwen3.5-9b",
    "std": 0.48,
@@ -538,13 +545,14 @@
     "photos_per_hour": 3898.9,
     "gpus": 1,
     "gpu_hours_per_100k": 25.648259765574906,
+    "word_f1": 0.9501469690050913,
     "usd_per_1000": 0.48352989690721654
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.5-4b-farmshare",
-   "name": "Qwen3.5 4B (FarmShare) (earlier truth)",
+   "name": "Qwen3.5 4B (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -555,13 +563,14 @@
     "photos_per_hour": 1936.7,
     "gpus": 1,
     "gpu_hours_per_100k": 51.63422316311251,
+    "word_f1": 0.944231249009002,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "glm-ocr-farmshare",
-   "name": "GLM-OCR, native prompt (FarmShare) (earlier truth)",
+   "name": "GLM-OCR, native prompt (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -572,13 +581,14 @@
     "photos_per_hour": 3463.2,
     "gpus": 1,
     "gpu_hours_per_100k": 28.875028875028878,
+    "word_f1": 0.9239262437653544,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "lightonocr3-4b-farmshare",
-   "name": "LightOnOCR-3 4B, native (FarmShare) (earlier truth)",
+   "name": "LightOnOCR-3 4B, native (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -589,13 +599,14 @@
     "photos_per_hour": 2628.7,
     "gpus": 1,
     "gpu_hours_per_100k": 38.04161752957736,
+    "word_f1": 0.9157957163484651,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "lightonocr3-0.8b-farmshare",
-   "name": "LightOnOCR-3 0.8B, native (FarmShare) (earlier truth)",
+   "name": "LightOnOCR-3 0.8B, native (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -606,13 +617,14 @@
     "photos_per_hour": 5527.3,
     "gpus": 1,
     "gpu_hours_per_100k": 18.092015993342137,
+    "word_f1": 0.9030144026111525,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "paddleocr-vl1.5-farmshare",
-   "name": "PaddleOCR-VL 1.5, native (FarmShare) (earlier truth)",
+   "name": "PaddleOCR-VL 1.5, native (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -623,13 +635,14 @@
     "photos_per_hour": 6203.7,
     "gpus": 1,
     "gpu_hours_per_100k": 16.11941260860454,
+    "word_f1": 0.8458149923912165,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "ppocrv6-medium-farmshare",
-   "name": "PP-OCRv6 medium, not a VLM (FarmShare) (earlier truth)",
+   "name": "PP-OCRv6 medium, not a VLM (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -640,13 +653,14 @@
     "photos_per_hour": 8106.9,
     "gpus": 1,
     "gpu_hours_per_100k": 12.335171273853138,
+    "word_f1": 0.8375508328135036,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "churro-3b-farmshare",
-   "name": "CHURRO-3B, its XML prompt (FarmShare) (earlier truth)",
+   "name": "CHURRO-3B, its XML prompt (FarmShare)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -657,13 +671,14 @@
     "photos_per_hour": 1251.0,
     "gpus": 1,
     "gpu_hours_per_100k": 79.93605115907275,
+    "word_f1": 0.9325330014508365,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "qwen3.8-27b-sherlock",
-   "name": "Qwen3.8 27B, open sweep settings (Sherlock) (earlier truth)",
+   "name": "Qwen3.8 27B, open sweep settings (Sherlock)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.79,
@@ -674,13 +689,14 @@
     "photos_per_hour": 2886.8,
     "gpus": 1,
     "gpu_hours_per_100k": 34.64043231259526,
+    "word_f1": 0.9607516434172038,
     "usd_per_1000": 0.7855635353535354
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "paddleocr-vl1.6-sherlock",
-   "name": "PaddleOCR-VL 1.6, native (Sherlock) (earlier truth)",
+   "name": "PaddleOCR-VL 1.6, native (Sherlock)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -691,13 +707,14 @@
     "photos_per_hour": 12327.9,
     "gpus": 1,
     "gpu_hours_per_100k": 8.111681632719279,
+    "word_f1": 0.8984455354979541,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "xiaomi-ocr-0-sherlock",
-   "name": "Xiaomi-OCR-0, native Markdown (Sherlock) (earlier truth)",
+   "name": "Xiaomi-OCR-0, native Markdown (Sherlock)",
    "panel": "farmshare",
    "pair": null,
    "std": 0.0,
@@ -708,9 +725,10 @@
     "photos_per_hour": 9322.5,
     "gpus": 1,
     "gpu_hours_per_100k": 10.726736390453205,
+    "word_f1": 0.9111774593179728,
     "usd_per_1000": null
    },
-   "prior_ocr_truth": true
+   "prior_ocr_truth": false
   },
   {
    "id": "infinity-parser2-pro-sherlock",
@@ -725,6 +743,7 @@
     "photos_per_hour": 1206.0,
     "gpus": 2,
     "gpu_hours_per_100k": 82.91873963515755,
+    "word_f1": 0.9536696286841472,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -742,6 +761,7 @@
     "photos_per_hour": 202.8,
     "gpus": 1,
     "gpu_hours_per_100k": 493.09664694280076,
+    "word_f1": 0.8418845702552397,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -759,6 +779,7 @@
     "photos_per_hour": 1061.3,
     "gpus": 1,
     "gpu_hours_per_100k": 94.2240648261566,
+    "word_f1": 0.8523414990563234,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -776,6 +797,7 @@
     "photos_per_hour": 4909.1,
     "gpus": 1,
     "gpu_hours_per_100k": 20.370332647532134,
+    "word_f1": 0.9429912338065004,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -793,6 +815,7 @@
     "photos_per_hour": 5534.2,
     "gpus": 1,
     "gpu_hours_per_100k": 18.06945900039753,
+    "word_f1": 0.947436584785415,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -810,6 +833,7 @@
     "photos_per_hour": 1390.6,
     "gpus": 1,
     "gpu_hours_per_100k": 71.91140514885662,
+    "word_f1": 0.9203407846106395,
     "usd_per_1000": null
    },
    "prior_ocr_truth": false
@@ -1743,7 +1767,7 @@
  ],
  "table_only": [
   {
-   "name": "Qwen3.6 27B fp8, bf16 KV cache (FarmShare) (earlier truth)",
+   "name": "Qwen3.6 27B fp8, bf16 KV cache (FarmShare)",
    "panel": "farmshare",
    "under": "qwen3.6-27b-farmshare",
    "std": 1.95,
@@ -1752,26 +1776,27 @@
     "photos_per_hour": 903.0,
     "gpus": 1,
     "gpu_hours_per_100k": 110.74197120708749,
+    "word_f1": 0.960963450364003,
     "usd_per_1000": 1.9461641414141413
    },
    "scores": {
     "overall": [
-     94.97,
+     94.54,
      96,
      96
     ],
     "typewritten": [
-     97.22,
+     97.32,
      50,
      50
     ],
     "printed": [
-     94.97,
+     93.01,
      28,
      28
     ],
     "handwritten": [
-     90.94,
+     91.48,
      16,
      16
     ],
@@ -1786,7 +1811,7 @@
      12
     ],
     "table_form": [
-     94.97,
+     94.72,
      4,
      4
     ]
@@ -1828,6 +1853,7 @@
     "photos_per_hour": 649.2,
     "gpus": 1,
     "gpu_hours_per_100k": 154.03573629081947,
+    "word_f1": null,
     "usd_per_1000": 1.9512757731958763
    },
    "scores": {
@@ -2093,7 +2119,7 @@
      96
     ],
     "qwen3.5-27b-farmshare": [
-     95.33,
+     94.87,
      96,
      96
     ],
@@ -2113,67 +2139,67 @@
      96
     ],
     "ling3-flash-vl-farmshare": [
-     93.74,
+     94.26,
      96,
      96
     ],
     "qwen3-vl-8b-farmshare": [
-     92.52,
+     92.05,
      95,
      96
     ],
     "qwen3.5-9b-sherlock": [
-     93.1,
+     93.2,
      94,
      96
     ],
     "qwen3.5-4b-farmshare": [
-     90.95,
+     90.61,
      95,
      96
     ],
     "glm-ocr-farmshare": [
-     90.9,
+     90.71,
      95,
      96
     ],
     "lightonocr3-4b-farmshare": [
-     89.38,
+     89.98,
      96,
      96
     ],
     "lightonocr3-0.8b-farmshare": [
-     88.0,
+     87.93,
      96,
      96
     ],
     "paddleocr-vl1.5-farmshare": [
-     83.78,
+     83.46,
      86,
      96
     ],
     "ppocrv6-medium-farmshare": [
-     76.85,
+     76.95,
      96,
      96
     ],
     "churro-3b-farmshare": [
-     89.09,
-     94,
-     96
-    ],
-    "qwen3.8-27b-sherlock": [
-     93.44,
-     96,
-     96
-    ],
-    "paddleocr-vl1.6-sherlock": [
      88.87,
      94,
      96
     ],
+    "qwen3.8-27b-sherlock": [
+     93.82,
+     96,
+     96
+    ],
+    "paddleocr-vl1.6-sherlock": [
+     88.45,
+     94,
+     96
+    ],
     "xiaomi-ocr-0-sherlock": [
-     88.67,
+     89.07,
      96,
      96
     ],
@@ -2776,7 +2802,7 @@
      50
     ],
     "qwen3.5-27b-farmshare": [
-     97.61,
+     97.72,
      50,
      50
     ],
@@ -2796,67 +2822,67 @@
      50
     ],
     "ling3-flash-vl-farmshare": [
-     96.8,
+     96.9,
      50,
      50
     ],
     "qwen3-vl-8b-farmshare": [
-     95.37,
+     95.49,
      50,
      50
     ],
     "qwen3.5-9b-sherlock": [
-     95.64,
+     95.75,
      49,
      50
     ],
     "qwen3.5-4b-farmshare": [
-     93.57,
+     93.68,
      49,
      50
     ],
     "glm-ocr-farmshare": [
-     93.49,
+     93.38,
      49,
      50
     ],
     "lightonocr3-4b-farmshare": [
-     91.18,
+     91.31,
      50,
      50
     ],
     "lightonocr3-0.8b-farmshare": [
-     91.01,
+     91.14,
      50,
      50
     ],
     "paddleocr-vl1.5-farmshare": [
-     89.0,
+     89.11,
      46,
      50
     ],
     "ppocrv6-medium-farmshare": [
-     90.56,
+     90.65,
      50,
      50
     ],
     "churro-3b-farmshare": [
-     90.99,
+     91.11,
      49,
      50
     ],
     "qwen3.8-27b-sherlock": [
-     96.61,
+     96.73,
      50,
      50
     ],
     "paddleocr-vl1.6-sherlock": [
-     93.67,
+     93.78,
      49,
      50
     ],
     "xiaomi-ocr-0-sherlock": [
-     92.04,
+     91.93,
      50,
      50
     ],
@@ -3681,7 +3707,7 @@
      28
     ],
     "qwen3.5-27b-farmshare": [
-     94.98,
+     93.03,
      28,
      28
     ],
@@ -3701,67 +3727,67 @@
      28
     ],
     "ling3-flash-vl-farmshare": [
-     91.24,
+     92.69,
      28,
      28
     ],
     "qwen3-vl-8b-farmshare": [
-     91.2,
+     89.22,
      27,
      28
     ],
     "qwen3.5-9b-sherlock": [
-     91.15,
+     91.09,
      27,
      28
     ],
     "qwen3.5-4b-farmshare": [
-     90.78,
+     89.15,
      28,
      28
     ],
     "glm-ocr-farmshare": [
-     90.24,
+     89.57,
      28,
      28
     ],
     "lightonocr3-4b-farmshare": [
-     88.54,
+     90.18,
      28,
      28
     ],
     "lightonocr3-0.8b-farmshare": [
-     86.01,
+     85.27,
      28,
      28
     ],
     "paddleocr-vl1.5-farmshare": [
-     82.45,
+     81.08,
      25,
      28
     ],
     "ppocrv6-medium-farmshare": [
-     61.44,
+     61.63,
      28,
      28
     ],
     "churro-3b-farmshare": [
-     88.4,
+     87.29,
      27,
      28
     ],
     "qwen3.8-27b-sherlock": [
-     91.29,
+     92.24,
      28,
      28
     ],
     "paddleocr-vl1.6-sherlock": [
-     86.31,
+     84.52,
      27,
      28
     ],
     "xiaomi-ocr-0-sherlock": [
-     85.89,
+     87.3,
      28,
      28
     ],
@@ -4586,7 +4612,7 @@
      16
     ],
     "qwen3.5-27b-farmshare": [
-     92.1,
+     92.4,
      16,
      16
     ],
@@ -4606,67 +4632,67 @@
      16
     ],
     "ling3-flash-vl-farmshare": [
-     91.18,
+     91.45,
      16,
      16
     ],
     "qwen3-vl-8b-farmshare": [
-     89.72,
-     16,
-     16
-    ],
-    "qwen3.5-9b-sherlock": [
-     90.7,
-     16,
-     16
-    ],
-    "qwen3.5-4b-farmshare": [
-     85.53,
-     16,
-     16
-    ],
-    "glm-ocr-farmshare": [
-     85.61,
-     16,
-     16
-    ],
-    "lightonocr3-4b-farmshare": [
-     88.85,
-     16,
-     16
-    ],
-    "lightonocr3-0.8b-farmshare": [
-     84.78,
-     16,
-     16
-    ],
-    "paddleocr-vl1.5-farmshare": [
-     70.81,
-     13,
-     16
-    ],
-    "ppocrv6-medium-farmshare": [
-     62.79,
-     16,
-     16
-    ],
-    "churro-3b-farmshare": [
-     87.48,
-     16,
-     16
-    ],
-    "qwen3.8-27b-sherlock": [
      89.98,
      16,
      16
     ],
+    "qwen3.5-9b-sherlock": [
+     91.07,
+     16,
+     16
+    ],
+    "qwen3.5-4b-farmshare": [
+     85.96,
+     16,
+     16
+    ],
+    "glm-ocr-farmshare": [
+     85.94,
+     16,
+     16
+    ],
+    "lightonocr3-4b-farmshare": [
+     89.22,
+     16,
+     16
+    ],
+    "lightonocr3-0.8b-farmshare": [
+     85.16,
+     16,
+     16
+    ],
+    "paddleocr-vl1.5-farmshare": [
+     70.92,
+     13,
+     16
+    ],
+    "ppocrv6-medium-farmshare": [
+     62.78,
+     16,
+     16
+    ],
+    "churro-3b-farmshare": [
+     87.73,
+     16,
+     16
+    ],
+    "qwen3.8-27b-sherlock": [
+     90.24,
+     16,
+     16
+    ],
     "paddleocr-vl1.6-sherlock": [
-     80.06,
+     80.35,
      16,
      16
     ],
     "xiaomi-ocr-0-sherlock": [
-     85.99,
+     86.3,
      16,
      16
     ],
@@ -5538,12 +5564,12 @@
      13
     ],
     "lightonocr3-4b-farmshare": [
-     90.35,
+     90.46,
      13,
      13
     ],
     "lightonocr3-0.8b-farmshare": [
-     86.42,
+     86.59,
      13,
      13
     ],
@@ -6115,12 +6141,12 @@
      12
     ],
     "lightonocr3-4b-farmshare": [
-     68.17,
+     68.22,
      12,
      12
     ],
     "lightonocr3-0.8b-farmshare": [
-     68.53,
+     68.55,
      12,
      12
     ],
@@ -6647,7 +6673,7 @@
      4
     ],
     "qwen3.5-27b-farmshare": [
-     94.34,
+     94.03,
      4,
      4
     ],
@@ -6667,7 +6693,7 @@
      4
     ],
     "ling3-flash-vl-farmshare": [
-     92.0,
+     91.73,
      4,
      4
     ],
@@ -6677,17 +6703,17 @@
      4
     ],
     "qwen3.5-9b-sherlock": [
-     92.53,
+     92.11,
      4,
      4
     ],
     "qwen3.5-4b-farmshare": [
-     88.9,
+     89.1,
      4,
      4
     ],
     "glm-ocr-farmshare": [
-     89.65,
+     90.21,
      4,
      4
     ],
@@ -6697,7 +6723,7 @@
      4
     ],
     "lightonocr3-0.8b-farmshare": [
-     40.71,
+     40.81,
      4,
      4
     ],
@@ -6707,7 +6733,7 @@
      4
     ],
     "ppocrv6-medium-farmshare": [
-     77.57,
+     77.44,
      4,
      4
     ],
@@ -6717,7 +6743,7 @@
      4
     ],
     "qwen3.8-27b-sherlock": [
-     95.19,
+     95.25,
      4,
      4
     ],
@@ -6727,7 +6753,7 @@
      4
     ],
     "xiaomi-ocr-0-sherlock": [
-     49.97,
+     50.5,
      4,
      4
     ],
@@ -7316,78 +7342,56 @@
     "name": "Qwen3.5 27B",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 95.33,
+    "nes": 94.87,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 93.6,
     "per_hour": 1025.6,
     "gpu_hours_100k": 98,
     "usd_1000": 2.1
    },
    {
-    "label": "qwen3.6-27b-1849739",
-    "name": "Qwen3.6 27B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 95.25,
-    "ok": 96,
-    "n": 96,
-    "clippings": 93.51,
-    "per_hour": 1054.7,
-    "gpu_hours_100k": 95,
-    "usd_1000": 1.95
-   },
-   {
     "label": "qwen3.6-27b-1849744",
     "name": "Qwen3.6 27B",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 94.97,
+    "nes": 94.54,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 93.6,
     "per_hour": 903.0,
     "gpu_hours_100k": 111,
     "usd_1000": 1.95
    },
    {
-    "label": "qwen3.5-122b-a10b-1850212",
-    "name": "Qwen3.5 122B-A10B",
-    "kv": "fp8",
-    "gpus": 4,
-    "nes": 94.63,
-    "ok": 96,
-    "n": 96,
-    "clippings": 93.74,
-    "per_hour": 729.4,
-    "gpu_hours_100k": 137,
-    "usd_1000": 2.02
-   },
-   {
-    "label": "qwen3.6-35b-a3b-1850004",
-    "name": "Qwen3.6 35B-A3B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 94.51,
-    "ok": 96,
-    "n": 96,
-    "clippings": 94.08,
-    "per_hour": 3327.0,
-    "gpu_hours_100k": 30,
-    "usd_1000": 0.87
-   },
-   {
     "label": "ling3-flash-vl-fp8-1861703",
     "name": "Ling 3 Flash VL (publisher fp8, 4 GPUs)",
     "kv": "bf16",
     "gpus": 4,
-    "nes": 93.74,
+    "nes": 94.26,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 93.38,
     "per_hour": 76.6,
     "gpu_hours_100k": 1305,
     "usd_1000": 0.33
+   },
+   {
+    "label": "qwen3.8-27b-sherlock-49202336",
+    "name": "Qwen3.8 27B (Sherlock, open sweep settings)",
+    "kv": "bf16",
+    "gpus": 1,
+    "nes": 93.82,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 94.71,
+    "per_hour": 2886.8,
+    "gpu_hours_100k": 35,
+    "usd_1000": 0.79
    },
    {
     "label": "infinity-parser2-pro-50536490",
@@ -7397,62 +7401,25 @@
     "nes": 93.49,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 88.19,
     "per_hour": 1206.0,
     "gpu_hours_100k": 83,
     "usd_1000": null
    },
    {
-    "label": "qwen3.8-27b-sherlock-49202336",
-    "name": "Qwen3.8 27B (Sherlock, open sweep settings)",
-    "kv": "bf16",
-    "gpus": 1,
-    "nes": 93.44,
-    "ok": 96,
-    "n": 96,
-    "clippings": 94.71,
-    "per_hour": 2886.8,
-    "gpu_hours_100k": 35,
-    "usd_1000": 0.79
-   },
-   {
-    "label": "qwen3.6-27b-dyn-1849745",
-    "name": "Qwen3.6 27B, fp8 at load time",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 93.17,
-    "ok": 94,
-    "n": 96,
-    "clippings": 93.6,
-    "per_hour": 649.2,
-    "gpu_hours_100k": 154,
-    "usd_1000": 1.95
-   },
-   {
     "label": "qwen3.5-9b-49202328",
     "name": "qwen3.5-9b",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 93.1,
+    "nes": 93.2,
     "ok": 94,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 93.13,
     "per_hour": 3898.9,
     "gpu_hours_100k": 26,
     "usd_1000": 0.48
-   },
-   {
-    "label": "qwen3.8-27b-1850053",
-    "name": "Qwen3.8 27B",
-    "kv": "fp8",
-    "gpus": 1,
-    "nes": 93.1,
-    "ok": 96,
-    "n": 96,
-    "clippings": 94.45,
-    "per_hour": 1063.2,
-    "gpu_hours_100k": 94,
-    "usd_1000": 0.78
    },
    {
     "label": "olmocr-2-7b-52765237",
@@ -7462,6 +7429,7 @@
     "nes": 92.81,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 91.18,
     "per_hour": 4909.1,
     "gpu_hours_100k": 20,
@@ -7475,6 +7443,7 @@
     "nes": 92.68,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 92.73,
     "per_hour": 5534.2,
     "gpu_hours_100k": 18,
@@ -7485,38 +7454,41 @@
     "name": "Qwen3-VL 8B",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 92.52,
+    "nes": 92.05,
     "ok": 95,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 93.42,
     "per_hour": 1105.5,
     "gpu_hours_100k": 90,
     "usd_1000": 1.37
    },
    {
-    "label": "qwen3.5-4b-1861700",
-    "name": "Qwen3.5 4B",
-    "kv": "bf16",
-    "gpus": 1,
-    "nes": 90.95,
-    "ok": 95,
-    "n": 96,
-    "clippings": 89.41,
-    "per_hour": 1936.7,
-    "gpu_hours_100k": 52,
-    "usd_1000": null
-   },
-   {
     "label": "glm-ocr-1861696",
     "name": "GLM-OCR (native prompt)",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 90.9,
+    "nes": 90.71,
     "ok": 95,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 86.9,
     "per_hour": 3463.2,
     "gpu_hours_100k": 29,
+    "usd_1000": null
+   },
+   {
+    "label": "qwen3.5-4b-1861700",
+    "name": "Qwen3.5 4B",
+    "kv": "bf16",
+    "gpus": 1,
+    "nes": 90.61,
+    "ok": 95,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 89.41,
+    "per_hour": 1936.7,
+    "gpu_hours_100k": 52,
     "usd_1000": null
    },
    {
@@ -7527,6 +7499,7 @@
     "nes": 90.39,
     "ok": 95,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 91.83,
     "per_hour": 1390.6,
     "gpu_hours_100k": 72,
@@ -7537,12 +7510,27 @@
     "name": "LightOnOCR-3 4B (native, image only)",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 89.38,
+    "nes": 89.98,
     "ok": 96,
     "n": 96,
-    "clippings": 90.35,
+    "prior_ocr_truth": false,
+    "clippings": 90.46,
     "per_hour": 2628.7,
     "gpu_hours_100k": 38,
+    "usd_1000": null
+   },
+   {
+    "label": "xiaomi-ocr-0-49202334",
+    "name": "Xiaomi-OCR-0 (native Markdown prompt)",
+    "kv": "bf16",
+    "gpus": 1,
+    "nes": 89.07,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 83.78,
+    "per_hour": 9322.5,
+    "gpu_hours_100k": 11,
     "usd_1000": null
    },
    {
@@ -7550,9 +7538,10 @@
     "name": "CHURRO-3B (bf16, official XML prompt)",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 89.09,
+    "nes": 88.87,
     "ok": 94,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 92.78,
     "per_hour": 1251.0,
     "gpu_hours_100k": 80,
@@ -7563,25 +7552,13 @@
     "name": "PaddleOCR-VL 1.6 (native prompt)",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 88.87,
+    "nes": 88.45,
     "ok": 94,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 89.51,
     "per_hour": 12327.9,
     "gpu_hours_100k": 8,
-    "usd_1000": null
-   },
-   {
-    "label": "xiaomi-ocr-0-49202334",
-    "name": "Xiaomi-OCR-0 (native Markdown prompt)",
-    "kv": "bf16",
-    "gpus": 1,
-    "nes": 88.67,
-    "ok": 96,
-    "n": 96,
-    "clippings": 83.78,
-    "per_hour": 9322.5,
-    "gpu_hours_100k": 11,
     "usd_1000": null
    },
    {
@@ -7589,25 +7566,13 @@
     "name": "LightOnOCR-3 0.8B (native, image only)",
     "kv": "bf16",
     "gpus": 1,
-    "nes": 88.0,
+    "nes": 87.93,
     "ok": 96,
     "n": 96,
-    "clippings": 86.42,
+    "prior_ocr_truth": false,
+    "clippings": 86.59,
     "per_hour": 5527.3,
     "gpu_hours_100k": 18,
-    "usd_1000": null
-   },
-   {
-    "label": "paddleocr-vl1.5-1861699",
-    "name": "PaddleOCR-VL 1.5 (native prompt)",
-    "kv": "bf16",
-    "gpus": 1,
-    "nes": 83.78,
-    "ok": 86,
-    "n": 96,
-    "clippings": 79.83,
-    "per_hour": 6203.7,
-    "gpu_hours_100k": 16,
     "usd_1000": null
    },
    {
@@ -7618,6 +7583,7 @@
     "nes": 83.61,
     "ok": 94,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 81.76,
     "per_hour": 202.8,
     "gpu_hours_100k": 493,
@@ -7631,9 +7597,24 @@
     "nes": 83.53,
     "ok": 92,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 92.14,
     "per_hour": 1061.3,
     "gpu_hours_100k": 94,
+    "usd_1000": null
+   },
+   {
+    "label": "paddleocr-vl1.5-1861699",
+    "name": "PaddleOCR-VL 1.5 (native prompt)",
+    "kv": "bf16",
+    "gpus": 1,
+    "nes": 83.46,
+    "ok": 86,
+    "n": 96,
+    "prior_ocr_truth": false,
+    "clippings": 79.83,
+    "per_hour": 6203.7,
+    "gpu_hours_100k": 16,
     "usd_1000": null
    },
    {
@@ -7641,13 +7622,84 @@
     "name": "PP-OCRv6 medium (pipeline, not a VLM)",
     "kv": "none (pipeline)",
     "gpus": 1,
-    "nes": 76.85,
+    "nes": 76.95,
     "ok": 96,
     "n": 96,
+    "prior_ocr_truth": false,
     "clippings": 60.12,
     "per_hour": 8106.9,
     "gpu_hours_100k": 12,
     "usd_1000": null
+   },
+   {
+    "label": "qwen3.6-27b-1849739",
+    "name": "Qwen3.6 27B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 95.25,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": true,
+    "clippings": 93.51,
+    "per_hour": 1054.7,
+    "gpu_hours_100k": 95,
+    "usd_1000": 1.95
+   },
+   {
+    "label": "qwen3.5-122b-a10b-1850212",
+    "name": "Qwen3.5 122B-A10B",
+    "kv": "fp8",
+    "gpus": 4,
+    "nes": 94.63,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": true,
+    "clippings": 93.74,
+    "per_hour": 729.4,
+    "gpu_hours_100k": 137,
+    "usd_1000": 2.02
+   },
+   {
+    "label": "qwen3.6-35b-a3b-1850004",
+    "name": "Qwen3.6 35B-A3B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 94.51,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": true,
+    "clippings": 94.08,
+    "per_hour": 3327.0,
+    "gpu_hours_100k": 30,
+    "usd_1000": 0.87
+   },
+   {
+    "label": "qwen3.6-27b-dyn-1849745",
+    "name": "Qwen3.6 27B, fp8 at load time",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 93.17,
+    "ok": 94,
+    "n": 96,
+    "prior_ocr_truth": true,
+    "clippings": 93.6,
+    "per_hour": 649.2,
+    "gpu_hours_100k": 154,
+    "usd_1000": 1.95
+   },
+   {
+    "label": "qwen3.8-27b-1850053",
+    "name": "Qwen3.8 27B",
+    "kv": "fp8",
+    "gpus": 1,
+    "nes": 93.1,
+    "ok": 96,
+    "n": 96,
+    "prior_ocr_truth": true,
+    "clippings": 94.45,
+    "per_hour": 1063.2,
+    "gpu_hours_100k": 94,
+    "usd_1000": 0.78
    }
   ],
   "news": [
@@ -12888,6 +12940,58 @@
     "public_pages": 0
    },
    {
+    "id": "qwen3.5-9b-sherlock",
+    "name": "Qwen3.5 9B (Sherlock)",
+    "pages": 95,
+    "answered": 93,
+    "nes_answered": 95.24,
+    "strict": 93.24,
+    "word_f1": 95.1,
+    "word_f1_answered": 97.14,
+    "transport": 0,
+    "model": 2,
+    "cap": 1,
+    "refusal": 0,
+    "empty": 1,
+    "vs_baseline": {
+     "n": 92,
+     "delta": -0.69,
+     "lo": -1.47,
+     "hi": 0.09
+    },
+    "p081": [
+     true,
+     90.3
+    ],
+    "public_pages": 895
+   },
+   {
+    "id": "qwen3.5-27b-farmshare",
+    "name": "Qwen3.5 27B (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 94.92,
+    "strict": 94.92,
+    "word_f1": 96.8,
+    "word_f1_answered": 96.8,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": 0.02,
+     "lo": -0.63,
+     "hi": 0.77
+    },
+    "p081": [
+     true,
+     90.69
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "qwen3.6-27b",
     "name": "Qwen3.6 27B",
     "pages": 95,
@@ -12961,6 +13065,32 @@
     "public_pages": 0
    },
    {
+    "id": "ling3-flash-vl-farmshare",
+    "name": "Ling 3 Flash VL fp8 (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 94.34,
+    "strict": 94.34,
+    "word_f1": 96.62,
+    "word_f1_answered": 96.62,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -0.57,
+     "lo": -1.81,
+     "hi": 0.78
+    },
+    "p081": [
+     true,
+     86.26
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "gemma4-31b",
     "name": "Gemma 4 31B",
     "pages": 95,
@@ -13011,6 +13141,32 @@
      90.3
     ],
     "public_pages": 0
+   },
+   {
+    "id": "qwen3.8-27b-sherlock",
+    "name": "Qwen3.8 27B, open sweep settings (Sherlock)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 93.87,
+    "strict": 93.87,
+    "word_f1": 96.15,
+    "word_f1_answered": 96.15,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -1.0,
+     "lo": -2.49,
+     "hi": 0.2
+    },
+    "p081": [
+     true,
+     89.26
+    ],
+    "public_pages": 895
    },
    {
     "id": "infinity-parser2-pro-sherlock",
@@ -13143,6 +13299,32 @@
     "public_pages": 0
    },
    {
+    "id": "paddleocr-vl1.5-farmshare",
+    "name": "PaddleOCR-VL 1.5, native (FarmShare)",
+    "pages": 95,
+    "answered": 86,
+    "nes_answered": 93.16,
+    "strict": 84.34,
+    "word_f1": 85.47,
+    "word_f1_answered": 94.42,
+    "transport": 0,
+    "model": 9,
+    "cap": 9,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 85,
+     "delta": -3.1,
+     "lo": -4.88,
+     "hi": -1.57
+    },
+    "p081": [
+     false,
+     0.0
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "qwen3.5-35b-a3b",
     "name": "Qwen3.5 35B-A3B",
     "pages": 95,
@@ -13219,6 +13401,32 @@
      89.15
     ],
     "public_pages": 0
+   },
+   {
+    "id": "qwen3-vl-8b-farmshare",
+    "name": "Qwen3-VL 8B (FarmShare)",
+    "pages": 95,
+    "answered": 94,
+    "nes_answered": 93.07,
+    "strict": 92.09,
+    "word_f1": 94.89,
+    "word_f1_answered": 95.9,
+    "transport": 0,
+    "model": 1,
+    "cap": 1,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 93,
+     "delta": -1.9,
+     "lo": -3.05,
+     "hi": -0.86
+    },
+    "p081": [
+     true,
+     87.69
+    ],
+    "public_pages": 895
    },
    {
     "id": "olmocr-2-7b-sherlock",
@@ -13403,6 +13611,58 @@
     "public_pages": 0
    },
    {
+    "id": "glm-ocr-farmshare",
+    "name": "GLM-OCR, native prompt (FarmShare)",
+    "pages": 95,
+    "answered": 94,
+    "nes_answered": 91.85,
+    "strict": 90.88,
+    "word_f1": 92.53,
+    "word_f1_answered": 93.52,
+    "transport": 0,
+    "model": 1,
+    "cap": 1,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 93,
+     "delta": -2.97,
+     "lo": -4.41,
+     "hi": -1.64
+    },
+    "p081": [
+     true,
+     73.67
+    ],
+    "public_pages": 895
+   },
+   {
+    "id": "qwen3.5-4b-farmshare",
+    "name": "Qwen3.5 4B (FarmShare)",
+    "pages": 95,
+    "answered": 94,
+    "nes_answered": 91.59,
+    "strict": 90.63,
+    "word_f1": 94.47,
+    "word_f1_answered": 95.48,
+    "transport": 0,
+    "model": 1,
+    "cap": 1,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 93,
+     "delta": -3.81,
+     "lo": -5.5,
+     "hi": -2.39
+    },
+    "p081": [
+     true,
+     88.73
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "dots-ocr-sherlock",
     "name": "dots.ocr, its layout prompt (Sherlock)",
     "pages": 95,
@@ -13507,6 +13767,32 @@
     "public_pages": 0
    },
    {
+    "id": "churro-3b-farmshare",
+    "name": "CHURRO-3B, its XML prompt (FarmShare)",
+    "pages": 95,
+    "answered": 93,
+    "nes_answered": 90.84,
+    "strict": 88.93,
+    "word_f1": 93.35,
+    "word_f1_answered": 95.36,
+    "transport": 0,
+    "model": 2,
+    "cap": 2,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 92,
+     "delta": -3.98,
+     "lo": -5.86,
+     "hi": -2.26
+    },
+    "p081": [
+     true,
+     82.84
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "paddleocr-vl1.6-bf16",
     "name": "PaddleOCR-VL 1.6 bf16 (Mac)",
     "pages": 95,
@@ -13533,6 +13819,32 @@
     "public_pages": 0
    },
    {
+    "id": "paddleocr-vl1.6-sherlock",
+    "name": "PaddleOCR-VL 1.6, native (Sherlock)",
+    "pages": 95,
+    "answered": 93,
+    "nes_answered": 90.46,
+    "strict": 88.56,
+    "word_f1": 90.01,
+    "word_f1_answered": 91.94,
+    "transport": 0,
+    "model": 2,
+    "cap": 2,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 93,
+     "delta": -4.54,
+     "lo": -7.14,
+     "hi": -2.39
+    },
+    "p081": [
+     true,
+     78.34
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "mineru25-pro",
     "name": "MinerU2.5-Pro 1.2B (Sherlock)",
     "pages": 95,
@@ -13554,6 +13866,32 @@
     "public_pages": 895,
     "word_f1_answered": 91.58,
     "word_f1": 91.58
+   },
+   {
+    "id": "lightonocr3-4b-farmshare",
+    "name": "LightOnOCR-3 4B, native (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 89.99,
+    "strict": 89.99,
+    "word_f1": 91.61,
+    "word_f1_answered": 91.61,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -4.4,
+     "lo": -7.35,
+     "hi": -1.78
+    },
+    "p081": [
+     true,
+     89.33
+    ],
+    "public_pages": 895
    },
    {
     "id": "lightonocr-3-4b-mlx8",
@@ -13606,6 +13944,58 @@
      76.95
     ],
     "public_pages": 0
+   },
+   {
+    "id": "xiaomi-ocr-0-sherlock",
+    "name": "Xiaomi-OCR-0, native Markdown (Sherlock)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 89.19,
+    "strict": 89.19,
+    "word_f1": 91.23,
+    "word_f1_answered": 91.23,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -5.26,
+     "lo": -7.78,
+     "hi": -3.06
+    },
+    "p081": [
+     true,
+     78.38
+    ],
+    "public_pages": 895
+   },
+   {
+    "id": "lightonocr3-0.8b-farmshare",
+    "name": "LightOnOCR-3 0.8B, native (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 87.96,
+    "strict": 87.96,
+    "word_f1": 90.35,
+    "word_f1_answered": 90.35,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -6.44,
+     "lo": -9.54,
+     "hi": -3.65
+    },
+    "p081": [
+     true,
+     84.66
+    ],
+    "public_pages": 895
    },
    {
     "id": "nemotron-parse-2-sherlock",
@@ -13787,6 +14177,32 @@
     "public_pages": 0
    },
    {
+    "id": "ppocrv6-medium-farmshare",
+    "name": "PP-OCRv6 medium, not a VLM (FarmShare)",
+    "pages": 95,
+    "answered": 95,
+    "nes_answered": 77.27,
+    "strict": 77.27,
+    "word_f1": 84.33,
+    "word_f1_answered": 84.33,
+    "transport": 0,
+    "model": 0,
+    "cap": 0,
+    "refusal": 0,
+    "empty": 0,
+    "vs_baseline": {
+     "n": 94,
+     "delta": -17.39,
+     "lo": -22.14,
+     "hi": -12.89
+    },
+    "p081": [
+     true,
+     46.41
+    ],
+    "public_pages": 895
+   },
+   {
     "id": "gemma3-12b-mlx4",
     "name": "Gemma 3 12B 4-bit (Mac; the Processor's label reader)",
     "pages": 95,
@@ -13839,27 +14255,6 @@
     "public_pages": 0
    },
    {
-    "id": "qwen3.5-27b-farmshare",
-    "name": "Qwen3.5 27B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 95.38,
-    "strict": 95.38,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     90.69
-    ],
-    "public_pages": 895
-   },
-   {
     "id": "qwen3.6-27b-farmshare",
     "name": "Qwen3.6 27B fp8 (FarmShare) (earlier truth)",
     "pages": 95,
@@ -13877,27 +14272,6 @@
     "p081": [
      true,
      89.48
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3.5-9b-sherlock",
-    "name": "Qwen3.5 9B (Sherlock) (earlier truth)",
-    "pages": 95,
-    "answered": 93,
-    "nes_answered": 95.13,
-    "strict": 93.13,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 2,
-    "cap": 1,
-    "refusal": 0,
-    "empty": 1,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     90.3
     ],
     "public_pages": 895
    },
@@ -13944,90 +14318,6 @@
     "public_pages": 895
    },
    {
-    "id": "ling3-flash-vl-farmshare",
-    "name": "Ling 3 Flash VL fp8 (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 93.81,
-    "strict": 93.81,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     86.26
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3-vl-8b-farmshare",
-    "name": "Qwen3-VL 8B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 94,
-    "nes_answered": 93.56,
-    "strict": 92.57,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 1,
-    "cap": 1,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     87.69
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "paddleocr-vl1.5-farmshare",
-    "name": "PaddleOCR-VL 1.5, native (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 86,
-    "nes_answered": 93.53,
-    "strict": 84.67,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 9,
-    "cap": 9,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     false,
-     0.0
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3.8-27b-sherlock",
-    "name": "Qwen3.8 27B, open sweep settings (Sherlock) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 93.48,
-    "strict": 93.48,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     89.26
-    ],
-    "public_pages": 895
-   },
-   {
     "id": "qwen3.8-27b-farmshare",
     "name": "Qwen3.8 27B (FarmShare) (earlier truth)",
     "pages": 95,
@@ -14047,174 +14337,6 @@
      86.25
     ],
     "public_pages": 0
-   },
-   {
-    "id": "glm-ocr-farmshare",
-    "name": "GLM-OCR, native prompt (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 94,
-    "nes_answered": 92.05,
-    "strict": 91.08,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 1,
-    "cap": 1,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     73.67
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "qwen3.5-4b-farmshare",
-    "name": "Qwen3.5 4B (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 94,
-    "nes_answered": 91.94,
-    "strict": 90.97,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 1,
-    "cap": 1,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     88.73
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "churro-3b-farmshare",
-    "name": "CHURRO-3B, its XML prompt (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 93,
-    "nes_answered": 91.07,
-    "strict": 89.16,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 2,
-    "cap": 2,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     82.84
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "paddleocr-vl1.6-sherlock",
-    "name": "PaddleOCR-VL 1.6, native (Sherlock) (earlier truth)",
-    "pages": 95,
-    "answered": 93,
-    "nes_answered": 90.89,
-    "strict": 88.98,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 2,
-    "cap": 2,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     78.34
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "lightonocr3-4b-farmshare",
-    "name": "LightOnOCR-3 4B, native (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 89.38,
-    "strict": 89.38,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     89.37
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "xiaomi-ocr-0-sherlock",
-    "name": "Xiaomi-OCR-0, native Markdown (Sherlock) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 88.78,
-    "strict": 88.78,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     78.38
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "lightonocr3-0.8b-farmshare",
-    "name": "LightOnOCR-3 0.8B, native (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 88.04,
-    "strict": 88.04,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     84.66
-    ],
-    "public_pages": 895
-   },
-   {
-    "id": "ppocrv6-medium-farmshare",
-    "name": "PP-OCRv6 medium, not a VLM (FarmShare) (earlier truth)",
-    "pages": 95,
-    "answered": 95,
-    "nes_answered": 77.17,
-    "strict": 77.17,
-    "word_f1": null,
-    "word_f1_answered": null,
-    "transport": 0,
-    "model": 0,
-    "cap": 0,
-    "refusal": 0,
-    "empty": 0,
-    "vs_baseline": null,
-    "p081": [
-     true,
-     46.41
-    ],
-    "public_pages": 895
    },
    {
     "id": "owner-tess-raw",
