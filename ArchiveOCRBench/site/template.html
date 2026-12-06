@@ -319,6 +319,11 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Work</th><th>Layout</th><th>Note links before</th><th>After</th><th>Citation links before</th><th>After</th></tr></thead><tbody id="nlr-rows"></tbody></table></div>
     <p class="note" id="nlr-note"></p>
   </section>
+  <section class="panel" id="note-link-holdouts" aria-labelledby="note-link-holdouts-title" hidden>
+    <div class="head"><h2 id="note-link-holdouts-title">Printed note links on reserved books</h2><span class="meta" id="note-link-holdouts-meta"></span></div>
+    <div class="tbl"><table><thead><tr><th scope="col">Layout</th><th scope="col">Reference markers</th><th scope="col">Markers located by candidate</th><th scope="col">Exact links before recovery</th><th scope="col">Exact links in candidate</th><th scope="col">Candidate wrong destinations</th><th scope="col">Candidate non-note hits</th></tr></thead><tbody id="note-link-holdouts-rows"></tbody></table></div>
+    <p class="note">An exact link covers the printed marker and jumps to the first line of the corresponding note. Both revisions processed the full books with Apple Vision. The local VLM was measured on a separate development set. <a href="../../ArchiveProcessor/segbench-results/note-link-final-check.md">Measurement card</a></p>
+  </section>
   <section class="panel" id="note-link-vlm-pilot" aria-labelledby="note-link-vlm-title" hidden>
     <div class="head"><h2 id="note-link-vlm-title">Finding printed note references from page images</h2><span class="meta">81 development pages · 5 works · 144 reference markers</span></div>
     <div class="tbl"><table><thead><tr><th scope="col">Detector</th><th scope="col">Usable replies</th><th scope="col">Markers recalled</th><th scope="col">Links matched</th><th scope="col">Backmatter endnote links matched</th><th scope="col">Unmatched links</th><th scope="col">Median Codex seconds</th></tr></thead><tbody id="note-link-vlm-rows"></tbody></table></div>
@@ -1391,6 +1396,19 @@ const NLR = DATA.note_link_rules;
 document.getElementById('nlr-rows').innerHTML = NLR.rows.map(r => '<tr><td>' + r.work + '</td><td>' + r.layout + '</td><td>' + r.before + '</td><td>' + r.after +
   '</td><td>' + r.citations_before + '</td><td>' + r.citations_after + '</td></tr>').join('');
 document.getElementById('nlr-note').textContent = NLR.dropped + ' ' + NLR.scope + ' Source: ' + NLR._source;
+
+const noteLinkHoldouts = DATA.note_link_holdouts;
+if (noteLinkHoldouts) {
+  document.getElementById('note-link-holdouts-meta').textContent =
+    noteLinkHoldouts.source_pages + ' pages processed · ' + noteLinkHoldouts.scored_pages + ' pages scored';
+  document.getElementById('note-link-holdouts-rows').innerHTML = noteLinkHoldouts.layouts.map(row =>
+    `<tr><th scope="row">${row.layout}</th><td>${row.reference}</td>` +
+    `<td>${row.candidate_detection.accepted_correct_markers}</td><td>${row.baseline.exact}</td>` +
+    `<td>${row.candidate.exact}</td><td>${row.candidate.wrong_destinations}</td>` +
+    `<td>${row.candidate.non_note_hits}</td></tr>`
+  ).join('');
+  document.getElementById('note-link-holdouts').hidden = false;
+}
 
 const noteLinkPilot = DATA.note_link_vlm_pilot;
 if (noteLinkPilot) {

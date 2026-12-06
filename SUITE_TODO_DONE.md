@@ -21248,3 +21248,10 @@ the same three lines and landing them separately would silently revert part of t
   Verified with a warning-free clean Processor Debug build under the shared heavy-work lock, local Markdown and Help anchor checks, the sample ZIP integrity check, and a redacted staged secrets scan.
   No migration written: nothing to migrate.
   <!-- /W50.rc-docs-sync -->
+
+- [x] **W49.note-link-final-check — Independently score the finished footnote/endnote PDFs on untouched books [M · Tier-2]** · §Additional 1.1 release work (lane: segbench,reader) (uses: build,vm) · Completed 2026-12-06 (this commit).
+  Froze the pre-recovery baseline and finished candidate, then compared reopened Apple Vision Process Files PDFs from two reserved books. Across 629 processed pages and 55 scored pages, both revisions and the candidate repeat linked the same 1/10 footnote and 0/88 endnotes, with zero wrong destinations, duplicates or non-note hits. All six PDFs passed veraPDF PDF/A-2b and qpdf. All four raw stream comparisons matched, and the repeat reproduced the links and streams of both books.
+  The candidate located 57/88 endnote markers and linked none. The raw Vision probe also found missing or differently recognized glyphs. The [measurement card and aggregate data](ArchiveProcessor/segbench-results/note-link-final-check.md) feed the `W52.proc-note-link-vlm-ship-owner-ok` decision. Gemini implemented the recovery steps. Codex performed the holdout check.
+  Reader passed its eight existing Segment Export tests and stripped the out-of-range link from actual Processor writer annotations. Export of the Processor fixtures stopped before publication because PDFKit changed the scan's extracted OCR text. `W49.reader-segment-processor-text-check` queues independent confirmation. ArchiveOCRBench includes the new panel.
+  No migration written: nothing to migrate.
+  <!-- /W49.note-link-final-check -->

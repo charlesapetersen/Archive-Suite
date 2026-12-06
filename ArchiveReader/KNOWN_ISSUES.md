@@ -7,6 +7,14 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
+## Manual Review Segment Export can refuse Processor scans with an OCR layer (2026-12-06)
+
+- Reader stripped the printed note link to an omitted page in the Processor writer fixture, then refused the
+  export because the copied scan's OCR text differed after reopening. The scan's rendered appearance and page
+  boxes matched. The same check refused a linked holdout scan and the writer fixture with only the cross-page
+  link. Reader stopped before publishing a PDF. [Reproduction and controls](../ArchiveProcessor/segbench-results/note-link-final-check.md#pdf-and-reader-checks).
+  (queued: W49.reader-segment-processor-text-check)
+
 ## FIXED (W23.m4-fu, 2026-12-06) — Page links opened a window for each citation
 
 Page links now bring an open viewer for the PDF forward and jump to the cited page. To compare passages,

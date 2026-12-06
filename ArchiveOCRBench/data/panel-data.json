@@ -7335,6 +7335,178 @@
   "dropped": "The one link the change removes (B78DWR9G, PDF page 72 to the note page 194) was a synthesized anchor for note 12 placed on the only line between notes 11 and 13; that line is set at the continuation indent (x 0.051 against note starts at 0.035), so it carries note 11 over: the S-091 failure on a real book. Judged from the line geometry, not by reading the page.",
   "scope": "No citation link appears on these works before or after, so S-092's rules are measured by the unit cases only (PrintedNoteLinksTests). The frozen 81-page truth does not sample page 72. On 2026-12-06, W49.proc-note-link-residuals compared the patched rules with 7b0d04d4d using one Vision read per page across the same 246 pages. Both versions found 19 note links in SPCEX6ZG, 352 in B78DWR9G and none in UBSMGH6J. All source and destination rectangles matched. Neither version found citation links."
  },
+ "note_link_holdouts": {
+  "item": "W49.note-link-final-check",
+  "baseline_commit": "f31666f331d14e63b2bd23d5bc742e6a0e4e2321",
+  "candidate_commit": "71716e467efd3f479f025ee0b9ec36d972c6d567",
+  "source_pages": 629,
+  "scored_pages": 55,
+  "reference": 98,
+  "layouts": [
+   {
+    "layout": "Same-page symbol footnotes",
+    "source_pages": 221,
+    "scored_pages": 23,
+    "reference": 10,
+    "baseline": {
+     "exact": 1,
+     "skipped": 9,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 1,
+     "emitted_in_complete_output": 1
+    },
+    "candidate": {
+     "exact": 1,
+     "skipped": 9,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 1,
+     "emitted_in_complete_output": 1
+    },
+    "candidate_repeat": {
+     "exact": 1,
+     "skipped": 9,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 1,
+     "emitted_in_complete_output": 1
+    },
+    "candidate_detection": {
+     "accepted_correct_markers": 1,
+     "missed_exact_classification": {
+      "vision_glyph_omission_or_unlocated_box": 7,
+      "geometry_filter_or_marker_reconciliation": 2
+     }
+    },
+    "candidate_repeat_consistency": {
+     "same_link_geometry_and_exact_destinations": true,
+     "same_reading_page_streams": true,
+     "links_removed": 0,
+     "links_added": 0
+    }
+   },
+   {
+    "layout": "Backmatter endnotes",
+    "source_pages": 408,
+    "scored_pages": 32,
+    "reference": 88,
+    "baseline": {
+     "exact": 0,
+     "skipped": 88,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 0,
+     "emitted_in_complete_output": 0
+    },
+    "candidate": {
+     "exact": 0,
+     "skipped": 88,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 0,
+     "emitted_in_complete_output": 0
+    },
+    "candidate_repeat": {
+     "exact": 0,
+     "skipped": 88,
+     "wrong_destinations": 0,
+     "wrong_entry_on_page": 0,
+     "wrong_page": 0,
+     "wrong_chapter_or_section": 0,
+     "non_note_hits": 0,
+     "duplicate_annotations": 0,
+     "emitted_on_sampled_pages": 0,
+     "emitted_in_complete_output": 0
+    },
+    "candidate_detection": {
+     "accepted_correct_markers": 57,
+     "missed_exact_classification": {
+      "marker_detected_but_link_inexact_or_skipped": 57,
+      "vision_glyph_substitution": 5,
+      "vision_glyph_omission_or_unlocated_box": 23,
+      "geometry_filter_or_marker_reconciliation": 3
+     }
+    },
+    "candidate_repeat_consistency": {
+     "same_link_geometry_and_exact_destinations": true,
+     "same_reading_page_streams": true,
+     "links_removed": 0,
+     "links_added": 0
+    }
+   }
+  ],
+  "paired_page_bootstrap_95ci_percentage_points": [
+   0.0,
+   0.0
+  ],
+  "pdfa_2b_outputs_passing": 6,
+  "pdfa_2b_outputs_checked": 6,
+  "qpdf_outputs_passing": 6,
+  "raw_stream_comparisons_matching": 4,
+  "raw_stream_comparisons_checked": 4,
+  "existing_annotation_comparisons_matching": 4,
+  "generated_annotations_before_linking": 0,
+  "processor_writer_control": {
+   "PDF_A_2b": true,
+   "qpdf_clean": true,
+   "raw_streams_unchanged": true,
+   "preexisting_note_links_preserved": 1,
+   "cross_page_note_links_added": 1
+  },
+  "reader_export": {
+   "baseline_commit": "71716e467efd3f479f025ee0b9ec36d972c6d567",
+   "existing_xctests_passed": 8,
+   "existing_partial_export_stripped_out_of_range_and_rejected_ordinary_missing_target": true,
+   "real_holdout": {
+    "prepared_for_publication": false,
+    "out_of_range_links_removed_from_in_memory_copy": 0,
+    "refusal": "PDFKit extracted text changed on the copied scan page",
+    "render_and_page_boxes_matched": true,
+    "non_whitespace_text_matched": false
+   },
+   "processor_writer_control": {
+    "prepared_for_publication": false,
+    "out_of_range_links_removed_from_in_memory_copy": 1,
+    "refusal": "PDFKit extracted text changed on the copied scan page",
+    "render_and_page_boxes_matched": true,
+    "non_whitespace_text_matched": false
+   },
+   "processor_cross_only_control": {
+    "prepared_for_publication": false,
+    "out_of_range_links_removed_from_in_memory_copy": 1,
+    "refusal": "PDFKit extracted text changed on the copied scan page",
+    "render_and_page_boxes_matched": true,
+    "non_whitespace_text_matched": false
+   }
+  },
+  "process_files_wall_seconds": {
+   "baseline-run": 2022.4,
+   "candidate-run": 2059.0,
+   "candidate-repeat": 1998.0
+  },
+  "paid_api_usd": 0
+ },
  "farmshare": {
   "truth": [
    {
