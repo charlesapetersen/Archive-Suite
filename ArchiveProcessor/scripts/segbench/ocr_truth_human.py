@@ -318,7 +318,9 @@ def make_keying_server(work_dir: Path, reader: str, host: str = "127.0.0.1", por
 
 def _transcription_words(text: str) -> tuple[list[str], set[int]]:
     """Tokenize like the baseline comparison, recording which words were bracketed guesses."""
-    normalized = unicodedata.normalize("NFKC", text).translate(T.QUOTES)
+    # Standalone `---` lines mark optional floating blocks for block-order-invariant scoring; ignore in word diffing.
+    stripped = re.sub(r"(?m)^\s*---\s*$", "", text)
+    normalized = unicodedata.normalize("NFKC", stripped).translate(T.QUOTES)
     ranges = collections.deque()
     removed = 0
 

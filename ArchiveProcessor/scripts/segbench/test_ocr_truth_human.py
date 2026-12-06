@@ -419,6 +419,41 @@ class CompareSettleAndRescoreTests(unittest.TestCase):
                 H.rescore_with_truth(sources, pages, drafted_dir, human_dir, baseline_summary,
                                      "unsettled", out_dir, metadata={"settled_page_ids": ["p001"]})
 
+    def test_word_f1_and_floating_block_scoring(self):
+        import ocr_panel_score as S
+
+        truth = "Chart 3: Freight\n---\n0 10 20 30\n---\nCash Dividends\nExecutive Compensation"
+        reordered = "Chart 3: Freight\nCash Dividends\nExecutive Compensation\n0 10 20 30"
+        scrambled_within = "3 Chart: Freight\nDividends Cash\nCompensation Executive\n30 20 10 0"
+
+        r_reord = S.score(truth, reordered)
+        self.assertAlmostEqual(r_reord["word_f1"], 1.0, places=6)
+        self.assertLess(r_reord["nes"], 0.85)
+        self.assertAlmostEqual(r_reord["nes_blocks"], 1.0, places=6)
+
+        # Two clean floating blocks swapped -> exact 1.0 on nes_blocks and word_f1.
+        t2 = "Axis 0 10 20 30\n---\nCash Dividends Executive Compensation"
+        h2 = "Cash Dividends Executive Compensation\nAxis 0 10 20 30"
+        r2 = S.score(t2, h2)
+        self.assertAlmostEqual(r2["word_f1"], 1.0, places=6)
+        self.assertAlmostEqual(r2["nes_blocks"], 1.0, places=6)
+        self.assertLess(r2["nes"], 0.6)
+
+        # Scrambling words inside blocks still penalizes nes_blocks.
+        r_scram = S.score(truth, scrambled_within)
+        self.assertAlmostEqual(r_scram["word_f1"], 1.0, places=6)
+        self.assertLess(r_scram["nes_blocks"], 0.8)
+
+        # Standalone --- separator is ignored by _transcription_words during two-reader comparison.
+        w_with, _ = H._transcription_words("Hello world\n---\nMargin note")
+        w_without, _ = H._transcription_words("Hello world\nMargin note")
+        self.assertEqual(w_with, w_without)
+
+        # Aggregate exposes word_f1 and word_f1_answered.
+        agg = S.aggregate([{**r2, "ok": True}])
+        self.assertAlmostEqual(agg["word_f1"], 1.0, places=6)
+        self.assertAlmostEqual(agg["word_f1_answered"], 1.0, places=6)
+
 
 if __name__ == "__main__":
     unittest.main()

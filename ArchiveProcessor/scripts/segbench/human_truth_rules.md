@@ -31,7 +31,12 @@
 7. **Tables and forms.**
    - Type one row per line and separate cells with `" | "` (space, vertical bar, space).
    - Keep row headers, column headers, and filled-in values; leave out blank fill lines (`_______`) and empty checkboxes.
-8. **Page metadata fields (below the text box).**
+8. **Floating blocks with ambiguous reading order (optional).**
+   - Sometimes a page has separate pieces of text whose order has no single right answer — for example, a chart's legend next to its axis labels, a standalone margin note that does not point to a specific line, or a detached rubber stamp.
+   - When the order between those blocks is genuinely ambiguous, put a line containing **only** `---` between the independent blocks (for example: main text, then a blank line, `---`, a blank line, and the margin note or chart legend).
+   - Do **not** use `---` between normal paragraphs, sentences, or multi-column newspaper columns where the reading order is clear.
+   - The scorer ignores the `---` line itself and checks word order strictly *within* each block while allowing models to place those floating blocks in any order without penalty.
+9. **Page metadata fields (below the text box).**
    - **Kind of writing:** Choose the writing that covers most of the page's main text: `typewritten`, `printed`, `handwritten`, or `mixed` (when no single kind covers most of the page).
    - **Table or form:** Check `yes` if the page is mostly a table or a structured form with fields; otherwise `no`.
    - **Page note (optional):** Flag anything unusual (rotated page, upside-down stamp, unreadable corner, crossed-out words, possible duplicate page).
@@ -49,6 +54,7 @@ Before scoring (`ocr_panel_score.normal` on `S0`, and `ocr_truth.words` during t
 - **Bullets:** `•`, `*`, and a standalone `- ` at the start of a line all fold to `*`.
 - **Compatibility ligatures and spacing:** `ﬁ` → `fi`, `ﬂ` → `fl`, non-breaking spaces → regular spaces (Unicode NFKC).
 - **Empty checkboxes and bullet symbols:** Stripped during two-reader comparison.
+- **Floating-block separators (`---` on its own line):** Stripped from literal text scoring and used only to mark independent blocks whose relative order is genuinely ambiguous.
 
 What the scorer **does keep distinct** (so get these right):
 - **Case** (`Senate` vs `senate`) in NES and chrF,
@@ -162,3 +168,28 @@ Status: Permanent
 Supervisor remarks: Transferred from St. Louis branch, Oct. 1952.
 ```
 *Note:* Empty checkboxes (`Temporary`) are omitted; the checked status value (`Permanent`) is kept; printed headers and typed/handwritten entries are roughly equal, so `kind` is `mixed` and `table_form` is `yes`.
+
+---
+
+### Example 5 — Chart or Page with Floating Blocks (`---`)
+
+**What the invented page shows:**
+- Printed chart titled `Chart 2: REGIONAL RAIL FREIGHT, 1924-1929` with vertical axis numbers (`0  20  40  60`), a floating legend box off to the right (`Coal`, `Grain`, `Timber`), and a handwritten note written vertically in the left margin (`Compare with 1930 ledger`).
+
+**How to key it:**
+```text
+Chart 2: REGIONAL RAIL FREIGHT, 1924-1929
+0 20 40 60
+1924 1925 1926 1927 1928 1929
+
+---
+
+Coal
+Grain
+Timber
+
+---
+
+Compare with 1930 ledger
+```
+*Note:* Word order stays strict inside each block, while the `---` lines tell the scorer that placing the legend or margin note before or after the axis labels is equally valid.

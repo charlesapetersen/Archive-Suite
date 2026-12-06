@@ -5,6 +5,7 @@ Requires rapidfuzz, regex and sacrebleu==2.5.1 (see ocr-panel-requirements.txt).
 from __future__ import annotations
 import collections
 import csv
+import itertools
 import json
 import random
 import re
@@ -46,6 +47,7 @@ HISTORICAL_MAP = {'ſ': 's', 'ꝛ': 'r', 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 
 # Combining abbreviation marks (macron, tilde, overline, the superscript letters) a mapped score drops.
 ABBREVIATION_MARKS = re.compile('[̃̄̅̾ͣ-ͯᷓ-ᷴ]')
 BIDI_CONTROLS = re.compile('[‎‏‪-‮⁦-⁩]')
+FLOATING_BLOCK_SEP = re.compile(r'(?m)^\s*---\s*$')
 GRAPHEME = regex.compile(r'\X')
 CJK = re.compile('[⺀-鿿가-힯豈-﫿\U00020000-\U0003134f]')
 
@@ -77,6 +79,7 @@ def normal(text, keep=frozenset(), hyphens=False):
     A prose dash, hyphenation and punctuation otherwise remain; no spelling corrections.
     Bidi control marks are dropped: truth is in logical order and is never reordered.
     """
+    text = FLOATING_BLOCK_SEP.sub('\n', text)
     text = BIDI_CONTROLS.sub('', compat_fold(text, keep)).translate(str.maketrans(
         {'‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '−': '-', '|': ' ', '•': '*'}))
     if hyphens:
@@ -111,11 +114,35 @@ def no_marks(text):
         c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn'))
 
 
+def nes_block_invariant(raw_truth, raw_hyp, keep=frozenset(), hyphens=False):
+    """Block-order-invariant NES for truths with floating blocks separated by standalone `---` lines.
+
+    Preserves strict word order within each block while choosing the best permutation of blocks
+    against `raw_hyp` (exact over all permutations for <=6 blocks; position-ordered fallback for >6).
+    """
+    blocks = [b for part in FLOATING_BLOCK_SEP.split(raw_truth)
+              if (b := normal(part, keep, hyphens))]
+    hyp = normal(raw_hyp, keep, hyphens)
+    if len(blocks) <= 1:
+        return nes(blocks[0] if blocks else '', hyp)
+    if len(blocks) <= 6:
+        return max(nes(' '.join(perm), hyp) for perm in itertools.permutations(blocks))
+    # Fallback for >6 floating blocks: sort each block by its earliest token-anchor position in hyp.
+    hyp_low = hyp.lower()
+    def anchor(blk):
+        ws = tokens(blk)
+        pos = [hyp_low.find(w) for w in ws[:6] if hyp_low.find(w) >= 0]
+        return min(pos) if pos else len(hyp_low)
+    ordered = sorted(blocks, key=anchor)
+    return max(nes(' '.join(blocks), hyp), nes(' '.join(ordered), hyp))
+
+
 def score(truth, hyp, stratum='S0'):
     opt = STRATA[stratum]
     raw_truth, raw_hyp = truth, hyp
-    truth = normal(truth, opt.get('keep', frozenset()), opt.get('hyphens', False))
-    hyp = normal(hyp, opt.get('keep', frozenset()), opt.get('hyphens', False))
+    keep, hyphens = opt.get('keep', frozenset()), opt.get('hyphens', False)
+    truth = normal(truth, keep, hyphens)
+    hyp = normal(hyp, keep, hyphens)
     n = max(len(truth), len(hyp))
     chrf = CHRF2.sentence_score(hyp, [truth]).score / 100 if n else 1.
     # Like Vision OCR's contested text, the literal marker isn't a scored word.
@@ -125,9 +152,12 @@ def score(truth, hyp, stratum='S0'):
     a, b = collections.Counter(tokens(known)), collections.Counter(tokens(reading))
     nwords, nhyp = sum(a.values()), sum(b.values())
     matched = sum((a & b).values())
-    out = {'nes': nes(truth, hyp), 'chrf': chrf, 'words': nwords, 'hyp_words': nhyp,
+    word_f1 = 2 * matched / (nwords + nhyp) if (nwords + nhyp) else 1.
+    out = {'nes': nes(truth, hyp), 'word_f1': word_f1, 'chrf': chrf, 'words': nwords, 'hyp_words': nhyp,
            'missed': nwords - matched, 'added': nhyp - matched,
            'illegible': len(re.findall(r'\[illegible\]', truth, flags=re.I))}
+    if FLOATING_BLOCK_SEP.search(raw_truth):
+        out['nes_blocks'] = nes_block_invariant(raw_truth, raw_hyp, keep, hyphens)
     if opt.get('mapped'):
         h = lambda t: normal(historical(compat_fold(t)), hyphens=opt.get('hyphens', False))
         out['nes_mapped'] = nes(h(raw_truth), h(raw_hyp))
@@ -153,11 +183,19 @@ def paired(a, b, rounds=10000, seed=0):
 
 def aggregate(rr):
     n = len(rr); words = sum(r['words'] for r in rr); answered = [r for r in rr if r['ok']]
+    def wf1(r):
+        if 'word_f1' in r:
+            return r['word_f1']
+        w, hw = r['words'], r.get('hyp_words', r['words'] - r['missed'] + r['added'])
+        matched = max(0, w - r['missed'])
+        return 2 * matched / (w + hw) if (w + hw) else 1.
     return {'n': n, 'ok': len(answered),
             'failed': 1 - len(answered) / n if n else 0,
             # Plan §4: failures are their own figure, and NES over the answered pages halves the paired SD.
             'nes_answered': sum(r['nes'] for r in answered) / len(answered) if answered else 0,
             'nes': sum(r['nes'] for r in rr) / n if n else 0,
+            'word_f1_answered': sum(wf1(r) for r in answered) / len(answered) if answered else 0,
+            'word_f1': sum(wf1(r) for r in rr) / n if n else 0,
             'chrf': sum(r['chrf'] for r in rr) / n if n else 0,
             'miss': sum(r['missed'] for r in rr) / words if words else 0,
             'add': sum(r['added'] for r in rr) / words if words else 0,
