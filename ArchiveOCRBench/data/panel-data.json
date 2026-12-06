@@ -7012,7 +7012,13 @@
    "unflagged": 1,
    "std": 1.17,
    "batch": 0.46,
-   "source": "options.md"
+   "source": "options.md",
+   "repeat": {
+    "nocheck": 83.4,
+    "checks": 24.2,
+    "after": 97.2,
+    "unflagged": 3
+   }
   },
   {
    "name": "Corpus-trained Qwen3.5 2B on this Mac (no key) (prompt c3, 8-bit on this Mac)",

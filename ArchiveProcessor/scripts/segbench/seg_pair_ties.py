@@ -257,6 +257,8 @@ def render(out) -> str:
          f"its gap is under the practical floor of {SR.SEG_TIE_FLOOR} points of pages exact; the interval is shown and "
          f"makes no tie. The settings table applies it (`settings_routes.py` `SEG_TIE_FLOOR`, {floor_ties} of "
          f"{len(out['pairs'])} pairs tie). The interval column records the former rule.", "",
+         "The table uses GLM's original c3 run. The [matched GLM repeat](seg-glm-c3-rerun.md) reports the "
+         "observed rerun change and retests the two cost ties.", "",
          f"Offline from cached answers; $0, no model call or upload. Each route's pages in an exact document, no "
          f"checking, on the two test boxes' {out['pages']} common-support document pages ({out['documents']} truth "
          "documents, Stanton and RG165, window offset 0), at its own frozen rule and level. Every pair is compared "
@@ -268,7 +270,7 @@ def render(out) -> str:
          "3.2 points (SEG-10; the 2B on Stanton 75.3, 76.1 and 78.6%, seg-window-modality.md; seg-kit-gate.md "
          "§Reading). The column *with the floor* calls a pair different only when its interval clears 0 and its near "
          "end also clears the larger recorded floor of its two routes (" + ", ".join(
-             f"{k} {v}" for k, v in out["rerun_floor"].items()) + " points; a cloud route has none recorded, so 0).", "",
+             f"{k} {v}" for k, v in out["rerun_floor"].items()) + " points; cloud routes used 0 in that analysis).", "",
          "| route | exact pages | pages exact | rerun floor |", "|---|---:|---:|---:|"]
     for k, v in sorted(r.items(), key=lambda kv: -kv[1]["exact_pages"]):
         fl = out["rerun_floor"].get(k)
@@ -351,8 +353,8 @@ def render(out) -> str:
               "(Gemini 3.7's offsets move pages exact 2.5 points on g1, 5.2 on g2: seg-g2-offsets.md), which pairing on "
               "the same windows takes out of the comparison, nor a rerun: a fixed window does not give a fixed answer. "
               "Byte-identical vLLM reruns of the self-hosted students moved a box 1.4-3.2 points (SEG-10), and the "
-              "'with the floor' column carries the 3.2 for every pair with a student. No cloud route has an "
-              "identical-window rerun scored, so its floor is counted as 0.",
+              "'with the floor' column carries the historical 3.2 for every pair with a student and 0 for cloud routes. "
+              "The matched GLM repeat reports cloud rerun movement separately.",
         scope="Pages exact with no checking only. Not a forecast for other material; per-box intervals are not formed "
               "(two boxes); checking cost and after-checking figures are compared as before.")
     return "\n".join(L) + "\n"

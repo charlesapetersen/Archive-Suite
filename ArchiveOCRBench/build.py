@@ -405,6 +405,8 @@ def segmentation(op):
     level frozen on the development boxes for the 98% bar: options.md's five, then cheap-models.md's finalists."""
     options = json.loads((RESULTS / "options.json").read_text())
     chatgpt = options.get("c3_refit", {}).get("chatgpt")
+    glm_repeat_path = RESULTS / "seg-glm-c3-rerun.json"
+    glm_repeat = json.loads(glm_repeat_path.read_text()) if glm_repeat_path.exists() else None
     seg = []
     for c in table_after(OPTIONS_MD.read_text(), "## The five figures"):
         std, batch = money_cells(c[5])
@@ -419,6 +421,15 @@ def segmentation(op):
             row.update(name=c[0] + where, std=None, batch=None, mac=True)
         if c[0].startswith("GLM") and refit_c1("glm"):
             row.update(name=c[0] + " (prompt c3)")
+            if glm_repeat:
+                no_check, after = glm_repeat["no_check"], glm_repeat["after_check"]
+                photos = sum(box["photos"] for box in glm_repeat["by_box"].values())
+                row["repeat"] = {
+                    "nocheck": round(100 * no_check["exact_a"] / no_check["pages"], 1),
+                    "checks": round(100 * sum(box["checks"][1] for box in glm_repeat["by_box"].values()) / photos, 1),
+                    "after": round(100 * after["exact_a"] / after["pages"], 1),
+                    "unflagged": sum(box["unflagged_errors"][1] for box in glm_repeat["by_box"].values()),
+                }
         if chatgpt and c[0] in ("ChatGPT only", "Claude and ChatGPT together"):
             row.update(name=f"{c[0]} ({chatgpt['model']}, prompt c3)", source=chatgpt["result"])
         # W46.seg-text-tier-app: the app's text-only Gemini 3.8 tier, its level and figures Gemini 3.7 Flash's (gateway).

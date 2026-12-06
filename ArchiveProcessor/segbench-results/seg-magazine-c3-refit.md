@@ -31,6 +31,8 @@ Test boxes (Stanton + RG165), scored once at the frozen level:
 
 OpenRouter: 323 logged calls, $1.0608 of the $2.00 cap (OpenRouter's own usage.cost), 16 unparsed attempts, 3 windows unparsed after the retry (each votes 0.5 on its gaps).
 
+The Stanton gain was 20 exact pages (190 to 210 of 243). The five-page newsletter accounts for five of those pages, from zero to five exact. The other 15 net gains were elsewhere in the box. Replacing just the two newsletter decisions in the c1 answer reproduces the five-page gain. See the [paired attribution and matched c3 repeat](seg-glm-c3-rerun.md).
+
 ## Mac 2B (8-bit MLX)
 
 Level fitted on the development boxes (rule min, 98% of pages right after checking): **<= 0.995**, against <= 0.995 on c1. Held out: Dean <= 0.995, Deaver <= 0.995, Herrnstein <= 0.995; 3 of 3 boxes reach the bar.
@@ -86,6 +88,6 @@ The 2B was fine-tuned on c1 requests (`institutional-compute/train_seg.py` `PROM
 - **Truth.** The owner's development boxes (Dean, Deaver, Herrnstein) for the level and the test boxes (Stanton with the owner's newsletter rulings on the article rule, RG165, with his 2026-11-13 fixes), truth photo labels; no route drafted any of it.
 - **Selection.** The boxes options.py fits and scores on, fixed since 2026-10-11; nothing chosen by a route's answers or ABBYY text.
 - **Comparison.** GLM: c1 and c3 on one route (OpenRouter, Z.AI fp8, reasoning minimal, 1600 px), the same windows, images, Vision text and scorer; only rule 10 differs. 2B: c1 and c3 on the shipped 8-bit Mac build on the development boxes; the replaced test-box figures were the bf16 FarmShare run's (8-bit matched bf16 on the development boxes, 90.3% against 90.5%, seg-students.md).
-- **Noise.** Single runs. The rerun floor is 1.4-3.2 points of pages exact a box (seg-boxes-score.md); the error counts are a few gaps, so a difference of one or two is within noise.
+- **Noise.** These tables use the original runs. Local student repeats moved 1.4-3.2 points of pages exact a box (seg-boxes-score.md). The [matched GLM c3 repeat](seg-glm-c3-rerun.md) reports that route's observed movement separately.
 - **Scope.** The five boxes hold almost no magazine issue, so these figures say what c3 costs or gains on the owner's ordinary boxes; the magazine gain is seg-magazine-c1.md's (Illustrated Review, not held out). The 2B was trained on c1 requests.
 

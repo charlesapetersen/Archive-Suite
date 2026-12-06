@@ -173,6 +173,7 @@ footer p { font-size: 13px; }
     <h2>Segmentation: splitting a box into documents</h2>
     <p>A box is photographed page by page, and the app has to say where one document ends and the next begins. Each approach is scored on two test boxes (Stanton and RG 165) held out until its settings were frozen on three development boxes. "No checking" is the share of document pages that land in exactly the right document if nobody checks anything. Each approach also flags the boundaries it is unsure of. Checking those flags costs the owner's time, so the table counts them per 100 pages and says how many pages end up right after checking.</p>
     <p>ChatGPT and the mix use GPT-6.2 Sol with the article-within-issue prompt. GPT ran on the ChatGPT subscription at $0 in additional charges. Its API prices are estimated from token usage.</p>
+    <p id="seg-repeat" hidden></p>
   </header>
   <section class="panel" id="seg-chart">
     <div class="head"><h2>Without checking</h2><span class="meta">363 pages · 315 boundaries</span></div>
@@ -7771,7 +7772,13 @@ const DATA = {
 "unflagged":1,
 "std":1.17,
 "batch":0.46,
-"source":"options.md"
+"source":"options.md",
+"repeat":{
+"nocheck":83.4,
+"checks":24.2,
+"after":97.2,
+"unflagged":3
+}
 },
 {
 "name":"Corpus-trained Qwen3.5 2B on this Mac (no key) (prompt c3, 8-bit on this Mac)",
@@ -87294,6 +87301,16 @@ function render() {
 const SEG = DATA.segmentation.slice().sort((a, b) => (b.nocheck ?? -1) - (a.nocheck ?? -1));
 SEG.forEach((a, i) => { a.num = i + 1; a.id = 'seg' + i; });
 const pct1 = v => v === null ? '—' : v.toFixed(1) + '%';
+const glmRepeat = SEG.find(a => a.repeat);
+if (glmRepeat) {
+  const {repeat} = glmRepeat;
+  const note = document.getElementById('seg-repeat');
+  note.hidden = false;
+  note.textContent = `GLM c3 scored ${pct1(glmRepeat.nocheck)} on exact grouping in the first run and ${pct1(repeat.nocheck)} on the repeat. ` +
+    `Checks per 100 photos went from ${glmRepeat.checks.toFixed(1)} to ${repeat.checks.toFixed(1)}, and simulated accuracy after checking ` +
+    `went from ${pct1(glmRepeat.after)} to ${pct1(repeat.after)}. Unflagged errors went from ${glmRepeat.unflagged} to ${repeat.unflagged}. ` +
+    'The charts show the first run.';
+}
 const segP = [];
 SEG.filter(a => a.nocheck !== null && a.std !== null && !a.mac).forEach(a => {
   const s = [a.nocheck];

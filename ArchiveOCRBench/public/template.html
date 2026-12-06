@@ -354,6 +354,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <section class="chapter" id="document-sorting" aria-labelledby="sorting-title">
       <div class="section-heading"><h2 id="sorting-title">Sorting a Box of Photos into Separate Documents</h2>
         <p>Where does one letter, memo or report end and the next begin? These tests use photographs from two anonymized archival boxes. Review effort includes looking at box and folder dividers.</p>
+        <p id="seg-repeat" hidden></p>
       </div>
       <div class="pair">
         <article class="card"><h3>Without human checking</h3><p class="note">Share of pages that landed in the exact right document, by price.</p><div class="chart"><canvas id="seg-cost" role="img" aria-label="Share of pages grouped correctly without review, by price"></canvas></div></article>
@@ -1198,6 +1199,16 @@ function drawSegmentation() {
   });
 }
 const sortingWithoutCosts = seg.rows.filter(row => row.nocheck != null && row.std == null);
+const glmRepeat = seg.rows.find(row => row.repeat);
+if (glmRepeat) {
+  const {repeat} = glmRepeat;
+  const note = get("seg-repeat");
+  note.hidden = false;
+  note.textContent = `GLM scored ${pct(glmRepeat.nocheck)} on exact grouping in the first run and ${pct(repeat.nocheck)} on the repeat. ` +
+    `Checks per 100 photos went from ${number(glmRepeat.checks, 1)} to ${number(repeat.checks, 1)}, and simulated accuracy after checking ` +
+    `went from ${pct(glmRepeat.after)} to ${pct(repeat.after)}. Unflagged errors went from ${glmRepeat.unflagged} to ${repeat.unflagged}. ` +
+    'The charts show the first run.';
+}
 if (sortingWithoutCosts.length) {
   get("seg-note").hidden = false;
   get("seg-note").textContent = `${sortingWithoutCosts.map(row => row.name).join(", ")} appears in the review chart and table. No rental timing was recorded.`;

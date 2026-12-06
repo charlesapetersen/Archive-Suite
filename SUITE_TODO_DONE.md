@@ -21295,3 +21295,11 @@ the same three lines and landing them separately would silently revert part of t
   All 119 ArchiveProcessorTests passed via xcrun xctest. PDFKit and PDFium read the same links and outline from scratch output. Both merge routes preserved every fixture JPEG byte for byte, and the navigation patch also preserved the stored PDF content streams and the existing note link. veraPDF accepted the enabled and disabled object-copy outputs and the enabled Quartz output as PDF/A-2b. Reader’s Segment Export regression passed with partial and complete selections. Three focused Tart tests passed with the screenshots inspected, and the release-driver and write-surface lints passed.
   No migration written: nothing to migrate.
   <!-- /W52.proc-toc-index-links-app -->
+
+- [x] **W46.p21-glm-rerun-floor — Check the GLM c3 segmentation recommendation on one matched repeat [S]** · §Document processing review — W46 (lane: segbench) (uses: light,paid) · Completed 2026-12-06 (this commit).
+  Repeated all 123 frozen Stanton and RG165 windows on OpenRouter's Z.AI fp8 GLM-5.3 Flash route at the existing 0.900 checking level. All 123 requests parsed on the first attempt, with zero transport or parse failures. Estimated $0.43 and spent $0.4277. The original test subset took 126 calls, with three parse retries.
+  Exact pages without checking fell from 286/325 to 271/325 (−4.62 points, paired 95% interval −11.90 to +0.32), a loss of 16 pages and gain of one. Checks went from 85 to 88 and unflagged errors from one to three. The repeat trailed Claude by 5.54 points and Gemini text by 4.31, breaking both cost ties under the owner's two-point rule.
+  Correction to W47.wh-seg-magazine-c3-refit: five of Stanton's original 20 net gained pages came from splitting the newsletter by article. The other 15 came from elsewhere and vanished on repeat. All five newsletter pages stayed exact. [Paired report and measurement card](ArchiveProcessor/segbench-results/seg-glm-c3-rerun.md).
+  Rebuilt ArchiveOCRBench and verified 29 ArchiveOCRBench and 90 focused segbench Python tests. The private benchmark cache retains the paid replies, request ledger and scoring scripts for offline replay.
+  No migration written: nothing to migrate.
+  <!-- /W46.p21-glm-rerun-floor -->

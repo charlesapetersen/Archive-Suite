@@ -571,7 +571,7 @@ def export_segmentation(built):
             "Same model at OpenRouter rates" if row.get("farmshare") and row["std"] is not None else
             "Rented GPU (timing not recorded)" if row["std"] is None else "Published cloud rate estimate"
         )
-        rows.append({**select(row, "nocheck", "checks", "after", "unflagged", "batch", "range"),
+        rows.append({**select(row, "nocheck", "checks", "after", "unflagged", "batch", "range", "repeat"),
                      "name": name, "price_basis": price_basis, "std": 0.0 if row.get("mac") else row["std"]})
 
     labels = {

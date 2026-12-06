@@ -22,6 +22,8 @@ What the bench has measured, as one page you can read and share. It has seven pa
    checking chart (`#seg-check-canvas`, `W49.bench-seg-check-chart`, grouping and labelling coincident routes such
    as Claude only and Claude with ChatGPT) and table, the checks per 100 pages each needs, the pages right after
    checking, and the errors left unflagged.
+   [One matched GLM c3 repeat](../ArchiveProcessor/segbench-results/seg-glm-c3-rerun.md) measures run-to-run
+   movement at the frozen level. The charts use the original run and show the repeat figures beside them.
 3. **Handwriting on the Mac.** The on-device handwriting readers the Vision OCR lab measured on its own 19
    handwritten truth pages, as missed and added words. A different truth set and score from part 1; the pick and
    runner-up are also on part 1's charts as Mac routes, scored by NES (W41.mac-local-hw).
