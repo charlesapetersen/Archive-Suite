@@ -620,3 +620,46 @@ but keep it in git for reproducibility until adoption is final.
 The §7 gate passes with zero unaccepted flags; the owner has audited the stratified sample and adopted the
 fresh store; multi-date + Related-notes ship in Archive Notes (all apps build/test green); `SUITE_TODO.md`
 is reconciled and this full plan is retained.
+
+---
+
+## 13. Owner sample review & upgraded converter reference (2026-12-05)
+
+On 2026-12-05, the owner tested the 136-item playable sample in Archive Notes and locked several concrete
+refinements before the full migration (which is now sequenced **after `W49.colab-corpus-convert`** so the
+102k archival corpus converts first):
+
+- **Reference converter saved in git:** [`ArchiveNotes/tools/devonthink-import/devonthink_to_notes.py`](../ArchiveNotes/tools/devonthink-import/devonthink_to_notes.py)
+  (verified on the 136-item sample: 0 raw `file://`/`zotero://`/Scannable Cite strings left in prose,
+  469 native source blocks created, 233/234 archival links resolved, 137 split-spacing OCR runs repaired).
+- **Package & marker:** emit `<Name>.archivenotes` with `.archive-suite-root.json` (`kind: "notes"`) so
+  `StoreFolderChooser` opens the library directly.
+- **Native Archive Notes formatting:**
+  - Emit `<mark>…</mark>` for yellow highlights (`MarkdownAttributes.swift`, NOT `==…==`), strictly excluding
+    white (`#ffffff`) CSS backgrounds that `textutil` emits on ordinary spans.
+  - Emit `<u>…</u>` for underlines, `<s>…</s>` for strikethrough, `<sup>`/`<sub>`, and merge adjacent styled
+    runs moving edge whitespace outside `**…**`/`*…*` (zero `****`/`******` artifacts).
+  - Normalize `\r`/`\u00a0` and strip `\u00ad` soft hyphens.
+- **In-place provenance chips (never move links to the top of the note):**
+  - Keep extract `note-passage` chips right where the trailing source link sat (bottom of the extract), and
+    expand body `reader-doc` and `zotero-item` chips in place.
+  - Chip vertical breathing room is queued in Archive Notes itself (`W52.notes-chip-vertical-padding`) rather
+    than injecting `&nbsp;` hacks into `.md` files.
+- **Complete link & metadata conversion (nothing left raw):**
+  - Capture Zotero references from RTF hyperlinks, plain-text `zotero://…`, Scannable Cite `{ | … |zu:…:KEY}`
+    strings, and DEVONthink `URL`/`Comment` fields; canonicalize to `library: library` +
+    `zotero://select/library/items/<KEY>`; strip raw `zotero://` and Scannable Cite clutter from the body.
+    *(Owner noted a future Archive Notes affordance — **"Copy Scannable Cite"** on Zotero chips — tracked in
+    `ArchiveNotes/POTENTIAL_FEATURES.md`.)*
+  - Repair broken spaced plain-text DEVONthink links such as
+    `x- devonthink-item://34B76533-BC1E- 42B5-B199-12FAF3BE464C` (spaces in scheme or anywhere in UUID).
+  - Resolve `Photo Database.dtBase2` cross-DB links via `--photo-db-manifest` (UUID → filename → Archival Photos
+    durable `archivereader://` chip), never importing `Photo Database.dtBase2` as notes.
+- **Systematic split-spacing OCR repair:** lexicon-verified Viterbi segmentation over `/usr/share/dict/words`
+  plus clean corpus vocabulary (≥85% known-word coverage, strict word-boundary horizontal-space spans) repairs
+  PDF-copy spacing defects (e.g. `stud e n t s c o u l d b e f o u n d …` → `students could be found …`).
+- **Owner calls on Trash, tags, quality, and decades (2026-12-05):**
+  - **Skip DEVONthink `Trash`** and all `/Trash/...` folders (and empty `Template` + `Copy` placeholders).
+  - **Keep user numbered tags** (such as `1 Ideas`, `20 Biographical detail`, `30 Basic Timeline`) as normal
+    subject tags; strip only `0 Note Excerpts`, `10 Good Note Excerpts` (→ 2★), and `12 Best Note Excerpts` (→ 3★).
+  - Map decade aliases (`1920s`, `1950s`, `1960s`) to Archive Notes' native `date_precision: decade`.
