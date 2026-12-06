@@ -21159,3 +21159,9 @@ the same three lines and landing them separately would silently revert part of t
 - [x] **W49.proc-external-server-turns-verify — Verify and fix S-102: own-server requests bypassed the supervisor turn** · §The settings layer — W46.settings · SHIPPED 2026-12-06 (this commit)
   Tagging, classification, Gemma, and 2B warm-up reached a scratch loopback server during a held managed read on unpatched code. Local chat, Gemma, and both 2B requests now take the supervisor turn. Gemma can use its own stage's turn, queued cancellation sends nothing, and stop and unload failures have separate own-server messages. The 68 XCTest cases, local-models contract, and release-driver lint passed under the heavy-work lock. [Verification](verification/evidence/processor/W49.proc-external-server-turns-verify.md).
   <!-- /W49.proc-external-server-turns-verify -->
+
+- [x] **W49.proc-s111-verify — Verify and fix S-111: a same-Mac 2B voter can call its server during managed-model work [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Reproduced the overlap for both the warm-up and the image-backed vote on unpatched code. With `07411ad33`, both wait for the managed worker to exit. Cancelling either while queued sends nothing. Cancelling it during HTTP disconnects the app's request and lets the managed read proceed.
+  Verified the Debug build, all 68 Processor unit tests, local-models and segmentation-engine checks, and release-driver lint under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s111-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s111-verify -->

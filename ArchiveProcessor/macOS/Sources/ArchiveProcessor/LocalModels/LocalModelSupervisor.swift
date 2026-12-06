@@ -770,6 +770,7 @@ final class LocalModelSupervisor {
     }
 
     var residentModel: Model? { resident?.model }
+    var waitingTurnCount: Int { waiters.count }
     func simulateMemoryPressure(critical: Bool) { memoryPressure(critical: critical) }
 #else
     private func note(_ event: String) {

@@ -1985,9 +1985,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Segmentation/LocalSegmenter.swift, LocalWindowTransport.send and call; LocalModels/LocalModelSupervisor.swift, withExternalServerTurn (HEAD).
 - **Suspected behaviour:** A same-Mac external server's warm-up and inference use the MLX HTTP slot without acquiring the app-managed worker's turn. S-102 includes this path. The suspected overlap concerns requests and the managed worker, not idle memory owned by the server.
 - **Would confirm or clear it:** Hold an app-managed stand-in read open and observe whether the same-Mac segmenter's warm-up or window request starts before the supervisor turn is free. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s111-verify` follows up on window votes and voter cancellation. S-102 confirmed the
-  unpatched warm-up overlap and routed both requests through the supervisor turn.
-  [Warm-up evidence and fix](evidence/processor/W49.proc-external-server-turns-verify.md).
+- **Status:** `fixed` — `07411ad33` routed both requests through the supervisor turn as part of S-102.
+  `W49.proc-s111-verify` reproduced the warm-up and image-backed vote overlap and verified ordering and
+  cancellation for both requests with that fix in place.
+  [S-111 verification](evidence/processor/W49.proc-s111-verify.md) ·
+  [S-102 fix](evidence/processor/W49.proc-external-server-turns-verify.md).
 
 ### S-112 · A failed printed-note linking pass can leave no user-visible warning
 

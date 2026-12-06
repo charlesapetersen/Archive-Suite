@@ -436,17 +436,51 @@ enum LocalModelSupervisorContract {
         import json, os, sys
         from http.server import BaseHTTPRequestHandler, HTTPServer
         root, portfile, log = sys.argv[1:]
+        def record(event):
+            with open(log, "a") as f:
+                f.write(event + "\n")
         class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/v1/models":
+                    self.reply({"data": []})
+                else:
+                    self.send_error(404)
             def do_POST(self):
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 model = request["model"]
-                route = request["messages"][0]["content"] if model == "own-text" else model
+                content = request["messages"][0]["content"]
+                route = content if model == "own-text" else model
+                if model.startswith("s111-"):
+                    phase = "warm" if request["max_tokens"] == 1 else "vote"
+                    route = f"{model}/{phase}"
                 reading = int(os.path.exists(os.path.join(root, "hold-start")))
                 workers = len(os.listdir(os.path.join(root, "alive")))
-                with open(log, "a") as f:
-                    f.write(f"{route}: active={reading} workers={workers}\n")
+                record(f"{route}: active={reading} workers={workers}")
                 answer = '{"collection_title": "Fixture papers"}' if model == "gemma-3-12b-it-fixture" else "OK"
-                body = json.dumps({"choices": [{"message": {"content": answer}, "finish_reason": "stop"}]}).encode()
+                if model.startswith("s111-"):
+                    if model == "s111-active-" + phase:
+                        # Leave the response pending until URLSession closes the request.
+                        self.connection.settimeout(8)
+                        try:
+                            if not self.connection.recv(1):
+                                record(f"{route}: disconnected")
+                        except ConnectionResetError:
+                            record(f"{route}: disconnected")
+                        except TimeoutError:
+                            record(f"{route}: timed out waiting for disconnect")
+                        return
+                    if phase == "vote":
+                        if [part["type"] for part in content] != ["image_url"] * 3 + ["text"]:
+                            self.send_error(400, "Expected three page images and a prompt")
+                            return
+                        answer = json.dumps({
+                            "pages": [{"page": n, "kind": "document"} for n in range(1, 4)],
+                            "boundaries": [{"between": [n, n+1], "decision": "continue",
+                                            "cue": "same letter", "confidence": 0.98} for n in range(1, 3)]
+                        })
+                self.reply({"choices": [{"message": {"content": answer}, "finish_reason": "stop"}]})
+            def reply(self, payload):
+                body = json.dumps(payload).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -586,7 +620,108 @@ enum LocalModelSupervisorContract {
         } else {
             checks.append(("S-102 stopping an active turn reports an own-server failure", false, "wrong result"))
         }
+        checks += await segmenterRequests(supervisor: supervisor, model: model, baseURL: baseURL,
+                                          photo: photo, hold: hold, release: release, arrivals: arrivals)
         await ContainerLabelGemma.forget()
+        return checks
+    }
+
+    private static func segmenterRequests(supervisor: LocalModelSupervisor, model: LocalModelSupervisor.Model,
+                                          baseURL: String, photo: URL, hold: URL, release: URL,
+                                          arrivals: () -> [Substring]) async -> [(String, Bool, String)] {
+        guard let jpeg = try? Data(contentsOf: photo),
+              let spec = try? SegmentationOptions.loadBundled().spec(for: .local) else {
+            return [("S-111 prepare the window voter fixture", false, "missing image or local approach")]
+        }
+        var checks: [(String, Bool, String)] = []
+        func check(_ name: String, _ passed: Bool, _ seen: [Substring]) {
+            checks.append(("S-111 \(name)", passed, "\(seen)"))
+        }
+        func engine(_ name: String) -> WindowSegmenter {
+            WindowSegmenter(transport: LocalWindowTransport(baseURL: baseURL, modelID: "s111-\(name)"),
+                            retryDelay: .zero)
+        }
+        let pages = (1...3).map { PageInput(jpeg: jpeg, text: "Letter page \($0)") }
+        func vote(_ engine: WindowSegmenter) -> Task<WindowSegmentation, Error> {
+            Task { try await engine.segment(pages: pages, photoKinds: [nil, nil, nil], approach: spec) }
+        }
+        func answered(_ result: Result<WindowSegmentation, Error>) -> Bool {
+            guard case .success(let run) = result else { return false }
+            return run.answered.count == 1 && run.failed.isEmpty
+                && run.proposals.count == 2 && run.proposals.allSatisfy { $0.decision == .continue }
+        }
+        func cancelled(_ result: Result<WindowSegmentation, Error>) -> Bool {
+            if case .failure(let error) = result { return error is CancellationError }
+            return false
+        }
+        func waitFor(_ predicate: () -> Bool) async -> Bool {
+            let deadline = ContinuousClock.now + .seconds(4)
+            while !predicate() {
+                guard ContinuousClock.now < deadline else { return false }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            return true
+        }
+        func holdRead() -> Task<String, Error> {
+            try? FileManager.default.removeItem(at: release)
+            return Task { try await supervisor.read(model, image: Data([1]), prompt: "HOLD", maxTokens: 1, timeout: 20) }
+        }
+        func held() -> Bool { FileManager.default.fileExists(atPath: hold.path) }
+        func releaseRead(_ read: Task<String, Error>) async -> Bool {
+            try? Data().write(to: release)
+            return (try? await read.value) != nil
+        }
+
+        // Reuse the prepared transport in the second pass to make the vote itself contend,
+        // independently of the warm-up. Use both an ordinary and a cancelled contender.
+        let ordered = engine("ordered")
+        for phase in ["warm", "vote"] {
+            let prefix = "s111-ordered/\(phase):"
+            let prior = arrivals().filter { $0.hasPrefix(prefix) }.count
+            let managed = holdRead()
+            let reading = await waitFor(held)
+            let window = vote(ordered)
+            let waitingOrSent = await waitFor {
+                supervisor.waitingTurnCount == 1 || arrivals().filter { $0.hasPrefix(prefix) }.count > prior
+            }
+            let queued = waitingOrSent && supervisor.waitingTurnCount == 1 && held()
+            let abandoned = vote(phase == "warm" ? engine("queued") : ordered)
+            let bothQueued = await waitFor {
+                supervisor.waitingTurnCount == 2 || arrivals().contains { $0.contains("active=1") && $0.hasPrefix("s111-") }
+            } && supervisor.waitingTurnCount == 2
+            abandoned.cancel()
+            let stopped = cancelled(await abandoned.result)
+            let keptWaiting = supervisor.waitingTurnCount == 1 && held()
+            let managedAnswered = await releaseRead(managed)
+            let completed = answered(await window.result)
+            let seen = arrivals().filter { $0.hasPrefix("s111-ordered/") || $0.hasPrefix("s111-queued/") }
+            let expected = ["s111-ordered/warm: active=0 workers=0", "s111-ordered/vote: active=0 workers=0"]
+                + (phase == "vote" ? ["s111-ordered/vote: active=0 workers=0"] : [])
+            check("\(phase) waits for the managed read and process exit",
+                  reading && queued && managedAnswered && completed && seen.map(String.init) == expected, seen)
+            check("cancelling a queued \(phase) sends nothing and leaves the other waiter",
+                  bothQueued && stopped && keptWaiting && seen.map(String.init) == expected, seen)
+        }
+
+        for phase in ["warm", "vote"] {
+            let prefix = "s111-active-\(phase)/"
+            let active = vote(engine("active-\(phase)"))
+            let arrived = await waitFor { arrivals().contains(Substring("\(prefix)\(phase): active=0 workers=0")) }
+            let managed = holdRead()
+            let waited = await waitFor { supervisor.waitingTurnCount == 1 || held() }
+            let blocked = waited && supervisor.waitingTurnCount == 1 && !held()
+            active.cancel()
+            let stopped = cancelled(await active.result)
+            let disconnected = await waitFor { arrivals().contains(Substring("\(prefix)\(phase): disconnected")) }
+            let readStarted = await waitFor(held)
+            let readCompleted = await releaseRead(managed)
+            let seen = arrivals().filter { $0.hasPrefix(prefix) }
+            let expected = (phase == "vote" ? ["\(prefix)warm: active=0 workers=0"] : [])
+                + ["\(prefix)\(phase): active=0 workers=0", "\(prefix)\(phase): disconnected"]
+            check("cancelling an active \(phase) disconnects without retry and frees the managed read",
+                  arrived && blocked && stopped && disconnected && readStarted && readCompleted
+                      && seen.map(String.init) == expected, seen)
+        }
         return checks
     }
 }

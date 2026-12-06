@@ -15,12 +15,14 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   the whole tree) and counts a PDF whose Finder tags cannot be read as not flagged; the S-073 failed-reread notice is
   lost when a run is stopped during the reread and resumed. (queued: W49.proc-sfix-residuals-verify)
 
-## FIXED (S-102, 2026-12-06) — Own-server requests overlapped app-managed model work
+## FIXED (S-102, S-111, 2026-12-06) — Own-server requests overlapped app-managed model work
 
 Tagging, classification, page correction, and Gemma label requests to a local server wait for the managed worker
-to exit. Gemma can request a turn from inside its label-reading batch. The same-Mac 2B segmenter uses the same turn.
-[Reproduction and verification](../verification/evidence/processor/W49.proc-external-server-turns-verify.md).
-(accepted: fixed by W49.proc-external-server-turns-verify in this commit)
+to exit. Gemma can request a turn from inside its label-reading batch. The same-Mac 2B segmenter's warm-up and
+window votes also wait for the managed worker to exit. Cancelling either while it waits prevents the send.
+[S-102 reproduction and fix](../verification/evidence/processor/W49.proc-external-server-turns-verify.md) ·
+[S-111 ordering and cancellation](../verification/evidence/processor/W49.proc-s111-verify.md).
+(accepted: fixed by W49.proc-external-server-turns-verify in 07411ad33)
 
 ## FIXED (2026-12-06) — Unified metadata fallback, Resume and Auto Date pricing
 
