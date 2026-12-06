@@ -67,13 +67,6 @@ final class LiveCaptureProcessor: ObservableObject {
         var report: NoteLinkReport { .init(unreadPages: pages, failure: failure) }
     }
 
-    /// W49.proc-s074-notice-live — whether per-page `generateOutput` should run printed-note linking.
-    /// Multi-page merged segments defer note linking to `mergeDocumentPDFs` so per-page writes do not run
-    /// redundant Vision passes or bake premature same-page links before merged backmatter exists.
-    nonisolated static func linkPrintedNotesPerPage(doMerge: Bool, pageCount: Int) -> Bool {
-        !(doMerge && pageCount > 1)
-    }
-
     /// A staged, fully-processed segment awaiting end-of-session finalization (this is the manifest).
     struct StagedSegment: Codable {
         let groupId: String
@@ -2134,7 +2127,7 @@ final class LiveCaptureProcessor: ObservableObject {
         var unreadImageOnlyPages = 0
         var unreadScanNotes: [NoteLinkNotice] = []
         let writablePages = type == .document ? pages.filter { !holdsForOCR($0.result) }.count : pages.count
-        let defersNoteLinks = !Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: writablePages)
+        let defersNoteLinks = !PrintedNoteLinks.linkPerPage(doMerge: doMerge, pageCount: writablePages)
         var cataloguePages: [(identity: CataloguePDFIdentity, page: ProcessorCatalogueRecord.SourcePage,
                               failed: Bool, quality: String?, intake: ProcessorPreservationFiling.Intake?)] = []
         // W3.cap-r1 — the app's OWN colour for this segment (the user's colour for a box/folder, if any;
@@ -3950,7 +3943,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 + " To try again, add the filed PDF in Process Files and choose Processing → Improve OCR."
         }
         if !noteLinkWarnings.isEmpty {
-            summary += OCRProcessor.noteLinkWarningSuffix(noteLinkWarnings.map { ($0.name, $0.report) })
+            summary += NoteLinkReport.warningSuffix(noteLinkWarnings.map { ($0.name, $0.report) })
         }
         summary += OCRProcessor.tableCSVSuffix(tableCSVFailures)
         if tableCSVFilingFailed {
@@ -3963,7 +3956,7 @@ final class LiveCaptureProcessor: ObservableObject {
 
     /// Per-folder run-log line for printed-note linking warnings.
     nonisolated static func noteLinkFilingNote(_ outputs: [NoteLinkNotice]) -> String {
-        OCRProcessor.noteLinkWarningSuffix(outputs.map { ($0.name, $0.report) }).trimmingCharacters(in: .whitespaces)
+        NoteLinkReport.warningSuffix(outputs.map { ($0.name, $0.report) }).trimmingCharacters(in: .whitespaces)
     }
 
     /// W49.proc-fix-s045 — the Finish warning for filed documents whose tagging call failed, each named with its reason.

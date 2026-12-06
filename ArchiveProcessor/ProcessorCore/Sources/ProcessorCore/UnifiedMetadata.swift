@@ -1,20 +1,10 @@
 import Foundation
+import CoreFoundation
 import ArchiveCore
 
-/// W49.proc-metadata-unified-apply: one call after OCR in place of the tagging, dating trace, names and item-field calls
-/// (prompts.md §11). The prompt is the bench's lead request (`segbench/metadata_unified.lead_prompt`, which
-/// `test_metadata_unified_app.py` compares with `template`): the document's text in the cloud window (all of it up to
-/// 8,000 characters, else the first 6,000 and the last 2,000 around an omission marker, owner 2026-11-25), its
-/// neighbours' openings, the dates a rule found in them, and the collection's numeric date order. On the measured route
-/// (a remote gateway) it goes to Gemini 3.7 Flash with the page images, the first eight and the last two at 1,600 px,
-/// the arm that cleared the lead trial (`segbench-results/metadata-unified-lead.md`); elsewhere it goes text only to
-/// the run's own text route. A model on this Mac keeps the separate calls: the open-model row (Qwen3.6 27B, unified, no
-/// images) lost the sender and the title against them (`segbench-results/metadata-unified.md`).
-///
-/// Every value the reply fills goes through the checks the separate calls' values went through: its date through
-/// `DateRoute.decide` and `DateRoute.evidenceCheck` (as a trace reply, with the text this call sent as the context), its
-/// names through `EntityExtractor.evidence` and `EntityRunPolicy`, its item fields through `ItemFieldPolicy`.
-enum UnifiedMetadata {
+/// Prompt and reply rules for the unified post-OCR metadata request (prompts.md §11).
+/// The app chooses the backend and makes the request in its `UnifiedMetadata` extension.
+public enum UnifiedMetadata {
     /// The cloud window (`metadata_unified.cloud_text`), in Unicode scalars as the bench counts a Python string.
     static let windowChars = 8000
     static let headChars = 6000
@@ -23,21 +13,9 @@ enum UnifiedMetadata {
     /// Each neighbour's opening, and P1's longer one (the enclosure question reads it).
     static let nearChars = 600
     static let previousChars = 1500
-    static let imageLongSide = ItemFieldExtractor.imageLongSide
-    static let gatewayModel = DateRoute.gatewayModel
-    /// Room for the JSON reply with its quotes after a reasoning model's thinking (the item-field call's cap).
-    static let maxTokens = 8192
-    static let timeout: TimeInterval = 180
-
-    /// Marks a resume key as the one call's, so answers a journal kept from the separate calls are not reused for it.
-    static let progressMark = "unified-metadata-v1"
-
-    /// Whether a run on this backend makes the one call. A model on this Mac keeps the separate calls (above).
-    static func applies(gateway: GatewayConfig?) -> Bool { gateway?.isLocalModel != true }
-
     // MARK: The prompt
 
-    static func window(_ text: String) -> String {
+    public static func window(_ text: String) -> String {
         let scalars = text.unicodeScalars
         guard scalars.count > windowChars else { return text }
         return String(String.UnicodeScalarView(scalars.prefix(headChars))) + omission
@@ -46,7 +24,7 @@ enum UnifiedMetadata {
 
     /// The document's own text as the bench joins it (`item_fields_retruth.doc_text(d, marks=False)`): every page,
     /// trimmed, a blank line between.
-    static func ownText(_ texts: [String]) -> String {
+    public static func ownText(_ texts: [String]) -> String {
         texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\n\n")
     }
 
@@ -90,7 +68,7 @@ enum UnifiedMetadata {
 
     /// The request: `template` with each slot filled once, so a document's text that holds a slot's name is never
     /// filled again.
-    static func prompt(text: String, near: [DateRoute.Neighbour], dayFirst: Bool, vocabulary: [String] = []) -> String {
+    public static func prompt(text: String, near: [DateRoute.Neighbour], dayFirst: Bool, vocabulary: [String] = []) -> String {
         var tpl = template
         if !vocabulary.isEmpty { tpl = tpl.replacingOccurrences(of: subjectRule, with: vocabularyRule(vocabulary)) }
         let slots = ["{text}": window(text), "{near}": nearBlock(near), "{rule_dates}": ruleDates(near),
@@ -112,7 +90,7 @@ enum UnifiedMetadata {
 
     /// What the call gave the model, by the ids a date may cite: the date check reads its quote there
     /// (`DateRoute.evidenceCheck`), as the trace's check reads what the trace prompt sent.
-    static func context(text: String, near: [DateRoute.Neighbour]) -> [String: String] {
+    public static func context(text: String, near: [DateRoute.Neighbour]) -> [String: String] {
         var ctx = ["self": window(text)]
         for n in near { ctx[n.label] = opening(n) + (rulePick(n).map { "\n" + $0.line } ?? "") }
         return ctx
@@ -223,22 +201,22 @@ enum UnifiedMetadata {
     }
 
     /// The enclosure proposal as the reply gave it, with whether each quote is in the text it cites.
-    struct Enclosure: Equatable, Sendable, Codable {
-        var announces = false
-        var announcesQuote: String?
-        var sentWithPrevious = false
-        var sentWithQuote: String?
-        var confidence: Double?
+    public struct Enclosure: Equatable, Sendable, Codable {
+        public var announces = false
+        public var announcesQuote: String?
+        public var sentWithPrevious = false
+        public var sentWithQuote: String?
+        public var confidence: Double?
         /// The announcing words are in the document's own text (the window sent).
-        var announcesQuoted = false
+        public var announcesQuoted = false
         /// The sent-with words are in the document's text or P1's opening.
-        var sentWithQuoted = false
+        public var sentWithQuoted = false
 
         /// A relation to propose: sent with P1, in words the text holds.
-        var proposesSentWithPrevious: Bool { sentWithPrevious && sentWithQuoted }
+        public var proposesSentWithPrevious: Bool { sentWithPrevious && sentWithQuoted }
     }
 
-    struct Reply {
+    public struct Reply {
         var kind: String?
         var title: Valued?
         var byline: [Named] = []
@@ -260,7 +238,7 @@ enum UnifiedMetadata {
 
     /// The reply's JSON object (`metadata_unified.parse`): thinking blocks and a code fence dropped, nil when there is
     /// no object or it has none of the fields; a missing list reads as empty, an unknown kind as "other".
-    static func parse(_ raw: String?) -> Reply? {
+    public static func parse(_ raw: String?) -> Reply? {
         guard let js = DateRoute.replyJSON(raw), fields.contains(where: { js[$0] != nil }) else { return nil }
         func valued(_ v: Any?) -> Valued? {
             guard let o = v as? [String: Any], let value = ItemFieldExtractor.clean(o["value"]) else { return nil }
@@ -308,7 +286,7 @@ enum UnifiedMetadata {
 
     /// An explicit null is an answered trace with no date, evidence or uncertainty flag. A missing or malformed date
     /// remains an unanswered trace so a resume can retry it.
-    static func trace(_ r: Reply) -> DateRoute.Trace {
+    public static func trace(_ r: Reply) -> DateRoute.Trace {
         if r.dateWasNull { return DateRoute.Trace(parsed: true, uncertain: false) }
         guard let d = r.date else { return DateRoute.Trace() }
         var js: [String: Any] = [:]
@@ -323,7 +301,7 @@ enum UnifiedMetadata {
     /// The tags the tagging call gave, from the reply: date fields (the dating route replaces them), subjects held
     /// to the collection's vocabulary and never the person's `OCR Poor` flag, the kind as `format`, the names and
     /// places as one string each, the publication.
-    static func tags(_ r: Reply, vocabulary: [String]) -> GeneratedTags {
+    public static func tags(_ r: Reply, vocabulary: [String]) -> GeneratedTags {
         var t = GeneratedTags()
         func isPoorFlag(_ v: String) -> Bool {
             isSameTag(v.trimmingCharacters(in: .whitespacesAndNewlines), DocumentTags.poorOCRTag)
@@ -350,7 +328,7 @@ enum UnifiedMetadata {
     }
 
     /// The names, each checked against the window the call sent, as the names call's are against its text.
-    static func names(_ r: Reply, text: String) -> EntityExtractor.Fields {
+    public static func names(_ r: Reply, text: String) -> EntityExtractor.Fields {
         let sent = window(text)
         let cap = sent.unicodeScalars.count
         func checked(_ list: [Named]) -> [EntityExtractor.Name] {
@@ -363,7 +341,7 @@ enum UnifiedMetadata {
 
     /// The item fields as the item-field call's reading, with the label definitions applied
     /// (`ItemFieldExtractor.byDefinition`); `ItemFieldResult.filled` then applies the fill verdicts.
-    static func itemReading(_ r: Reply) -> ItemFieldExtractor.Reading {
+    public static func itemReading(_ r: Reply) -> ItemFieldExtractor.Reading {
         var f = ItemFieldExtractor.Reading(kind: r.kind)
         f.title = r.title?.value
         f.byline = r.byline.map(\.name)
@@ -384,7 +362,7 @@ enum UnifiedMetadata {
 
     /// The enclosure proposal, each quote checked as a name's is: the announcing words in the document's window, the
     /// sent-with words there or in P1's opening. Nil when the reply has no enclosure object.
-    static func enclosure(_ r: Reply, text: String, near: [DateRoute.Neighbour]) -> Enclosure? {
+    public static func enclosure(_ r: Reply, text: String, near: [DateRoute.Neighbour]) -> Enclosure? {
         guard let e = r.enclosure else { return nil }
         func flag(_ v: Any?) -> Bool {
             guard let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return false }
@@ -411,141 +389,5 @@ enum UnifiedMetadata {
         out.sentWithQuoted = out.sentWithPrevious && !previous.isEmpty
             && (found(out.sentWithQuote, in: own) || found(out.sentWithQuote, in: previous))
         return out
-    }
-
-    // MARK: The call
-
-    /// What one document needs for the call, gathered on the main actor.
-    struct Input: Sendable {
-        /// Every page's text, in order.
-        let texts: [String]
-        let near: [DateRoute.Neighbour]
-        /// Every page's source image and the run's rotation correction, in order (the call sends `capped` of them).
-        let pages: [(url: URL, rotation: Int)]
-        var text: String { UnifiedMetadata.ownText(texts) }
-    }
-
-    struct Answer: Sendable {
-        /// The reply's text; nil when the call failed.
-        let raw: String?
-        /// The measured route answered, with the page images.
-        let measured: Bool
-        /// Why the request failed or fell back to text, for the status line and the run log.
-        let failure: String?
-        /// Why the measured request could not be used, even if the text fallback also fails.
-        var imageFailure: String? = nil
-    }
-
-    /// What one document's call settles, for Process Files and Live Capture alike: its tags, its date (the dating route
-    /// on the reply's date, then the image pass where step 2 runs; `datingInput` nil when no date is routed), and,
-    /// where the policies run them, its names and its gateway item fields. On the measured route the reply, read with the
-    /// page images, supplies both; a reply the measured route did not give (its image call failed) supplies no item
-    /// fields, so a resume asks again. Elsewhere the reply had no images: names keep their dedicated call, which measured
-    /// better text only (`segbench-results/metadata-unified-lead.md`); a Mac item-field route is the caller's. `names`
-    /// nil: no names are read. A failed image request still produces a warning when the text fallback answers.
-    /// `proceed` is asked before each later call (the image pass, the dedicated names call): Live Capture's Clear ends
-    /// a session the calls would otherwise still spend on.
-    static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
-                       dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
-                       datePolicy: ArchiveDatePolicy = ArchiveDatePolicy(),
-                       gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?, localNameEligible: Bool,
-                       proceed: @Sendable () async -> Bool = { true }) async
-        -> (saved: SavedSegmentTags, failure: String?, usedTextFallback: Bool) {
-        let answer = await DateRoute.$datePolicy.withValue(datePolicy) {
-            await DateRoute.$dayFirst.withValue(dayFirst) {
-                await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
-            }
-        }
-        let reply = parse(answer.raw)
-        let failure: String? = if reply == nil, answer.raw != nil {
-            "the reply was not the tag JSON"
-        } else {
-            answer.failure
-        }
-        let usedTextFallback = reply != nil && answer.imageFailure != nil
-        let tags = DateRoute.$datePolicy.withValue(datePolicy) {
-            reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
-        }
-        var dating: DateRoute.Decision? = nil
-        if let datingInput, !Task.isCancelled, await proceed() {
-            // An unanswered call reads as an unparsed trace: the rule's explicit year stands (08-dating.md, "Fallback").
-            let (reading, sent) = DateRoute.$datePolicy.withValue(datePolicy) {
-                DateRoute.$dayFirst.withValue(dayFirst) {
-                    (reply.map(trace) ?? DateRoute.Trace(), context(text: input.text, near: input.near))
-                }
-            }
-            dating = await DateRoute.run(datingInput, trace: reading, measured: answer.measured, context: sent,
-                                         backend: backend, imageEveryDocument: imageEveryDocument, dayFirst: dayFirst,
-                                         policy: datePolicy, metadataImageFailure: answer.imageFailure)
-        }
-        var fields: ItemFieldResult? = nil
-        if gatewayItemFields, !Task.isCancelled {
-            let route = "Gateway · " + gatewayModel
-            if let reply, answer.measured {
-                fields = ItemFieldResult(route: route, outcome: .read(itemReading(reply)))
-            } else {
-                fields = ItemFieldResult(route: route, outcome: .failed(
-                    answer.imageFailure ?? (answer.measured ? "the reply was not a JSON object" : "the image call failed")))
-            }
-        }
-        let proposal = reply.flatMap { enclosure($0, text: input.text, near: input.near) }
-        guard var inputs = base, !Task.isCancelled, await proceed() else {
-            return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
-                    failure, usedTextFallback)
-        }
-        inputs.format = tags.format
-        guard case .run(let run) = EntityRunPolicy.decide(inputs),
-              !run.usesLocalFinder || (localNameEligible
-                  && !combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else {
-            return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
-                    failure, usedTextFallback)
-        }
-        let found: EntityResult
-        if !run.usesLocalFinder, answer.measured, let reply {
-            found = EntityResult(decision: run, outcome: .extracted(names(reply, text: input.text)))
-        } else {
-            found = await EntityExtractor.extract(text: combinedText, decision: run, provider: backend.provider,
-                                                  model: backend.model, apiKey: backend.apiKey,
-                                                  gatewayConfig: backend.gateway)
-        }
-        return (SavedSegmentTags(tags: tags, entities: found, dating: dating, fields: fields, enclosure: proposal),
-                failure, usedTextFallback)
-    }
-
-    /// The measured request requires every selected page image. If encoding or the request fails, the backend's
-    /// own model reads the text and the image failure is reported.
-    static func ask(_ input: Input, backend: DateRoute.Backend, dayFirst: Bool, vocabulary: [String]) async -> Answer {
-        let prompt = prompt(text: input.text, near: input.near, dayFirst: dayFirst, vocabulary: vocabulary)
-        var imageFailure: String?
-        if backend.measured, let gateway = backend.gateway {
-            let selected = ItemFieldExtractor.capped(input.pages)
-            let jpegs = selected.compactMap {
-                ImageEncoding.uprightJPEG(url: $0.url, rotationDegrees: $0.rotation, longEdge: imageLongSide)
-            }
-            if selected.isEmpty {
-                imageFailure = "the unified metadata image call was skipped because no page images were available"
-            } else if jpegs.count != selected.count {
-                imageFailure = "the unified metadata image call was skipped because a page image could not be encoded"
-            } else {
-                var content: [[String: Any]] = jpegs.map {
-                    ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + $0.base64EncodedString()]]
-                }
-                content.append(["type": "text", "text": prompt])
-                if let raw = await DateRoute.gatewayChat(content: content, gateway: gateway, model: gatewayModel,
-                                                         maxTokens: maxTokens, timeout: timeout) {
-                    return Answer(raw: raw, measured: true, failure: nil)
-                }
-                imageFailure = "the unified metadata image call failed"
-            }
-        }
-        do {
-            let raw = try await LLMTextClient.complete(prompt: prompt, provider: backend.provider, model: backend.model,
-                                                       thinkingLevel: nil, apiKey: backend.apiKey,
-                                                       gatewayConfig: backend.gateway, localAgent: backend.localAgent,
-                                                       maxTokens: maxTokens, timeout: timeout)
-            return Answer(raw: raw, measured: false, failure: imageFailure, imageFailure: imageFailure)
-        } catch {
-            return Answer(raw: nil, measured: false, failure: TagGenerator.failureReason(error), imageFailure: imageFailure)
-        }
     }
 }

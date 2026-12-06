@@ -1,6 +1,7 @@
 import Foundation
 import ArchiveCore
 import UserNotifications
+import ProcessorCore
 
 // MARK: - After OCR (W49.proc-unified-pipeline-1)
 

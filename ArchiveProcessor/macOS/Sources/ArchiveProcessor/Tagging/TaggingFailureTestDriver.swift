@@ -2,6 +2,7 @@
 import Foundation
 import AppKit
 import ArchiveCore
+import ProcessorCore
 
 /// Headless, key-free ($0) self-test of W49.proc-fix-s042 (suspect S-042), gated by `TAGGING_FAILURE_TEST=1`
 /// (`scripts/test-tagging-failure.sh`): a tagging call that fails is reported, not counted as tagged. No real network:
@@ -522,14 +523,6 @@ enum TaggingFailureTestDriver {
               && p.appliedGeneratedTags[files[0]]?.year == "1949"
               && p.jobs[1].classification == .documentContinuation)
 
-        // W49.proc-metadata-unified-mac (Option b): local Mac tagging prompt carries the collection's numeric date order.
-        let mdyPrompt = TagGenerator.prompt(text: "04/07/1962 letter", nearbyTexts: [], dayFirst: false)
-        let dmyPrompt = TagGenerator.prompt(text: "04/07/1962 letter", nearbyTexts: [], dayFirst: true)
-        check("8 TagGenerator.prompt carries month-first vs day-first numeric date order",
-              mdyPrompt.contains("month before day (MM/DD/YYYY)")
-              && !mdyPrompt.contains("day before month (DD/MM/YYYY)")
-              && dmyPrompt.contains("day before month (DD/MM/YYYY)")
-              && !dmyPrompt.contains("month before day (MM/DD/YYYY)"))
     }
 }
 #endif

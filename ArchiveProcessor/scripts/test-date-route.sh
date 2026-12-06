@@ -22,7 +22,7 @@ log="$work/app.log"
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" \
     DATE_ROUTE_TEST=1 DATE_ROUTE_TEST_OUT="$report" \
     DATE_ROUTE_INTL_CASES="$PWD/../packages/ArchiveCore/Tests/ArchiveCoreTests/Fixtures/international-containers.json" \
-    DATE_ROUTE_CASES="$PWD/scripts/segbench/fixtures/date-route-cases.json" UNIFIED_METADATA_CASES="$PWD/scripts/segbench/fixtures/metadata-unified-app-cases.json" DATE_ROUTE_REAL_CASES="$HOME/Library/Caches/ArchiveSuiteRehearsal/date-route-pipeline/swift-cases.json" \
+    DATE_ROUTE_CASES="$PWD/scripts/segbench/fixtures/date-route-cases.json" DATE_ROUTE_REAL_CASES="$HOME/Library/Caches/ArchiveSuiteRehearsal/date-route-pipeline/swift-cases.json" \
     processor_test_start pid "$bin" >"$log" 2>&1
 
 for _ in $(seq 1 90); do

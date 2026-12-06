@@ -4,6 +4,7 @@ import ArchiveCore
 import AppKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import ProcessorCore
 
 /// Receiving end of Live Capture: advertises the Mac, shows a pairing QR for the phone, and
 /// displays photos streaming in — grouped exactly as marked on the phone. "Process" stages the

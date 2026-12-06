@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 // Processing history: a persistent log of completed Process-Files runs, so the operator can see
 // what was processed, when, with which model, and roughly what it cost.

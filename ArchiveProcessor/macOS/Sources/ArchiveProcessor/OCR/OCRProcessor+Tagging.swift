@@ -352,16 +352,6 @@ extension OCRProcessor {
         }
     }
 
-    nonisolated static func noteLinkWarningSuffix(_ outputs: [(name: String, report: NoteLinkReport)]) -> String {
-        let warnings = outputs.compactMap { output in
-            output.report.details(pageLimit: 5).map { "\(output.name): \($0)" }
-        }
-        let count = warnings.count
-        guard count > 0 else { return "" }
-        let named = warnings.prefix(3).joined(separator: "; ") + (count > 3 ? "; +\(count - 3) more" : "")
-        return " ⚠️ Printed note links may be incomplete or go to the wrong note in \(count) output PDF\(count == 1 ? "" : "s")"
-            + " (\(named)). Re-run \(count == 1 ? "it" : "them") to try again."
-    }
     /// W49.proc-fix-s042 — the end-of-run tagging count: documents whose call failed are named, not counted as tagged.
     nonisolated static func taggedSegmentsSuffix(segments: Int, failures: [(name: String, reason: String)]) -> String {
         guard !failures.isEmpty else { return " \(segments) segment\(segments == 1 ? "" : "s") tagged." }

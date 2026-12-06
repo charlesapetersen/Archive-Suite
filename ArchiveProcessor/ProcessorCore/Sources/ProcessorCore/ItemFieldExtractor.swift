@@ -1,6 +1,6 @@
 import Foundation
 import ArchiveCore
-import VisionOCRKit
+import CoreFoundation
 
 /// W47.item-fields-build: the document's own catalogue fields (its kind, title, byline, publication, the printed issue
 /// date and where a letter's addressee is), read by one dedicated call per document after the tagging call. The
@@ -12,27 +12,12 @@ import VisionOCRKit
 /// 1,600 px on the long side) and the pages' text with page marks, temperature 0, low reasoning. Scored with the
 /// owner's four sheets folded in (`segbench-results/item-fields-score.md`, "The verdict"). No other route is measured
 /// for it, so no other backend makes the call.
-enum ItemFieldExtractor {
-    static let gatewayModel = DateRoute.gatewayModel
-    static let headPages = 8
-    static let tailPages = 2
-    static let imageLongSide = 1600
+public enum ItemFieldExtractor {
+    public static let headPages = 8
+    public static let tailPages = 2
+    public static let imageLongSide = 1600
     /// The characters of the marked text the call sends.
-    static let textCap = 16000
-    /// The bench's cap: Gemini 3.7 Flash spends reasoning tokens before the reply.
-    static let maxTokens = 8192
-    static let timeout: TimeInterval = 180
-    static let macImageModel = LocalModelRoute.qwen3VL8B4.modelID(for: .mlxVLM)
-    static let macTextModel = "lmstudio-community/Qwen3.5-4B-MLX-4bit"
-    static let macRoute = FieldStatusPolicy.macItemFieldsRoute
-    static let macCost = "Item fields on this Mac: 8B images ~15.5 s/document, 9.0 GB peak; 4B text ~5.0 s/document, 4.8 GB peak"
-    static let macSetup = "Reads page images with Qwen3-VL 8B and text with Qwen3.5 4B (both 4-bit), downloaded in "
-        + "Settings › Models or served by mlx-vlm on this Mac (port 8080)."
-    static let macTimingNote = "Times are for model inference. Vision reading and model loading add time."
-    static let macImageLongSide = 1280
-    static let macMaxTokens = 1024
-    private static let macLimiter = RequestLimiter(limit: 1)
-
+    public static let textCap = 16000
     static let kinds: [String] = [
         "letter", "memo", "telegram", "newspaper article", "magazine article", "journal article", "newsletter",
         "clipping", "report", "speech", "press release", "photograph", "other",
@@ -46,25 +31,25 @@ enum ItemFieldExtractor {
 
     /// The pages the call sends, in order: all of them, or the first `headPages` and the last `tailPages`
     /// (`item_fields_retruth.capped`).
-    static func capped<T>(_ pages: [T]) -> [T] {
+    public static func capped<T>(_ pages: [T]) -> [T] {
         guard pages.count > headPages + tailPages else { return pages }
         return Array(pages.prefix(headPages)) + Array(pages.suffix(tailPages))
     }
 
     /// The sent pages' text, each under its page mark, as `item_fields_retruth.doc_text` writes it, cut at `textCap`
     /// Unicode scalars (the bench cuts a Python string).
-    static func markedText(_ texts: [String]) -> String {
+    public static func markedText(_ texts: [String]) -> String {
         markedText(capped(Array(texts.enumerated())), count: texts.count)
     }
 
-    private static func markedText(_ pages: [(Int, String)], count: Int) -> String {
+    public static func markedText(_ pages: [(Int, String)], count: Int) -> String {
         let marked = pages.map { i, text in
             "[page \(i + 1) of \(count)]\n" + text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return String(String.UnicodeScalarView(marked.joined(separator: "\n\n").unicodeScalars.prefix(textCap)))
     }
 
-    static func prompt(texts: [String]) -> String {
+    public static func prompt(texts: [String]) -> String {
         template.replacingOccurrences(of: "{text}", with: markedText(texts))
     }
 
@@ -75,7 +60,7 @@ enum ItemFieldExtractor {
         + "or for a long document the first 8 and the last 2), with page marks (it may be noisy). "
         + "No images are given: read the text."
 
-    static func macPrompt(marked: String, images: Bool) -> String {
+    public static func macPrompt(marked: String, images: Bool) -> String {
         let tpl = images ? template : template.replacingOccurrences(of: imageOpening, with: textOpening)
         return tpl.replacingOccurrences(of: "{text}", with: marked)
     }
@@ -124,16 +109,27 @@ enum ItemFieldExtractor {
 
     // MARK: The reply
 
-    struct Reading: Equatable, Sendable, Codable {
-        var kind: String?
-        var title: String?
-        var byline: [String] = []
-        var publication: String?
+    public struct Reading: Equatable, Sendable, Codable {
+        public var kind: String?
+        public var title: String?
+        public var byline: [String] = []
+        public var publication: String?
         /// "YYYY", "YYYY-MM" or "YYYY-MM-DD", as the reply gave it once checked.
-        var publicationDate: String?
-        var recipientPlace: [String] = []
+        public var publicationDate: String?
+        public var recipientPlace: [String] = []
         /// The words each filled field was read from, as the reply quoted them (absent when read from the image only).
-        var quotes: [String: String] = [:]
+        public var quotes: [String: String] = [:]
+
+        public init(kind: String? = nil, title: String? = nil, byline: [String] = [], publication: String? = nil,
+                    publicationDate: String? = nil, recipientPlace: [String] = [], quotes: [String: String] = [:]) {
+            self.kind = kind
+            self.title = title
+            self.byline = byline
+            self.publication = publication
+            self.publicationDate = publicationDate
+            self.recipientPlace = recipientPlace
+            self.quotes = quotes
+        }
     }
 
     private static let nullWords: Set<String> = ["", "null", "none", "n/a", "unknown", "not stated", "-"]
@@ -141,7 +137,7 @@ enum ItemFieldExtractor {
     private static let placeholders: Set<String> = ["city, state", "city, country", "city"]
 
     /// `item_fields.clean`: a number as its integer's digits, whitespace folded, quotes stripped, null-like words nil.
-    static func clean(_ value: Any?) -> String? {
+    public static func clean(_ value: Any?) -> String? {
         var s: String
         if let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() {
             s = String(n.int64Value)
@@ -175,7 +171,7 @@ enum ItemFieldExtractor {
     }
 
     /// `item_fields.date_of`: a year, then a month only when 1-12, then a day only when 1-31; anything else nil.
-    static func date(_ value: Any?) -> String? {
+    public static func date(_ value: Any?) -> String? {
         guard let v = clean(value) else { return nil }
         let parts = v.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
         guard (1...3).contains(parts.count), parts[0].count == 4, parts.allSatisfy({ p in
@@ -190,7 +186,7 @@ enum ItemFieldExtractor {
 
     /// The reply as a reading with the label definitions applied (`item_fields.parse`, then `by_definition`, as every
     /// scored image-prompt reading was), or nil when the reply holds no JSON object.
-    static func parse(_ raw: String) -> Reading? {
+    public static func parse(_ raw: String) -> Reading? {
         var s = raw
         while let open = s.range(of: "<think>"), let close = s.range(of: "</think>", range: open.upperBound..<s.endIndex) {
             s.removeSubrange(open.lowerBound..<close.upperBound)
@@ -228,125 +224,13 @@ enum ItemFieldExtractor {
         }
         return r
     }
-
-    // MARK: The call
-
-    /// What one document needs for the call, gathered on the main actor.
-    struct Input: Sendable {
-        /// Every page's text, in order.
-        let texts: [String]
-        /// Every page's source image and the run's rotation correction, in order.
-        let pages: [(url: URL, rotation: Int)]
-    }
-
-    static func extract(_ input: Input, via route: ItemFieldPolicy.Route) async -> ItemFieldResult? {
-        switch route {
-        case .gateway(let gateway):
-            return await extract(input, gateway: gateway, route: "Gateway · " + gatewayModel)
-        case .mac:
-            return await extractOnMac(input)
-        }
-    }
-
-    /// Each local call uses the same Vision read, independently of the run's OCR backend.
-    private static func extractOnMac(_ input: Input) async -> ItemFieldResult? {
-        guard !input.pages.isEmpty else { return nil }
-        do {
-            try await macLimiter.acquire()
-        } catch { return nil }
-        let result = await readOnMac(input)
-        await macLimiter.release()
-        return result
-    }
-
-    private static func readOnMac(_ input: Input) async -> ItemFieldResult? {
-        let pages = capped(Array(input.pages.enumerated()))
-        var textPages: [(Int, String)] = []
-        var images: [Data] = []
-        for (index, page) in pages {
-            guard !Task.isCancelled else { return nil }
-            let reader = PageReaders.visionReader(rotationDegrees: page.rotation)
-            let vision = try? await reader.read(PageReaderInput(imageURL: page.url))
-            textPages.append((index, vision?.text ?? ""))
-            if let jpeg = ImageEncoding.uprightJPEG(url: page.url, rotationDegrees: page.rotation,
-                                                    longEdge: macImageLongSide) {
-                images.append(jpeg)
-            }
-        }
-        let marked = markedText(textPages, count: input.pages.count)
-        var image: Reading?
-        if images.count == pages.count, !Task.isCancelled {
-            image = await macReply(model: macImageModel, prompt: macPrompt(marked: marked, images: true), images: images)
-        }
-        guard !Task.isCancelled else { return nil }
-        let text = await macReply(model: macTextModel, prompt: macPrompt(marked: marked, images: false), images: [])
-        guard !Task.isCancelled else { return nil }
-        return ItemFieldResult(route: macRoute, outcome: .mac(image: image, text: text))
-    }
-
-    private static func macReply(model: String, prompt: String, images: [Data]) async -> Reading? {
-        // Fixed loopback destination, no redirects or credentials from the run's backend.
-        guard let url = URL(string: LocalModelRoute.Server.mlxVLM.baseURL + "/chat/completions") else { return nil }
-        let content: Any = images.isEmpty ? prompt : imageContent(images, prompt: prompt)
-        var body: [String: Any] = [
-            "model": model, "temperature": 0, "max_tokens": macMaxTokens,
-            "messages": [["role": "user", "content": content]],
-        ]
-        LocalModelRoute.applyReasoningOff(&body)
-        var request = URLRequest(url: url, timeoutInterval: LocalModelRoute.requestTimeout)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer " + LocalModelRoute.placeholderKey, forHTTPHeaderField: "Authorization")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        // Both halves go to the app's own models when installed (W49.proc-managed-mac-image-calls /
-        // W49.proc-managed-item-fields-text), else fall back to mlx-vlm on 127.0.0.1:8080.
-        let send: () async throws -> (Data, URLResponse) = model == macImageModel
-            ? { try await ManagedOCRModel.sendImageCall(request) }
-            : { try await ManagedOCRModel.sendItemFieldTextCall(request) }
-        guard request.httpBody != nil,
-              let (data, response) = try? await send(),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let choice = (json["choices"] as? [[String: Any]])?.first,
-              let message = choice["message"] as? [String: Any],
-              let finish = choice["finish_reason"] as? String, finish == "stop",
-              let answer = LocalModelRoute.textAnswer(message["content"] as? String, finish: finish),
-              !LocalModelRoute.isRepetitionLoop(answer) else { return nil }
-        return parse(answer)
-    }
-
-    private static func imageContent(_ jpegs: [Data], prompt: String) -> [[String: Any]] {
-        var content: [[String: Any]] = jpegs.map {
-            ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + $0.base64EncodedString()]]
-        }
-        content.append(["type": "text", "text": prompt])
-        return content
-    }
-
-    /// One document through the measured route. A failed call or an unparsable reply gives a `.failed` result: there
-    /// is no other route to fall back to.
-    static func extract(_ input: Input, gateway: GatewayConfig, route: String) async -> ItemFieldResult {
-        let jpegs = capped(input.pages).compactMap {
-            ImageEncoding.uprightJPEG(url: $0.url, rotationDegrees: $0.rotation, longEdge: imageLongSide)
-        }
-        guard !jpegs.isEmpty else { return ItemFieldResult(route: route, outcome: .failed("no page image")) }
-        let content = imageContent(jpegs, prompt: prompt(texts: input.texts))
-        guard let raw = await DateRoute.gatewayChat(content: content, gateway: gateway, model: gatewayModel,
-                                                    maxTokens: maxTokens, timeout: timeout) else {
-            return ItemFieldResult(route: route, outcome: .failed("the call failed"))
-        }
-        guard let reading = parse(raw) else {
-            return ItemFieldResult(route: route, outcome: .failed("the reply was not a JSON object"))
-        }
-        return ItemFieldResult(route: route, outcome: .read(reading))
-    }
 }
 
 /// Which item fields fill, by the bench's fill rule (Wilson lower bound 0.85, point 0.90, 40 owner-checked pairs with a
 /// true value) on this route, each on the kinds it was scored on (`item_fields.SCOPE`). A field the reading has but the
 /// rule does not fill is left empty, and the sidecar says why rather than giving the value.
-enum ItemFieldPolicy {
-    enum Field: String, CaseIterable, Sendable {
+public enum ItemFieldPolicy {
+    public enum Field: String, CaseIterable, Sendable {
         case kind, title, byline, publication
         case publicationDate = "publication_date"
         case recipientPlace = "recipient_place"
@@ -354,7 +238,7 @@ enum ItemFieldPolicy {
 
     /// The reason `field` is not filled on a document of `kind`, or nil when it fills. Title fills on every kind since
     /// its last look (W47.item-fields-title: the fourth sheet, 72/76 right, stratified 0.91 [0.86, 0.94]).
-    static func withheld(_ field: Field, kind: String?) -> String? {
+    public static func withheld(_ field: Field, kind: String?) -> String? {
         switch field {
         case .kind, .publication, .title:
             return nil
@@ -371,28 +255,9 @@ enum ItemFieldPolicy {
         }
     }
 
-    enum Route: Sendable {
-        case gateway(GatewayConfig)
-        case mac
-
-        var isMac: Bool {
-            if case .mac = self { return true }
-            return false
-        }
-    }
-
-    /// The managed image call keeps its existing gateway precedence and sidecar requirement.
-    static func route(gateway: GatewayConfig?, localAgent: LocalAgentConfig?, readsCatalogueFacts: Bool,
-                      macEnabled: Bool) -> Route? {
-        guard readsCatalogueFacts else { return nil }
-        if localAgent == nil, let gateway, !gateway.isLocalModel { return .gateway(gateway) }
-        if macEnabled, localAgent != nil || gateway?.isLocalModel == true { return .mac }
-        return nil
-    }
-
     /// Two independent readings, each scoped by the kind that its own model read. The text model's
     /// kind never fills the item; the image model's kind never gates the publication date.
-    static func macFields(image: ItemFieldExtractor.Reading?, text: ItemFieldExtractor.Reading?) -> ItemFieldExtractor.Reading {
+    public static func macFields(image: ItemFieldExtractor.Reading?, text: ItemFieldExtractor.Reading?) -> ItemFieldExtractor.Reading {
         var filled = ItemFieldExtractor.Reading(kind: image?.kind)
         if filled.kind != nil { filled.quotes["kind"] = image?.quotes["kind"] }
         if let image, withheld(.byline, kind: image.kind) == nil, !image.byline.isEmpty {
@@ -408,18 +273,23 @@ enum ItemFieldPolicy {
 }
 
 /// One document's item fields as the sidecar records them. Codable so Live Capture's staging manifest can keep it.
-struct ItemFieldResult: Equatable, Sendable, Codable {
-    enum Outcome: Equatable, Sendable, Codable {
+public struct ItemFieldResult: Equatable, Sendable, Codable {
+    public enum Outcome: Equatable, Sendable, Codable {
         case read(ItemFieldExtractor.Reading)
         case mac(image: ItemFieldExtractor.Reading?, text: ItemFieldExtractor.Reading?)
         case failed(String)
     }
 
-    let route: String
-    let outcome: Outcome
+    public let route: String
+    public let outcome: Outcome
+
+    public init(route: String, outcome: Outcome) {
+        self.route = route
+        self.outcome = outcome
+    }
 
     /// The filled fields, as the sidecar and the page-2 header give them (nil: not filled).
-    var filled: ItemFieldExtractor.Reading? {
+    public var filled: ItemFieldExtractor.Reading? {
         if case .mac(let image, let text) = outcome {
             guard image != nil || text != nil else { return nil }
             return ItemFieldPolicy.macFields(image: image, text: text)
@@ -448,7 +318,7 @@ struct ItemFieldResult: Equatable, Sendable, Codable {
 
     /// The filled fields as the page-2 header's item-field lines give them (SPEC §2-page PDF): one display line each,
     /// a list joined with `; `, an all-capitals title in title case. Empty when nothing is filled.
-    var headerFields: PDFItemFields {
+    public var headerFields: PDFItemFields {
         guard let f = filled else { return PDFItemFields() }
         func joined(_ list: [String]) -> String? { list.isEmpty ? nil : list.joined(separator: "; ") }
         var fields = PDFItemFields(documentKind: PDFItemFields.lineValue(f.kind),
@@ -508,7 +378,7 @@ struct ItemFieldResult: Equatable, Sendable, Codable {
     /// changes no score). Every word capitalised, each part of a hyphenated one, the small words lower case unless
     /// first, last or after a colon or dash; a part `keepsCapitals` names stays in capitals. An abbreviation not in
     /// the list comes out capitalised ("UNRRA" as "Unrra"); the catalogue keeps the value as read.
-    static func titleCased(_ title: String) -> String {
+    public static func titleCased(_ title: String) -> String {
         guard title.contains(where: \.isUppercase), !title.contains(where: \.isLowercase) else { return title }
         let words = title.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
         let last = words.lastIndex { $0.contains(where: \.isLetter) }

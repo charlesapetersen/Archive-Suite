@@ -54,7 +54,10 @@ class Prompt(unittest.TestCase):
         self.assertIn(f"static let nearDistance = {F.NEAR_DISTANCE}", src)
 
     def test_correspondence_formats_match_swift(self):
-        src = swift_source()
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "macOS", "Sources", "ArchiveProcessor",
+                            "Tagging", "EntityExtractor+Run.swift")
+        with open(path, encoding="utf-8") as fh:
+            src = fh.read()
         m = re.search(r"correspondenceFormats: Set<String> = \[(.*?)\]", src, re.S)
         self.assertEqual(set(re.findall(r'"([^"]+)"', m.group(1))), set(F.CORRESPONDENCE))
 

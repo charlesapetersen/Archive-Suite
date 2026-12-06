@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""date_tagging.py's prompt is TagGenerator.generateTags' prompt, and its reply parsing keeps what the app keeps.
+"""Compare the historical benchmark prompt with TaggingPrompt and exercise the reply parser.
 
     python3 -m unittest test_date_tagging
 """
@@ -10,15 +10,12 @@ import date_tagging as D
 
 
 def swift_prompt():
-    """generateTags' multi-line literal with Swift's indentation rule applied and its three interpolations replaced
-    by date_tagging's placeholders (the subject rule by the literal of its empty-vocabulary branch)."""
+    """Render the common template, preserving the benchmark prompt used before collections had a date order."""
     with open(D.SWIFT, encoding="utf-8") as fh:
         src = fh.read()
-    body = src[src.index("func generateTags("):src.index("func callLLM(")]
-    starts = [m.end() for m in re.finditer(r'let prompt = """\n', body)]
-    assert len(starts) == 1, "generateTags must hold exactly one prompt literal"
-    end = body.index('\n        """', starts[0])
-    lines = body[starts[0]:end].split("\n")
+    start = src.index('return """\n') + len('return """\n')
+    end = src.index('\n        """', start)
+    lines = src[start:end].split("\n")
     assert all(not l or l.startswith("        ") for l in lines)
     text = "\n".join(l[8:] for l in lines)
     text = text.replace(r"\(text.prefix(3000))", "{text}", 1)
@@ -27,6 +24,10 @@ def swift_prompt():
     assert m, "the subject-rule interpolation changed shape"
     rule = m.group(1).replace('\\"', '"')
     text = text[:m.start()] + "{subject_rule}" + text[m.end():]
+    order_rule = (r"- For an ambiguous all-numeric date, this collection reads \(numericDateOrder). "
+                  "If only one number can be the month, use that number as the month.\n")
+    assert order_rule in text
+    text = text.replace(order_rule, "", 1)
     assert "\\(" not in text, "an interpolation this test does not know about"
     return text, rule
 

@@ -32,5 +32,5 @@ check("canonical Unicode normalization matches composed and decomposed text",
         == ["Café"])
 SWIFT
 
-swiftc macOS/Sources/ArchiveProcessor/Tagging/ControlledVocabulary.swift "$work/main.swift" -o "$work/test"
+swiftc ProcessorCore/Sources/ProcessorCore/ControlledVocabulary.swift "$work/main.swift" -o "$work/test"
 "$work/test"

@@ -31,64 +31,6 @@ extension OCRProcessor {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Canonical v2 identity for a standard Process Files run. Unlike the legacy fingerprint above,
-    /// input order is significant because `completedResults` and `completedOutputPaths` are keyed by
-    /// file index. It also covers every persisted run argument/backend and the complete runtime snapshot,
-    /// so a valid-JSON manifest with any identity field changed fails closed instead of combining cached
-    /// results with different settings.
-    private struct PendingRunIdentityV2: Encodable {
-        let formatVersion = 2
-        let provider: LLMProvider
-        let model: LLMModel
-        let thinkingLevel: ThinkingLevel?
-        let orderedFilePaths: [String]
-        let outputDirectoryPath: String
-        let enableTagging: Bool
-        let enableCollectionSegmentation: Bool
-        let confirmCollectionIDs: Bool
-        let reviewDocumentSegmentation: Bool
-        let preOCRedInput: Bool
-        let previousTextCharCount: Int
-        let sendPreviousImage: Bool
-        let customPrompt: String?
-        let startedAt: Date
-        let gatewayConfig: GatewayConfig?
-        let localAgent: LocalAgentConfig?
-        let legacyExportOriginals: Bool?
-        let runtimeConfig: PendingRunSnapshot
-        let completedResults: [String: OCRResult]
-        let completedOutputPaths: [String: String]?
-        let mixedPDFOutcomes: [MixedPDFOutcome]?
-        let visionPhotoRetryIndices: [Int]?
-
-        init(run: PendingRun, runtimeConfig: PendingRunSnapshot) {
-            provider = run.provider
-            model = run.model
-            thinkingLevel = run.thinkingLevel
-            orderedFilePaths = run.fileURLs.map { $0.standardizedFileURL.path }
-            outputDirectoryPath = run.outputDirectory.standardizedFileURL.path
-            enableTagging = run.enableTagging
-            enableCollectionSegmentation = run.enableCollectionSegmentation
-            confirmCollectionIDs = run.confirmCollectionIDs
-            reviewDocumentSegmentation = run.reviewDocumentSegmentation
-            preOCRedInput = run.preOCRedInput
-            previousTextCharCount = run.previousTextCharCount
-            sendPreviousImage = run.sendPreviousImage
-            customPrompt = run.customPrompt
-            startedAt = run.startedAt
-            gatewayConfig = run.gatewayConfig
-            localAgent = run.localAgent
-            legacyExportOriginals = run.exportOriginals
-            self.runtimeConfig = runtimeConfig
-            completedResults = run.completedResults
-            completedOutputPaths = run.completedOutputPaths
-            mixedPDFOutcomes = run.mixedPDFOutcomes
-            visionPhotoRetryIndices = run.visionPhotoRetryIndices
-        }
-    }
-
-    /// Compute the v2 identity hash. Nil means the snapshot could not be encoded; callers must not start
-    /// a resumable paid run in that state.
     /// W46.settings-layers: a started run's collection record, written once by `recordActiveRunInCollection`.
     struct PendingCollectionRecord {
         let snapshot: ResolvedSettingsSnapshot
@@ -105,9 +47,35 @@ extension OCRProcessor {
                                          in: pending.outputDirectory)
     }
 
+    /// Compute the v2 identity hash. Nil means the snapshot could not be encoded; callers must not start
+    /// a resumable paid run in that state.
     nonisolated static func pendingRunFingerprintV2(_ run: PendingRun) -> String? {
         guard let config = run.runtimeConfig else { return nil }
-        return PendingRunFingerprint.sha256Hex(PendingRunIdentityV2(run: run, runtimeConfig: config))
+        let identity = PendingRunIdentityV2(
+            provider: run.provider.rawValue,
+            model: run.model,
+            thinkingLevel: run.thinkingLevel?.rawValue,
+            files: run.fileURLs,
+            outputDirectory: run.outputDirectory,
+            enableTagging: run.enableTagging,
+            enableCollectionSegmentation: run.enableCollectionSegmentation,
+            confirmCollectionIDs: run.confirmCollectionIDs,
+            reviewDocumentSegmentation: run.reviewDocumentSegmentation,
+            preOCRedInput: run.preOCRedInput,
+            previousTextCharCount: run.previousTextCharCount,
+            sendPreviousImage: run.sendPreviousImage,
+            customPrompt: run.customPrompt,
+            startedAt: run.startedAt,
+            gatewayConfig: run.gatewayConfig,
+            localAgent: run.localAgent,
+            legacyExportOriginals: run.exportOriginals,
+            runtimeConfig: config,
+            completedResults: run.completedResults,
+            completedOutputPaths: run.completedOutputPaths,
+            mixedPDFOutcomes: run.mixedPDFOutcomes,
+            visionPhotoRetryIndices: run.visionPhotoRetryIndices
+        )
+        return PendingRunFingerprint.sha256Hex(identity)
     }
 
     /// Canonical identity for the evolving paid-batch lifecycle journal. The original batch

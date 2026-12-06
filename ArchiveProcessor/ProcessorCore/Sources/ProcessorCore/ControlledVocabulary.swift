@@ -2,7 +2,7 @@ import Foundation
 
 /// Post-parse enforcement for the optional subject-tag vocabulary. Prompt instructions are advisory;
 /// this boundary guarantees only canonical configured spellings reach GeneratedTags.
-enum ControlledVocabulary {
+public enum ControlledVocabulary {
     private static let foldingLocale = Locale(identifier: "en_US_POSIX")
 
     private static func key(_ raw: String) -> String {
@@ -11,7 +11,7 @@ enum ControlledVocabulary {
             .precomposedStringWithCanonicalMapping
     }
 
-    static func enforce(_ proposed: [String], vocabulary: [String], limit: Int = 6) -> [String] {
+    public static func enforce(_ proposed: [String], vocabulary: [String], limit: Int = 6) -> [String] {
         guard !vocabulary.isEmpty else { return Array(proposed.prefix(limit)) }
 
         var canonicalByKey: [String: String] = [:]

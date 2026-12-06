@@ -3,6 +3,7 @@ import AppKit
 import ArchiveCore
 import Foundation
 import PDFKit
+import ProcessorCore
 
 /// Drives Live Capture from page receipt through Skip and Finish on synthetic pages.
 /// W49.proc-fix-s045 — the regression for S-045: the refused document is named with its reason in its row and in the

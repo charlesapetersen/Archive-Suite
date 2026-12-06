@@ -5,6 +5,7 @@ import CoreText
 import Foundation
 import PDFKit
 import VisionOCRKit
+import ProcessorCore
 
 /// Headless, $0 self-test of the image page's searchable layer (W42.int-s5), gated by `TEXTLAYER_TEST=1` (does nothing
 /// in normal use). Run by `scripts/test-text-layer.sh`. Pages are drawn here, in a scratch folder; never the corpus.

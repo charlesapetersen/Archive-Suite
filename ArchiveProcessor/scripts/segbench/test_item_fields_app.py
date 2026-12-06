@@ -13,12 +13,15 @@ import item_fields as IF
 import item_fields_retruth as R
 import item_fields_mac as M
 
-SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "macOS", "Sources", "ArchiveProcessor",
-                     "Tagging", "ItemFieldExtractor.swift")
+SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ProcessorCore", "Sources",
+                     "ProcessorCore", "ItemFieldExtractor.swift")
+
+APP_REQUEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "macOS", "Sources",
+                           "ArchiveProcessor", "Tagging", "ItemFieldExtractor+Run.swift")
 
 
-def swift_source():
-    with open(SWIFT, encoding="utf-8") as fh:
+def swift_source(path=SWIFT):
+    with open(path, encoding="utf-8") as fh:
         return fh.read()
 
 
@@ -50,8 +53,8 @@ class Prompt(unittest.TestCase):
         self.assertIn(f"static let tailPages = {R.TAIL_PAGES}", src)
         self.assertIn(f"static let imageLongSide = {R.SEND_SIDE}", src)
         self.assertIn(f"static let textCap = {R.TEXT_CAP}", src)
-        self.assertIn(f"static let maxTokens = {R.MAX_TOKENS}", src)
-        self.assertIn("static let gatewayModel = DateRoute.gatewayModel", src)
+        self.assertIn(f"static let maxTokens = {R.MAX_TOKENS}", swift_source(APP_REQUEST))
+        self.assertIn("static let gatewayModel = DateRoute.gatewayModel", swift_source(APP_REQUEST))
         self.assertEqual(R.MODELS["gemini"], "gemini-3.7-flash")
 
     def test_mac_prompt_changes_only_the_measured_text_opening(self):
@@ -59,13 +62,14 @@ class Prompt(unittest.TestCase):
 
         def opening(name):
             expr = src.split(f"static let {name} = ", 1)[1]
-            expr = re.split(r"\n    (?:static|private)", expr, maxsplit=1)[0]
+            expr = re.split(r"\n    (?:static|private|public)", expr, maxsplit=1)[0]
             return "".join(re.findall(r'"([^"]+)"', expr))
 
         image, text = opening("imageOpening"), opening("textOpening")
         self.assertEqual(image, M.IMAGE_OPENING)
         self.assertEqual(text, M.TEXT_OPENING)
         self.assertEqual(swift_template().replace(image, text), M.TEXT_PROMPT)
+        src = swift_source(APP_REQUEST)
         self.assertIn(f"static let macImageLongSide = {M.IMAGE_SIDE}", src)
         self.assertIn(f"static let macMaxTokens = {M.MAX_TOKENS}", src)
 

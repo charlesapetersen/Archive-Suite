@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import ArchiveCore
+import ProcessorCore
 
 // MARK: - Post-OCR resume progress (W49.proc-resume-later-steps)
 //

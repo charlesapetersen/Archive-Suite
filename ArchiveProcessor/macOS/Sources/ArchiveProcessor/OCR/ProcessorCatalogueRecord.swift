@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 /// Initial facts for a new derivative. The durable record is validated by ArchiveCore before filing.
 struct ProcessorCatalogueRecord: Encodable, Sendable {

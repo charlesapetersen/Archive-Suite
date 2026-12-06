@@ -527,18 +527,16 @@ OCR/                           OCR pipeline + provider clients:
 Tagging/                       Finder-tag writing + segmentation (Tier-2 — writes irreplaceable data):
   MacOSTagger.swift            Fresh-write ADAPTER over `ArchiveCore.CoordinatedTagWriter`; writes Finder tags
                                (subjects/date/Quality/color + trailing Unread) — no direct `setResourceValue` here.
-  TagGenerator.swift           LLM tag generation (subjects + date) from OCR text.
-  UnifiedMetadata.swift        W49.proc-metadata-unified-apply: the one post-OCR metadata call (tags, date, names,
-                               item fields, enclosure proposal) off this Mac's models; prompts.md §11.
-  EntityExtractor.swift        W46.ent-feature: the names call (sender, recipients, sending place), its evidence check
-                               (quote in the document's own text, ed2 on 5+ letters, else inferred), and
-                               `EntityRunPolicy` (correspondence only, only when names rank;
-                               no Vision sender, the tagging call's included; no Vision hands). Wired in `performTaggingPhase`
-                               and `LiveCaptureProcessor.liveEntities` (kept in the staging manifest).
-  DateRoute.swift              W46.date-route: the dating route (08-dating.md §3), the bench's own code ported: rule
-                               candidates, the trace prompt and reply, the evidence check, the image reading, the
-                               step decision. `DateRoute+Run.swift`: the trace call (the measured gateway request,
-                               else the run's route), the gateway image pass, `apply(to:)`, and step 3a `inherit`. Wired in `performTaggingPhase` / `applyGeneratedTags`.
+  TagGenerator.swift           LLM tag generation from OCR text with ProcessorCore.TaggingPrompt.
+  UnifiedMetadata+Run.swift    One post-OCR request off this Mac's models. ProcessorCore.UnifiedMetadata builds
+                               the prompt and interprets the tags, date, names, item fields and enclosure (§11 in prompts.md).
+  EntityExtractor+Run.swift     The names call and EntityRunPolicy. ProcessorCore.EntityExtractor builds the prompt,
+                               parses names and checks quotes against the document text (exact or at edit distance 1–2).
+  DateRoute+Run.swift           Collection settings, document inputs, trace and image calls, apply(to:) and date
+                               inheritance. ProcessorCore.DateRoute holds candidates, prompts, reply and evidence
+                               checks and the date decision (08-dating.md §3).
+  ItemFieldExtractor+Run.swift  The dedicated item-field calls. ProcessorCore.ItemFieldExtractor and ItemFieldResult
+                               hold the prompts, reply rules, fill policy and PDF header values.
   DocumentSegmenter.swift      Infer document boundaries (Start/Continuation) from OCR/classification;
                                `enclosureOf` (W37) from the OCR `[enclosure]` marker, never adjacency.
   CollectionSegmenter.swift    Group files into box/folder collections.

@@ -43,7 +43,7 @@ import ent_truth as ET  # noqa: E402
 
 CACHE = os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal/ent-feature")
 RESULTS = os.path.join(HERE, "..", "..", "segbench-results", "ent-feature.md")
-SWIFT = os.path.join(HERE, "..", "..", "macOS", "Sources", "ArchiveProcessor", "Tagging", "EntityExtractor.swift")
+SWIFT = os.path.join(HERE, "..", "..", "ProcessorCore", "Sources", "ProcessorCore", "EntityExtractor.swift")
 CAP = 1.00                # this item's spend, under the owner's $7 a piece of work
 TEXT_CAP = 8000           # a cloud route's window (EntityExtractor.textCap; W47.wh-ent-8k-apply, owner call 18)
 MAC_TEXT_CAP = 3000       # EntityExtractor.macTextCap, the default for local models

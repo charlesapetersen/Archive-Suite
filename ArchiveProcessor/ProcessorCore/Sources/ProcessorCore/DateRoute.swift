@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import ArchiveCore
 
 /// W46.date-route — the dating route of `13-stage-rules/08-dating.md` §3, as `segbench/date_route_pipeline.py` measured
@@ -20,32 +21,19 @@ import ArchiveCore
 /// `parse_trace`, `context_of`; `date_scorers.evidence_check`; `date_image.PROMPT`, `read`; `date_undated.own_date`;
 /// `date_route_pipeline.route`), checked by `DateRouteTestDriver` on cases the bench writes
 /// (`segbench/date_route_cases.py`).
-enum DateRoute {
+public enum DateRoute {
     /// What the app sends of a document (`date_traceable.TEXT_CHARS`), of each neighbour (`NEAR_CHARS`), and how many
     /// pages of each are read (`date_undated.DOC_PAGES`, `NEAR_PAGES`); neighbours each side (`NEAR`).
-    static let textChars = 3000
+    public static let textChars = 3000
     static let nearChars = 600
-    static let docPages = 4
-    static let nearPages = 2
-    static let nearCount = 3
+    public static let docPages = 4
+    public static let nearPages = 2
+    public static let nearCount = 3
     /// The years a rule candidate or a reply may carry (`date_traceable.LO`, `HI`).
-    @TaskLocal static var datePolicy = ArchiveDatePolicy()
+    @TaskLocal public static var datePolicy = ArchiveDatePolicy()
     static var yearRange: ClosedRange<Int> { datePolicy.years }
     // Preserve the measured image route's wider default. An explicitly configured range applies to every route.
     private static var imageYears: ClosedRange<Int> { datePolicy.yearRange ?? 1500...2030 }
-
-    static let policyKeys: [SettingsKey] = [.numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears]
-
-    static func policySetting(_ values: [String: ResolvedSetting]?, overriding collection: SettingsLayer? = nil)
-        -> ArchiveDatePolicy {
-        func value(_ key: SettingsKey) -> SettingsValue? {
-            collection?.entry(key)?.value ?? values?[key.rawValue]?.value
-        }
-        return ArchiveDatePolicy(
-            yearRange: value(.dateYearRange)?.string.flatMap(ArchiveDatePolicy.parseYearRange),
-            oldStyleDualYears: value(.dateOldStyleDualYears)?.bool ?? false,
-            dayFirst: value(.numericDatesDayFirst)?.bool ?? false)
-    }
 
     static var policyPrompt: String {
         var guidance = datePolicy.yearRange.map { "\nOnly give years from \($0.lowerBound) to \($0.upperBound)." } ?? ""
@@ -55,25 +43,32 @@ enum DateRoute {
         return guidance
     }
     /// The pages the image pass sends and their long side (`date_image.PAGES`, `LONG_SIDE`).
-    static let imagePages = 2
-    static let imageLongSide = 2400
+    public static let imagePages = 2
+    public static let imageLongSide = 2400
     /// The measured route on a remote gateway (W46.date-route-pipeline): Gemini 3.7 Flash, temperature 0, reasoning
     /// low, 4,096 tokens (3.7 reasons first).
-    static let gatewayModel = "gemini-3.7-flash"
-    static let maxTokens = 4096
-    static let timeout: TimeInterval = 120
+    public static let gatewayModel = "gemini-3.7-flash"
+    public static let maxTokens = 4096
+    public static let timeout: TimeInterval = 120
+
+    /// Why the image pass was or was not sent, as the sidecar says it.
+    public static let imageSent = "sent"
+    public static let imageNotNeeded = "not sent: the text has a year"
+    public static let imageNoRoute = "not sent: no measured image route on this backend"
+    public static let imageNoPages = "not sent: no page image"
+    public static let imageFailed = "failed"
 
     // MARK: Python-compatible text helpers
 
     /// `s[:n]` in Python: the first `n` code points.
-    static func scalarPrefix(_ s: String, _ n: Int) -> String {
+    public static func scalarPrefix(_ s: String, _ n: Int) -> String {
         var v = String.UnicodeScalarView()
         v.append(contentsOf: s.unicodeScalars.prefix(n))
         return String(v)
     }
 
     /// Python's `str.splitlines()`: every line boundary it knows, `\r\n` as one, no trailing empty line.
-    static func splitLines(_ s: String) -> [String] {
+    public static func splitLines(_ s: String) -> [String] {
         let breaks: Set<UInt32> = [0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x85, 0x2028, 0x2029]
         var lines: [String] = []
         var cur = String.UnicodeScalarView()
@@ -95,7 +90,7 @@ enum DateRoute {
     }
 
     /// Python's `str.strip()` (whitespace by Unicode's definition).
-    static func strip(_ s: String) -> String {
+    public static func strip(_ s: String) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -116,15 +111,25 @@ enum DateRoute {
 
     // MARK: Stage 1, rule candidates (date_traceable.candidates, rule_pick)
 
-    struct Candidate: Equatable, Sendable {
-        let year: Int
-        let month: Int?
+    public struct Candidate: Equatable, Sendable {
+        public let year: Int
+        public let month: Int?
         /// The day of a full or numeric date (W46.date-full-date); nil for a month-year or a bare year.
-        var day: Int? = nil
-        let kind: String
-        let lineNo: Int
-        let line: String
-        let pos: Int
+        public var day: Int? = nil
+        public let kind: String
+        public let lineNo: Int
+        public let line: String
+        public let pos: Int
+
+        public init(year: Int, month: Int?, day: Int? = nil, kind: String, lineNo: Int, line: String, pos: Int) {
+            self.year = year
+            self.month = month
+            self.day = day
+            self.kind = kind
+            self.lineNo = lineNo
+            self.line = line
+            self.pos = pos
+        }
     }
 
     private static let months = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
@@ -188,7 +193,7 @@ enum DateRoute {
 
     /// The collection's numeric date order for the dating in this task (owner, 2026-11-24, W49.proc-pipeline-prune-ok 5;
     /// `SettingsKey.numericDatesDayFirst`): false, a numeric date reads month first (US); true, day first.
-    @TaskLocal static var dayFirst = false
+    @TaskLocal public static var dayFirst = false
 
     /// The month and day of a numeric date whose parts are `a` then `b`, either order valid: month first unless the
     /// collection's dates are day first (`dayFirst`), and a part that cannot be a month is the day either way.
@@ -197,20 +202,10 @@ enum DateRoute {
         return (1...12).contains(a) ? (a, b) : (b, a)
     }
 
-    /// The collection's switch as `resolver` resolves it.
-    static func dayFirstSetting(_ resolver: SettingsResolver) -> Bool {
-        resolver.resolve(.numericDatesDayFirst).value.bool ?? false
-    }
-
-    /// The switch as a run's frozen settings hold it.
-    static func dayFirstSetting(_ values: [String: ResolvedSetting]?) -> Bool {
-        values?[SettingsKey.numericDatesDayFirst.rawValue]?.value.bool ?? false
-    }
-
     /// Every date printed in the first `limit` characters, in text order. A two-digit numeric year is read as 19YY;
     /// years outside the collection's inference range are dropped. A numeric date is month-first when its first part can be a month, or
     /// day-first when the collection says so (`dayFirst`).
-    static func candidates(_ text: String, limit: Int = textChars) -> [Candidate] {
+    public static func candidates(_ text: String, limit: Int = textChars) -> [Candidate] {
         let historical = datePolicy.yearRange != nil || datePolicy.oldStyleDualYears
         let patterns = historical ? forms : defaultForms
         let excerpt = scalarPrefix(text, limit)
@@ -265,7 +260,7 @@ enum DateRoute {
 
     /// The rule's pick: the first dated form in the first 15 lines, else the year with the highest weighted count
     /// (earliest on a tie, its dated form if any). `nil` with no candidate.
-    static func rulePick(_ cands: [Candidate], headLines: Int = 15) -> Candidate? {
+    public static func rulePick(_ cands: [Candidate], headLines: Int = 15) -> Candidate? {
         guard !cands.isEmpty else { return nil }
         let dated = cands.filter { $0.kind != "year" }
         if let first = dated.first(where: { $0.lineNo < headLines }) { return first }
@@ -277,13 +272,13 @@ enum DateRoute {
     }
 
     /// `rule_pick`'s month: only from a dated form.
-    static func pickMonth(_ c: Candidate?) -> Int? {
+    public static func pickMonth(_ c: Candidate?) -> Int? {
         guard let c, c.kind != "year" else { return nil }
         return c.month
     }
 
     /// `date_route_pipeline.dated_in`: the first dated form (full, numeric or month-year) of `year` written in a quote.
-    static func datedIn(_ quote: String?, year: Int) -> Candidate? {
+    public static func datedIn(_ quote: String?, year: Int) -> Candidate? {
         guard let quote else { return nil }
         return candidates(quote, limit: quote.unicodeScalars.count).first { $0.year == year && $0.kind != "year" }
     }
@@ -337,7 +332,7 @@ enum DateRoute {
 
     /// `ocr_dated`: the first dated form of `year` in `text` (its first `limit` characters) as OCR damages it, after
     /// Cyrillic look-alikes, bullets and an l for a 1 inside a number are put right: a candidate of kind "ocr", or nil.
-    static func ocrDated(_ text: String, year: Int, limit: Int? = nil) -> Candidate? {
+    public static func ocrDated(_ text: String, year: Int, limit: Int? = nil) -> Candidate? {
         var v = String.UnicodeScalarView()
         for c in (limit.map { scalarPrefix(text, $0) } ?? text).unicodeScalars { v.append(lookAlike[c.value] ?? c) }
         let s = replace(digitOne, in: String(v), with: "1")
@@ -397,7 +392,7 @@ enum DateRoute {
     }
 
     /// `date_route_pipeline.month_day`: a dated form's month and day, the day only when that month has it.
-    static func monthDay(_ c: Candidate?) -> (month: Int?, day: Int?) {
+    public static func monthDay(_ c: Candidate?) -> (month: Int?, day: Int?) {
         guard let c, c.kind != "year", let m = c.month else { return (nil, nil) }
         guard let d = c.day else { return (m, nil) }
         if c.year < ArchiveDatePolicy.defaultYears.lowerBound {
@@ -412,32 +407,22 @@ enum DateRoute {
 
     // MARK: The trace prompt ("neigh")
 
-    struct Neighbour: Equatable, Sendable {
+    public struct Neighbour: Equatable, Sendable {
         /// P1 is the document just before, N1 just after.
-        let label: String
-        let dist: Int
+        public let label: String
+        public let dist: Int
         /// Its first `nearPages` pages, joined as `DocumentSegment.combinedText` joins them.
-        let text: String
+        public let text: String
         /// The output file name of its first page: used to identify the evidence's source.
-        let file: String?
-        var pick: Candidate? { DateRoute.rulePick(DateRoute.candidates(text)) }
-    }
+        public let file: String?
+        public var pick: Candidate? { DateRoute.rulePick(DateRoute.candidates(text)) }
 
-    /// Up to three documents either side of segment `i`, box and folder labels skipped (`date_route_pipeline.neighbours`).
-    static func neighbours(of i: Int, in segments: [DocumentSegment], file: (DocumentSegment) -> String?) -> [Neighbour] {
-        func isDoc(_ s: DocumentSegment) -> Bool { !s.isBox && !s.isFolder }
-        let before = Array(stride(from: i - 1, through: 0, by: -1).lazy.filter { isDoc(segments[$0]) }.prefix(nearCount))
-        let after = Array((i + 1..<max(i + 1, segments.count)).lazy.filter { isDoc(segments[$0]) }.prefix(nearCount))
-        func text(_ s: DocumentSegment) -> String { s.texts.prefix(nearPages).joined(separator: "\n\n") }
-        return before.enumerated().map { Neighbour(label: "P\($0.offset + 1)", dist: $0.offset + 1,
-                                                   text: text(segments[$0.element]), file: file(segments[$0.element])) }
-            + after.enumerated().map { Neighbour(label: "N\($0.offset + 1)", dist: -($0.offset + 1),
-                                                 text: text(segments[$0.element]), file: file(segments[$0.element])) }
-    }
-
-    /// The document's own text as the route reads it: its first `docPages` pages.
-    static func ownText(_ segment: DocumentSegment) -> String {
-        segment.texts.prefix(docPages).joined(separator: "\n\n")
+        public init(label: String, dist: Int, text: String, file: String?) {
+            self.label = label
+            self.dist = dist
+            self.text = text
+            self.file = file
+        }
     }
 
     /// `date_traceable.TRACE`, byte for byte.
@@ -467,7 +452,7 @@ enum DateRoute {
         near.enumerated().sorted { (-$0.element.dist, $0.offset) < (-$1.element.dist, $1.offset) }.map(\.element)
     }
 
-    static func tracePrompt(text: String, near: [Neighbour]) -> String {
+    public static func tracePrompt(text: String, near: [Neighbour]) -> String {
         let block = near.isEmpty ? "(none)\n"
             : ordered(near).map { "[\($0.label)]\n\(scalarPrefix($0.text, nearChars))\n---\n" }.joined()
         let lines = ordered(near).compactMap { n -> String? in
@@ -494,7 +479,7 @@ enum DateRoute {
     }
 
     /// What the trace prompt gave the model, by the ids it may cite (`context_of(doc, "neigh")`).
-    static func context(text: String, near: [Neighbour]) -> [String: String] {
+    public static func context(text: String, near: [Neighbour]) -> [String: String] {
         var ctx = ["self": scalarPrefix(text, textChars)]
         for n in near {
             ctx[n.label] = scalarPrefix(n.text, nearChars) + (n.pick.map { "\n" + $0.line } ?? "")
@@ -504,19 +489,29 @@ enum DateRoute {
 
     // MARK: The trace reply (parse_trace)
 
-    struct Trace: Equatable, Sendable, Codable {
-        var parsed = false
-        var year: Int? = nil
-        var lo: Int? = nil
-        var hi: Int? = nil
+    public struct Trace: Equatable, Sendable, Codable {
+        public var parsed = false
+        public var year: Int? = nil
+        public var lo: Int? = nil
+        public var hi: Int? = nil
         /// The model's own flag: `date_uncertain is not False` (missing reads as true).
-        var uncertain = true
+        public var uncertain = true
         /// `{"neighbour": id, "quote": …}` or `{"region": …}`, as given; nil when the reply cites nothing.
-        var evidence: [String: String]? = nil
+        public var evidence: [String: String]? = nil
+
+        public init(parsed: Bool = false, year: Int? = nil, lo: Int? = nil, hi: Int? = nil,
+                    uncertain: Bool = true, evidence: [String: String]? = nil) {
+            self.parsed = parsed
+            self.year = year
+            self.lo = lo
+            self.hi = hi
+            self.uncertain = uncertain
+            self.evidence = evidence
+        }
     }
 
     /// `date_tagging.strip_reasoning`: every closed `<think>` block, then text up to a stray `</think>`.
-    static func stripReasoning(_ raw: String) -> String {
+    public static func stripReasoning(_ raw: String) -> String {
         var s = raw
         while let i = s.range(of: "<think>"), let j = s.range(of: "</think>", range: i.lowerBound..<s.endIndex) {
             s.removeSubrange(i.lowerBound..<j.upperBound)
@@ -525,7 +520,7 @@ enum DateRoute {
         return strip(s)
     }
 
-    static func replyJSON(_ raw: String?) -> [String: Any]? {
+    public static func replyJSON(_ raw: String?) -> [String: Any]? {
         var s = strip(stripReasoning(raw ?? ""))
         if s.hasPrefix("```") {
             let parts = s.components(separatedBy: "\n")
@@ -543,7 +538,7 @@ enum DateRoute {
     }
 
     /// `date_traceable._int`: a number (truncated) or a four-digit string; never a boolean.
-    static func intValue(_ v: Any?) -> Int? {
+    public static func intValue(_ v: Any?) -> Int? {
         if v == nil || v is NSNull || isBool(v) { return nil }
         if let n = v as? NSNumber {
             let d = n.doubleValue
@@ -558,7 +553,7 @@ enum DateRoute {
 
     private static let shortKey = rx(#"^(?:self|[PN]\d)$"#)
 
-    static func parseTrace(_ raw: String?) -> Trace {
+    public static func parseTrace(_ raw: String?) -> Trace {
         guard let js = replyJSON(raw) else { return Trace() }
         var t = Trace(parsed: true)
         var yv = intValue(js["year"]) ?? (js["year"] as? String).flatMap(datePolicy.oldStyleYear)
@@ -662,7 +657,7 @@ enum DateRoute {
     }
 
     /// How a quote carries the year: "four digits", "two digits" (inside a date form), "ocr damage", or nil.
-    static func yearInQuote(_ year: Int, _ quote: String) -> String? {
+    public static func yearInQuote(_ year: Int, _ quote: String) -> String? {
         let ys = String(year), s = norm(quote)
         if quotedDualYear(quote, matching: year) == year { return "Old Style dual year" }
         if matches(anyYear, quote).contains(where: { printedYear(group($0, 1, in: quote)) == year }) {
@@ -691,13 +686,18 @@ enum DateRoute {
     private static let dateRx = rx(#"\b(1[5-9]\d\d|20\d\d)\b|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|"#
                                    + #"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b"#, true)
 
-    struct Check: Equatable, Sendable, Codable {
+    public struct Check: Equatable, Sendable, Codable {
         /// "valid", "unsupported" or "none".
-        let verdict: String
-        let reason: String
+        public let verdict: String
+        public let reason: String
+
+        public init(verdict: String, reason: String) {
+            self.verdict = verdict
+            self.reason = reason
+        }
     }
 
-    static func evidenceCheck(year: Int?, evidence: [String: String]?, context: [String: String]) -> Check {
+    public static func evidenceCheck(year: Int?, evidence: [String: String]?, context: [String: String]) -> Check {
         guard let evidence, !evidence.isEmpty else { return Check(verdict: "none", reason: "no evidence cited") }
         guard let year else { return Check(verdict: "unsupported", reason: "no year to support") }
         if let reg = evidence["region"], evidence["quote"] == nil {
@@ -728,13 +728,13 @@ enum DateRoute {
 
     /// The image prompt for this task's dating: `imagePrompt`, plus the numeric order when the collection's dates are day
     /// first, so the model's month follows it (the default prompt stays the bench's, byte for byte).
-    static var imagePromptForOrder: String {
+    public static var imagePromptForOrder: String {
         imagePrompt + policyPrompt
             + (dayFirst ? "\nNumeric dates on these pages are written day first (DD/MM/YYYY): 04/07/1962 is 4 July 1962." : "")
     }
 
     /// `date_image.PROMPT`, byte for byte.
-    static let imagePrompt = "These are the first pages of one archival document, in order (page 1, then page 2 if given). Find every date "
+    public static let imagePrompt = "These are the first pages of one archival document, in order (page 1, then page 2 if given). Find every date "
         + "written on them: full dates, a month and year, or a year alone, wherever it is (letterhead, dateline, body, "
         + "signature, stamp, handwriting in a margin). Copy each exactly as it appears, and say where it is. Then give the "
         + "date the document itself was written or sent, if the pages show it; a date merely mentioned in the text is not it.\n"
@@ -744,35 +744,35 @@ enum DateRoute {
         + #""document_date": {"year": 1968, "month": 3, "quote": "<the quote it comes from>"}}"# + "\n"
         + "Use null for an unknown month or year, and \"document_date\": null if the pages do not show the document's own date."
 
-    struct PageDate: Equatable, Sendable, Codable {
-        let quote: String
-        let page: Int?
-        let place: String
-        let kind: String
-        let year: Int?
+    public struct PageDate: Equatable, Sendable, Codable {
+        public let quote: String
+        public let page: Int?
+        public let place: String
+        public let kind: String
+        public let year: Int?
         /// The year is written in the quote (a year the model supplied from elsewhere is not).
-        let written: Bool
+        public let written: Bool
 
         /// A stamp (a received stamp, a postmark): placed on a stamp or stamped (`date_route_pipeline.is_stamp`).
-        var isStamp: Bool { place == "stamp" || kind == "stamped" }
+        public var isStamp: Bool { place == "stamp" || kind == "stamped" }
     }
 
-    struct ImageReading: Equatable, Sendable, Codable {
-        var ok = false
-        var docYear: Int? = nil
-        var docMonth: Int? = nil
-        var docQuote = ""
-        var dates: [PageDate] = []
+    public struct ImageReading: Equatable, Sendable, Codable {
+        public var ok = false
+        public var docYear: Int? = nil
+        public var docMonth: Int? = nil
+        public var docQuote = ""
+        public var dates: [PageDate] = []
 
         /// The document's own year when the reply gives one AND it is written in one of the dates it quoted.
-        var ownYear: Int? {
+        public var ownYear: Int? {
             guard let y = docYear, dates.contains(where: { $0.written && $0.year == y }) else { return nil }
             return y
         }
 
         /// The quoted date the own year rests on: the document date's quote when it is among them, else the first
         /// written date of that year.
-        var ownEvidence: PageDate? {
+        public var ownEvidence: PageDate? {
             guard let y = ownYear else { return nil }
             let mine = dates.filter { $0.written && $0.year == y }
             return mine.first { DateRoute.strip($0.quote) == DateRoute.strip(docQuote) } ?? mine.first
@@ -780,14 +780,14 @@ enum DateRoute {
 
         /// Second-role dates from the image pass (owner call 9): received stamps, postmarks and other stamped dates, each
         /// with its quote and place, never a second bare year. The bench counts them so (`date_route_pipeline`).
-        var secondRole: [PageDate] {
+        public var secondRole: [PageDate] {
             dates.filter { $0.written && $0.isStamp }
         }
 
         /// W46.date-stamp-fallback (`date_route_pipeline.stamp_evidence`): the stamped date a document with no own date
         /// takes, the earliest year of the second-role dates, the first quoted of that year (a document predates the
         /// stamps put on it).
-        var stampEvidence: PageDate? {
+        public var stampEvidence: PageDate? {
             secondRole.reduce(nil) { best, x in
                 guard let y = x.year else { return best }
                 if let b = best, let by = b.year, by <= y { return b }
@@ -802,7 +802,7 @@ enum DateRoute {
     private static let numericYY = rx(#"(?<![0-9])[0-9]{1,2}[/.-][0-9]{1,2}[/.-]([0-9]{2})(?![0-9])"#)
 
     /// The image route's numeric or string year, within the collection range when configured.
-    static func imageYear(_ v: Any?) -> Int? {
+    public static func imageYear(_ v: Any?) -> Int? {
         guard let v, !(v is NSNull), !isBool(v) else { return nil }
         let s: String
         if let n = v as? NSNumber {
@@ -838,7 +838,7 @@ enum DateRoute {
     }
 
     /// Read a quoted image year or a complete day/month/two-digit-year date.
-    static func quotedYear(_ quote: String) -> Int? {
+    public static func quotedYear(_ quote: String) -> Int? {
         if let year = matches(anyYear, quote).lazy.compactMap({ printedYear(group($0, 1, in: quote)) })
             .first(where: { yearRange.contains($0) }) { return year }
         if let m = matches(numericYY, quote).first, let yy = Int(group(m, 1, in: quote)), imageYears.contains(1900 + yy) {
@@ -864,7 +864,7 @@ enum DateRoute {
         return "\(v)"
     }
 
-    static func readImage(_ raw: String?, requireCompleteResponse: Bool = false) -> ImageReading {
+    public static func readImage(_ raw: String?, requireCompleteResponse: Bool = false) -> ImageReading {
         let s = replace(fence, in: raw ?? "", with: "")
         let dotAll = try? NSRegularExpression(pattern: #"\{.*\}"#, options: [.dotMatchesLineSeparators])
         guard let m = (dotAll ?? braces).firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
@@ -896,45 +896,45 @@ enum DateRoute {
 
     // MARK: The decision (date_route_pipeline.route)
 
-    enum EvidenceClass: String, Sendable, Codable {
+    public enum EvidenceClass: String, Sendable, Codable {
         /// `folder`: the confirmed date of the folder run the document is in (W47.ct-folder-date).
         case text, image, stamp, estimate, inherited, folder, none
     }
 
-    struct Decision: Equatable, Sendable, Codable {
-        var year: Int?
+    public struct Decision: Equatable, Sendable, Codable {
+        public var year: Int?
         /// W47.ct-folder-date: a decade's first year (1960 for the 1960s) taken from a folder's range, with no year.
-        var decade: Int? = nil
-        var month: Int?
+        public var decade: Int? = nil
+        public var month: Int?
         /// W46.date-full-date: the day of the date an explicit year rests on, with its month.
-        var day: Int? = nil
-        var dateUncertain: Bool
-        var evidenceClass: EvidenceClass
-        var step: Int?
-        var trace: Trace
-        var check: Check
+        public var day: Int? = nil
+        public var dateUncertain: Bool
+        public var evidenceClass: EvidenceClass
+        public var step: Int?
+        public var trace: Trace
+        public var check: Check
         /// The id the reply cited ("self", "P1", …) when it cited one.
-        var cited: String?
+        public var cited: String?
         /// The quote the year rests on and where it is: for the text, its line; for an estimate, the neighbour's file.
-        var quote: String?
-        var line: Int?
-        var sourceFile: String?
-        var page: Int?
-        var place: String?
+        public var quote: String?
+        public var line: Int?
+        public var sourceFile: String?
+        public var page: Int?
+        public var place: String?
         /// Owner call (a): the model's own flag added `Date Uncertain` to an explicit text year.
-        var modelFlagAdded = false
-        var image: ImageReading?
-        var imageNote: String
+        public var modelFlagAdded = false
+        public var image: ImageReading?
+        public var imageNote: String
         /// The route that answered the trace call, and whether it is the measured one (the interval is shown only then).
-        var route = ""
-        var measured = false
+        public var route = ""
+        public var measured = false
         /// W49.proc-metadata-unified-apply: what the one metadata call sent, when it gave the trace; a later re-decision
         /// (the numeric order at Finish, a Live image refresh) checks the quote against the same text.
-        var context: [String: String]? = nil
+        public var context: [String: String]? = nil
     }
 
     /// One document's route. `traceRaw` is nil when the call failed; `image` nil when the pass was not sent.
-    static func decide(text: String, near: [Neighbour], traceRaw: String?, image: ImageReading?,
+    public static func decide(text: String, near: [Neighbour], traceRaw: String?, image: ImageReading?,
                        imageNote: String, allowStampFallback: Bool = true) -> Decision {
         decide(text: text, near: near, trace: parseTrace(traceRaw), image: image, imageNote: imageNote,
                allowStampFallback: allowStampFallback)
@@ -942,7 +942,7 @@ enum DateRoute {
 
     /// Re-read held evidence locally under a destination collection's settings. Numeric order alone changes
     /// explicit text dates only. Bounds and dual-year changes may also reclassify held image and trace evidence.
-    static func redated(_ decision: Decision, text: String, from previous: ArchiveDatePolicy,
+    public static func redated(_ decision: Decision, text: String, from previous: ArchiveDatePolicy,
                         to policy: ArchiveDatePolicy) -> Decision {
         let changedBounds = policy.yearRange != previous.yearRange || policy.oldStyleDualYears != previous.oldStyleDualYears
         guard changedBounds || decision.evidenceClass == .text else { return decision }
@@ -989,7 +989,7 @@ enum DateRoute {
 
     /// `context` is what the call that gave `tr` sent, by the ids it may cite (the trace prompt's by default; the one
     /// metadata call's window and neighbour openings, W49.proc-metadata-unified-apply).
-    static func decide(text: String, near: [Neighbour], trace tr: Trace, image: ImageReading?,
+    public static func decide(text: String, near: [Neighbour], trace tr: Trace, image: ImageReading?,
                        imageNote: String, allowStampFallback: Bool = true,
                        context sent: [String: String]? = nil) -> Decision {
         let cands = candidates(text)

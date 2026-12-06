@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 // MARK: - The three settings layers (W46.settings-layers)
 //

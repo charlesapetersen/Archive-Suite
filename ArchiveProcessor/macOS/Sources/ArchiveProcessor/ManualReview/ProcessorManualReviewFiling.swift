@@ -1,6 +1,7 @@
 import ArchiveCore
 import Foundation
 import PDFKit
+import ProcessorCore
 
 enum ProcessorManualReviewFiling {
     struct Preview: Identifiable, Codable, Sendable {
@@ -90,13 +91,8 @@ enum ProcessorManualReviewFiling {
             markerWarning == nil && files.allSatisfy { $0.status == .filed || $0.status == .alreadyFiled }
         }
         var noteLinkWarning: String? {
-            let warning = OCRProcessor.noteLinkWarningSuffix(files.map { ($0.filename, $0.noteLinks) })
-            return warning.isEmpty ? nil : warning.trimmingCharacters(in: .whitespaces)
+            NoteLinkReport.filingWarning(files.map { ($0.filename, $0.noteLinks) })
         }
-    }
-
-    static func noteLinkNotice(for report: NoteLinkReport) -> String? {
-        report.details().map { "Note links may be incomplete or go to the wrong note: \($0)" }
     }
 
     fileprivate struct PreparedFile: Codable, Sendable {
@@ -297,7 +293,7 @@ enum ProcessorManualReviewFiling {
                     try ProcessorManualReviewJournal.save(ledger, to: preview.resultJournal)
                 }
                 results.append(.init(id: item.id, filename: item.filename, status: published ? .alreadyFiled : .filed,
-                                     message: Self.noteLinkNotice(for: item.noteLinks),
+                                     message: item.noteLinks.filingNotice,
                                      unreadScanPages: item.unreadScanPages, noteLinkFailure: item.noteLinkFailure))
             }
 

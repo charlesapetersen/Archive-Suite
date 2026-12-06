@@ -1,5 +1,6 @@
 import Foundation
 import NaturalLanguage
+import ProcessorCore
 
 /// Calls Apple's on-device name tagger using the settings measured in segbench/nltag_names.swift.
 /// The positional rule is from segbench/ent_score.py. Spans and their roles remain low confidence

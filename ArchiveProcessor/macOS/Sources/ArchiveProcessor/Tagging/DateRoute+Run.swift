@@ -1,8 +1,49 @@
 import Foundation
 import ArchiveCore
+import ProcessorCore
 
 /// W46.date-route — the route's two calls and the sidecar's `dating` object.
 extension DateRoute {
+    static let policyKeys: [SettingsKey] = [.numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears]
+
+    static func policySetting(_ values: [String: ResolvedSetting]?, overriding collection: SettingsLayer? = nil)
+        -> ArchiveDatePolicy {
+        func value(_ key: SettingsKey) -> SettingsValue? {
+            collection?.entry(key)?.value ?? values?[key.rawValue]?.value
+        }
+        return ArchiveDatePolicy(
+            yearRange: value(.dateYearRange)?.string.flatMap(ArchiveDatePolicy.parseYearRange),
+            oldStyleDualYears: value(.dateOldStyleDualYears)?.bool ?? false,
+            dayFirst: value(.numericDatesDayFirst)?.bool ?? false)
+    }
+
+    /// The collection's switch as `resolver` resolves it.
+    static func dayFirstSetting(_ resolver: SettingsResolver) -> Bool {
+        resolver.resolve(.numericDatesDayFirst).value.bool ?? false
+    }
+
+    /// The switch as a run's frozen settings hold it.
+    static func dayFirstSetting(_ values: [String: ResolvedSetting]?) -> Bool {
+        values?[SettingsKey.numericDatesDayFirst.rawValue]?.value.bool ?? false
+    }
+
+    /// Up to three documents either side of segment `i`, box and folder labels skipped (`date_route_pipeline.neighbours`).
+    static func neighbours(of i: Int, in segments: [DocumentSegment], file: (DocumentSegment) -> String?) -> [Neighbour] {
+        func isDoc(_ s: DocumentSegment) -> Bool { !s.isBox && !s.isFolder }
+        let before = Array(stride(from: i - 1, through: 0, by: -1).lazy.filter { isDoc(segments[$0]) }.prefix(nearCount))
+        let after = Array((i + 1..<max(i + 1, segments.count)).lazy.filter { isDoc(segments[$0]) }.prefix(nearCount))
+        func text(_ s: DocumentSegment) -> String { s.texts.prefix(nearPages).joined(separator: "\n\n") }
+        return before.enumerated().map { Neighbour(label: "P\($0.offset + 1)", dist: $0.offset + 1,
+                                                   text: text(segments[$0.element]), file: file(segments[$0.element])) }
+            + after.enumerated().map { Neighbour(label: "N\($0.offset + 1)", dist: -($0.offset + 1),
+                                                 text: text(segments[$0.element]), file: file(segments[$0.element])) }
+    }
+
+    /// The document's own text as the route reads it: its first `docPages` pages.
+    static func ownText(_ segment: DocumentSegment) -> String {
+        segment.texts.prefix(docPages).joined(separator: "\n\n")
+    }
+
     /// The backend a run tags with, as `performTaggingPhase` holds it.
     struct Backend: Sendable {
         let provider: LLMProvider
@@ -44,13 +85,6 @@ extension DateRoute {
         /// The first `imagePages` pages: the source file and the run's rotation correction.
         let pages: [(url: URL, rotation: Int)]
     }
-
-    /// Why the image pass was or was not sent, as the sidecar says it.
-    static let imageSent = "sent"
-    static let imageNotNeeded = "not sent: the text has a year"
-    static let imageNoRoute = "not sent: no measured image route on this backend"
-    static let imageNoPages = "not sent: no page image"
-    static let imageFailed = "failed"
 
     /// One document through the route: the trace call, then the image pass where step 2 runs (or on every document
     /// when the user turned that on, for its second-role dates). Never throws: a failed call reads as no reply.

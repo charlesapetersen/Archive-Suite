@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 struct CostEstimate {
     let ocrCost: Double

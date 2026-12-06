@@ -99,10 +99,6 @@ extension TextLayerTestDriver {
             }
             check("S-074 notice: a complete read reports no unread page, an incomplete one names its PDF page",
                   complete.report.unreadPages.isEmpty && incomplete.report.unreadPages == [3])
-            let notice = OCRProcessor.noteLinkWarningSuffix([("memo.jpg", incomplete.report)])
-            check("S-074 notice: the run summary names the failed page and says the links may be wrong",
-                  notice.contains("memo.jpg: PDF page 3") && notice.contains("may be incomplete or go to the wrong note")
-                      && OCRProcessor.noteLinkWarningSuffix([]).isEmpty)
             let recorder = OCRProcessor()
             let input = URL(fileURLWithPath: "/tmp/memo.jpg")
             recorder.recordNoteLinks(incomplete.report, forSource: input)
@@ -110,13 +106,6 @@ extension TextLayerTestDriver {
             recorder.recordNoteLinks(complete.report, forSource: input)
             check("S-074 notice: a later complete write of the same output clears it",
                   recorded && recorder.noteLinkWarnings.isEmpty)
-            // W49.proc-s074-notice-live: Live Capture skips per-page linking when merging multiple pages,
-            // and both Live Capture and Manual Review surface unread scan pages only for incomplete reads.
-            check("S-074 live: per-page note linking is disabled iff doMerge && pageCount > 1",
-                  !LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 2)
-                      && !LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 5)
-                      && LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: true, pageCount: 1)
-                      && LiveCaptureProcessor.linkPrintedNotesPerPage(doMerge: false, pageCount: 3))
             let liveWork = FileManager.default.temporaryDirectory.appendingPathComponent("s074-live-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: liveWork, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: liveWork) }
@@ -137,23 +126,6 @@ extension TextLayerTestDriver {
                       && liveLogNote.contains("001_merged.pdf: PDF page 3")
                       && !liveCompleteSummary.contains("⚠️")
                       && !liveCompleteSummary.contains("note links"))
-            let manualIncomplete = ProcessorManualReviewFiling.CommitResult(
-                files: [.init(id: UUID(), filename: "00001 Letter.pdf", status: .filed,
-                              message: ProcessorManualReviewFiling.noteLinkNotice(for: incomplete.report),
-                              unreadScanPages: incomplete.report.unreadPages)],
-                markerWarning: nil)
-            let manualComplete = ProcessorManualReviewFiling.CommitResult(
-                files: [.init(id: UUID(), filename: "00001 Letter.pdf", status: .filed,
-                              message: ProcessorManualReviewFiling.noteLinkNotice(for: complete.report),
-                              unreadScanPages: complete.report.unreadPages)],
-                markerWarning: nil)
-            check("S-074 manual review: commit result reports unread scan pages and stays clean when complete",
-                  manualIncomplete.complete
-                      && (manualIncomplete.files.first?.message?.contains("PDF page 3") ?? false)
-                      && (manualIncomplete.noteLinkWarning?.contains("00001 Letter.pdf: PDF page 3") ?? false)
-                      && manualComplete.complete
-                      && manualComplete.files.first?.message == nil
-                      && manualComplete.noteLinkWarning == nil)
             if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
                 let dir = URL(fileURLWithPath: keep)
                 try FileManager.default.copyItem(at: linked, to: dir.appendingPathComponent("note-links.pdf"))
@@ -346,7 +318,7 @@ extension TextLayerTestDriver {
               failed.url == obstructed && keptBytes == bytes && PDFDocument(url: failed.url)?.pageCount == 6)
         check("S-112 patch failure reaches the run summary",
               failed.report.unreadPages.isEmpty && failed.report.failure == .patchFailed &&
-                  OCRProcessor.noteLinkWarningSuffix([("memo.pdf", failed.report)]).contains("could not be saved and verified"),
+                  NoteLinkReport.warningSuffix([("memo.pdf", failed.report)]).contains("could not be saved and verified"),
               "warning = \(failed.report.details() ?? "none")")
 
         let expiredBase = try copy()
@@ -360,7 +332,7 @@ extension TextLayerTestDriver {
         check("S-112 unavailable qpdf keeps the original and reaches the run summary",
               noTool.url == noToolBase &&
                   noTool.report.failure == .missingQPDF &&
-                  OCRProcessor.noteLinkWarningSuffix([("memo.pdf", noTool.report)]).contains("qpdf"),
+                  NoteLinkReport.warningSuffix([("memo.pdf", noTool.report)]).contains("qpdf"),
               "warning = \(noTool.report.details() ?? "none")")
 
         let partialBase = try copy()
@@ -405,7 +377,7 @@ extension TextLayerTestDriver {
               LiveCaptureProcessor.noteLinkFilingNote([restored]).contains("merged.pdf: the new links could not be saved"))
         let manual = ProcessorManualReviewFiling.CommitResult(
             files: [.init(id: UUID(), filename: "merged.pdf", status: .filed,
-                          message: ProcessorManualReviewFiling.noteLinkNotice(for: failed.report),
+                          message: failed.report.filingNotice,
                           noteLinkFailure: failed.report.failure)], markerWarning: nil)
         check("S-112 Manual Review can report a filed PDF with failed links",
               manual.complete && manual.noteLinkWarning?.contains("merged.pdf: the new links could not be saved") == true &&

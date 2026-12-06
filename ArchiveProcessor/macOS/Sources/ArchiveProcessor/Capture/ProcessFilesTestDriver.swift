@@ -2,6 +2,7 @@
 import Foundation
 import ImageIO
 import PDFKit
+import ProcessorCore
 
 /// Headless end-to-end verification of the **Process Files** GUI pipeline
 /// (OCR → segmentation → tagging → PDF output), gated by `PROCESSFILES_TESTMODE=1`

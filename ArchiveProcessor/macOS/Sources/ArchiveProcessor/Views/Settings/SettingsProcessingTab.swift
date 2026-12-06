@@ -1,5 +1,6 @@
 import SwiftUI
 import ArchiveCore
+import ProcessorCore
 
 /// Settings › Processing (W49.proc-settings-redesign-core, `processor-settings-redesign.md` §5.1): the scope bar, the
 /// workflow presets and privacy, the reader, documents and tagging, dates and spending, and the estimate.

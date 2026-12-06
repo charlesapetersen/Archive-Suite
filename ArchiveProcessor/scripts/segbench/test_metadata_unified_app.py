@@ -2,8 +2,8 @@
 """The app's one metadata call is the measured lead request (W49.proc-metadata-unified-apply): UnifiedMetadata.template
 is metadata_unified.lead_prompt's template byte for byte, with the slots {text}, {near}, {rule_dates} and {order}; its
 cloud window, omission marker and neighbour openings are the bench's. The rendered prompts on the cases
-fixtures/metadata-unified-app-cases.json holds are the bench's too: `python3 test_metadata_unified_app.py write` writes
-the fixture, and the app's headless driver (scripts/test-metadata-unified.sh) renders each case and compares.
+metadata-unified-app-cases.json holds are the bench's too: `python3 test_metadata_unified_app.py write` writes
+the fixture, and UnifiedMetadataTests renders each case and compares.
 
     python3 -m unittest test_metadata_unified_app
 """
@@ -16,8 +16,9 @@ import unittest
 import metadata_unified as M
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SWIFT = os.path.join(HERE, "..", "..", "macOS", "Sources", "ArchiveProcessor", "Tagging", "UnifiedMetadata.swift")
-FIXTURE = os.path.join(HERE, "fixtures", "metadata-unified-app-cases.json")
+SWIFT = os.path.join(HERE, "..", "..", "ProcessorCore", "Sources", "ProcessorCore", "UnifiedMetadata.swift")
+FIXTURE = os.path.join(HERE, "..", "..", "macOS", "Tests", "ArchiveProcessorTests", "Fixtures",
+                       "metadata-unified-app-cases.json")
 
 
 def swift_source():

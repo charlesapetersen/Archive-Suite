@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import ProcessorCore
 
 /// W49.proc-managed-local-ocr — the page readers the app downloads and runs itself, with no server to install. The
 /// curated set is the local route's measured picks (`LocalModelRoute.picks`), each pinned to the revision the bench

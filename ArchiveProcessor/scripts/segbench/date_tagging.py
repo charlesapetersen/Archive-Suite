@@ -59,8 +59,8 @@ import corpus_survey as CS
 CACHE = os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal/date-tagging")
 RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "segbench-results", "date-tagging.md")
 RESULTS_JSON = RESULTS[:-3] + ".json"   # the same figures for ArchiveOCRBench/build.py
-SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "macOS", "Sources", "ArchiveProcessor",
-                     "Tagging", "TagGenerator.swift")
+SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ProcessorCore", "Sources",
+                     "ProcessorCore", "TaggingPrompt.swift")
 # The app's default model (ProviderModels.geminiModels[0]) and its price, per million tokens; thinking is billed as
 # output. Tagging passes thinkingLevel nil, so LLMTextClient.callGemini sends no generationConfig at all.
 MODEL = "gemini-3.8-flash"

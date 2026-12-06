@@ -3,6 +3,7 @@ import ArchiveCore
 import ArchiveCoreUI
 import SwiftUI
 import UniformTypeIdentifiers
+import ProcessorCore
 
 @MainActor
 struct ProcessorManualReviewWindow: View {
@@ -245,7 +246,7 @@ struct ProcessorManualReviewWindow: View {
         var warnings = recovering
             ? ["Resume the previously approved export shown here. After it finishes, choose Export Reviewed Copies again to file any remaining documents or edits."]
             : []
-        let noteLinkWarning = OCRProcessor.noteLinkWarningSuffix(preview.items.map { ($0.filename, $0.noteLinks) })
+        let noteLinkWarning = NoteLinkReport.warningSuffix(preview.items.map { ($0.filename, $0.noteLinks) })
         if !noteLinkWarning.isEmpty {
             warnings.append(noteLinkWarning.trimmingCharacters(in: .whitespaces))
         }

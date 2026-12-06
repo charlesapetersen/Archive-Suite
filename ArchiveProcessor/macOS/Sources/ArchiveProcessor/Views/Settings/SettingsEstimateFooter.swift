@@ -1,5 +1,6 @@
 import SwiftUI
 import ArchiveCore
+import ProcessorCore
 
 /// The one estimate in the Settings window (W49.proc-settings-redesign-core, §5.1): the cost and time of 1,000 pages
 /// with exactly the choices the tabs show, as one line under Settings › Processing, with the breakdown one click away

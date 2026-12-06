@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """W46.date-route: cases for the app's dating route, written by the bench's own code, so the Swift port
-(Tagging/DateRoute.swift, checked by DateRouteTestDriver) is held to what date_route_pipeline measured.
+(ProcessorCore/DateRoute.swift, checked by DateRouteTestDriver) is held to what date_route_pipeline measured.
 
 Each case is one document: its own text, its neighbours, a trace reply and an image reply, and what the bench makes of
 them: the rule candidates and pick (date_traceable.candidates, rule_pick), the trace prompt ("neigh"), the parsed reply

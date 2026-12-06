@@ -44,6 +44,12 @@ The linker leaves a missing note number unlinked if a later, more indented line 
 It also leaves a lone parenthesis such as "(Berlin, 1958)" unlinked when the text could be a place and year.
 (accepted: fixed by W49.proc-note-link-residuals in this commit)
 
+## FIXED (2026-12-06) — Raised note numbers next to years and misread quotation marks
+
+A raised number in `1914⁶` can supply note 6 when its position supports a link. A standalone low-confidence
+`11` stays unlinked even when OCR includes trailing whitespace. The note-link unit tests exercise both cases
+and reject a digit inside a word such as `an2lysis`. (accepted: fixed by W49.proc-unified-metadata-unit)
+
 ## FIXED (2026-12-06) — Merged and resumed PDFs ignored the printed-note link switch
 
 - Process Files, Live Capture and Manual Review honor the resolved output switch when writing or merging PDFs.

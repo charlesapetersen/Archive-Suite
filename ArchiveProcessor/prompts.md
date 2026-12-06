@@ -202,7 +202,7 @@ Respond with ONLY the JSON object.
 
 ## 5. Tagging Prompt
 
-**Source:** `TagGenerator.swift` — `generateTags(for:...)`
+**Source:** `ProcessorCore` — `TaggingPrompt.make`
 
 Used to generate metadata tags (date, subject, format, author, etc.) for a document segment. **Since
 W49.proc-metadata-unified-apply only on a model on this Mac** (a local gateway); every other route tags through the one
@@ -420,12 +420,12 @@ OCR text:
 
 ## 11. The One Metadata Call (tags, date, names, item fields, enclosure)
 
-**Source:** `UnifiedMetadata.swift` — `template`, `prompt(text:near:dayFirst:vocabulary:)`, `settle` (W49.proc-metadata-unified-apply)
+**Source:** `ProcessorCore` — `UnifiedMetadata.template` and `UnifiedMetadata.prompt`. The app calls them from `UnifiedMetadata+Run.swift`.
 
 One call after OCR per document with text (never a box or folder label, nor a Mac-tagged or human-tagged segment), in
 Process Files and Live Capture's automatic tagging, on every route but a model on this Mac (which keeps §5, §8, §9's trace
 and §10). The bench's lead request (`segbench/metadata_unified.lead_prompt`; `test_metadata_unified_app.py` compares the
-template and renderings byte for byte), measured GO with page images (`segbench-results/metadata-unified-lead.md`).
+template, and `UnifiedMetadataTests` checks the rendered prompts byte for byte), measured GO with page images (`segbench-results/metadata-unified-lead.md`).
 
 - **Text:** every page, trimmed, a blank line between; up to 8,000 characters whole, else the first 6,000 and the last
   2,000 around the omission marker `[... middle of document omitted ...]` (owner, 2026-11-25), so a long letter's

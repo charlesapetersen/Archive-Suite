@@ -13,8 +13,8 @@ import date_image as DI
 import date_route_cases as C
 import date_traceable as T
 
-SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "macOS", "Sources", "ArchiveProcessor",
-                     "Tagging", "DateRoute.swift")
+SWIFT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ProcessorCore", "Sources",
+                     "ProcessorCore", "DateRoute.swift")
 
 
 class Cases(unittest.TestCase):

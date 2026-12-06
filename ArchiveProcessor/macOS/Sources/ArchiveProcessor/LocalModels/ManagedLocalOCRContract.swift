@@ -3,6 +3,7 @@ import AppKit
 import ArchiveCore
 import VisionOCRKit
 import Foundation
+import ProcessorCore
 
 /// W49.proc-managed-local-ocr — the managed page readers, run by `LocalModelsTestDriver` (`scripts/test-local-models.sh`):
 /// the install (progress, a second install waiting, cancellation, a failed download), removal, the Reader and gateway it

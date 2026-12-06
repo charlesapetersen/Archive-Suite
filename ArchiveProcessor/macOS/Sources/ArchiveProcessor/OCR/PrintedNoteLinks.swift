@@ -76,75 +76,15 @@ extension PrintedNoteLinks {
         var leading: [Site] = []
         for observation in try observations(.fast) {
             guard let candidate = observation.topCandidates(1).first,
-                  observation.confidence >= 0.2,
                   observation.topRight.x > observation.topLeft.x,
                   abs(observation.topRight.y - observation.topLeft.y) < observation.boundingBox.height * 0.5 else { continue }
-            let text = candidate.string
-            let line = readingBox(observation.boundingBox)
-            guard line.minY > 0.045, line.maxY < 0.96 else { continue }
-            let trimmed = text.trimmingCharacters(in: .whitespaces)
-            // W49.proc-footnote-links-recovery: Vision .fast often isolates tiny superscripts into their
-            // own mini-observation (h/obs == 1.0, empty prefix). Compare against the enclosing accurate line.
-            if let soloLabel = Label(trimmed[...]) {
-                // Guard against Vision .fast misreading opening/closing double quotes (") as "11".
-                let minConf: Float = trimmed == "11" ? 0.50 : 0.30
-                let soloBox = line
-                if observation.confidence >= minConf,
-                   let hostLine = lines.first(where: { acc in
-                       soloBox.midX >= acc.box.minX - 0.015 &&
-                       soloBox.midX <= acc.box.maxX + 0.045 &&
-                       soloBox.minY >= acc.box.minY - 0.5 * acc.box.height &&
-                       soloBox.maxY <= acc.box.minY + 0.72 * acc.box.height &&
-                       soloBox.height <= 0.62 * acc.box.height
-                   }) {
-                    if soloBox.minX <= hostLine.box.minX + 0.025 {
-                        leading.append(Site(label: soloLabel, box: soloBox))
-                    } else if hostLine.text.contains(where: \.isLetter) {
-                        body.append(Site(label: soloLabel, box: soloBox))
-                    }
-                    continue
-                }
+            let sites = raisedSites(text: candidate.string, box: readingBox(observation.boundingBox),
+                                    confidence: observation.confidence, lines: lines) { range in
+                guard let hit = try? candidate.boundingBox(for: range)?.boundingBox else { return nil }
+                return readingBox(hit)
             }
-            // A digit must terminate a token. Splitting a mangled word like "an2lysis" can create
-            // a convincing small box over an ordinary letter, particularly in deteriorated scans.
-            for match in text.matches(of: #/[0-9¹²³⁴⁵⁶⁷⁸⁹⁰]+|[*†‡§]/#) {
-                let following = text[match.range.upperBound...].first
-                guard let label = Label(match.output), following?.isLetter != true, following?.isNumber != true,
-                      let hit = try? candidate.boundingBox(for: match.range)?.boundingBox else { continue }
-                let box = readingBox(hit)
-                let isUnicodeSuper = match.output.allSatisfy { "¹²³⁴⁵⁶⁷⁸⁹⁰".contains($0) }
-                let isSymbol = label.number == nil
-                let maxHeightRatio: CGFloat = (isUnicodeSuper || isSymbol) ? 0.82 : 0.68
-                let maxBottomRatio: CGFloat = (isUnicodeSuper || isSymbol) ? 0.80 : 0.68
-                guard box.width > 0, box.height > 0,
-                      box.height <= maxHeightRatio * line.height,
-                      box.maxY <= line.minY + maxBottomRatio * line.height else { continue }
-                let prefix = text[..<match.range.lowerBound]
-                if prefix.isEmpty {
-                    if following?.isWhitespace == true || following == "." || following == ")" {
-                        leading.append(Site(label: label, box: box))
-                    }
-                } else if let neighbor = prefix.lastIndex(where: { !$0.isWhitespace }) {
-                    let prevChar = prefix[neighbor]
-                    // W49.proc-footnote-links-recovery: allow short host words (>= 2 letters) and post-number
-                    // superscripts (e.g. "1914⁶") when clearly raised above the baseline.
-                    let letterRun = prevChar.isLetter ? prefix[...neighbor].reversed().prefix(while: \.isLetter).count : 0
-                    let strictlyRaised = isUnicodeSuper || isSymbol ||
-                        (box.height <= 0.65 * line.height && box.maxY <= line.minY + 0.65 * line.height)
-                    let hostOK: Bool
-                    if prevChar.isNumber {
-                        hostOK = strictlyRaised
-                    } else if prevChar.isLetter {
-                        hostOK = letterRun >= 2
-                    } else {
-                        hostOK = prefix.contains(where: \.isLetter) || isUnicodeSuper || isSymbol
-                    }
-                    guard hostOK,
-                          let host = try? candidate.boundingBox(for: neighbor..<text.index(after: neighbor))?.boundingBox,
-                          hit.minX - host.maxX < max(hit.width * 1.6, 0.006) else { continue }
-                    body.append(Site(label: label, box: box))
-                }
-            }
+            body += sites.body
+            leading += sites.leading
         }
         // Group by the accurate line before sorting horizontally: a second marker on the same
         // printed line can sit a few pixels higher even when it comes later in reading order.

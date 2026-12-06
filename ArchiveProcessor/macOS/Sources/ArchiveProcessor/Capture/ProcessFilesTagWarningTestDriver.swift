@@ -3,6 +3,7 @@ import Foundation
 import AppKit
 import PDFKit
 import ArchiveCore
+import ProcessorCore
 
 /// Headless, $0 self-test of the Process Files OUTPUT-WARNING contract (W23.m5 + W23.h5-fu), gated by
 /// `PROCESSFILES_TAGWARN_TEST=1` (does nothing in normal use). Synthetic files in a temp dir — no OCR, no
@@ -188,7 +189,7 @@ enum ProcessFilesTagWarningTestDriver {
         let unreadDetails = unread.details() ?? "missing unread-page details"
         let firstWarning = "dirA/doc.pdf: \(unreadDetails)"
         func noteSummary() -> String {
-            OCRProcessor.noteLinkWarningSuffix(noteRecorder.namedNoteLinkWarnings)
+            NoteLinkReport.warningSuffix(noteRecorder.namedNoteLinkWarnings)
         }
         func noteLog(in folder: URL) -> String {
             noteRecorder.writeLogFile(outputDirectory: folder, enabled: true)

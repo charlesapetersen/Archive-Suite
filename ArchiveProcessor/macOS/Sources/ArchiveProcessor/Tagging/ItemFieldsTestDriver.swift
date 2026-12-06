@@ -4,6 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import ArchiveCore
 import PDFKit
+import ProcessorCore
 
 /// Headless, key-free ($0) self-test of the item fields (W47.item-fields-build), gated by `ITEM_FIELDS_TEST=1`
 /// (`scripts/test-item-fields.sh`). No real network: every request goes to `NetworkSession.testTransport`, and the

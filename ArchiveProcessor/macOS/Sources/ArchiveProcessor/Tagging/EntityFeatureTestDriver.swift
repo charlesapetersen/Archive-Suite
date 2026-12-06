@@ -2,6 +2,7 @@
 import Foundation
 import NaturalLanguage
 import ArchiveCore
+import ProcessorCore
 
 /// Headless, key-free ($0) self-test of the entity feature (W46.ent-feature), gated by `ENTITY_FEATURE_TEST=1`
 /// (`scripts/test-entity-feature.sh`). No real network: every request goes to `NetworkSession.testTransport`, and the
