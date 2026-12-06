@@ -702,7 +702,13 @@ def spans(a: list[str], b: list[str]) -> list[dict]:
 # read, so it is scored as [illegible] (STRUCK keeps the drafters' words, unverified). p052 "directed" is
 # tentative (he would need the next page). p077 (control c15): the struck "believe" comes before "think". Not
 # edited: placement-only answers (p048 h01, p052 h00/h01), where the text is already in the truth once.
+# Owner 2026-12-05 durable-errors sheet (10 examples): p018 remove damaged stamp header; p034 remove archival
+# folder label under the book cover; p054 revert earlier "our modern experience." edit and drop trailing
+# "- [illegible]" to "our patterns."; p076 include scan provenance header & Fromm copyright footer so models
+# following the prompt are not penalized.
 CORRECTIONS = {"p088": [(" don t", "")], "p025": [("San Francisco 4,", "San Francisco 6,")],
+               "p018": [("WAR D[illegible] COMMISSIONED OFFICERS US ND SOLDIERS [illegible] ", "")],
+               "p034": [(" Pekin Syndicate, Limited Report of W.H. Shockley (William Shockley's father), October 1898 2-9", "")],
                "p045": [("meritocraty,", "meritocracy,")],
                "p047": [("Ewbank", "Eubank")],
                "p048": [("6/23 - [illegible]", "6/23 - HWP")],
@@ -711,8 +717,10 @@ CORRECTIONS = {"p088": [(" don t", "")], "p025": [("San Francisco 4,", "San Fran
                         ("quality popular culture and of", "quality of"),
                         ("pretty crimes like robery", "[illegible]")],
                "p052": [("having devoted", "having directed")],
-               "p054": [("class interest", "class culture"), ("our patterns", "our modern experience.")],
+               "p054": [("class interest", "class culture"), ("our patterns - [illegible]", "our patterns.")],
                "p055": [("N.Y. Bell", "N.Y. Bill")],
+               "p076": [("THE UNIVERSITY OF CHICAGO", "Correspondence 1947-1949 - Letter R Box 03 - Folder 16 Seite 22 von 43 THE UNIVERSITY OF CHICAGO"),
+                        ("some centralizing themes. Dave.", "some centralizing themes. Dave. Copyright by The Literary Estate of Erich Fromm, c/o Dr. Rainer Funk, D-72076 Tuebingen, Germany")],
                "p077": [("which I think believe", "which I believe think")]}
 
 # Struck (crossed-out) words, owner 2026-10-31: mark and score. The scored truth keeps struck words as plain text,
