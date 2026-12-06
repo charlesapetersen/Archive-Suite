@@ -7,8 +7,6 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 Twenty-four suspects (S-079 to S-102 in `verification/SUSPECTS.md`), each with its verify-and-fix item; the user-visible
 ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 
-- Export tables as CSV: Live Capture writes no CSV (Process Files files one beside each PDF). (queued:
-  W49.proc-table-csv-live-capture)
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
@@ -30,6 +28,12 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
   beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
   (queued: W49.proc-external-server-turns-verify)
+
+## FIXED (2026-12-06) — Live Capture omitted table CSVs
+
+Live Capture files table CSVs beside the corresponding numbered PDFs when the export setting is on. Merged
+documents get one CSV in page order. Finish names any CSV that could not be written or filed.
+(accepted: fixed by W49.proc-table-csv-live-capture in this commit)
 
 ## FIXED (2026-12-06) — Grandfathered drivers could take new suites and a Live Capture test hook compiled into Release
 

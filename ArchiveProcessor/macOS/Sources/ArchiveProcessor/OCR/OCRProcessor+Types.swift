@@ -74,7 +74,7 @@ struct OutputWriteOutcome: Sendable {
 }
 
 /// W49.proc-table-csv-verify: what one table-CSV write came to.
-enum TableCSVWrite: Equatable, Sendable {
+enum TableCSVWrite: Codable, Equatable, Sendable {
     case noTable, written
     case failed(String)
 }

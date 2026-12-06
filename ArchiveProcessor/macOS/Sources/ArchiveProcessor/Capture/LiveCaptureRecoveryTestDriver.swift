@@ -1670,6 +1670,9 @@ enum LiveCaptureRecoveryTestDriver {
             await runPendingRelaunchTest(tmp: tmp, stubModel: stubModel,
                                          jpeg: bitmap?.representation(using: .jpeg, properties: [:]) ?? Data(),
                                          check: check)
+            await runTableCSVTests(tmp: tmp, stubModel: stubModel,
+                                   jpeg: bitmap?.representation(using: .jpeg, properties: [:]) ?? Data(),
+                                   check: check)
         }
 
         // Last by design: this synthetic session may be the newest recoverable one in the shared scratch

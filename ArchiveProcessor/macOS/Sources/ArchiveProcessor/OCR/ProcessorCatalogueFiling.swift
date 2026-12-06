@@ -85,7 +85,7 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
 
     /// File a secondary export after the authoritative pair verifies. The working export is available
     /// until the enclosing Finish commits its ledger. An export is an image or a table CSV (W49.proc-table-csv-verify).
-    func fileExport(_ source: URL, to export: URL) throws {
+    func fileExport(_ source: URL, to export: URL, acceptMatchingCSV: Bool = false) throws {
         let pdfParent = Array(relativePath.split(separator: "/").dropLast().map(String.init))
         let exportParent = try Self.relativeComponents(export.deletingLastPathComponent(), in: root)
         let kind = export.pathExtension.lowercased()
@@ -94,12 +94,14 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
         }
         let filer = try Self.filer(root: root, instance: rootInstanceID)
         try filer.withDestinationDirectory(at: occurrence, matching: destination) { parent in
-            try Self.copyExport(source, to: export.lastPathComponent, in: parent)
+            try Self.copyExport(source, to: export.lastPathComponent, in: parent,
+                                acceptMatchingExisting: kind == "csv" && acceptMatchingCSV)
         }
     }
 
     /// An exported image leaves its working copy's Finder tags behind like the PDF it belongs to.
-    private static func copyExport(_ source: URL, to name: String, in parent: Int32) throws {
+    private static func copyExport(_ source: URL, to name: String, in parent: Int32,
+                                   acceptMatchingExisting: Bool) throws {
         let input = open(source.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         guard input >= 0 else { throw ioError() }
         defer { close(input) }
@@ -122,24 +124,51 @@ struct ProcessorCatalogueFiling: Codable, Sendable {
             throw ioError()
         }
 
-        let original = FileHandle(fileDescriptor: input, closeOnDealloc: false)
-        let staged = FileHandle(fileDescriptor: output, closeOnDealloc: false)
-        try original.seek(toOffset: 0)
-        try staged.seek(toOffset: 0)
-        while let bytes = try original.read(upToCount: 1024 * 1024), !bytes.isEmpty {
-            guard try staged.read(upToCount: bytes.count) == bytes else { throw CocoaError(.fileWriteUnknown) }
-        }
         var after = stat(), made = stat(), named = stat()
-        guard fstat(input, &after) == 0, fstat(output, &made) == 0, made.st_size == after.st_size,
+        guard try sameContents(input, output),
+              fstat(input, &after) == 0, fstat(output, &made) == 0, made.st_size == after.st_size,
               after.st_size == sourceInfo.st_size, after.st_ctimespec.tv_sec == sourceInfo.st_ctimespec.tv_sec,
               after.st_ctimespec.tv_nsec == sourceInfo.st_ctimespec.tv_nsec,
               fstatat(parent, pending, &named, AT_SYMLINK_NOFOLLOW) == 0,
               made.st_dev == named.st_dev, made.st_ino == named.st_ino else { throw CocoaError(.fileWriteUnknown) }
-        guard fcntl(output, F_FULLFSYNC) == 0,
-              renameatx_np(parent, pending, parent, name, UInt32(RENAME_EXCL)) == 0,
-              fsync(parent) == 0,
+        guard fcntl(output, F_FULLFSYNC) == 0 else { throw ioError() }
+        if renameatx_np(parent, pending, parent, name, UInt32(RENAME_EXCL)) != 0 {
+            let error = ioError()
+            // Finish can resume after the CSV was published but before the filed-group ledger was saved.
+            // An identical regular file satisfies the export without modifying that destination.
+            guard error.code == .EEXIST, acceptMatchingExisting,
+                  try matchesExistingExport(name, in: parent, against: output, size: made.st_size) else { throw error }
+            guard fsync(parent) == 0 else { throw ioError() }
+            return
+        }
+        guard fsync(parent) == 0,
               fstatat(parent, name, &named, AT_SYMLINK_NOFOLLOW) == 0,
               made.st_dev == named.st_dev, made.st_ino == named.st_ino else { throw ioError() }
+    }
+
+    private static func matchesExistingExport(_ name: String, in parent: Int32,
+                                              against output: Int32, size: off_t) throws -> Bool {
+        let existing = openat(parent, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard existing >= 0 else { return false }
+        defer { close(existing) }
+        var before = stat(), named = stat()
+        guard fstat(existing, &before) == 0, before.st_mode & S_IFMT == S_IFREG, before.st_size == size,
+              try sameContents(output, existing),
+              fstatat(parent, name, &named, AT_SYMLINK_NOFOLLOW) == 0 else { return false }
+        return before.st_dev == named.st_dev && before.st_ino == named.st_ino
+            && before.st_ctimespec.tv_sec == named.st_ctimespec.tv_sec
+            && before.st_ctimespec.tv_nsec == named.st_ctimespec.tv_nsec
+    }
+
+    private static func sameContents(_ left: Int32, _ right: Int32) throws -> Bool {
+        let original = FileHandle(fileDescriptor: left, closeOnDealloc: false)
+        let copy = FileHandle(fileDescriptor: right, closeOnDealloc: false)
+        try original.seek(toOffset: 0)
+        try copy.seek(toOffset: 0)
+        while let bytes = try original.read(upToCount: 1024 * 1024), !bytes.isEmpty {
+            guard try copy.read(upToCount: bytes.count) == bytes else { return false }
+        }
+        return try copy.read(upToCount: 1)?.isEmpty ?? true
     }
 
     private static func ioError() -> POSIXError {

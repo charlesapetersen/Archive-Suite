@@ -2,8 +2,189 @@
 import Foundation
 import AppKit
 import PDFKit
+import ProcessorCore
 
 extension LiveCaptureRecoveryTestDriver {
+    static func runTableCSVTests(tmp: URL, stubModel: LLMModel, jpeg: Data,
+                                 check: (String, Bool) -> Void) async {
+        let fm = FileManager.default
+        let group = "ledger"
+        let paper = "| Item | Amount |\n| --- | --- |\n| Paper | 10 |"
+        let ink = "<table><tr><th>Item</th><th>Amount</th></tr><tr><td>Ink</td><td>15</td></tr></table>"
+        let paperCSV = "Item,Amount\nPaper,10\n"
+        let inkCSV = "Item,Amount\nInk,15\n"
+        let mergedCSV = paperCSV + "Ink,15\n"
+        let prose = "This page has no table."
+        let oldStub = LiveCaptureProcessor._recoveryTestOCRStub
+        defer { LiveCaptureProcessor._recoveryTestOCRStub = oldStub }
+
+        func reading(_ text: String) -> OCRResult {
+            OCRResult(text: text, classification: nil, errorMessage: nil, errorCode: nil)
+        }
+        func wait(_ condition: () -> Bool) async throws {
+            for _ in 0..<400 {
+                if condition() { return }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            throw CocoaError(.fileReadUnknown)
+        }
+        func stage(_ name: String, texts: [String], merge: Bool = false, enabled: Bool = true,
+                   blockWriteAt: Int? = nil) async throws
+            -> (session: CaptureSession, staging: URL, out: URL, config: SessionProcessingConfig) {
+            let backup = tmp.appendingPathComponent("\(name)-backup", isDirectory: true)
+            let out = tmp.appendingPathComponent(name, isDirectory: true)
+            try fm.createDirectory(at: out, withIntermediateDirectories: true)
+            var settings = CollectionSettingsDocument(name: name)
+            settings.collection.set(.exportTablesAsCSV, .bool(enabled), source: .setByUser(Date()))
+            try CollectionSettingsFile.write(settings, in: out)
+            let key = "ARCHIVEPROC_TEST_BACKUP_ROOT"
+            let saved = ProcessInfo.processInfo.environment[key]
+            setenv(key, backup.path, 1)
+            let session = CaptureSession()
+            session.beginStageSessionForTest()
+            if let saved { setenv(key, saved, 1) } else { unsetenv(key) }
+            let staging = LiveCaptureProcessor.stagingDir(for: session)
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            let config = SessionProcessingConfig(
+                provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
+                taggingMode: .human, rotationMode: .off, mergeDocuments: merge, outputDirectory: out,
+                customOCRPrompt: "", imageScale: 1, tagVocabulary: [], gateway: nil,
+                outputImageFile: merge, pdfImageMB: 2, exportedImageMB: 3, textColumns: 1)
+            session._recoveryTestBeginLive(config: config, stagingDir: staging)
+            for (index, text) in texts.enumerated() {
+                LiveCaptureProcessor._recoveryTestOCRStub = reading(text)
+                guard let photo = session.ingest(jpeg: jpeg, groupId: group, seq: index + 1,
+                                                 type: .document, quality: nil, year: nil, month: nil,
+                                                 deviceName: "TestPhone") else { throw CocoaError(.fileWriteUnknown) }
+                if index == blockWriteAt {
+                    try fm.createDirectory(at: TableCSVExporter.csvURL(for: staging.appendingPathComponent(photo.lastPathComponent)),
+                                           withIntermediateDirectories: false)
+                }
+            }
+            session.liveProcessor.segmentResolved(groupId: group)
+            try await wait { !session.liveProcessor.staged.isEmpty }
+            return (session, staging, out, config)
+        }
+        func finish(_ proc: LiveCaptureProcessor, in folder: URL) async throws {
+            guard let segment = proc.staged.first else { throw CocoaError(.fileReadUnknown) }
+            proc.clearFinalizeSummary()
+            proc.finalize([.init(id: segment.collectionKey, finalName: folder.lastPathComponent,
+                                 existingFolders: [], suggestedFolders: [], chosenExisting: folder,
+                                 segmentCount: 1, photoCount: 1)])
+            try await wait { !proc.isFinalizing && proc.finalizeSummary != nil }
+        }
+        func files(_ folder: URL, _ ext: String) -> [URL] {
+            ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                .filter { $0.pathExtension == ext }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        }
+        func csvs(_ folder: URL) -> [String] {
+            files(folder, "csv").compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+        }
+        func matchesPDFs(_ folder: URL) -> Bool {
+            let pdfs = Set(files(folder, "pdf").map { TableCSVExporter.csvURL(for: $0).lastPathComponent })
+            return files(folder, "csv").allSatisfy { pdfs.contains($0.lastPathComponent) }
+        }
+
+        do {
+            let separate = try await stage("table-pages", texts: [paper, ink, prose], blockWriteAt: 1)
+            let separateProc = separate.session.liveProcessor
+            try await finish(separateProc, in: separate.out)
+            let warning = separateProc.finalizeSummary ?? ""
+            check("Live table CSV: each readable table files beside its numbered PDF and a write collision is named",
+                  files(separate.out, "pdf").count == 3 && csvs(separate.out) == [paperCSV]
+                    && matchesPDFs(separate.out) && warning.contains("table CSV for 1 output PDF")
+                    && warning.contains("000002 table-pages.pdf") && !warning.contains("exported image"))
+
+            let disabled = try await stage("table-disabled", texts: [paper], enabled: false)
+            try await finish(disabled.session.liveProcessor, in: disabled.out)
+            check("Live table CSV: the disabled setting files a PDF only",
+                  files(disabled.out, "pdf").count == 1 && files(disabled.out, "csv").isEmpty)
+
+            let merged = try await stage("table-merged", texts: [paper, ink], merge: true)
+            let proc = merged.session.liveProcessor
+            check("Live table CSV: only the merged CSV is staged, with rows in page order and one header",
+                  files(merged.staging, "pdf").count == 1 && csvs(merged.staging) == [mergedCSV])
+            merged.session.manifestWriteOverride = { _, _ in false }
+            try await finish(proc, in: merged.out)
+            let firstFinish = proc.finalizeSummary?.contains("ledger could not be saved") == true
+            merged.session.manifestWriteOverride = nil
+            let resumed = LiveCaptureProcessor(session: merged.session)
+            resumed._recoveryTestLoadManifest(stagingDir: merged.staging, config: merged.config)
+            try await finish(resumed, in: merged.out)
+            check("Live table CSV: Finish after a manifest reload accepts the already filed identical CSV",
+                  firstFinish && resumed.staged.isEmpty && files(merged.out, "pdf").count == 1
+                    && files(merged.out, "jpg").count == 2 && csvs(merged.out) == [mergedCSV]
+                    && matchesPDFs(merged.out) && resumed.finalizeSummary?.contains("table CSV") == false)
+
+            let fallback = try await stage("table-merge-fallback", texts: [paper, ink], merge: true)
+            let fallbackProc = LiveCaptureProcessor(session: fallback.session)
+            guard let mergedPDF = files(fallback.staging, "pdf").first,
+                  let photo = fallback.session.photos.first,
+                  case .document(var changedSettings) = CollectionSettingsFile.read(in: fallback.out)
+            else { throw CocoaError(.fileReadUnknown) }
+            changedSettings.collection.set(.exportTablesAsCSV, .bool(false), source: .setByUser(Date()))
+            try CollectionSettingsFile.write(changedSettings, in: fallback.out)
+            fallbackProc._recoveryTestLoadManifest(stagingDir: fallback.staging, config: fallback.config)
+            try fm.removeItem(at: mergedPDF)
+            try fm.createDirectory(at: mergedPDF, withIntermediateDirectories: false)
+            fallbackProc.rotationReviewPages = [.init(groupId: group, pageIndex: 0, order: 1,
+                                                      sourceURL: photo.url, rotationDegrees: 90)]
+            fallbackProc.applyRotationReviewAndFinalize()
+            try await wait { fallbackProc.showFinalizeSheet && !fallbackProc.isFinalizing }
+            check("Live table CSV: rotation regeneration uses the staged setting and a failed merge removes the superseded CSV",
+                  fallbackProc.staged.first?.pdfURLs.count == 2
+                    && csvs(fallback.staging) == [paperCSV, inkCSV]
+                    && !fm.fileExists(atPath: TableCSVExporter.csvURL(for: mergedPDF).path))
+            try await finish(fallbackProc, in: fallback.out)
+            check("Live table CSV: a failed merge files each page's own CSV beside that page",
+                  files(fallback.out, "pdf").count == 2 && csvs(fallback.out) == [paperCSV, inkCSV]
+                    && matchesPDFs(fallback.out))
+
+            let collision = try await stage("table-filing-collision", texts: [paper])
+            let collisionProc = collision.session.liveProcessor
+            guard let stagedPDF = collisionProc.staged.first?.pdfURLs.first else { throw CocoaError(.fileReadUnknown) }
+            let hiddenPDF = tmp.appendingPathComponent("held-collision.pdf")
+            try fm.moveItem(at: stagedPDF, to: hiddenPDF)
+            // Pin the filing name with a failed PDF attempt, then let another file take the CSV name.
+            try await finish(collisionProc, in: collision.out)
+            let held = collisionProc.staged.count == 1 && files(collision.out, "csv").isEmpty
+            try fm.moveItem(at: hiddenPDF, to: stagedPDF)
+            let foreignCSV = "Existing,content\n"
+            try foreignCSV.write(to: collision.out.appendingPathComponent("000001 table-filing-collision.csv"),
+                                 atomically: true, encoding: .utf8)
+            try await finish(collisionProc, in: collision.out)
+            let collisionWarning = collisionProc.finalizeSummary ?? ""
+            check("Live table CSV: filing a PDF preserves a conflicting destination CSV and leaves the staged CSV recoverable",
+                  held && collisionProc.staged.isEmpty && files(collision.out, "pdf").count == 1
+                    && csvs(collision.out) == [foreignCSV] && csvs(collision.staging) == [paperCSV]
+                    && collisionWarning.contains("could not file 000001 table-filing-collision.csv")
+                    && !collisionWarning.contains("exported image"))
+            let laterGroup = "after-csv-collision"
+            LiveCaptureProcessor._recoveryTestOCRStub = reading(prose)
+            guard collision.session.ingest(jpeg: jpeg, groupId: laterGroup, seq: 2,
+                                           type: .document, quality: nil, year: nil, month: nil,
+                                           deviceName: "TestPhone") != nil else { throw CocoaError(.fileWriteUnknown) }
+            collisionProc.segmentResolved(groupId: laterGroup)
+            try await wait { collisionProc.staged.contains { $0.groupId == laterGroup } }
+            try await finish(collisionProc, in: collision.out)
+            check("Live table CSV: a later successful Finish keeps the earlier unfiled CSV in the Backup Folder",
+                  files(collision.out, "pdf").count == 2 && csvs(collision.staging) == [paperCSV])
+
+            let retry = try await stage("table-retry", texts: [paper])
+            let retryProc = retry.session.liveProcessor
+            let beforeRetry = csvs(retry.staging) == [paperCSV]
+            LiveCaptureProcessor._recoveryTestOCRStub = reading(prose)
+            retryProc.retryFailed(groupIds: [group])
+            try await wait { !retryProc.staged.isEmpty }
+            let removed = files(retry.staging, "csv").isEmpty
+            try await finish(retryProc, in: retry.out)
+            check("Live table CSV: a retry that finds no table removes the earlier staged CSV",
+                  beforeRetry && removed && files(retry.out, "pdf").count == 1 && files(retry.out, "csv").isEmpty)
+        } catch {
+            check("Live table CSV scratch contract completed (\(error))", false)
+        }
+    }
+
     /// Tests 30-32 of `run()`, moved out whole (W46.rotation-majority-fix): with them inside, type-checking and
     /// lowering that one function took a swift-frontend past the heavy job's 10.8 GB memory limit, so no clean
     /// Processor build finished. Each runs only with a scratch backup root (`ARCHIVEPROC_TEST_BACKUP_ROOT`), as

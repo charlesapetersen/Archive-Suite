@@ -115,6 +115,13 @@ final class LiveCaptureProcessor: ObservableObject {
         /// none was made.
         var taggingFailure: String? = nil
 
+        /// Results keyed by staged PDF name. Only a successful write is eligible for filing.
+        var tableCSVWrites: [String: TableCSVWrite]? = nil
+
+        var pdfsWithTableCSV: [URL] {
+            pdfURLs.filter { tableCSVWrites?[$0.lastPathComponent] == .written }
+        }
+
         var numberedSlots: Int {
             pdfURLs.count == 1 && imageURLs.count > 1 ? imageURLs.count : pdfURLs.count
         }
@@ -1074,6 +1081,7 @@ final class LiveCaptureProcessor: ObservableObject {
                     session.statusMessage = "Some original photos are missing. The staged PDFs remain in the Backup Folder for recovery."
                     continue
                 }
+                for pdf in old.pdfsWithTableCSV { OCRProcessor.removeStaleTableCSV(beside: pdf, owned: true) }
                 for u in old.pdfURLs { try? fm.removeItem(at: u) }
                 for u in old.imageURLs { try? fm.removeItem(at: u) }
             }
@@ -1564,6 +1572,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // next Finish blamed the output folder. Re-create it at the one point every segment write passes.
         ensureStagingDirectory(stagingDir)
         let linkPrintedNotes = liveSettings(config)[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
+        let exportTablesAsCSV = liveSettings(config)[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
 
         var outcome = await Task.detached(priority: .userInitiated) { () -> StagedSegment in
             Self.writeSegmentFiles(groupId: groupId, type: gType, collectionKey: collectionKey, order: gOrder,
@@ -1579,7 +1588,7 @@ final class LiveCaptureProcessor: ObservableObject {
                                    stampUnread: stampUnread, textLayer: textLayer,
                                    dateIsUserSet: dateIsUserSet, subjectsAreUserSet: subjectsAreUserSet,
                                    keepPreservationCopies: keepPreservationCopies,
-                                   linkPrintedNotes: linkPrintedNotes)
+                                   linkPrintedNotes: linkPrintedNotes, exportTablesAsCSV: exportTablesAsCSV)
         }.value
 
         // B8: the off-main write itself can straddle a Clear. If the session was cleared while it ran, do NOT
@@ -1616,7 +1625,7 @@ final class LiveCaptureProcessor: ObservableObject {
             stampUnread: stampUnread, textLayer: textLayer,
             routeDating: routeDating, preDatingTags: routeDating == nil ? nil : preDatingTags,
             dateIsUserSet: dateIsUserSet, subjectsAreUserSet: subjectsAreUserSet,
-            keepPreservationCopies: keepPreservationCopies)
+            keepPreservationCopies: keepPreservationCopies, exportTablesAsCSV: exportTablesAsCSV)
         persistManifest()
         if let containerRead {
             session.setContainerRead(groupId: groupId, read: containerRead.fields, fallback: containerRead.fallback)
@@ -2044,6 +2053,7 @@ final class LiveCaptureProcessor: ObservableObject {
         var dateIsUserSet: Bool?
         let subjectsAreUserSet: Bool?
         let keepPreservationCopies: Bool?
+        let exportTablesAsCSV: Bool?
 
         // Memberwise init (matches the synthesized one the callers already use).
         init(groupId: String, type: CaptureGroupType, order: Int,
@@ -2056,7 +2066,8 @@ final class LiveCaptureProcessor: ObservableObject {
              taggingMode: TaggingMode,
              stampUnread: Bool, textLayer: PDFGenerator.TextLayerOptions? = nil,
              routeDating: DateRoute.Decision? = nil, preDatingTags: GeneratedTags? = nil,
-             dateIsUserSet: Bool? = nil, subjectsAreUserSet: Bool? = nil, keepPreservationCopies: Bool? = nil) {
+             dateIsUserSet: Bool? = nil, subjectsAreUserSet: Bool? = nil, keepPreservationCopies: Bool? = nil,
+             exportTablesAsCSV: Bool? = nil) {
             self.groupId = groupId; self.type = type; self.order = order
             self.pages = pages; self.baseTags = baseTags; self.doMerge = doMerge; self.model = model
             self.gatewayName = gatewayName
@@ -2072,6 +2083,7 @@ final class LiveCaptureProcessor: ObservableObject {
             self.dateIsUserSet = dateIsUserSet
             self.subjectsAreUserSet = subjectsAreUserSet
             self.keepPreservationCopies = keepPreservationCopies
+            self.exportTablesAsCSV = exportTablesAsCSV
         }
     }
 
@@ -2088,11 +2100,14 @@ final class LiveCaptureProcessor: ObservableObject {
         textLayer: PDFGenerator.TextLayerOptions = .standard,
         dateIsUserSet: Bool = false, subjectsAreUserSet: Bool = false, keepPreservationCopies: Bool = false,
         linkPrintedNotes: Bool = true,
+        exportTablesAsCSV: Bool = false,
+        previousTablePDFs: [URL] = [],
         tagWriter: @Sendable ([String], URL, String?, Bool) -> Bool = tagStagedArtifact
     ) -> StagedSegment {
         let fm = FileManager.default
         let pdfGen = PDFGenerator()
         var pdfURLs: [URL] = []
+        var pdfReadings: [String?] = []
         var imageURLs: [URL] = []
         var placeholderSources: [URL] = []
         var untaggedOutputs: [URL] = []
@@ -2152,6 +2167,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 untaggedOutputs.append(stagedPDF)
             }
             pdfURLs.append(stagedPDF)
+            if exportTablesAsCSV { pdfReadings.append(settled.text) }
             let sourcePage = ProcessorCatalogueRecord.SourcePage(
                 roles: output.form == .searchable ? ["searchable"] : ["image", "text"])
             cataloguePages.append((identity, sourcePage, ocrFailed(page.result), page.quality, page.preservation))
@@ -2205,6 +2221,30 @@ final class LiveCaptureProcessor: ObservableObject {
                 pdfURLs = [mergedURL]
                 merged = true
             } catch { /* keep the individual PDFs if merge fails */ }
+        }
+
+        // Wait for the merge verdict. Its output gets one CSV of the successful pages' readings,
+        // and a failed merge leaves each surviving PDF with its own table.
+        var tableCSVWrites: [String: TableCSVWrite] = [:]
+        if exportTablesAsCSV {
+            if merged, let pdf = pdfURLs.first {
+                let pageCSVs = pdfReadings.compactMap { text in
+                    text.flatMap { TableCSVExporter.extract(text: $0)?.csv }
+                }
+                if let csv = TableCSVExporter.combine(pageCSVs) {
+                    tableCSVWrites[pdf.lastPathComponent] = OCRProcessor.writeCSV(csv, beside: pdf, owned: true)
+                } else {
+                    OCRProcessor.removeStaleTableCSV(beside: pdf, owned: true)
+                }
+            } else {
+                for (pdf, text) in zip(pdfURLs, pdfReadings) {
+                    let write = OCRProcessor.writeTableCSV(text: text, beside: pdf, owned: true)
+                    if write != .noTable { tableCSVWrites[pdf.lastPathComponent] = write }
+                }
+            }
+        }
+        for pdf in previousTablePDFs where tableCSVWrites[pdf.lastPathComponent] == nil {
+            OCRProcessor.removeStaleTableCSV(beside: pdf, owned: true)
         }
 
         var catalogueRecords: [Data]? = nil
@@ -2264,7 +2304,8 @@ final class LiveCaptureProcessor: ObservableObject {
                              pdfLayerLogNotes: layerNotes.isEmpty ? nil : layerNotes,
                              unreadImageOnlyPageCount: unreadImageOnlyPages > 0 ? unreadImageOnlyPages : nil,
                              unreadScanNotes: unreadScanNotes.isEmpty ? nil : unreadScanNotes,
-                             catalogueRecords: catalogueRecords, preservationCopies: preservationCopies)
+                             catalogueRecords: catalogueRecords, preservationCopies: preservationCopies,
+                             tableCSVWrites: tableCSVWrites.isEmpty ? nil : tableCSVWrites)
     }
 
     /// A page's Quality input: a saved card's decision, else the phone's. The card's 0 becomes the internal
@@ -2804,6 +2845,7 @@ final class LiveCaptureProcessor: ObservableObject {
             }
             // Use the exact inputs handed to the file writer again when labelling the regenerated record.
             let regenInputs = Dictionary(uniqueKeysWithValues: segments.map { ($0.groupId, $0) })
+            let previousTablePDFs = Dictionary(uniqueKeysWithValues: self.staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
             let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
                 segments.map { seg in
                     Self.writeSegmentFiles(groupId: seg.groupId, type: seg.type,
@@ -2822,7 +2864,9 @@ final class LiveCaptureProcessor: ObservableObject {
                                            stampUnread: seg.stampUnread, textLayer: seg.textLayer ?? .standard,
                                            dateIsUserSet: seg.dateIsUserSet ?? false,
                                            subjectsAreUserSet: seg.subjectsAreUserSet ?? false,
-                                           keepPreservationCopies: seg.keepPreservationCopies ?? false)
+                                           keepPreservationCopies: seg.keepPreservationCopies ?? false,
+                                           exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
+                                           previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
                 }
             }.value
             for outcome in regenerated {
@@ -3097,6 +3141,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let chosenRegen = collectChosenCollectionRedates(for: requestedPlans)
         if !chosenRegen.isEmpty {
             let regenKeys = Dictionary(uniqueKeysWithValues: chosenRegen.map { ($0.groupId, liveCollectionKey(for: $0.groupId)) })
+            let previousTablePDFs = Dictionary(uniqueKeysWithValues: staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
             let startedGeneration = clearGeneration
             Task { [weak self] in
                 let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
@@ -3117,7 +3162,9 @@ final class LiveCaptureProcessor: ObservableObject {
                                                stampUnread: seg.stampUnread, textLayer: seg.textLayer ?? .standard,
                                                dateIsUserSet: seg.dateIsUserSet ?? false,
                                                subjectsAreUserSet: seg.subjectsAreUserSet ?? false,
-                                               keepPreservationCopies: seg.keepPreservationCopies ?? false)
+                                               keepPreservationCopies: seg.keepPreservationCopies ?? false,
+                                               exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
+                                               previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
                     }
                 }.value
                 guard let self else { return }
@@ -3325,9 +3372,14 @@ final class LiveCaptureProcessor: ObservableObject {
             let staging = Set(self.staged.map(\.groupId))
             let stillStaged = self.staged.count + self.finalizedGroups.subtracting(staging).count
             if Self.stagingSafeToReclaim(allPlannedFiled: outcome.allFiled, segmentsStillStaged: stillStaged) {
-                // Everything landed and nothing arrived behind it → staging holds nothing recoverable.
-                // Trash it and reset the session.
-                CaptureSession.trashOrRemove(stagingDir)
+                // A CSV that did not file can outlive its PDF's staged record. Leave it in the
+                // Backup Folder even after a later batch finishes successfully.
+                if let names = try? FileManager.default.contentsOfDirectory(atPath: stagingDir.path),
+                   !names.contains(where: { ($0 as NSString).pathExtension == "csv" }) {
+                    CaptureSession.trashOrRemove(stagingDir)
+                } else {
+                    self.persistManifest()
+                }
                 // No started-once state to reset here since W3.cap-r3-fu1: `pageTasks` is that record, and
                 // the filed groups' entries were already freed by their own `finalizeSegment`. The set this
                 // line used to empty was emptied WHOLESALE, which also disarmed any page still mid-OCR in a
@@ -3372,11 +3424,13 @@ final class LiveCaptureProcessor: ObservableObject {
                         warning += " ⚠️ An exported image of a filed document couldn't be moved — check the output folder; the leftover is in the Backup Folder."
                     }
                     self.finalizeSummary = outcome.summary + warning
-                } else {
+                } else if outcome.failedMoves > 0 {
                     // Every document filed, but an exported image couldn't
                     // be moved. No source was deleted for it; the leftover sits in the Backup Folder.
                     self.finalizeSummary = outcome.summary
                         + " ⚠️ All documents were filed, but an exported image couldn't be moved — check the output folder; the leftover is in the Backup Folder."
+                } else {
+                    self.finalizeSummary = outcome.summary
                 }
             }
             // W23.h5 — say so when a filed PDF carries no scan. Silence here is the whole bug: the operator
@@ -3664,6 +3718,8 @@ final class LiveCaptureProcessor: ObservableObject {
         var totalSegments = 0
         var unreadImageOnlyPages = 0
         var noteLinkWarnings: [NoteLinkNotice] = []
+        var tableCSVFailures: [(name: String, reason: String)] = []
+        var tableCSVFilingFailed = false
         // Move one file; returns true iff it actually LANDED at the destination — so a segment can tell
         // whether ALL of its authoritative PDF outputs were filed (the gate for deleting its source photo).
         func doMove(_ src: URL, to dest: URL) -> Bool {
@@ -3711,6 +3767,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 var pdfExpected = 0, pdfLanded = 0
                 var landed: [String] = []
                 var optionalMoves: [(URL, URL)] = []
+                var tableExports: [(pdf: URL, filename: String, operation: ProcessorCatalogueFiling)] = []
                 func filePDF(_ source: URL, to destination: URL) {
                     defer { pdfExpected += 1 }
                     if requireCatalogue {
@@ -3724,6 +3781,9 @@ final class LiveCaptureProcessor: ObservableObject {
                             filedNames[plan.folder.standardizedFileURL.path, default: []].insert(filename)
                             pdfLanded += 1
                             landed.append(filename)
+                            if seg.tableCSVWrites?[source.lastPathComponent] != nil {
+                                tableExports.append((source, filename, operation))
+                            }
                         } catch {
                             failedMoves += 1
                             NSLog("Live Capture catalogue filing did not verify %@: %@", destination.lastPathComponent,
@@ -3795,6 +3855,28 @@ final class LiveCaptureProcessor: ObservableObject {
                             }
                         }
                     }
+                    for (pdf, filename, operation) in tableExports {
+                        switch seg.tableCSVWrites?[pdf.lastPathComponent] {
+                        case .written:
+                            let source = TableCSVExporter.csvURL(for: pdf)
+                            let destination = TableCSVExporter.csvURL(for: plan.folder.appendingPathComponent(filename))
+                            do {
+                                try operation.fileExport(source, to: destination, acceptMatchingCSV: true)
+                                movedFiles += 1
+                                filedExports.insert(source)
+                                filedNames[plan.folder.standardizedFileURL.path, default: []].insert(destination.lastPathComponent)
+                            } catch {
+                                tableCSVFilingFailed = true
+                                let reason = "could not file \(destination.lastPathComponent): \(error.localizedDescription)"
+                                tableCSVFailures.append((filename, reason))
+                                NSLog("Live Capture table CSV for %@: %@", filename, reason)
+                            }
+                        case .failed(let reason):
+                            tableCSVFailures.append((filename, reason))
+                        case .noTable, nil:
+                            break
+                        }
+                    }
                     filedGroupIds.insert(seg.groupId)
                     unreadImageOnlyPages += seg.unreadImageOnlyPageCount ?? 0
                     if let scans = seg.unreadScanNotes, !scans.isEmpty {
@@ -3804,7 +3886,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 }
             }
         }
-        let allFiled = failedMoves == 0 && filedGroupIds.count == totalSegments
+        let allFiled = failedMoves == 0 && !tableCSVFilingFailed && filedGroupIds.count == totalSegments
         var summary = "Finalized \(plans.count) collection\(plans.count == 1 ? "" : "s") · \(movedFiles) files moved."
         if unreadImageOnlyPages > 0 {
             summary += " ⚠️ " + imageOnlyFilingNote(pageCount: unreadImageOnlyPages)
@@ -3812,6 +3894,10 @@ final class LiveCaptureProcessor: ObservableObject {
         }
         if !noteLinkWarnings.isEmpty {
             summary += OCRProcessor.noteLinkWarningSuffix(noteLinkWarnings.map { ($0.name, $0.report) })
+        }
+        summary += OCRProcessor.tableCSVSuffix(tableCSVFailures)
+        if tableCSVFilingFailed {
+            summary += " Any remaining staged CSVs are in the Backup Folder."
         }
         return FinalizeOutcome(summary: summary, failedMoves: failedMoves, movedFiles: movedFiles,
                                filedGroupIds: filedGroupIds, allFiled: allFiled, firstPDFs: firstPDFs,

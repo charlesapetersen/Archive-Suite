@@ -21105,3 +21105,10 @@ the same three lines and landing them separately would silently revert part of t
   Reader rebuilds the disposable OCR and catalogue search caches. Notes rebuilds its FTS table from Markdown and retains folders and memberships. No source text migration was needed.
   The ArchiveCore, Notes and Processor unit suites and 39 focused Reader tests passed under the shared heavy-work lock. Reader's long-body regression returned all 60 excerpts in 26 ms. Both focused off-screen VM tests passed, and the screenshots show the original spelling highlighted. The write-surface lint and all 33 mutation checks passed.
   <!-- /W52.multilingual-orthography-search -->
+
+- [x] **W49.proc-table-csv-live-capture — Live Capture writes the table CSV too [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Live Capture uses the Process Files CSV writer and warning format. With the export setting on, each table CSV follows its numbered PDF. A merged PDF gets one CSV in page order with repeated headers removed by the shared combiner. A failed merge files the surviving pages with their own tables. The staged setting survives rotation and dating regeneration, and OCR retry removes superseded CSVs.
+  Finish names CSV write or filing failures while filing valid PDFs. A resumed Finish accepts an identical CSV already filed under the pinned name. A conflicting CSV is preserved and the staged copy stays in the Backup Folder, including after later successful batches. Manual Review rewrites no reading.
+  The Debug build, all 66 ArchiveProcessorTests, and release-driver lint across 97 files passed under the shared heavy-work lock. The scratch Live Capture recovery contract passed 325 checks, including nine new CSV checks. Manifest persistence passed 125 checks and the Process Files deferred-output contract passed 38. Tier-2 review identified the backup cleanup gap and the new contract covers its fix.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-table-csv-live-capture -->

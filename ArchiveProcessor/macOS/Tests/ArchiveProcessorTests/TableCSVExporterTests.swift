@@ -82,4 +82,16 @@ final class TableCSVExporterTests: XCTestCase {
         XCTAssertEqual(TableCSVExporter.csvURL(for: URL(fileURLWithPath: "/tmp/out/memo_merged.pdf")).path,
                        "/tmp/out/memo_merged.csv")
     }
+
+    func testMergedCaptureReadingsCombineMarkdownAndHTMLAcrossAProsePage() {
+        let readings = [
+            "| Item | Amount |\n| --- | --- |\n| Paper, white | 10 |",
+            "This page contains a note without any columns.",
+            "<table><tr><th>Item</th><th>Amount</th></tr><tr><td>Black ink</td><td>15</td></tr></table>"
+        ]
+        let csvs = readings.compactMap { TableCSVExporter.extract(text: $0)?.csv }
+
+        XCTAssertEqual(csvs.count, 2)
+        XCTAssertEqual(TableCSVExporter.combine(csvs), "Item,Amount\n\"Paper, white\",10\nBlack ink,15\n")
+    }
 }
