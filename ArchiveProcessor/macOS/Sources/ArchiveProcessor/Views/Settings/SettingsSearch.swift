@@ -27,6 +27,7 @@ struct SettingsSearchDestination: Hashable {
 
     static let preservation = Self(.output, "Keep untouched originals", "preservation keep full-resolution originals copies backup")
     static let pdf = Self(.output, "PDF format", "searchable text page image size columns JPEG export")
+    static let printedNavigation = Self(.output, "Link printed contents and indexes", "table of contents ToC index bookmarks book chapters navigation folios")
     static let orientation = Self(.output, "Page orientation and cleanup", "straighten sloping rotate rotation review")
     static let filing = Self(.output, "Filing and subjects", "skip already processed Finder colors colours tag vocabulary")
 
@@ -62,7 +63,7 @@ struct SettingsSearchDestination: Hashable {
 
     private static let all: [Self] = [
         keepPages, setup, presets, scope, reading, tagging, dates, spending, advisor,
-        appearance, preservation, pdf, orientation, filing, capture, captureLabels, relay,
+        appearance, preservation, pdf, printedNavigation, orientation, filing, capture, captureLabels, relay,
         models,
     ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [
         subscriptions, keys,

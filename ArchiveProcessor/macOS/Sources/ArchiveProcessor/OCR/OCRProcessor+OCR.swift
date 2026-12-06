@@ -496,6 +496,7 @@ extension OCRProcessor {
             // partially scan-less PDF and the operator has to be told.
             let layerOptions = textLayerOptions
             let linkNotes = linksPrintedNotes
+            let linkNavigation = linksPrintedNavigation
             let identity = catalogueWriteIdentity(for: outputURL)
             let assembly: (ok: Bool, anyPlaceholder: Bool, layerNotes: [String], noteLinks: NoteLinkReport)
                 = await PDFGenerator.runWorker(priority: .utility) {
@@ -514,7 +515,7 @@ extension OCRProcessor {
                             outputURL: tmp, originalFileName: originalName, gatewayDisplayName: gatewayName,
                             localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
                             pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf",
-                            linkPrintedNotes: linkNotes, deferNoteLinks: true)
+                            linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation, deferNoteLinks: true)
                         scans[tmp] = output.noteScan
                         if output.imagePage.isPlaceholder { anyPlaceholder = true }
                         let notes = output.layerLogNotes
@@ -525,6 +526,7 @@ extension OCRProcessor {
                     }
                     let noteLinks = try gen.mergeDocumentPDFs(sourcePDFs: perPagePDFs, outputURL: outputURL,
                                                                catalogueIdentity: identity, linkPrintedNotes: linkNotes,
+                                                               linkPrintedNavigation: linkNavigation,
                                                                firstPageScans: scans)
                     return (true, anyPlaceholder, layerNotes, noteLinks)
                 } catch {
@@ -1908,11 +1910,16 @@ extension OCRProcessor {
                 ?? currentLocalAgent?.provenanceModelName,
             pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns, textLayer: textLayerOptions,
             copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
-            linkPrintedNotes: linksPrintedNotes, exportTablesAsCSV: exportsTablesAsCSV,
+            linkPrintedNotes: linksPrintedNotes, linkPrintedNavigation: linksPrintedNavigation,
+            exportTablesAsCSV: exportsTablesAsCSV,
             ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: outputURL)))
     }
 
     /// Use the run's frozen setting, including the snapshot restored before a resume.
+    var linksPrintedNavigation: Bool {
+        SettingsKey.linksPrintedNavigation(activeResolvedSettings?.values)
+    }
+
     var linksPrintedNotes: Bool {
         SettingsKey.linksPrintedNotes(activeResolvedSettings?.values)
     }
@@ -1946,6 +1953,7 @@ extension OCRProcessor {
                                                           photographed: CompressedPage.isCameraPhoto(r.source),
                                                           catalogueIdentity: r.catalogueIdentity,
                                                           linkPrintedNotes: r.linkPrintedNotes,
+                                                          linkPrintedNavigation: r.linkPrintedNavigation,
                                                           deferNoteLinks: r.deferNoteLinks, onStage: onStage)
             var outcome = OutputWriteOutcome(success: true, imagePage: output.imagePage, layer: output.layer,
                                              formFallback: output.formFallback, compression: output.compression,

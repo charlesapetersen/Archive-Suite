@@ -41,6 +41,7 @@ extension OCRProcessor {
         /// Whether the run shows the whole-run page review (the Documents switch at Start), so its resume skips that
         /// review only when the user turned it off (owner call 30, W40.fix-processor-resume-reviews). Nil reads as on.
         var reviewWholeRun: Bool? = nil
+        var printedNavigation: ResolvedSetting? = nil
         var integrity: String? = nil
     }
 
@@ -211,7 +212,8 @@ extension OCRProcessor {
             runtimeConfig: makePendingRunSnapshot(
                 imageScale: segmentationContext.imageScale,
                 gatewayConfig: gatewayConfig, runConfig: runConfig),
-            startedAt: Date(), sourceDigests: digests, ledgerRunID: ledgerRunID, reviewWholeRun: reviewWholeRun)
+            startedAt: Date(), sourceDigests: digests, ledgerRunID: ledgerRunID, reviewWholeRun: reviewWholeRun,
+            printedNavigation: activeResolvedSettings?.values[SettingsKey.linkPrintedNavigation.rawValue])
         guard let signed = Self.savePendingMixedPDF(pending) else {
             statusMessage = "Could not create the mixed PDF recovery record. No paid requests were sent."
             return false

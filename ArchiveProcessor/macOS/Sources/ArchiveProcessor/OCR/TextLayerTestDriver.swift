@@ -53,6 +53,10 @@ enum TextLayerTestDriver {
         let dir = fm.temporaryDirectory.appendingPathComponent("text-layer-test-\(UUID().uuidString)", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: dir) }
+        if ProcessInfo.processInfo.environment["TEXTLAYER_CATALOGUE_ONLY"] == "navigation" {
+            printedNavigationChecks(in: dir)
+            return
+        }
         if ProcessInfo.processInfo.environment["TEXTLAYER_REVIEW_OUTPUT_ONLY"] == "1" {
             await reviewedPhotoOutputChecks(in: dir)
             return
@@ -197,6 +201,7 @@ enum TextLayerTestDriver {
         let layered = dir.appendingPathComponent("jpeg.pdf")
         archivalChecks("layered output", layered)
         noteLinkChecks(in: dir, source: layered)
+        printedNavigationChecks(in: dir)
         let merged = dir.appendingPathComponent("merged.pdf")
         do {
             let sentinel = Data("previous output".utf8)
@@ -1201,7 +1206,7 @@ enum TextLayerTestDriver {
     }
 
     /// What `PDFGenerator.writeArchival` and `ArchivalFinish` promise of a written file, read from its bytes.
-    private static func archivalChecks(_ name: String, _ url: URL) {
+    static func archivalChecks(_ name: String, _ url: URL) {
         guard let data = try? Data(contentsOf: url), let doc = CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init),
               doc.numberOfPages > 0, let catalog = doc.catalog else { check("6 \(name) opens", false); return }
         var stream: CGPDFStreamRef?, intents: CGPDFArrayRef?
@@ -1386,7 +1391,7 @@ enum TextLayerTestDriver {
     }
 
     /// The raw bytes of every DCT-encoded image on the page, including those in form XObjects.
-    private static func jpegStreams(_ page: PDFPage) -> [Data] {
+    static func jpegStreams(_ page: PDFPage) -> [Data] {
         guard let dict = page.pageRef?.dictionary else { return [] }
         var out: [Data] = []
         func walk(_ resources: CGPDFDictionaryRef, depth: Int) {

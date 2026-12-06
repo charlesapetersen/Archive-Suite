@@ -2,6 +2,7 @@
 import AppKit
 import ArchiveCore
 import CoreText
+import CPDFium
 import Foundation
 import ImageIO
 import ProcessorCore
@@ -10,6 +11,167 @@ import VisionOCRKit
 
 @MainActor
 extension TextLayerTestDriver {
+    static func printedNavigationChecks(in dir: URL) {
+        guard let qpdf = CompressedPage.qpdf else { return check("printed navigation requires qpdf", false) }
+        let book: [[(String, Int, Int)]] = [
+            [("Contents", 520, 740), ("The first chapter .......... 1", 100, 590),
+             ("An important section .......... 2", 150, 530), ("The last chapter .......... 3", 100, 470)],
+            [("ARCHIVE CHAPTER 1", 100, 808), ("The first chapter", 100, 700), ("The first chapter opens here.", 100, 600)],
+            [("ARCHIVE CHAPTER 2", 100, 808), ("An important section", 100, 700), ("The second page opens here.", 100, 600)],
+            [("ARCHIVE CHAPTER 3", 100, 808), ("The last chapter", 100, 700), ("The last chapter opens here.", 100, 600)],
+            [("Index", 620, 740), ("Archives, 1, 3", 100, 590), ("Books, 2", 100, 525), ("Cities, 55", 100, 460)],
+        ]
+        let work = dir.appendingPathComponent("printed-navigation", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
+            let generator = PDFGenerator()
+            let model = LLMModel.appleVisionModels[0]
+            var parts: [URL] = []
+            var unannotated: [URL] = []
+            var originals: [Data] = []
+            for (index, page) in book.enumerated() {
+                let leaf = work.appendingPathComponent(String(index), isDirectory: true)
+                try FileManager.default.createDirectory(at: leaf, withIntermediateDirectories: false)
+                let image = leaf.appendingPathComponent("page.jpg")
+                let pdf = leaf.appendingPathComponent("output.pdf")
+                guard makeNavigationScan(page, at: image) else { return check("draw navigation fixture", false) }
+                originals.append(try Data(contentsOf: image))
+                let result = OCRResult(text: page.map { $0.0 }.joined(separator: "\n"), classification: nil, errorMessage: nil, errorCode: nil)
+                let out = try generator.generateOutput(imageURL: image, result: result, model: model, outputURL: pdf,
+                                                       pageKind: .typewritten, textLayer: nil, linkPrintedNotes: false,
+                                                       linkPrintedNavigation: true)
+                check("single printed scan \(index + 1) stays quiet", !out.noteLinks.hasWarning &&
+                      PDFDocument(url: pdf)?.outlineRoot == nil)
+                unannotated.append(pdf)
+                if index == 1 {
+                    let note = PrintedNoteLinks.Link(source: 0, marker: CGRect(x: 200, y: 400, width: 8, height: 8),
+                                                     target: 0, note: CGRect(x: 100, y: 280, width: 60, height: 12))
+                    parts.append(try PDFNoteLinkWriter.append([note], to: pdf, budget: PDFChildBudget(), qpdf: qpdf))
+                } else {
+                    parts.append(pdf)
+                }
+            }
+            let baseline = work.appendingPathComponent("book-without-navigation.pdf")
+            let linked = work.appendingPathComponent("book-with-navigation.pdf")
+            try generator.mergeDocumentPDFs(sourcePDFs: parts, outputURL: baseline, linkPrintedNotes: false)
+            let report = try generator.mergeDocumentPDFs(sourcePDFs: parts, outputURL: linked, linkPrintedNotes: false,
+                                                         linkPrintedNavigation: true)
+            guard let plain = PDFDocument(url: baseline), let nav = PDFDocument(url: linked) else {
+                return check("navigation outputs open", false)
+            }
+            func targets(_ document: PDFDocument, from index: Int) -> [Int] {
+                document.page(at: index)?.annotations.compactMap { $0.destination?.page.map(document.index(for:)) } ?? []
+            }
+            check("opt-in leaves default output clear", plain.outlineRoot == nil && targets(plain, from: 0).isEmpty &&
+                  targets(plain, from: 8).isEmpty)
+            check("Navigation pass completes without warning", !report.hasWarning, report.details() ?? "")
+            let contents = targets(nav, from: 0)
+            let index = targets(nav, from: 8)
+            check("Contents and index navigate to image pages across interleaved OCR pages",
+                  contents == [2, 4, 6] && index == [2, 6, 4], "contents \(contents), index \(index)")
+            if let entries = nav.outlineRoot {
+                let first = entries.numberOfChildren > 0 ? entries.child(at: 0) : nil
+                let nested = first.flatMap { $0.numberOfChildren > 0 ? $0.child(at: 0) : nil }
+                let last = entries.numberOfChildren > 2 ? entries.child(at: 2) : nil
+                check("PDFKit reads the chapter, child and index bookmarks", entries.numberOfChildren == 3
+                      && first?.label == "The first chapter" && first?.destination?.page.map(nav.index(for:)) == 2
+                      && nested?.label == "An important section" && nested?.destination?.page.map(nav.index(for:)) == 4
+                      && last?.label == "Index" && last?.destination?.page.map(nav.index(for:)) == 8, "\(entries)")
+            } else {
+                check("PDFKit reads the chapter, child and index bookmarks", false)
+            }
+            let hits = nav.page(at: 8)?.annotations ?? []
+            check("Index locators are distinct, invisible, printable link rectangles", hits.count == 3
+                  && hits[0].bounds.maxX < hits[1].bounds.minX && hits.allSatisfy {
+                      $0.shouldPrint && $0.shouldDisplay && $0.border?.lineWidth == 0 && !$0.hasAppearanceStream
+                  })
+            check("Printed note survives merged navigation", targets(nav, from: 2) == [2] &&
+                  nav.page(at: 2)?.annotations.first?.value(forAnnotationKey: .name) as? String ==
+                  plain.page(at: 2)?.annotations.first?.value(forAnnotationKey: .name) as? String)
+            check("Every JPEG stream matches the input byte for byte", originals.enumerated().allSatisfy { i, image in
+                nav.page(at: 2 * i).map(jpegStreams)?.contains(image) == true
+            })
+            check("Every PDF text page reads back identically", (0..<plain.pageCount).allSatisfy {
+                plain.page(at: $0)?.string == nav.page(at: $0)?.string
+            })
+            func contentStreams(in pdf: URL) throws -> [[Data]] {
+                let budget = PDFChildBudget()
+                let json = try SearchableArchival.run(qpdf, ["--json=2", "--json-key=pages", pdf.path], budget: budget)
+                guard let object = try JSONSerialization.jsonObject(with: json) as? [String: Any],
+                      let pages = object["pages"] as? [[String: Any]] else { throw CocoaError(.fileReadCorruptFile) }
+                return try pages.map { page in
+                    guard let contents = page["contents"] as? [String] else { throw CocoaError(.fileReadCorruptFile) }
+                    return try contents.map { ref in
+                        let numbers = ref.split(separator: " ").prefix(2).joined(separator: ",")
+                        return try SearchableArchival.run(qpdf, [pdf.path, "--show-object=" + numbers, "--raw-stream-data"],
+                                                          budget: budget)
+                    }
+                }
+            }
+            let baseStreams = try contentStreams(in: baseline)
+            let linkedStreams = try contentStreams(in: linked)
+            check("Navigation preserves the stored PDF content streams", baseStreams.count == 10 &&
+                  baseStreams.allSatisfy { !$0.isEmpty } && baseStreams == linkedStreams)
+            let paired = work.appendingPathComponent("paired-book-with-navigation.pdf")
+            let pairedReport = try generator.mergeDocumentPDFs(sourcePDFs: unannotated, outputURL: paired,
+                                                               linkPrintedNotes: false, linkPrintedNavigation: true)
+            if let pairs = PDFDocument(url: paired) {
+                check("Quartz pair merge also links contents and index", !pairedReport.hasWarning
+                      && targets(pairs, from: 0) == [2, 4, 6] && targets(pairs, from: 8) == [2, 6, 4],
+                      pairedReport.details() ?? "")
+                check("Quartz pair merge keeps the original JPEG streams", originals.enumerated().allSatisfy { i, image in
+                    pairs.page(at: 2 * i).map(jpegStreams)?.contains(image) == true
+                })
+            } else {
+                check("Quartz pair merge opens", false)
+            }
+            let independent = PDFium.serialized { () -> Bool in
+                guard let pdf = linked.path.withCString({ FPDF_LoadDocument($0, nil) }) else { return false }
+                defer { FPDF_CloseDocument(pdf) }
+                guard let chapter = FPDFBookmark_GetFirstChild(pdf, nil),
+                      let subsection = FPDFBookmark_GetFirstChild(pdf, chapter),
+                      let idx = FPDF_LoadPage(pdf, 8) else { return false }
+                defer { FPDF_ClosePage(idx) }
+                var start: Int32 = 0
+                var link: FPDF_LINK?
+                var pages: [Int32] = []
+                while FPDFLink_Enumerate(idx, &start, &link) != 0 {
+                    pages.append(FPDFDest_GetDestPageIndex(pdf, FPDFLink_GetDest(pdf, link)))
+                }
+                return FPDFDest_GetDestPageIndex(pdf, FPDFBookmark_GetDest(pdf, chapter)) == 2
+                    && FPDFDest_GetDestPageIndex(pdf, FPDFBookmark_GetDest(pdf, subsection)) == 4
+                    && pages == [2, 6, 4]
+            }
+            check("PDFium independently reads the nested outline and index targets", independent)
+            archivalChecks("book with printed navigation", linked)
+            if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
+                for pdf in [baseline, linked, paired] {
+                    try FileManager.default.copyItem(at: pdf, to: URL(fileURLWithPath: keep).appendingPathComponent(pdf.lastPathComponent))
+                }
+            }
+        } catch {
+            check("printed navigation contract", false, error.localizedDescription)
+        }
+    }
+
+    private static func makeNavigationScan(_ text: [(String, Int, Int)], at url: URL) -> Bool {
+        guard let ctx = CGContext(data: nil, width: 1400, height: 870, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return false }
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 1400, height: 870))
+        let font = CTFontCreateWithName("Courier" as CFString, 36, nil)
+        for (line, x, y) in text {
+            let styled = CFAttributedStringCreate(nil, line as CFString, [kCTFontAttributeName: font] as CFDictionary)!
+            ctx.textPosition = CGPoint(x: x, y: y)
+            CTLineDraw(CTLineCreateWithAttributedString(styled), ctx)
+        }
+        guard let image = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil)
+        else { return false }
+        CGImageDestinationAddImage(dest, image, nil)
+        return CGImageDestinationFinalize(dest)
+    }
+
     /// Scratch PDF/A functional check. The same two numbers restart in Chapter 2, which must
     /// link to its own notes, and a repeated marker must make the chapter abstain.
     static func noteLinkChecks(in dir: URL, source: URL) {

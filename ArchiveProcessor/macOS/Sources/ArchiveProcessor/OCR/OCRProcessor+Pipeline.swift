@@ -2378,6 +2378,7 @@ extension OCRProcessor {
             // populate outputURLMap with phantom entries pointing at nonexistent files (M2 fix).
             var failedRegenURLs = Set<URL>()
             let linkNotes = linksPrintedNotes
+            let linkNavigation = linksPrintedNavigation
             if defersOutputWrites {
                 // Held back like the readings still to come, and written once after the reviews.
                 let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
@@ -2392,11 +2393,12 @@ extension OCRProcessor {
                         pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns,
                         textLayer: textLayerOptions, copySourceTags: passSourceTags,
                         catalogueIdentity: catalogueWriteIdentity(for: r.outputURL),
-                        linkPrintedNotes: linkNotes, exportTablesAsCSV: exportsTablesAsCSV,
+                        linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation,
+                        exportTablesAsCSV: exportsTablesAsCSV,
                         ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: r.outputURL))))
                 }
             } else if !toGenerate.isEmpty {
-                let deferNotes = linkNotes && runOutputSettings.mergeDocuments
+                let deferNotes = (linkNotes || linkNavigation) && runOutputSettings.mergeDocuments
                 if deferNotes {
                     do {
                         try keepRegeneratedNoteLinkWork(toGenerate.map(\.outputURL))
@@ -2442,6 +2444,7 @@ extension OCRProcessor {
                                               pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions,
                                               sourceFormat: OutputForm.format(ofExtension: (g.fileName as NSString).pathExtension),
                                               catalogueIdentity: identities[g.outputURL], linkPrintedNotes: linkNotes,
+                                              linkPrintedNavigation: linkNavigation,
                                               deferNoteLinks: deferNotes)
                             if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
                             noteLinks[g.outputURL] = outcome.noteLinks
@@ -3640,6 +3643,9 @@ extension OCRProcessor {
         // pending record. The run is recorded in the collection's folder only once it is committed to start
         // (`recordActiveRunInCollection`), and a resumed mixed-PDF run was recorded when it first started.
         var frozen = SettingsLayerStore.shared.snapshot(outputDirectory: outputDirectory, runID: runID)
+        if let resumingMixedPDF {
+            frozen.values[SettingsKey.linkPrintedNavigation.rawValue] = resumingMixedPDF.printedNavigation
+        }
         activeResolvedSettings = frozen
         if resumingMixedPDF == nil {
             runConfig.dateLocalImage = provider == .appleVision && runConfig.visionTextLLM == nil
@@ -4353,7 +4359,10 @@ extension OCRProcessor {
         }
         if !noteLinkWarnings.isEmpty {
             lines.append("")
-            lines.append("Output PDFs whose printed note links may be incomplete or go to the wrong note:")
+            let includesNavigation = noteLinkWarnings.contains { $0.report.includesNavigation }
+            lines.append(includesNavigation
+                ? "Output PDFs with printed links or bookmarks that may be incomplete or point to the wrong place"
+                : "Output PDFs whose printed note links may be incomplete or go to the wrong note:")
             for entry in namedNoteLinkWarnings {
                 if let details = entry.report.details() { lines.append("  \u{2022} \(entry.name): \(details)") }
             }

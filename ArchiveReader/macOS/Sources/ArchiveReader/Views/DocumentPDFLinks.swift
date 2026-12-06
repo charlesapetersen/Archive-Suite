@@ -11,7 +11,12 @@ struct InternalPDFDestination {
         guard annotation.type == "Link", annotation.shouldDisplay,
               annotation.action == nil || annotation.action is PDFActionGoTo,
               let destination = (annotation.action as? PDFActionGoTo)?.destination ?? annotation.destination,
-              let target = destination.page, target.document === document else { return nil }
+              let resolved = Self(destination, in: document) else { return nil }
+        self = resolved
+    }
+
+    init?(_ destination: PDFDestination, in document: PDFDocument) {
+        guard let target = destination.page, target.document === document else { return nil }
         let index = document.index(for: target)
         guard (0..<document.pageCount).contains(index) else { return nil }
         pageIndex = index
@@ -38,6 +43,18 @@ extension DocumentViewerModel {
             let label = marker.isEmpty ? "Link \(ordinal)" : String(marker.prefix(60))
             return "\(label) — \(targetLabel)"
         }
+    }
+
+    var bookmarkRoot: PDFOutline? {
+        guard let root = current?.outlineRoot, root.numberOfChildren > 0 else { return nil }
+        return root
+    }
+
+    func followPDFBookmark(_ bookmark: PDFOutline) {
+        guard let current,
+              let destination = (bookmark.action as? PDFActionGoTo)?.destination ?? bookmark.destination,
+              let resolved = InternalPDFDestination(destination, in: current) else { return }
+        jumpToPDFDestination(index: resolved.pageIndex, point: resolved.point, leaving: linkPlace())
     }
 
     var pageLinks: [PageLink] {
@@ -80,6 +97,30 @@ struct PDFPageLinkButtons: View {
             Button(link.title) {
                 model.followPDFLink(from: link.source, pane: link.pane,
                                     to: link.destination.pageIndex, point: link.destination.point)
+            }
+        }
+    }
+}
+
+
+struct PDFBookmarkButtons: View {
+    let parent: PDFOutline
+    let model: DocumentViewerModel
+
+    var body: some View {
+        ForEach(0..<parent.numberOfChildren, id: \.self) { index in
+            if let entry = parent.child(at: index), let title = entry.label, !title.isEmpty {
+                if entry.numberOfChildren > 0 {
+                    Menu(title) {
+                        if entry.destination != nil || entry.action is PDFActionGoTo {
+                            Button("Go to \(title)") { model.followPDFBookmark(entry) }
+                            Divider()
+                        }
+                        PDFBookmarkButtons(parent: entry, model: model)
+                    }
+                } else if entry.destination != nil || entry.action is PDFActionGoTo {
+                    Button(title) { model.followPDFBookmark(entry) }
+                }
             }
         }
     }

@@ -235,12 +235,13 @@ final class SegmentPDFExportTests: XCTestCase {
         }
     }
 
-    /// W49.reader-segment-export-budget: a partial-book export drops a Processor note link whose
-    /// note page is not exported, says so, and still refuses any other link to a missing page.
-    func testPartialExportStripsOutOfRangeNoteLinksOnly() throws {
+    /// A partial-book export drops generated note and navigation links to omitted pages,
+    /// and still refuses any other link to a missing page.
+    func testPartialExportStripsOutOfRangePrintedLinksOnly() throws {
         try withScratch { root, destination in
-            func exportFirstPage(_ name: String, link: String) throws -> SegmentPDFExport.Draft {
-                let book = try source(name, bytes: twoPagesWithLink(link), in: root)
+            func exportFirstPage(_ name: String, link: String, includesTarget: Bool = false) throws -> SegmentPDFExport.Draft {
+                let bytes = twoPagesWithLink(link)
+                let book = try source(name, bytes: bytes, in: root)
                 let intake = try ReaderManualReviewIntake.make(root: root, inventory: .init(used: [book.name], skipped: []),
                                                                reader: nil)
                 let input = try XCTUnwrap(intake.sources.first)
@@ -248,21 +249,37 @@ final class SegmentPDFExportTests: XCTestCase {
                 let notes = ManualReviewDraft.Page(sourceID: input.id, physicalIndices: [1])
                 var review = ManualReviewDraft(kind: .pdfs, root: root, sources: [input], pages: [body, notes])
                 try review.apply(.start(body.id))
+                if includesTarget { try review.apply(.continueDocument(notes.id)) }
                 try review.apply(.endDocument)
                 review.editCard { $0.pendingSubject = "Housing" }
                 try review.apply(.saveCard)
                 let document = try XCTUnwrap(review.state.orderedDocuments.first)
-                return try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
-                                                    protectedFolders: [root])
+                let result = try SegmentPDFExport.prepare(draft: review, selectedDocuments: [document.id], root: root,
+                                                          protectedFolders: [root])
+                XCTAssertEqual(try Data(contentsOf: book.url), bytes)
+                return result
             }
-            let note = "/NM (archivesuite-note-\(UUID().uuidString.lowercased())) /Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]"
-            let draft = try exportFirstPage("Book.pdf", link: note)
-            XCTAssertEqual(draft.pageCount, 1)
-            XCTAssertTrue(draft.warnings.contains(SegmentPDFExport.strippedNoteLinkWarning(1)!), "\(draft.warnings)")
-            let output = try XCTUnwrap(PDFDocument(data: draft.pdf))
-            XCTAssertEqual(output.page(at: 0)?.annotations.filter { $0.type == "Link" }.count, 0)
-            XCTAssertNoThrow(try SegmentExportDestination.publishReviewed(draft,
-                proof: SegmentExportDestination.freeze(draft, parent: destination, name: "Partial"), parent: destination))
+            for kind in ["note", "navigation"] {
+                let name = "archivesuite-\(kind)-\(UUID().uuidString.lowercased())"
+                let link = "/NM (\(name)) /Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]"
+                let draft = try exportFirstPage("Book-\(kind).pdf", link: link)
+                XCTAssertEqual(draft.pageCount, 1)
+                XCTAssertTrue(draft.warnings.contains(SegmentPDFExport.strippedPrintedLinkWarning(1)!), "\(draft.warnings)")
+                let output = try XCTUnwrap(PDFDocument(data: draft.pdf))
+                XCTAssertEqual(output.page(at: 0)?.annotations.filter { $0.type == "Link" }.count, 0)
+                XCTAssertNoThrow(try SegmentExportDestination.publishReviewed(draft,
+                    proof: SegmentExportDestination.freeze(draft, parent: destination, name: "Partial-\(kind)"),
+                    parent: destination))
+                try FileManager.default.removeItem(at: root.appendingPathComponent("Book-\(kind).pdf"))
+            }
+
+            let retained = try exportFirstPage("Complete.pdf",
+                link: "/NM (archivesuite-navigation-\(UUID())) /Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]",
+                includesTarget: true)
+            XCTAssertFalse(retained.warnings.contains { $0.contains("printed link") })
+            let full = try XCTUnwrap(PDFDocument(data: retained.pdf))
+            XCTAssertEqual(full.page(at: 0)?.annotations.first?.destination?.page.map(full.index(for:)), 1)
+            try FileManager.default.removeItem(at: root.appendingPathComponent("Complete.pdf"))
 
             XCTAssertThrowsError(try exportFirstPage("Other.pdf", link: "/Border [0 0 0] /Dest [4 0 R /XYZ 30 300 null]")) {
                 guard case SegmentPDFExport.Failure.missingLinkTarget(_, 0, 1) = $0 else { return XCTFail("Wrong error \($0)") }
@@ -298,7 +315,7 @@ final class SegmentPDFExportTests: XCTestCase {
             "<< /Length \(contents.utf8.count) >>\nstream\n\(contents)\nendstream"
         }
         return pdf([
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 5 0 R /Annots [8 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Resources 7 0 R /Contents 6 0 R >>",
@@ -306,6 +323,8 @@ final class SegmentPDFExportTests: XCTestCase {
             stream("BT /F1 14 Tf 20 360 Td (1 The note itself.) Tj ET"),
             "<< /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>",
             "<< /Type /Annot /Subtype /Link /Rect [100 100 130 130] \(link) >>",
+            "<< /Type /Outlines /First 10 0 R /Last 10 0 R /Count 1 >>",
+            "<< /Title (Target) /Parent 9 0 R /Dest [4 0 R /XYZ 30 300 null] >>",
         ])
     }
 

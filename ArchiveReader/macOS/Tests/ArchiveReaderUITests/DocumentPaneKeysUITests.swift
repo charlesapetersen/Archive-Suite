@@ -36,6 +36,24 @@ final class DocumentPaneKeysUITests: XCTestCase {
         if let scratch { try? FileManager.default.removeItem(at: scratch) }
     }
 
+    func testPDFBookmarksRevealDestinationAndKeepReadingHistory() throws {
+        let app = try openAllDocuments(withLinks: true)
+        let go = app.menuBars.element(boundBy: 0).menuBarItems["Go"]
+        go.click()
+        let bookmarks = go.menuItems["PDF Bookmarks"].firstMatch
+        XCTAssertTrue(bookmarks.waitForExistence(timeout: 5))
+        bookmarks.hover()
+        let entry = bookmarks.menuItems["Endnotes"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), go.debugDescription)
+        entry.click()
+        XCTAssertTrue((extractedText.value as? String)?.contains("Endnote target") == true)
+        captureScreenshot("pdf-bookmark-endnotes")
+        app.typeKey("[", modifierFlags: .command)
+        XCTAssertTrue((extractedText.value as? String)?.contains("alpha page text") == true)
+        app.typeKey("]", modifierFlags: .command)
+        XCTAssertTrue((extractedText.value as? String)?.contains("Endnote target") == true)
+    }
+
     func testInternalPDFLinksScrollAndKeepBackAndForwardPositions() throws {
         let app = try openAllDocuments(withLinks: true)
         app.typeKey("0", modifierFlags: [.command, .option])
@@ -520,7 +538,7 @@ final class DocumentPaneKeysUITests: XCTestCase {
         """
         let note = "BT /F 14 Tf 65 260 Td (Endnote target) Tj ET"
         let objects = [
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] /Resources 7 0 R >>",
             "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [8 0 R 9 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>",
@@ -528,6 +546,8 @@ final class DocumentPaneKeysUITests: XCTestCase {
             "<< /Font << /F << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>",
             "<< /Type /Annot /Subtype /Link /Rect [92 632 124 662] /Border [0 0 0] /F 4 /Dest [3 0 R /XYZ 0 290 null] >>",
             "<< /Type /Annot /Subtype /Link /Rect [194 632 226 662] /Border [0 0 0] /F 4 /Dest [4 0 R /XYZ 0 290 null] >>",
+            "<< /Type /Outlines /First 11 0 R /Last 11 0 R /Count 1 >>",
+            "<< /Title (Endnotes) /Parent 10 0 R /Dest [4 0 R /XYZ 0 290 null] >>",
         ]
         var pdf = "%PDF-1.4\n"
         var offsets: [Int] = []

@@ -9,6 +9,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import PDFKit
 import UniformTypeIdentifiers
 
 public enum CompressedPage {
@@ -40,6 +41,11 @@ public enum CompressedPage {
 
     /// The qpdf the compression uses, for a host that merges or finishes what it wrote without redrawing it.
     public static var qpdf: URL? { JBIG2.merger.map { URL(fileURLWithPath: $0) } }
+
+    /// Placement of a single scan image in PDF points, including a scan drawn through a form.
+    public static func singleScanBounds(in page: PDFPage) -> CGRect? {
+        Flattener.sourceImagePlacement(of: page)?.rect
+    }
 
     /// Whether the image file at `url` is a camera's photo by its tags (a Make or Model and an exposure), as the engine
     /// judges an image it is handed (`Flattener.cameraExposed`). False for a PDF, an unreadable file or a scan.

@@ -264,7 +264,7 @@ extension SegmentPDFExport {
         ], options: [.sortedKeys])
         let verified = try CatalogueRecord(json: companion)
         let made = try makePDF(pages, identity: identity, companion: verified)
-        if let notice = strippedNoteLinkWarning(made.strippedNoteLinks) { warnings.append(notice) }
+        if let notice = strippedPrintedLinkWarning(made.strippedPrintedLinks) { warnings.append(notice) }
         let checks = adoptedObservations
         let legacy = inputs.compactMapValues(\.legacy)
         let order = documents.map { DocumentKey.reviewed($0.id) }

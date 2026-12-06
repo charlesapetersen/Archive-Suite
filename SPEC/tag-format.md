@@ -286,6 +286,12 @@ Processor emits **one PDF per input image**, same base filename (`PDFGenerator`)
   notes. It skips uncertain matches. It adds borderless, printable `/Link` annotations with direct `/XYZ` page
   destinations to the staged output and verifies the existing PDF streams and annotations before installation.
   Reader resolves the links against the full PDF and remembers the viewed positions for Go › Back and Forward.
+- **Printed contents and index links** (W52.proc-toc-index-links-app) use the same borderless `/Link` and `/XYZ`
+  structure. The Processor names its generated links `archivesuite-note-<uuid>` or
+  `archivesuite-navigation-<uuid>`. Reader's Segment Export rebinds destinations included in the copy and
+  leaves out these generated links when their target pages are outside it. With the opt-in Output setting enabled,
+  Processor bookmarks resolved contents entries and detected indexes in the PDF outline. Reader shows the outline
+  under Go › PDF Bookmarks when present. A linked printed range opens at its first folio.
 
 > **Interleaved multi-page variant.** A single output PDF may **alternate image, OCR-text, image,
 > OCR-text, …** — each source page contributing its image page followed by its page-2-format OCR-text

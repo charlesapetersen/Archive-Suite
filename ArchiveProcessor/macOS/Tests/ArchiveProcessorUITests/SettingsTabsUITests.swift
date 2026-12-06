@@ -171,6 +171,28 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "settings-local-model-ratings")
     }
 
+    func testPrintedNavigationIsOptInAndFoundFromSettingsSearch() throws {
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = scratchRoot.appendingPathComponent("state").path
+        guard let settings = launch([]) else { return }
+        let search = settings.textFields["ap.settings.search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("bookmarks")
+        let result = settings.buttons["ap.settings.search.result.output.Link printed contents and indexes"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.click()
+        let toggle = settings.descendants(matching: .any)["ap.settings.linkPrintedNavigation"].firstMatch
+        XCTAssertTrue(waitUntil { toggle.isHittable })
+        XCTAssertEqual("\(toggle.value ?? "")", "0")
+        shoot(settings, "settings-printed-navigation")
+        toggle.click()
+        XCTAssertEqual("\(toggle.value ?? "")", "1")
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("Output"))
+        XCTAssertTrue(waitUntil { toggle.isHittable })
+        XCTAssertEqual("\(toggle.value ?? "")", "1")
+    }
+
     func testSearchFindsSettingsAcrossTabsAndRevealsTheirControls() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Accounts"))

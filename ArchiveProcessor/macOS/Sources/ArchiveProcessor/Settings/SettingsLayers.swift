@@ -231,6 +231,10 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     static func linksPrintedNotes(_ settings: [String: ResolvedSetting]?) -> Bool {
         settings?[linkPrintedNotes.rawValue]?.value.bool ?? linkPrintedNotes.defaultValue.bool ?? true
     }
+    static let linkPrintedNavigation = SettingsKey(rawValue: "linkPrintedNavigation")
+    static func linksPrintedNavigation(_ settings: [String: ResolvedSetting]?) -> Bool {
+        settings?[linkPrintedNavigation.rawValue]?.value.bool ?? false
+    }
     /// W49.proc-table-csv: export form/table pages as a sibling RFC 4180 CSV alongside the output PDF (off by default).
     static let exportTablesAsCSV = SettingsKey(rawValue: "exportTablesAsCSV")
     /// Placement's one switch (note 05, the settings sheet's rules tab): handwritten text on the page image.
@@ -265,7 +269,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
-        .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .exportTablesAsCSV,
+        .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .linkPrintedNavigation, .exportTablesAsCSV,
     ]
     static let catalog: [SettingsKey] = generalOnly + anyLayer
 
@@ -305,6 +309,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         // Owner call 6: straightening on by default, switchable off.
         case .straightenReadingCopy: return .bool(true)
         case .linkPrintedNotes: return .bool(true)
+        case .linkPrintedNavigation: return .bool(false)
         case .exportTablesAsCSV: return .bool(false)
         case .placeHandOnImage: return .bool(false)   // owner, 2026-11-24 (W49.proc-pipeline-prune-ok 1): opt-in, the text page is the default
         case .lowConfidenceNames: return .bool(false)
@@ -356,6 +361,7 @@ extension SettingsKey {
         case .checkingMinutes: return "Minutes you will spend checking where documents begin"
         case .straightenReadingCopy: return "Straighten the copy you read"
         case .linkPrintedNotes: return "Link printed footnotes and endnotes"
+        case .linkPrintedNavigation: return "Link printed contents and indexes"
         case .exportTablesAsCSV: return "Export form and table pages as CSV"
         case .placeHandOnImage: return "Place handwritten text on the page image"
         case .lowConfidenceNames: return "Find names on this Mac (low confidence)"

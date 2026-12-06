@@ -66,15 +66,18 @@ enum SearchableArchival {
     @discardableResult
     static func write(_ sources: [URL], pageHeaders: [String?], to url: URL, budget: PDFChildBudget,
                       catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false,
+                      linkPrintedNavigation: Bool = false,
                       noteScans: [Int: PDFNoteLinkWriter.Scan] = [:]) throws -> NoteLinkReport {
         let dir = try PDFGenerator.stagingDirectory(in: url.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: dir) }
         let candidate = try prepare(sources, pageHeaders: pageHeaders, in: dir, budget: budget,
                                     catalogueIdentity: catalogueIdentity)
         // The candidate has passed read-back. If linking is requested, its scan owns any remaining deadline.
-        if !linkPrintedNotes { try budget.check() }
-        let output = linkPrintedNotes
-            ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, scans: noteScans)
+        let addLinks = linkPrintedNotes || linkPrintedNavigation
+        if !addLinks { try budget.check() }
+        let output = addLinks
+            ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, scans: noteScans,
+                                                    notes: linkPrintedNotes, navigation: linkPrintedNavigation)
             : (url: candidate, report: NoteLinkReport())
         try PDFGenerator.installArchival(output.url, at: url)
         return output.report

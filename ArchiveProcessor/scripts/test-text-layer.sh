@@ -5,6 +5,7 @@
 #
 #   scripts/test-text-layer.sh        (TEXTLAYER_TEST_KEEP=<dir> keeps the layered PDFs there)
 #   TEXTLAYER_TEST_TIMEOUT=420 scripts/test-text-layer.sh  (allow a slower host more time)
+#   TEXTLAYER_CATALOGUE_ONLY=navigation scripts/test-text-layer.sh    (printed book links and bookmarks)
 #   TEXTLAYER_CATALOGUE_ONLY=preservation scripts/test-text-layer.sh  (only the scratch preservation filing checks)
 #   TEXTLAYER_REVIEW_OUTPUT_ONLY=1 scripts/test-text-layer.sh  (compare Review Saved Photos and Process Files PDFs)
 #

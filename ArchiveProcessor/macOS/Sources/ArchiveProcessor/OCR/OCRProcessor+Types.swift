@@ -53,6 +53,7 @@ struct OutputWriteRequest: Sendable {
     /// The identity a catalogue run's working PDF is written with (`catalogueWriteIdentity`); nil outside one.
     var catalogueIdentity: CataloguePDFIdentity? = nil
     let linkPrintedNotes: Bool
+    var linkPrintedNavigation = false
     var deferNoteLinks = false
     var exportTablesAsCSV = false
     /// The output's CSV name is one this processor wrote before (`writtenTableCSVs`): a rewrite may replace it.

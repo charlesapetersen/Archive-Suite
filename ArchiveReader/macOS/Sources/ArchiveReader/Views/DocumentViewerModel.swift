@@ -339,7 +339,7 @@ final class DocumentViewerModel: ObservableObject {
         }
     }
 
-    private func linkPlace() -> Place? {
+    func linkPlace() -> Place? {
         guard var place = currentPlace else { return nil }
         let pane: Pane = focusedPane == .right && textPage != nil ? .right : .left
         place.link = LinkLocation(pageNumber: focusedPageNumber, position: controller(pane).linkReadingPosition)
@@ -349,11 +349,16 @@ final class DocumentViewerModel: ObservableObject {
     func followPDFLink(from source: PDFPage, pane: Pane, to index: Int, point: CGPoint) {
         guard let current, source.document === current,
               source === (pane == .left ? displayedImagePage : textPage),
-              (0..<current.pageCount).contains(index), let target = page(at: index),
               var leaving = currentPlace else { return }
         leaving.link = LinkLocation(pageNumber: current.index(for: source) + 1,
                                     position: controller(pane).linkReadingPosition)
-        pageHistory.record(leaving: leaving)
+        jumpToPDFDestination(index: index, point: point, leaving: leaving)
+    }
+
+    func jumpToPDFDestination(index: Int, point: CGPoint, leaving: Place?) {
+        guard let target = page(at: index) else { return }
+        if let leaving { pageHistory.record(leaving: leaving) }
+        showingAllPages = false
         prepareFindForManualCycle()
         goToPDFPage(index + 1)
         if focusedPane == .left { imageSource = .pdf }

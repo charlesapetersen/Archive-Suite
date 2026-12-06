@@ -366,7 +366,7 @@ enum SegmentPDFExport {
         return Draft(ranges: preview(pages, documents: documents, order: documentOrder), pageCount: pages.count, documentCount: records.count,
                      pdf: made.pdf, companion: companion,
                      protection: SegmentExportDestination.Protection(folders: protectedFolders),
-                     warnings: strippedNoteLinkWarning(made.strippedNoteLinks).map { [$0] } ?? [])
+                     warnings: strippedPrintedLinkWarning(made.strippedPrintedLinks).map { [$0] } ?? [])
     }
 }
 

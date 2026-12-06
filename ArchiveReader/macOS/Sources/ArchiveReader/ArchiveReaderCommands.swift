@@ -366,6 +366,12 @@ struct ArchiveReaderCommands: Commands {
                 Button(ReaderCommand.nextDocumentTab.title) { NSApp.keyWindow?.selectNextTab(nil) }
                     .keyboardShortcut(.nextDocumentTab).disabled(!hasDocumentTabs)
             }
+            if let doc, let root = doc.bookmarkRoot {
+                Divider()
+                Menu("PDF Bookmarks") {
+                    PDFBookmarkButtons(parent: root, model: doc)
+                }
+            }
             if let doc, !doc.pageLinks.isEmpty {
                 Divider()
                 Menu("Links on This Page") {

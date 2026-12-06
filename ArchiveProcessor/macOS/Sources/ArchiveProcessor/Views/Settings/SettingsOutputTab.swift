@@ -104,6 +104,10 @@ struct SettingsOutputTab: View {
                 LayeredSourceLine(key: .searchableFor)
             }
             .id(SettingsSearchDestination.pdf)
+            LayeredToggle(key: .linkPrintedNavigation) {
+                HelpLabel("Link printed contents and indexes", help: "Add PDF bookmarks from the printed table of contents and clickable links to pages in the same PDF. For a book scanned as separate images, turn on Merge documents in Processing. Links need recognizable printed page numbers.")
+            }
+            .id(SettingsSearchDestination.printedNavigation)
             sizeRow("PDF image target", value: $pdfImageSizeMB, identifier: "ap.settings.pdfImageSize",
                     help: "Target size for the image in each output PDF (default 1.5 MB). Larger images are downscaled toward it; smaller ones are kept as they are. Not used for pre-OCRed input.")
                 .disabled(preOCRedInput)

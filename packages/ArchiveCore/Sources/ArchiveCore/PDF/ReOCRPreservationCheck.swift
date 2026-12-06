@@ -152,10 +152,10 @@ public enum ReOCRPreservationCheck {
         return nil
     }
 
-    /// The only allowed change is an append to the annotation arrays of the named pages. Compare the
-    /// complete active graph and each array's old prefix, including destinations reached through it.
+    /// Compare the full graph and the original annotation prefixes. The caller verifies new annotations
+    /// and, when requested, the first outline added to a document without one.
     public static func appendedNoteLinkProblems(original: CGPDFDocument, candidate: CGPDFDocument,
-                                         additions: [Int: Int]) -> String? {
+                                         additions: [Int: Int], addsOutline: Bool = false) -> String? {
         let count = original.numberOfPages
         guard count == candidate.numberOfPages, let before = original.catalog, let after = candidate.catalog else {
             return "the page count or catalog changed"
@@ -169,7 +169,13 @@ public enum ReOCRPreservationCheck {
             if additions[index] != nil { edited.insert([unsafeBitCast(old, to: Int.self), unsafeBitCast(new, to: Int.self)]) }
         }
         var graph = GraphCompare(compareParentLinks: true, annotationPages: edited, correspondingPages: correspondence)
-        if let problem = graph.dictionaries(before, after, path: "catalog") { return problem }
+        if addsOutline && (CGPDFDictionaryGetObject(before, "Outlines", nil)
+            || !CGPDFDictionaryGetDictionary(after, "Outlines", nil)) {
+            return "the new outline did not read back"
+        }
+        if let problem = graph.dictionaries(before, after, path: "catalog", skip: addsOutline ? ["Outlines"] : []) {
+            return problem
+        }
         switch (original.info, candidate.info) {
         case (nil, nil): break
         case let (old?, new?):

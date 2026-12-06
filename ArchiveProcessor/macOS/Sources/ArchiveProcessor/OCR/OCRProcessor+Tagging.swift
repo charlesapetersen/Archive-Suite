@@ -1494,7 +1494,8 @@ extension OCRProcessor {
                         let layerOptions = textLayerOptions
                         let identity = catalogueWriteIdentity(for: outputURL)
                         let linkNotes = linksPrintedNotes
-                        let deferNotes = linkNotes && outputSettings.mergeDocuments
+                        let linkNavigation = linksPrintedNavigation
+                        let deferNotes = (linkNotes || linkNavigation) && outputSettings.mergeDocuments
                         if deferNotes { try keepRegeneratedNoteLinkWork([outputURL]) }
                         let output = try await PDFGenerator.runWorker {
                             try PDFGenerator().generateOutput(
@@ -1508,7 +1509,8 @@ extension OCRProcessor {
                                 textLayer: layerOptions,
                                 sourceFormat: OutputForm.format(ofExtension: source.pathExtension),
                                 photographed: CompressedPage.isCameraPhoto(source),   // W42.stroke-weight-processor
-                                catalogueIdentity: identity, linkPrintedNotes: linkNotes, deferNoteLinks: deferNotes
+                                catalogueIdentity: identity, linkPrintedNotes: linkNotes,
+                                linkPrintedNavigation: linkNavigation, deferNoteLinks: deferNotes
                             )
                         }
                         guard !Task.isCancelled else { return false }
@@ -2672,6 +2674,9 @@ extension OCRProcessor {
 
     /// Apply local notes to regenerated outputs that the final review left as separate PDFs.
     func linkRegeneratedStandalones(excluding mergeSources: Set<URL>) async {
+        let linkNotes = linksPrintedNotes
+        let linkNavigation = linksPrintedNavigation
+        guard linkNotes || linkNavigation else { return }
         let savedOutputs = catalogueRun?.regeneratedOutputsAwaitingNoteLinks ?? []
         guard !regeneratedOutputsAwaitingNoteLinks.isEmpty || !savedOutputs.isEmpty else { return }
         for job in jobs {
@@ -2687,12 +2692,13 @@ extension OCRProcessor {
             let report: NoteLinkReport
             do {
                 report = try await PDFGenerator.runWorker(priority: .utility) {
-                    try PDFGenerator.linkRegeneratedOutput(output, source: source, scan: scan)
+                    try PDFGenerator.linkRegeneratedOutput(output, source: source, scan: scan,
+                        linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation)
                 }
             } catch is CancellationError {
                 return
             } catch {
-                report = NoteLinkReport(failure: .patchFailed)
+                report = NoteLinkReport(failure: .patchFailed, includesNavigation: linkNavigation)
             }
             guard !Task.isCancelled else { return }
             if outputURLMap[source] == output { recordNoteLinks(report, forSource: source) }
@@ -2716,14 +2722,15 @@ extension OCRProcessor {
             regeneratedOutputsAwaitingNoteLinks.removeAll()
         }
         let linkNotes = linksPrintedNotes
-        if linkNotes {
+        let linkNavigation = linksPrintedNavigation
+        if linkNotes || linkNavigation {
             await linkRegeneratedStandalones(excluding: Set(multiPageSegments.flatMap(\.pdfURLs)))
         }
         guard !Task.isCancelled, !multiPageSegments.isEmpty else { return }
 
         statusMessage = "Merging \(multiPageSegments.count) multi-page documents…"
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
-        let skippedSources: Set<URL> = linkNotes ? Set(jobs.compactMap { job in
+        let skippedSources: Set<URL> = (linkNotes || linkNavigation) ? Set(jobs.compactMap { job in
             guard let result = job.result, !PDFGenerator.allowsNoteScan(for: result) else { return nil }
             return job.sourceURL
         }) : []
@@ -2735,12 +2742,13 @@ extension OCRProcessor {
         // The component PDFs are still the filing outputs. Keep the missed document-level
         // note pass in the same report that completeRun uses for both status and the run log.
         func recordUnmergedNoteLinks(_ inputs: [CatalogueMergeInput]) {
-            guard linkNotes else { return }
+            guard linkNotes || linkNavigation else { return }
             for input in inputs where outputURLMap[input.intake] == input.derivative && noteScan(for: input) != .skip {
                 let source = input.intake.standardizedFileURL
                 var report = noteLinkWarnings.first { $0.source == source }?.report ?? .init()
                 guard report.failure == nil else { continue }
                 report.failure = .mergeUnavailable
+                report.includesNavigation = linkNavigation
                 recordNoteLinks(report, forSource: source)
             }
         }
@@ -2778,7 +2786,7 @@ extension OCRProcessor {
                 let noteLinks = try await PDFGenerator.runWorker(priority: .utility) {
                     try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate,
                                                          catalogueIdentity: identity, linkPrintedNotes: linkNotes,
-                                                         firstPageScans: scans)
+                                                         linkPrintedNavigation: linkNavigation, firstPageScans: scans)
                 }
                 guard !Task.isCancelled, segment.pdfURLs.compactMap({ outputURLMap[$0] }) == sourcePDFs,
                       mergeParent() == mergeDirectory else { return }

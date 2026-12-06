@@ -3,10 +3,9 @@ import Foundation
 import PDFKit
 
 extension SegmentPDFExport {
-    /// The combined PDF, and how many synthesized note links were left out because the export
-    /// does not include the note page they point to.
+    /// The combined PDF and the count of generated links to pages outside the export.
     static func makePDF(_ pages: [Page], identity: CataloguePDFIdentity, companion: CatalogueRecord) throws
-        -> (pdf: Data, strippedNoteLinks: Int) {
+        -> (pdf: Data, strippedPrintedLinks: Int) {
         let headers: [String?] = pages.indices.map { index in
             let page = pages[index]
             if let header = page.header, !header.isEmpty { return header }
@@ -74,10 +73,11 @@ extension SegmentPDFExport {
         return (bytes, stripped.values.reduce(0) { $0 + $1.count })
     }
 
-    static func strippedNoteLinkWarning(_ count: Int) -> String? {
+    static func strippedPrintedLinkWarning(_ count: Int) -> String? {
         guard count > 0 else { return nil }
-        let links = count == 1 ? "1 note link points" : "\(count) note links point"
-        return "\(links) to a page outside this export. The copy leaves \(count == 1 ? "it" : "them") out; the source PDFs keep \(count == 1 ? "it" : "them")."
+        let links = count == 1 ? "1 printed link points" : "\(count) printed links point"
+        let pronoun = count == 1 ? "it" : "them"
+        return "\(links) to a page outside this export. The copy leaves \(pronoun) out. The source PDFs keep \(pronoun)."
     }
 
     private static func canPair(_ image: Page, _ text: Page) -> Bool {
@@ -97,10 +97,9 @@ extension SegmentPDFExport {
     }
 
     /// PDFKit can retain a source page destination on copy. Resolve it against the exact
-    /// approved source-to-output map once every page is in place. A note link the Processor
-    /// added (`archivesuite-note-*`) whose note page is not exported is removed from the copy;
-    /// any other link to a missing page refuses the export. Returns the removed links' positions
-    /// in the source page's annotation list.
+    /// approved source-to-output map once every page is in place. Processor-generated links
+    /// outside the export are dropped. Other missing targets still refuse the export.
+    /// Returns the removed links' positions in the source page's annotation list.
     private static func rebindLinks(_ page: Page, _ inserted: PDFPage, using indices: [SourcePage: Int],
                                     in output: PDFDocument) throws -> Set<Int> {
         let originals = page.original.annotations
@@ -117,7 +116,7 @@ extension SegmentPDFExport {
             guard (0..<source.pageCount).contains(index) else { throw error }
             guard let outputIndex = indices[SourcePage(path: path, index: index)], let target = output.page(at: outputIndex)
             else {
-                guard isSynthesizedNoteLink(original) else {
+                guard isSynthesizedPrintedLink(original) else {
                     throw Failure.missingLinkTarget(page.sourcePath, page.sourceIndex, index)
                 }
                 removed.insert(position)
@@ -135,10 +134,10 @@ extension SegmentPDFExport {
         return removed
     }
 
-    /// `PDFNoteLinkWriter` names each link it adds `archivesuite-note-<uuid>`.
-    static func isSynthesizedNoteLink(_ annotation: PDFAnnotation) -> Bool {
+    /// Processor names generated note and book-navigation links with these prefixes.
+    static func isSynthesizedPrintedLink(_ annotation: PDFAnnotation) -> Bool {
         guard annotation.type == "Link", let name = annotation.value(forAnnotationKey: .name) as? String else { return false }
-        return name.hasPrefix("archivesuite-note-")
+        return name.hasPrefix("archivesuite-note-") || name.hasPrefix("archivesuite-navigation-")
     }
 
     private static func inlineDestination(_ annotation: PDFAnnotation) -> PDFDestination? {

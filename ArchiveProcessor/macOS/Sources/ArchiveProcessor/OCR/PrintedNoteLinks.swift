@@ -16,7 +16,23 @@ extension PrintedNoteLinks {
 
     /// Accurate Vision reads headings and note text (skipped when `cachedLines` is reused from OCR/TextLayer).
     /// Fast Vision locates individual superscript characters. Capped at 280 DPI / 3,200 px.
-    static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil) throws -> Page? {
+    static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil, findNotes: Bool = true) throws -> Page? {
+        if !findNotes, let cachedLines, !cachedLines.isEmpty {
+            guard let geometry = geometry(of: page) else { return nil }
+            return Page(index: index, lines: cachedLines, markers: [], raisedLabels: [], toPDF: geometry.toPDF)
+        }
+        guard let rendered = raster(page) else { return nil }
+        return try read(rendered.image, index: index, toPDF: rendered.toPDF, cachedLines: cachedLines, findNotes: findNotes)
+    }
+
+    private struct ScanGeometry {
+        let crop: CGRect
+        let bitmap: CGRect
+        let draw: CGAffineTransform
+        let toPDF: CGAffineTransform
+    }
+
+    private static func geometry(of page: CGPDFPage) -> ScanGeometry? {
         let crop = page.getBoxRect(.cropBox)
         let turned = page.rotationAngle % 180 != 0
         let size = turned ? CGSize(width: crop.height, height: crop.width) : crop.size
@@ -30,51 +46,79 @@ extension PrintedNoteLinks {
                                                 rotate: 0, preserveAspectRatio: true)
         let draw = inPoints.concatenating(CGAffineTransform(scaleX: CGFloat(width) / size.width,
                                                             y: CGFloat(height) / size.height))
-        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        let normalized = CGAffineTransform(a: CGFloat(width), b: 0, c: 0, d: -CGFloat(height), tx: 0, ty: CGFloat(height))
+        return ScanGeometry(crop: crop, bitmap: bitmap, draw: draw, toPDF: normalized.concatenating(draw.inverted()))
+    }
+
+    private static func raster(_ page: CGPDFPage) -> (image: CGImage, toPDF: CGAffineTransform)? {
+        guard let geometry = geometry(of: page),
+              let context = CGContext(data: nil, width: Int(geometry.bitmap.width), height: Int(geometry.bitmap.height),
+                                      bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else {
             return nil
         }
         context.saveGState()
         context.setFillColor(gray: 1, alpha: 1)
-        context.fill(bitmap)
+        context.fill(geometry.bitmap)
         context.restoreGState()
-        context.concatenate(draw)
-        context.clip(to: crop)
+        context.concatenate(geometry.draw)
+        context.clip(to: geometry.crop)
         context.drawPDFPage(page)
         guard let image = context.makeImage() else { return nil }
-        let normalized = CGAffineTransform(a: CGFloat(width), b: 0, c: 0, d: -CGFloat(height), tx: 0, ty: CGFloat(height))
-        return try read(image, index: index, toPDF: normalized.concatenating(draw.inverted()), cachedLines: cachedLines)
+        return (image, geometry.toPDF)
+    }
+
+    private static func observations(_ image: CGImage, mode: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
+        try Task.checkCancellation()
+        let request = VNRecognizeTextRequest()
+        request.revision = VNRecognizeTextRequestRevision3
+        request.recognitionLevel = mode
+        request.automaticallyDetectsLanguage = true
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        return request.results ?? []
+    }
+
+    /// Re-read only detected index pages for substring geometry. Use a matching Vision line near
+    /// the original box, including when cached OCR came from the image before PDF assembly.
+    static func locatorBoxes(on page: CGPDFPage, for spans: [PrintedNavigation.SourceSpan],
+                             lineToPage: CGAffineTransform) throws -> [CGRect?] {
+        guard let rendered = raster(page) else { return spans.map { _ in nil } }
+        let lines = try observations(rendered.image, mode: .accurate).compactMap { observation in
+            observation.topCandidates(1).first.map { (text: $0, box: readingBox(observation.boundingBox)) }
+        }
+        let byText = Dictionary(grouping: lines, by: { $0.text.string })
+        return spans.map { span in
+            let box = span.line.box.applying(lineToPage)
+            let matches = byText[span.line.text, default: []].filter { candidate in
+                let overlap = candidate.box.intersection(box)
+                return !overlap.isNull && overlap.width >= box.width * 0.6 && overlap.height >= box.height * 0.6
+            }
+            guard matches.count == 1, let candidate = matches.first?.text,
+                  let range = Range(span.utf16Range, in: candidate.string),
+                  let hit = try? candidate.boundingBox(for: range)?.boundingBox else { return nil }
+            return readingBox(hit).applying(rendered.toPDF)
+        }
     }
 
     static func read(_ image: CGImage, index: Int, toPDF: CGAffineTransform = .identity,
-                     cachedLines: [Line]? = nil) throws -> Page {
-        func observations(_ mode: VNRequestTextRecognitionLevel) throws -> [VNRecognizedTextObservation] {
-            try Task.checkCancellation()
-            let request = VNRecognizeTextRequest()
-            request.revision = VNRecognizeTextRequestRevision3
-            request.recognitionLevel = mode
-            request.automaticallyDetectsLanguage = true
-            request.usesLanguageCorrection = false
-            try VNImageRequestHandler(cgImage: image).perform([request])
-            return request.results ?? []
-        }
-
+                     cachedLines: [Line]? = nil, findNotes: Bool = true) throws -> Page {
         let lines: [Line]
         if let cachedLines, !cachedLines.isEmpty {
             lines = cachedLines
         } else {
-            lines = try observations(.accurate).compactMap { observation -> Line? in
+            lines = try observations(image, mode: .accurate).compactMap { observation -> Line? in
                 guard let text = observation.topCandidates(1).first?.string else { return nil }
                 let box = readingBox(observation.boundingBox)
                 guard box.width > 0, box.height > 0 else { return nil }
                 return Line(text: text, box: box)
             }.sorted { precedes($0.box, $1.box) }
         }
-        guard !lines.isEmpty else { return Page(index: index, lines: [], markers: [], raisedLabels: [], toPDF: toPDF) }
+        guard findNotes, !lines.isEmpty else { return Page(index: index, lines: lines, markers: [], raisedLabels: [], toPDF: toPDF) }
 
         var body: [Site] = []
         var leading: [Site] = []
-        for observation in try observations(.fast) {
+        for observation in try observations(image, mode: .fast) {
             guard let candidate = observation.topCandidates(1).first,
                   observation.topRight.x > observation.topLeft.x,
                   abs(observation.topRight.y - observation.topLeft.y) < observation.boundingBox.height * 0.5 else { continue }

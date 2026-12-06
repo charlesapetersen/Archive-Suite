@@ -287,7 +287,7 @@ extension OCRProcessor {
         // Merge multi-page documents (before collection organization moves files).
         if mergeDocuments {
             await performDocumentMerging(files: files, outputDirectory: plan.outputDirectory, runConfig: runConfig)
-        } else if linksPrintedNotes {
+        } else if linksPrintedNotes || linksPrintedNavigation {
             // Legacy Resume can read a new Merge Documents choice after deferring links on the saved outputs.
             await linkRegeneratedStandalones(excluding: [])
         }
