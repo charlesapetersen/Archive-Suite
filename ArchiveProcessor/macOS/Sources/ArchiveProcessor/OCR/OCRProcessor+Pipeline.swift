@@ -3758,6 +3758,7 @@ extension OCRProcessor {
             imageScale: segmentationContext.imageScale,
             rotationMode: rotationMode,
             fileCount: files.count,
+            autoDateOnly: taggingMode == .autoDate,
             pdfFileCount: pdfIndices.count,
             pdfPageCount: RunHistorySnapshot.directPDFPageCount(pdfIndices.map { files[$0] }),
             pdfSources: pdfIndices.map { files[$0] }
@@ -4384,7 +4385,12 @@ extension OCRProcessor {
             lines += ["", "Optional Ovis photo reread warnings:"] + failedPhotoRereadRows
         }
 
-        lines += Self.taggingFailureLogLines(taggingFailureNames)
+        lines += Self.taggingFailureLogLines(unrecoveredTaggingFailureNames)
+        let textFallbacks = taggingTextFallbackNames
+        if !textFallbacks.isEmpty {
+            lines += ["", "Documents that used text-only metadata:"]
+            lines += textFallbacks.map { "  \u{2022} \($0.name): \($0.reason)" }
+        }
         if !textPageOnlyOutputs.isEmpty {
             lines.append("")
             lines.append("Pages with no searchable text on the image (their text is on the text page):")

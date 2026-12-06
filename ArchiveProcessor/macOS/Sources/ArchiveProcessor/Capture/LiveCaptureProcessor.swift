@@ -28,8 +28,9 @@ final class LiveCaptureProcessor: ObservableObject {
         var failureKind: FailureKind? = nil
         var errorMessage: String? = nil
         var errorCode: String? = nil
-        /// W49.proc-fix-s045 — why the document's tagging call gave no tags (`StagedSegment.taggingFailure`).
+        /// Why the tagging call failed or fell back to text (`StagedSegment.taggingFailure`).
         var taggingFailure: String? = nil
+        var taggingUsedTextFallback = false
         /// `succeededNoText`: complete output with some or all pages image-only. The amber row offers
         /// per-document Retry, while bulk "Retry failed" counts only documents that cannot be filed.
         enum Phase: String {
@@ -109,11 +110,9 @@ final class LiveCaptureProcessor: ObservableObject {
         var catalogueRecords: [Data]? = nil
         var preservationCopies: [ProcessorPreservationFiling]? = nil
         var catalogueDestination: CatalogueDestination? = nil
-        /// W49.proc-fix-s045 — why the automatic tagging call gave no tags (a refusal after `NetworkSession`'s
-        /// retries, or a reply that was not the tag JSON). The document is still filed, with its OCR text and the
-        /// fallback tags; this is what the row and the Finish summary name it by. nil when the call answered or
-        /// none was made.
+        /// Why the automatic tagging call failed or fell back to text, for the row and the Finish summary.
         var taggingFailure: String? = nil
+        var taggingUsedTextFallback: Bool? = nil
 
         /// Results keyed by staged PDF name. Only a successful write is eligible for filing.
         var tableCSVWrites: [String: TableCSVWrite]? = nil
@@ -1132,7 +1131,10 @@ final class LiveCaptureProcessor: ObservableObject {
             }
             groupRotationOverride[gid] = rotation
             setStatusDetail(gid, kind: nil, error: nil)   // clear the stale reason line
-            if let idx = statuses.firstIndex(where: { $0.id == gid }) { statuses[idx].taggingFailure = nil }
+            if let idx = statuses.firstIndex(where: { $0.id == gid }) {
+                statuses[idx].taggingFailure = nil
+                statuses[idx].taggingUsedTextFallback = false
+            }
             setPhase(gid, .ocr)
             toReprocess.append(gid)
         }
@@ -1614,6 +1616,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // snapshot of it. Falls back to the pinned value if the map was emptied.
         outcome.collectionKey = groupCollectionKey[groupId] ?? collectionKey
         outcome.taggingFailure = computed.failure
+        outcome.taggingUsedTextFallback = unified?.usedTextFallback
 
         staged.append(outcome)
         // Retain the write inputs so an end-of-session rotation review can regenerate this segment.
@@ -1699,9 +1702,10 @@ final class LiveCaptureProcessor: ObservableObject {
             setStatusDetail(groupId, kind: nil, error: nil)
             setPhase(groupId, .staged)
         }
-        // W49.proc-fix-s045 — beside whichever label the output earned: a document filed without its subjects.
+        // The tagging warning sits beside whichever filing state the output earned.
         if let idx = statuses.firstIndex(where: { $0.id == groupId }) {
             statuses[idx].taggingFailure = outcome.taggingFailure
+            statuses[idx].taggingUsedTextFallback = outcome.taggingUsedTextFallback == true
         }
     }
 
@@ -1843,7 +1847,8 @@ final class LiveCaptureProcessor: ObservableObject {
     /// its date routed unless the phone or the Mac card gives a year; its names on the Process Files policy; its gateway
     /// item fields where that route runs. nil: the separate calls (or none) apply.
     private func liveUnified(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult], mac: MacSegmentTags?,
-                             config: SessionProcessingConfig) async -> (saved: SavedSegmentTags, failure: String?)? {
+                             config: SessionProcessingConfig) async
+        -> (saved: SavedSegmentTags, failure: String?, usedTextFallback: Bool)? {
         guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
               !segment.combinedText.isEmpty, UnifiedMetadata.applies(gateway: config.textGateway) else { return nil }
         let settings = liveSettings(config)
@@ -2919,6 +2924,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 fresh.collectionKey = self.liveCollectionKey(for: outcome.groupId)
                 // W49.proc-fix-s045 — the rewrite reuses the tags kept from the first pass and asks nothing again.
                 fresh.taggingFailure = self.staged[idx].taggingFailure
+                fresh.taggingUsedTextFallback = self.staged[idx].taggingUsedTextFallback
                 self.staged[idx] = fresh
                 // W3.cap-r3-fu6 — the record is new, so its LABEL has to be re-derived too. Replacing the
                 // record and keeping the old label let the two disagree in both directions (see
@@ -3218,6 +3224,7 @@ final class LiveCaptureProcessor: ObservableObject {
                     var fresh = outcome
                     fresh.collectionKey = self.liveCollectionKey(for: outcome.groupId)
                     fresh.taggingFailure = self.staged[idx].taggingFailure
+                    fresh.taggingUsedTextFallback = self.staged[idx].taggingUsedTextFallback
                     self.staged[idx] = fresh
                     if let input = regenInputs[outcome.groupId] {
                         self.retained[outcome.groupId] = input
@@ -3361,10 +3368,12 @@ final class LiveCaptureProcessor: ObservableObject {
                 .filter { filedGroups.contains($0.groupId) }
                 .reduce(0) { $0 + ($1.untaggedOutputs?.count ?? 0) }
             // W49.proc-fix-s045 — filed documents whose tagging call failed, by the file name they landed under.
-            let taggingFailures = self.staged.compactMap { seg -> String? in
+            let taggingIssues = self.staged.compactMap { seg -> (name: String, reason: String, usedTextFallback: Bool)? in
                 guard filedGroups.contains(seg.groupId), let reason = seg.taggingFailure else { return nil }
-                return "\(outcome.firstPDFs[seg.groupId]?.fileName ?? seg.groupId): \(reason)"
+                return (outcome.firstPDFs[seg.groupId]?.fileName ?? seg.groupId, reason, seg.taggingUsedTextFallback == true)
             }
+            let taggingFailures = taggingIssues.filter { !$0.usedTextFallback }.map { "\($0.name): \($0.reason)" }
+            let taggingTextFallbacks = taggingIssues.filter { $0.usedTextFallback }.map { ($0.name, $0.reason) }
 
             // Pair filing copies out of staging. Keep those copies until the destination receipt and
             // duplicate-rejection ledger both exist, then retire only the verified groups' working PDFs.
@@ -3495,6 +3504,10 @@ final class LiveCaptureProcessor: ObservableObject {
             if !taggingFailures.isEmpty {
                 self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
                     + " " + Self.taggingFailureNote(taggingFailures)
+            }
+            if !taggingTextFallbacks.isEmpty {
+                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                    + OCRProcessor.taggingTextFallbackSuffix(taggingTextFallbacks)
             }
             if let containerProblem {
                 self.finalizeSummary = (self.finalizeSummary ?? outcome.summary) + " ⚠️ " + containerProblem

@@ -10,9 +10,6 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
-- The one metadata call: when its image call fails the run falls back to text with no warning and the date record says
-  "no measured image route"; a reply whose `date` is null is not kept for resume, so a resumed run buys the call again;
-  the cost estimate prices Auto Date runs as if they made the one call. (queued: W49.proc-unified-signals-verify)
 - S-068 residue: the Local HD preset tile, the Output tab's rotation note and the Start gate's key check still treat a
   remote gateway with the local box ticked as local; Find Flagged Files no longer stops at its 500-file limit (it walks
   the whole tree) and counts a PDF whose Finder tags cannot be read as not flagged; the S-073 failed-reread notice is
@@ -20,6 +17,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
   beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
   (queued: W49.proc-external-server-turns-verify)
+
+## FIXED (2026-12-06) — Unified metadata fallback, Resume and Auto Date pricing
+
+The run now reports when it uses text-only metadata after the image request fails or a page image cannot be
+encoded. An explicit null date can be kept for Resume. Auto Date estimates its standalone dating requests.
+[Reproduction and verification](../verification/evidence/processor/W49.proc-unified-signals-verify.md).
+(accepted: fixed by W49.proc-unified-signals-verify in this commit)
 
 ## FIXED (2026-12-06) — A missing note number or a place and year could produce a wrong link
 

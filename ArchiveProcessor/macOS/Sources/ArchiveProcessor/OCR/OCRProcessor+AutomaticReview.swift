@@ -23,6 +23,7 @@ struct SavedAutomaticReview: Codable, Sendable {
 struct AutomaticTaggingAttempt: Codable, Sendable {
     let response: SavedSegmentTags
     let failure: String?
+    var usedTextFallback: Bool? = nil
 }
 
 @MainActor

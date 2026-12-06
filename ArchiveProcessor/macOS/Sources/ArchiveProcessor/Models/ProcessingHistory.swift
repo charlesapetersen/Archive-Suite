@@ -82,6 +82,7 @@ struct RunHistorySnapshot {
     let imageScale: Double
     let rotationMode: RotationMode
     var fileCount: Int
+    var autoDateOnly = false
     /// The dating route's image switch and whether this run reads catalogue facts, for the estimate (W49.proc-fix-s041).
     var dateImageEveryDocument = false
     var readsCatalogueFacts = false
@@ -166,7 +167,8 @@ struct RunHistorySnapshot {
             dateImageEveryDocument: dateImageEveryDocument,
             readsCatalogueFacts: readsCatalogueFacts,
             namesCallShare: namesCallShare,
-            oneMetadataCall: UnifiedMetadata.applies(gateway: gatewayConfig)
+            oneMetadataCall: UnifiedMetadata.applies(gateway: gatewayConfig),
+            autoDateOnly: autoDateOnly
         )
     }
 
@@ -292,6 +294,7 @@ extension RunHistorySnapshot {
             imageScale: imageScale,
             rotationMode: rotationMode,
             fileCount: run.fileURLs.count + (run.mixedPDFOutcomes?.count ?? 0),
+            autoDateOnly: taggingMode == .autoDate,
             pdfFileCount: run.mixedPDFOutcomes?.count ?? 0,
             pdfPageCount: Self.directPDFPageCount(run.mixedPDFOutcomes?.map(\.sourceURL) ?? []),
             ledgerRunID: run.resolvedSettings?.runID,
@@ -330,6 +333,7 @@ extension RunHistorySnapshot {
             imageScale: imageScale,
             rotationMode: rotationMode,
             fileCount: batch.fileURLs.count + (batch.mixedPDFOutcomes?.count ?? 0),
+            autoDateOnly: batch.taggingMode == .autoDate,
             pdfFileCount: batch.mixedPDFOutcomes?.count ?? 0,
             pdfPageCount: Self.directPDFPageCount(batch.mixedPDFOutcomes?.map(\.sourceURL) ?? []),
             ledgerRunID: batch.resolvedSettings?.runID,

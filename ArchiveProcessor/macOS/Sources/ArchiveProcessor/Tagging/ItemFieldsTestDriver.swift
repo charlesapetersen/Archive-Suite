@@ -489,6 +489,33 @@ enum ItemFieldsTestDriver {
         let gw = GatewayConfig(baseURL: "https://gateway.test/v1", modelID: "some-tagging-model", displayName: "Gateway")
         guard let route = OpenRouterRoute.catalog.first else { check("4 an OpenRouter route", false); return }
         let fileCount = docs.reduce(0) { $0 + $1.1 }
+        // S-097: Auto Date buys a standalone trace. The standalone dating image pass has its own existing charge.
+        let autoDate: TaggingMode = .autoDate
+        let autoEstimate = CostEstimator.estimate(
+            fileCount: fileCount, model: route.model, enableTagging: autoDate.llmTags,
+            sendPreviousImage: false, contextCharCount: 0, useGateway: true,
+            measuredRoute: DateRoute.measuredRoute(gateway: gw, usesLocalAgent: false),
+            readsCatalogueFacts: true, oneMetadataCall: UnifiedMetadata.applies(gateway: gw),
+            autoDateOnly: autoDate == .autoDate)
+        let estimatedDocs = CostEstimator.estimatedDocuments(fileCount)
+        let standaloneImage = estimatedDocs * CostEstimator.dateImageShare * CostEstimator.gatewayDateImageCallCost
+        let traceOnly = estimatedDocs * CostEstimator.gatewayDateTraceCallCost
+        let extra = autoEstimate.taggingCost + autoEstimate.datingCost + autoEstimate.itemFieldCost + autoEstimate.namesCost
+        check("6 S-097: Auto Date's metadata estimate equals the standalone trace price",
+              abs(extra - standaloneImage - traceOnly) < 1e-12,
+              "without the separate dating image pass: \(extra - standaloneImage), expected \(traceOnly)")
+        if let mistral = LLMModel.mistralModels.first {
+            let directEstimate = CostEstimator.estimate(
+                fileCount: fileCount, model: mistral, enableTagging: autoDate.llmTags,
+                sendPreviousImage: false, contextCharCount: 0,
+                oneMetadataCall: UnifiedMetadata.applies(gateway: nil), autoDateOnly: autoDate == .autoDate)
+            let rates = LLMTextClient.mistralTextRates
+            let expected = estimatedDocs * (CostEstimator.estimatedDateTraceInputTokens * rates.input
+                + CostEstimator.estimatedDateTraceOutputTokens * rates.output) / 1_000_000
+            check("6 S-097: direct Auto Date prices the trace on Mistral's text model",
+                  directEstimate.taggingCost == 0 && abs(directEstimate.datingCost - expected) < 1e-12,
+                  "estimated \(directEstimate.datingCost), expected \(expected)")
+        }
         /// Part 6: the run's calls by kind against the estimate for its settings, then the counts cleared.
         func estimateCovers(_ label: String, gateway: GatewayConfig?, readsCatalogueFacts: Bool) {
             // W49.proc-metadata-unified-apply: the date now comes from the one call (a separate trace call only on a

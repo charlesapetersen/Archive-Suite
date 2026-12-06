@@ -450,7 +450,8 @@ struct OCRView: View {
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
             readsCatalogueFacts: !preOCRedInput,
             namesCallShare: namesCallShare,
-            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? currentGatewayConfig : nil)
+            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? currentGatewayConfig : nil),
+            autoDateOnly: taggingMode == .autoDate
         ).addingOCR(readersDelta)
     }
 
@@ -1000,7 +1001,7 @@ struct OCRView: View {
                                     Spacer()
                                     Text(est.classificationFormatted)
                                 }
-                                if taggingMode.llmTags {
+                                if taggingMode == .automatic {
                                     HStack {
                                         Text("Tags / dates:").foregroundStyle(.primary)
                                         Spacer()
@@ -1116,7 +1117,7 @@ struct OCRView: View {
                                         Text(est.classificationFormatted)
                                     }
                                 }
-                                if taggingMode.llmTags {
+                                if taggingMode == .automatic {
                                     HStack {
                                         Text("Tagging (~\(max(1, est.fileCount / 3)) segments):").foregroundStyle(.primary)
                                         Spacer()

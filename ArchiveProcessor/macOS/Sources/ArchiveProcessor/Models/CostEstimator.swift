@@ -203,7 +203,9 @@ struct CostEstimator {
         /// Fraction of tagged documents expected to make the names call (`EntityRunPolicy.estimatedCallShare`).
         namesCallShare: Double = 0,
         /// The run tags through the one metadata call (`UnifiedMetadata.applies`: not a model on this Mac).
-        oneMetadataCall: Bool = false
+        oneMetadataCall: Bool = false,
+        /// Auto Date fills the user's date cards through the standalone dating route.
+        autoDateOnly: Bool = false
     ) -> CostEstimate {
         // Apple Vision is an in-process macOS framework. It never calls a provider and the V1 backend
         // exposes only transcription / source-tag copying, so every estimated dollar component is $0.
@@ -245,48 +247,38 @@ struct CostEstimator {
         var datingCost: Double = 0
         var itemFieldCost: Double = 0
         var namesCost: Double = 0
-        if enableTagging, oneMetadataCall {
-            // W49.proc-metadata-unified-apply: one call per document in `taggingCost`; the dating image pass stays apart.
+        if enableTagging {
             let estimatedSegments = estimatedDocuments(fileCount)
-            if measuredRoute {
-                taggingCost = unifiedImagePages(fileCount) * gatewayItemFieldPageCost
-                    + estimatedSegments * gatewayDateTraceCallCost
-                let imageShare = dateImageEveryDocument ? 1.0 : dateImageShare
-                datingCost = estimatedSegments * imageShare * gatewayDateImageCallCost
-            } else {
-                let rates = model.provider == .mistral
-                    ? LLMTextClient.mistralTextRates : (input: model.inputCostPer1M, output: model.outputCostPer1M)
-                taggingCost = estimatedSegments * (estimatedUnifiedInputTokens * rates.input
-                    + estimatedUnifiedOutputTokens * rates.output) / 1_000_000
-                if readsCatalogueFacts, namesCallShare > 0 {
-                    // The text-only reply keeps the dedicated names call.
+            let usesUnifiedCall = oneMetadataCall && !autoDateOnly
+            let textRates = model.provider == .mistral
+                ? LLMTextClient.mistralTextRates : (input: model.inputCostPer1M, output: model.outputCostPer1M)
+            if !autoDateOnly {
+                if usesUnifiedCall, measuredRoute {
+                    taggingCost = unifiedImagePages(fileCount) * gatewayItemFieldPageCost
+                        + estimatedSegments * gatewayDateTraceCallCost
+                } else if usesUnifiedCall {
+                    taggingCost = estimatedSegments * (estimatedUnifiedInputTokens * textRates.input
+                        + estimatedUnifiedOutputTokens * textRates.output) / 1_000_000
+                } else {
+                    taggingCost = (estimatedSegments * estimatedTaggingInputTokens / 1_000_000) * model.inputCostPer1M
+                        + (estimatedSegments * estimatedTaggingOutputTokens / 1_000_000) * model.outputCostPer1M
+                }
+                if readsCatalogueFacts, namesCallShare > 0, !usesUnifiedCall || !measuredRoute {
                     let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0 : 0
-                    namesCost = estimatedSegments * namesCallShare * (estimatedNamesInputTokens * rates.input
-                        + (estimatedNamesOutputTokens + reasoning) * rates.output) / 1_000_000
+                    namesCost = estimatedSegments * namesCallShare * (estimatedNamesInputTokens * textRates.input
+                        + (estimatedNamesOutputTokens + reasoning) * textRates.output) / 1_000_000
                 }
             }
-        } else if enableTagging {
-            let estimatedSegments = estimatedDocuments(fileCount)
-            let tagInput = estimatedSegments * estimatedTaggingInputTokens
-            let tagOutput = estimatedSegments * estimatedTaggingOutputTokens
-            taggingCost = (tagInput / 1_000_000) * model.inputCostPer1M
-                        + (tagOutput / 1_000_000) * model.outputCostPer1M
-            if readsCatalogueFacts, namesCallShare > 0 {
-                let namesCalls = estimatedSegments * namesCallShare
-                let reasoning = model.measuredModel.id == "gemini-3.8-flash" ? 870.0 : 0
-                let rates = model.provider == .mistral
-                    ? LLMTextClient.mistralTextRates : (input: model.inputCostPer1M, output: model.outputCostPer1M)
-                namesCost = namesCalls * (estimatedNamesInputTokens * rates.input
-                    + (estimatedNamesOutputTokens + reasoning) * rates.output) / 1_000_000
-            }
-            // Each tagged document's date, then its item fields (`performTaggingPhase`).
             if measuredRoute {
                 let imageShare = dateImageEveryDocument ? 1.0 : dateImageShare
-                datingCost = estimatedSegments * (gatewayDateTraceCallCost + imageShare * gatewayDateImageCallCost)
-                if readsCatalogueFacts { itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost }
-            } else {
-                datingCost = estimatedSegments * (estimatedDateTraceInputTokens / 1_000_000 * model.inputCostPer1M
-                                                  + estimatedDateTraceOutputTokens / 1_000_000 * model.outputCostPer1M)
+                datingCost = estimatedSegments * imageShare * gatewayDateImageCallCost
+                if !usesUnifiedCall {
+                    datingCost += estimatedSegments * gatewayDateTraceCallCost
+                    if !autoDateOnly, readsCatalogueFacts { itemFieldCost = Double(fileCount) * gatewayItemFieldPageCost }
+                }
+            } else if !usesUnifiedCall {
+                datingCost = estimatedSegments * (estimatedDateTraceInputTokens * textRates.input
+                    + estimatedDateTraceOutputTokens * textRates.output) / 1_000_000
             }
         }
 

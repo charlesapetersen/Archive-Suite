@@ -73,21 +73,23 @@ extension DateRoute {
     /// text that call sent as its evidence context, then the image pass where step 2 runs, as after a trace call.
     static func run(_ input: Input, trace: Trace, measured: Bool, context: [String: String], backend: Backend,
                     imageEveryDocument: Bool, dayFirst: Bool,
-                    policy: ArchiveDatePolicy = ArchiveDatePolicy()) async -> Decision {
+                    policy: ArchiveDatePolicy = ArchiveDatePolicy(), metadataImageFailure: String? = nil) async -> Decision {
         await DateRoute.$datePolicy.withValue(policy) {
             await DateRoute.$dayFirst.withValue(dayFirst) {
                 await route(input, trace: trace, measured: measured, context: context, backend: backend,
-                            imageEveryDocument: imageEveryDocument)
+                            imageEveryDocument: imageEveryDocument, metadataImageFailure: metadataImageFailure)
             }
         }
     }
 
     private static func route(_ input: Input, trace: Trace, measured: Bool, context: [String: String]?,
-                              backend: Backend, imageEveryDocument: Bool) async -> Decision {
+                              backend: Backend, imageEveryDocument: Bool, metadataImageFailure: String? = nil) async -> Decision {
         let hasCandidate = !candidates(input.text).isEmpty
         var image: ImageReading? = nil
         var note = imageNotNeeded
-        if !hasCandidate || imageEveryDocument {
+        if let metadataImageFailure {
+            note = metadataImageFailure
+        } else if !hasCandidate || imageEveryDocument {
             if !measured {
                 note = imageNoRoute
             } else {

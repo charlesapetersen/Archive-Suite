@@ -1541,8 +1541,9 @@ struct SegmentItem: ProcessableItem {
         self.errorCode = s.errorCode
         self.providerModel = providerModel
         self.availableActions = expanded ? Self.actions(for: st, finalizing: finalizing) : []
-        self.warningMessage = s.taggingFailure.map {
-            "No subject tags from the model: its tagging call failed (\($0)). Its text and date will still be filed."
+        self.warningMessage = s.taggingFailure.map { reason in
+            if s.taggingUsedTextFallback { return "Used text-only metadata because \(reason)." }
+            return "No subject tags from the model: its tagging call failed (\(reason)). Its text and date will still be filed."
         }
     }
 

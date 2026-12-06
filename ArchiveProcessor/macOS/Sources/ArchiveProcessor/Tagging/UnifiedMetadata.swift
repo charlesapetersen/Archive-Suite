@@ -250,6 +250,7 @@ enum UnifiedMetadata {
         var recipientPlace: [Named] = []
         /// The date object as JSON values, read through `DateRoute.parseTrace` (`trace`).
         var date: [String: Any]?
+        var dateWasNull = false
         var subjectTags: [String] = []
         var enclosure: [String: Any]?
     }
@@ -297,6 +298,7 @@ enum UnifiedMetadata {
         r.sendingPlace = named(js["sending_place"])
         r.recipientPlace = named(js["recipient_place"])
         r.date = js["date"] as? [String: Any]
+        r.dateWasNull = js["date"] is NSNull
         r.subjectTags = ((js["subject_tags"] as? [Any]) ?? []).compactMap { $0 as? String }
         r.enclosure = js["enclosure"] as? [String: Any]
         return r
@@ -304,10 +306,10 @@ enum UnifiedMetadata {
 
     // MARK: What each part of the reply becomes
 
-    /// The reply's date as a trace reply (`DateRoute.parseTrace`), its source and quote as the evidence it cites. A reply
-    /// with no date object reads as an unanswered trace, so the rule's explicit year stands without the model's flag;
-    /// like a failed trace call, it is not kept for a resume (`answeredForResume`), which asks the call again.
+    /// An explicit null is an answered trace with no date, evidence or uncertainty flag. A missing or malformed date
+    /// remains an unanswered trace so a resume can retry it.
     static func trace(_ r: Reply) -> DateRoute.Trace {
+        if r.dateWasNull { return DateRoute.Trace(parsed: true, uncertain: false) }
         guard let d = r.date else { return DateRoute.Trace() }
         var js: [String: Any] = [:]
         for k in ["year", "lo", "hi", "date_uncertain"] { if let v = d[k], !(v is NSNull) { js[k] = v } }
@@ -428,8 +430,10 @@ enum UnifiedMetadata {
         let raw: String?
         /// The measured route answered, with the page images.
         let measured: Bool
-        /// Why there is no answer, for the status line and the run log.
+        /// Why the request failed or fell back to text, for the status line and the run log.
         let failure: String?
+        /// Why the measured request could not be used, even if the text fallback also fails.
+        var imageFailure: String? = nil
     }
 
     /// What one document's call settles, for Process Files and Live Capture alike: its tags, its date (the dating route
@@ -438,21 +442,27 @@ enum UnifiedMetadata {
     /// page images, supplies both; a reply the measured route did not give (its image call failed) supplies no item
     /// fields, so a resume asks again. Elsewhere the reply had no images: names keep their dedicated call, which measured
     /// better text only (`segbench-results/metadata-unified-lead.md`); a Mac item-field route is the caller's. `names`
-    /// nil: no names are read. `failure` is why the call gave no reply, reported as a failed tagging call was.
+    /// nil: no names are read. A failed image request still produces a warning when the text fallback answers.
     /// `proceed` is asked before each later call (the image pass, the dedicated names call): Live Capture's Clear ends
     /// a session the calls would otherwise still spend on.
     static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
                        dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
                        datePolicy: ArchiveDatePolicy = ArchiveDatePolicy(),
                        gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?, localNameEligible: Bool,
-                       proceed: @Sendable () async -> Bool = { true }) async -> (saved: SavedSegmentTags, failure: String?) {
+                       proceed: @Sendable () async -> Bool = { true }) async
+        -> (saved: SavedSegmentTags, failure: String?, usedTextFallback: Bool) {
         let answer = await DateRoute.$datePolicy.withValue(datePolicy) {
             await DateRoute.$dayFirst.withValue(dayFirst) {
                 await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
             }
         }
         let reply = parse(answer.raw)
-        let failure = answer.failure ?? (reply == nil ? "the reply was not the tag JSON" : nil)
+        let failure: String? = if reply == nil, answer.raw != nil {
+            "the reply was not the tag JSON"
+        } else {
+            answer.failure
+        }
+        let usedTextFallback = reply != nil && answer.imageFailure != nil
         let tags = DateRoute.$datePolicy.withValue(datePolicy) {
             reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
         }
@@ -466,7 +476,7 @@ enum UnifiedMetadata {
             }
             dating = await DateRoute.run(datingInput, trace: reading, measured: answer.measured, context: sent,
                                          backend: backend, imageEveryDocument: imageEveryDocument, dayFirst: dayFirst,
-                                         policy: datePolicy)
+                                         policy: datePolicy, metadataImageFailure: answer.imageFailure)
         }
         var fields: ItemFieldResult? = nil
         if gatewayItemFields, !Task.isCancelled {
@@ -474,21 +484,21 @@ enum UnifiedMetadata {
             if let reply, answer.measured {
                 fields = ItemFieldResult(route: route, outcome: .read(itemReading(reply)))
             } else {
-                fields = ItemFieldResult(route: route, outcome: .failed(answer.measured
-                    ? "the reply was not a JSON object" : "the image call failed"))
+                fields = ItemFieldResult(route: route, outcome: .failed(
+                    answer.imageFailure ?? (answer.measured ? "the reply was not a JSON object" : "the image call failed")))
             }
         }
         let proposal = reply.flatMap { enclosure($0, text: input.text, near: input.near) }
         guard var inputs = base, !Task.isCancelled, await proceed() else {
             return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
-                    failure)
+                    failure, usedTextFallback)
         }
         inputs.format = tags.format
         guard case .run(let run) = EntityRunPolicy.decide(inputs),
               !run.usesLocalFinder || (localNameEligible
                   && !combinedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else {
             return (SavedSegmentTags(tags: tags, entities: nil, dating: dating, fields: fields, enclosure: proposal),
-                    failure)
+                    failure, usedTextFallback)
         }
         let found: EntityResult
         if !run.usesLocalFinder, answer.measured, let reply {
@@ -499,25 +509,33 @@ enum UnifiedMetadata {
                                                   gatewayConfig: backend.gateway)
         }
         return (SavedSegmentTags(tags: tags, entities: found, dating: dating, fields: fields, enclosure: proposal),
-                failure)
+                failure, usedTextFallback)
     }
 
-    /// One document through the call. On the measured route, Gemini 3.7 Flash with the page images; a gateway that
-    /// does not answer it is asked again text only on its own model, as every other backend is. Never throws.
+    /// The measured request requires every selected page image. If encoding or the request fails, the backend's
+    /// own model reads the text and the image failure is reported.
     static func ask(_ input: Input, backend: DateRoute.Backend, dayFirst: Bool, vocabulary: [String]) async -> Answer {
         let prompt = prompt(text: input.text, near: input.near, dayFirst: dayFirst, vocabulary: vocabulary)
+        var imageFailure: String?
         if backend.measured, let gateway = backend.gateway {
-            let jpegs = ItemFieldExtractor.capped(input.pages).compactMap {
+            let selected = ItemFieldExtractor.capped(input.pages)
+            let jpegs = selected.compactMap {
                 ImageEncoding.uprightJPEG(url: $0.url, rotationDegrees: $0.rotation, longEdge: imageLongSide)
             }
-            var content: [[String: Any]] = jpegs.map {
-                ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + $0.base64EncodedString()]]
-            }
-            content.append(["type": "text", "text": prompt])
-            if !jpegs.isEmpty, let raw = await DateRoute.gatewayChat(content: content, gateway: gateway,
-                                                                    model: gatewayModel, maxTokens: maxTokens,
-                                                                    timeout: timeout) {
-                return Answer(raw: raw, measured: true, failure: nil)
+            if selected.isEmpty {
+                imageFailure = "the unified metadata image call was skipped because no page images were available"
+            } else if jpegs.count != selected.count {
+                imageFailure = "the unified metadata image call was skipped because a page image could not be encoded"
+            } else {
+                var content: [[String: Any]] = jpegs.map {
+                    ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + $0.base64EncodedString()]]
+                }
+                content.append(["type": "text", "text": prompt])
+                if let raw = await DateRoute.gatewayChat(content: content, gateway: gateway, model: gatewayModel,
+                                                         maxTokens: maxTokens, timeout: timeout) {
+                    return Answer(raw: raw, measured: true, failure: nil)
+                }
+                imageFailure = "the unified metadata image call failed"
             }
         }
         do {
@@ -525,9 +543,9 @@ enum UnifiedMetadata {
                                                        thinkingLevel: nil, apiKey: backend.apiKey,
                                                        gatewayConfig: backend.gateway, localAgent: backend.localAgent,
                                                        maxTokens: maxTokens, timeout: timeout)
-            return Answer(raw: raw, measured: false, failure: nil)
+            return Answer(raw: raw, measured: false, failure: imageFailure, imageFailure: imageFailure)
         } catch {
-            return Answer(raw: nil, measured: false, failure: TagGenerator.failureReason(error))
+            return Answer(raw: nil, measured: false, failure: TagGenerator.failureReason(error), imageFailure: imageFailure)
         }
     }
 }

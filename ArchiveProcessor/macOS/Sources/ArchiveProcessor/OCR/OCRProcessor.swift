@@ -420,16 +420,21 @@ class OCRProcessor: ObservableObject {
     var tableCSVFailures: [(name: String, reason: String)] = []
     /// The table CSVs this processor wrote, so a rewrite may replace them and a merge reads and retires only these.
     var writtenTableCSVs: Set<URL> = []
-    /// W49.proc-fix-s042 — documents whose tagging call failed (it threw after `NetworkSession`'s own retries, or the
-    /// reply was not the tag JSON), named by their first page's INPUT file, with the reason. Such a document is still
-    /// filed (its OCR text is the work) with the fallback tags and whatever the dating route found, so it is named in
-    /// the status line and the log, and left out of the "segments tagged" count. Set afresh by each tagging pass, so a
-    /// final review's Redo, the existing route for re-tagging, clears what its new calls answer.
-    /// Keyed by the input's URL, so two inputs that share a name in different folders are two failures.
-    var taggingCallFailures: [(source: URL, reason: String)] = []
-    /// The failures by input file name, for the status line and the log.
+    /// Tagging issues by first input page. Total failures are left out of the tagged count. A successful text
+    /// fallback keeps its tags and carries the image failure through to the status and log. Each tagging pass
+    /// resets the issues. The source URL distinguishes inputs that have the same file name.
+    var taggingCallFailures: [(source: URL, reason: String, usedTextFallback: Bool)] = []
+    /// Both kinds of issue by input file name, for the automatic review's retry warning.
     var taggingFailureNames: [(name: String, reason: String)] {
         taggingCallFailures.map { ($0.source.lastPathComponent, $0.reason) }
+    }
+
+    var unrecoveredTaggingFailureNames: [(name: String, reason: String)] {
+        taggingCallFailures.filter { !$0.usedTextFallback }.map { ($0.source.lastPathComponent, $0.reason) }
+    }
+
+    var taggingTextFallbackNames: [(name: String, reason: String)] {
+        taggingCallFailures.filter { $0.usedTextFallback }.map { ($0.source.lastPathComponent, $0.reason) }
     }
     /// The model used for the current processing run (for PDF regeneration headers)
     var currentModel: LLMModel?

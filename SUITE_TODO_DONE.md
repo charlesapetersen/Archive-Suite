@@ -21142,3 +21142,8 @@ the same three lines and landing them separately would silently revert part of t
   Verified the Debug build, 66 Processor unit tests, 55 deferred-output checks, 62 printed-note checks, PDF/A-2b validation and release-driver lint under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-s116-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s116-verify -->
+- [x] **W49.proc-unified-signals-verify — Verify and fix S-095–S-097: unified metadata image failures, null dates on Resume and Auto Date pricing [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  The December 4 architecture review (§18–20) identified all three defects. Six assertions in `DateRouteTestDriver` §3 and `ItemFieldsTestDriver` §6 failed on the unpatched code. Process Files and Live Capture now name the image failure and preserve any text-only metadata. A partially encodable page set takes the text fallback. Explicit null dates can be reused on Resume. Auto Date prices the standalone trace and its independent dating image pass where applicable.
+  Verified the Debug build, 68 Processor unit tests, the dating, item-fields, tagging, Live Capture, and processing-history checks, prompt parity, and release-driver lint under the shared lock. [Unpatched and patched results](verification/evidence/processor/W49.proc-unified-signals-verify.md).
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-unified-signals-verify -->

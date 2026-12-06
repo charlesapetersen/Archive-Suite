@@ -11,6 +11,7 @@ import PDFKit
 enum LiveCaptureTaggingFailureTestDriver {
     nonisolated static let envKey = "LIVECAPTURE_TAGGING_FAILURE_TEST"
     private static var didRun = false
+    nonisolated private static let gatewayDocuments = ["CONTROL-MEMO", "REFUSED-MEMO", "FALLBACK-MEMO"]
 
     private actor Gateway {
         private(set) var statuses: [Int] = []
@@ -42,13 +43,15 @@ enum LiveCaptureTaggingFailureTestDriver {
             // same prompt text only on the gateway's own model) stands in for the tagging and item-field calls.
             if url.host == "gateway.test", UnifiedMetadataStub.isUnified(messages.first?["content"]) {
                 let prompt = UnifiedMetadataStub.text(of: messages.first?["content"]) ?? ""
-                guard prompt.contains("CONTROL-MEMO") != prompt.contains("REFUSED-MEMO") else {
+                let ids = gatewayDocuments.filter { prompt.contains($0) }
+                guard ids.count == 1, let id = ids.first else {
                     statuses.append(0)
                     throw URLError(.badServerResponse)
                 }
                 unifiedRequests += 1
-                if UnifiedMetadataStub.imageCount(messages.first?["content"]) > 0 { unifiedWithImages += 1 }
-                let status = prompt.contains("REFUSED-MEMO") ? 500 : 200
+                let hasImages = UnifiedMetadataStub.imageCount(messages.first?["content"]) > 0
+                if hasImages { unifiedWithImages += 1 }
+                let status = id == "REFUSED-MEMO" || (id == "FALLBACK-MEMO" && hasImages) ? 500 : 200
                 statuses.append(status)
                 let tags = #"{"year":"1918","subject_tags":["War Department","Military Intelligence"],"format":"memo"}"#
                 let bodyData = status == 500 ? Data(#"{"error":{"message":"synthetic tagging refusal"}}"#.utf8)
@@ -65,7 +68,9 @@ enum LiveCaptureTaggingFailureTestDriver {
             }
             if url.host == "gateway.test", messages.first?["content"] is [[String: Any]] {
                 pageRequests += 1
-                let id = pageRequests == 1 ? "CONTROL-MEMO" : "REFUSED-MEMO"
+                guard let id = gatewayDocuments.dropFirst(pageRequests - 1).first else {
+                    throw URLError(.badServerResponse)
+                }
                 let body = try JSONSerialization.data(withJSONObject: [
                     "choices": [["message": ["content": "[document_start]\n\(id)\nMemorandum dated March 1918."],
                                  "finish_reason": "stop"]]
@@ -166,7 +171,7 @@ enum LiveCaptureTaggingFailureTestDriver {
             throw ProbeError("could not make JPEG")
         }
 
-        let documents = macFields ? ["CONTROL-MEMO"] : ["CONTROL-MEMO", "REFUSED-MEMO"]
+        let documents = macFields ? ["CONTROL-MEMO"] : gatewayDocuments
         var lines: [String] = []
         for (index, id) in documents.enumerated() {
             if macFields {
@@ -196,6 +201,11 @@ enum LiveCaptureTaggingFailureTestDriver {
                 guard row.state == .succeeded, row.warningMessage?.contains("HTTP 500") == true else {
                     throw ProbeError("the refused document's row does not name its failed tagging call")
                 }
+            } else if id == "FALLBACK-MEMO" {
+                guard row.state == .succeeded, row.warningMessage?.contains("Used text-only metadata") == true,
+                      row.warningMessage?.contains("metadata image call failed") == true else {
+                    throw ProbeError("the fallback document's row does not name the image failure and text fallback")
+                }
             } else if row.warningMessage != nil || status.taggingFailure != nil {
                 throw ProbeError("the control document's row carries a tagging warning")
             }
@@ -203,7 +213,7 @@ enum LiveCaptureTaggingFailureTestDriver {
         }
         let requests = await gateway.statuses
         // The refused document's measured call fails, and so does its text-only retry on the gateway's own model.
-        let expectedRequests = macFields ? [200] : [200, 500, 500]
+        let expectedRequests = macFields ? [200] : [200, 500, 500, 500, 200]
         guard requests == expectedRequests else { throw ProbeError("unexpected gateway responses \(requests)") }
         if macFields {
             let localCalls = await gateway.macModels
@@ -220,17 +230,16 @@ enum LiveCaptureTaggingFailureTestDriver {
             let fieldRequests = await gateway.fieldRequests
             let unified = await gateway.unifiedRequests, withImages = await gateway.unifiedWithImages
             let reportedUSD = reported.reduce(0) { $0 + $1.usd }
-            // Two page reads ($0.003 each) and the control's one metadata call ($0.003) are reported; the refused
-            // document's two failed attempts are unresolved. No separate item-field call is made.
-            guard pageRequests == 2, fieldRequests == 0, unified == 3, withImages == 2, paidBeforeFinish.count == 5,
-                  reported.count == 3, abs(reportedUSD - 0.009) < 1e-9,
+            // Three page reads and the control and fallback answers are reported at $0.003 each. Three attempts fail.
+            guard pageRequests == 3, fieldRequests == 0, unified == 5, withImages == 3, paidBeforeFinish.count == 8,
+                  reported.count == 5, abs(reportedUSD - 0.015) < 1e-9,
                   paidBeforeFinish.contains(where: { $0.request?.basis == .unresolved && $0.usd > 0 })
             else {
                 throw ProbeError("Live Capture billing before Finish: \(pageRequests) page reads, \(fieldRequests) field reads,"
                                  + " \(unified) metadata calls (\(withImages) with images),"
                                  + " \(paidBeforeFinish.count) ledger entries, \(reported.count) reported at \(reportedUSD)")
             }
-            lines.append("Live Capture recorded both page reads and all three metadata call attempts before Finish.")
+            lines.append("Live Capture recorded all three page reads and five metadata call attempts before Finish.")
         } else if !paidBeforeFinish.isEmpty {
             throw ProbeError("Local model requests appeared in the paid ledger")
         }
@@ -256,6 +265,9 @@ enum LiveCaptureTaggingFailureTestDriver {
                   summary.contains("(000002 S045.pdf: "), summary.contains("HTTP 500") else {
                 throw ProbeError("Finish does not name the refused document and its reason: \(summary)")
             }
+            guard summary.contains("Used text-only metadata for 000003 S045.pdf: the unified metadata image call failed") else {
+                throw ProbeError("Finish does not name the fallback document and its image failure: \(summary)")
+            }
         }
         let folder = out.appendingPathComponent("S045", isDirectory: true)
         let pdfs = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -272,10 +284,10 @@ enum LiveCaptureTaggingFailureTestDriver {
                   case .value("unread")? = record.fileFields.readState?.current else {
                 throw ProbeError("filed catalogue lost the date or unread state for \(id)")
             }
-            if id == documents.first {
+            if id != "REFUSED-MEMO" {
                 guard case .value(let subjects)? = fields.subjects?.current,
                       expectedSubjects.isSubset(of: subjects) else {
-                    throw ProbeError("filed catalogue lost the control’s subjects")
+                    throw ProbeError("filed catalogue lost the subjects for \(id)")
                 }
             }
             guard try MacOSTagger.readTags(from: pdf).isEmpty,

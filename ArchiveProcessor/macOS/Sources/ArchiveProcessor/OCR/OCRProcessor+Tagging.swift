@@ -366,6 +366,13 @@ extension OCRProcessor {
         return names.count > 3 ? "\(shown) +\(names.count - 3) more" : shown
     }
 
+    nonisolated static func taggingTextFallbackSuffix(_ named: [(name: String, reason: String)]) -> String {
+        guard !named.isEmpty else { return "" }
+        let reasons = Array(NSOrderedSet(array: named.map(\.reason))) as? [String] ?? []
+        return " ⚠️ Used text-only metadata for \(namesForWarning(named.map(\.name))): "
+            + reasons.prefix(2).joined(separator: "; ") + "."
+    }
+
     /// Mark collection label PDFs when full tagging is disabled or source tags are copied.
     /// The normal tagging pass handles labels in the automatic modes.
     func applyBoxFolderLabelTags(
@@ -2030,7 +2037,10 @@ extension OCRProcessor {
             }
             if let attempt = attempts[i] {
                 if let failure = attempt.failure {
-                    await MainActor.run { self.recordTaggingCallFailure(failure, segment: snapshot[i]) }
+                    await MainActor.run {
+                        self.recordTaggingCallFailure(failure, segment: snapshot[i],
+                                                      usedTextFallback: attempt.usedTextFallback == true)
+                    }
                 }
                 return (i, attempt.response)
             }
@@ -2085,12 +2095,13 @@ extension OCRProcessor {
             for await (i, response) in group {
                 if Task.isCancelled { break }
                 let (rawTags, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
-                let failure = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }?.reason
-                staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(response: response, failure: failure)
+                let issue = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }
+                staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(
+                    response: response, failure: issue?.reason, usedTextFallback: issue?.usedTextFallback)
                 // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
                 // and dating calls report a failure as a value); a Mac-tagged segment made no call.
                 if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty, !rawTags.ocrFailed,
-                   failure == nil,
+                   issue == nil,
                    Self.answeredForResume(names: names, dating: dating, fields: fields) {
                     persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
                 }
@@ -2173,12 +2184,16 @@ extension OCRProcessor {
                                     readsNames: Bool, localNameEligible: Bool) async -> SavedSegmentTags {
         var gatewayFields = false
         if case .gateway = itemFieldRoute { gatewayFields = true }
-        let (saved, failure) = await UnifiedMetadata.settle(
+        let (saved, failure, usedTextFallback) = await UnifiedMetadata.settle(
             input, combinedText: segment.combinedText, backend: backend, vocabulary: vocabulary, dayFirst: dayFirst,
             datingInput: datingInput, imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
             gatewayItemFields: gatewayFields,
             names: readsNames ? base : nil, localNameEligible: localNameEligible)
-        if let failure { await MainActor.run { self.recordTaggingCallFailure(failure, segment: segment) } }
+        if let failure {
+            await MainActor.run {
+                self.recordTaggingCallFailure(failure, segment: segment, usedTextFallback: usedTextFallback)
+            }
+        }
         guard let itemFieldRoute, itemFieldRoute.isMac, let itemFieldInput, !Task.isCancelled else { return saved }
         return SavedSegmentTags(tags: saved.tags, entities: saved.entities, dating: saved.dating,
                                 fields: await ItemFieldExtractor.extract(itemFieldInput, via: itemFieldRoute),
@@ -2195,10 +2210,10 @@ extension OCRProcessor {
         return true
     }
     /// W49.proc-fix-s042 — one failed tagging call, named by the document's first input page.
-    func recordTaggingCallFailure(_ reason: String, segment: DocumentSegment) {
+    func recordTaggingCallFailure(_ reason: String, segment: DocumentSegment, usedTextFallback: Bool = false) {
         guard !Task.isCancelled, let source = segment.pdfURLs.first,
               !taggingCallFailures.contains(where: { $0.source == source }) else { return }
-        taggingCallFailures.append((source, reason))
+        taggingCallFailures.append((source, reason, usedTextFallback))
         os_log(.error, "Tagging call failed for %{public}@: %{public}@", source.lastPathComponent, reason)
     }
     /// W46.date-route — what segment `i`'s dating route reads, or nil when no dating call is made: a box or folder

@@ -103,7 +103,8 @@ struct SettingsEstimateFooter: View {
             measuredRoute: DateRoute.measuredRoute(gateway: gateway, usesLocalAgent: false),
             dateImageEveryDocument: DateRoute.imageEveryDocument(settings),
             readsCatalogueFacts: !preOCRedInput, namesCallShare: namesCallShare,
-            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? gateway : nil))
+            oneMetadataCall: UnifiedMetadata.applies(gateway: useGateway ? gateway : nil),
+            autoDateOnly: taggingMode == .autoDate)
         let time = TimeEstimator.estimate(
             fileCount: 1000, model: model, rotationMode: rotationMode,
             sequentialOCR: false, enableTagging: tagging,
@@ -195,7 +196,7 @@ struct SettingsEstimateFooter: View {
             if let f = figures {
                 if !preOCRedInput { costRow("OCR", f.est.ocrFormatted) }
                 if f.est.rotationCost > 0 { costRow("Rotation", f.est.rotationFormatted) }
-                if taggingMode.llmTags { costRow("Tagging", f.est.taggingFormatted) }
+                if taggingMode == .automatic { costRow("Tagging", f.est.taggingFormatted) }
                 if f.est.datingCost > 0 { costRow("Dating", f.est.datingFormatted) }
                 if f.est.itemFieldCost > 0 { costRow("Item fields", f.est.itemFieldFormatted) }
                 if f.est.namesCost > 0 { costRow("Names", f.est.namesFormatted) }

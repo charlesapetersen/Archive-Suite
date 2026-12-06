@@ -498,7 +498,8 @@ extension OCRProcessor {
             statusMessage += " \(c.incrementalSkipped) already-processed skipped."
         }
         if c.enableTagging && !passSourceTags {
-            statusMessage += Self.taggedSegmentsSuffix(segments: segments.count, failures: taggingFailureNames)
+            statusMessage += Self.taggedSegmentsSuffix(segments: segments.count, failures: unrecoveredTaggingFailureNames)
+            statusMessage += Self.taggingTextFallbackSuffix(taggingTextFallbackNames)
             if let checks = segmentationCheckSummary { statusMessage += " \(checks)."; segmentationCheckSummary = nil }
         }
         if passSourceTags {

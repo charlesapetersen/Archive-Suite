@@ -1847,7 +1847,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Tagging/UnifiedMetadata.swift:466, :482, :497-516`; `Tagging/DateRoute+Run.swift:51, :84`; `OCR/OCRProcessor+Tagging.swift:2142`.
 - **Suspected behaviour:** when `gatewayChat` returns nil the one call drops to the text call with `failure: nil`, so nothing reaches the run summary; the dating step records "no measured image route on this backend"; names switch to the dedicated call; pages whose JPEG encoding fails are dropped yet the reply counts as measured. The run reads as fully successful.
 - **Would confirm it:** `DateRouteTestDriver` §3 with a stub that refuses only the request carrying images; `taggingFailureNames` is empty and `imageNote == imageNoRoute` today. Clear if a failure is recorded.
-- **Status:** `open` — `W49.proc-unified-signals-verify`.
+- **Status:** `fixed` by `W49.proc-unified-signals-verify` (2026-12-06, Codex GPT-6). A failed unified image request or an incomplete image set now records the cause, uses text-only metadata, and reports the recovery in Process Files and Live Capture. [Before and after](evidence/processor/W49.proc-unified-signals-verify.md).
 
 ### S-096 · A reply with no date object is never kept for resume and shows nothing
 
@@ -1855,7 +1855,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Tagging/UnifiedMetadata.swift:299, :311`; `OCR/OCRProcessor+Tagging.swift:2043-2045, :2143`.
 - **Suspected behaviour:** `"date": null` parses as no trace, `answeredForResume` returns false and the progress save is skipped, so every resume buys the whole call again, page images included, with no warning. The commit body records the limit; nothing told the user.
 - **Would confirm it:** compose a unified reply with `"date": null` in the driver's stub, run `performTaggingPhase` with `pendingRunSaveOverride`; the saved run's `taggingProgress` lacks the document today. Clear if kept or warned.
-- **Status:** `open` — `W49.proc-unified-signals-verify`.
+- **Status:** `fixed` by `W49.proc-unified-signals-verify` (2026-12-06, Codex GPT-6). An explicit null date counts as an answer without date evidence. The regression keeps the resulting image-assisted decision in the pending run and confirms that Resume makes no repeat unified request for it. [Before and after](evidence/processor/W49.proc-unified-signals-verify.md).
 
 ### S-097 · The cost estimate prices the one metadata call in Auto Date mode, which never makes it
 
@@ -1863,7 +1863,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift:433, :450`; `Views/Settings/SettingsEstimateFooter.swift:89, :106`; `Models/ProviderModels.swift:142`; `OCR/OCRProcessor+Tagging.swift:1019`.
 - **Suspected behaviour:** `llmTags` is true for Auto Date, so the estimate adds the image-page term and the trace; the pipeline makes one trace call per document and no item-field call. The overstatement predates the range in a different shape.
 - **Would confirm it:** `ItemFieldsTestDriver` near `:506`: estimate under `.autoDate` on a remote gateway; the tagging term includes the image-page term today. Clear if it equals the trace-only figure.
-- **Status:** `open` — `W49.proc-unified-signals-verify`.
+- **Status:** `fixed` by `W49.proc-unified-signals-verify` (2026-12-06, Codex GPT-6). Auto Date prices the standalone trace and the independent dating image pass where applicable. It excludes the unified metadata page charge. [Before and after](evidence/processor/W49.proc-unified-signals-verify.md).
 
 ### S-098 · The Local HD preset, the Output tab and OCRView still read the raw local checkbox after S-068
 

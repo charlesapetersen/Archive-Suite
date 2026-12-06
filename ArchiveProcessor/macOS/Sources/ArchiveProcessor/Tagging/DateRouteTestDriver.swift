@@ -682,11 +682,12 @@ enum DateRouteTestDriver {
         var models: Set<String> = []
         var taggingReply: [String: String] = [:]
         var traceReply: [String: String] = [:]
+        var nullDateMarker: String?
         var imageReply: [Int: String] = [:]
         /// W49.proc-metadata-unified-apply: the enclosure object each document's one call answers with.
         var enclosureReply: [String: [String: Any]] = [:]
-        /// The gateway does not serve the measured model: a 404 for it.
-        var refuseMeasured = false
+        /// The gateway refuses only unified requests carrying images.
+        var refuseUnifiedImages = false
     }
 
     nonisolated private static let markers = ["DOCA", "DOCE", "DOCB", "DOCC", "DOCD"]
@@ -696,7 +697,10 @@ enum DateRouteTestDriver {
         NetworkSession.testTransport = { request in
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             let message = (body?["messages"] as? [[String: Any]])?.first
-            let refused = wire.lock.withLock { wire.refuseMeasured && body?["model"] as? String == DateRoute.gatewayModel }
+            let refused = wire.lock.withLock {
+                wire.refuseUnifiedImages && UnifiedMetadataStub.isUnified(message?["content"])
+                    && UnifiedMetadataStub.imageCount(message?["content"]) > 0
+            }
             if refused {
                 return (Data(#"{"error": "model not found"}"#.utf8),
                         HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!)
@@ -712,6 +716,9 @@ enum DateRouteTestDriver {
                     wire.tagging += 1
                     wire.trace.append(marker)
                     if UnifiedMetadataStub.imageCount(message?["content"]) > 0 { wire.unifiedWithImages += 1 }
+                    if marker == wire.nullDateMarker {
+                        return #"{"kind":"memo","date":null}"#
+                    }
                     return UnifiedMetadataStub.compose(tagging: wire.taggingReply[marker] ?? "{}",
                                                        trace: wire.traceReply[marker],
                                                        enclosure: wire.enclosureReply[marker])
@@ -1309,18 +1316,78 @@ enum DateRouteTestDriver {
               ea.contains("1947") && !ea.contains("Date Uncertain") && ead?.evidenceClass == .text
               && ead?.image?.secondRole.first?.quote == "Rec'd MAR 9 1947")
 
-        // A gateway that does not serve the measured model: the trace asked again on the gateway's own model, no image
-        // pass, no interval, the route named as the gateway's own.
-        wire.lock.withLock { wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0; wire.refuseMeasured = true }
+        // S-095: only requests carrying the unified call's images fail. The text fallback still dates the document.
+        wire.lock.withLock {
+            wire.tagging = 0; wire.trace = []; wire.images = []; wire.models = []; wire.unifiedWithImages = 0
+            wire.refuseUnifiedImages = true
+        }
         let (other, oFiles2, _) = processor(gateway: gw, out: "othergw")
         await other.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
-        wire.lock.withLock { wire.refuseMeasured = false }
+        wire.lock.withLock { wire.refuseUnifiedImages = false }
         let oc = applied(other, oFiles2[3]), ocd = decision(other, oFiles2[3])
-        check("3 gateway without the measured model: dated on its own model, no image call, no interval",
+        check("3 gateway refusing unified images: dated on its own model without a separate image pass or interval",
               wire.trace.count == 5 && wire.images.isEmpty && wire.unifiedWithImages == 0
               && oc.contains("1947") && oc.contains("Date Uncertain")
-              && ocd?.measured == false && ocd?.route == "Gateway · Gateway"
-              && ocd?.imageNote == DateRoute.imageNoRoute, "\(wire.trace) \(wire.images) \(oc)")
+              && ocd?.measured == false && ocd?.route == "Gateway · Gateway", "\(wire.trace) \(wire.images) \(oc)")
+        let fallbackFailures = other.taggingFailureNames
+        check("3 S-095: the run reports the failed unified image call for every fallback",
+              Set(fallbackFailures.map(\.name)) == Set(oFiles2.map(\.lastPathComponent))
+              && fallbackFailures.allSatisfy { $0.reason.contains("image call failed") },
+              "\(fallbackFailures)")
+        check("3 S-095: the date note names the failed unified image call",
+              ocd?.imageNote.contains("metadata image call failed") == true, ocd?.imageNote ?? "<none>")
+        let summary = OCRProcessor.taggedSegmentsSuffix(
+            segments: other.segments.count, failures: other.unrecoveredTaggingFailureNames)
+            + OCRProcessor.taggingTextFallbackSuffix(other.taggingTextFallbackNames)
+        check("3 S-095: the completion summary counts the recovered results and identifies the text fallback",
+              summary.hasPrefix(" 5 segments tagged.") && summary.contains("Used text-only metadata")
+              && !summary.contains("no subject tags"), summary)
+        let fallbackOutput = tmp.appendingPathComponent("othergw", isDirectory: true)
+        other.writeLogFile(outputDirectory: fallbackOutput, enabled: true)
+        let fallbackLog = (try? fm.contentsOfDirectory(at: fallbackOutput, includingPropertiesForKeys: nil))?
+            .first(where: { $0.lastPathComponent.hasPrefix("ArchiveProcessor_Log_") })
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        check("3 S-095: the log names the text fallback and all five affected inputs",
+              fallbackLog.contains("Documents that used text-only metadata")
+              && oFiles2.allSatisfy { fallbackLog.contains($0.lastPathComponent + ": the unified metadata image call failed") },
+              fallbackLog)
+        let partial = await UnifiedMetadata.ask(
+            .init(texts: [texts[3]], near: [], pages: [(oFiles2[3], 0), (tmp.appendingPathComponent("missing.jpg"), 0)]),
+            backend: .init(provider: .gemini, model: route.model, apiKey: "", gateway: gw, localAgent: nil),
+            dayFirst: false, vocabulary: [])
+        check("3 S-095: a partial image set falls back to text and reports the encoding failure",
+              partial.raw != nil && !partial.measured && partial.failure?.contains("encoded") == true
+              && wire.unifiedWithImages == 0,
+              "measured=\(partial.measured), failure=\(partial.failure ?? "<none>"), image requests=\(wire.unifiedWithImages)")
+
+        // S-096: an explicit null date is an answer. It survives the pending-run journal and is reused on Resume.
+        let (nullDate, nullFiles, _) = processor(gateway: gw, out: "null-date")
+        let pending = OCRProcessor.PendingRun(
+            provider: .gemini, model: route.model, thinkingLevel: nil, fileURLs: nullFiles, outputDirectory: tmp,
+            enableTagging: true, enableCollectionSegmentation: false, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0, sendPreviousImage: false,
+            customPrompt: nil, startedAt: Date(), gatewayConfig: gw, completedResults: [:],
+            runtimeConfig: nullDate.makePendingRunSnapshot(imageScale: 1, gatewayConfig: gw))
+        var saved: OCRProcessor.PendingRun?
+        nullDate.activePendingRun = pending
+        nullDate.pendingRunSaveOverride = { saved = $0 }
+        wire.lock.withLock { wire.nullDateMarker = "DOCB" }
+        await nullDate.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
+        let roundTrip = saved.flatMap { try? JSONEncoder().encode($0) }
+            .flatMap { try? JSONDecoder().decode(OCRProcessor.PendingRun.self, from: $0) }
+        let nullDecision = decision(nullDate, nullFiles[2])
+        check("3 S-096: the image-assisted result after date null is kept in the pending run",
+              nullDecision?.evidenceClass == .image && roundTrip?.taggingProgress?.values.contains {
+                  $0.dating?.image?.ownEvidence?.quote == "March 30, 1961"
+              } == true, "saved \(roundTrip?.taggingProgress?.count ?? 0) documents")
+        nullDate.activePendingRun = roundTrip ?? pending
+        wire.lock.withLock { wire.trace = [] }
+        await nullDate.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: tmp)
+        check("3 S-096: Resume reuses the null-date reply without another unified call for DOCB",
+              !wire.trace.contains("DOCB"), "\(wire.trace)")
+        wire.lock.withLock { wire.nullDateMarker = nil }
+        nullDate.pendingRunSaveOverride = nil
+        nullDate.activePendingRun = nil
         check("3 the decision names the measured route", cd?.route == "Gateway · gemini-3.7-flash")
 
         // A direct key: no measured image route, so step 2 is skipped and says so; the trace call takes the run's route.
