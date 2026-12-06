@@ -21187,3 +21187,9 @@ the same three lines and landing them separately would silently revert part of t
   Verified on scratch fixtures with Reader unit tests, off-screen Tart XCUITests for history, text editing, pane focus, preview and tab switching, and the light-mode accessibility audit. The write-surface lint passed under the shared heavy-work lock.
   No migration written: nothing to migrate.
   <!-- /W52.reader-keyboard-nav -->
+
+- [x] **W50.rc-android-release-apk-build — Build the signed Android 1.0.0 Release APK with the release Drive OAuth client [S]** · §Archive Suite 1.0 release readiness — W50.rc (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Built `/tmp/ArchiveCapture-1.0.0.apk` (package `com.archiveprocessor.capture`, version code `1`) under the shared heavy-work lock. The APK passed signature verification with the long-lived release certificate and matched both recorded fingerprints. Its manifest and bytecode contain the configured release Drive OAuth redirect and client ID, supplied through gitignored `local.properties`.
+  All 94 Android unit and Compose tests passed under the lock, and screenshots matched their goldens. [Build evidence and handoff for Android Drive sign-in](execution-plans/items/W50.rc-android-release.md#long-lived-key-release-apk-2026-12-06).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc-android-release-apk-build -->
