@@ -33,6 +33,8 @@ public struct NoteIndexRow: Sendable {
     /// for the FTS `links` column (weight 3). A name lives in the block header, which the body never carries;
     /// only a thumbnail's `![display](thumb)` line put it in the body, so a text-only source was unsearchable.
     public var linkedDocs: String = ""
+    /// One row per valid passage, including repeated references to the same source block.
+    var extractPassages: [ExtractPassage] = []
 }
 
 extension NoteIndexRow {
@@ -47,6 +49,7 @@ extension NoteIndexRow {
         let fullBody = MarkdownSearchText.strippingTags(item.trailingBodyRaw.map { $0 + "\n" + bodyText } ?? bodyText)
         let encoder = JSONEncoder()
         let tagsJSON = (try? encoder.encode(item.tags)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let passages = item.blocks.compactMap(ExtractPassage.init)
         self.init(
             id: item.id,
             mtime: mtime,
@@ -62,12 +65,13 @@ extension NoteIndexRow {
             created: item.created,
             modified: item.modified,
             managedTags: tagsJSON,
-            sourceCount: item.blocks.distinctSourceNoteCount,
+            sourceCount: Set(passages.map(\.noteID)).count,
             roundup: item.roundup,
             sentWith: item.sentWith,
             sentWithUncertain: item.sentWith != nil && item.sentWithUncertain,
             displayCalendar: item.displayCalendar,
-            linkedDocs: Self.linkedDocNames(item.blocks)
+            linkedDocs: Self.linkedDocNames(item.blocks),
+            extractPassages: item.kind == .extract ? passages : []
         )
     }
 

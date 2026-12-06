@@ -740,6 +740,9 @@ packages/ArchiveNotesCore/Sources/ArchiveNotesCore/
     NoteIndexRow.swift             NoteIndexRow (extraction payload) + ItemSummary (list/sort projection);
                                    both carry sourceCount/sourceNoteCount (distinct source notes) (W7-S4)
     NotesIndex.swift               actor — FTS5 + items table + org CRUD (folders/memberships/templates);
+                                   extract_sources serves reverse provenance by source note UUID (W52.notes-extract-back-index).
+                                   First open against an older cache marks extracts for a Markdown reread;
+                                   the normal indexing pass backfills them and retains the folder graph.
                                    allSummaries() list projection (W6-S3); items.source_count column +
                                    additive migration (W7-S4); open() is ALL-OR-NOTHING — a failed
                                    PRAGMA/migration/schema step discards the handle (W23.m9);

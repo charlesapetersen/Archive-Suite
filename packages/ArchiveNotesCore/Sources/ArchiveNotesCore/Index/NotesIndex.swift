@@ -2,9 +2,8 @@ import Foundation
 import SQLite3
 import ArchiveCore
 
-/// A disposable, rebuildable full-text index over Archive Notes items, backed by the
-/// **system SQLite** FTS5 engine. The filesystem + front-matter remain the source of truth;
-/// deleting this DB loses nothing (it re-indexes on next launch).
+/// The SQLite database for Archive Notes. Item summaries, full-text search, and extract
+/// provenance are caches rebuilt from Markdown. Organization tables hold durable data.
 ///
 /// Forked from Reader's `ContentIndex`, adapted for UUID-keyed items with prose-tuned
 /// BM25 weights (title=10, tags=6, linked-document names=3, body=1) per §1.4/§16.5 of the overview.
@@ -144,6 +143,7 @@ public actor NotesIndex {
 
         // FTS5 search table: prose-tuned columns. `id` is UNINDEXED (lookup key, not searchable).
         try exec("CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(title, tags, links, body, id UNINDEXED);")
+        try createExtractSources()
 
         // Organizational tables (app-owned durable data — NOT pruned by mtime).
         try exec("""
@@ -207,6 +207,36 @@ public actor NotesIndex {
         try exec("PRAGMA foreign_keys = ON;")
     }
 
+    /// Create the cache and invalidate existing extracts in the same transaction. Their links only
+    /// exist in Markdown, so the normal indexing pass rereads even extracts whose files haven't changed.
+    /// NULL stays pending across interrupted builds and is accepted by the normal upsert.
+    private func createExtractSources() throws {
+        let existsSQL = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'extract_sources';"
+        guard try scalarInt(existsSQL) == 0 else { return }
+        try exec("BEGIN IMMEDIATE;")
+        do {
+            // A second connection may have finished setup while this one waited for the write lock.
+            if try scalarInt(existsSQL) == 0 {
+                try exec("""
+                    CREATE TABLE extract_sources(
+                        extract_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+                        passage_ordinal INTEGER NOT NULL,
+                        source_note_id TEXT NOT NULL,
+                        source_block_id TEXT,
+                        source_block_index INTEGER,
+                        PRIMARY KEY(extract_id, passage_ordinal)
+                    ) WITHOUT ROWID;
+                    CREATE INDEX extract_sources_by_note ON extract_sources(source_note_id);
+                    UPDATE items SET mtime = NULL WHERE kind = 'extract';
+                    """)
+            }
+            try exec("COMMIT;")
+        } catch {
+            try? exec("ROLLBACK;")
+            throw error
+        }
+    }
+
     /// Give a pre-W23.m15 `memberships` table its `folder_id` foreign key — the standard SQLite
     /// rebuild, since a constraint cannot be added in place. A no-op once the FK is present, so it
     /// costs one `PRAGMA` per launch thereafter.
@@ -264,7 +294,9 @@ public actor NotesIndex {
     /// All stored (uuid-string, mtime) pairs in one query — the indexer pulls this once to
     /// partition items into work (mtime differs) vs skipped.
     public func existingMTimes() -> [String: Double] {
-        guard let stmt = prepare("SELECT id, mtime FROM items WHERE roundup IS NOT NULL;") else { return [:] }
+        guard let stmt = prepare("""
+            SELECT id, mtime FROM items WHERE roundup IS NOT NULL AND mtime IS NOT NULL;
+            """) else { return [:] }
         defer { sqlite3_finalize(stmt) }
         var map: [String: Double] = [:]
         while sqlite3_step(stmt) == SQLITE_ROW {
@@ -302,7 +334,9 @@ public actor NotesIndex {
             bindText(sel, 1, idStr)
             if sqlite3_step(sel) == SQLITE_ROW {
                 rowid = sqlite3_column_int64(sel, 0)
-                storedMtime = sqlite3_column_double(sel, 1)
+                if sqlite3_column_type(sel, 1) != SQLITE_NULL {
+                    storedMtime = sqlite3_column_double(sel, 1)
+                }
             }
             sqlite3_finalize(sel)
         }
@@ -335,6 +369,7 @@ public actor NotesIndex {
                 sqlite3_bind_int64(stmt, 17, rowid)
             }
             try insertFTS(rowid: rowid, row: row)
+            try run("DELETE FROM extract_sources WHERE extract_id = ?;") { bindText($0, 1, idStr) }
         } else {
             // Insert new row.
             try run("""
@@ -348,6 +383,29 @@ public actor NotesIndex {
             }
             let newRow = sqlite3_last_insert_rowid(db)
             try insertFTS(rowid: newRow, row: row)
+        }
+        try insertExtractPassages(row.extractPassages, extractID: idStr)
+    }
+
+    private func insertExtractPassages(_ passages: [ExtractPassage], extractID: String) throws {
+        guard !passages.isEmpty else { return }
+        guard let stmt = prepare("""
+            INSERT INTO extract_sources(extract_id, passage_ordinal, source_note_id, source_block_id, source_block_index)
+            VALUES(?, ?, ?, ?, ?);
+            """) else { throw IndexError.sql(lastMessage) }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, extractID)
+        for (ordinal, passage) in passages.enumerated() {
+            sqlite3_bind_int64(stmt, 2, Int64(ordinal))
+            bindText(stmt, 3, passage.noteID.uuidString)
+            if let id = passage.blockID { bindText(stmt, 4, id.uuidString) } else { sqlite3_bind_null(stmt, 4) }
+            if let index = passage.blockIndex {
+                sqlite3_bind_int64(stmt, 5, Int64(index))
+            } else {
+                sqlite3_bind_null(stmt, 5)
+            }
+            guard sqlite3_step(stmt) == SQLITE_DONE else { throw IndexError.sql(lastMessage) }
+            sqlite3_reset(stmt)
         }
     }
 
@@ -379,6 +437,38 @@ public actor NotesIndex {
             self.bindText(stmt, 5, row.body)
             self.bindText(stmt, 6, row.id.uuidString)
         }
+    }
+
+    // MARK: - Extract provenance
+
+    // Keep the source-note seek outside the join, even when the planner has no table statistics.
+    static let extractsDerivedSQL = """
+        SELECT sources.extract_id, items.title, sources.source_block_id, sources.source_block_index
+        FROM extract_sources AS sources
+        CROSS JOIN items ON items.id = sources.extract_id
+        WHERE sources.source_note_id = ?
+        ORDER BY sources.extract_id, sources.passage_ordinal;
+        """
+
+    /// Resolve reverse provenance using only matching passage rows and their extract titles.
+    public func extractsDerived(from noteID: UUID) -> [DerivedExtractRef] {
+        guard let stmt = prepare(Self.extractsDerivedSQL) else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, noteID.uuidString)
+        var extracts: [UUID: (title: String, passages: [ExtractPassage])] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let rawID = sqlite3_column_text(stmt, 0),
+                  let id = UUID(uuidString: String(cString: rawID)) else { continue }
+            let title = sqlite3_column_text(stmt, 1).map { String(cString: $0) } ?? ""
+            let blockID = sqlite3_column_text(stmt, 2).flatMap { UUID(uuidString: String(cString: $0)) }
+            let blockIndex = sqlite3_column_type(stmt, 3) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(stmt, 3))
+            extracts[id, default: (title, [])].passages.append(
+                ExtractPassage(noteID: noteID, blockID: blockID, blockIndex: blockIndex)
+            )
+        }
+        return extracts.map { id, entry in
+            DerivedExtractRef(id: id, title: entry.title, passages: entry.passages)
+        }.sorted(by: DerivedExtractRef.orderedByTitle)
     }
 
     // MARK: - Search
@@ -465,7 +555,8 @@ public actor NotesIndex {
 
     // MARK: - Pruning
 
-    /// Delete items by UUID from both the items and FTS tables. Batches of 500 rows per
+    /// Delete items by UUID from the items and FTS tables. Owned extract passages cascade;
+    /// deleting a source note leaves provenance in its snapshot extracts. Batches of 500 rows per
     /// transaction. Fully synchronous within each transaction (no await between BEGIN/COMMIT).
     public func deleteItems(_ ids: [UUID]) throws {
         guard !ids.isEmpty else { return }

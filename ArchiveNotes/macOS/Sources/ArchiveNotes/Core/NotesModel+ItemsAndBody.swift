@@ -65,19 +65,10 @@ extension NotesModel {
         }
     }
 
-    /// W49.notes-block-ids: reverse back-index returning all snapshot extracts derived from `noteId`.
+    /// Reverse provenance from the same index used for the item list.
     func extractsDerivedFrom(noteId: UUID) async -> [DerivedExtractRef] {
-        guard let noteStore else { return [] }
-        let extractIDs = allItems.filter { $0.kind == .extract }.map(\.id)
-        guard !extractIDs.isEmpty else { return [] }
-        var loaded: [Item] = []
-        loaded.reserveCapacity(extractIDs.count)
-        for id in extractIDs {
-            if let item = try? await noteStore.load(id) {
-                loaded.append(item)
-            }
-        }
-        return ExtractBackIndex(items: loaded).extractsDerived(from: noteId)
+        guard let index = await openIndexForQuery() else { return [] }
+        return await index.extractsDerived(from: noteId)
     }
 
     /// Duplicate Note (W49.notes-polish-small): a copy titled "<title> copy" with the note's fields, body and

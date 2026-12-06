@@ -2,7 +2,7 @@ import Testing
 import Foundation
 import AppKit
 @testable import ArchiveNotes
-import ArchiveNotesCore
+@testable import ArchiveNotesCore
 
 // W7-S2 (c) — the model-level Create / Append-Extract actions the Extract-menu commands drive. Runs
 // against a scratch `mktemp` store (Prime Directive #1 — never a real store or corpus) and asserts the
@@ -127,6 +127,10 @@ struct ExtractCommandTests {
         #expect(onDisk.blocks.first?.kind == .notePassage)
         #expect(onDisk.blocks.first?.markdown == "Hello")
         #expect(onDisk.blocks.first?.source?.notePassageTarget?.block == 3)
+
+        let derived = await env.model.extractsDerivedFrom(noteId: src.sourceNoteId)
+        #expect(derived.map(\.id) == [id])
+        #expect(derived.first?.referencedBlockIndices == [3])
     }
 
     @Test("createExtract keeps its default date in front matter without writing Finder tags")
@@ -162,9 +166,10 @@ struct ExtractCommandTests {
     @Test("appendToExtract adds a cross-note segment to an existing extract")
     func appendSegment() async throws {
         let env = try await makeEnv(); defer { Task { await cleanup(env) } }
-        let id = try #require(await env.model.createExtract(from: source("From A here", length: 6, ordinal: 0)))
-        await env.model.appendToExtract(id, from: source("Second passage", length: 6, ordinal: 2,
-                                                          title: "Note B", date: "1972"))
+        let first = source("From A here", length: 6, ordinal: 0)
+        let second = source("Second passage", length: 6, ordinal: 2, title: "Note B", date: "1972")
+        let id = try #require(await env.model.createExtract(from: first))
+        await env.model.appendToExtract(id, from: second)
         let onDisk = try await env.store.load(id)
         #expect(onDisk.blocks.count == 2)
         // Bodies survive the round-trip; a non-newline-terminated middle body gains the separating
@@ -174,6 +179,50 @@ struct ExtractCommandTests {
         #expect(onDisk.blocks.allSatisfy { $0.kind == .notePassage })
         // The two segments link to different source notes (segmentation, §D7).
         #expect(onDisk.blocks[0].source?.notePassageTarget?.id != onDisk.blocks[1].source?.notePassageTarget?.id)
+        #expect(await env.model.extractsDerivedFrom(noteId: first.sourceNoteId).map(\.id) == [id])
+        #expect(await env.model.extractsDerivedFrom(noteId: second.sourceNoteId).map(\.id) == [id])
+    }
+
+    @Test("An older cache backfills unchanged extracts on the normal indexing pass")
+    func rebuildsLegacyExtractProvenance() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let noteID = try #require(await env.model.newItem(kind: .note, in: nil, from: nil))
+        let selection = FakeSelectionSource(sourceNoteId: noteID, fullText: "Snapshot",
+                                            selectedRanges: [NSRange(location: 0, length: 8)],
+                                            blockRanges: [(0, NSRange(location: 0, length: 8))])
+        let extractID = try #require(await env.model.createExtract(from: selection))
+        let extractURL = try await env.store.mdURL(for: extractID)
+        let bytes = try Data(contentsOf: extractURL)
+        let before = await env.index.existingMTimes()
+        try #require(before[extractID.uuidString] != nil)
+        try #require(before[noteID.uuidString] != nil)
+        let memberships = try await env.index.allMemberships()
+
+        // Reproduce the old schema while retaining the already-indexed items and their mtimes.
+        try await env.index.executeForTesting("DROP TABLE extract_sources;")
+        await env.index.close()
+        try await env.index.open()
+        let pending = await env.index.existingMTimes()
+        #expect(pending[extractID.uuidString] == nil)
+        #expect(pending[noteID.uuidString] == before[noteID.uuidString])
+        #expect(try await env.index.allMemberships() == memberships)
+
+        // An app quit before the backfill must leave the same extract eligible on the next launch.
+        await env.index.close()
+        let model = NotesModel(organization: env.model.organization, index: env.index,
+                               noteStore: env.store, indexer: NotesIndexer(index: env.index))
+        await model.buildIndexFromDisk()
+        #expect(model.indexFailure == nil)
+        #expect(await env.index.existingMTimes() == before)
+        #expect(try Data(contentsOf: extractURL) == bytes)
+        #expect(try await env.index.allMemberships() == memberships)
+        let indexedOnly = NotesModel(organization: model.organization, index: env.index)
+        #expect(await indexedOnly.extractsDerivedFrom(noteId: noteID).map(\.id) == [extractID])
+
+        await env.index.close()
+        try await env.index.open()
+        #expect(await env.index.existingMTimes() == before)
+        #expect(await model.extractsDerivedFrom(noteId: noteID).map(\.id) == [extractID])
     }
 
     @Test("createExtract routes the new extract through the open channel (select + raise, W14.4 b)")

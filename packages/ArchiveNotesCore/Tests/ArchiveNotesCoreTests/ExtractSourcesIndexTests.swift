@@ -1,0 +1,172 @@
+import Foundation
+import SQLite3
+import Testing
+@testable import ArchiveNotesCore
+
+@Suite("SQLite extract provenance")
+struct ExtractSourcesIndexTests {
+    private func makeExtract(title: String, blocks: [Block], id: UUID = UUID()) -> Item {
+        Item(id: id, kind: .extract, title: title, dateUncertain: false, tags: [], zotero: [],
+             roundup: false, created: Date(), modified: Date(), schema: 1, blocks: blocks,
+             unknownFrontMatter: [])
+    }
+
+    private func passage(_ noteID: UUID, index: Int, blockID: UUID? = nil) -> Block {
+        Block(kind: .notePassage,
+              source: .notePassage(sourceNoteId: noteID, sourceBlockIndex: index,
+                                   sourceTitle: "Source", sourceDateDisplay: "", sourceBlockId: blockID),
+              markdown: "Snapshot", unknownHeaderFields: [])
+    }
+
+    private func withIndex(_ test: (NotesIndex, URL) async throws -> Void) async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("extract-index-\(UUID())")
+        let url = dir.appendingPathComponent("index.sqlite")
+        let index = NotesIndex(url: url)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try await index.open()
+        do {
+            try await test(index, url)
+        } catch {
+            await index.close()
+            throw error
+        }
+        await index.close()
+    }
+
+    @Test func projectsRepeatedPassagesAndPreservesSnapshotProvenance() async throws {
+        try await withIndex { index, _ in
+            let sourceID = UUID()
+            let otherID = UUID()
+            let blockA = UUID()
+            let blockB = UUID()
+            let malformed = Block(kind: .notePassage, source: SourceAnchor(noteRef: "invalid"),
+                                  markdown: "Invalid", unknownHeaderFields: [])
+            let noBlock = Block(kind: .notePassage,
+                                source: SourceAnchor(noteRef: "archivenotes://note/\(sourceID)"),
+                                markdown: "Whole note", unknownHeaderFields: [])
+            let extract = makeExtract(title: "Zebra", blocks: [
+                passage(sourceID, index: 7, blockID: blockB),
+                passage(otherID, index: 1),
+                passage(sourceID, index: 2, blockID: blockA),
+                passage(sourceID, index: 7, blockID: blockB),
+                passage(sourceID, index: 0), // Older passage without a durable block ID.
+                noBlock, malformed,
+            ])
+            let earlier = makeExtract(title: "apple", blocks: [passage(sourceID, index: 3)])
+            var source = makeExtract(title: "Source", blocks: [], id: sourceID)
+            source.kind = .note
+            let items = [source, extract, earlier]
+            try await index.upsertBatch(items.map { NoteIndexRow(item: $0, mtime: 10) })
+
+            let matching = await index.extractsDerived(from: sourceID)
+            #expect(matching == ExtractBackIndex(items: items).extractsDerived(from: sourceID))
+            #expect(matching.map(\.id) == [earlier.id, extract.id])
+            #expect(matching.last?.passageCount == 5)
+            #expect(matching.last?.referencedBlockIds == [blockB, blockA])
+            #expect(matching.last?.referencedBlockIndices == [0, 2, 7])
+            #expect(await index.extractsDerived(from: otherID).map(\.id) == [extract.id])
+
+            try await index.deleteItems([sourceID])
+            #expect(await index.extractsDerived(from: sourceID) == matching)
+            try await index.deleteItems([earlier.id, extract.id])
+            #expect(await index.extractsDerived(from: sourceID).isEmpty)
+            #expect(await index.extractsDerived(from: otherID).isEmpty)
+
+            // Restoring the same UUID must be able to insert fresh passage rows.
+            let restored = makeExtract(title: "Restored", blocks: [passage(otherID, index: 4)], id: extract.id)
+            try await index.upsertBatch([NoteIndexRow(item: restored, mtime: 20)])
+            #expect(await index.extractsDerived(from: otherID).first?.referencedBlockIndices == [4])
+            #expect(await index.extractsDerived(from: sourceID).isEmpty)
+        }
+    }
+
+    @Test func replacesPassagesAtomicallyAndRejectsOlderProjections() async throws {
+        try await withIndex { index, _ in
+            let sourceID = UUID()
+            let otherID = UUID()
+            let original = makeExtract(title: "Original", blocks: [passage(sourceID, index: 1)])
+            let changed = makeExtract(title: "Changed", blocks: [passage(otherID, index: 2)], id: original.id)
+            let oldRow = NoteIndexRow(item: original, mtime: 10)
+            let newRow = NoteIndexRow(item: changed, mtime: 20)
+            try await index.upsertBatch([oldRow])
+
+            #if DEBUG
+            try await index.executeForTesting("""
+                CREATE TRIGGER reject_passage BEFORE INSERT ON extract_sources
+                BEGIN SELECT RAISE(ABORT, 'test passage failure'); END;
+                """)
+            await #expect(throws: NotesIndex.IndexError.self) {
+                try await index.upsertBatch([newRow])
+            }
+            #expect(await index.extractsDerived(from: sourceID).map(\.title) == ["Original"])
+            #expect(await index.extractsDerived(from: otherID).isEmpty)
+            #expect(await index.search("Original") == [original.id])
+            #expect(await index.search("Changed").isEmpty)
+            try await index.executeForTesting("DROP TRIGGER reject_passage;")
+            #endif
+
+            try await index.upsertBatch([newRow, oldRow])
+            #expect(await index.extractsDerived(from: sourceID).isEmpty)
+            #expect(await index.extractsDerived(from: otherID).map(\.title) == ["Changed"])
+
+            var converted = changed
+            converted.kind = .note
+            try await index.upsertBatch([NoteIndexRow(item: converted, mtime: 30)])
+            #expect(await index.extractsDerived(from: otherID).isEmpty)
+        }
+    }
+
+    @Test func lookupWorkStaysFlatAcrossFiveThousandUnrelatedExtracts() async throws {
+        try await withIndex { index, url in
+            let sourceID = UUID()
+            let unrelatedID = UUID()
+            let target = makeExtract(title: "Target", blocks: [passage(sourceID, index: 1)])
+            let unrelatedBlock = passage(unrelatedID, index: 1)
+            let unrelated = makeExtract(title: "Unrelated", blocks: [unrelatedBlock])
+            // Keep the neighboring source key present in both runs: hitting the end of the index
+            // can skip an instruction that would check the next key against the query bounds.
+            try await index.upsertBatch([target, unrelated].map { NoteIndexRow(item: $0, mtime: 10) })
+            let small = try lookupSteps(dbURL: url, noteID: sourceID)
+
+            for _ in 0..<10 {
+                let rows = (0..<500).map { _ in
+                    NoteIndexRow(item: makeExtract(title: "Unrelated", blocks: [unrelatedBlock]),
+                                 mtime: 10)
+                }
+                try await index.upsertBatch(rows)
+            }
+            #expect(await index.indexedCount() == 5_002)
+            let large = try lookupSteps(dbURL: url, noteID: sourceID)
+            #expect(large == small, "The production query must do the same work for the same matches.")
+
+            // VM steps above catch a scan even if a machine is too fast for timing to catch it.
+            // Median per-call latency also checks the interactive target without relying on one sample.
+            let clock = ContinuousClock()
+            var samples: [Duration] = []
+            for _ in 0..<101 {
+                let start = clock.now
+                let matches = await index.extractsDerived(from: sourceID)
+                samples.append(start.duration(to: clock.now))
+                try #require(matches.map(\.id) == [target.id])
+            }
+            let median = samples.sorted()[50]
+            print("Extract provenance lookup: \(small) VM steps at 2 extracts, \(large) at 5,002. Median \(median).")
+            #expect(median < .milliseconds(1))
+        }
+    }
+
+    private func lookupSteps(dbURL: URL, noteID: UUID) throws -> Int32 {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        try #require(sqlite3_open_v2(dbURL.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        try #require(sqlite3_prepare_v2(handle, NotesIndex.extractsDerivedSQL, -1, &statement, nil) == SQLITE_OK)
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        try #require(sqlite3_bind_text(statement, 1, noteID.uuidString, -1, transient) == SQLITE_OK)
+        try #require(sqlite3_step(statement) == SQLITE_ROW)
+        try #require(sqlite3_step(statement) == SQLITE_DONE)
+        #expect(sqlite3_stmt_status(statement, SQLITE_STMTSTATUS_FULLSCAN_STEP, 0) == 0)
+        return sqlite3_stmt_status(statement, SQLITE_STMTSTATUS_VM_STEP, 0)
+    }
+}

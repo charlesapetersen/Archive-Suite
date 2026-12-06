@@ -24,6 +24,40 @@ public struct DerivedExtractRef: Identifiable, Equatable, Sendable {
     }
 }
 
+/// One passage's provenance, in the order it occurs in the extract.
+struct ExtractPassage: Sendable {
+    let noteID: UUID
+    let blockID: UUID?
+    let blockIndex: Int?
+
+    init(noteID: UUID, blockID: UUID?, blockIndex: Int?) {
+        self.noteID = noteID
+        self.blockID = blockID
+        self.blockIndex = blockIndex
+    }
+
+    init?(_ block: Block) {
+        guard block.kind == .notePassage, let source = block.source,
+              let target = source.notePassageTarget else { return nil }
+        self.init(noteID: target.id, blockID: source.sourceBlockId, blockIndex: target.block)
+    }
+}
+
+extension DerivedExtractRef {
+    init(id: UUID, title: String, passages: [ExtractPassage]) {
+        var seenBlockIDs: Set<UUID> = []
+        let blockIDs = passages.compactMap(\.blockID).filter { seenBlockIDs.insert($0).inserted }
+        let blockIndices = Set(passages.compactMap(\.blockIndex)).sorted()
+        self.init(id: id, title: title, passageCount: passages.count,
+                  referencedBlockIds: blockIDs, referencedBlockIndices: blockIndices)
+    }
+
+    static func orderedByTitle(_ lhs: Self, _ rhs: Self) -> Bool {
+        let order = lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+        return order == .orderedSame ? lhs.id.uuidString < rhs.id.uuidString : order == .orderedAscending
+    }
+}
+
 /// Pure, deterministic reverse index from source note UUID -> derived extracts.
 public struct ExtractBackIndex: Equatable, Sendable {
     private var bySourceNote: [UUID: [DerivedExtractRef]]
@@ -31,38 +65,15 @@ public struct ExtractBackIndex: Equatable, Sendable {
     public init(items: [Item]) {
         var acc: [UUID: [DerivedExtractRef]] = [:]
         for item in items where item.kind == .extract {
-            var passagesBySource: [UUID: (count: Int, blockIds: [UUID], indices: [Int])] = [:]
-            for block in item.blocks where block.kind == .notePassage {
-                guard let target = block.source?.notePassageTarget else { continue }
-                var entry = passagesBySource[target.id] ?? (0, [], [])
-                entry.count += 1
-                if let bid = block.source?.sourceBlockId, !entry.blockIds.contains(bid) {
-                    entry.blockIds.append(bid)
-                }
-                if let bIdx = target.block, !entry.indices.contains(bIdx) {
-                    entry.indices.append(bIdx)
-                }
-                passagesBySource[target.id] = entry
-            }
-            for (sourceId, entry) in passagesBySource {
+            let passagesBySource = Dictionary(grouping: item.blocks.compactMap(ExtractPassage.init), by: \.noteID)
+            for (sourceId, passages) in passagesBySource {
                 acc[sourceId, default: []].append(
-                    DerivedExtractRef(
-                        id: item.id,
-                        title: item.title,
-                        passageCount: entry.count,
-                        referencedBlockIds: entry.blockIds,
-                        referencedBlockIndices: entry.indices.sorted()
-                    )
+                    DerivedExtractRef(id: item.id, title: item.title, passages: passages)
                 )
             }
         }
         for key in acc.keys {
-            acc[key]?.sort {
-                if $0.title.localizedCaseInsensitiveCompare($1.title) != .orderedSame {
-                    return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-                }
-                return $0.id.uuidString < $1.id.uuidString
-            }
+            acc[key]?.sort(by: DerivedExtractRef.orderedByTitle)
         }
         self.bySourceNote = acc
     }
