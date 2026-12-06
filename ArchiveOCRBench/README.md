@@ -112,6 +112,11 @@ relabel-screen targets, the historical references, and the paired document inter
 
 The December 5 reference corrections are reflected in NES and word F1 for all 61 routes in `ocr-pages.csv` and both table-only FarmShare variants. Separate experiments scored on an older reference retain the “earlier truth” label. [Measurement card and offline replay results](../ArchiveProcessor/segbench-results/ocr-96-rescore-truth-fixes.md).
 
+The LayoutLMv3 comparison in part 7 reads `licence-freed-rest.json`. It shows ink coverage and retained
+Vision words for LayoutLMv3 and PP-DocLayoutV3, including a replay of the outside-region newspaper fallback.
+HunyuanOCR-1.5's historical points remain in the OCR charts with its retirement recorded in the table note.
+[Results and measurement card](../ArchiveProcessor/segbench-results/licence-freed-rest.md).
+
 ## Completeness rule
 
 Owner, 2026-10-21: when the bench page is updated, everything measured that a chart can take goes on it. A route

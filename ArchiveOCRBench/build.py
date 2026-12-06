@@ -107,6 +107,7 @@ LAYOUT_ORDER_LR = RESULTS / "licence-sweep-layoutreader.json"  # W46.licence-fre
 LAYOUT_ORDER_PAID = RESULTS / "layout-order-paid.json"  # W46.layout-order-paid: Gemini 3.7 Flash's blocks in its order
 DEWARP_GUARD_REAL5 = RESULTS / "dewarp-guard-real5.json"  # W46.dewarp-guard: Apple Vision on Real5 Warping, raw/quad/UVDoc
 LAYOUT_PHOTO = RESULTS / "layout-photo.json"  # W46.layout-photo: layout_photo.py score, four detectors feeding GLM-OCR
+LICENCE_REST = RESULTS / "licence-freed-rest.json"
 LAYOUT_PARTITION = RESULTS / "layout-partition-score.json"  # W46.layout-partition-score: the app's newspaper partition on L9
 LAYOUT_PARTITION_FIX = RESULTS / "layout-partition-fix.json"  # W46.layout-partition-fix: the fixed partition, same reads
 RERUN_NOISE = RESULTS / "ocr-rerun-noise.json"  # W46.ocr-rerun-noise: ocr_rerun_noise.py report, the 96 read three times
@@ -1537,6 +1538,13 @@ def layout_partition():
     return out
 
 
+def licence_freed_rest():
+    if not LICENCE_REST.exists():
+        return None
+    layout = json.loads(LICENCE_REST.read_text())["layout"]
+    return {key: layout[key] for key in ("coverage", "l9_vision", "owner_vision")}
+
+
 def dewarp_real5():
     """W46.dewarp-guard's Real5 table: Apple Vision on the Warping folder's raw photograph, quad crop and UVDoc image,
     and the own-sheet guard's pass count and guarded figure (an arm where the guard passes, raw where it does not)."""
@@ -2281,7 +2289,8 @@ def main():
              "capture_ladder": json.loads(CAPTURE.read_text()) if CAPTURE.exists() else None,
              "vision_reread": vision_reread(), "vision_unfiltered": vision_unfiltered(), "rotation": rotation(),
              "loops": json.loads(LOOPS.read_text()) if LOOPS.exists() else None, "regions": regions,
-             "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect()}
+             "layout_order": layout_order(), "layout_photo": layout_photo(layout_photo_data), "layout_partition": layout_partition(), "dewarp_real5": dewarp_real5(), "logprob": logprob(), "postread": postread(), "postcorrect": postcorrect(),
+             "licence_freed_rest": licence_freed_rest()}
     if GPT_SUBSCRIPTION_OCR.exists():
         built["gpt_subscription_ocr"] = json.loads(GPT_SUBSCRIPTION_OCR.read_text())
     if GPT_OCR_ASTRA_TERRA.exists():

@@ -215,7 +215,14 @@ not worth the owner's time unless he wants it measured as named.
   Zenodo record holds b-mod_lines.zip alone), so it cannot test a page-level capture sharpness cut. Its line-level
   difficulty labels might test a line-level one, which is not a question on the queue.
 
+## Follow-up
+
+[W46.licence-freed-rest](licence-freed-rest.md) closes the remaining candidates. The owner retired HunyuanOCR-1.5
+on 2026-12-06 after an incomplete Colab attempt on the 895. The figures above remain the record of the November run.
+
 ## Not run
+
+This section records what was left out of the November sweep.
 
 - **LensVLM-9B** (apple, AMLR). A Qwen3.5-9B fine-tune that answers questions over compressed renderings of text,
   using tools to expand pages. It is not an OCR model. Qwen3.5-9B itself is measured on the 96 (4-bit, 91.95 strict),

@@ -21303,3 +21303,10 @@ the same three lines and landing them separately would silently revert part of t
   Rebuilt ArchiveOCRBench and verified 29 ArchiveOCRBench and 90 focused segbench Python tests. The private benchmark cache retains the paid replies, request ledger and scoring scripts for offline replay.
   No migration written: nothing to migrate.
   <!-- /W46.p21-glm-rerun-floor -->
+- [x] **W46.licence-freed-rest — the licence-freed models W46.licence-freed-sweep did not pilot [S]** · §Document processing review — W46 (owner, 2026-10-20) (lane: segbench) (uses: light,machine) — Promoted to 1.0 (owner, 2026-12-04). CLOSED 2026-12-06 (this commit; [results and measurement card](ArchiveProcessor/segbench-results/licence-freed-rest.md)).
+  LayoutLMv3 vs PP-DocLayoutV3 on 114 pages (15 L9, 96 owner, 3 agreement-only): −24.1 ink-coverage points on the 96 and +27.2 on L9. On L9 the broad boxes often span several articles. A cached Vision-line replay showed that the existing outside-region fill captures the gain of adding LayoutLMv3 to PP. Keep PP and the current newspaper routing.
+  HunyuanOCR-1.5 retired by owner 2026-12-06: −0.038 strict NES against LightOnOCR-3 4B 8-bit on the 96, about 58.5 s/page in the incomplete L4 run (at least 650/895 at the 12-hour cap). The public half is closed.
+  DE-GAN and DocEnTr had 96 and 41 cached outputs. The existing negative enhancement results and the busy local compute queue made further reads a low priority for the pick.
+  DocDiff weights are cached and its OCR arm is unmeasured. BLN600's existing 40-excerpt Vision result stands. The YOLOv8s signature weights require account acceptance and DocTr++ still lacks a public checkpoint. Rebuilt ArchiveOCRBench. No new Colab or paid calls.
+  No migration written: nothing to migrate.
+  <!-- /W46.licence-freed-rest -->

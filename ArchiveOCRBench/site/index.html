@@ -696,6 +696,14 @@ footer p { font-size: 13px; }
     <div class="tbl"><table><thead><tr><th>Arm</th><th>Strict NES</th><th>Δ NES</th><th>Order-free F1</th><th>Δ F1</th><th>Missed /100 words</th><th>Added /100 words</th><th>Requests</th><th>Capped pages</th><th>Reading s</th></tr></thead><tbody id="lpart-rows"></tbody></table></div>
   </section>
 
+  <section class="panel" id="licence-freed-rest" hidden>
+    <div class="head"><h2>LayoutLMv3 and PP-DocLayoutV3</h2><span class="meta">W46.licence-freed-rest</span></div>
+    <p class="note">Ink covered is the share of dark pixels inside the regions that would be sent to OCR. Large regions can cover several articles at once.</p>
+    <div class="tbl"><table><thead><tr><th>Pages</th><th>LayoutLMv3 ink covered</th><th>PP-DocLayoutV3 ink covered</th><th>Δ points [95% interval]</th><th>No crop, LayoutLMv3 / PP</th><th>Crops per page, LayoutLMv3 / PP</th></tr></thead><tbody id="licence-layout-rows"></tbody></table></div>
+    <p class="note" id="licence-vision-lines"></p>
+    <p class="note">HunyuanOCR-1.5 was retired on 6 December 2026. Historical scores remain in the OCR comparison. <a href="../../ArchiveProcessor/segbench-results/licence-freed-rest.md">Results and measurement card</a>.</p>
+  </section>
+
   <section class="panel" id="pub-dewarp-real5" hidden>
     <div class="head"><h2>Dewarping Real5's warped photographs for Apple Vision</h2><span class="meta">Apple Vision NES % · Δ in NES points against the raw photograph, 95% page interval · free (W46.dewarp-guard)</span></div>
     <p class="note" id="dr5-note"></p>
@@ -83989,6 +83997,297 @@ null,
 }
 }
 },
+"licence_freed_rest":{
+"coverage":{
+"all":{
+"layoutlmv3":{
+"pages":114,
+"no_region_read":30,
+"with_picture":58,
+"ink_read_mean":0.4828,
+"ink_read_under_80":76,
+"ink_picture_only_mean":0.1202,
+"regions_mean":2.6,
+"largest_area_median":0.15011457875,
+"largest_area_over_half":38
+},
+"pp":{
+"pages":114,
+"no_region_read":1,
+"with_picture":10,
+"ink_read_mean":0.665,
+"ink_read_under_80":63,
+"ink_picture_only_mean":0.0288,
+"regions_mean":15.7,
+"largest_area_median":0.13343991,
+"largest_area_over_half":16
+},
+"delta":{
+"n":114,
+"delta":-0.182208806878684,
+"p":9.999000099990002e-05,
+"lo":-0.2525227761238237,
+"hi":-0.10958742801434547
+}
+},
+"L9":{
+"layoutlmv3":{
+"pages":15,
+"no_region_read":0,
+"with_picture":8,
+"ink_read_mean":0.9663,
+"ink_read_under_80":0,
+"ink_picture_only_mean":0.002,
+"regions_mean":3.9,
+"largest_area_median":0.7373738738,
+"largest_area_over_half":14
+},
+"pp":{
+"pages":15,
+"no_region_read":0,
+"with_picture":5,
+"ink_read_mean":0.6948,
+"ink_read_under_80":6,
+"ink_picture_only_mean":0.1421,
+"regions_mean":64.2,
+"largest_area_median":0.037608060000000006,
+"largest_area_over_half":0
+},
+"delta":{
+"n":15,
+"delta":0.2715358620262732,
+"p":9.999000099990002e-05,
+"lo":0.12226954422672491,
+"hi":0.4511428385794979
+}
+},
+"the 96":{
+"layoutlmv3":{
+"pages":96,
+"no_region_read":27,
+"with_picture":47,
+"ink_read_mean":0.4223,
+"ink_read_under_80":73,
+"ink_picture_only_mean":0.125,
+"regions_mean":2.5,
+"largest_area_median":0.0947111379,
+"largest_area_over_half":24
+},
+"pp":{
+"pages":96,
+"no_region_read":1,
+"with_picture":5,
+"ink_read_mean":0.6634,
+"ink_read_under_80":55,
+"ink_picture_only_mean":0.012,
+"regions_mean":8.6,
+"largest_area_median":0.15361020999999997,
+"largest_area_over_half":13
+},
+"delta":{
+"n":96,
+"delta":-0.2410228273468736,
+"p":9.999000099990002e-05,
+"lo":-0.31200623543806977,
+"hi":-0.17067913550826022
+}
+},
+"agreement-only":{
+"layoutlmv3":{
+"pages":3,
+"no_region_read":3,
+"with_picture":3,
+"ink_read_mean":0.0,
+"ink_read_under_80":3,
+"ink_picture_only_mean":0.5584,
+"regions_mean":0,
+"largest_area_median":0,
+"largest_area_over_half":0
+},
+"pp":{
+"pages":3,
+"no_region_read":0,
+"with_picture":0,
+"ink_read_mean":0.5689,
+"ink_read_under_80":2,
+"ink_picture_only_mean":0.0,
+"regions_mean":1.7,
+"largest_area_median":0.66439479,
+"largest_area_over_half":3
+},
+"delta":{
+"n":3,
+"delta":-0.5688834964214023,
+"p":0.24477552244775522,
+"lo":-0.8675995694294941,
+"hi":-0.16855567468218716
+}
+},
+"handwritten":{
+"layoutlmv3":{
+"pages":16,
+"no_region_read":10,
+"with_picture":11,
+"ink_read_mean":0.209,
+"ink_read_under_80":14,
+"ink_picture_only_mean":0.302,
+"regions_mean":0.4,
+"largest_area_median":0.0,
+"largest_area_over_half":4
+},
+"pp":{
+"pages":16,
+"no_region_read":1,
+"with_picture":0,
+"ink_read_mean":0.5818,
+"ink_read_under_80":12,
+"ink_picture_only_mean":0.0,
+"regions_mean":4.6,
+"largest_area_median":0.30995785499999995,
+"largest_area_over_half":5
+},
+"delta":{
+"n":16,
+"delta":-0.3727912409319702,
+"p":0.007599240075992401,
+"lo":-0.5761525013598449,
+"hi":-0.1581374683613527
+}
+},
+"clippings":{
+"layoutlmv3":{
+"pages":13,
+"no_region_read":2,
+"with_picture":5,
+"ink_read_mean":0.5156,
+"ink_read_under_80":9,
+"ink_picture_only_mean":0.0494,
+"regions_mean":2.9,
+"largest_area_median":0.1729054598,
+"largest_area_over_half":2
+},
+"pp":{
+"pages":13,
+"no_region_read":0,
+"with_picture":2,
+"ink_read_mean":0.7119,
+"ink_read_under_80":6,
+"ink_picture_only_mean":0.0441,
+"regions_mean":12.8,
+"largest_area_median":0.07282074999999998,
+"largest_area_over_half":0
+},
+"delta":{
+"n":13,
+"delta":-0.19624420528590575,
+"p":0.10338966103389662,
+"lo":-0.3999288029148204,
+"hi":0.02310526830428414
+}
+},
+"tables":{
+"layoutlmv3":{
+"pages":12,
+"no_region_read":3,
+"with_picture":4,
+"ink_read_mean":0.4325,
+"ink_read_under_80":9,
+"ink_picture_only_mean":0.0535,
+"regions_mean":2.5,
+"largest_area_median":0.09449307775000004,
+"largest_area_over_half":3
+},
+"pp":{
+"pages":12,
+"no_region_read":0,
+"with_picture":2,
+"ink_read_mean":0.5333,
+"ink_read_under_80":7,
+"ink_picture_only_mean":0.0476,
+"regions_mean":9.2,
+"largest_area_median":0.1347927,
+"largest_area_over_half":0
+},
+"delta":{
+"n":12,
+"delta":-0.10073100332193896,
+"p":0.006399360063993601,
+"lo":-0.1604858174669747,
+"hi":-0.043668366726378215
+}
+}
+},
+"l9_vision":{
+"layoutlmv3":{
+"word_f1":0.6213118105006772,
+"lines":8081,
+"vs_pp":{
+"n":15,
+"delta":0.02319858344864876,
+"p":0.00019998000199980003,
+"lo":0.0139689042532521,
+"hi":0.033116695586913346
+}
+},
+"pp":{
+"word_f1":0.5981132270520284,
+"lines":7628,
+"vs_pp":{
+"n":15,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+},
+"pp_with_layoutlmv3_fill":{
+"word_f1":0.622914920287851,
+"lines":8124,
+"vs_pp":{
+"n":15,
+"delta":0.024801693235822573,
+"p":9.999000099990002e-05,
+"lo":0.016002035767939585,
+"hi":0.034212698094751796
+}
+},
+"whole_vision":{
+"word_f1":0.6235834987322751,
+"lines":8135,
+"vs_pp":{
+"n":15,
+"delta":0.025470271680246678,
+"p":9.999000099990002e-05,
+"lo":0.016482511360489442,
+"hi":0.03504245120367966
+}
+}
+},
+"owner_vision":{
+"layoutlmv3":{
+"word_f1":0.5383890122302436,
+"lines":2690,
+"vs_pp":{
+"n":96,
+"delta":-0.28100252925786245,
+"p":9.999000099990002e-05,
+"lo":-0.35418734872453106,
+"hi":-0.21057318058929517
+}
+},
+"pp":{
+"word_f1":0.819391541488106,
+"lines":4061,
+"vs_pp":{
+"n":96,
+"delta":0.0,
+"p":1.0,
+"lo":0.0,
+"hi":0.0
+}
+}
+}
+},
 "gpt_subscription_ocr":{
 "model":"gpt-6.2-sol",
 "effort":"low",
@@ -88341,6 +88640,20 @@ if (LPH) {
   const row = (k, arms) => '<tr><td>' + NAME[k] + '</td>' + ARMS.map(a => '<td>' + c(arms[a]) + '</td>').join('') + '</tr>';
   document.getElementById('lp-rows').innerHTML = [...Object.entries(LPH.real5), ...Object.entries(LPH.staged), ...Object.entries(LPH.bench)].map(([k, a]) => row(k, a)).join('');
   document.getElementById('lp-note').textContent = 'Four layout detectors, each at its shipped or maker setting, cut regions that GLM-OCR reads with W46.ocr-regions\' request; a page with no region read scores 0. Real5-OmniDocBench: the 155 English OmniDocBench v1.5 pages whose truth is plain text, photographed again in each condition; Δ is against the same arm on Scanning (Real5), against the raw photograph (after the quad or UVDoc), or against the whole page (bench pages). On Skew, DocLayout-YOLO keeps no region on 58 of 155 pages; a quad correction first restores most of it. The whole page is best everywhere except on newspapers. Reading took ' + LPH.gpu_hours + ' GPU-hours; ' + LPH.caps + ' crops hit the token cap. Detail: segbench-results/layout-photo.md.';
+}
+const LFR = DATA.licence_freed_rest;
+if (LFR) {
+  const pct = x => (100 * x).toFixed(1) + '%';
+  const points = x => (x < 0 ? '−' : '+') + (100 * Math.abs(x)).toFixed(1);
+  const interval = ({delta, lo, hi}) => points(delta) + ' [' + points(lo) + ', ' + points(hi) + ']';
+  document.getElementById('licence-freed-rest').hidden = false;
+  document.getElementById('licence-layout-rows').innerHTML = Object.entries(LFR.coverage).map(([group, row]) => {
+    const {layoutlmv3: l, pp, delta} = row;
+    return '<tr><td>' + group + ' (' + l.pages + ')</td><td>' + pct(l.ink_read_mean) + '</td><td>' + pct(pp.ink_read_mean) + '</td><td>' + interval(delta) + '</td><td>' + l.no_region_read + ' / ' + pp.no_region_read + '</td><td>' + l.regions_mean + ' / ' + pp.regions_mean + '</td></tr>';
+  }).join('');
+  const n = LFR.l9_vision;
+  const o = LFR.owner_vision;
+  document.getElementById('licence-vision-lines').textContent = 'Using the same cached Apple Vision lines, LayoutLMv3 and PP scored ' + pct(o.layoutlmv3.word_f1) + ' and ' + pct(o.pp.word_f1) + ' word F1 on the owner’s 96 pages, and ' + pct(n.layoutlmv3.word_f1) + ' and ' + pct(n.pp.word_f1) + ' on the 15 newspaper scans. On the newspapers, filling PP’s gaps with lines inside LayoutLMv3 reached ' + pct(n.pp_with_layoutlmv3_fill.word_f1) + ', and using all Vision lines reached ' + pct(n.whole_vision.word_f1) + '. Word F1 ignores reading order.';
 }
 const LPART = DATA.layout_partition;
 if (LPART) {
