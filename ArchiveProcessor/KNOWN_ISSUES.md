@@ -34,6 +34,13 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
   tests went in that way), and `LiveCaptureProcessor._testFinalizeUnreadSummary` is compiled into Release.
   (queued: W49.proc-driver-lint-growth, W49.proc-unified-metadata-unit)
 
+## FIXED (2026-12-06) — Resume could mix votes from two local segmenters
+
+Ordinary, mixed-PDF and batch resumes use the local server and model saved at Start. Each saved local window
+reply is tied to that pair. A run without a saved local connection offers manual boundary checking or Stop.
+[Verification record](../verification/evidence/processor/W49.proc-s109-verify.md).
+(accepted: fixed by W49.proc-s109-verify in this commit)
+
 ## FIXED (2026-12-06) — Review Saved Photos ignored PDF image and layout settings
 
 Reviewed PDFs now use the configured image target and text columns. A Vision reading allows straightening and

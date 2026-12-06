@@ -15,6 +15,19 @@ import ProcessorCore
 /// (`WindowCombineRule.disagreement`, W46.seg-review-rule). It was trained on one owner's archives, so on anyone else's
 /// it is zero-shot.
 enum LocalSegmenter {
+    /// The server and model a run asks for its local boundary votes.
+    struct Connection: Codable, Hashable, Sendable {
+        let baseURL: String
+        let modelID: String
+
+        static func stored(_ defaults: UserDefaults = .standard) -> Self {
+            Self(baseURL: LocalSegmenter.baseURL(defaults), modelID: LocalSegmenter.modelID(defaults))
+        }
+    }
+
+    static let missingRunConnection = "This interrupted run did not record its local segmenter connection. "
+        + "Check the remaining boundaries yourself or start a new run."
+
     /// The voter's model id in `WindowVoter.catalog` and options.json: the build, not where it is downloaded from.
     static let buildID = "seg-qwen3.5-2b-8bit"
     /// mlx-vlm's address, as the local OCR route's preset has it.

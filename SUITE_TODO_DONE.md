@@ -21025,3 +21025,7 @@ the same three lines and landing them separately would silently revert part of t
   Reader Debug build and unit suite passed (1,184 executed, eight skipped, zero failures), as did the write-surface lint and all 33 mutation checks. The focused Tart VM test opened a folder of ordinary PDFs on first launch, found one by its existing text, opened it, and flagged it. Only the flagged PDF gained a companion, and both PDFs retained their SHA-256 digests. Inspected the three VM screenshots and completed independent Tier-2 review.
   Shared-code verification also passed in ArchiveCore, Archive Notes, and Archive Processor.
   <!-- /W52.reader-plain-pdf-browse -->
+
+- [x] **W49.proc-s109-verify — Verify and fix S-109: a resumed Mac 2B vote can mix window answers from two models [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Unpatched Resume combined A's saved reply with two from B and proposed four splits. The fix saves the local endpoint and model with the run and ties each local reply to that pair. Patched Resume reused A's reply, asked A for the two remaining windows, and proposed four joins. The arm64 Debug build, five focused scripts, and all 62 Processor unit tests passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s109-verify.md).
+  <!-- /W49.proc-s109-verify -->

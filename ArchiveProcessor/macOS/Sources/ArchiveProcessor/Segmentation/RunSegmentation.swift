@@ -309,8 +309,7 @@ enum WindowStageTransport {
                      route: ClaudeRoute = .apiKey, claudeBilling: ClaudeCLIBilling = .unknown,
                      chatGPT: ChatGPTAuth? = nil, chatGPTRoute: ChatGPTRoute = .apiKey, codexBinary: String? = nil,
                      gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false, http: APIWindowTransport.HTTP? = nil,
-                     local: (baseURL: String, modelID: String) = (LocalSegmenter.defaultBaseURL,
-                                                                  LocalSegmenter.defaultModelID),
+                     localConnection: LocalSegmenter.Connection? = nil,
                      localProbe: (@Sendable (String) async throws -> [String])? = nil,
                      boundClaude: ClaudeWindowRoute? = nil, requiredProviders: Set<WindowProvider>? = nil)
         -> Result<any WindowTransport, Missing> {
@@ -325,7 +324,10 @@ enum WindowStageTransport {
                               hasChatGPTPlan: chatGPT != nil, hasCodexCLI: codexBinary != nil, chatGPT: chatGPTRoute,
                               boundClaude: boundClaude) {
             case .success(.local):
-                var transport = LocalWindowTransport(baseURL: local.baseURL, modelID: local.modelID)
+                guard let localConnection else {
+                    return .failure(Missing(description: LocalSegmenter.missingRunConnection))
+                }
+                var transport = LocalWindowTransport(baseURL: localConnection.baseURL, modelID: localConnection.modelID)
                 if let http { transport.http = http }
                 if let localProbe { transport.probe = localProbe }
                 routes[provider] = transport
@@ -359,11 +361,12 @@ enum WindowStageTransport {
                         chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil,
                         allowChatGPTPlanFallback: Bool = true,
                         gate: PlanRunGate? = nil, checkClaudeBilling: Bool = false,
-                        boundClaude: ClaudeWindowRoute? = nil, requiredProviders: Set<WindowProvider>)
+                        boundClaude: ClaudeWindowRoute? = nil, localConnection: LocalSegmenter.Connection?,
+                        requiredProviders: Set<WindowProvider>)
         -> Result<any WindowTransport, Missing> {
         // The model on this Mac must be the shipped one or carry the training kit's manifest (W46.kit-gate).
-        if requiredProviders.contains(.local),
-           let why = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)) {
+        if requiredProviders.contains(.local), let localConnection,
+           let why = LocalSegmenter.refusal(modelID: localConnection.modelID) {
             return .failure(Missing(description: why))
         }
         let chatGPTRoute = requestedChatGPTRoute ?? ChatGPTRoute.stored(defaults)
@@ -387,7 +390,7 @@ enum WindowStageTransport {
                     codexBinary: requiredProviders.contains(.openai) && chatGPTRoute == .codexCLI
                         ? CodexWindowTransport.binaryPath(defaults) : nil,
                     gate: gate, checkClaudeBilling: checkClaudeBilling,
-                    local: (LocalSegmenter.baseURL(defaults), LocalSegmenter.modelID(defaults)),
+                    localConnection: localConnection,
                     boundClaude: boundClaude, requiredProviders: requiredProviders)
     }
 }

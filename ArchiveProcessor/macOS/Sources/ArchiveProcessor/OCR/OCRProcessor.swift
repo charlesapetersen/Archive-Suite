@@ -288,6 +288,7 @@ class OCRProcessor: ObservableObject {
     /// The connection for this Process Files run, or nil if an older journal did not record one.
     var activeChatGPTWindowRoute: ChatGPTRoute?
     var activeClaudeWindowRoute: ClaudeWindowRoute?
+    var activeLocalWindowConnection: LocalSegmenter.Connection?
     var isResumingWindowSegmentation = false
     /// Test seams for `SegmentationReviewTestDriver`: a recorded transport instead of the Keychain's keys, and a
     /// manifest save that never reaches the operator's real pending-run file. Nil in normal use.
@@ -604,6 +605,7 @@ class OCRProcessor: ObservableObject {
         var segmentationPartner: SegmentationApproach? = nil
         var chatGPTWindowRoute: ChatGPTRoute? = nil
         var claudeWindowRoute: ClaudeWindowRoute? = nil
+        var localWindowConnection: LocalSegmenter.Connection? = nil
         var segmentationWindows: [WindowKey: WindowAnswer]? = nil
         var segmentationAnswers: [String: SavedGapAnswer]? = nil
         /// W49.proc-s047-cover-select: the covers named in document review (`OCRProcessor.enclosureCoverChoices`).
@@ -708,6 +710,7 @@ class OCRProcessor: ObservableObject {
             segmentationPartner = try c.decodeIfPresent(SegmentationApproach.self, forKey: .segmentationPartner)
             chatGPTWindowRoute = try c.decodeIfPresent(ChatGPTRoute.self, forKey: .chatGPTWindowRoute)
             claudeWindowRoute = try c.decodeIfPresent(ClaudeWindowRoute.self, forKey: .claudeWindowRoute)
+            localWindowConnection = try c.decodeIfPresent(LocalSegmenter.Connection.self, forKey: .localWindowConnection)
             segmentationWindows = try c.decodeIfPresent([WindowKey: WindowAnswer].self, forKey: .segmentationWindows)
             segmentationAnswers = try c.decodeIfPresent([String: SavedGapAnswer].self, forKey: .segmentationAnswers)
             enclosureCovers = try c.decodeIfPresent([String: String].self, forKey: .enclosureCovers)
@@ -785,6 +788,7 @@ class OCRProcessor: ObservableObject {
         var institutionalComputeFolder: String? = nil
         var chatGPTWindowRoute: ChatGPTRoute? = nil
         var claudeWindowRoute: ClaudeWindowRoute? = nil
+        var localWindowConnection: LocalSegmenter.Connection? = nil
 
         /// The run's tree (W47.ct-processor-intake, `OCRProcessor.outputSubfolders`), so a resumed run files each output
         /// in the folder it began to. Nil reads as none: every output in the output folder.

@@ -304,8 +304,9 @@ enum ProcessFilesTestDriver {
                 return fail("unknown segmentation approach \(raw)", marker: donePath)
             }
             processor.segmentationApproach = approach
-            processor.windowTransportFactory = { spec, gate in
-                WindowStageTransport.make(spec, keys: [:], claudeBinary: nil, gate: gate)
+            processor.windowTransportFactory = { [weak processor] spec, gate in
+                WindowStageTransport.make(spec, keys: [:], claudeBinary: nil, gate: gate,
+                                          localConnection: processor?.activeLocalWindowConnection)
             }
         }
         // W49.proc-suspects-money: PROCESSFILES_READER_MODEL gives every input a page reader on that model of the run's

@@ -99,6 +99,7 @@ private struct RetainedWindowReplies {
     let pages: WindowStagePages
     let texts: [String]
     let spec: ApproachSpec?
+    let localConnection: LocalSegmenter.Connection?
     let answered: [WindowKey: WindowAnswer]
     let initialProposals: [GapProposal]
 
@@ -108,9 +109,11 @@ private struct RetainedWindowReplies {
         }
         if candidate.photoKinds == pages.photoKinds { return initialProposals }
         // Prove the saved replies describe the same model proposals before recombining them for a new label choice.
-        guard OCRProcessor.partialProposals(pages: pages, spec: spec, answered: answered, texts: texts) == initialProposals
+        guard OCRProcessor.partialProposals(pages: pages, spec: spec, answered: answered, texts: texts,
+                                            localConnection: localConnection) == initialProposals
         else { return nil }
-        return OCRProcessor.partialProposals(pages: candidate, spec: spec, answered: answered, texts: texts)
+        return OCRProcessor.partialProposals(pages: candidate, spec: spec, answered: answered, texts: texts,
+                                             localConnection: localConnection)
     }
 }
 
@@ -329,6 +332,7 @@ extension OCRProcessor {
                       !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stopped }
                 let spec = try? SegmentationOptionsStore.shared?.spec(for: approach, partner: partner)
                 replies = RetainedWindowReplies(pages: pages, texts: texts, spec: spec,
+                                                localConnection: activeLocalWindowConnection,
                                                 answered: savedWindowReplies,
                                                 initialProposals: proposals)
                 review.proposals = proposals
@@ -481,13 +485,17 @@ extension OCRProcessor {
             return await stopOrCheckAll(pages: pages, spec: nil, answered: [:],
                                         message: error.localizedDescription)
         }
-        let prior = savedWindowReplies
+        let localConnection = activeLocalWindowConnection
+        let localVoters = Set(spec.voters.filter { $0.provider == .local }.map(\.name))
+        let prior = savedWindowReplies.filter { key, _ in
+            !localVoters.contains(key.voter) || (localConnection != nil && key.localConnection == localConnection)
+        }
         let windows = WindowLayout.windows(pageCount: pages.urls.count, pages: spec.windowPages,
                                            stride: spec.windowStride)
         func hasUnansweredWindows(_ voter: WindowVoter, answers: [WindowKey: WindowAnswer]) -> Bool {
             windows.contains { window in
-                answers[WindowKey(voter: voter.name, pages: pages.urls.count,
-                                start: window.lowerBound, end: window.upperBound)] == nil
+                answers[WindowKey(voter: voter, pages: pages.urls.count,
+                                  window: window, localConnection: localConnection)] == nil
             }
         }
         func pendingProviders(_ answers: [WindowKey: WindowAnswer]) -> Set<WindowProvider> {
@@ -496,7 +504,12 @@ extension OCRProcessor {
         let providers = pendingProviders(prior)
         if (isResumingWindowSegmentation || windowBoundaryReview?.retainsTaggingReview == true), providers.isEmpty {
             let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
-            return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts)
+            return Self.partialProposals(pages: pages, spec: spec, answered: prior, texts: texts,
+                                         localConnection: localConnection)
+        }
+        if providers.contains(.local), localConnection == nil {
+            return await stopOrCheckAll(pages: pages, spec: spec, answered: prior,
+                                        message: LocalSegmenter.missingRunConnection)
         }
 
         let savedChatGPT = activeChatGPTWindowRoute
@@ -540,7 +553,8 @@ extension OCRProcessor {
                 await self?.askPlanCheck(prompt) ?? false
             }
         let claudeBinary = ClaudeCLIBilling.binaryPath()
-        var routes = SegmentationRoutes.current(chatGPTRoute: approvedOpenAI ? .apiKey : savedChatGPT)
+        var routes = SegmentationRoutes.current(chatGPTRoute: approvedOpenAI ? .apiKey : savedChatGPT,
+                                                localModelID: localConnection?.modelID)
         routes.hasClaudeCLI = claudeBinary != nil
         routes.localPartner = partner
         let transport: any WindowTransport
@@ -592,7 +606,7 @@ extension OCRProcessor {
             claudeBilling: routes.claudeBilling, claudeRoute: routes.claudeUsesCLI ? .plan : .apiKey,
             chatGPTRoute: routes.chatGPTRoute, allowChatGPTPlanFallback: savedChatGPT == nil && !approvedOpenAI,
             gate: gate, checkClaudeBilling: monthlySpend != nil || boundClaude == .plan,
-            boundClaude: boundClaude, requiredProviders: providers
+            boundClaude: boundClaude, localConnection: localConnection, requiredProviders: providers
         ) {
         case .success(let t): transport = t
         case .failure(let missing):
@@ -653,7 +667,8 @@ extension OCRProcessor {
         do {
             // A model on this Mac reads one window at a time (one model, one GPU), as the local OCR route reads pages.
             let onThisMac = spec.voters.allSatisfy { $0.provider == .local }
-            let result = try await WindowSegmenter(transport: transport, maxConcurrent: onThisMac ? 1 : 3)
+            let result = try await WindowSegmenter(transport: transport, localConnection: localConnection,
+                                                   maxConcurrent: onThisMac ? 1 : 3)
                 .segment(pages: loaded.compactMap { $0 }, photoKinds: pages.photoKinds, approach: spec,
                          answered: prior) { [weak self] answered in
                     // Each window as it lands, so a crash mid-run re-asks only the windows in flight. Not after a
@@ -732,7 +747,8 @@ extension OCRProcessor {
         switch choice {
         case .checkMyself:
             return Self.partialProposals(pages: pages, spec: spec, answered: answered,
-                                         texts: pages.fileIndices.map { jobs[$0].result?.text ?? "" })
+                                         texts: pages.fileIndices.map { jobs[$0].result?.text ?? "" },
+                                         localConnection: activeLocalWindowConnection)
         case .stop:
             stopRunAfterWindowStage(message: message, resumable: canResumeWindowStage)
             return nil
@@ -745,7 +761,8 @@ extension OCRProcessor {
     /// approach that sends no images flags the gaps beside a page with no text in `texts`, as a whole run does.
     nonisolated static func partialProposals(pages: WindowStagePages, spec: ApproachSpec?,
                                              answered: [WindowKey: WindowAnswer],
-                                             texts: [String]) -> [GapProposal] {
+                                             texts: [String],
+                                             localConnection: LocalSegmenter.Connection? = nil) -> [GapProposal] {
         let n = pages.urls.count
         guard let spec else {
             return WindowCombiner.proposals(photoKinds: pages.photoKinds, voters: [Array(repeating: nil, count: max(0, n - 1))],
@@ -755,7 +772,9 @@ extension OCRProcessor {
         let verdicts = spec.voters.map { v in
             WindowCombiner.voterVerdicts(pageCount: n, windows: windows, answers: Dictionary(
                 uniqueKeysWithValues: windows.compactMap { w in
-                    answered[WindowKey(voter: v.name, pages: n, start: w.lowerBound, end: w.upperBound)].map { (w, $0) }
+                    guard v.provider != .local || localConnection != nil else { return nil }
+                    return answered[WindowKey(voter: v, pages: n, window: w, localConnection: localConnection)]
+                        .map { (w, $0) }
                 }))
         }
         return WindowCombiner.flaggingTextless(

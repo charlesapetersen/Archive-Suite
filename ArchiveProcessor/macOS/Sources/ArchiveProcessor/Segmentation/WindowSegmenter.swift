@@ -325,6 +325,20 @@ struct WindowKey: Hashable, Sendable, Codable {
     let pages: Int
     let start: Int
     let end: Int
+    let localConnection: LocalSegmenter.Connection?
+
+    init(voter: String, pages: Int, start: Int, end: Int, localConnection: LocalSegmenter.Connection? = nil) {
+        self.voter = voter
+        self.pages = pages
+        self.start = start
+        self.end = end
+        self.localConnection = localConnection
+    }
+
+    init(voter: WindowVoter, pages: Int, window: Range<Int>, localConnection: LocalSegmenter.Connection?) {
+        self.init(voter: voter.name, pages: pages, start: window.lowerBound, end: window.upperBound,
+                  localConnection: voter.provider == .local ? localConnection : nil)
+    }
 }
 
 struct WindowSegmentation: Sendable {
@@ -349,6 +363,7 @@ enum WindowSegmenterError: Error {
 
 struct WindowSegmenter: Sendable {
     let transport: any WindowTransport
+    var localConnection: LocalSegmenter.Connection? = nil
     /// Windows in flight at once, per run (the bench ran three Claude and four Gemini calls at a time).
     var maxConcurrent: Int = 3
     /// The pause before a failed window's one retry, so a burst of 5xx or overload does not fail both tries.
@@ -457,7 +472,7 @@ struct WindowSegmenter: Sendable {
     }
 
     private func key(_ v: WindowVoter, _ w: Range<Int>, _ n: Int) -> WindowKey {
-        WindowKey(voter: v.name, pages: n, start: w.lowerBound, end: w.upperBound)
+        WindowKey(voter: v, pages: n, window: w, localConnection: localConnection)
     }
 
     private func makeRequest(voter: WindowVoter, window w: Range<Int>, pages: [PageInput],

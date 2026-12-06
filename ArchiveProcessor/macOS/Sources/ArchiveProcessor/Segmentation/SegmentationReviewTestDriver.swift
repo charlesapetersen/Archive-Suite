@@ -7,8 +7,8 @@ import SwiftUI
 
 /// Headless, $0 self-test of the review of flagged boundaries and the window stage in the pipeline
 /// (W36.seg-opt-review), gated by `SEGMENTATION_REVIEW_TEST=1` (does nothing in normal use). No model call, no
-/// network, no Keychain read (a recorded transport is injected), no window, and no write outside its own temp
-/// directory: the run's manifest save is redirected to memory. Run by `scripts/test-segmentation-review.sh`.
+/// external network, no window, and no write outside scratch directories. The local Resume check uses loopback
+/// stand-ins and a scratch journal. Run by `scripts/test-segmentation-review.sh`.
 ///
 /// What has to be true:
 ///   1. Who segments: every tagging mode × approach resolves to the plan Part 3 §1 (as decided here) names.
@@ -47,6 +47,7 @@ enum SegmentationReviewTestDriver {
                 finish()
                 return
             }
+            await checkLocalConnectionOnResume(in: URL(fileURLWithPath: report).deletingLastPathComponent())
             await run()
             finish()
         }
@@ -673,6 +674,135 @@ enum SegmentationReviewTestDriver {
         let task = Task { await processor.resumeBatch(apiKey: "batch-segmentation-fixture-not-a-key") }
         processor.processingTask = task
         return (processor, task)
+    }
+
+    /// Change both local settings after one answer has landed in a real Process Files run.
+    private static func checkLocalConnectionOnResume(in root: URL) async {
+        guard let port = ProcessInfo.processInfo.environment["SEGMENTATION_REVIEW_LOCAL_PORT"].flatMap(UInt16.init)
+        else { check("S-109 local stand-in started", false); return }
+        let files = (1...5).map { root.appendingPathComponent("page-\($0).jpg") }
+        let output = root.appendingPathComponent("local-output", isDirectory: true)
+        let image = NSImage(size: NSSize(width: 440, height: 280), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            for (index, line) in ["Synthetic memorandum", "The meeting starts in the morning.",
+                                  "Please bring the annual report."].enumerated() {
+                (line as NSString).draw(at: NSPoint(x: 30, y: CGFloat(210 - 40 * index)),
+                                       withAttributes: [.font: NSFont.systemFont(ofSize: 22),
+                                                        .foregroundColor: NSColor.black])
+            }
+            return true
+        }
+        guard let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
+              let jpeg = bitmap.representation(using: .jpeg, properties: [:])
+        else { check("S-109 synthetic page rendered", false); return }
+        let defaults = UserDefaults.standard
+        let domain = UserDefaults.argumentDomain
+        let original = defaults.volatileDomain(forName: domain)
+        defer { defaults.setVolatileDomain(original, forName: domain) }
+        func select(_ name: String) {
+            var values = original
+            values[DefaultsKeys.useAppleVision] = true
+            values[DefaultsKeys.visionUseLLMJudgment] = false
+            values[DefaultsKeys.localSegmenterBaseURL] = "http://127.0.0.1:\(port)/\(name)/v1"
+            values[DefaultsKeys.localSegmenterModelID] = root.appendingPathComponent("model-\(name)").path
+            values[DefaultsKeys.localSegmenterPartner] = ""
+            defaults.setVolatileDomain(values, forName: domain)
+        }
+        do {
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            for file in files { try jpeg.write(to: file) }
+            for name in ["A", "B"] {
+                let model = root.appendingPathComponent("model-\(name)", isDirectory: true)
+                try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+                let manifest = """
+                {"kit_version":"\(LocalSegmenter.kitVersion)","prompt_id":"\(LocalSegmenter.promptID)",
+                 "anchor":{"box":"synthetic","pages_exact":0.9}}
+                """
+                try Data(manifest.utf8).write(to: model.appendingPathComponent(LocalSegmenter.manifestName))
+                check("S-109 model \(name) is eligible", LocalSegmenter.refusal(modelID: model.path) == nil)
+            }
+        } catch {
+            check("S-109 scratch fixtures created", false, "\(error)")
+            return
+        }
+        func requests() -> [String] {
+            let log = (try? String(contentsOf: root.appendingPathComponent("requests"), encoding: .utf8)) ?? ""
+            return log.split(separator: "\n").map(String.init)
+        }
+        select("A")
+        let fresh = OCRProcessor()
+        fresh.taggingMode = .automatic
+        fresh.segmentationApproach = .local
+        fresh.rotationMode = .off
+        let first = Task {
+            await fresh.startProcessing(files: files, provider: .appleVision, model: LLMModel.appleVisionModels[0],
+                                        thinkingLevel: nil, apiKey: "", outputDirectory: output, batchMode: false,
+                                        enableTagging: true, segmentationContext: .init(previousTextCharCount: 0,
+                                        sendPreviousImage: false, customPrompt: nil, imageScale: 1))
+        }
+        fresh.processingTask = first
+        let stopped = await waitFor {
+            if fresh.awaitingBoxFolderConfirmation { fresh.confirmBoxFolderReview() }
+            return fresh.windowStopPrompt?.canResumeLater == true
+        }
+        let initialCalls = requests()
+        check("S-109 A was interrupted in the second window", stopped
+              && initialCalls == ["A model-A warm-up", "A model-A 1,2,3,4", "A model-A 1,2,3,4,5"],
+              "requests \(initialCalls), status \(fresh.statusMessage)")
+        if stopped { fresh.answerWindowStop(.stop) } else { fresh.cancel() }
+        await first.value
+        guard let journal = OCRProcessor._testReadPendingRun(from: OCRProcessor.pendingRunURL),
+              let saved = journal.segmentationWindows,
+              saved.count == 1, saved.values.flatMap({ $0.votes.values }).allSatisfy({ $0.cue == "model-A" }) else {
+            check("S-109 Stop saved one A answer to the run journal", false)
+            return
+        }
+        check("S-109 Stop saved one A answer to the run journal", true)
+        let connectionA = LocalSegmenter.Connection.stored()
+        eq("S-109 the journal binds the original endpoint and model", journal.runtimeConfig?.localWindowConnection,
+           connectionA)
+        eq("S-109 the saved window key binds the same endpoint and model", saved.keys.first?.localConnection,
+           connectionA)
+
+        select("B")
+        let connectionB = LocalSegmenter.Connection.stored()
+        let resumed = OCRProcessor()
+        let second = Task { await resumed.resumeRun(apiKey: "") }
+        resumed.processingTask = second
+        let voting = await waitFor {
+            if resumed.awaitingBoxFolderConfirmation { resumed.confirmBoxFolderReview() }
+            return resumed.awaitingFlaggedReview
+        }
+        let remainingCalls = Array(requests().dropFirst(initialCalls.count))
+        eq("S-109 Resume sends the two outstanding windows to A",
+           remainingCalls, ["A model-A warm-up", "A model-A 1,2,3,4,5", "A model-A 4,5"])
+        let replies = resumed.savedWindowReplies
+        let cues = Set(replies.values.flatMap { $0.votes.values.map(\.cue) })
+        check("S-109 the resumed vote uses three windows, all from A",
+              voting && replies.count == 3 && cues == ["model-A"] && saved.allSatisfy { replies[$0.key] == $0.value },
+              "replies \(replies.count), cues \(cues.sorted()), status \(resumed.statusMessage)")
+        eq("S-109 the proposals join all four gaps, as A voted",
+           resumed.windowBoundaryReview?.proposals.map(\.decision), Array(repeating: .continue, count: 4))
+        if let spec = try? SegmentationOptionsStore.shared?.spec(for: .local) {
+            let mismatches: [LocalSegmenter.Connection?] = [
+                LocalSegmenter.Connection(baseURL: connectionA.baseURL, modelID: connectionB.modelID),
+                LocalSegmenter.Connection(baseURL: connectionB.baseURL, modelID: connectionA.modelID),
+                nil
+            ]
+            let pages = resumed.windowStagePages(files: files)
+            let texts = pages.fileIndices.map { resumed.jobs[$0].result?.text ?? "" }
+            check("S-109 recombination ignores A's replies if the model or endpoint differs or is unknown",
+                  pages.urls.count == files.count && mismatches.allSatisfy { connection in
+                      OCRProcessor.partialProposals(pages: pages, spec: spec, answered: replies, texts: texts,
+                                                    localConnection: connection)
+                          .allSatisfy { $0.flagged && $0.confidence == 0 }
+                  })
+        } else {
+            check("S-109 local approach is available for recombination", false)
+        }
+        resumed.cancel()
+        await second.value
     }
 
     // MARK: - Run

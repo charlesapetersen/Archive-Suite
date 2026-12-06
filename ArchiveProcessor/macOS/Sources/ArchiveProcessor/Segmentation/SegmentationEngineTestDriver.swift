@@ -645,7 +645,7 @@ enum SegmentationEngineTestDriver {
         // The route: no key needed, and the user's server and model reach the transport.
         if let spec {
             switch WindowStageTransport.make(spec, keys: [:], claudeBinary: nil,
-                                             local: ("http://127.0.0.1:9999/v1", "me/seg")) {
+                                             localConnection: .init(baseURL: "http://127.0.0.1:9999/v1", modelID: "me/seg")) {
             case .success(let t):
                 let local = (t as? RoutingWindowTransport)?.routes[.local] as? LocalWindowTransport
                 check("local: routed with no key, to the user's server and model",

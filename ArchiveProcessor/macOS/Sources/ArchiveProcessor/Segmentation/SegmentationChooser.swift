@@ -61,7 +61,8 @@ struct SegmentationRoutes: Equatable, Sendable {
 
     /// Reads the Keychain and looks for the CLIs. Never call it from a view body.
     static func current(_ defaults: UserDefaults = .standard,
-                        chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil) -> SegmentationRoutes {
+                        chatGPTRoute requestedChatGPTRoute: ChatGPTRoute? = nil,
+                        localModelID: String? = nil) -> SegmentationRoutes {
         // The path override belongs to whichever CLI the OCR backend uses; it names `claude` only when that is it.
         let chatGPTRoute = requestedChatGPTRoute ?? ChatGPTRoute.stored(defaults)
         let chatGPT = chatGPTRoute == .codexCLI ? nil : ChatGPTAuth.shared.store.load(allowInteraction: false)
@@ -78,7 +79,7 @@ struct SegmentationRoutes: Equatable, Sendable {
             chatGPTRoute: chatGPTRoute,
             planCalibration: PlanCalibrationStore.load(defaults),
             localPartner: SegmentationApproach.storedLocalPartner(defaults),
-            localModelUnavailableReason: LocalSegmenter.refusal(modelID: LocalSegmenter.modelID(defaults)))
+            localModelUnavailableReason: LocalSegmenter.refusal(modelID: localModelID ?? LocalSegmenter.modelID(defaults)))
     }
 
     /// `current()` for the views that show the chooser: once the keys are read, an unsaved approach is

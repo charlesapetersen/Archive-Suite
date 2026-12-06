@@ -854,6 +854,7 @@ extension OCRProcessor {
         }
         initialPendingBatch.chatGPTWindowRoute = activeChatGPTWindowRoute
         initialPendingBatch.claudeWindowRoute = activeClaudeWindowRoute
+        initialPendingBatch.localWindowConnection = activeLocalWindowConnection
         initialPendingBatch.cascade = Self.ocrCallValues(for: runConfig).cascade
         initialPendingBatch.outputSubfolders = outputSubfolders.isEmpty ? nil : outputSubfolders   // W47.ct-processor-intake
         initialPendingBatch.resolvedSettings = activeResolvedSettings

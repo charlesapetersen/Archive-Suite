@@ -1959,7 +1959,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** Segmentation/RunSegmentation.swift, WindowStageTransport.current; WindowSegmenter.swift, WindowKey and key; OCR/OCRProcessor+WindowSegmentation.swift, windowProposals.
 - **Suspected behaviour:** The saved window key omits the endpoint and model. In a partially answered run, the remaining windows can go to the new server or model from Settings.
 - **Would confirm or clear it:** Save one answered and one outstanding local window under eligible stand-in model A. Change the model and endpoint to B, Resume, and inspect the requests and vote inputs. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s109-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s109-verify` (this commit). The run keeps its local endpoint and model. Saved local replies are reused only for that endpoint and model.
+- **Evidence:** Unpatched Resume added two B replies to A's saved reply and proposed four splits. Patched Resume reused A's saved reply, asked A for the two outstanding windows, and proposed four joins. [Unpatched and patched results](evidence/processor/W49.proc-s109-verify.md).
 
 ### S-110 · Adoption verification can retain transient PDF memory across a full catalogue scan
 

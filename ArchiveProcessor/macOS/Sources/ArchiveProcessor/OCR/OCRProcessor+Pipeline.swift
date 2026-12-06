@@ -146,6 +146,7 @@ extension OCRProcessor {
         let segmentationPartner: SegmentationApproach?
         let chatGPTWindowRoute: ChatGPTRoute?
         let claudeWindowRoute: ClaudeWindowRoute?
+        let localWindowConnection: LocalSegmenter.Connection?
         let segmentationWindows: [AnsweredWindow]?
         let segmentationAnswers: [String: SavedGapAnswer]?
         let enclosureCovers: [String: String]?
@@ -188,10 +189,14 @@ extension OCRProcessor {
             segmentationPartner = batch.segmentationPartner
             chatGPTWindowRoute = batch.chatGPTWindowRoute
             claudeWindowRoute = batch.claudeWindowRoute
+            localWindowConnection = batch.localWindowConnection
             // Codable encodes a dictionary with struct keys as an unordered array of key/value pairs.
             segmentationWindows = batch.segmentationWindows?.map { AnsweredWindow(key: $0.key, answer: $0.value) }
-                .sorted { ($0.key.voter, $0.key.pages, $0.key.start, $0.key.end) <
-                          ($1.key.voter, $1.key.pages, $1.key.start, $1.key.end) }
+                .sorted { left, right in
+                    let a = left.key, b = right.key
+                    return (a.voter, a.pages, a.start, a.end, a.localConnection?.baseURL ?? "", a.localConnection?.modelID ?? "")
+                         < (b.voter, b.pages, b.start, b.end, b.localConnection?.baseURL ?? "", b.localConnection?.modelID ?? "")
+                }
             segmentationAnswers = batch.segmentationAnswers
             enclosureCovers = batch.enclosureCovers
             resultsCollected = batch.resultsCollected
@@ -338,6 +343,7 @@ extension OCRProcessor {
             institutionalComputeFolder: runConfig?.institutionalComputeImport?.folder.path,
             chatGPTWindowRoute: activeChatGPTWindowRoute,
             claudeWindowRoute: activeClaudeWindowRoute,
+            localWindowConnection: activeLocalWindowConnection,
             outputSubfolders: outputSubfolders.isEmpty ? nil : outputSubfolders
         )
     }
@@ -668,7 +674,7 @@ extension OCRProcessor {
         guard let lifecycleVersion = batch.lifecycleVersion else {
             return batch.mixedPDFOutcomes == nil && batch.segmentationApproach == nil
                 && batch.segmentationPartner == nil && batch.chatGPTWindowRoute == nil && batch.claudeWindowRoute == nil
-                && batch.segmentationWindows == nil
+                && batch.localWindowConnection == nil && batch.segmentationWindows == nil
                 && batch.segmentationAnswers == nil && batch.enclosureCovers == nil && batch.resultsCollected == nil && batch.paidRequestLinks == nil
         }
         guard lifecycleVersion == PendingBatch.currentLifecycleVersion,
@@ -1979,10 +1985,12 @@ extension OCRProcessor {
         }) else { return }
         activeChatGPTWindowRoute = pending.chatGPTWindowRoute
         activeClaudeWindowRoute = pending.claudeWindowRoute
+        activeLocalWindowConnection = pending.localWindowConnection
         isResumingWindowSegmentation = true
         defer {
             activeChatGPTWindowRoute = nil
             activeClaudeWindowRoute = nil
+            activeLocalWindowConnection = nil
             isResumingWindowSegmentation = false
             catalogueRunLease = nil
         }
@@ -2258,10 +2266,12 @@ extension OCRProcessor {
         }) else { return }
         activeChatGPTWindowRoute = pending.runtimeConfig?.chatGPTWindowRoute
         activeClaudeWindowRoute = pending.runtimeConfig?.claudeWindowRoute
+        activeLocalWindowConnection = pending.runtimeConfig?.localWindowConnection
         isResumingWindowSegmentation = true
         defer {
             activeChatGPTWindowRoute = nil
             activeClaudeWindowRoute = nil
+            activeLocalWindowConnection = nil
             isResumingWindowSegmentation = false
             catalogueRunLease = nil
         }
@@ -3550,10 +3560,12 @@ extension OCRProcessor {
             activeChatGPTWindowRoute = (chatGPTWindowRoute ?? .stored()).connectionAtRunStart
         }
         activeClaudeWindowRoute = resumingMixedPDF?.runtimeConfig.claudeWindowRoute
+        activeLocalWindowConnection = resumingMixedPDF?.runtimeConfig.localWindowConnection
         isResumingWindowSegmentation = resumingMixedPDF != nil
         defer {
             activeChatGPTWindowRoute = nil
             activeClaudeWindowRoute = nil
+            activeLocalWindowConnection = nil
             isResumingWindowSegmentation = false
             catalogueRunLease = nil
         }
@@ -3642,11 +3654,14 @@ extension OCRProcessor {
             // This mode keeps the whole run local even if a paid segmenter or OCR correction was saved.
             runConfig.segmentationApproach = .manual
         }
-        if resumingMixedPDF == nil, !imageIndices.isEmpty, preGroupedBoundaries.isEmpty,
-           case .windows(let approach) = segmentationPlan(tagging: runConfig.taggingMode, runConfig: runConfig),
-           let spec = try? SegmentationOptionsStore.shared?.spec(
-                for: approach, partner: approach == .local ? SegmentationApproach.storedLocalPartner() : nil) {
-            activeClaudeWindowRoute = WindowStageTransport.claudeRouteAtStart(in: spec)
+        if resumingMixedPDF == nil, !imageIndices.isEmpty,
+           case .windows(let approach) = segmentationPlan(tagging: runConfig.taggingMode, runConfig: runConfig) {
+            if approach == .local { activeLocalWindowConnection = .stored() }
+            if preGroupedBoundaries.isEmpty,
+               let spec = try? SegmentationOptionsStore.shared?.spec(
+                    for: approach, partner: approach == .local ? SegmentationApproach.storedLocalPartner() : nil) {
+                activeClaudeWindowRoute = WindowStageTransport.claudeRouteAtStart(in: spec)
+            }
         }
         activeRunConfig = runConfig
         let wantsCorrection = resumingMixedPDF.map { $0.runtimeConfig.postCorrection == true } ?? postCorrectionRequested

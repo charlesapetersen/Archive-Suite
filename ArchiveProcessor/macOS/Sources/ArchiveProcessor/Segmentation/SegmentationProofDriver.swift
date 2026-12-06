@@ -218,13 +218,15 @@ enum SegmentationProofDriver {
             return j
         }
         p.pendingRunSaveOverride = { _ in }
+        let env = ProcessInfo.processInfo.environment
+        let localConnection = LocalSegmenter.Connection(
+            baseURL: env["SEGMENTATION_PROOF_LOCAL_URL"] ?? LocalSegmenter.defaultBaseURL,
+            modelID: env["SEGMENTATION_PROOF_LOCAL_MODEL"] ?? LocalSegmenter.defaultModelID)
+        if approach == .local { p.activeLocalWindowConnection = localConnection }
         p.windowTransportFactory = { spec, gate in
             gateBox.value = gate
-            let env = ProcessInfo.processInfo.environment
             let base = WindowStageTransport.make(spec, keys: keys, claudeBinary: planBinary, route: route, claudeBilling: .subscription, gate: gate,
-                                             http: meter.http,
-                                             local: (env["SEGMENTATION_PROOF_LOCAL_URL"] ?? LocalSegmenter.defaultBaseURL,
-                                                     env["SEGMENTATION_PROOF_LOCAL_MODEL"] ?? LocalSegmenter.defaultModelID))
+                                                 http: meter.http, localConnection: localConnection)
             return base.map { RecordingTransport(base: $0, meter: meter) }
         }
 
