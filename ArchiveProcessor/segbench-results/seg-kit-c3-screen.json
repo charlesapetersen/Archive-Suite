@@ -1,0 +1,539 @@
+{
+  "date": "2026-12-06",
+  "item": "W47.wh-seg-kit-c3",
+  "base_model": "Qwen/Qwen3.5-2B",
+  "base_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "teacher": "colab-qwen3.6-27b-c3",
+  "train_windows": 4951,
+  "prompt_id": "c3",
+  "selected_winner": "seed-47",
+  "seeds": {
+    "seed-41": {
+      "train": {
+        "model": "Qwen/Qwen3.5-2B",
+        "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+        "windows": 4951,
+        "windows_seen": 4951,
+        "epochs": 1.0,
+        "rank": 16,
+        "lr": 0.0001,
+        "accum": 8,
+        "seed": 41,
+        "steps": 619,
+        "wall_s": 39989,
+        "device": "cuda",
+        "input_id": "77a05b14833e8b4ef7d22576893f525ee2d9df87edd1749be9de506b789ca364",
+        "adapter_sha256": {
+          "adapter_config.json": "810705269adcea20822bf17c83e5b8a8a82a93e48c7e8186e5c9801b7940434a",
+          "adapter_model.safetensors": "7ecb8c885f1b01ec0004f333d1b0fc3af0e0a816ff1026dca6d38caec1342ebe"
+        },
+        "cuda_peak_bytes": 12728100864
+      },
+      "boxes": {
+        "Dean": {
+          "known_gaps": 191,
+          "gap_acc_pct": 97.38,
+          "false_splits": 0,
+          "false_merges": 5,
+          "exact_pages_pct": 93.37,
+          "verbalized_auroc": 0.6591
+        },
+        "Deaver": {
+          "known_gaps": 136,
+          "gap_acc_pct": 97.06,
+          "false_splits": 3,
+          "false_merges": 1,
+          "exact_pages_pct": 92.91,
+          "verbalized_auroc": 0.5672
+        },
+        "Herrnstein": {
+          "known_gaps": 167,
+          "gap_acc_pct": 95.81,
+          "false_splits": 6,
+          "false_merges": 1,
+          "exact_pages_pct": 90.61,
+          "verbalized_auroc": 0.9674
+        },
+        "Stanton": {
+          "known_gaps": 238,
+          "gap_acc_pct": 90.76,
+          "false_splits": 21,
+          "false_merges": 1,
+          "exact_pages_pct": 79.01,
+          "verbalized_auroc": 0.7723
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "gap_acc_pct": 94.67,
+          "false_splits": 3,
+          "false_merges": 1,
+          "exact_pages_pct": 85.06,
+          "verbalized_auroc": 0.6167
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "gap_acc_pct": 86.86,
+          "false_splits": 12,
+          "false_merges": 11,
+          "exact_pages_pct": 41.01,
+          "verbalized_auroc": 0.8639
+        },
+        "IllustratedReview": {
+          "known_gaps": 146,
+          "gap_acc_pct": 88.36,
+          "false_splits": 14,
+          "false_merges": 3,
+          "exact_pages_pct": 78.23,
+          "verbalized_auroc": 0.7437
+        },
+        "SC0122": {
+          "known_gaps": 188,
+          "gap_acc_pct": 97.34,
+          "false_splits": 4,
+          "false_merges": 1,
+          "exact_pages_pct": 97.96,
+          "verbalized_auroc": 0.8586
+        },
+        "lincoln2": {
+          "known_gaps": 244,
+          "gap_acc_pct": 79.51,
+          "false_splits": 49,
+          "false_merges": 1,
+          "exact_pages_pct": 49.42,
+          "verbalized_auroc": 0.7895
+        }
+      },
+      "calibration": {
+        "verbalized": {
+          "dev_loo_checks_per_100p": 89.8,
+          "dev_loo_pass_98": "3/3",
+          "dev_auroc": 0.731,
+          "frozen_threshold": 1.0,
+          "test_checks_per_100p": 86.8,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.694
+        },
+        "verbalized_disagree": {
+          "dev_loo_checks_per_100p": 89.8,
+          "dev_loo_pass_98": "3/3",
+          "dev_auroc": 0.733,
+          "frozen_threshold": 1.0,
+          "test_checks_per_100p": 86.8,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.693
+        },
+        "logprob_mean": {
+          "dev_loo_checks_per_100p": 35.8,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.857,
+          "frozen_threshold": 0.998015,
+          "test_checks_per_100p": 48.5,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.914
+        },
+        "logprob_min_disagree": {
+          "dev_loo_checks_per_100p": 36.4,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.855,
+          "frozen_threshold": 0.99753,
+          "test_checks_per_100p": 52.9,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.912
+        },
+        "logit_mean_disagree": {
+          "dev_loo_checks_per_100p": 36.1,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.855,
+          "frozen_threshold": 0.998073,
+          "test_checks_per_100p": 46.0,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.917
+        }
+      }
+    },
+    "seed-47": {
+      "train": {
+        "model": "Qwen/Qwen3.5-2B",
+        "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+        "windows": 4951,
+        "windows_seen": 4951,
+        "epochs": 1.0,
+        "rank": 16,
+        "lr": 0.0001,
+        "accum": 8,
+        "seed": 47,
+        "steps": 619,
+        "wall_s": 39631,
+        "device": "cuda",
+        "input_id": "77a05b14833e8b4ef7d22576893f525ee2d9df87edd1749be9de506b789ca364",
+        "adapter_sha256": {
+          "adapter_config.json": "810705269adcea20822bf17c83e5b8a8a82a93e48c7e8186e5c9801b7940434a",
+          "adapter_model.safetensors": "1eb8fe53d89ee48316c09631ee0bf7d11242a08b8af1ccb46f7af7340e212322"
+        },
+        "cuda_peak_bytes": 12722673664
+      },
+      "boxes": {
+        "Dean": {
+          "known_gaps": 191,
+          "gap_acc_pct": 96.34,
+          "false_splits": 0,
+          "false_merges": 7,
+          "exact_pages_pct": 91.33,
+          "verbalized_auroc": 0.6638
+        },
+        "Deaver": {
+          "known_gaps": 136,
+          "gap_acc_pct": 96.32,
+          "false_splits": 3,
+          "false_merges": 2,
+          "exact_pages_pct": 91.49,
+          "verbalized_auroc": 0.6237
+        },
+        "Herrnstein": {
+          "known_gaps": 167,
+          "gap_acc_pct": 96.41,
+          "false_splits": 4,
+          "false_merges": 2,
+          "exact_pages_pct": 91.16,
+          "verbalized_auroc": 0.8892
+        },
+        "Stanton": {
+          "known_gaps": 238,
+          "gap_acc_pct": 90.34,
+          "false_splits": 22,
+          "false_merges": 1,
+          "exact_pages_pct": 79.01,
+          "verbalized_auroc": 0.775
+        },
+        "RG165": {
+          "known_gaps": 75,
+          "gap_acc_pct": 93.33,
+          "false_splits": 3,
+          "false_merges": 2,
+          "exact_pages_pct": 82.76,
+          "verbalized_auroc": 0.723
+        },
+        "Sasha": {
+          "known_gaps": 175,
+          "gap_acc_pct": 88.0,
+          "false_splits": 10,
+          "false_merges": 11,
+          "exact_pages_pct": 48.31,
+          "verbalized_auroc": 0.7756
+        },
+        "IllustratedReview": {
+          "known_gaps": 146,
+          "gap_acc_pct": 86.99,
+          "false_splits": 17,
+          "false_merges": 2,
+          "exact_pages_pct": 74.15,
+          "verbalized_auroc": 0.7976
+        },
+        "SC0122": {
+          "known_gaps": 188,
+          "gap_acc_pct": 97.34,
+          "false_splits": 4,
+          "false_merges": 1,
+          "exact_pages_pct": 97.96,
+          "verbalized_auroc": 0.6675
+        },
+        "lincoln2": {
+          "known_gaps": 244,
+          "gap_acc_pct": 83.61,
+          "false_splits": 39,
+          "false_merges": 1,
+          "exact_pages_pct": 55.64,
+          "verbalized_auroc": 0.7723
+        }
+      },
+      "calibration": {
+        "verbalized": {
+          "dev_loo_checks_per_100p": 89.8,
+          "dev_loo_pass_98": "3/3",
+          "dev_auroc": 0.726,
+          "frozen_threshold": 1.0,
+          "test_checks_per_100p": 86.8,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.749
+        },
+        "verbalized_disagree": {
+          "dev_loo_checks_per_100p": 89.8,
+          "dev_loo_pass_98": "3/3",
+          "dev_auroc": 0.725,
+          "frozen_threshold": 1.0,
+          "test_checks_per_100p": 86.8,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.749
+        },
+        "logprob_mean": {
+          "dev_loo_checks_per_100p": 37.1,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.841,
+          "frozen_threshold": 0.995805,
+          "test_checks_per_100p": 49.3,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.934
+        },
+        "logprob_min_disagree": {
+          "dev_loo_checks_per_100p": 38.3,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.842,
+          "frozen_threshold": 0.99478,
+          "test_checks_per_100p": 52.9,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.93
+        },
+        "logit_mean_disagree": {
+          "dev_loo_checks_per_100p": 44.6,
+          "dev_loo_pass_98": "2/3",
+          "dev_auroc": 0.826,
+          "frozen_threshold": 0.99593,
+          "test_checks_per_100p": 43.3,
+          "test_pass_98": "2/2",
+          "test_after_exact_stanton_pct": 100.0,
+          "test_after_exact_rg165_pct": 100.0,
+          "test_auroc": 0.931
+        }
+      }
+    }
+  },
+  "pilot_93": {
+    "shipped-c1": {
+      "windows_ok": 50,
+      "windows_total": 50,
+      "known_gaps": 93,
+      "correct": 82,
+      "gap_acc_pct": 88.17,
+      "false_splits": 10,
+      "false_merges": 1,
+      "logit_auroc": 0.4945,
+      "wall_s": 492.4,
+      "per_run": {
+        "R01": {
+          "known": 9,
+          "correct": 6,
+          "fs": 3,
+          "fm": 0
+        },
+        "R02": {
+          "known": 10,
+          "correct": 9,
+          "fs": 0,
+          "fm": 1
+        },
+        "R03": {
+          "known": 9,
+          "correct": 9,
+          "fs": 0,
+          "fm": 0
+        },
+        "R04": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R05": {
+          "known": 8,
+          "correct": 5,
+          "fs": 3,
+          "fm": 0
+        },
+        "R06": {
+          "known": 10,
+          "correct": 9,
+          "fs": 1,
+          "fm": 0
+        },
+        "R07": {
+          "known": 8,
+          "correct": 8,
+          "fs": 0,
+          "fm": 0
+        },
+        "R08": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R09": {
+          "known": 9,
+          "correct": 6,
+          "fs": 3,
+          "fm": 0
+        },
+        "R10": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        }
+      }
+    },
+    "seed-41-c3": {
+      "windows_ok": 50,
+      "windows_total": 50,
+      "known_gaps": 93,
+      "correct": 70,
+      "gap_acc_pct": 75.27,
+      "false_splits": 22,
+      "false_merges": 1,
+      "logit_auroc": 0.4453,
+      "wall_s": 468.1,
+      "per_run": {
+        "R01": {
+          "known": 9,
+          "correct": 5,
+          "fs": 3,
+          "fm": 1
+        },
+        "R02": {
+          "known": 10,
+          "correct": 9,
+          "fs": 1,
+          "fm": 0
+        },
+        "R03": {
+          "known": 9,
+          "correct": 6,
+          "fs": 3,
+          "fm": 0
+        },
+        "R04": {
+          "known": 10,
+          "correct": 8,
+          "fs": 2,
+          "fm": 0
+        },
+        "R05": {
+          "known": 8,
+          "correct": 5,
+          "fs": 3,
+          "fm": 0
+        },
+        "R06": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R07": {
+          "known": 8,
+          "correct": 4,
+          "fs": 4,
+          "fm": 0
+        },
+        "R08": {
+          "known": 10,
+          "correct": 8,
+          "fs": 2,
+          "fm": 0
+        },
+        "R09": {
+          "known": 9,
+          "correct": 5,
+          "fs": 4,
+          "fm": 0
+        },
+        "R10": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        }
+      }
+    },
+    "seed-47-c3": {
+      "windows_ok": 50,
+      "windows_total": 50,
+      "known_gaps": 93,
+      "correct": 80,
+      "gap_acc_pct": 86.02,
+      "false_splits": 13,
+      "false_merges": 0,
+      "logit_auroc": 0.3702,
+      "wall_s": 466.7,
+      "per_run": {
+        "R01": {
+          "known": 9,
+          "correct": 6,
+          "fs": 3,
+          "fm": 0
+        },
+        "R02": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R03": {
+          "known": 9,
+          "correct": 8,
+          "fs": 1,
+          "fm": 0
+        },
+        "R04": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R05": {
+          "known": 8,
+          "correct": 6,
+          "fs": 2,
+          "fm": 0
+        },
+        "R06": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R07": {
+          "known": 8,
+          "correct": 5,
+          "fs": 3,
+          "fm": 0
+        },
+        "R08": {
+          "known": 10,
+          "correct": 10,
+          "fs": 0,
+          "fm": 0
+        },
+        "R09": {
+          "known": 9,
+          "correct": 6,
+          "fs": 3,
+          "fm": 0
+        },
+        "R10": {
+          "known": 10,
+          "correct": 9,
+          "fs": 1,
+          "fm": 0
+        }
+      }
+    }
+  }
+}
