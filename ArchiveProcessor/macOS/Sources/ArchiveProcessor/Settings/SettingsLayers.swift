@@ -239,6 +239,8 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     /// The collection's numeric date order (owner, 2026-11-24, W49.proc-pipeline-prune-ok 5): off, a numeric date reads
     /// month first (US, 04/07/1962 is 7 April); on, day first (International, 4 July). `DateRoute.dayFirst`.
     static let numericDatesDayFirst = SettingsKey(rawValue: "numericDatesDayFirst")
+    static let dateYearRange = SettingsKey(rawValue: ArchiveDatePolicy.yearRangeKey)
+    static let dateOldStyleDualYears = SettingsKey(rawValue: ArchiveDatePolicy.oldStyleKey)
     /// Layout's one switch (owner, 2026-11-19, call 15; W47.wh-yolo-scans): scanned newspapers' regions from
     /// DocLayout-YOLO through newspaper-ocr's route instead of PP-DocLayoutV3. Photographed newspapers keep PP-DocLayoutV3.
     static let scanNewspapersDocLayoutYOLO = SettingsKey(rawValue: "scanNewspapersDocLayoutYOLO")
@@ -259,7 +261,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
-        .numericDatesDayFirst, .linkPrintedNotes, .exportTablesAsCSV,
+        .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .exportTablesAsCSV,
     ]
     static let catalog: [SettingsKey] = generalOnly + anyLayer
 
@@ -287,7 +289,8 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         case .hours: return .double(skipped.hours)
         case .mix: return .numbers(skipped.mix)
         case .strata: return .numbers(skipped.strata)
-        case .period: return .string("")
+        case .period, .dateYearRange: return .string("")
+        case .dateOldStyleDualYears: return .bool(false)
         case .preference: return .string(skipped.preference.rawValue)
         case .priorities: return .strings(skipped.priorities.map(\.rawValue))
         case .weights: return .numbers([:])
@@ -354,6 +357,8 @@ extension SettingsKey {
         case .lowConfidenceNames: return "Find names on this Mac (low confidence)"
         case .dateLocalImage: return "Search page images for dates on this Mac (no measured gain)"
         case .dateImageEveryDocument: return "Search the page image for dates on every document"
+        case .dateYearRange: return "Years to look for"
+        case .dateOldStyleDualYears: return "Read Old Style dual years"
         case .numericDatesDayFirst: return "Numeric dates are written day first (DD/MM/YYYY)"
         case .scanNewspapersDocLayoutYOLO: return "Scanned newspapers' columns found by DocLayout-YOLO"
         case .searchableFor: return "Pages written as one searchable page, with no text page"

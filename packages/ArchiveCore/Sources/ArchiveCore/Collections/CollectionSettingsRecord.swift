@@ -90,22 +90,38 @@ public struct CollectionSettingsRecord: Equatable, Sendable {
     /// The collection's numeric date order (`numericDatesDayFirst`, W49.reader-folder-date-day-first), for the Reader's
     /// folder dates: the collection's own value; else the newest readable run's, which also saw the Processor's
     /// general and project layers this file does not hold; else month first, the Processor's default.
-    public var numericDatesDayFirst: Bool {
-        let key = "numericDatesDayFirst"
-        if case let .bool(own)? = ownValues[key] { return own }
-        for run in runs where !run.isNewer {
-            if case let .bool(value)? = run.values[key] { return value }
+    public var numericDatesDayFirst: Bool { datePolicy.dayFirst }
+
+    /// The collection's own answer wins for each date setting, then the newest readable run's answer.
+    public var datePolicy: ArchiveDatePolicy {
+        func value<T>(_ key: String, read: (CollectionSettingValue) -> T?) -> T? {
+            if let own = ownValues[key].flatMap(read) { return own }
+            for run in runs where !run.isNewer {
+                if let resolved = run.values[key].flatMap(read) { return resolved }
+            }
+            return nil
         }
-        return false
+        func bool(_ key: String) -> Bool {
+            value(key) { if case let .bool(v) = $0 { v } else { nil } } ?? false
+        }
+        let range = value(ArchiveDatePolicy.yearRangeKey) { entry -> String? in
+            if case let .string(text) = entry { return text }
+            return nil
+        }.flatMap(ArchiveDatePolicy.parseYearRange)
+        return ArchiveDatePolicy(yearRange: range, oldStyleDualYears: bool(ArchiveDatePolicy.oldStyleKey),
+                                 dayFirst: bool("numericDatesDayFirst"))
     }
 
-    /// `numericDatesDayFirst` of the collection holding `directory`, the nearest record from it upward within `root`
-    /// (inclusive); month first where there is none. Never writes.
-    public static func numericDatesDayFirst(directory: URL, within root: URL) -> Bool {
+    /// Date settings of the nearest collection enclosing the directory within the granted tree.
+    public static func datePolicy(directory: URL, within root: URL) -> ArchiveDatePolicy {
         guard let folder = locate(from: directory.appendingPathComponent("_"), within: root) else {
-            return false
+            return ArchiveDatePolicy()
         }
-        return load(collectionFolder: folder)?.numericDatesDayFirst ?? false
+        return load(collectionFolder: folder)?.datePolicy ?? ArchiveDatePolicy()
+    }
+
+    public static func numericDatesDayFirst(directory: URL, within root: URL) -> Bool {
+        datePolicy(directory: directory, within: root).dayFirst
     }
 
     // MARK: Finding and loading
@@ -531,6 +547,8 @@ public enum CollectionSettingsVocabulary {
         "dateLocalImage": "Search page images for dates on this Mac (no measured gain)",
         "lowConfidenceNames": "Find names on this Mac (low confidence)",
         "keepPreservationCopies": "Keep full-resolution originals",
+        ArchiveDatePolicy.yearRangeKey: "Years to look for",
+        ArchiveDatePolicy.oldStyleKey: "Read Old Style dual years",
         "numericDatesDayFirst": "Numeric dates are written day first (DD/MM/YYYY)",
         "scanNewspapersDocLayoutYOLO": "Scanned newspapers' columns found by DocLayout-YOLO",
         "searchableFor": "Pages written as one searchable page, with no text page",

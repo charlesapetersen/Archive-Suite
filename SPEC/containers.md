@@ -134,8 +134,10 @@ Owner, 2026-10-31: a dated folder dates the otherwise undated documents inside i
   start is the start year alone), a decade (`1960s`), a month and year (`Feb. 1970`, `February 12, 1970`) or a numeric
   date, month first (`6/2/61`, `2/1970`; a two-digit year only with a day, so `6/12` dates nothing), or in the
   Processor and the Reader day first when the collection's `numericDatesDayFirst` is on (`SPEC/collection-settings.md`;
-  `6/2/61` is then February). Anything else
-  dates nothing. Years 1800 to 2030.
+  `6/2/61` is then February). Localized Western month names, such as `26 février 1789`, can supply a month.
+  Years default to 1800 through 2030 and follow the collection's `dateYearRange` when set. With
+  `dateOldStyleDualYears` on, an unambiguous consecutive abbreviated pair such as `1741/2` gives the later year,
+  provided both years are in range. The source text remains the evidence. Other values date nothing.
 - **What a document takes**, by the span in years, inclusive: one year as it is, with its month (never a day), and no
   `Date Uncertain`; 2 to 7 years the mid-point year (an even span the earlier middle year) with `Date Uncertain`;
   8 to 19 the decade holding most of its years, a tie going to the earlier, with `Date Uncertain`; 20 or more nothing.
@@ -254,8 +256,9 @@ container file. Reading is strict: a role this build does not know makes the map
 
 | key | meaning |
 |---|---|
-| `schemaVersion` | `1`. |
+| `schemaVersion` | `2` adds the optional convention. |
 | `levels` | The role of each depth below the root, first entry for its direct subfolders: `repository`, `collection`, `accession`, `series`, `box`, `folder` or `ignore`. A depth past the list names nothing. |
+| `convention` | Optional folder naming convention: `unitedStates`, `ukTNA`, `french`, `german`, `spanish`, `italian` or `russian`. Omitted or `automatic` reads all conventions. |
 | `overrides` | Relative path (names joined by `/`, as written) to `{ "role": R, "children": C? }`, for one directory. |
 | `updatedAt` | When the map was confirmed. |
 
@@ -308,7 +311,7 @@ matches (`ContainerInferenceTests`).
 
 `ContainerPatterns`, the patterns `ct_read.py` scored (`segbench-results/ct-read.md` §Route B); a change here is
 scored there too. Names read underscores as spaces; numbers lose leading zeros ("Folder 08" is folder `8`) and a
-letter suffix is capitalised. Every value is a `path` value.
+letter suffix is capitalised for legacy US/Stanford patterns. Every value is a `path` value.
 
 | role | name | values |
 |---|---|---|
@@ -326,6 +329,29 @@ A name suggests a role on its own (for pre-filling) by the same patterns, then "
 "society", "museum", "university", "college", "center" or "foundation" for a repository; a box name with a title
 after it is not taken for a box ("Box 3 - Smith Papers" suggests a collection, as in `ct_read.py`). A file name carrying
 both numbers (`Fromm, Box 2, Folder 4 - 0004.pdf`) gives the file a container and folder (`fields(ofFileName:)`).
+
+### International folder names and folios
+
+Automatic uses these patterns alongside the shared US/Stanford patterns. Choose **Folder naming convention**
+in Container Levels to use one international pack alongside the shared patterns, or choose US / Stanford for
+the shared patterns alone. Changing the convention updates suggestions in a new map and keeps the roles in
+a saved map. The same map controls Reader's container fields and the shared export lookup.
+
+| Convention | Collection | Series | Box or container | Folder or item |
+|---|---|---|---|---|
+| UK National Archives | | `FO 371`, `CAB 23`, `PREM 8` | `Piece 42` | `Item 7` |
+| French | `Fonds des salines` | `Série C` | `Carton 12`, `Liasse 03` | `Dossier 4`, `Cote H 12` |
+| German | `Bestand Bergamt` | | `Band 2` | `Signatur BA 2-17`, `Akte 17`, `Mappe 3` |
+| Spanish | | | `Legajo 25`, `Caja 08` | `Expediente 3`, `Carpeta 2` |
+| Italian | `Fondo Dogana` | | `Busta 14` | `Fascicolo 2` |
+| Russian | `Fond 16` or `Фонд 16` | `Opis 2` or `Опись 2` | | `Delo 7` or `Дело 7` |
+
+International container numbers keep the digits as written. `Carton` follows the shared normalization.
+The Russian series and collection number have the same transliterated values for both spellings. A title
+after a folder identifier is shown separately. In filenames, `folio 12r`, `ff. 8v–9r` and `л. 12 об.`
+give `12r`, `8v, 9r` and `12v` in Other identifying marks. Here `r` is recto (front) and `v` is verso (back).
+A bare folio identifier must occupy the entire stem. These are per-file values, so the two sides can have the
+same container and different folios.
 
 ## Route A: markers into runs
 

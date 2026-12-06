@@ -55,7 +55,8 @@ enum SettingsTabOwnership {
             DefaultsKeys.localSegmenterPartner, DefaultsKeys.reviewDocumentSegmentation, DefaultsKeys.mergeDocuments,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.macItemFields,
             DefaultsKeys.batchMode,
-            SettingsKey.numericDatesDayFirst.rawValue, SettingsKey.dateImageEveryDocument.rawValue,
+            SettingsKey.numericDatesDayFirst.rawValue, SettingsKey.dateYearRange.rawValue,
+            SettingsKey.dateOldStyleDualYears.rawValue, SettingsKey.dateImageEveryDocument.rawValue,
             SettingsKey.staysOnMac.rawValue, SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
             SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue, SettingsKey.cluster.rawValue,
         ] + LLMProvider.allCases.map { ModelSelectionStore.modelKey(for: $0) })

@@ -520,6 +520,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// frozen on first settings read (or restored from the staging manifest) and kept across mid-session config
     /// reloads/relaunch until Clear, so one Live session never dates documents with two different numeric orders.
     private var lockedDayFirst: Bool?
+    private var lockedDateBounds: SessionDateBounds?
     /// W49.proc-gemma-external-switch (owner, 2026-11-26) — staged box/folder marker groups whose Gemma label read
     /// was deferred to Finish so local page-OCR sessions make at most one model switch per batch.
     private(set) var deferredGemmaLabelGroups: Set<String> = []
@@ -864,6 +865,7 @@ final class LiveCaptureProcessor: ObservableObject {
         }
         for r in manifest.retained { retained[r.groupId] = r }   // enables the rotation review after resume
         if let savedDayFirst = manifest.sessionDayFirst { lockedDayFirst = savedDayFirst }
+        lockedDateBounds = manifest.sessionDateBounds
         if let savedDeferred = manifest.deferredGemmaLabelGroups {
             deferredGemmaLabelGroups = Set(savedDeferred)
         }
@@ -1744,6 +1746,11 @@ final class LiveCaptureProcessor: ObservableObject {
             } else {
                 lockedDayFirst = DateRoute.dayFirstSetting(values)
             }
+            if let lockedDateBounds {
+                lockedDateBounds.apply(to: &values)
+            } else {
+                lockedDateBounds = SessionDateBounds(values)
+            }
             entitySettings = values
         }
         return entitySettings ?? [:]
@@ -1789,13 +1796,15 @@ final class LiveCaptureProcessor: ObservableObject {
                             mac: MacSegmentTags?, config: SessionProcessingConfig) async -> DateRoute.Decision? {
         guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
               !tags.ocrFailed, (mac?.year ?? group.year) == nil, !segment.combinedText.isEmpty else { return nil }
-        let imageEveryDocument = liveSettings(config)[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false
+        let settings = liveSettings(config)
+        let datePolicy = DateRoute.policySetting(settings)
+        let imageEveryDocument = settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false
         let pages = zip(segment.pdfURLs, results).prefix(DateRoute.imagePages).map { (url: $0, rotation: $1.rotationDegrees) }
         let backend = DateRoute.Backend(provider: config.textProvider, model: config.textModel, apiKey: config.textAPIKey,
                                         gateway: config.textGateway, localAgent: config.textLocalAgent)
         return await DateRoute.run(DateRoute.Input(text: DateRoute.ownText(segment), near: [], pages: Array(pages)),
                                    backend: backend, imageEveryDocument: imageEveryDocument,
-                                   dayFirst: DateRoute.dayFirstSetting(liveSettings(config)))
+                                   dayFirst: datePolicy.dayFirst, policy: datePolicy)
     }
 
     /// W49.proc-metadata-unified-apply — the one metadata call for an automatic document that is not Mac-tagged and has
@@ -1807,7 +1816,7 @@ final class LiveCaptureProcessor: ObservableObject {
         guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
               !segment.combinedText.isEmpty, UnifiedMetadata.applies(gateway: config.textGateway) else { return nil }
         let settings = liveSettings(config)
-        let dayFirst = DateRoute.dayFirstSetting(settings)
+        let datePolicy = DateRoute.policySetting(settings)
         let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
         let backend = DateRoute.Backend(provider: config.textProvider, model: config.textModel, apiKey: config.textAPIKey,
                                         gateway: config.textGateway, localAgent: config.textLocalAgent)
@@ -1823,8 +1832,9 @@ final class LiveCaptureProcessor: ObservableObject {
         let generation = clearGeneration
         return await UnifiedMetadata.settle(
             UnifiedMetadata.Input(texts: segment.texts, near: [], pages: pages), combinedText: segment.combinedText,
-            backend: backend, vocabulary: config.tagVocabulary, dayFirst: dayFirst, datingInput: dating,
+            backend: backend, vocabulary: config.tagVocabulary, dayFirst: datePolicy.dayFirst, datingInput: dating,
             imageEveryDocument: settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false,
+            datePolicy: datePolicy,
             gatewayItemFields: gatewayFields, names: liveEntityInputs(results: results, config: config),
             localNameEligible: true, proceed: { [weak self] in await self?.isGeneration(generation) ?? false })
     }
@@ -1837,16 +1847,13 @@ final class LiveCaptureProcessor: ObservableObject {
     /// folder marker before the document in capture order, where it is a folder whose card the user saved with a date
     /// (source `user`). A box ends the folder run (§Runs), so a box, or no marker, dates nothing. At Finish the run
     /// starts at the folder photo's filed PDF, a name not known while the session runs, so the evidence names the folder.
-    private func liveFolderDate(for groupId: String, dayFirst: Bool? = nil) -> ContainerFolderDate? {
+    private func liveFolderDate(for groupId: String, policy: ArchiveDatePolicy? = nil) -> ContainerFolderDate? {
         guard let doc = session.groups.first(where: { $0.id == groupId }), doc.type == .document,
               let marker = session.groups.filter({ $0.type != .document && $0.order < doc.order })
                 .max(by: { $0.order < $1.order }),
               marker.type == .folder, let fields = session.containerFields[marker.id] else { return nil }
-        // The collection's numeric date order, from the session's settings unless overridden for a chosen collection.
-        let order = dayFirst ?? DateRoute.dayFirstSetting(config.map(liveSettings))
-        return ContainerFolderDate.$dayFirst.withValue(order) {
-            ContainerFolderDate.confirmed(at: "", in: [ContainerRun(start: "", level: .folder, fields: fields)])
-        }
+        return ContainerFolderDate.confirmed(at: "", in: [ContainerRun(start: "", level: .folder, fields: fields)],
+                                             policy: policy ?? DateRoute.policySetting(config.map(liveSettings)))
     }
 
     /// A document's tags with its date: the dating decision over the tags before any dating, then the phone's
@@ -1891,21 +1898,22 @@ final class LiveCaptureProcessor: ObservableObject {
 
     @discardableResult
     private func updateRetainedDate(_ seg: inout RetainedSegment, from routeDating: DateRoute.Decision,
-                                    dayFirst: Bool? = nil) -> Bool {
+                                    policy: ArchiveDatePolicy? = nil) -> Bool {
         guard let preDating = seg.preDatingTags,
               let group = session.groups.first(where: { $0.id == seg.groupId }) else { return false }
-        var effectiveRoute = routeDating
-        if let dayFirst {
-            let ownText = seg.texts.prefix(DateRoute.docPages).joined(separator: "\n\n")
-            effectiveRoute = DateRoute.redatedForNumericOrder(routeDating, text: ownText, dayFirst: dayFirst)
+        let sessionPolicy = DateRoute.policySetting(config.map(liveSettings))
+        let ownText = seg.texts.prefix(DateRoute.docPages).joined(separator: "\n\n")
+        var want = policy.map { DateRoute.redated(routeDating, text: ownText, from: sessionPolicy, to: $0) } ?? routeDating
+        if let folder = liveFolderDate(for: seg.groupId, policy: policy) {
+            want.inherit(fromFolder: folder)
+        } else if let old = seg.dating, old.evidenceClass == .folder {
+            // An earlier Finish can file the marker while leaving a document in staging. Use its saved evidence if
+            // it still reads as a folder date under the destination's settings.
+            if let quote = old.quote,
+               let folder = ContainerFolderDate.parse(quote, start: old.sourceFile ?? "", policy: policy ?? sessionPolicy) {
+                want.inherit(fromFolder: folder)
+            }
         }
-        var want = effectiveRoute
-        if let folder = liveFolderDate(for: seg.groupId, dayFirst: dayFirst) { want.inherit(fromFolder: folder) }
-        // A marker filed by an earlier Finish can leave the session without ending the folder run.
-        // Keep that date unless the document has its own date or the corrected image shows a dated stamp.
-        if seg.dating?.evidenceClass == .folder,
-           want.evidenceClass != .folder, want.evidenceClass != .image, want.evidenceClass != .text,
-           want.evidenceClass != .stamp { return false }
         guard want != seg.dating else { return false }
         let mac = session.macTags[seg.groupId]
         let tags = Self.datedTags(preDating, dating: want, mac: mac, group: group)
@@ -1927,9 +1935,11 @@ final class LiveCaptureProcessor: ObservableObject {
         let input = DateRoute.Input(text: seg.texts.prefix(DateRoute.docPages).joined(separator: "\n\n"),
                                     near: [], pages: pages)
         // The collection's numeric date order, as the first dating read it (W49.proc-pipeline-prune-apply).
-        let dayFirst = DateRoute.dayFirstSetting(config.map(liveSettings))
-        guard let refreshed = await DateRoute.$dayFirst.withValue(dayFirst, operation: {
-            await DateRoute.refreshLiveImage(previous, input: input, gateway: gateway)
+        let policy = DateRoute.policySetting(config.map(liveSettings))
+        guard let refreshed = await DateRoute.$datePolicy.withValue(policy, operation: {
+            await DateRoute.$dayFirst.withValue(policy.dayFirst) {
+                await DateRoute.refreshLiveImage(previous, input: input, gateway: gateway)
+            }
         }) else {
             return seg
         }
@@ -2339,6 +2349,25 @@ final class LiveCaptureProcessor: ObservableObject {
 
     // MARK: - Manifest + status
 
+    /// Keep the configured inference bounds across a relaunch, like the session's numeric date order.
+    private struct SessionDateBounds: Codable {
+        let range: String
+        let oldStyle: Bool
+
+        init(_ values: [String: ResolvedSetting]) {
+            range = values[SettingsKey.dateYearRange.rawValue]?.value.string ?? ""
+            oldStyle = values[SettingsKey.dateOldStyleDualYears.rawValue]?.value.bool ?? false
+        }
+
+        func apply(to values: inout [String: ResolvedSetting]) {
+            for (key, value) in [(SettingsKey.dateYearRange, SettingsValue.string(range)),
+                                 (.dateOldStyleDualYears, .bool(oldStyle))] {
+                let layer = values[key.rawValue]?.value == value ? values[key.rawValue]?.layer : nil
+                values[key.rawValue] = ResolvedSetting(value: value, layer: layer)
+            }
+        }
+    }
+
     /// On-disk staging manifest: staged segments plus the per-segment write inputs needed to
     /// regenerate a segment during the end-of-session rotation review after a crash/relaunch.
     private struct StagingManifest: Codable {
@@ -2348,30 +2377,33 @@ final class LiveCaptureProcessor: ObservableObject {
         var retained: [RetainedSegment]
         var clearToken: String? = nil
         var sessionDayFirst: Bool? = nil
+        var sessionDateBounds: SessionDateBounds? = nil
         var deferredGemmaLabelGroups: [String]? = nil
         let fingerprint: String
 
         init(staged: [StagedSegment], retained: [RetainedSegment], clearToken: String? = nil,
-             sessionDayFirst: Bool? = nil, deferredGemmaLabelGroups: [String]? = nil) {
+             sessionDayFirst: Bool? = nil, sessionDateBounds: SessionDateBounds? = nil,
+             deferredGemmaLabelGroups: [String]? = nil) {
             self.schemaVersion = Self.currentSchemaVersion
             self.staged = staged
             self.retained = retained
             self.clearToken = clearToken
             self.sessionDayFirst = sessionDayFirst
+            self.sessionDateBounds = sessionDateBounds
             self.deferredGemmaLabelGroups = deferredGemmaLabelGroups
             // An encoding failure must leave a record that fails closed on reload, never a valid digest for
             // placeholder bytes. The outer persist then also declines to write if those same values cannot
             // encode, but this keeps the integrity rule total.
             self.fingerprint = Self.fingerprint(schemaVersion: schemaVersion, staged: staged,
                                                 retained: retained, clearToken: clearToken,
-                                                sessionDayFirst: sessionDayFirst,
+                                                sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
                                                 deferredGemmaLabelGroups: deferredGemmaLabelGroups) ?? ""
         }
 
         var hasValidFingerprint: Bool {
             guard let expected = Self.fingerprint(schemaVersion: schemaVersion, staged: staged,
                                                   retained: retained, clearToken: clearToken,
-                                                  sessionDayFirst: sessionDayFirst,
+                                                  sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
                                                   deferredGemmaLabelGroups: deferredGemmaLabelGroups) else {
                 return false
             }
@@ -2384,18 +2416,19 @@ final class LiveCaptureProcessor: ObservableObject {
             let retained: [RetainedSegment]
             let clearToken: String?
             let sessionDayFirst: Bool?
+            let sessionDateBounds: SessionDateBounds?
             let deferredGemmaLabelGroups: [String]?
         }
 
         private static func fingerprint(
             schemaVersion: Int, staged: [StagedSegment], retained: [RetainedSegment], clearToken: String?,
-            sessionDayFirst: Bool?, deferredGemmaLabelGroups: [String]?
+            sessionDayFirst: Bool?, sessionDateBounds: SessionDateBounds?, deferredGemmaLabelGroups: [String]?
         ) -> String? {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
             let payload = FingerprintPayload(schemaVersion: schemaVersion, staged: staged,
                                              retained: retained, clearToken: clearToken,
-                                             sessionDayFirst: sessionDayFirst,
+                                             sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
                                              deferredGemmaLabelGroups: deferredGemmaLabelGroups)
             guard let data = try? encoder.encode(payload) else { return nil }
             return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -2419,7 +2452,8 @@ final class LiveCaptureProcessor: ObservableObject {
         let retainedRecords = retainedValues.sorted { $0.groupId < $1.groupId }
         let deferredLabels = deferredGemmaLabelGroups.isEmpty ? nil : deferredGemmaLabelGroups.sorted()
         let manifest = StagingManifest(staged: records, retained: retainedRecords, clearToken: clearToken,
-                                       sessionDayFirst: lockedDayFirst, deferredGemmaLabelGroups: deferredLabels)
+                                       sessionDayFirst: lockedDayFirst, sessionDateBounds: lockedDateBounds,
+                                       deferredGemmaLabelGroups: deferredLabels)
         do {
             // A full Finish trashed the directory and the session went on (W40.fix-processor-after-finish-not-
             // processed). A backstop: `finalizeSegment` re-creates it before every write that reaches here, and
@@ -2982,36 +3016,22 @@ final class LiveCaptureProcessor: ObservableObject {
         return ContainerLabelCapture.spendNote(calls: labelCalls, dollars: labelDollars)
     }
 
-    /// The snapshot a collection folder's Live run record carries: the layers as that folder resolves them, except the
-    /// numeric date order, which is the one the session dated with (`liveSettings`, resolved at the output root). The
-    /// Reader reads a collection's order from its nearest record (`CollectionSettingsRecord.numericDatesDayFirst`), so a
-    /// new `<output>/<collection>/` folder, which holds no layer of its own, would otherwise read a folder `6/2/61` in
-    /// another order than Live Capture's tags (W49.proc-live-date-order-per-collection). A collection that sets the order
-    /// itself keeps its own value, which the Reader reads first anyway (W49.proc-live-redate-chosen-collection re-dates
-    /// its documents). No session settings: as resolved.
+    /// A filed collection keeps its own dating settings. Other keys inherit the session's frozen policy
+    /// so Reader can reapply the same folder-date rule using the run record.
     static func liveRunSnapshot(store: SettingsLayerStore, folder: URL, run: ResolvedRunConfig?,
                                 session: [String: ResolvedSetting]?) -> ResolvedSettingsSnapshot {
         var snapshot = store.snapshot(outputDirectory: folder, runID: UUID(), run: run)
-        let key = SettingsKey.numericDatesDayFirst.rawValue
-        if let session, snapshot.values[key]?.layer != .collection {
-            let dayFirst = DateRoute.dayFirstSetting(session)
-            // Do not copy `.collection` provenance from the output root onto a new subfolder that has no collection
-            // layer of its own (W49.proc-live-redate-chosen-collection).
-            let inheritedLayer = session[key]?.layer == .collection ? nil : session[key]?.layer
-            snapshot.values[key] = ResolvedSetting(value: .bool(dayFirst), layer: inheritedLayer)
+        if let session {
+            for key in DateRoute.policyKeys.map(\.rawValue) where snapshot.values[key]?.layer != .collection {
+                if let setting = session[key] {
+                    snapshot.values[key] = ResolvedSetting(value: setting.value,
+                                                           layer: setting.layer == .collection ? nil : setting.layer)
+                }
+            }
         }
         return snapshot
     }
 
-    /// W49.proc-live-redate-chosen-collection: returns an existing collection folder's own `numericDatesDayFirst`
-    /// setting when that collection explicitly defines it in its own settings layer (so Finish can re-date documents
-    /// filed into it to match what the Reader reads first). Returns nil when the folder inherits from root/general.
-    static func chosenCollectionDayFirst(folder: URL, store: SettingsLayerStore = .shared) -> Bool? {
-        let key = SettingsKey.numericDatesDayFirst.rawValue
-        let snapshot = store.snapshot(outputDirectory: folder, runID: UUID())
-        guard snapshot.values[key]?.layer == .collection else { return nil }
-        return snapshot.values[key]?.value.bool ?? false
-    }
 
     /// A filed marker's label call through the gateway, nil when it made none: its counted charge, or after a relaunch
     /// (charges are in memory only) the per-label estimate when its fields carry the gateway's reading.
@@ -3065,10 +3085,8 @@ final class LiveCaptureProcessor: ObservableObject {
             let folder = destination ?? outputDir.appendingPathComponent(name, isDirectory: true)
             return MovePlan(folder: folder, name: name, appending: destination != nil, segments: segs)
         }
-        // W49.proc-live-redate-chosen-collection: if an existing collection chosen in the naming sheet sets the
-        // opposite `numericDatesDayFirst`, re-date its folder-dated and order-dependent text-dated documents locally
-        // (no API call) and regenerate their staged outputs before pinning destinations and moving them.
-        let chosenRegen = collectChosenCollectionRedates(for: requestedPlans, store: settingsStore)
+        // Reapply the chosen collection's dating rules to held evidence before pinning destinations and moving files.
+        let chosenRegen = collectChosenCollectionRedates(for: requestedPlans)
         if !chosenRegen.isEmpty {
             let regenKeys = Dictionary(uniqueKeysWithValues: chosenRegen.map { ($0.groupId, liveCollectionKey(for: $0.groupId)) })
             let startedGeneration = clearGeneration
@@ -3124,22 +3142,26 @@ final class LiveCaptureProcessor: ObservableObject {
                        outputDir: outputDir, settingsStore: settingsStore)
     }
 
-    /// Re-dates unpinned staged segments whose chosen existing collection overrides `numericDatesDayFirst`
-    /// (or restores the destination's order after an earlier failed Finish into an overriding collection).
+    /// Re-dates unpinned staged segments under the chosen collection's date policy using held evidence.
+    /// Retrying with a new destination restores that destination's policy.
     /// Returns mutated copies for off-main regeneration without modifying `retained` until regeneration succeeds.
-    private func collectChosenCollectionRedates(for plans: [MovePlan],
-                                                store: SettingsLayerStore = .shared) -> [RetainedSegment] {
+    private func collectChosenCollectionRedates(for plans: [MovePlan]) -> [RetainedSegment] {
         let fm = FileManager.default
-        let sessionDayFirst = effectiveDayFirst
+        let settings = config.map(liveSettings)
+        let sessionPolicy = DateRoute.policySetting(settings)
         var changed: [RetainedSegment] = []
         for plan in plans {
-            let overrideDayFirst = plan.appending ? Self.chosenCollectionDayFirst(folder: plan.folder, store: store) : nil
-            let targetDayFirst = overrideDayFirst ?? sessionDayFirst
+            let target: ArchiveDatePolicy
+            if plan.appending, case let .document(document) = CollectionSettingsFile.read(in: plan.folder) {
+                target = DateRoute.policySetting(settings, overriding: document.collection)
+            } else {
+                target = sessionPolicy
+            }
             for stagedSeg in plan.segments where stagedSeg.catalogueDestination == nil {
-                guard targetDayFirst != sessionDayFirst || chosenRedatedGroups.contains(stagedSeg.groupId) else { continue }
+                guard target != sessionPolicy || chosenRedatedGroups.contains(stagedSeg.groupId) else { continue }
                 guard var seg = retained[stagedSeg.groupId], let routeDating = seg.routeDating,
                       seg.pages.allSatisfy({ fm.fileExists(atPath: $0.sourceURL.path) }),
-                      updateRetainedDate(&seg, from: routeDating, dayFirst: targetDayFirst) else { continue }
+                      updateRetainedDate(&seg, from: routeDating, policy: target) else { continue }
                 changed.append(seg)
             }
         }
@@ -3527,6 +3549,7 @@ final class LiveCaptureProcessor: ObservableObject {
         finishWaitingForRelayScan = false
         entitySettings = nil
         lockedDayFirst = nil
+        lockedDateBounds = nil
         deferredGemmaLabelGroups.removeAll()
         chosenRedatedGroups.removeAll()
         // W3.cap-r3-fu9 — the per-item sheet targets are session state too, and they are now an INPUT to the
@@ -3975,6 +3998,7 @@ final class LiveCaptureProcessor: ObservableObject {
     func _entityTestSetSettings(_ values: [String: ResolvedSetting]) {
         entitySettings = values
         lockedDayFirst = DateRoute.dayFirstSetting(values)
+        lockedDateBounds = SessionDateBounds(values)
     }
     func _entityTestRetainedEntities(_ groupId: String) -> EntityResult? { retained[groupId]?.entities }
     func _entityTestRetainedCatalogueTags(_ groupId: String) -> GeneratedTags? { retained[groupId]?.catalogueTags }

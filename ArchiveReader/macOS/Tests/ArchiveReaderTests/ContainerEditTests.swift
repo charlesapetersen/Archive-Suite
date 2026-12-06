@@ -537,6 +537,41 @@ final class ContainerEditTests: XCTestCase {
         XCTAssertEqual(batch.map(\.names), [["a.pdf"], ["b.pdf"], ["c.pdf"], ["d.pdf", "e.pdf"], ["d.pdf", "e.pdf"], ["f.pdf"]])
     }
 
+    func testHistoricalFolderDatesUseTheNearestCollectionDuringEditsAndUndo() throws {
+        let folder = try makeBox()
+        let support = folder.appendingPathComponent(CollectionSettingsRecord.folderName)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try Data("""
+            {"schemaVersion":1,"collection":{"kind":"collection","entries":{
+              "dateYearRange":{"value":{"type":"string","value":"1400...2030"}},
+              "dateOldStyleDualYears":{"value":{"type":"bool","value":true}},
+              "numericDatesDayFirst":{"value":{"type":"bool","value":true}}
+            }}}
+            """.utf8).write(to: support.appendingPathComponent(CollectionSettingsRecord.fileName))
+        let before = ContainerFile(runs: [
+            ContainerRun(start: "a.pdf", level: .folder, fields: ContainerFieldSet([.date: user("1741/2")]))
+        ])
+        try ContainerFileStore.write(before, directory: folder, expecting: nil)
+        let tree = folder.deletingLastPathComponent()
+        let initial = try XCTUnwrap(NavigationModel.folderDateRun(tree: tree, components: [folder.lastPathComponent],
+                                                                 editedName: "a.pdf"))
+        XCTAssertEqual(initial.date?.inherited, .year(1742, month: nil, uncertain: false))
+
+        let selection = FolderDateSelection()
+        _ = try NavigationModel.setForSelection(.date, user("03/04/1752"), in: [(folder, ["a.pdf"])],
+                                                noting: selection, tree: tree)
+        XCTAssertEqual(selection.runs[folder.path], [.init(name: "a.pdf", datedBefore: true)])
+        let after = try XCTUnwrap(ContainerFileStore.load(directory: folder).document)
+        let changed = try XCTUnwrap(NavigationModel.folderDateRun(tree: tree, components: [folder.lastPathComponent],
+                                                                 editedName: "a.pdf"))
+        XCTAssertEqual(changed.date?.inherited, .year(1752, month: 4, uncertain: false))
+        let policy = CollectionSettingsRecord.datePolicy(directory: folder, within: tree)
+        let undo = NavigationModel.datedRunsChanged(names, before: after.runs, after: before.runs, policy: policy)
+        XCTAssertEqual(undo.map(\.name), ["a.pdf"])
+        XCTAssertEqual(undo.map(\.datedBefore), [true])
+        XCTAssertEqual(CollectionSettingsRecord.datePolicy(directory: folder, within: support), ArchiveDatePolicy())
+    }
+
     func testNoChangeWritesNothing() throws {
         let box = try makeBox()
         let before = try snapshot()

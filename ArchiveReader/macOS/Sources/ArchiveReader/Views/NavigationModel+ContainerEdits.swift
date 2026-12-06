@@ -62,7 +62,10 @@ extension NavigationModel {
         runContainerEdit(done: "Container saved.", action: action, undo: undo, {
             let directory = try Self.containerDirectoryURL(tree, dir)
             return try Self.editContainerFile(at: directory) { file in
-                if field == .date { before.dated = ContainerFolderDate.confirmed(at: name, in: file.runs)?.inherited != nil }
+                if field == .date {
+                    let policy = CollectionSettingsRecord.datePolicy(directory: directory, within: tree)
+                    before.dated = ContainerFolderDate.confirmed(at: name, in: file.runs, policy: policy)?.inherited != nil
+                }
                 let target = ContainerEdits.target(for: field, at: name, in: file)
                 let old: ContainerValue?
                 switch target {
@@ -133,7 +136,8 @@ extension NavigationModel {
             let value = ContainerValue(trimmed, source: .user, at: now)
             let folders = try directories.map { (try Self.containerDirectoryURL(tree.url, $0.key), $0.value) }
             for ((url, _), dir) in zip(folders, directories) { runs.components[url.path] = dir.key }
-            return try Self.setForSelection(field, value, in: folders, noting: field == .date ? runs : nil)
+            return try Self.setForSelection(field, value, in: folders, noting: field == .date ? runs : nil,
+                                            tree: tree.url)
         }, onSaved: onSaved, onChange: prepareCatalogueForContainerEdit(paths: paths))
     }
 
@@ -142,9 +146,13 @@ extension NavigationModel {
     /// written, with the same restore Undo uses, and the error says whether that worked.
     nonisolated static func setForSelection(_ field: ContainerField, _ value: ContainerValue,
                                             in folders: [(URL, Set<String>)],
-                                            noting runs: FolderDateSelection? = nil) throws -> ContainerUndoStep? {
+                                            noting runs: FolderDateSelection? = nil,
+                                            tree: URL? = nil) throws -> ContainerUndoStep? {
         let prepared = try folders.compactMap { directory, selected in
-            try prepareSetForSelection(field, value, selected: selected, in: directory, noting: runs)
+            let policy = runs.flatMap { _ in tree }.map {
+                CollectionSettingsRecord.datePolicy(directory: directory, within: $0)
+            } ?? ArchiveDatePolicy()
+            return try prepareSetForSelection(field, value, selected: selected, in: directory, noting: runs, policy: policy)
         }
         return try commitAll(prepared)
     }
@@ -177,7 +185,7 @@ extension NavigationModel {
     /// The first of `selected` in each run of `after` it is in, and whether a confirmed folder date that dates
     /// documents was live there in `before`. One pass over each (`lastLiveRuns`).
     nonisolated static func selectionRuns(_ selected: Set<String>, before: [ContainerRun],
-                                          after: [ContainerRun]) -> [FolderDateSelection.Run] {
+                                          after: [ContainerRun], policy: ArchiveDatePolicy) -> [FolderDateSelection.Run] {
         let sorted = selected.sorted(by: ContainerOrder.precedes)
         let was = lastLiveRuns(sorted, in: before), now = lastLiveRuns(sorted, in: after)
         var out: [FolderDateSelection.Run] = []
@@ -186,7 +194,7 @@ extension NavigationModel {
             let key = now[i].map { "\($0.level.rawValue)/\($0.start)" } ?? ""
             guard key != last else { continue }
             last = key
-            let dated = was[i].flatMap { ContainerFolderDate.confirmed(at: name, in: [$0]) }?.inherited != nil
+            let dated = was[i].flatMap { ContainerFolderDate.confirmed(at: name, in: [$0], policy: policy) }?.inherited != nil
             out.append(FolderDateSelection.Run(name: name, datedBefore: dated))
         }
         return out
@@ -194,13 +202,14 @@ extension NavigationModel {
 
     nonisolated static func prepareSetForSelection(_ field: ContainerField, _ value: ContainerValue,
                                                    selected: Set<String>, in directory: URL,
-                                                   noting runs: FolderDateSelection? = nil) throws
+                                                   noting runs: FolderDateSelection? = nil,
+                                                   policy: ArchiveDatePolicy = ArchiveDatePolicy()) throws
         -> PreparedContainerEdit? {
         let all = Set(try fileNames(in: directory)).union(selected)
         let groups = ContainerEdits.selectionGroups(selected: selected, fileNames: Array(all))
         return try prepareContainerEdit(at: directory) { file in
             let edited = ContainerEdits.setForSelection(field, to: value, groups: groups, in: file)
-            if let runs { runs.runs[directory.path] = selectionRuns(selected, before: file.runs, after: (edited ?? file).runs) }
+            if let runs { runs.runs[directory.path] = selectionRuns(selected, before: file.runs, after: (edited ?? file).runs, policy: policy) }
             return edited
         }
     }

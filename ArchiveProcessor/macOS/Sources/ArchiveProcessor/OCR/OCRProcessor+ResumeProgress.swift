@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import ArchiveCore
 
 // MARK: - Post-OCR resume progress (W49.proc-resume-later-steps)
 //
@@ -184,7 +185,8 @@ extension OCRProcessor {
         model: LLMModel,
         dayFirst: Bool,
         imageEveryDocument: Bool,
-        input: DateRoute.Input
+        input: DateRoute.Input,
+        datePolicy: ArchiveDatePolicy = ArchiveDatePolicy()
     ) -> String {
         var parts = [
             "v1",
@@ -195,6 +197,8 @@ extension OCRProcessor {
             imageEveryDocument ? "img-all" : "img-auto",
             input.text
         ]
+        if let years = datePolicy.yearRange { parts.append("years:\(years.lowerBound)...\(years.upperBound)") }
+        if datePolicy.oldStyleDualYears { parts.append("old-style-dual-years") }
         for n in input.near {
             parts.append("near:\(n.label):\(n.dist):\(n.file ?? ""):\(n.text)")
         }

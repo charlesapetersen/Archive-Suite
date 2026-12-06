@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveCore
 
 /// W46.date-route — the dating route of `13-stage-rules/08-dating.md` §3, as `segbench/date_route_pipeline.py` measured
 /// it (`segbench-results/date-route-pipeline.md`), one dedicated call after the tagging call:
@@ -28,7 +29,31 @@ enum DateRoute {
     static let nearPages = 2
     static let nearCount = 3
     /// The years a rule candidate or a reply may carry (`date_traceable.LO`, `HI`).
-    static let yearRange = 1800...2030
+    @TaskLocal static var datePolicy = ArchiveDatePolicy()
+    static var yearRange: ClosedRange<Int> { datePolicy.years }
+    // Preserve the measured image route's wider default. An explicitly configured range applies to every route.
+    private static var imageYears: ClosedRange<Int> { datePolicy.yearRange ?? 1500...2030 }
+
+    static let policyKeys: [SettingsKey] = [.numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears]
+
+    static func policySetting(_ values: [String: ResolvedSetting]?, overriding collection: SettingsLayer? = nil)
+        -> ArchiveDatePolicy {
+        func value(_ key: SettingsKey) -> SettingsValue? {
+            collection?.entry(key)?.value ?? values?[key.rawValue]?.value
+        }
+        return ArchiveDatePolicy(
+            yearRange: value(.dateYearRange)?.string.flatMap(ArchiveDatePolicy.parseYearRange),
+            oldStyleDualYears: value(.dateOldStyleDualYears)?.bool ?? false,
+            dayFirst: value(.numericDatesDayFirst)?.bool ?? false)
+    }
+
+    static var policyPrompt: String {
+        var guidance = datePolicy.yearRange.map { "\nOnly give years from \($0.lowerBound) to \($0.upperBound)." } ?? ""
+        if datePolicy.oldStyleDualYears {
+            guidance += "\nFor an explicit Old Style dual year such as 1741/2, use the later year and quote the original notation."
+        }
+        return guidance
+    }
     /// The pages the image pass sends and their long side (`date_image.PAGES`, `LONG_SIDE`).
     static let imagePages = 2
     static let imageLongSide = 2400
@@ -104,18 +129,46 @@ enum DateRoute {
 
     private static let months = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
                                  "october", "november", "december"]
-    private static let mon = #"(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"#
-    private static let y = #"(1[89]\d\d|20[0-3]\d)"#
+    private static let englishMonth = #"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"#
+    private static let mon = "(" + ArchiveMonthNames.pattern + "|" + englishMonth + ")"
+    private static let yearDigits = #"[1-9]\d{2,3}"#
+    private static let y = "(" + yearDigits + #"(?:/[0-9]{1,2})?)(?!/[0-9]{1,2}\b)"#
+
+    private static func printedYear(_ token: String) -> Int? {
+        if let year = datePolicy.oldStyleYear(token) { return year }
+        if let slash = token.firstIndex(of: "/") {
+            // The modern shorthand often names a range. Keep the first printed year as before.
+            guard let first = pyInt(String(token[..<slash])), first >= 1800 else { return nil }
+            return first
+        }
+        return pyInt(token)
+    }
+    private static let yearStart = #"(?:(?<![\d+-])|(?<=\d-))"#
+    private static let yearEnd = #"\b(?!\s*(?:b\.?\s*c\.?(?:\s*e\.?)?)\b)"#
+    private static let dualYear = rx(yearStart + #"\b("# + yearDigits + #"/[0-9]{1,2})"# + yearEnd + "(?!/)", true)
     private static let forms: [(String, NSRegularExpression)] = [
-        ("full", rx(#"\b"# + mon + #"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*"# + y + #"\b"#, true)),
-        ("full", rx(#"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"# + mon + #",?\s*"# + y + #"\b"#, true)),
-        ("numeric", rx(#"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b"#)),
-        ("month", rx(#"\b"# + mon + #",?\s+"# + y + #"\b"#, true)),
-        ("year", rx(#"\b"# + y + #"\b"#)),
+        ("full", rx(#"\b"# + mon + #"\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*|\s+)"# + y + yearEnd, true)),
+        ("full", rx(#"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"# + mon + #"(?:,\s*|\s+)"# + y + yearEnd, true)),
+        ("numeric", rx(#"\b(\d{1,2})[/.-](\d{1,2})[/.-]([1-9]\d{2,3}|\d{2})"# + yearEnd + "(?!/)", true)),
+        ("month", rx(#"\b"# + mon + #",?\s+"# + y + yearEnd, true)),
+        ("year", rx(yearStart + #"\b"# + y + yearEnd, true)),
     ]
+    // Default collections keep the measured OCR grammar and the neighbour hints it produces.
+    private static let defaultForms: [(String, NSRegularExpression)] = {
+        let month = "(" + englishMonth + ")"
+        let year = #"(1[89]\d\d|20[0-3]\d)"#
+        return [
+            ("full", rx(#"\b"# + month + #"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*"# + year + #"\b"#, true)),
+            ("full", rx(#"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"# + month + #",?\s*"# + year + #"\b"#, true)),
+            ("numeric", rx(#"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b"#)),
+            ("month", rx(#"\b"# + month + #",?\s+"# + year + #"\b"#, true)),
+            ("year", rx(#"\b"# + year + #"\b"#)),
+        ]
+    }()
     private static let weight = ["full": 3, "numeric": 2, "month": 2, "year": 1]
 
     private static func monthOf(_ word: String) -> Int? {
+        if let month = ArchiveMonthNames.month(word) { return month }
         var w = word.lowercased()
         while w.hasSuffix(".") { w.removeLast() }
         let head = String(w.prefix(3))
@@ -155,13 +208,16 @@ enum DateRoute {
     }
 
     /// Every date printed in the first `limit` characters, in text order. A two-digit numeric year is read as 19YY;
-    /// years outside 1800-2030 are dropped. A numeric date is month-first when its first part can be a month, or
+    /// years outside the collection's inference range are dropped. A numeric date is month-first when its first part can be a month, or
     /// day-first when the collection says so (`dayFirst`).
     static func candidates(_ text: String, limit: Int = textChars) -> [Candidate] {
+        let historical = datePolicy.yearRange != nil || datePolicy.oldStyleDualYears
+        let patterns = historical ? forms : defaultForms
+        let excerpt = scalarPrefix(text, limit)
         var out: [Candidate] = []
-        for (n, line) in splitLines(scalarPrefix(text, limit)).enumerated() {
+        for (n, line) in splitLines(historical ? excerpt.precomposedStringWithCanonicalMapping : excerpt).enumerated() {
             var taken: [(Int, Int)] = []
-            for (kind, r) in forms {
+            for (kind, r) in patterns {
                 for m in matches(r, line) {
                     let a0 = m.range.location, b0 = m.range.location + m.range.length
                     if taken.contains(where: { a0 < $0.1 && $0.0 < b0 }) { continue }
@@ -172,26 +228,26 @@ enum DateRoute {
                     case "full":
                         let d: Int
                         if let n = pyInt(g[0]) {
-                            guard let mo = monthOf(g[1]), let yy = pyInt(g[2]) else { continue }
+                            guard let mo = monthOf(g[1]), let yy = printedYear(g[2]) else { continue }
                             d = n; month = mo; year = yy
                         } else {
-                            guard let n = pyInt(g[1]), let yy = pyInt(g[2]) else { continue }
+                            guard let n = pyInt(g[1]), let yy = printedYear(g[2]) else { continue }
                             month = monthOf(g[0]); d = n; year = yy
                         }
                         if !(1...31).contains(d) { continue }
                         day = d
                     case "numeric":
                         guard let a = pyInt(g[0]), let b = pyInt(g[1]), let yv = pyInt(g[2]) else { continue }
-                        year = g[2].unicodeScalars.count == 4 ? yv : 1900 + yv
+                        year = g[2].unicodeScalars.count == 2 ? 1900 + yv : yv
                         if !((1...12).contains(a) && (1...31).contains(b) || (1...12).contains(b) && (1...31).contains(a)) {
                             continue
                         }
                         (month, day) = numericMonthDay(a, b)
                     case "month":
-                        guard let yy = pyInt(g[1]) else { continue }
+                        guard let yy = printedYear(g[1]) else { continue }
                         month = monthOf(g[0]); year = yy
                     default:
-                        guard let yy = pyInt(g[0]) else { continue }
+                        guard let yy = printedYear(g[0]) else { continue }
                         year = yy
                     }
                     if !yearRange.contains(year) { continue }
@@ -267,12 +323,14 @@ enum DateRoute {
     private static func ocrForms(_ year: Int) -> [(String, NSRegularExpression)] {
         let yy = String(format: "%02d", year % 100)
         // A two-digit year stands apart from the day: not November 1915 read as November 19, '15.
-        let yr = #"(?:,?\s*"# + "\(year)" + #"|(?:,|\s)\s*[’']?"# + yy + #"|[’']"# + yy + ")"
+        let short = year >= 1800 ? #"|(?:,|\s)\s*[’']?"# + yy + #"|[’']"# + yy : ""
+        let yr = #"(?:,?\s*"# + "\(year)" + short + ")"
+        let numericYear = year >= 1800 ? "\(year)|\(yy)" : String(year)
         let word = #"(?<![&/])(?<![&/] )([a-z]{3,9})\.?"#
         return [
             ("full", rx(#"\b"# + word + #"\s+([0-3] \d|\d{1,2})(?:st|nd|rd|th)?"# + yr + #"\b"#, true)),
             ("full", rx(#"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"# + word + yr + #"\b"#, true)),
-            ("numeric", rx(#"\b(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*\2\s*(?:"# + "\(year)|\(yy)" + #")\b"#)),
+            ("numeric", rx(#"\b(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*\2\s*(?:"# + numericYear + #")\b"#)),
             ("month", rx(#"\b"# + word + #"(?=,?\s)"# + yr + #"\b"#, true)),
         ]
     }
@@ -342,6 +400,9 @@ enum DateRoute {
     static func monthDay(_ c: Candidate?) -> (month: Int?, day: Int?) {
         guard let c, c.kind != "year", let m = c.month else { return (nil, nil) }
         guard let d = c.day else { return (m, nil) }
+        if c.year < ArchiveDatePolicy.defaultYears.lowerBound {
+            return (m, ArchiveDate(year: c.year, month: m, day: d)?.day)
+        }
         var parts = DateComponents()
         parts.year = c.year; parts.month = m
         let cal = Calendar(identifier: .gregorian)
@@ -429,7 +490,7 @@ enum DateRoute {
                 rest = rest[rest.index(after: open)...]
             }
         }
-        return out + rest
+        return out + rest + policyPrompt
     }
 
     /// What the trace prompt gave the model, by the ids it may cite (`context_of(doc, "neigh")`).
@@ -500,11 +561,12 @@ enum DateRoute {
     static func parseTrace(_ raw: String?) -> Trace {
         guard let js = replyJSON(raw) else { return Trace() }
         var t = Trace(parsed: true)
-        var yv = intValue(js["year"])
+        var yv = intValue(js["year"]) ?? (js["year"] as? String).flatMap(datePolicy.oldStyleYear)
         if let v = yv, !yearRange.contains(v) { yv = nil }
         t.year = yv
         var lo = intValue(js["lo"]), hi = intValue(js["hi"])
-        if let v = yv, lo == nil || hi == nil || !(lo! <= v && v <= hi!) { lo = v; hi = v }
+        if let v = yv, !(lo.map { yearRange.contains($0) && $0 <= v } ?? false)
+            || !(hi.map { yearRange.contains($0) && v <= $0 } ?? false) { lo = v; hi = v }
         if yv == nil { lo = nil; hi = nil }
         t.lo = lo; t.hi = hi
         t.uncertain = !(isBool(js["date_uncertain"]) && (js["date_uncertain"] as? Bool) == false)
@@ -602,7 +664,12 @@ enum DateRoute {
     /// How a quote carries the year: "four digits", "two digits" (inside a date form), "ocr damage", or nil.
     static func yearInQuote(_ year: Int, _ quote: String) -> String? {
         let ys = String(year), s = norm(quote)
-        if s.contains(ys) { return "four digits" }
+        if quotedDualYear(quote, matching: year) == year { return "Old Style dual year" }
+        if matches(anyYear, quote).contains(where: { printedYear(group($0, 1, in: quote)) == year }) {
+            return "four digits"
+        }
+        // A two-digit match cannot support a medieval or early-modern year.
+        if year < 1800 { return nil }
         let q = replace(ws, in: quote, with: " ").lowercased()
         let yy = String(ys.suffix(2)), y2 = String(ys.prefix(2))
         var forms = [#"(?<!\d)\d{1,2} ?[/.-] ?\d{1,2} ?[/.-] ?'?"# + yy + yyEnd,
@@ -612,6 +679,11 @@ enum DateRoute {
                      #"(?<!\d)"# + y2 + #"\d\d ?[-–/] ?"# + yy + yyEnd]
         if (Int(yy) ?? 0) > 31 { forms.append(monthNotMay + #",? ?"# + yy + yyEnd) }
         if forms.contains(where: { !matches(rx($0), q).isEmpty }) { return "two digits" }
+        let spacedYear = ys.map(String.init).joined(separator: #"\s*"#)
+        if !matches(rx(#"(?<![\d+-])"# + spacedYear + yearEnd, true), quote).isEmpty,
+           !matches(dualYear, quote).contains(where: { group($0, 1, in: quote).hasPrefix(ys + "/") }) {
+            return "four digits"
+        }
         if damaged(ys, s) { return "ocr damage" }
         return nil
     }
@@ -657,7 +729,8 @@ enum DateRoute {
     /// The image prompt for this task's dating: `imagePrompt`, plus the numeric order when the collection's dates are day
     /// first, so the model's month follows it (the default prompt stays the bench's, byte for byte).
     static var imagePromptForOrder: String {
-        dayFirst ? imagePrompt + "\nNumeric dates on these pages are written day first (DD/MM/YYYY): 04/07/1962 is 4 July 1962." : imagePrompt
+        imagePrompt + policyPrompt
+            + (dayFirst ? "\nNumeric dates on these pages are written day first (DD/MM/YYYY): 04/07/1962 is 4 July 1962." : "")
     }
 
     /// `date_image.PROMPT`, byte for byte.
@@ -725,10 +798,10 @@ enum DateRoute {
 
     private static let fence = rx(#"```(?:json)?"#)
     private static let braces = rx(#"\{.*\}"#)
-    private static let anyYear = rx(#"(?<![0-9])(1[89][0-9][0-9]|20[0-3][0-9])(?![0-9])"#)
+    private static let anyYear = rx(yearStart + y + yearEnd, true)
     private static let numericYY = rx(#"(?<![0-9])[0-9]{1,2}[/.-][0-9]{1,2}[/.-]([0-9]{2})(?![0-9])"#)
 
-    /// `date_image._year`: the first four characters of the value as Python's `str()` writes it, 1500-2030.
+    /// The image route's numeric or string year, within the collection range when configured.
     static func imageYear(_ v: Any?) -> Int? {
         guard let v, !(v is NSNull), !isBool(v) else { return nil }
         let s: String
@@ -740,24 +813,44 @@ enum DateRoute {
         } else {
             return nil
         }
-        let head = strip(scalarPrefix(s, 4))
-        guard let y = Int(head), head.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) || $0 == "-" || $0 == "+" })
-        else { return nil }
-        return (1500...2030).contains(y) ? y : nil
+        let text = strip(s)
+        if let year = datePolicy.oldStyleYear(text) { return year }
+        if matches(dualYear, text).first?.range.location == 0 { return nil }
+        // The image route accepts year-prefixed model strings such as "1962-04-07".
+        let head = String(text.prefix(while: { ("0"..."9").contains($0) }))
+        guard let year = Int(head), head == String(year), imageYears.contains(year) else { return nil }
+        return year
     }
 
-    /// `date_image.quoted_year`.
+    private static func quotedDualYear(_ quote: String, matching supplied: Int?) -> Int? {
+        let years = Set(matches(dualYear, quote).compactMap { datePolicy.oldStyleYear(group($0, 1, in: quote)) })
+        guard !years.isEmpty else { return nil }
+        if let supplied {
+            // A separate printed year of the same value remains the model's evidence.
+            if matches(anyYear, quote).contains(where: { pyInt(group($0, 1, in: quote)) == supplied }) { return nil }
+            if years.contains(supplied) { return supplied }
+            return years.first { $0 - 1 == supplied }
+        }
+        guard years.count == 1,
+              !matches(anyYear, quote).contains(where: { pyInt(group($0, 1, in: quote)) != nil })
+        else { return nil }
+        return years.first
+    }
+
+    /// Read a quoted image year or a complete day/month/two-digit-year date.
     static func quotedYear(_ quote: String) -> Int? {
-        if let m = matches(anyYear, quote).first { return Int(group(m, 1, in: quote)) }
-        if let m = matches(numericYY, quote).first, let yy = Int(group(m, 1, in: quote)) { return 1900 + yy }
+        if let year = matches(anyYear, quote).lazy.compactMap({ printedYear(group($0, 1, in: quote)) })
+            .first(where: { yearRange.contains($0) }) { return year }
+        if let m = matches(numericYY, quote).first, let yy = Int(group(m, 1, in: quote)), imageYears.contains(1900 + yy) {
+            return 1900 + yy
+        }
         return nil
     }
 
-    /// `date_image.year_in_quote` (not the checker's): the year in full, or as '58 / 58.
     static func imageYearInQuote(_ year: Int, _ quote: String) -> Bool {
-        let ys = String(year)
-        if quote.contains(ys) { return true }
-        return !matches(rx(#"(?<![0-9])'?"# + String(ys.suffix(2)) + #"(?![0-9])"#), quote).isEmpty
+        if matches(anyYear, quote).contains(where: { printedYear(group($0, 1, in: quote)) == year }) { return true }
+        return year >= 1800
+            && !matches(rx(#"(?<![0-9])'?"# + String(String(year).suffix(2)) + #"(?![0-9])"#), quote).isEmpty
     }
 
     /// Python's `str(v or "")`: every falsy JSON value (null, false, 0, "", [], {}) reads as "".
@@ -785,16 +878,18 @@ enum DateRoute {
         for x in (d["dates"] as? [Any]) ?? [] {
             guard let x = x as? [String: Any] else { continue }
             let quote = str(x["quote"])
-            let yv = imageYear(x["year"]) ?? quotedYear(quote)
+            let supplied = imageYear(x["year"])
+            let yv = quotedDualYear(quote, matching: supplied) ?? supplied ?? quotedYear(quote)
             let place = str(x["where"]).isEmpty ? "other" : str(x["where"])
             let kind = str(x["kind"]).isEmpty ? "?" : str(x["kind"])
             out.dates.append(PageDate(quote: quote, page: intValue(x["page"]), place: place, kind: kind, year: yv,
                                       written: yv.map { imageYearInQuote($0, quote) } ?? false))
         }
         if let dd = d["document_date"] as? [String: Any] {
-            out.docYear = imageYear(dd["year"])
-            if let mo = intValue(dd["month"]), (1...12).contains(mo) { out.docMonth = mo }
+            let supplied = imageYear(dd["year"])
             out.docQuote = str(dd["quote"])
+            out.docYear = quotedDualYear(out.docQuote, matching: supplied) ?? supplied
+            if let mo = intValue(dd["month"]), (1...12).contains(mo) { out.docMonth = mo }
         }
         return out
     }
@@ -845,14 +940,47 @@ enum DateRoute {
                allowStampFallback: allowStampFallback)
     }
 
-    /// W49.proc-live-redate-chosen-collection: re-evaluates an explicit `.text` route date locally under another
-    /// collection's numeric date order (`dayFirst`) with no API call. Image/stamp/estimate decisions stay as read
-    /// so Finish never buys an unasked model call.
-    static func redatedForNumericOrder(_ decision: Decision, text: String, dayFirst: Bool) -> Decision {
-        guard decision.evidenceClass == .text else { return decision }
-        var updated = Self.$dayFirst.withValue(dayFirst) {
-            decide(text: text, near: [], trace: decision.trace, image: decision.image, imageNote: decision.imageNote,
-                   context: decision.context)
+    /// Re-read held evidence locally under a destination collection's settings. Numeric order alone changes
+    /// explicit text dates only. Bounds and dual-year changes may also reclassify held image and trace evidence.
+    static func redated(_ decision: Decision, text: String, from previous: ArchiveDatePolicy,
+                        to policy: ArchiveDatePolicy) -> Decision {
+        let changedBounds = policy.yearRange != previous.yearRange || policy.oldStyleDualYears != previous.oldStyleDualYears
+        guard changedBounds || decision.evidenceClass == .text else { return decision }
+        var updated = Self.$datePolicy.withValue(policy) {
+            Self.$dayFirst.withValue(policy.dayFirst) {
+                var trace = decision.trace
+                var image = decision.image
+                if changedBounds {
+                    if let quote = trace.evidence?["quote"], let year = quotedDualYear(quote, matching: trace.year) {
+                        trace.year = year; trace.lo = year; trace.hi = year
+                    }
+                    if let year = trace.year, !yearRange.contains(year) {
+                        trace.year = nil; trace.lo = nil; trace.hi = nil
+                    }
+                    if var reading = image {
+                        func recheck(_ year: Int?, quote: String) -> Int? {
+                            if let dual = quotedDualYear(quote, matching: year) { return dual }
+                            if let year, imageYears.contains(year), imageYearInQuote(year, quote) { return year }
+                            return quotedYear(quote)
+                        }
+                        reading.docYear = recheck(reading.docYear, quote: reading.docQuote)
+                        if reading.docYear != image?.docYear { reading.docMonth = nil }
+                        reading.dates = reading.dates.map { date in
+                            let year = recheck(date.year, quote: date.quote)
+                            return PageDate(quote: date.quote, page: date.page, place: date.place, kind: date.kind,
+                                            year: year, written: year != nil)
+                        }
+                        image = reading
+                    }
+                }
+                return decide(text: text, near: [], trace: trace, image: image, imageNote: decision.imageNote,
+                              context: decision.context)
+            }
+        }
+        if updated.evidenceClass == .none, decision.evidenceClass == .estimate, let year = decision.year,
+           policy.years.contains(year), let quote = decision.quote,
+           Self.$datePolicy.withValue(policy, operation: { yearInQuote(year, quote) }) != nil {
+            return decision
         }
         updated.route = decision.route
         updated.measured = decision.measured

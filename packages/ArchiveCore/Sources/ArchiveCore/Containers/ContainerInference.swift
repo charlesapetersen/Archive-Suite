@@ -16,7 +16,7 @@ extension ContainerLevelMap {
     /// most of a depth's names suggest, and for a depth whose names suggest none, the role its neighbours imply
     /// (`ct_read.py` `level_map`). A workflow folder becomes an `ignore` override, so it does not count as a depth. The
     /// user confirms or edits it once per root before it is written.
-    public static func prefilled(directories: [[String]]) -> ContainerLevelMap {
+    public static func prefilled(directories: [[String]], convention: ContainerConvention = .automatic) -> ContainerLevelMap {
         var overrides: [String: Override] = [:]
         var counted: [[String]] = []
         for dir in directories {
@@ -32,6 +32,13 @@ extension ContainerLevelMap {
         }
         let depth = counted.map(\.count).max() ?? 0
         var got: [ContainerLevelRole?] = []
+        var classesByName: [String: String?] = [:]
+        func classOf(_ name: String) -> String? {
+            if let cached = classesByName[name] { return cached }
+            let found = ContainerPatterns.benchClass(ofName: name, convention: convention)
+            classesByName.updateValue(found, forKey: name)
+            return found
+        }
         for k in 0..<depth {
             // By `ct_read.py`'s classes, so a box-and-folder name counts apart from a box name, and a tie goes to the
             // greatest class name, as Python's `max` breaks it.
@@ -39,7 +46,7 @@ extension ContainerLevelMap {
             var names = 0
             for dir in counted where dir.count > k {
                 names += 1
-                if let c = ContainerPatterns.benchClass(ofName: dir[k]) { count[c, default: 0] += 1 }
+                if let c = classOf(dir[k]) { count[c, default: 0] += 1 }
             }
             let best = count.max { ($0.value, $0.key) < ($1.value, $1.key) }
             got.append(best.flatMap { $0.value * 2 >= names ? ContainerPatterns.role(ofBenchClass: $0.key) : nil })
@@ -59,13 +66,13 @@ extension ContainerLevelMap {
                 got[k] = below.isEmpty ? .collection : .repository
             }
         }
-        return ContainerLevelMap(levels: got.map { $0 ?? .ignore }, overrides: overrides)
+        return ContainerLevelMap(levels: got.map { $0 ?? .ignore }, overrides: overrides, convention: convention)
     }
 
     /// The path values of each directory on `components` (the path below the root, top first), in the same order.
     public func pathFields(for components: [String]) -> [ContainerFieldSet] {
         zip(components, roles(for: components)).map { name, role in
-            role.map { ContainerPatterns.fields(ofName: name, role: $0) } ?? ContainerFieldSet()
+            role.map { ContainerPatterns.fields(ofName: name, role: $0, convention: convention) } ?? ContainerFieldSet()
         }
     }
 

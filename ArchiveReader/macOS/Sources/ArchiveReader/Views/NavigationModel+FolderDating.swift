@@ -408,7 +408,8 @@ extension NavigationModel {
             let folder = r.folder.pathComponents
             guard folder.starts(with: root), let names = try? Self.fileNames(in: r.folder) else { continue }
             let prefix = [base] + folder.dropFirst(root.count)
-            for (name, datedBefore) in Self.datedRunsChanged(names, before: before.runs, after: after.runs) {
+            let policy = CollectionSettingsRecord.datePolicy(directory: r.folder, within: tree.url)
+            for (name, datedBefore) in Self.datedRunsChanged(names, before: before.runs, after: after.runs, policy: policy) {
                 runs.append(((prefix + [name]).joined(separator: "/"), datedBefore))
             }
         }
@@ -416,17 +417,17 @@ extension NavigationModel {
     }
 
     /// The first of `names` in each run of `after` where a file's confirmed folder date differs from `before`'s, and
-    /// whether a date that dates documents was confirmed there before. One pass over each (`lastLiveRuns`). A date is
-    /// compared with its text, so the collection's numeric date order (`folderDateRuns`) cannot change the answer.
+    /// whether a date that dates documents was confirmed there before. One pass over each (`lastLiveRuns`).
     nonisolated static func datedRunsChanged(_ names: [String], before: [ContainerRun],
-                                             after: [ContainerRun]) -> [(name: String, datedBefore: Bool)] {
+                                             after: [ContainerRun], policy: ArchiveDatePolicy = ArchiveDatePolicy())
+        -> [(name: String, datedBefore: Bool)] {
         let sorted = names.sorted(by: ContainerOrder.precedes)
         let was = lastLiveRuns(sorted, in: before), now = lastLiveRuns(sorted, in: after)
         var out: [(name: String, datedBefore: Bool)] = []
         var last: String?   // the run of the last file taken: its level and start, or "" for none live
         for (i, name) in sorted.enumerated() {
-            let old = was[i].flatMap { ContainerFolderDate.confirmed(at: name, in: [$0]) }
-            guard old != now[i].flatMap({ ContainerFolderDate.confirmed(at: name, in: [$0]) }) else { continue }
+            let old = was[i].flatMap { ContainerFolderDate.confirmed(at: name, in: [$0], policy: policy) }
+            guard old != now[i].flatMap({ ContainerFolderDate.confirmed(at: name, in: [$0], policy: policy) }) else { continue }
             let key = now[i].map { "\($0.level.rawValue)/\($0.start)" } ?? ""
             guard key != last else { continue }
             last = key
@@ -588,7 +589,7 @@ extension NavigationModel {
         func key(_ run: ContainerRun?) -> String { run.map { "\($0.level.rawValue)/\($0.start)" } ?? "" }
         var keyOf: [String: String] = [:], liveAt: [String: ContainerRun] = [:], byRun: [String: [String]] = [:]
         let onDisk = Set(all)
-        let dayFirst = CollectionSettingsRecord.numericDatesDayFirst(directory: directory, within: tree)
+        let policy = CollectionSettingsRecord.datePolicy(directory: directory, within: tree)
         for (name, run) in zip(names, live) {
             keyOf[name] = key(run)
             liveAt[name] = run
@@ -596,9 +597,8 @@ extension NavigationModel {
         }
         return editedNames.map { edited in
             let run = liveAt[edited]
-            let date = ContainerFolderDate.$dayFirst.withValue(dayFirst) {
-                run.flatMap { ContainerFolderDate.confirmed(at: edited, in: [$0]) }
-            }.flatMap { $0.inherited == nil ? nil : $0 }
+            let date = run.flatMap { ContainerFolderDate.confirmed(at: edited, in: [$0], policy: policy) }
+                .flatMap { $0.inherited == nil ? nil : $0 }
             return FolderDatingRun(date: date, directory: directory, names: byRun[keyOf[edited] ?? ""] ?? [])
         }
     }

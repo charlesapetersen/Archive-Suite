@@ -207,7 +207,10 @@ public enum FieldStatusPolicy {
             guard let open = e.firstIndex(of: "\""), let close = e.lastIndex(of: "\""), open < close else { return nil }
             return String(e[e.index(after: open)..<close])
         }
-        switch value.flatMap({ ContainerFolderDate.parse($0) })?.inherited {
+        // The evidence is already attached to the document. Identify the range's shape independently of the
+        // current collection settings, which can change after the date was inherited.
+        let policy = ArchiveDatePolicy(yearRange: ArchiveDatePolicy.supportedYears, oldStyleDualYears: true)
+        switch value.flatMap({ ContainerFolderDate.parse($0, policy: policy) })?.inherited {
         case .year(_, _, uncertain: false):
             return "a checked single-year folder date was the owner’s year for 13 of 14 dated documents inside it"
         case .year(_, _, uncertain: true):

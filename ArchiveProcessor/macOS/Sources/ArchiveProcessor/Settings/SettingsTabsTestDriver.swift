@@ -89,7 +89,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.localAgentTool, DefaultsKeys.localAgentBinaryPath, DefaultsKeys.localAgentModel,
             DefaultsKeys.offerExperimentalRoutes, AppAppearance.defaultsKey,
         ] + [SettingsKey.straightenReadingCopy, .linkPrintedNotes, .exportTablesAsCSV, .placeHandOnImage, .searchableFor, .dateImageEveryDocument, .dateLocalImage,
-             .lowConfidenceNames, .numericDatesDayFirst, .scanNewspapersDocLayoutYOLO, .staysOnMac, .noTraining,
+             .lowConfidenceNames, .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .scanNewspapersDocLayoutYOLO, .staysOnMac, .noTraining,
              .keepPreservationCopies, .moneyHabit, .monthCeilingUSD, .batchCeilingUSD].map(\.rawValue)
             + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" }
         let homeless = expected.filter { seen[$0] == nil }

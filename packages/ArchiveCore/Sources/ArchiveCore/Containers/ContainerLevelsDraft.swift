@@ -28,6 +28,9 @@ public struct ContainerLevelsDraft: Equatable, Sendable, Identifiable {
     public let sampleDirectory: [String]?
     /// The stamp of the map this draft was made from, nil when there was none; the write refuses a map changed since.
     public let expecting: ContainerFileStamp?
+    /// Folder paths and weights used to update suggestions when the convention changes on a new map.
+    private let prefillDirectories: [[String]]?
+    private var editedDepths: Set<Int> = []
 
     /// The roles a depth may take, in the order the menu lists them.
     public static let roles: [ContainerLevelRole] = [.repository, .collection, .accession, .series, .box, .folder, .ignore]
@@ -86,7 +89,25 @@ public struct ContainerLevelsDraft: Equatable, Sendable, Identifiable {
         }?.key
         return ContainerLevelsDraft(tree: tree, treePath: treePath, map: map, examples: examples,
                                     folderCounts: folders.map(\.count), workflowFolders: workflow,
-                                    sampleDirectory: sample, expecting: expecting)
+                                    sampleDirectory: sample, expecting: expecting,
+                                    prefillDirectories: existing == nil ? directories : nil)
+    }
+
+    public mutating func setRole(_ role: ContainerLevelRole, at depth: Int) {
+        guard map.levels.indices.contains(depth) else { return }
+        editedDepths.insert(depth)
+        map.levels[depth] = role
+    }
+
+    /// Refresh the suggested depths for a new map, keeping any role the user already changed.
+    public mutating func useConvention(_ convention: ContainerConvention) {
+        if let directories = prefillDirectories {
+            let suggested = ContainerLevelMap.prefilled(directories: directories, convention: convention).levels
+            for i in suggested.indices where map.levels.indices.contains(i) && !editedDepths.contains(i) {
+                map.levels[i] = suggested[i]
+            }
+        }
+        map.convention = convention
     }
 
     /// Stop skipping a workflow folder, or skip it again.

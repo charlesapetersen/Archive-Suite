@@ -107,7 +107,7 @@ enum UnifiedMetadata {
                 rest = rest[rest.index(after: brace)...]
             }
         }
-        return out + rest
+        return out + rest + DateRoute.policyPrompt
     }
 
     /// What the call gave the model, by the ids a date may cite: the date check reads its quote there
@@ -443,18 +443,30 @@ enum UnifiedMetadata {
     /// a session the calls would otherwise still spend on.
     static func settle(_ input: Input, combinedText: String, backend: DateRoute.Backend, vocabulary: [String],
                        dayFirst: Bool, datingInput: DateRoute.Input?, imageEveryDocument: Bool,
+                       datePolicy: ArchiveDatePolicy = ArchiveDatePolicy(),
                        gatewayItemFields: Bool, names base: EntityRunPolicy.Inputs?, localNameEligible: Bool,
                        proceed: @Sendable () async -> Bool = { true }) async -> (saved: SavedSegmentTags, failure: String?) {
-        let answer = await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
+        let answer = await DateRoute.$datePolicy.withValue(datePolicy) {
+            await DateRoute.$dayFirst.withValue(dayFirst) {
+                await ask(input, backend: backend, dayFirst: dayFirst, vocabulary: vocabulary)
+            }
+        }
         let reply = parse(answer.raw)
         let failure = answer.failure ?? (reply == nil ? "the reply was not the tag JSON" : nil)
-        let tags = reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
+        let tags = DateRoute.$datePolicy.withValue(datePolicy) {
+            reply.map { Self.tags($0, vocabulary: vocabulary) } ?? GeneratedTags(dateUncertain: true)
+        }
         var dating: DateRoute.Decision? = nil
         if let datingInput, !Task.isCancelled, await proceed() {
             // An unanswered call reads as an unparsed trace: the rule's explicit year stands (08-dating.md, "Fallback").
-            dating = await DateRoute.run(datingInput, trace: reply.map(trace) ?? DateRoute.Trace(),
-                                         measured: answer.measured, context: context(text: input.text, near: input.near),
-                                         backend: backend, imageEveryDocument: imageEveryDocument, dayFirst: dayFirst)
+            let (reading, sent) = DateRoute.$datePolicy.withValue(datePolicy) {
+                DateRoute.$dayFirst.withValue(dayFirst) {
+                    (reply.map(trace) ?? DateRoute.Trace(), context(text: input.text, near: input.near))
+                }
+            }
+            dating = await DateRoute.run(datingInput, trace: reading, measured: answer.measured, context: sent,
+                                         backend: backend, imageEveryDocument: imageEveryDocument, dayFirst: dayFirst,
+                                         policy: datePolicy)
         }
         var fields: ItemFieldResult? = nil
         if gatewayItemFields, !Task.isCancelled {

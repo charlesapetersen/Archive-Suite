@@ -54,8 +54,13 @@ extension DateRoute {
 
     /// One document through the route: the trace call, then the image pass where step 2 runs (or on every document
     /// when the user turned that on, for its second-role dates). Never throws: a failed call reads as no reply.
-    static func run(_ input: Input, backend: Backend, imageEveryDocument: Bool, dayFirst: Bool) async -> Decision {
-        await DateRoute.$dayFirst.withValue(dayFirst) { await run(input, backend: backend, imageEveryDocument: imageEveryDocument) }
+    static func run(_ input: Input, backend: Backend, imageEveryDocument: Bool, dayFirst: Bool,
+                    policy: ArchiveDatePolicy = ArchiveDatePolicy()) async -> Decision {
+        await DateRoute.$datePolicy.withValue(policy) {
+            await DateRoute.$dayFirst.withValue(dayFirst) {
+                await run(input, backend: backend, imageEveryDocument: imageEveryDocument)
+            }
+        }
     }
 
     static func run(_ input: Input, backend: Backend, imageEveryDocument: Bool) async -> Decision {
@@ -67,10 +72,13 @@ extension DateRoute {
     /// W49.proc-metadata-unified-apply: the route on the one metadata call's date, read as a trace reply with the
     /// text that call sent as its evidence context, then the image pass where step 2 runs, as after a trace call.
     static func run(_ input: Input, trace: Trace, measured: Bool, context: [String: String], backend: Backend,
-                    imageEveryDocument: Bool, dayFirst: Bool) async -> Decision {
-        await DateRoute.$dayFirst.withValue(dayFirst) {
-            await route(input, trace: trace, measured: measured, context: context, backend: backend,
-                        imageEveryDocument: imageEveryDocument)
+                    imageEveryDocument: Bool, dayFirst: Bool,
+                    policy: ArchiveDatePolicy = ArchiveDatePolicy()) async -> Decision {
+        await DateRoute.$datePolicy.withValue(policy) {
+            await DateRoute.$dayFirst.withValue(dayFirst) {
+                await route(input, trace: trace, measured: measured, context: context, backend: backend,
+                            imageEveryDocument: imageEveryDocument)
+            }
         }
     }
 
@@ -133,8 +141,10 @@ extension DateRoute {
 
     /// Apple Vision Auto Date without LLM judgment. The text rule goes first. The image supplies a quoted year
     /// before the nearest earlier document's rule pick (up to three back in order), and sends no OCR text.
-    static func runLocal(_ input: Input, dayFirst: Bool) async -> Decision {
-        await DateRoute.$dayFirst.withValue(dayFirst) { await runLocal(input) }
+    static func runLocal(_ input: Input, dayFirst: Bool, policy: ArchiveDatePolicy = ArchiveDatePolicy()) async -> Decision {
+        await DateRoute.$datePolicy.withValue(policy) {
+            await DateRoute.$dayFirst.withValue(dayFirst) { await runLocal(input) }
+        }
     }
 
     static func runLocal(_ input: Input) async -> Decision {
@@ -413,7 +423,7 @@ extension DateRoute.Decision {
     /// `Date Uncertain`; its own explicit date always wins (08-dating.md §3).
     mutating func inherit(fromCover cover: GeneratedTags, coverFile: String?) {
         guard evidenceClass != .text, evidenceClass != .image,
-              let y = cover.year.flatMap({ Int($0) }), DateRoute.yearRange.contains(y) else { return }
+              let y = cover.year.flatMap({ Int($0) }), ArchiveDate(year: y) != nil else { return }
         year = y; month = nil; day = nil; dateUncertain = true; evidenceClass = .inherited; step = 3
         quote = nil; line = nil; page = nil; place = nil; sourceFile = coverFile
     }

@@ -26,9 +26,6 @@ public struct ContainerFolderDate: Equatable, Sendable {
         self.lo = lo; self.hi = hi; self.month = lo == hi && (1...12).contains(month ?? 0) ? month : nil; self.text = text; self.start = start
     }
 
-    /// The years a folder date may name (the dating route's `DateRoute.yearRange`).
-    public static let years = 1800...2030
-
     /// What an undated document in the run takes.
     public enum Inherited: Equatable, Sendable {
         /// A year; `uncertain` when it was taken from a range (the mid-point). `month` only for a single year.
@@ -57,22 +54,17 @@ public struct ContainerFolderDate: Equatable, Sendable {
 
     // MARK: Reading the value
 
-    private static let monthNames: [(String, Int)] = [
-        ("january", 1), ("february", 2), ("march", 3), ("april", 4), ("may", 5), ("june", 6), ("july", 7),
-        ("august", 8), ("september", 9), ("sept", 9), ("october", 10), ("november", 11), ("december", 12),
-        ("jan", 1), ("feb", 2), ("mar", 3), ("apr", 4), ("jun", 6), ("jul", 7), ("aug", 8), ("sep", 9),
-        ("oct", 10), ("nov", 11), ("dec", 12),
-    ]
-
     private static func rx(_ p: String) -> NSRegularExpression {
         try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }
-    private static let range = rx(#"^(\d{4})\s*(?:[-–—/]|to)\s*(\d{4}|\d\d)$"#)
-    private static let decade = rx(#"^(\d{3}0)['’]?s$"#)
-    private static let numeric = rx(#"^(\d{1,2})/(\d{1,2})/(\d{4}|\d\d)$"#)
-    private static let numericMonth = rx(#"^(\d{1,2})/(\d{4})$"#)
-    private static let year = rx(#"^(\d{4})$"#)
-    private static let monthYear = rx(#"^([a-z]+)\.?,?\s+(?:\d{1,2},?\s+)?(\d{4})$"#)
+    private static let range = rx(#"^([1-9][0-9]{2,3})\s*(?:[-–—/]|to)\s*([1-9][0-9]{2,3}|[0-9]{2})$"#)
+    private static let decade = rx(#"^([1-9][0-9]{1,2}0)['’]?s$"#)
+    private static let numeric = rx(#"^(\d{1,2})/(\d{1,2})/([1-9][0-9]{2,3}|[0-9]{2})$"#)
+    private static let numericMonth = rx(#"^(\d{1,2})/([1-9][0-9]{2,3})$"#)
+    private static let year = rx(#"^([1-9][0-9]{2,3})$"#)
+    private static let dateYear = #"([1-9][0-9]{2,3}(?:/[0-9]{1,2})?)$"#
+    private static let monthYear = rx("^(" + ArchiveMonthNames.pattern + #"),?\s+(?:\d{1,2},?\s+)?"# + dateYear)
+    private static let dayMonthYear = rx(#"^\d{1,2}\s+("# + ArchiveMonthNames.pattern + #")\s+"# + dateYear)
 
     private static func groups(_ r: NSRegularExpression, _ s: String) -> [String]? {
         let ns = s as NSString
@@ -90,15 +82,19 @@ public struct ContainerFolderDate: Equatable, Sendable {
     /// numeric date, month first ("6/2/61", "2/1970"; a two-digit year only with a day, so "6/12" dates nothing). As `folder_date.parse_range`, which the figures were measured
     /// with, plus the month forms the owner's call 3 needs. A two-digit end before the start ("1958-02") is the start
     /// year alone. Anything else (a title, a note) dates nothing: the document keeps its own route.
-    public static func parse(_ value: String, start: String = "") -> ContainerFolderDate? {
-        let s = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    public static func parse(_ value: String, start: String = "",
+                             policy: ArchiveDatePolicy? = nil) -> ContainerFolderDate? {
+        let policy = policy ?? ArchiveDatePolicy(dayFirst: dayFirst)
+        let s = value.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         func make(_ lo: Int, _ hi: Int, _ month: Int? = nil) -> ContainerFolderDate? {
-            years.contains(lo) && years.contains(hi) && hi >= lo
+            policy.years.contains(lo) && policy.years.contains(hi) && hi >= lo
                 ? ContainerFolderDate(lo: lo, hi: hi, month: month, text: s, start: start) : nil
         }
+        if let y = policy.oldStyleYear(s) { return make(y, y) }
         if let g = groups(range, s), let lo = Int(g[0]), let end = Int(g[1]) {
-            let hi = g[1].count == 4 ? end : (lo / 100 * 100 + end < lo ? lo : lo / 100 * 100 + end)
+            if lo <= 1751, g[1].count == 2, s.contains("/") { return nil }
+            let hi = g[1].count >= 3 ? end : (lo / 100 * 100 + end < lo ? lo : lo / 100 * 100 + end)
             return make(lo, hi)
         }
         if let g = groups(decade, s), let lo = Int(g[0]) { return make(lo, lo + 9) }
@@ -107,15 +103,15 @@ public struct ContainerFolderDate: Equatable, Sendable {
             if g[2].count == 2 { y += 1900 }
             // Day first, a second part that cannot be a month is the day ("2/13/61" is February), as the dating rule
             // reads it; month first is unchanged, as `folder_date.parse_range` measured it.
-            let m = dayFirst ? ((1...12).contains(b) ? b : a) : a
+            let m = policy.dayFirst ? ((1...12).contains(b) ? b : a) : a
             return make(y, y, (1...12).contains(m) ? m : nil)
         }
         // A month and a four-digit year only: "6/12" is a day, not June 1912.
         if let g = groups(numericMonth, s), let m = Int(g[0]), let y = Int(g[1]) {
             return make(y, y, (1...12).contains(m) ? m : nil)
         }
-        if let g = groups(monthYear, s), let y = Int(g[1]),
-           let m = monthNames.first(where: { $0.0 == g[0].lowercased() })?.1 {
+        if let g = groups(monthYear, s) ?? groups(dayMonthYear, s),
+           let y = policy.oldStyleYear(g[1]) ?? Int(g[1]), let m = ArchiveMonthNames.month(g[0]) {
             return make(y, y, m)
         }
         return nil
@@ -128,9 +124,10 @@ public struct ContainerFolderDate: Equatable, Sendable {
     /// date documents, and a dated document never dates its neighbours by this rule. The run's first file is covered
     /// too: a run the user split starts at a document ("set for selection"); a folder photo is never dated as a
     /// document by the caller. Pure: the caller loads the file.
-    public static func confirmed(at fileName: String, in runs: [ContainerRun]) -> ContainerFolderDate? {
+    public static func confirmed(at fileName: String, in runs: [ContainerRun],
+                                 policy: ArchiveDatePolicy? = nil) -> ContainerFolderDate? {
         guard let folder = ContainerResolver.liveRuns(at: fileName, in: runs).last, folder.level == .folder,
               let value = folder.fields[.date], value.source == .user, let shown = value.shown else { return nil }
-        return parse(shown, start: folder.start)
+        return parse(shown, start: folder.start, policy: policy)
     }
 }

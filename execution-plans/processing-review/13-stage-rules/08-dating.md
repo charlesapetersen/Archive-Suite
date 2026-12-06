@@ -26,7 +26,8 @@ it rests on. A guess with no evidence is never written."
 **The steps, in order** (DAT-1's fix: an image pass first, then neighbour estimation on what is left):
 
 1. *Explicit, from the text.* The tagging call on the app's own OCR text, with the three neighbouring segments the app
-   already sends. A year is explicit when a rule candidate (four-digit years 1800-2030, month and numeric forms; the
+   already sends. A year is explicit when a rule candidate (years 1800–2030 by default, or the collection's configured
+   [year range](../../../SPEC/collection-settings.md), with month and numeric forms; the
    rule stage of `date_traceable.py`, 0.38 ms a document [M]) carries it in the document's own text. No `Date
    Uncertain`. Evidence: the quoted string and its line.
 2. *Explicit, from the image.* On documents whose own OCR text gives no year candidate, the image pass: the page

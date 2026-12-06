@@ -54,6 +54,7 @@ enum DateRouteTestDriver {
             lines.append("SKIP: 1r the pipeline's own documents (DATE_ROUTE_REAL_CASES not present)")
         }
         decision()
+        await historicalDates(path: env["DATE_ROUTE_INTL_CASES"])
         await headerLine()
         await localImage()
         await endToEnd()
@@ -71,6 +72,80 @@ enum DateRouteTestDriver {
             print(text)
         }
         exit(failures == 0 ? 0 : 1)
+    }
+
+    private static func historicalDates(path: String?) async {
+        struct Fixture: Decodable {
+            struct Example: Decodable {
+                let text: String
+                let locale: String
+                let year: Int
+                let month: Int?
+                let day: Int?
+            }
+            let dates: [Example]
+        }
+        guard let path, let data = FileManager.default.contents(atPath: path),
+              let fixture = try? JSONDecoder().decode(Fixture.self, from: data) else {
+            check("international dating fixture loads", false)
+            return
+        }
+
+        for example in fixture.dates {
+            let settings: [String: ResolvedSetting] = [
+                SettingsKey.dateYearRange.rawValue: .init(value: .string("1400...2030"), layer: .collection),
+                SettingsKey.dateOldStyleDualYears.rawValue: .init(value: .bool(true), layer: .collection),
+                SettingsKey.numericDatesDayFirst.rawValue: .init(value: .bool(example.locale == "en-GB"), layer: .collection),
+            ]
+            let policy = DateRoute.policySetting(settings)
+            let input = DateRoute.Input(text: example.text, near: [], pages: [])
+            check("default bounds exclude \(example.text)", DateRoute.candidates(example.text).isEmpty)
+            let result = await DateRoute.runLocal(input, dayFirst: policy.dayFirst, policy: policy)
+            check("collection bounds read \(example.text) at its precision",
+                  result.year == example.year && result.month == example.month && result.day == example.day
+                    && result.evidenceClass == .text, "\(result.year as Any), \(result.month as Any), \(result.day as Any)")
+        }
+
+        check("modern hyphenated ranges still provide each printed year",
+              DateRoute.candidates("1966-1970").map(\.year) == [1966, 1970]
+                && DateRoute.yearInQuote(1970, "1966-1970") == "four digits")
+        let policy = ArchiveDatePolicy(yearRange: 100...1799, oldStyleDualYears: true)
+        let text = "11 February 1741/2"
+        let undecided = DateRoute.decide(text: text, near: [], traceRaw: nil, image: nil,
+                                        imageNote: DateRoute.imageNoRoute)
+        let redated = DateRoute.redated(undecided, text: text, from: ArchiveDatePolicy(), to: policy)
+        check("chosen collection reads an earlier dual year with held OCR and no request",
+              undecided.year == nil && redated.year == 1742 && redated.month == 2 && redated.day == 11)
+        let restored = DateRoute.redated(redated, text: text, from: policy, to: ArchiveDatePolicy())
+        check("retargeting restores the other collection's bounds", restored.year == nil)
+        DateRoute.$datePolicy.withValue(policy) {
+            check("three-digit year in text", DateRoute.candidates("2 March 986").first?.year == 986)
+            let monthOnly = DateRoute.candidates("March 1752").first
+            check("month-year does not split into a day and a three-digit year",
+                  monthOnly?.year == 1752 && monthOnly?.month == 3 && monthOnly?.day == nil)
+            check("unsupported BCE and signed years do not become CE",
+                  DateRoute.candidates("March 400 BCE").isEmpty && DateRoute.candidates("-400").isEmpty)
+            check("bounds filter the text and model routes",
+                  DateRoute.candidates("1899").isEmpty && DateRoute.parseTrace(#"{"year":1899}"#).year == nil
+                    && DateRoute.quotedYear("1899") == nil && DateRoute.imageYear(1899) == nil)
+            check("an out-of-bounds trace interval collapses to the cited year",
+                  DateRoute.parseTrace(#"{"year":1742,"lo":1700,"hi":1800}"#).hi == 1742)
+            check("dual-year evidence supports the later year only",
+                  DateRoute.yearInQuote(1742, "11 February 1741/2") == "Old Style dual year"
+                    && DateRoute.yearInQuote(1741, "11 February 1741/2") == nil
+                    && DateRoute.candidates("1741/9").isEmpty)
+            let image = DateRoute.readImage("""
+                {"dates":[{"quote":"11 February 1741/2","year":1741,"page":1,"kind":"written"}],
+                 "document_date":{"year":1741,"month":2,"quote":"11 February 1741/2"}}
+                """)
+            check("image evidence can carry an Old Style dual year",
+                  image.dates.first?.written == true && image.docYear == 1742)
+            let mixed = DateRoute.readImage("""
+                {"dates":[{"quote":"12 March 1745, concerning the letter of 1741/2","year":1745}],
+                 "document_date":{"year":1745,"quote":"12 March 1745, concerning the letter of 1741/2"}}
+                """)
+            check("a separate Old Style reference does not replace the quoted document year", mixed.ownYear == 1745)
+        }
     }
 
     // MARK: 1. The bench's cases

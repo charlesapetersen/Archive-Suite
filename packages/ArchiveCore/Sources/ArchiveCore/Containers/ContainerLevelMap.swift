@@ -15,7 +15,7 @@ public enum ContainerLevelRole: String, Sendable, CaseIterable, Codable {
 
 public struct ContainerLevelMap: Equatable, Sendable {
     public static let fileName = "container-levels.json"
-    public static let schemaVersion = 1
+    public static let schemaVersion = 2
 
     public struct Override: Equatable, Sendable, Codable {
         public var role: ContainerLevelRole
@@ -41,11 +41,14 @@ public struct ContainerLevelMap: Equatable, Sendable {
     public var levels: [ContainerLevelRole]
     /// Relative directory path (names joined by `/`, as written) to its own role.
     public var overrides: [String: Override]
+    public var convention: ContainerConvention
     public var updatedAt: Date?
 
-    public init(levels: [ContainerLevelRole], overrides: [String: Override] = [:], updatedAt: Date? = nil) {
+    public init(levels: [ContainerLevelRole], overrides: [String: Override] = [:],
+                convention: ContainerConvention = .automatic, updatedAt: Date? = nil) {
         self.levels = levels
         self.overrides = overrides
+        self.convention = convention
         self.updatedAt = updatedAt
     }
 
@@ -80,15 +83,16 @@ public struct ContainerLevelMap: Equatable, Sendable {
 }
 
 extension ContainerLevelMap: Codable {
-    private enum CodingKeys: String, CodingKey { case schemaVersion, levels, overrides, updatedAt }
+    private enum CodingKeys: String, CodingKey { case schemaVersion, levels, overrides, convention, updatedAt }
 
     // Strict: a role or key this build does not know makes the whole map unreadable, so it is left alone rather than
     // read wrongly or overwritten.
     public init(from decoder: Decoder) throws {
-        try decoder.refuseUnknownKeys(["schemaVersion", "levels", "overrides", "updatedAt"])
+        try decoder.refuseUnknownKeys(["schemaVersion", "levels", "overrides", "convention", "updatedAt"])
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.levels = try c.decode([ContainerLevelRole].self, forKey: .levels)
         self.overrides = try c.decodeIfPresent([String: Override].self, forKey: .overrides) ?? [:]
+        self.convention = try c.decodeIfPresent(ContainerConvention.self, forKey: .convention) ?? .automatic
         self.updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
     }
 
@@ -97,6 +101,7 @@ extension ContainerLevelMap: Codable {
         try c.encode(ContainerLevelMap.schemaVersion, forKey: .schemaVersion)
         try c.encode(levels, forKey: .levels)
         try c.encode(overrides, forKey: .overrides)
+        if convention != .automatic { try c.encode(convention, forKey: .convention) }
         try c.encodeIfPresent(updatedAt, forKey: .updatedAt)
     }
 }

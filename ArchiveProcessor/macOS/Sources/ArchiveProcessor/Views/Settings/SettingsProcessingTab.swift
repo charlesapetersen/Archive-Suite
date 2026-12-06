@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveCore
 
 /// Settings › Processing (W49.proc-settings-redesign-core, `processor-settings-redesign.md` §5.1): the scope bar, the
 /// workflow presets and privacy, the reader, documents and tagging, dates and spending, and the estimate.
@@ -350,6 +351,10 @@ struct SettingsProcessingTab: View {
                 LayeredSourceLine(key: .numericDatesDayFirst)
             }
             .id(SettingsSearchDestination.dates)
+            DisclosureGroup("Historical dates") {
+                HistoricalDateSettings()
+                    .id(scope.effectiveScope == .collection ? scope.folder : nil)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Picker(selection: Binding(get: { scope.resolve(.dateImageEveryDocument).value.bool ?? false },
                                           set: { scope.set(.dateImageEveryDocument, .bool($0)) })) {
@@ -484,5 +489,56 @@ struct AdvancedInUseBanner: View {
             }
             .id(tick)
         }
+    }
+}
+
+
+/// The bounds are edited as a pair so a partial change cannot save an inverted or unintended range.
+private struct HistoricalDateSettings: View {
+    @EnvironmentObject private var scope: SettingsScopeModel
+    @State private var draft: String?
+    @FocusState private var editingRange: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Years to look for", text: Binding(
+                get: { draft ?? scope.resolve(.dateYearRange).value.string ?? "" },
+                set: { draft = $0 }
+            ), prompt: Text("e.g. 1400...2030"))
+                .focused($editingRange)
+                .onSubmit(applyRange)
+                .onChange(of: editingRange) { _, focused in if !focused { applyRange() } }
+                .accessibilityIdentifier("ap.settings.dateYearRange")
+            if let draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               ArchiveDatePolicy.parseYearRange(draft) == nil {
+                Text("Enter two years from 100 to 9999 in order, separated by three dots.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Leave blank to use the inherited range or the standard dating limits.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            LayeredSourceLine(key: .dateYearRange)
+            Toggle("Read Old Style dual years", isOn: Binding(
+                get: { scope.resolve(.dateOldStyleDualYears).value.bool ?? false },
+                set: { scope.set(.dateOldStyleDualYears, .bool($0)) }
+            ))
+            .help("Read a consecutive abbreviated pair such as 1741/2 as 1742 when both years are in range.")
+            .accessibilityIdentifier("ap.settings.dateOldStyleDualYears")
+            LayeredSourceLine(key: .dateOldStyleDualYears)
+        }
+    }
+
+    private func applyRange() {
+        guard let draft else { return }
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            scope.reset(.dateYearRange)
+        } else if let years = ArchiveDatePolicy.parseYearRange(draft) {
+            scope.set(.dateYearRange, .string("\(years.lowerBound)...\(years.upperBound)"))
+        } else {
+            return
+        }
+        if scope.problem == nil { self.draft = nil }
     }
 }

@@ -974,7 +974,8 @@ extension OCRProcessor {
         let localImage = activeRunConfig?.dateLocalImage == true
         let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
-        let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+        let datePolicy = DateRoute.policySetting(activeResolvedSettings?.values)
+        let dayFirst = datePolicy.dayFirst
         let savedPrefetches = savedPostOCRProgress.autoDatePrefetches ?? [:]
         let cardBySegment = Dictionary(uniqueKeysWithValues: manualTagSegments.indices.map {
             (manualTagSegments[$0].segmentIndex, $0)
@@ -1021,7 +1022,7 @@ extension OCRProcessor {
             if let input {
                 let key = Self.autoDatePrefetchKey(
                     localImage: localImage, provider: provider, model: model,
-                    dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input
+                    dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input, datePolicy: datePolicy
                 )
                 if let cached = savedPrefetches[key] {
                     applyPrefetchedDecision(cached, at: idx)
@@ -1040,9 +1041,9 @@ extension OCRProcessor {
         // A document with no text can still use the opt-in local image pass.
         let task: @Sendable ((idx: Int, input: DateRoute.Input?, key: String?, sources: [URL])) async -> (Int, DateRoute.Decision?, String?, [URL]) = { w in
             guard let input = w.input else { return (w.idx, nil, w.key, w.sources) }
-            if localImage { return (w.idx, await DateRoute.runLocal(input, dayFirst: dayFirst), w.key, w.sources) }
+            if localImage { return (w.idx, await DateRoute.runLocal(input, dayFirst: dayFirst, policy: datePolicy), w.key, w.sources) }
             return (w.idx, await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                               dayFirst: dayFirst), w.key, w.sources)
+                                               dayFirst: dayFirst, policy: datePolicy), w.key, w.sources)
         }
 
         // Date concurrently (bounded) and apply each result on the main actor as it arrives (only filling fields
@@ -1209,14 +1210,17 @@ extension OCRProcessor {
             coverDatedByFolder = manualTagSegments[coverIndex].standingDating?.evidenceClass == .folder
         }
         if allowRuleFallback, manualTagSegments[index].dateInheritance == nil,
-           let coverYear = cover?.year.flatMap({ Int($0) }), DateRoute.yearRange.contains(coverYear),
+           let coverYear = cover?.year.flatMap({ Int($0) }), ArchiveDate(year: coverYear) != nil,
            manualTagSegments[index].dateComponents == TypedDateTags.Components(),
            !manualTagSegments[index].dateEdited, !manualTagSegments[index].dateTextUnreadable {
             // With no usable OCR, or when Finish arrives before prefetch, the cover is still evidence.
             // Check the text rule for an own year first and make no further request.
-            var base = DateRoute.$dayFirst.withValue(DateRoute.dayFirstSetting(activeResolvedSettings?.values)) {
-                DateRoute.decide(text: DateRoute.ownText(segments[segment]), near: [], traceRaw: nil,
-                                 image: nil, imageNote: "not sent: no prefetched image reading")
+            let policy = DateRoute.policySetting(activeResolvedSettings?.values)
+            var base = DateRoute.$datePolicy.withValue(policy) {
+                DateRoute.$dayFirst.withValue(policy.dayFirst) {
+                    DateRoute.decide(text: DateRoute.ownText(segments[segment]), near: [], traceRaw: nil,
+                                     image: nil, imageNote: "not sent: no prefetched image reading")
+                }
             }
             base.route = "OCR text and covering letter"
             var runsByFolder: [URL: [ContainerRun]] = [:]
@@ -1758,19 +1762,20 @@ extension OCRProcessor {
         if localImage || !segment.combinedText.isEmpty || !near.isEmpty {
             let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
                 .value.bool ?? false
-            let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+            let datePolicy = DateRoute.policySetting(activeResolvedSettings?.values)
+            let dayFirst = datePolicy.dayFirst
             let input = DateRoute.Input(text: DateRoute.ownText(segment), near: near,
                                         pages: Array(pages.prefix(DateRoute.imagePages)))
             let key = Self.autoDatePrefetchKey(
                 localImage: localImage, provider: manualSegProvider, model: model,
-                dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input
+                dayFirst: dayFirst, imageEveryDocument: imageEveryDocument, input: input, datePolicy: datePolicy
             )
             if let cached = savedPostOCRProgress.autoDatePrefetches?[key] {
                 decision = cached
             } else {
                 manualSegDateFetching = true
                 if localImage {
-                    decision = await DateRoute.runLocal(input, dayFirst: dayFirst)
+                    decision = await DateRoute.runLocal(input, dayFirst: dayFirst, policy: datePolicy)
                 } else {
                     let backend = DateRoute.Backend(provider: manualSegProvider, model: model, apiKey: manualSegApiKey,
                                                     gateway: currentGateway, localAgent: currentLocalAgent)
@@ -1779,12 +1784,12 @@ extension OCRProcessor {
                     if let paidRequestScope {
                         decision = await paidRequestScope.run(denyDataCollection: denyDataCollection) {
                             await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                                dayFirst: dayFirst)
+                                                dayFirst: dayFirst, policy: datePolicy)
                         }
                     } else {
                         decision = await OpenRouterDataPolicy.$denyDataCollection.withValue(denyDataCollection) {
                             await DateRoute.run(input, backend: backend, imageEveryDocument: imageEveryDocument,
-                                                dayFirst: dayFirst)
+                                                dayFirst: dayFirst, policy: datePolicy)
                         }
                     }
                 }
@@ -1858,9 +1863,8 @@ extension OCRProcessor {
         let folder = output.deletingLastPathComponent().standardizedFileURL
         let runs = runsByFolder[folder] ?? ContainerFileStore.load(directory: folder).document?.runs ?? []
         runsByFolder[folder] = runs
-        return ContainerFolderDate.$dayFirst.withValue(DateRoute.dayFirstSetting(activeResolvedSettings?.values)) {
-            ContainerFolderDate.confirmed(at: output.lastPathComponent, in: runs)
-        }
+        return ContainerFolderDate.confirmed(at: output.lastPathComponent, in: runs,
+                                             policy: DateRoute.policySetting(activeResolvedSettings?.values))
     }
     func performTaggingPhase(
         provider: LLMProvider,
@@ -1908,7 +1912,8 @@ extension OCRProcessor {
                                               localAgent: localAgent)
         let imageEveryDocument = activeResolvedSettings?.values[SettingsKey.dateImageEveryDocument.rawValue]?
             .value.bool ?? false
-        let dayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+        let datePolicy = DateRoute.policySetting(activeResolvedSettings?.values)
+        let dayFirst = datePolicy.dayFirst
         let jobBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) }, uniquingKeysWith: { first, _ in first })
         let datingInputs: [DateRoute.Input?] = (0..<total).map {
             datingInput(for: $0, in: snapshot, jobBySource: jobBySource)
@@ -2013,7 +2018,7 @@ extension OCRProcessor {
             if let uin = unifiedInputs[i] {
                 return (i, await self.unifiedSegment(
                     uin, segment: snapshot[i], backend: datingBackend, vocabulary: vocabulary, dayFirst: dayFirst,
-                    datingInput: datingInputs[i], imageEveryDocument: imageEveryDocument,
+                    datingInput: datingInputs[i], imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
                     itemFieldRoute: itemFieldInputs[i] == nil ? nil : itemFieldRoute, itemFieldInput: itemFieldInputs[i],
                     names: entityBase[i], readsNames: wantsNameAndFieldReads, localNameEligible: localNameEligible[i]))
             }
@@ -2027,7 +2032,7 @@ extension OCRProcessor {
             var dating: DateRoute.Decision? = nil
             if let input = datingInputs[i], !tags.ocrFailed, !Task.isCancelled {
                 dating = await DateRoute.run(input, backend: datingBackend, imageEveryDocument: imageEveryDocument,
-                                             dayFirst: dayFirst)
+                                             dayFirst: dayFirst, policy: datePolicy)
             }
             var fields: ItemFieldResult? = nil
             if let input = itemFieldInputs[i], let itemFieldRoute, !tags.ocrFailed, !Task.isCancelled {
@@ -2143,14 +2148,15 @@ extension OCRProcessor {
     /// its own calls.
     nonisolated func unifiedSegment(_ input: UnifiedMetadata.Input, segment: DocumentSegment, backend: DateRoute.Backend,
                                     vocabulary: [String], dayFirst: Bool, datingInput: DateRoute.Input?,
-                                    imageEveryDocument: Bool, itemFieldRoute: ItemFieldPolicy.Route?,
+                                    imageEveryDocument: Bool, datePolicy: ArchiveDatePolicy, itemFieldRoute: ItemFieldPolicy.Route?,
                                     itemFieldInput: ItemFieldExtractor.Input?, names base: EntityRunPolicy.Inputs,
                                     readsNames: Bool, localNameEligible: Bool) async -> SavedSegmentTags {
         var gatewayFields = false
         if case .gateway = itemFieldRoute { gatewayFields = true }
         let (saved, failure) = await UnifiedMetadata.settle(
             input, combinedText: segment.combinedText, backend: backend, vocabulary: vocabulary, dayFirst: dayFirst,
-            datingInput: datingInput, imageEveryDocument: imageEveryDocument, gatewayItemFields: gatewayFields,
+            datingInput: datingInput, imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
+            gatewayItemFields: gatewayFields,
             names: readsNames ? base : nil, localNameEligible: localNameEligible)
         if let failure { await MainActor.run { self.recordTaggingCallFailure(failure, segment: segment) } }
         guard let itemFieldRoute, itemFieldRoute.isMac, let itemFieldInput, !Task.isCancelled else { return saved }
@@ -2418,48 +2424,54 @@ extension OCRProcessor {
         return outcome
     }
 
-    /// Once collection names are settled, re-read numeric datelines with the chosen collection's explicit order.
+    /// Once collection names are settled, re-read held evidence with the chosen collection's date settings.
     /// Do this on the working outputs, before their tags are copied to exports or merged PDFs.
     func applyChosenCollectionDateOrder(runConfig: SessionProcessingConfig) {
         guard let run = catalogueRun, run.files == nil else { return }
-        let rootDayFirst = DateRoute.dayFirstSetting(activeResolvedSettings?.values)
+        let settings = activeResolvedSettings?.values
+        let rootPolicy = DateRoute.policySetting(settings)
         let outside = outputURLMapOutsideTrees
-        var orders: [URL: Bool] = [:]
+        var policies: [URL: ArchiveDatePolicy] = [:]
         for collection in collectionsOutsideTrees {
             guard let folder = try? CollectionSegmenter.filingDirectory(named: collection.collectionName, in: run.outputRoot),
-                  case .document(let settings) = CollectionSettingsFile.read(in: folder),
-                  let dayFirst = settings.collection.entry(.numericDatesDayFirst)?.value.bool,
-                  dayFirst != rootDayFirst else { continue }
+                  case let .document(document) = CollectionSettingsFile.read(in: folder) else { continue }
+            let policy = DateRoute.policySetting(settings, overriding: document.collection)
+            guard policy != rootPolicy else { continue }
             for source in collection.fileURLs {
-                if let output = outside[source], run.contains(output) { orders[source] = dayFirst }
+                if let output = outside[source], run.contains(output) { policies[source] = policy }
             }
         }
-        guard !orders.isEmpty else { return }
-        reconcileDatesAfterReview(runConfig: runConfig, collectionOrders: orders)
+        guard !policies.isEmpty else { return }
+        reconcileDatesAfterReview(runConfig: runConfig, collectionPolicies: policies)
     }
 
-    private func redatedForCollection(_ segment: DocumentSegment, orders: [URL: Bool]) -> DateRoute.Decision? {
+    private func redatedForCollection(_ segment: DocumentSegment, policies: [URL: ArchiveDatePolicy]) -> DateRoute.Decision? {
         guard !segment.isBox, !segment.isFolder, let first = segment.pdfURLs.first,
-              let dayFirst = orders[first], catalogueDocumentFields[first]?.documentDate?.origin == "model",
-              let before = enclosureDateReviews[first]?.decision, before.evidenceClass == .text else { return nil }
-        let after = DateRoute.redatedForNumericOrder(before, text: DateRoute.ownText(segment), dayFirst: dayFirst)
-        guard after.evidenceClass == .text, after.year == before.year,
-              (after.month, after.day) != (before.month, before.day) else { return nil }
+              let policy = policies[first], let review = enclosureDateReviews[first], let before = review.decision
+        else { return nil }
+        // Context-derived dates are reapplied by their inheritance rules, not as standalone document dates.
+        guard before.evidenceClass != .folder, before.evidenceClass != .inherited else { return nil }
+        let origin = catalogueDocumentFields[first]?.documentDate?.origin
+        guard origin == "model" || (origin == nil && review.manual == nil && before.evidenceClass == .none
+                                    && review.phoneMonth == nil) else { return nil }
+        let rootPolicy = DateRoute.policySetting(activeResolvedSettings?.values)
+        let after = DateRoute.redated(before, text: DateRoute.ownText(segment), from: rootPolicy, to: policy)
+        guard after.dateTags.allTags != before.dateTags.allTags else { return nil }
         return after
     }
 
     /// Reapply dates against the current segmentation and any chosen collection orders, using the readings already held.
     /// A former enclosure returns to its standalone date. A typed date or a checked date from the page still stands.
-    func reconcileDatesAfterReview(runConfig: SessionProcessingConfig?, collectionOrders: [URL: Bool]? = nil) {
+    func reconcileDatesAfterReview(runConfig: SessionProcessingConfig?, collectionPolicies: [URL: ArchiveDatePolicy]? = nil) {
         let outputSettings = lateRunOutputSettings(for: runConfig)
         // Copied Sent With tags belong to the source metadata, independent of this run's grouping.
         guard outputSettings.taggingMode != .copySource,
               jobs.contains(where: { !$0.appliedTags.isEmpty }),
-              collectionOrders != nil || jobs.contains(where: { job in
+              collectionPolicies != nil || jobs.contains(where: { job in
                   job.result?.enclosure == true || job.appliedTags.contains(where: Self.isSentWithToken)
                       || enclosureDateReviews[job.sourceURL]?.decision?.evidenceClass == .inherited
               }) else { return }
-        let segs = collectionOrders == nil ? currentSegments(files: jobs.map(\.sourceURL)) : segments
+        let segs = collectionPolicies == nil ? currentSegments(files: jobs.map(\.sourceURL)) : segments
         let jobIndexBySource = Dictionary(jobs.indices.map { (jobs[$0].sourceURL, $0) },
                                           uniquingKeysWith: { first, _ in first })
 
@@ -2470,14 +2482,14 @@ extension OCRProcessor {
                       !jobs[job].appliedTags.isEmpty else { return nil }
                 return source
             }
-            let redated = collectionOrders.flatMap { redatedForCollection(seg, orders: $0) }
-            if collectionOrders != nil, redated == nil, coverSource.map(redatedCovers.contains) != true { continue }
+            let redated = collectionPolicies.flatMap { redatedForCollection(seg, policies: $0) }
+            if collectionPolicies != nil, redated == nil, coverSource.map(redatedCovers.contains) != true { continue }
             let coverTags = coverSource.flatMap { appliedGeneratedTags[$0] }
             let coverDatedByFolder = coverSource.flatMap { enclosureDateReviews[$0]?.decision?.evidenceClass } == .folder
             for source in seg.pdfURLs {
                 guard let j = jobIndexBySource[source], !jobs[j].appliedTags.isEmpty,
                       let outputURL = outputURLMap[source],
-                      collectionOrders == nil || catalogueRun?.contains(outputURL) == true,
+                      collectionPolicies == nil || catalogueRun?.contains(outputURL) == true,
                       !OutputFileSafety.isFiledCatalogue(at: outputURL) else { continue }
                 var review = enclosureDateReviews[source]
                 let coverName = coverSource?.lastPathComponent
@@ -2519,7 +2531,7 @@ extension OCRProcessor {
                                               appColor: Self.authoritativeColor(forJob: jobs[j]),
                                               colorIsAuthoritative: true, stampUnread: outputSettings.stampUnread)
                     // The catalogue still holds the settled date when a Finder tag write raises a warning.
-                    guard wroteTags || collectionOrders != nil else { continue }
+                    guard wroteTags || collectionPolicies != nil else { continue }
                     jobs[j].appliedTags = updated
                 }
                 if appliedGeneratedTags[source] != nil { appliedGeneratedTags[source] = tags }

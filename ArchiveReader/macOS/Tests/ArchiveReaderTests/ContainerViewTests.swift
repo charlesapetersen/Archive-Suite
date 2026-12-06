@@ -178,6 +178,22 @@ final class ContainerViewTests: XCTestCase {
         XCTAssertEqual(d.sentence, "Container: Box 2 (folder names) or Box 18 (folder names).")
     }
 
+    func testInternationalMapFlowsIntoTheCatalogAndExportLookup() throws {
+        let components = ["Фонд 16", "Опись 2", "Дело 7"]
+        let folder = components.reduce(root) { $0.appendingPathComponent($1, isDirectory: true) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("л. 12 об..pdf")
+        try Data().write(to: file)
+        let map = ContainerLevelMap.prefilled(directories: [components], convention: .russian)
+        try ContainerFileStore.writeLevelMap(map, root: root, expecting: nil)
+
+        let catalog = build(["file": file])
+        let detail = try XCTUnwrap(catalog.detail(forPath: file.path))
+        let shown = Dictionary(uniqueKeysWithValues: detail.rows.map { ($0.field, $0.text) })
+        XCTAssertEqual(shown, [.collectionNumber: "Fond 16", .series: "Opis 2", .folder: "7", .other: "12v"])
+        XCTAssertEqual(ContainerLookup(treeRoot: root).shown(for: file).mapValues(\.text), shown)
+    }
+
     func testWithoutALevelMapOnlyTheContainerRecordsAndFileNamesCount() throws {
         let urls = try makeTree()
         try writeRuns()

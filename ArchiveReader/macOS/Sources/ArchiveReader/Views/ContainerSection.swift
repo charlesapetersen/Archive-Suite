@@ -246,6 +246,15 @@ struct ContainerLevelsSheet: View {
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    Picker("Folder naming convention", selection: Binding(
+                        get: { draft.map.convention },
+                        set: { draft.useConvention($0) }
+                    )) {
+                        ForEach(ContainerConvention.allCases, id: \.self) { convention in
+                            Text(convention.label).tag(convention)
+                        }
+                    }
+                    .help("Choose which international folder names to recognize in this tree.")
                     ForEach(draft.map.levels.indices, id: \.self) { depth in
                         levelRow(depth)
                     }
@@ -295,7 +304,10 @@ struct ContainerLevelsSheet: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
-            Picker("Level \(depth + 1)", selection: $draft.map.levels[depth]) {
+            Picker("Level \(depth + 1)", selection: Binding(
+                get: { draft.map.levels[depth] },
+                set: { draft.setRole($0, at: depth) }
+            )) {
                 ForEach(ContainerLevelsDraft.roles, id: \.self) { role in
                     Text(ContainerLevelsDraft.roleName(role)).tag(role)
                 }
