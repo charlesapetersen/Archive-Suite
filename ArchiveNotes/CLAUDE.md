@@ -127,10 +127,11 @@ Rules for anyone changing this code. The file map is in REFERENCE.md §Implement
   `.layoutManager` in `Editor/` (`EditorBindingTests` lints it). Block thumbnails stay inline in the body by design.
   The body model flushes the outgoing item before loading the next; a closed pane's flush is dropped only once
   saved, else it is kept with an `UnsavedDraftVault` copy and Retry.
-- **Zotero.** `ZoteroUITestTransport` is DEBUG-only, gated by the GUI-test launch argument, and never opens a
-  socket; Zotero tests never reach the network. When Zotero is down the client degrades to `.unavailable` and never
-  throws to the caller; requests are bounded by a timeout. Clipboard detection is changeCount-gated, no timer. Only
-  Auto-fill / `NoteZoteroInspector` fetch citations. Auto-fill cancel writes nothing.
+- **Zotero.** `ZoteroUITestTransport` is DEBUG-only and serves in-process responses under the GUI-test launch
+  argument. When Zotero is down the client reports `.unavailable`, and requests have a timeout. Clipboard
+  detection reads the pasteboard only when its change count changes.
+  Copy Scannable Cite reads the item from Zotero's local API when chosen from the source chip or inspector
+  context menu. Auto-fill cancel writes nothing.
 - **Lifecycle.** The deep-link router holds a request until `isIndexReady` and forwards it exactly once (W9.b5).
 - **Tests.** `NotesIndex.executeForTesting` and `NotesModel.hardDeleteWindowHookForTesting` are DEBUG-only seams,
   out of Release. Tests that touch `readerRootBookmarks` snapshot and restore it; fixture-harness window closes

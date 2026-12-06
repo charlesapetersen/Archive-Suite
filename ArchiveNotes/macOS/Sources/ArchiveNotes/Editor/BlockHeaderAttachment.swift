@@ -38,6 +38,12 @@ final class SourceAnchorBox: @unchecked Sendable {
         guard let select = anchor.zoteroSelect else { return nil }
         return zoteroPage.flatMap { ZoteroSelectLink.openPDFLink(selectLink: select, page: $0) } ?? URL(string: select)
     }
+
+    var zoteroCitationRef: ZoteroRef? {
+        guard kind == .zoteroItem || kind == .zoteroAttachment,
+              let select = anchor.zoteroSelect else { return nil }
+        return ZoteroSelectLink.parse(select)
+    }
 }
 
 /// NSTextAttachment for source-block header chips. Each chip is a single atomic character
@@ -177,15 +183,14 @@ final class BlockHeaderViewProvider: NSTextAttachmentViewProvider {
 
 // MARK: - Chip actions
 
-/// W49.notes-chip-access — what a chip offers, in its buttons' order. One list feeds the buttons, the chip's
-/// right-click menu, VoiceOver's actions and the editor's keyboard commands, so no route can offer an action the
-/// block does not support.
+/// W49.notes-chip-access — what a chip offers. One list feeds the chip, its right-click menu, VoiceOver's
+/// actions and the editor's keyboard commands, so no route can offer an action the block does not support.
 enum BlockHeaderChipAction: Int, CaseIterable {
-    case jump, reveal, preview, copyForZotero, addToZotero, openInZotero
+    case jump, reveal, preview, copyForZotero, addToZotero, openInZotero, copyScannableCite
 
     /// By what the block supports: a note-passage (extract) anchor jumps to its source note (W7-S3); a source
     /// anchor (`link`) reveals and previews; a Reader page or document also goes to Zotero (W47.ct-zotero); a
-    /// Zotero ref (`zoteroSelect`) opens in Zotero.
+    /// Zotero ref (`zoteroSelect`) opens in Zotero. Zotero item and attachment chips can also copy a citation.
     static func available(for box: SourceAnchorBox) -> [Self] {
         var actions: [Self] = []
         if box.anchor.notePassageTarget != nil { actions.append(.jump) }
@@ -194,8 +199,11 @@ enum BlockHeaderChipAction: Int, CaseIterable {
             actions += [.copyForZotero, .addToZotero]
         }
         if box.anchor.zoteroSelect != nil { actions.append(.openInZotero) }
+        if box.zoteroCitationRef != nil { actions.append(.copyScannableCite) }
         return actions
     }
+
+    var showsButton: Bool { self != .copyScannableCite }
 
     var buttonTitle: String {
         switch self {
@@ -205,6 +213,7 @@ enum BlockHeaderChipAction: Int, CaseIterable {
         case .copyForZotero: "Copy for Zotero"
         case .addToZotero: "Add to Zotero"
         case .openInZotero: "Open in Zotero"
+        case .copyScannableCite: ZoteroScannableCite.actionTitle
         }
     }
 
@@ -225,6 +234,7 @@ enum BlockHeaderChipAction: Int, CaseIterable {
         case .copyForZotero: "an.chip.copyForZotero"
         case .addToZotero: "an.chip.addToZotero"
         case .openInZotero: "an.chip.zoteroOpen"
+        case .copyScannableCite: "an.chip.copyScannableCite"
         }
     }
 
@@ -357,7 +367,7 @@ final class BlockHeaderChipView: NSView {
             loadContainerLine()
         }
 
-        for action in actions {
+        for action in actions where action.showsButton {
             let button = NSButton(title: action.buttonTitle, target: self, action: #selector(buttonClicked(_:)))
             button.tag = action.rawValue
             button.bezelStyle = .inline
@@ -450,6 +460,7 @@ final class BlockHeaderChipView: NSView {
         case .copyForZotero: copyForZotero()
         case .addToZotero: addToZotero()
         case .openInZotero: openInZotero()
+        case .copyScannableCite: copyScannableCite()
         }
     }
 
@@ -526,5 +537,23 @@ final class BlockHeaderChipView: NSView {
         guard let url = box.zoteroOpenURL else { return }
         // Shared choke-point: records under a UITest launch (G11), opens for real otherwise.
         openExternalURL(url)
+    }
+
+    private func copyScannableCite() {
+        guard let ref = box.zoteroCitationRef else { return }
+        let window = alertWindow
+        Task { [weak window] in
+            do {
+                try await ZoteroScannableCite.copy(ref)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard let window, window.isVisible else { return }
+                let alert = NSAlert()
+                alert.messageText = ZoteroScannableCite.failureTitle
+                alert.informativeText = error.localizedDescription
+                _ = await alert.beginSheetModal(for: window)
+            }
+        }
     }
 }

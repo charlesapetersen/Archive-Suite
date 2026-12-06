@@ -19,7 +19,7 @@ final class ChipAccessTests: XCTestCase {
         Body of the first block.
 
         <!-- block: zotero-item
-             zotero: zotero://select/items/ABC123
+             zotero: zotero://select/items/ABCD1234
              display: "Smith 2020" -->
         Body of the second block.
 
@@ -36,22 +36,22 @@ final class ChipAccessTests: XCTestCase {
     func testEachRouteOffersOnlyWhatTheBlockSupports() {
         let reader = SourceAnchorBox(anchor: SourceAnchor(link: "archivereader://x", display: "Doc", page: 1),
                                      kind: .readerPage)
-        let zotero = SourceAnchorBox(anchor: SourceAnchor(display: "Smith", zoteroSelect: "zotero://select/items/A"),
+        let zotero = SourceAnchorBox(anchor: SourceAnchor(display: "Smith", zoteroSelect: "zotero://select/items/ABCD1234"),
                                      kind: .zoteroItem)
         let passage = SourceAnchorBox(anchor: .notePassage(sourceNoteId: UUID(), sourceBlockIndex: 0,
                                                            sourceTitle: "Source", sourceDateDisplay: ""),
                                       kind: .notePassage)
         XCTAssertEqual(BlockHeaderChipAction.available(for: reader),
                        [.reveal, .preview, .copyForZotero, .addToZotero])
-        XCTAssertEqual(BlockHeaderChipAction.available(for: zotero), [.openInZotero])
+        XCTAssertEqual(BlockHeaderChipAction.available(for: zotero), [.openInZotero, .copyScannableCite])
         XCTAssertEqual(BlockHeaderChipAction.available(for: passage), [.jump])
         XCTAssertEqual(BlockHeaderChipAction.available(for: SourceAnchorBox(anchor: SourceAnchor())), [])
 
         for box in [reader, zotero, passage] {
             let chip = BlockHeaderChipView(box: box, onReveal: nil)
             let actions = BlockHeaderChipAction.available(for: box)
-            XCTAssertEqual(buttons(in: chip).map { $0.accessibilityIdentifier() }, actions.map(\.identifier),
-                           "the buttons, the menu and VoiceOver come from one list")
+            XCTAssertEqual(buttons(in: chip).map { $0.accessibilityIdentifier() },
+                           actions.filter(\.showsButton).map(\.identifier))
             XCTAssertEqual(chip.menu?.items.map(\.title), actions.map(\.menuTitle))
             XCTAssertEqual(chip.accessibilityCustomActions()?.map(\.name), actions.map(\.menuTitle))
             XCTAssertTrue(chip.isAccessibilityElement())
@@ -178,12 +178,13 @@ final class ChipAccessTests: XCTestCase {
 
         editor.setSelectedRange(NSRange(location: string.range(of: "Body of the second").location, length: 0))
         let menu = try XCTUnwrap(editor.menu(for: keyEvent))
-        XCTAssertEqual(menu.items.first?.title, "Open in Zotero")
-        XCTAssertTrue(menu.items.count == 1 || menu.items[1].isSeparatorItem)
+        XCTAssertEqual(menu.items.prefix(2).map(\.title), ["Open in Zotero", "Copy Scannable Cite"])
+        XCTAssertTrue(menu.items.count == 2 || menu.items[2].isSeparatorItem)
 
         editor.setSelectedRange(NSRange(location: string.range(of: "Leading prose").location, length: 0))
         let plain = editor.menu(for: keyEvent)
-        XCTAssertFalse(plain?.items.contains { $0.title == "Open in Zotero" || $0.title == "Preview Source" } ?? false)
+        XCTAssertFalse(plain?.items.contains { $0.title == "Copy Scannable Cite" ||
+            $0.title == "Open in Zotero" || $0.title == "Preview Source" } ?? false)
     }
 
     private func buttons(in view: NSView) -> [NSButton] {

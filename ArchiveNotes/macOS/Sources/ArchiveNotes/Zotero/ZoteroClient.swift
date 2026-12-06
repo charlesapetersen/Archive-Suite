@@ -392,6 +392,82 @@ actor ZoteroClient {
         return stripHTMLTags(bibStr)
     }
 
+    // MARK: - Scannable Cite
+
+    /// A Scannable Cite needs the local API's library identity and attachment parent in addition
+    /// to its display label. The personal-library request path uses 0 even for signed-in users.
+    func fetchScannableCite(_ ref: ZoteroRef) async throws -> String {
+        let source = try await fetchCiteItem(ref)
+        var target = source
+        if let parentKey = source.data.parentItem {
+            guard parentKey != ref.itemKey else { throw ClientError.unexpectedResponse }
+            var parent = ref
+            parent.itemKey = parentKey
+            target = try await fetchCiteItem(parent)
+            guard target.data.parentItem == nil else { throw ClientError.unexpectedResponse }
+        }
+
+        let identifier: String
+        switch ref.library {
+        case .user:
+            if let sourceID = source.library?.id, let targetID = target.library?.id, sourceID != targetID {
+                throw ClientError.unexpectedResponse
+            }
+            let userID = target.library?.id ?? source.library?.id ?? 0
+            identifier = "zu:\(userID):\(target.key)"
+        case .group(let groupID):
+            identifier = "zg:\(groupID):\(target.key)"
+        }
+        return ZoteroScannableCite.marker(
+            identifier: identifier,
+            creator: target.meta?.creatorSummary,
+            title: target.data.title,
+            parsedDate: target.meta?.parsedDate,
+            date: target.data.date
+        )
+    }
+
+    private struct CiteItem: Decodable {
+        struct Library: Decodable {
+            let type: String
+            let id: Int?
+        }
+
+        struct Metadata: Decodable {
+            let creatorSummary: String?
+            let parsedDate: String?
+        }
+
+        struct ItemData: Decodable {
+            let parentItem: String?
+            let title: String?
+            let date: String?
+        }
+
+        let key: String
+        let library: Library?
+        let meta: Metadata?
+        let data: ItemData
+    }
+
+    private func fetchCiteItem(_ ref: ZoteroRef) async throws -> CiteItem {
+        guard ZoteroSelectLink.isValidKey(ref.itemKey) else { throw ClientError.itemNotFound }
+        if case .group(let id) = ref.library, id <= 0 { throw ClientError.itemNotFound }
+        let (data, response) = try await send(request(path: localAPIItemPath(ref), timeout: config.timeout))
+        try checkLocalAPIStatus(response)
+        guard let item = try? JSONDecoder().decode(CiteItem.self, from: data),
+              item.key == ref.itemKey else { throw ClientError.unexpectedResponse }
+        if let library = item.library {
+            switch ref.library {
+            case .user:
+                guard library.type == "user", (library.id ?? 0) >= 0 else { throw ClientError.unexpectedResponse }
+            case .group(let id):
+                guard library.type == "group", (library.id ?? id) == id else { throw ClientError.unexpectedResponse }
+            }
+        }
+        return item
+    }
+
     // MARK: - Local API fetch internals
 
     private func fetchCSLviaLocalAPI(_ ref: ZoteroRef) async throws -> ZoteroCSLItem {

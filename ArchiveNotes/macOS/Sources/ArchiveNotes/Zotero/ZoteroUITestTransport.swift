@@ -28,6 +28,13 @@ private struct ZoteroUITestTransport: ZoteroTransport {
             return response(url, status: 200, object: [
                 "bib": "<div class=\"csl-entry\">Citation for \(style).</div>",
             ])
+        case nil where url.path == "/api/users/0/items/ABCD1234":
+            return response(url, status: 200, object: [
+                "key": "ABCD1234",
+                "library": ["type": "user", "id": 12345],
+                "meta": ["creatorSummary": "Lovelace", "parsedDate": "1843"],
+                "data": ["title": "Analytical Engine Notes", "date": "1843"],
+            ])
         default:
             throw URLError(.resourceUnavailable)
         }

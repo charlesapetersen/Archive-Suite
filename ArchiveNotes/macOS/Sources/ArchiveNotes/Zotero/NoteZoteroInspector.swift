@@ -14,6 +14,7 @@ struct NoteZoteroInspector: View {
     @State private var failed: [String: String] = [:]
     @State private var saving = false
     @State private var saveError: String?
+    @State private var copyError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -22,6 +23,10 @@ struct NoteZoteroInspector: View {
                 HStack {
                     ZoteroChipView(ref: ref, isFetching: fetching.contains(ref.selectLink),
                                    didFail: failed[ref.selectLink] != nil)
+                        .contextMenu {
+                            Button(ZoteroScannableCite.actionTitle) { copyScannableCite(ref) }
+                        }
+                        .accessibilityAction(named: Text(ZoteroScannableCite.actionTitle)) { copyScannableCite(ref) }
                     if failed[ref.selectLink] != nil {
                         Button("Retry citation") { fetch(ref) }
                             .font(.caption)
@@ -53,6 +58,26 @@ struct NoteZoteroInspector: View {
         .task(id: model.itemsGeneration) {
             guard let item = await model.itemForZoteroAutoFill(itemID), !Task.isCancelled else { return }
             refs = item.zotero
+        }
+        .alert(ZoteroScannableCite.failureTitle, isPresented: Binding(
+            get: { copyError != nil },
+            set: { if !$0 { copyError = nil } }
+        )) {
+            Button("OK", role: .cancel) { copyError = nil }
+        } message: {
+            Text(copyError ?? "")
+        }
+    }
+
+    private func copyScannableCite(_ ref: ZoteroRef) {
+        Task { @MainActor in
+            do {
+                try await ZoteroScannableCite.copy(ref)
+            } catch is CancellationError {
+                return
+            } catch {
+                copyError = error.localizedDescription
+            }
         }
     }
 

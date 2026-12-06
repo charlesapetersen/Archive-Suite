@@ -97,7 +97,7 @@ enum ZoteroSelectLink {
     }
 
     /// Zotero keys: exactly 8 uppercase alphanumeric characters.
-    private static func isValidKey(_ key: String) -> Bool {
+    static func isValidKey(_ key: String) -> Bool {
         key.count == 8 && key.allSatisfy { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }
     }
 }

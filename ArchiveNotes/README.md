@@ -53,7 +53,9 @@ words**.
   survive the corpus moving to another computer (one re-grant).
 - **Extracts** — build an extract from selected passages across notes; each extract carries its own
   title/date and an embedded, snapshot-independent copy of the source passage's bytes.
-- **Zotero** — attach Zotero reference links and citation metadata to a note.
+- **Zotero** — attach Zotero reference links and citation metadata to a note. Right-click a Zotero source chip
+  or inspector entry and choose **Copy Scannable Cite** to paste a citation marker into a draft. Zotero's
+  local API must be enabled.
 - **Organize** — a mutable folder tree, **smart folders** (saved searches), and **replication** (one
   note in many folders as memberships, never copies) with a delete-last-instance guard. Templates
   per folder.
