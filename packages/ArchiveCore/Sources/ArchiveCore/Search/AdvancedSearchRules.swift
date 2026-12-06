@@ -69,21 +69,35 @@ public enum AdvancedSearchText {
         return "\(column) : (\(body))"
     }
 
-    /// The inclusive key range a typed date covers: "1981", "1981-06", "1981-06-30" or "1950s". Single-digit
-    /// months and days are accepted ("1981-6-3"). nil when it is not a date.
+    /// The inclusive key range a typed date covers. Refuse a contradictory day rather than widening the filter.
     public static func dateKeys(_ text: String) -> (lower: Int, upper: Int)? {
-        let s = text.trimmingCharacters(in: .whitespaces)
-        guard !s.isEmpty else { return nil }
-        let padded = s.split(separator: "-", omittingEmptySubsequences: false).enumerated()
-            .map { i, p in i > 0 && p.count == 1 ? "0" + p : String(p) }.joined(separator: "-")
-        guard let d = ArchiveDate.parse(wireValue: padded) else { return nil }
-        let key = d.sortKey
-        switch d.precision {
-        case .decade: return (key, (d.year + 9) * 10_000 + 1231)
-        case .year: return (key, d.year * 10_000 + 1231)
-        case .month: return (key, d.year * 10_000 + d.month! * 100 + 31)
-        case .day: return (key, key)
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let date: ArchiveDate
+        if let wire = ArchiveDate.parse(wireValue: trimmed) {
+            date = wire
+        } else if case .date(let entered, nil) = DateFieldEntry.archiveDate(trimmed) {
+            date = entered
+        } else {
+            return nil
         }
+        // A through-month rule has always covered every stored day slot, including legacy Julian dates.
+        let upper = date.precision == .month ? date.sortKey + 31 : date.endSortKey
+        return (date.sortKey, upper)
+    }
+
+    /// Text for editing a saved rule's bound in the date field.
+    public static func boundText(_ key: Int, upper: Bool) -> String {
+        let year = DateRangeFilter.year(forSortKey: key)
+        guard ArchiveDate.supportedYears.contains(year) else { return "" }
+        let remainder = key - year * 10_000
+        if remainder == 0 || (upper && remainder == 1231) { return ArchiveDate.yearDisplay(year) }
+        let month = remainder / 100
+        let day = remainder % 100
+        if upper, day == 31, (1...12).contains(month) {
+            return ArchiveDate(year: year, month: month)?.entryText ?? ""
+        }
+        return ArchiveDate(year: year, month: month, day: day == 0 ? nil : day)?.entryText ?? ""
     }
 
     /// A date rule's inclusive key bounds (`DocumentTags.sortDateKey` space), or nil while a value it needs is
@@ -96,7 +110,8 @@ public enum AdvancedSearchText {
         case .before: return from.map { DateRangeFilter(lower: nil, upper: $0.upper) }
         case .between:
             switch (from, to) {
-            case let (f?, t?): return DateRangeFilter(lower: f.lower, upper: t.upper)
+            case let (f?, t?) where f.lower <= t.upper:
+                return DateRangeFilter(lower: f.lower, upper: t.upper)
             case let (f?, nil) where text2.trimmingCharacters(in: .whitespaces).isEmpty:
                 return DateRangeFilter(lower: f.lower, upper: nil)
             case let (nil, t?) where text.trimmingCharacters(in: .whitespaces).isEmpty:

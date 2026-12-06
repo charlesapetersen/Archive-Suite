@@ -73,4 +73,6 @@ struct MacSegmentTags: Equatable, Codable {
     var quality: Int = 0
     var year: Int? = nil
     var month: Int? = nil
+    /// A date entered on the Mac whose precision cannot travel in the phone's year and month.
+    var historicalDate: ArchiveDate? = nil
 }

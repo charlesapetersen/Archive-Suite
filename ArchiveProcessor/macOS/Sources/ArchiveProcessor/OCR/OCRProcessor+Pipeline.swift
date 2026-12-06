@@ -264,6 +264,7 @@ extension OCRProcessor {
             config.preGroupedYears.count,
             config.preGroupedMonths.count,
             config.preGroupedSubjects.count,
+            config.preGroupedHistoricalDates?.count ?? 0,
         ]
         if config.preGroupedBoundaries.isEmpty {
             return config.preGroupedTypes.isEmpty && optionalParallelCounts.allSatisfy { $0 == 0 }
@@ -307,6 +308,7 @@ extension OCRProcessor {
             preGroupedYears: preGroupedYears,
             preGroupedMonths: preGroupedMonths,
             preGroupedSubjects: preGroupedSubjects,
+            preGroupedHistoricalDates: preGroupedHistoricalDates.isEmpty ? nil : preGroupedHistoricalDates,
             pageReaders: runConfig.map { $0.pageReaders.isEmpty ? nil : $0.pageReaders } ?? nil,
             institutionalComputeFolder: runConfig?.institutionalComputeImport?.folder.path,
             chatGPTWindowRoute: activeChatGPTWindowRoute,
@@ -393,6 +395,7 @@ extension OCRProcessor {
         preGroupedQualities = []
         preGroupedYears = []
         preGroupedMonths = []
+        preGroupedHistoricalDates = []
         preGroupedSubjects = []
     }
 
@@ -412,6 +415,7 @@ extension OCRProcessor {
         preGroupedQualities = config.preGroupedQualities
         preGroupedYears = config.preGroupedYears
         preGroupedMonths = config.preGroupedMonths
+        preGroupedHistoricalDates = config.preGroupedHistoricalDates ?? []
         preGroupedSubjects = config.preGroupedSubjects
     }
 
@@ -3505,6 +3509,7 @@ extension OCRProcessor {
                 preGroupedQualities = []
                 preGroupedYears = []
                 preGroupedMonths = []
+                preGroupedHistoricalDates = []
                 preGroupedSubjects = []
             } else {
                 preGroupedTypes = files.indices.map {
@@ -3520,6 +3525,11 @@ extension OCRProcessor {
                 }
                 if !preGroupedMonths.isEmpty {
                     preGroupedMonths = files.indices.map { $0 < preGroupedMonths.count ? preGroupedMonths[$0] : nil }
+                }
+                if !preGroupedHistoricalDates.isEmpty {
+                    preGroupedHistoricalDates = files.indices.map {
+                        $0 < preGroupedHistoricalDates.count ? preGroupedHistoricalDates[$0] : nil
+                    }
                 }
                 if !preGroupedSubjects.isEmpty {
                     preGroupedSubjects = files.indices.map {
@@ -3827,6 +3837,9 @@ extension OCRProcessor {
                         }
                         if !preGroupedYears.isEmpty { preGroupedYears = imageIndices.map { preGroupedYears[$0] } }
                         if !preGroupedMonths.isEmpty { preGroupedMonths = imageIndices.map { preGroupedMonths[$0] } }
+                        if !preGroupedHistoricalDates.isEmpty {
+                            preGroupedHistoricalDates = imageIndices.map { preGroupedHistoricalDates[$0] }
+                        }
                         if !preGroupedSubjects.isEmpty { preGroupedSubjects = imageIndices.map { preGroupedSubjects[$0] } }
                     }
                 }

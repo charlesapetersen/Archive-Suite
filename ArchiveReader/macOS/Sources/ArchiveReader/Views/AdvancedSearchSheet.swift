@@ -397,7 +397,7 @@ private struct RuleValueView: View {
             .textFieldStyle(.roundedBorder)
             .frame(width: 96)
             .foregroundStyle(bad ? Color.red : Color.primary)
-            .help("A year (1981), a month (1981-06), a day (1981-06-30) or a decade (1980s)")
+            .help("Enter a year, month, day or decade, such as 44 BCE, 1981-06, or 1981-06-30. Dates that overlap the search period are included.")
             .accessibilityIdentifier("ar.advanced.rule.date")
     }
 }

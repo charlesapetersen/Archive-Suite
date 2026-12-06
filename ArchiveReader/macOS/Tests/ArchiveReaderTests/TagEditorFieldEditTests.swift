@@ -40,12 +40,24 @@ final class TagEditorFieldEditTests: XCTestCase {
     }
 
     func testInvalidEntryIsNeverWritten() {
-        for text in ["19588", "99", "abc", "12/3/1958", "1958-13", "Smarch 1958", "50", "1958-03-00"] {
+        for text in ["19588", "abc", "12/3/1958", "1958-13", "Smarch 1958", "1958-03-00", "1783..1775"] {
             if case .date = E.read(text) { XCTFail(text) }
             XCTAssertEqual(E.hint(text)?.isError, true, text)
             for field in [F.own, .sentWith] {
                 XCTAssertNil(TagEditorView.edit(field, typed: text, shared: "1958"), "\(field) \(text)")
             }
+        }
+    }
+
+    func testHistoricalValuesRoundTripThroughTheSameField() {
+        for (typed, wire) in [("44 BC", "-43"), ("14 CE", "14"), ("March 44 BCE", "-43-03"),
+                              ("1958-03..1958-06", "1958-03..1958-06"), ("44 BCE .. 14 CE", "-43..14")] {
+            let value = date(wire)
+            XCTAssertEqual(E.read(typed), .date(value, note: nil))
+            XCTAssertEqual(E.read(E.text(value)), .date(value, note: nil))
+            XCTAssertEqual(TagEditorView.edit(.own, typed: typed, shared: "1958"), .setDate(value))
+            XCTAssertEqual(TagEditorView.edit(.sentWith, typed: typed, shared: ""), .setSentWith(value))
+            XCTAssertEqual(E.ownText(tags(TagEditing.dateTokens(for: value))), E.text(value))
         }
     }
 

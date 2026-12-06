@@ -47,9 +47,8 @@ struct ListCellEditTests {
             return
         }
         #expect(!message.isEmpty)
-        if case .write = DateFieldEntry.listEdit("68", seed: "", calendar: .standard, storedDate: nil) {
-            Issue.record("a two-digit year should not be stored as AD 68")
-        }
+        #expect(stored(DateFieldEntry.listEdit("68", seed: "", calendar: .standard,
+                                               storedDate: nil)) == "68 year")
     }
 
     @Test("a day the month cannot have saves the month and says so")

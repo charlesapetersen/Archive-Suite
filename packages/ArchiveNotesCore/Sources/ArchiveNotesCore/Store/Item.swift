@@ -19,9 +19,7 @@ public struct DateValue: Sendable, Equatable {
     public let uncertain: Bool
 
     public init?(date: String, precision: ArchiveDate.Precision, uncertain: Bool = false) {
-        guard Item.normalizedDate(date, precision: precision) == (date, precision),
-              let year = date.split(separator: "-").first.flatMap({ Int($0) }),
-              (1...9999).contains(year) else { return nil }
+        guard Item.normalizedDate(date, precision: precision) == (date, precision) else { return nil }
         self.date = date
         self.precision = precision
         self.uncertain = uncertain
@@ -29,6 +27,7 @@ public struct DateValue: Sendable, Equatable {
 
     /// A year and a decade with the same start year are distinct dates.
     public var wireValue: String { precision == .decade ? "\(date)s" : date }
+    var archiveDate: ArchiveDate? { Item.archiveDate(date, precision: precision) }
     public var sortKey: Int? { Item.sortKey(date: date, precision: precision) }
 
     /// The index and editor show each date once, in file order. Repeated YAML entries stay on disk;
@@ -113,14 +112,11 @@ public struct Item: Sendable, Equatable, Identifiable {
         return keys
     }
 
-    /// Chronological sort key of a front-matter `(date, precision)` pair. Parses the string to the
-    /// precision it claims, then defers the SPEC arithmetic to the shared
-    /// `ArchiveCore.DocumentTags.sortDateKey` so Notes' key can never drift from the Reader's
-    /// (`year * 10_000 + month * 100 + day`; decade → `decade * 10_000`; nil if no usable date). The
-    /// string-parsing/guards below are Notes-specific input handling — a component too coarse for its
-    /// precision yields nil, matching the prior behavior exactly.
+    /// Chronological sort key of a front-matter date. Intervals use their start. Keep the existing
+    /// component-based key for older Notes spellings, including Julian-valid dates like 1500-02-29.
     public static func sortKey(date: String?, precision datePrecision: DatePrecision?) -> Int? {
-        guard let date else { return nil }
+        if let value = archiveDate(date, precision: datePrecision) { return value.sortKey }
+        guard let date, !date.hasPrefix("-"), !date.contains("..") else { return nil }
         switch datePrecision {
         case .decade:
             return DocumentTags.sortDateKey(year: nil, month: nil, day: nil, decade: Int(date))
@@ -136,6 +132,8 @@ public struct Item: Sendable, Equatable, Identifiable {
             guard parts.count >= 3,
                   let yr = Int(parts[0]), let mo = Int(parts[1]), let dy = Int(parts[2]) else { return nil }
             return DocumentTags.sortDateKey(year: yr, month: mo, day: dy, decade: nil)
+        case .interval:
+            return nil
         }
     }
 
@@ -171,30 +169,19 @@ public struct Item: Sendable, Equatable, Identifiable {
 }
 
 extension Item {
-    /// The Core whole-value date a normalized front-matter `(date, precision)` pair names, or nil when
-    /// the pair is not self-consistent or outside `ArchiveDate`'s supported 3–4 digit year range.
-    /// Notes stores a decade as its start year ("1950", precision `decade`), as for the own date.
+    /// The Core whole-value date a front-matter pair names. Notes stores a decade as its start year
+    /// ("1950", precision `decade`). A legacy date without a precision is read as a year only.
     public static func archiveDate(_ date: String?, precision: DatePrecision?) -> ArchiveDate? {
-        guard let date, let precision,
-              normalizedDate(date, precision: precision) == (date, precision) else { return nil }
-        let parts = date.split(separator: "-").compactMap { Int($0) }
-        guard let year = parts.first else { return nil }
-        switch precision {
-        case .decade: return ArchiveDate(decade: year)
-        case .year:   return parts.count == 1 ? ArchiveDate(year: year) : nil
-        case .month:  return parts.count == 2 ? ArchiveDate(year: year, month: parts[1]) : nil
-        case .day:    return parts.count == 3 ? ArchiveDate(year: year, month: parts[1], day: parts[2]) : nil
-        }
+        guard let date else { return nil }
+        let precision = precision ?? .year
+        let wire = precision == .decade ? date + "s" : date
+        guard let value = ArchiveDate.parse(wireValue: wire), value.precision == precision else { return nil }
+        return value
     }
 
     /// The front-matter `(date, precision)` spelling of a Core date — the inverse of `archiveDate`.
     public static func frontMatterDate(_ value: ArchiveDate) -> (date: String, precision: DatePrecision) {
-        switch value.precision {
-        case .decade: return (String(value.year), .decade)
-        case .year:   return (value.wireValue, .year)
-        case .month:  return (value.wireValue, .month)
-        case .day:    return (value.wireValue, .day)
-        }
+        (value.precision == .decade ? String(value.year) : value.wireValue, value.precision)
     }
 
     /// Normalize a `(date, precision)` pair into a *self-consistent* one before it is written to
@@ -202,7 +189,8 @@ extension Item {
     /// exactly the components its `datePrecision` claims, so `sortDate`/`displayDate` never see a
     /// string too coarse for the precision (which would silently nil the sort key or drop the item to
     /// the end of a chronological list). Rules:
-    ///   * no usable 4-digit-ish year ⟹ `(nil, nil)` (undated — the cell shows "—");
+    ///   * no usable year ⟹ `(nil, nil)` (undated — the cell shows "—");
+    ///   * `interval` validates both endpoints as one value, keeping their individual precision;
     ///   * `decade` floors the year to its decade ("1975" ⟹ "1970", rendered "1970s");
     ///   * `month`/`day` **downgrade** to the finest precision the string actually specifies when a
     ///     lower field is missing/out-of-range (e.g. `day` precision with no day ⟹ `month`; no month
@@ -215,8 +203,17 @@ extension Item {
     public static func normalizedDate(_ date: String?,
                                precision: DatePrecision?) -> (date: String?, precision: DatePrecision?) {
         guard let raw = date?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return (nil, nil) }
-        let parts = raw.split(separator: "-").map(String.init)
-        guard let year = parts.first.flatMap({ Int($0) }), year > 0 else { return (nil, nil) }
+        if precision == .interval {
+            guard let range = archiveDate(raw, precision: .interval) else { return (nil, nil) }
+            return frontMatterDate(range)
+        }
+        guard !raw.contains("..") else { return (nil, nil) }
+        let negative = raw.hasPrefix("-")
+        let components = negative ? raw.dropFirst() : raw[...]
+        let parts = components.split(separator: "-", omittingEmptySubsequences: false)
+        guard let first = parts.first,
+              let year = Int(negative ? "-" + first : String(first)),
+              ArchiveDate(year: year) != nil else { return (nil, nil) }
         let yr = String(year)
         let month = parts.count >= 2 ? Int(parts[1]) : nil
         let day = parts.count >= 3 ? Int(parts[2]) : nil
@@ -224,13 +221,15 @@ extension Item {
         // The day is judged against the (year, month) it sits in — never independently as 1…31, which
         // is what let `2026-02-31` through as a day-precision date (W23.l4). No month ⟹ no day.
         let validDay: Int? = day.flatMap { d in
-            guard let m = validMonth,
-                  GregorianDay.isValidDay(year: year, month: m, day: d) else { return nil }
-            return d
+            guard let m = validMonth else { return nil }
+            let valid = year > 0 ? GregorianDay.isValidDay(year: year, month: m, day: d)
+                                 : ArchiveDate(year: year, month: m, day: d) != nil
+            return valid ? d : nil
         }
 
         switch precision ?? .year {
         case .decade:
+            guard year > 0 else { return (nil, nil) }
             return (String((year / 10) * 10), .decade)
         case .year:
             return (yr, .year)
@@ -241,6 +240,8 @@ extension Item {
             if let m = validMonth, let d = validDay { return ("\(yr)-\(pad2(m))-\(pad2(d))", .day) }
             if let m = validMonth { return ("\(yr)-\(pad2(m))", .month) }
             return (yr, .year)
+        case .interval:
+            return (nil, nil)
         }
     }
 

@@ -79,6 +79,31 @@ struct CatalogueRecordTests {
         #expect(try CatalogueRecord(json: record.originalJSON).originalJSON == json)
     }
 
+    @Test func historicalDatesUseExistingIndependentFields() throws {
+        let bytes = single("""
+        {"documentDate":{"state":"value","value":{"date":"-43-03..1","uncertain":false},
+          "fieldRevision":"\(revision)","origin":"user"},
+         "sentWith":{"state":"value","value":{"date":"5","uncertain":true},
+          "fieldRevision":"\(UUID())","origin":"user"},
+         "publicationDate":{"state":"value","value":{"date":"1958-03..1958-06","uncertain":false},
+          "fieldRevision":"\(UUID())","origin":"user"}}
+        """)
+        let record = try CatalogueRecord(json: bytes)
+        let fields = try #require(record.document(id: documentA)?.fields)
+        guard case .value(let own)? = fields.documentDate?.current,
+              case .value(let sent)? = fields.sentWith?.current,
+              case .value(let publication)? = fields.publicationDate?.current else {
+            Issue.record("Historical date fields missing")
+            return
+        }
+        #expect(own.date.endpoints?.start.wireValue == "-43-03")
+        #expect(own.date.endpoints?.end.wireValue == "1")
+        #expect(!own.uncertain && sent.uncertain)
+        #expect(sent.date.display == "5 CE")
+        #expect(publication.date.endpoints?.end.wireValue == "1958-06")
+        #expect(record.originalJSON == bytes)
+    }
+
     @Test func malformedUnsupportedAndAmbiguousJSONFailClosed() throws {
         let valid = String(decoding: single(), as: UTF8.self)
         #expect(throws: (any Error).self) {

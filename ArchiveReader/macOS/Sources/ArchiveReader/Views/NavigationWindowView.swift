@@ -15,7 +15,9 @@ struct NavigationWindowView: View {
     @State var showingFilters = false
     enum FilterPanel { case overview, dates, containers }
     @State var filterPanel: FilterPanel = .overview
-    @State var yearRangeDraft = LibraryFilter()
+    @State var dateFromDraft = ""
+    @State var dateToDraft = ""
+    @State var dateRoleDraft: DateRoleChoice = .own
     @AppStorage("ar.showTagCloud") var showingTagCloud = false
     @AppStorage("ar.showSidebar") var showingSidebar = true
     @AppStorage("ar.sidebarWidth") var sidebarWidth = 210.0

@@ -111,6 +111,16 @@ final class ResearchExportTests: XCTestCase {
         XCTAssertEqual(row.sentWith, "1960 (uncertain)")
     }
 
+    func testHistoricalRangesRemainIntactInTheFindingAidAndReferenceNotes() {
+        let source = ZoteroSource(fileName: "period.pdf",
+                                  tags: .parse(raw: ["Date -43..14", "Sent With 15"], labelNumber: nil))
+        let row = ResearchExportRow(source: source)
+        XCTAssertTrue(text(.csv, [row]).contains("44 BCE – 14 CE,15 CE,"))
+        let ris = text(.ris, [row])
+        XCTAssertTrue(ris.contains("Document date: 44 BCE – 14 CE"))
+        XCTAssertFalse(ris.contains("PY  - "), "a range should not invent a bibliographic year")
+    }
+
     func testScratchFolderExportNeverOverwritesAndRechecksMovedDestination() throws {
         let archive = root.appendingPathComponent("archive", isDirectory: true)
         let outside = root.appendingPathComponent("out", isDirectory: true)

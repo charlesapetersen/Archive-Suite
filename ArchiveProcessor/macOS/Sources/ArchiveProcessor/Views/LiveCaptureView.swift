@@ -847,16 +847,17 @@ struct LiveCaptureView: View {
     }
 
     private func stageForProcessing() {
-        let (files, boundaries, types, qualities, years, months, subjects) = session.orderedFilesAndGroups()
+        let (files, boundaries, types, qualities, years, months, subjects, historicalDates) = session.orderedFilesAndGroups()
         guard !files.isEmpty, !processor.isProcessing else { return }
         session.registerHandoff(files)
-        processor.stagedCaptureFiles = files
         processor.stagedCaptureBoundaries = boundaries
         processor.stagedCaptureTypes = types
         processor.stagedCaptureQualities = qualities
         processor.stagedCaptureYears = years
         processor.stagedCaptureMonths = months
         processor.stagedCaptureSubjects = subjects
+        processor.stagedCaptureHistoricalDates = historicalDates
+        processor.stagedCaptureFiles = files
         onProcess()
     }
 
@@ -1079,7 +1080,7 @@ private struct SegmentTagCard: View {
     @State private var input: String = ""
     @State private var suggestions: [String] = []
     @State private var highlighted: Int = -1     // -1 = typed text is the candidate; ≥0 = a suggestion
-    /// The segment's date, typed in one field (W40.processor-date-field); Live Capture keeps a year and a month.
+    /// The segment's date, including any whole historical value recorded on the Mac.
     @State private var date: ArchiveDate? = nil
     @State private var dateFallback = ""
     @State private var dateUnreadable = false
@@ -1149,7 +1150,9 @@ private struct SegmentTagCard: View {
             subjects = existing?.subjects ?? []
             let year = existing?.year ?? group.year
             let month = existing?.month ?? group.month
-            date = year.flatMap { y in month.flatMap { ArchiveDate(year: y, month: $0) } ?? ArchiveDate(year: y) }
+            date = existing?.historicalDate ?? year.flatMap { y in
+                month.flatMap { ArchiveDate(year: y, month: $0) } ?? ArchiveDate(year: y)
+            }
             dateFallback = date == nil ? [year, month].compactMap { $0.map(String.init) }.joined(separator: "-") : ""
             quality = existing?.quality ?? DocumentTags.parseQuality(group.quality ?? "") ?? 0
         }
@@ -1278,8 +1281,10 @@ private struct SegmentTagCard: View {
     private func save() {
         persistFailure = nil
         guard !dateUnreadable else { return }   // the field says why; an unread date is never saved as none
-        let durable = session.applyMacTags(groupId: group.id, subjects: subjects,
-                                           quality: quality, year: date?.year, month: date?.month)
+        let historical = date.flatMap { $0.requiresWholeDateTag ? $0 : nil }
+        let durable = session.applyMacTags(groupId: group.id, subjects: subjects, quality: quality,
+                                           year: historical == nil ? date?.year : nil,
+                                           month: historical == nil ? date?.month : nil, historicalDate: historical)
         if !durable { persistFailure = CaptureSession.tagDecisionNotDurableMessage }
     }
 

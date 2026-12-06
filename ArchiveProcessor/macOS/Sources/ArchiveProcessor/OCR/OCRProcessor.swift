@@ -113,6 +113,7 @@ class OCRProcessor: ObservableObject {
     var stagedCaptureQualities: [String?] = []
     var stagedCaptureYears: [Int?] = []
     var stagedCaptureMonths: [Int?] = []
+    var stagedCaptureHistoricalDates: [ArchiveDate?] = []
     /// Mac-operator subjects per file (from the Live Capture tag card; empty entry = untagged).
     var stagedCaptureSubjects: [[String]] = []
     /// Active pre-grouped segmentation for the current run (empty = use LLM segmentation).
@@ -122,6 +123,7 @@ class OCRProcessor: ObservableObject {
     var preGroupedQualities: [String?] = []
     var preGroupedYears: [Int?] = []
     var preGroupedMonths: [Int?] = []
+    var preGroupedHistoricalDates: [ArchiveDate?] = []
     var preGroupedSubjects: [[String]] = []
     /// Live Capture: also emit each page's original image (renamed + tagged) alongside its PDF.
     var exportOriginals = false
@@ -784,6 +786,7 @@ class OCRProcessor: ObservableObject {
         let preGroupedYears: [Int?]
         let preGroupedMonths: [Int?]
         let preGroupedSubjects: [[String]]
+        var preGroupedHistoricalDates: [ArchiveDate?]? = nil
 
         /// The run's per-page readers (W41.app-page-kind), so a resumed run reads each page with the reader it was
         /// planned for. Nil reads as none.

@@ -322,6 +322,10 @@ extension OCRProcessor {
             var fields = catalogueDocumentFields[first]
                 ?? ProcessorCatalogueRecord.documentFields(tags: tags, type: type, dateIsUserSet: false,
                                                            subjectsAreUserSet: false, dating: nil, itemFields: nil, entities: nil)
+            if taggingMode == .none, type == nil, let index = jobIndexBySource[key],
+               let date = captureHistoricalDate(at: index) {
+                fields.documentDate = .init(.init(date: date, uncertain: false), origin: "user")
+            }
             if let segment {
                 fields.itemType = type.map { .init($0.rawValue.lowercased(), origin: "user") }
                 if segment.isBox || segment.isFolder {

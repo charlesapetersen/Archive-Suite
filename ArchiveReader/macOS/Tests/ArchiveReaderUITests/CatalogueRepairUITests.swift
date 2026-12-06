@@ -250,6 +250,51 @@ final class CatalogueRepairUITests: XCTestCase {
         _ = captureScreenshot("reader-calm-catalogue-title")
     }
 
+    func testHistoricalDateEditPreservesTheCataloguePair() throws {
+        continueAfterFailure = false
+        let root = try makeScratchRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pdf = root.appendingPathComponent("Records.pdf")
+        let fileID = UUID(), contentID = UUID(), documentID = UUID()
+        try makePDF(at: pdf, fileID: fileID, contentID: contentID)
+        let originalBytes = try Data(contentsOf: pdf)
+        let companion = pdf.appendingPathExtension("archivesuite.json")
+        try Data("""
+            {"schema":1,"fileID":"\(fileID)","contentRevision":"\(contentID)","revision":"\(UUID())",
+             "parents":[],"pages":[{"id":"\(UUID())","physicalIndex":0,"documentID":"\(documentID)","role":"searchable"}],
+             "documents":[{"id":"\(documentID)","ownerFileID":"\(fileID)","fields":{
+               "documentDate":{"state":"value","value":{"date":"1775","uncertain":false},
+                               "fieldRevision":"\(UUID())","origin":"user"}
+             }}],"fileFields":{}}
+            """.utf8).write(to: companion)
+
+        let app = XCUIApplication.archiveUITestApp()
+        app.launchArguments += ["-ARUITestRootPath", root.path, "-ARUITestCatalogue", "YES"]
+        defer { app.terminate() }
+        app.launch()
+        app.activate()
+        let table = app.tables["ar.table"]
+        let row = table.tableRows.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.click()
+        if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
+        let date = app.textFields["ar.catalogue.documentDate"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        XCTAssertEqual(date.value as? String, "1775")
+        date.click()
+        app.typeKey("a", modifierFlags: .command)
+        date.typeText("1775..1783\r")
+        waitFor("The catalogue stores both endpoints") {
+            (try? String(contentsOf: companion, encoding: .utf8))?.contains("\"1775..1783\"") == true
+        }
+        XCTAssertEqual(try Data(contentsOf: pdf), originalBytes)
+        let displayed = table.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
+            "ar.cell.date.", "1775 – 1783", "1775 – 1783")).firstMatch
+        XCTAssertTrue(displayed.waitForExistence(timeout: 8))
+        _ = captureScreenshot("w52-reader-catalogue-date-interval")
+    }
+
     func testPreservationShowsTheExactAssociatedOriginalOnlyOnRequest() throws {
         continueAfterFailure = false
         let root = try makeScratchRoot()

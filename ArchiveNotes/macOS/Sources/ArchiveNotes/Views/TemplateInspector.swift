@@ -94,7 +94,7 @@ struct TemplateInspector: View {
                 .textFieldStyle(.roundedBorder).frame(maxWidth: 260)
                 .focused($dateFocused)
                 .onSubmit { applyDate() }
-                .help("Applies when you leave the field; empty it for no date.")
+                .help("Enter a date like 44 BCE or a range like 1775..1783. Clear the field for no date.")
                 .accessibilityLabel("Template date")
                 .accessibilityIdentifier("an.template.date.field")
             if case .unreadable(let why) = DateFieldEntry.parse(dateText) {

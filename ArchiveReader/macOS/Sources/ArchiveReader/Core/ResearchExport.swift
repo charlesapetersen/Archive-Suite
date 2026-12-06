@@ -43,6 +43,7 @@ struct ResearchExportRow: Sendable {
 
     var date: String? {
         guard let tags = source.tags else { return nil }
+        if let date = tags.historicalDate { return date.display }
         if let year = tags.year {
             var value = String(format: "%04d", year)
             if let month = tags.month {
@@ -52,6 +53,21 @@ struct ResearchExportRow: Sendable {
             return value
         }
         return tags.decadeToken
+    }
+
+    /// Reference managers get a CE year when one is known. The full archival date travels in the notes.
+    var referenceYear: Int? {
+        guard let tags = source.tags else { return nil }
+        if let date = tags.ownDate {
+            return date.year > 0 && date.precision != .interval && date.precision != .decade ? date.year : nil
+        }
+        return tags.year
+    }
+
+    var referenceDate: String? {
+        guard let referenceYear else { return nil }
+        if referenceYear < 100 { return source.tags?.ownDate?.wireValue }
+        return date
     }
 
     var findingAidDate: String {
@@ -66,7 +82,8 @@ struct ResearchExportRow: Sendable {
 
     var sentWith: String {
         guard let tags = source.tags, let date = tags.sentWith else { return "" }
-        return Self.withUncertainty(date.wireValue, uncertain: tags.sentWithUncertain)
+        let text = date.requiresWholeDateTag ? date.display : date.wireValue
+        return Self.withUncertainty(text, uncertain: tags.sentWithUncertain)
     }
 
     private static func withUncertainty(_ value: String, uncertain: Bool) -> String {
@@ -199,8 +216,8 @@ enum ResearchExport {
         var fields: [(String, String?)] = [("TY", type), ("TI", row.fields.title ?? row.source.fileName)]
         fields += row.authors.map { ("AU", $0) }
         fields += [
-            ("PY", row.source.tags?.year.map(String.init)),
-            ("DA", row.source.tags?.year == nil ? nil : row.date?.replacingOccurrences(of: "-", with: "/")),
+            ("PY", row.referenceYear.map(String.init)),
+            ("DA", row.referenceDate?.replacingOccurrences(of: "-", with: "/")),
             ("T2", row.fields.publication), ("CN", archivalLocation(row.source.container)),
             ("UR", row.source.link),
         ]
@@ -224,7 +241,7 @@ enum ResearchExport {
         let authors = row.authors.map { "{\(tex($0))}" }.joined(separator: " and ")
         let fields: [(String, String?)] = [
             ("title", row.fields.title ?? row.source.fileName), ("author", authors),
-            ("year", row.source.tags?.year.map(String.init)), ("date", row.source.tags?.year == nil ? nil : row.date),
+            ("year", row.referenceYear.map(String.init)), ("date", row.referenceDate),
             ("journal", row.fields.publication), ("organization", row.source.container[.repository]),
             ("keywords", row.referenceKeywords.joined(separator: ", ")), ("url", row.source.link),
             ("note", row.referenceNotes.joined(separator: "; ")),

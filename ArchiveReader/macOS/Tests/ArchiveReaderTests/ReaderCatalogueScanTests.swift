@@ -67,7 +67,7 @@ final class ReaderCatalogueScanTests: XCTestCase {
             """.utf8)
         let pdf = root.appendingPathComponent("Merged.pdf")
         try writePDF(at: pdf, metadata: XCTUnwrap(identity.adding(to: packet)), pageCount: 2)
-        let documents = [(UUID(), "1901", "Private letter"), (UUID(), "1958", "Public speech")]
+        let documents = [(UUID(), "-43", "Private letter"), (UUID(), "1957-03..1959-06", "Public speech")]
         let pages = documents.enumerated().map { number, document in
             ["id": UUID().uuidString, "physicalIndex": number, "documentID": document.0.uuidString,
              "role": "searchable"] as [String: Any]

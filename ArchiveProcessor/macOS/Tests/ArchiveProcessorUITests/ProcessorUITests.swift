@@ -1686,6 +1686,15 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testLiveCaptureTagCardShowsEditablePhoneDate() throws {
+        try checkLiveCaptureDateFiling(entered: "Mar 1961", stored: "1961-03")
+    }
+
+    func testLiveCaptureTagCardFilesHistoricalInterval() throws {
+        try checkLiveCaptureDateFiling(entered: "44 BC..14 CE", stored: "-43..14",
+                                       screenshot: "live-capture-historical-interval")
+    }
+
+    private func checkLiveCaptureDateFiling(entered: String, stored: String, screenshot: String? = nil) throws {
         let relay = scratchRoot.appendingPathComponent("date-relay")
         let backup = scratchRoot.appendingPathComponent("date-backup")
         relaunch(extra: ["-liveProcessingMode", "live", "-useAppleVision", "YES", "-visionUseLLMJudgment", "NO",
@@ -1752,7 +1761,11 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         XCTAssertFalse(element("ap.date.own.dayWarning").exists)
         XCTAssertFalse(element("ap.date.own.reads").exists)
-        replaceDate(with: "Mar 1961")
+        replaceDate(with: entered)
+        XCTAssertEqual(date.value as? String, entered)
+        XCTAssertFalse(element("ap.date.own.unreadable").exists)
+        XCTAssertTrue(save.isEnabled)
+        if let screenshot { attachScreenshot(screenshot) }
         save.click()
 
         let finish = element("live.finish")
@@ -1778,7 +1791,7 @@ final class ProcessorUITests: XCTestCase {
         let documents = record["documents"] as? [[String: Any]]
         let fields = documents?.first?["fields"] as? [String: Any]
         let storedDate = (fields?["documentDate"] as? [String: Any])?["value"] as? [String: Any]
-        XCTAssertEqual(storedDate?["date"] as? String, "1961-03")
+        XCTAssertEqual(storedDate?["date"] as? String, stored)
     }
 
     func testLiveCaptureLabelReviewsShowUprightPreviewsAndRecoverSavedFields() throws {

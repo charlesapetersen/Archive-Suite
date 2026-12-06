@@ -100,6 +100,14 @@ struct SearchRule: Codable, Equatable, Identifiable, Sendable {
     var combine: RuleCombine = .all
     var children: [SearchRule] = []
 
+    // Populated only on the prepared copy used to scan many rows. Saved rules keep their input text.
+    fileprivate var preparedDateBounds: DateRangeFilter?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, field, op, text, allowSimilarSpellings, text2, tags, qualities, read, fileType
+        case dateRole, containerFacet, combine, children
+    }
+
     init(field: RuleField, op: RuleOperator? = nil) {
         self.field = field
         self.op = op ?? field.operators[0]
@@ -277,6 +285,7 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
                 if r.field == .group { r.children = prune(r.children) }
                 if r.field == .fileName { r.text = r.text.trimmingCharacters(in: .whitespaces) }
                 if r.field == .container { r.text = ContainerFacet.key(r.text) }
+                if r.field == .date { r.preparedDateBounds = r.dateBounds }
                 return r
             }
         }
@@ -362,17 +371,22 @@ struct AdvancedSearch: Codable, Equatable, Sendable {
         case .fileType:
             return (Self.fileTypeChoice(file.fileType) == rule.fileType) == positive
         case .date:
-            let keys: [DateRole: Int]
+            let tags: DocumentTags
             if file.isCatalogue {
                 guard let fields = ReaderCatalogueFacets.document(document) else { return false }
                 if rule.op == .undated, !ReaderCatalogueFacets.hasAssessedDate(fields, roles: rule.dateRole.roles) {
                     return false
                 }
-                keys = ReaderCatalogueFacets.tags(file: nil, document: document).dateKeysByRole
+                tags = ReaderCatalogueFacets.tags(file: nil, document: document)
             } else {
-                keys = file.tags.dateKeysByRole
+                tags = file.tags
             }
-            return AdvancedSearchText.dateMatches(op: rule.op, bounds: rule.dateBounds, role: rule.dateRole, keys: keys)
+            let roles = rule.dateRole.roles
+            if rule.op == .undated {
+                return !roles.contains { $0 == .own ? tags.ownSortDate != nil : tags.sentWith != nil }
+            }
+            guard let range = prepared ? rule.preparedDateBounds : rule.dateBounds else { return nil }
+            return roles.contains { tags.matches($0, in: range) }
         case .folder:
             let dir = rule.text.hasSuffix("/") ? String(rule.text.dropLast()) : rule.text
             return (file.path == dir || file.path.hasPrefix(dir + "/")) == positive
@@ -470,8 +484,8 @@ extension AdvancedSearch {
         }
         if f.dateRange != nil {
             var r = SearchRule(field: .date, op: .between)
-            r.text = f.dateFromYear.map(String.init) ?? ""
-            r.text2 = f.dateToYear.map(String.init) ?? ""
+            r.text = LibraryFilter.yearText(f.dateFromYear)
+            r.text2 = LibraryFilter.yearText(f.dateToYear)
             r.dateRole = f.dateRangeRoles
             rules.append(r)
         }

@@ -360,7 +360,7 @@ enum ReaderManualReviewMetadata {
             let tags = DocumentTags.parse(raw: values, labelNumber: label)
             var result: [[String]] = []
             if fields.entries[.date] != nil || fields.uncertain != nil {
-                result.append([tags.yearToken, tags.monthToken, tags.dayToken, tags.decadeToken,
+                result.append([tags.yearToken, tags.monthToken, tags.dayToken, tags.decadeToken, tags.historicalDateToken,
                                tags.dateUncertain ? "Date Uncertain" : nil,
                                tags.checkedFields.contains(.date) ? CheckableField.date.token : nil].compactMap { $0 })
             }

@@ -109,6 +109,10 @@ extension ArchiveFile {
     }
 
     private var ownDay: (y: Int, m: Int, d: Int)? {
+        if let date = tags.historicalDate {
+            guard date.precision == .day, let month = date.month, let day = date.day else { return nil }
+            return (date.year, month, day)
+        }
         guard let y = tags.year, let m = tags.month?.number, let d = tags.day else { return nil }
         return (y, m, d)
     }

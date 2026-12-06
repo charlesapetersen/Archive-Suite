@@ -132,6 +132,22 @@ final class AdvancedSearchTests: XCTestCase {
         XCTAssertTrue(notInside.matches(sibling, RuleContext()))
     }
 
+    func testDateRulesOverlapHistoricalIntervalsAndPartialDates() {
+        let roman = file("/c/roman.pdf", ["Date -43-03..-43-06"])
+        let letter = file("/c/letter.pdf", ["1958", "Sent With 1958-03..1958-06"])
+        let month = file("/c/month.pdf", ["1958", "03 March"])
+        func matches(_ file: ArchiveFile, _ day: String, role: DateRoleChoice = .own) -> Bool {
+            search(.all, rule(.date, .between) { $0.text = day; $0.text2 = day; $0.dateRole = role })
+                .matches(file, RuleContext())
+        }
+        XCTAssertTrue(matches(roman, "May 1, 44 BCE"))
+        XCTAssertFalse(matches(roman, "July 1, 44 BCE"))
+        XCTAssertTrue(matches(letter, "1958-06-30", role: .sentWith))
+        XCTAssertFalse(matches(letter, "1958-07-01", role: .sentWith))
+        XCTAssertTrue(matches(month, "1958-03-31"))
+        XCTAssertFalse(matches(month, "1958-04-01"))
+    }
+
     func testFileNameOperators() {
         let f = file("/c/Budget Memo 1981.pdf", [])
         func hit(_ op: RuleOperator, _ t: String) -> Bool { search(.all, rule(.fileName, op) { $0.text = t }).matches(f, RuleContext()) }

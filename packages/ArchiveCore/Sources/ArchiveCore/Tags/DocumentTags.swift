@@ -17,7 +17,7 @@ public enum ReadState: String, Sendable, CaseIterable {
 
 /// A single-valued date facet, for naming what the last-wins rule set aside.
 public enum DateFacet: String, Sendable, CaseIterable {
-    case year = "Year", month = "Month", day = "Day", decade = "Decade", sentWith = "Sent With"
+    case year = "Year", month = "Month", day = "Day", decade = "Decade", historical = "Date", sentWith = "Sent With"
 }
 
 /// A date facet that had more than one token on one file. `kept` is the token the facet reads (nil for
@@ -55,6 +55,8 @@ public struct DocumentTags: Sendable, Equatable {
     public var month: Month?
     public var day: Int?
     public var dateUncertain: Bool
+    public var historicalDate: ArchiveDate?
+    public var historicalDateToken: String?
     public var decade: Int?           // decade START year, e.g. 1970 (from "1970s"); nil when absent
     public var quality: Int?          // 1...3; nil = unrated (the wire never carries Q0)
     public var readState: ReadState?
@@ -103,7 +105,8 @@ public struct DocumentTags: Sendable, Equatable {
         qualityToken: String?,
         sentWith: ArchiveDate? = nil, sentWithUncertain: Bool = false, sentWithToken: String? = nil,
         itemTypeToken: String? = nil, itemTypeFromColour: ItemType? = nil,
-        checkedFields: Set<CheckableField> = []
+        checkedFields: Set<CheckableField> = [],
+        historicalDate: ArchiveDate? = nil, historicalDateToken: String? = nil
     ) {
         self.raw = raw; self.labelNumber = labelNumber
         self.year = year; self.month = month; self.day = day
@@ -120,6 +123,8 @@ public struct DocumentTags: Sendable, Equatable {
         self.sentWith = sentWith; self.sentWithUncertain = sentWithUncertain
         self.sentWithToken = sentWithToken
         self.checkedFields = checkedFields
+        self.historicalDate = historicalDate
+        self.historicalDateToken = historicalDateToken
     }
 
     /// Chronological sort key. **No epoch limit** (medieval-safe). The item's OWN date sorts; when it
@@ -130,7 +135,17 @@ public struct DocumentTags: Sendable, Equatable {
 
     /// Sort key of the item's own date alone (no sent-with fallback).
     public var ownSortDate: Int? {
-        DocumentTags.sortDateKey(year: year, month: month?.number, day: day, decade: decade)
+        historicalDate?.sortKey ?? DocumentTags.sortDateKey(year: year, month: month?.number, day: day, decade: decade)
+    }
+
+    /// The primary date, either a whole-value date or the legacy Finder facets.
+    public var ownDate: ArchiveDate? {
+        if let historicalDate { return historicalDate }
+        if let year {
+            return ArchiveDate(year: year, month: month?.number, day: day)
+        }
+        guard month == nil, day == nil else { return nil }
+        return decade.flatMap(ArchiveDate.init(decade:))
     }
 
     /// True when `sortDate` comes from the sent-with fallback, i.e. the item has no own date.
@@ -176,6 +191,7 @@ public struct DocumentTags: Sendable, Equatable {
         case .month: return monthToken
         case .day: return dayToken
         case .decade: return decadeToken
+        case .historical: return historicalDateToken
         case .sentWith: return sentWithToken
         }
     }
@@ -186,9 +202,11 @@ public struct DocumentTags: Sendable, Equatable {
     private static func demotedDateFacet(_ subject: String) -> DateFacet? {
         let s = subject.trimmingCharacters(in: .whitespaces)
         if s.hasPrefix(SentWithTag.prefix) {
-            return s.dropFirst(SentWithTag.prefix.count).first.map { ("0"..."9").contains($0) } == true
-                ? .sentWith : nil
+            let date = s.dropFirst(SentWithTag.prefix.count)
+            let magnitude = date.first == "-" ? date.dropFirst() : date
+            return magnitude.first.map { ("0"..."9").contains($0) } == true ? .sentWith : nil
         }
+        if parseHistoricalDate(s) != nil { return .historical }
         if parseYear(s) != nil { return .year }
         if parseMonth(s) != nil { return .month }
         if parseDay(s) != nil { return .day }
@@ -214,7 +232,7 @@ public struct DocumentTags: Sendable, Equatable {
 
     /// When true, the derived date is speculative and should be shown in italics.
     /// (`Date Uncertain` flags a speculative year; the file usually still carries a Year tag.)
-    public var dateIsSpeculative: Bool { dateUncertain || (year == nil && decade != nil) }
+    public var dateIsSpeculative: Bool { dateUncertain || (historicalDate == nil && year == nil && decade != nil) }
 
     /// Tokens for the "File tags" column and the tag cloud: the raw tags minus the WINNING date facets
     /// (yearToken / monthToken / dayToken / `Date Uncertain`), the item-type token and read-state
@@ -222,6 +240,7 @@ public struct DocumentTags: Sendable, Equatable {
     public var topicalTags: [String] {
         let excluded: Set<String> = {
             var s = Set<String>()
+            if let t = historicalDateToken { s.insert(t) }
             if let t = yearToken { s.insert(t) }
             if let t = monthToken { s.insert(t) }
             if let t = dayToken { s.insert(t) }
@@ -245,6 +264,7 @@ public struct DocumentTags: Sendable, Equatable {
     /// Human-readable date for the "Document date" column. `nil` when undated.
     /// Year only → "1980"; +month → "Mar 1980"; +day → "Mar 25, 1980".
     public var displayDate: String? {
+        if let historicalDate { return historicalDate.display }
         guard let year else { return decadeToken }
         guard let month else { return String(year) }
         let mon = DocumentTags.monthNames[month.number - 1].prefix(3)
@@ -278,6 +298,8 @@ extension DocumentTags {
         var monthToken: String?
         var dayToken: String?
         var decadeToken: String?
+        var historicalDate: ArchiveDate?
+        var historicalDateToken: String?
         var qualityToken: String?
         var sentWith: ArchiveDate?
         var sentWithUncertain = false
@@ -288,7 +310,10 @@ extension DocumentTags {
         var checkedFields = Set<CheckableField>()
         let label = FinderLabel(labelNumber: labelNumber)
 
-        for token in raw {
+        var historicalPosition: Int?
+        var yearPosition: Int?
+        var decadePosition: Int?
+        for (position, token) in raw.enumerated() {
             let s = token.trimmingCharacters(in: .whitespaces)
             if s.isEmpty { continue }
 
@@ -326,6 +351,13 @@ extension DocumentTags {
                 quality = parseQuality(s); qualityToken = token
                 continue
             }
+            if let date = parseHistoricalDate(s) {
+                if let previous = historicalDateToken { subjects.append(previous) }
+                historicalDate = date
+                historicalDateToken = token
+                historicalPosition = position
+                continue
+            }
             // Month "MM Month".
             if let m = parseMonth(s) {
                 if let prev = monthToken { subjects.append(prev) }
@@ -343,12 +375,14 @@ extension DocumentTags {
             if let dec = parseDecade(s) {
                 if let prev = decadeToken { subjects.append(prev) }
                 decade = dec; decadeToken = token
+                decadePosition = position
                 continue
             }
             // Year — bare 3–4 digit number (medieval-friendly: 800, 1215, 1980).
             if let y = parseYear(s) {
                 if let prev = yearToken { subjects.append(prev) }
                 year = y; yearToken = token
+                yearPosition = position
                 continue
             }
             // Item type — the exact reserved token `Box` / `Folder`; last wins, an earlier one is a subject.
@@ -367,6 +401,13 @@ extension DocumentTags {
             subjects.append(token)
         }
 
+        // A later replacement must win even if a duplicate whole date was left verbatim as a subject.
+        if let historicalPosition, let legacyPosition = yearPosition ?? decadePosition,
+           legacyPosition > historicalPosition, let token = historicalDateToken {
+            subjects.append(token)
+            historicalDate = nil
+            historicalDateToken = nil
+        }
         let fromColour = colours.type(forLabel: labelNumber)
         return DocumentTags(
             raw: raw, labelNumber: labelNumber,
@@ -376,7 +417,7 @@ extension DocumentTags {
             qualityToken: qualityToken,
             sentWith: sentWith, sentWithUncertain: sentWithUncertain, sentWithToken: sentWithToken,
             itemTypeToken: itemTypeToken, itemTypeFromColour: fromColour,
-            checkedFields: checkedFields
+            checkedFields: checkedFields, historicalDate: historicalDate, historicalDateToken: historicalDateToken
         )
     }
 
@@ -474,6 +515,15 @@ extension DocumentTags {
         return y
     }
 
+    public static let historicalDatePrefix = "Date "
+
+    public static func parseHistoricalDate(_ token: String) -> ArchiveDate? {
+        guard token.hasPrefix(historicalDatePrefix),
+              let date = ArchiveDate.parse(wireValue: String(token.dropFirst(historicalDatePrefix.count))),
+              date.requiresWholeDateTag else { return nil }
+        return date
+    }
+
     /// True if the trimmed token looks like ANY date facet (year, month, day, decade, "Date Uncertain").
     /// Used to keep date-like tokens out of display surfaces (tag cloud, tag filter suggestions) even
     /// when they were demoted to `subjects` during a facet collision.
@@ -481,6 +531,7 @@ extension DocumentTags {
         let s = tag.trimmingCharacters(in: .whitespaces)
         if s.isEmpty { return false }
         if s.caseInsensitiveCompare("Date Uncertain") == .orderedSame { return true }
+        if parseHistoricalDate(s) != nil { return true }
         if parseYear(s) != nil { return true }
         if parseMonth(s) != nil { return true }
         if parseDay(s) != nil { return true }

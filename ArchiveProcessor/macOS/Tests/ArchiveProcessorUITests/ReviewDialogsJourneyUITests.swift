@@ -843,6 +843,64 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(try ocrCallCount(name), 6)
     }
 
+    func testHistoricalDatesFileAsEntered() throws {
+        let name = "historical-date-filing"
+        let out = try launch(name, [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ])
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 90).buttons["Confirm"].click()
+
+        let sheet = app.sheets.containing(.staticText, identifier: "Manual Tagging").firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 60))
+        let date = sheet.textFields["ap.date.own"]
+        let preview = sheet.staticTexts["ap.date.own.reads"]
+        let next = sheet.buttons["Next"]
+        let dates = [("44 BC", "44 BCE", "-43"), ("14 CE", "14 CE", "14"),
+                     ("1958-03..1958-06", "Mar 1958 – Jun 1958", "1958-03..1958-06")]
+
+        for card in 1...6 {
+            let heading = "Segment \(card) of"
+            XCTAssertTrue(sheet.staticTexts.matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", heading, heading
+            )).firstMatch.waitForExistence(timeout: 5))
+            if card <= dates.count {
+                revealManualDate(date, in: sheet)
+                date.click()
+                if card == dates.count {
+                    date.typeText("1958-06..1958-03")
+                    XCTAssertTrue(sheet.descendants(matching: .any)["ap.date.own.unreadable"].waitForExistence(timeout: 5))
+                    XCTAssertFalse(next.isEnabled)
+                    date.typeKey("a", modifierFlags: .command)
+                }
+                date.typeText(dates[card - 1].0)
+                XCTAssertTrue(preview.waitForExistence(timeout: 5))
+                XCTAssertTrue(text(of: preview).contains(dates[card - 1].1))
+                XCTAssertFalse(sheet.textFields["ap.date.sentWith"].exists)
+                if card == dates.count { shot(name) }
+            }
+            if card < 6 { next.click() }
+        }
+        sheet.buttons["Finish"].click()
+        waitForDone(name)
+
+        let files = outputs(in: out)
+        XCTAssertEqual(files.count, 6)
+        for (index, expected) in dates.enumerated() {
+            let pdf = try XCTUnwrap(files[index + 1]?.pdf)
+            let record = try XCTUnwrap(catalogueRecord(for: pdf))
+            let document = try XCTUnwrap((record["documents"] as? [[String: Any]])?.first)
+            let fields = try XCTUnwrap(document["fields"] as? [String: Any])
+            let dateField = try XCTUnwrap(fields["documentDate"] as? [String: Any])
+            let value = try XCTUnwrap(dateField["value"] as? [String: Any])
+            XCTAssertEqual(value["date"] as? String, expected.2)
+            XCTAssertEqual(value["uncertain"] as? Bool, false)
+            XCTAssertEqual(dateField["origin"] as? String, "user")
+        }
+    }
+
     func testManualReviewUndoThroughFiling() throws {
         try collectionNamesUndoRestoresSavedSegment()
         try collectionNamesUndoReopensManualTaggingCard()
@@ -2374,11 +2432,16 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     private func revealManualDate(_ field: XCUIElement, in sheet: XCUIElement) {
         let cardScroll = sheet.scrollViews.containing(.textField, identifier: "ap.date.own").firstMatch
         XCTAssertTrue(cardScroll.exists)
-        if !cardScroll.frame.contains(field.frame) {
-            cardScroll.scroll(byDeltaX: 0, deltaY: -340)
+        // Scroll over the card's padding so the nested horizontal photo strip doesn't take the wheel event.
+        let gutter = cardScroll.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.75))
+        for _ in 0..<8 {
+            let viewport = cardScroll.frame
+            let fieldFrame = field.frame
+            if viewport.contains(fieldFrame) && field.isHittable { return }
+            gutter.scroll(byDeltaX: 0, deltaY: fieldFrame.maxY > viewport.maxY ? -150 : 150)
         }
-        XCTAssertTrue(cardScroll.frame.contains(field.frame), "scroll the date field into the visible card")
-        XCTAssertTrue(field.isHittable)
+        shot("w40d2-date-field-outside-card")
+        XCTFail("Date field \(field.frame) could not be scrolled into the visible card \(cardScroll.frame)")
     }
 
     // MARK: Launch and waiting

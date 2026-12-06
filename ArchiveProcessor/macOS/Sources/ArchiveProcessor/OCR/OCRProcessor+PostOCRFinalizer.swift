@@ -275,6 +275,7 @@ extension OCRProcessor {
         // folds appliedTags into merged PDFs. The companion wire already carries only canonical Q tokens, with an
         // omitted field for Unrated.
         applyCaptureQualityTags(runConfig: runConfig)
+        applyCaptureHistoricalDatesWithoutTagging(runConfig: runConfig)
 
         // Dual output: write each original image next to its PDF (same base + tags), before merge repoints
         // outputURLMap and before organization moves files. No-op unless the run exports originals.

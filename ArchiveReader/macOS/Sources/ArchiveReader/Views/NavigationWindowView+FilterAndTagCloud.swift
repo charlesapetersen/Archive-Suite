@@ -226,7 +226,9 @@ extension NavigationWindowView {
 
     private var dateFilterButton: some View {
         Button {
-            yearRangeDraft = model.filter
+            dateFromDraft = LibraryFilter.yearText(model.filter.dateFromYear)
+            dateToDraft = LibraryFilter.yearText(model.filter.dateToYear)
+            dateRoleDraft = model.filter.dateRangeRoles
             filterPanel = .dates
         } label: {
             if let years = model.filter.dateYearsSummary {
@@ -237,7 +239,7 @@ extension NavigationWindowView {
         }
         .controlSize(.small)
         .fixedSize()
-        .help("Filter by year: matches a document's own date or the date of the letter it was sent with")
+        .help("Filter by year. Dates that overlap the selected years are included.")
         .accessibilityIdentifier("ar.filter.dates")
     }
 
@@ -274,41 +276,54 @@ extension NavigationWindowView {
     }
 
     private var dateFilterPopover: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let from = DateFieldEntry.filterYear(dateFromDraft)
+        let to = DateFieldEntry.filterYear(dateToDraft)
+        let hasFrom = !dateFromDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasTo = !dateToDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let invalid = (hasFrom && from == nil) || (hasTo && to == nil)
+        let reversed = from.flatMap { first in to.map { first > $0 } } ?? false
+        return VStack(alignment: .leading, spacing: 8) {
             Text("Year range").font(.headline)
             HStack(spacing: 4) {
-                TextField("From", value: $yearRangeDraft.dateFromYear, format: .number.grouping(.never))
+                TextField("From", text: $dateFromDraft)
                     .accessibilityIdentifier("ar.filter.dateFrom")
                 Text("\u{2013}").foregroundStyle(.secondary)
-                TextField("To", value: $yearRangeDraft.dateToYear, format: .number.grouping(.never))
+                TextField("To", text: $dateToDraft)
                     .accessibilityIdentifier("ar.filter.dateTo")
             }
             .textFieldStyle(.roundedBorder)
             .frame(width: 160)
+            .help("Enter a year such as 1958, 14 CE, or 44 BCE. Either end can be left empty.")
+            if invalid || reversed {
+                Text(reversed ? "The first year must come before or equal the last year."
+                    : "Enter a year such as 1958 or 44 BCE.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             // The own date by default; the covering letter's date only when asked (W40.suite-date-design).
             Toggle("Also match sent-with dates", isOn: Binding(
-                get: { yearRangeDraft.dateRangeRoles == .either },
-                set: { yearRangeDraft.dateRangeRoles = $0 ? .either : .own }))
+                get: { dateRoleDraft == .either },
+                set: { dateRoleDraft = $0 ? .either : .own }))
                 .controlSize(.small)
                 .help("Also match the date of the letter a document was sent with. Advanced Search can search that date alone.")
                 .accessibilityIdentifier("ar.filter.dateSentWith")
             HStack {
                 Button("Clear") {
-                    yearRangeDraft.dateFromYear = nil
-                    yearRangeDraft.dateToYear = nil
-                    yearRangeDraft.dateRangeRole = .own
+                    dateFromDraft = ""
+                    dateToDraft = ""
+                    dateRoleDraft = .own
                 }
-                .disabled(yearRangeDraft.dateRange == nil)
+                .disabled(!hasFrom && !hasTo)
                 Button("Cancel") { filterPanel = .overview }
                 Spacer()
                 Button("Done") {
                     model.changeFilters {
-                        $0.dateFromYear = yearRangeDraft.dateFromYear
-                        $0.dateToYear = yearRangeDraft.dateToYear
-                        $0.dateRangeRole = yearRangeDraft.dateRangeRole
+                        $0.dateFromYear = from
+                        $0.dateToYear = to
+                        $0.dateRangeRole = dateRoleDraft
                     }
                     filterPanel = .overview
                 }
+                .disabled(invalid || reversed)
                 .keyboardShortcut(.defaultAction)
             }
         }

@@ -96,6 +96,68 @@ struct AdditionalDatesTests {
         #expect(NotesAdvancedSearch(rules: [uncertain]).matches(additionalOnly, .init()))
     }
 
+    @Test func historicalDatesRoundTripThroughFrontMatterAndTheIndex() async throws {
+        var original = note()
+        original.date = "-43..9"
+        original.datePrecision = .interval
+        original.sentWith = try #require(ArchiveDate.parse(wireValue: "1958-03..1958-06"))
+        original.additionalDates = [
+            try #require(DateValue(date: "1775..1783", precision: .interval)),
+            try #require(DateValue(date: "77", precision: .year)),
+        ]
+        let encoded = FrontMatterCodec.encode(original)
+        let decoded = try FrontMatterCodec.decode(encoded)
+        #expect(FrontMatterCodec.encode(decoded) == encoded)
+        #expect(decoded.date == "-43..9" && decoded.datePrecision == .interval)
+        #expect(!decoded.dateUncertain && decoded.sortDate == -430_000)
+        #expect(decoded.sentWith == original.sentWith)
+        #expect(decoded.additionalDates == original.additionalDates)
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("historical-dates-\(UUID())")
+        let index = NotesIndex(url: dir.appendingPathComponent("index.sqlite"))
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try await index.open()
+        try await index.upsertBatch([NoteIndexRow(item: decoded, mtime: 1)])
+        let row = try #require(await index.summary(for: decoded.id))
+        #expect(row.sortDate == -430_000)
+        #expect(row.additionalDates == original.additionalDates)
+        #expect(row.sentWith == original.sentWith)
+
+        let cases: [(Int, DateRoleChoice, Bool)] = [
+            (-50, .either, false), (-20, .own, true), (0, .own, true), (9, .own, true),
+            (10, .own, false), (77, .own, true), (1779, .own, true), (1900, .either, false),
+            (1958, .own, false), (1958, .sentWith, true),
+        ]
+        for (year, role, expected) in cases {
+            let bounds = DateRangeFilter(fromYear: year, toYear: year)
+            let filter = NotesFilter(dateFrom: bounds.lower, dateTo: bounds.upper, dateRangeRole: role)
+            #expect(filter.matches(row, folderItemIDs: nil) == expected)
+            let search = NotesAdvancedSearch(filter: filter, keyword: "")
+            let saved = try JSONDecoder().decode(NotesAdvancedSearch.self, from: JSONEncoder().encode(search))
+            #expect(saved.matches(row, .init()) == expected)
+        }
+        var withinSent = NotesSearchRule(field: .date, op: .between)
+        withinSent.dateRole = .sentWith
+        withinSent.text = "1958-04-15"
+        withinSent.text2 = "1958-05-01"
+        #expect(NotesAdvancedSearch(rules: [withinSent]).matches(row, .init()))
+        await index.close()
+    }
+
+    @Test func legacyJulianLeapDayStillMatchesItsMonth() throws {
+        var item = note()
+        item.additionalDates = [try #require(DateValue(date: "1500-02-29", precision: .day))]
+        let row = ItemSummary(item: item, mtime: 0)
+        var rule = NotesSearchRule(field: .date, op: .before)
+        rule.text = "1500-02"
+        #expect(NotesAdvancedSearch(rules: [rule]).matches(row, .init()))
+        rule.text = "1500-02-28"
+        #expect(!NotesAdvancedSearch(rules: [rule]).matches(row, .init()))
+        let exactDay = NotesFilter(dateTo: 15000228)
+        #expect(!exactDay.matches(row, folderItemIDs: nil))
+        #expect(!NotesAdvancedSearch(filter: exactDay, keyword: "").matches(row, .init()))
+    }
+
     @Test func acceptsIndentlessSequenceAndKeepsItsOpaqueEntry() throws {
         let text = """
             ---

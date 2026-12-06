@@ -32,6 +32,12 @@ struct ItemSummaryDisplayTests {
     @Test func dayRendersNameDayYear() {
         #expect(sum(date: "1970-03-05", precision: .day).displayDate == "Mar 5, 1970")
     }
+    @Test func historicalDateLabelsPreserveTheEraAndBothEnds() {
+        #expect(sum(date: "-43-03-15", precision: .day).displayDate == "Mar 15, 44 BCE")
+        #expect(sum(date: "7", precision: .year).displayDate == "7 CE")
+        #expect(sum(date: "-43..7", precision: .interval).displayDate == "44 BCE – 7 CE")
+        #expect(DisplayCalendarSettings.shown(isoDay: "-43-03-15", in: .julian) == nil)
+    }
     @Test func nilAndEmptyDateReturnNil() {
         #expect(sum(date: nil, precision: nil).displayDate == nil)
         #expect(sum(date: "", precision: .year).displayDate == nil)

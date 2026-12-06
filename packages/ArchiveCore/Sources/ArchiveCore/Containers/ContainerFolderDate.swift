@@ -91,6 +91,13 @@ public struct ContainerFolderDate: Equatable, Sendable {
             policy.years.contains(lo) && policy.years.contains(hi) && hi >= lo
                 ? ContainerFolderDate(lo: lo, hi: hi, month: month, text: s, start: start) : nil
         }
+        if policy.years.lowerBound < 100 {
+            if let y = DateFieldEntry.filterYear(s), y < 100 { return make(y, y) }
+            if case let .date(date, nil) = DateFieldEntry.archiveDate(s), date.year < 100,
+               date.precision == .month || date.precision == .day {
+                return make(date.year, date.year, date.month)
+            }
+        }
         if let y = policy.oldStyleYear(s) { return make(y, y) }
         if let g = groups(range, s), let lo = Int(g[0]), let end = Int(g[1]) {
             if lo <= 1751, g[1].count == 2, s.contains("/") { return nil }

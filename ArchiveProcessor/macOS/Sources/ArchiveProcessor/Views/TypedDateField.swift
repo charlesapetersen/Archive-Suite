@@ -38,6 +38,7 @@ struct TypedDateField: View {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder).frame(width: width)
                 .focused($focused)
+                .help("For a historical date, try 44 BCE, 14 CE, or 1775..1783.")
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(accessibilityID)
                 .onSubmit { onEditFinished() }
@@ -84,7 +85,9 @@ struct TypedDateField: View {
 
     private func seed() {
         written = .some(date)
-        text = date.map { presentation == .displayInField ? $0.display : $0.wireValue } ?? fallbackText
+        text = date.map {
+            presentation == .displayInField || $0.requiresWholeDateTag ? $0.entryText : $0.wireValue
+        } ?? fallbackText
         apply(text)
     }
 

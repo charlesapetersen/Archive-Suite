@@ -89,6 +89,18 @@ struct ZoteroAutoFillTests {
         #expect(precision == .year)
     }
 
+    @Test func datePartsPreserveHistoricalYearsAndRanges() {
+        let plan = AutoFillPlan.make(from: csl(dateParts: [[-44], [9, 7]], raw: "circa 1850"), item: makeItem())
+        #expect(plan.proposedDate == "-43..9-07")
+        #expect(plan.proposedDatePrecision == .interval)
+        #expect(plan.changes.first?.proposedDisplay == "44 BCE – Jul 9 CE")
+        #expect(csl(dateParts: [[-1]]).mappedDate().date == "0")
+        #expect(csl(dateParts: [[9]]).mappedDate().date == "9")
+        #expect(csl(raw: "44 BCE").mappedDate().date == "-43")
+        let rawRange = csl(raw: "1775..1783").mappedDate()
+        #expect(rawRange.date == "1775..1783" && rawRange.precision == .interval)
+    }
+
     @Test("out-of-range month stops at year precision")
     func dateBadMonth() {
         let (date, precision) = csl(dateParts: [[2000, 13]]).mappedDate()

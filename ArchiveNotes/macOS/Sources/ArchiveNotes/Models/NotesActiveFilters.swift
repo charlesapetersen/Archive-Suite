@@ -7,6 +7,7 @@
 // control is always visible on the bar, so it is never a chip.
 
 import Foundation
+import ArchiveCore
 import ArchiveNotesCore
 
 /// One thing in effect that narrows the list.
@@ -79,9 +80,13 @@ struct NotesActiveFilterChip: Identifiable, Equatable, Sendable {
 extension NotesFilter {
     /// "1950–1960", "from 1950", "to 1960", or nil when no year bound is set.
     var dateYearsSummary: String? {
-        switch (dateFrom.map { $0 / 10000 }, dateTo.map { $0 / 10000 }) {
+        func display(_ key: Int) -> String { ArchiveDate.yearDisplay(DateRangeFilter.year(forSortKey: key)) }
+        switch (dateFrom.map(display), dateTo.map(display)) {
         case (nil, nil): return nil
-        case let (from?, to?): return from == to ? "\(from)" : "\(from)\u{2013}\(to)"
+        case let (from?, to?):
+            if from == to { return from }
+            let separator = from.contains(" ") || to.contains(" ") ? " – " : "–"
+            return from + separator + to
         case let (from?, nil): return "from \(from)"
         case let (nil, to?): return "to \(to)"
         }

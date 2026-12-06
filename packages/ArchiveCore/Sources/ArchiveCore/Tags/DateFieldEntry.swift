@@ -136,6 +136,7 @@ public enum DateFieldEntry {
     public enum Typed: Equatable {
         case empty
         case date(Fields, ArchiveDate.Precision)
+        case historical(ArchiveDate)
         /// Nothing is written; the text says why.
         case unreadable(String)
     }
@@ -149,6 +150,8 @@ public enum DateFieldEntry {
     public static func parse(_ text: String, calendar: DisplayCalendar = .standard) -> Typed {
         let raw = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if raw.isEmpty { return .empty }
+        if calendar == .standard, let historical = historicalReading(raw) { return historical }
+
         if let m = raw.wholeMatch(of: /(\d{2,})0\s*['’]?s/), let y = Int(m.1 + "0"), y > 0 {
             return .date(Fields(yearText: String(y), month: 0, dayText: ""), .decade)
         }
@@ -165,7 +168,7 @@ public enum DateFieldEntry {
         }
         let values = numbers.compactMap { Int($0) }
         guard values.count == numbers.count else { return .unreadable(readHint) }
-        /// A year is written in full, with three or more digits: `68` could be 1968 or AD 68.
+        // The older multi-component forms use a three- or four-digit year to identify its position.
         func isYear(_ i: Int) -> Bool { numbers[i].count >= 3 }
         func make(_ y: Int, _ m: Int = 0, _ d: Int? = nil) -> Typed {
             guard y > 0 else { return .unreadable("The year must be 1 or later.") }
@@ -210,11 +213,79 @@ public enum DateFieldEntry {
         }
     }
 
+    /// A year bound can be entered as a CE year, an era-labelled year or an astronomical year.
+    public static func filterYear(_ text: String) -> Int? {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let date = ArchiveDate.parse(wireValue: raw), date.precision == .year { return date.year }
+        if let (body, bce) = eraSuffix(raw), body.wholeMatch(of: /[0-9]{1,5}/) != nil,
+           let year = Int(body) {
+            return eraYear(year, bce: bce)
+        }
+        return nil
+    }
+
+    private static func eraSuffix(_ raw: String) -> (body: String, bce: Bool)? {
+        guard let match = raw.wholeMatch(of: /(.+?)\s+(b\.?c\.?(?:e\.?)?|c\.?e\.?|a\.?d\.?)/) else { return nil }
+        return (String(match.1), match.2.first == "b")
+    }
+
+    private static func eraYear(_ year: Int, bce: Bool) -> Int? {
+        guard year > 0 else { return nil }
+        let astronomical = bce ? 1 - year : year
+        return ArchiveDate.supportedYears.contains(astronomical) ? astronomical : nil
+    }
+
+    private static func historicalReading(_ raw: String) -> Typed? {
+        if raw.contains("..") || raw.contains("–") {
+            let parts = raw.replacingOccurrences(of: "–", with: "..").components(separatedBy: "..")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard parts.count == 2, parts.allSatisfy({ !$0.hasPrefix(".") && (!$0.hasSuffix(".") || eraSuffix($0) != nil) }),
+                  case let .date(start, nil) = archiveDate(parts[0]),
+                  case let .date(end, nil) = archiveDate(parts[1]),
+                  let interval = ArchiveDate(start: start, end: end) else {
+                return .unreadable("Type a start and an end in order, like 1775..1783 or 1958-03..1958-06.")
+            }
+            return .historical(interval)
+        }
+        if let date = ArchiveDate.parse(wireValue: raw), date.requiresWholeDateTag { return .historical(date) }
+        if let (body, bce) = eraSuffix(raw) {
+            let point: ArchiveDate?
+            if let numeric = body.wholeMatch(of: /([0-9]{1,5})(?:-([0-9]{1,2})(?:-([0-9]{1,2}))?)?/),
+               let number = Int(numeric.1), let year = eraYear(number, bce: bce) {
+                point = ArchiveDate(year: year, month: numeric.2.flatMap { Int($0) }, day: numeric.3.flatMap { Int($0) })
+            } else {
+                // A month name makes the short year unambiguous when the era follows it.
+                let parts = body.split(whereSeparator: { $0.isWhitespace || $0 == "," })
+                guard (2...3).contains(parts.count), let number = Int(parts.last!),
+                      let year = eraYear(number, bce: bce) else { return .unreadable(readHint) }
+                let beforeYear = parts.dropLast()
+                guard let monthName = beforeYear.first(where: { $0.first?.isLetter == true }),
+                      let month = monthNumber(String(monthName), choices: monthChoices(yearText: "")) else {
+                    return .unreadable(readHint)
+                }
+                let day = beforeYear.first(where: { $0 != monthName }).flatMap { Int($0) }
+                guard parts.count == 2 || day != nil else { return .unreadable(readHint) }
+                point = ArchiveDate(year: year, month: month, day: day)
+            }
+            return point.map(Typed.historical) ?? .unreadable(readHint)
+        }
+        // A failed signed wire value must never fall through to tokenization, which treats '-' as a separator.
+        if raw.hasPrefix("-") || raw.hasPrefix("+") { return .unreadable(readHint) }
+        return nil
+    }
+
     /// The typed text and the calendar it is read in. A calendar applies to whole days only, so text
     /// that names less than a day (a year, a month, a decade) is read in Gregorian when it can be — the
     /// way choosing a coarser precision used to switch the fields to Gregorian (W24.cal1-validator).
     public static func resolve(_ text: String, calendar: DisplayCalendar) -> (typed: Typed, calendar: DisplayCalendar) {
         let typed = parse(text, calendar: calendar)
+        if calendar != .standard, let historical = historicalReading(text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+            // Explicit eras and intervals always use the archival calendar. A plain numeric local day still uses its chosen calendar.
+            if case .date(_, .day) = typed,
+               let date = ArchiveDate.parse(wireValue: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+               date.year > 0, date.precision == .day { return (typed, calendar) }
+            return (historical, .standard)
+        }
         guard calendar != .standard else { return (typed, calendar) }
         if case .date(_, .day) = typed { return (typed, calendar) }
         if case .empty = typed { return (typed, calendar) }
@@ -223,7 +294,7 @@ public enum DateFieldEntry {
         return (typed, calendar)
     }
 
-    private static let readHint = "Type a year (1968), a decade (1960s), a month (March 1968) or a day (12 March 1968 or 1968-03-12)."
+    private static let readHint = "Type a year (1968), a decade (1960s), a month (March 1968) or a day (12 March 1968 or 1968-03-12). For a historical date, try 44 BCE or 1775..1783."
 
     /// The month a typed name means: a whole name, or an unambiguous start of one at least three
     /// letters long (`mar`, `sept`). Punctuation and spacing inside a name are ignored.
@@ -258,6 +329,7 @@ public enum DateFieldEntry {
         switch typed {
         case .empty: return (.write(nil), nil)
         case .unreadable: return (.keep, nil)
+        case .historical(let date): return (.write(date.wireValue), date.precision)
         case .date(let f, let p):
             return (commit(yearText: f.yearText, month: f.month, dayText: f.dayText, precision: p,
                            calendar: calendar, storedDate: storedDate), p)
@@ -271,6 +343,7 @@ public enum DateFieldEntry {
                          precision: ArchiveDate.Precision) -> String? {
         guard let y = year(yearText) else { return nil }
         switch precision {
+        case .interval: return nil
         case .decade, .year:
             return String(y)
         case .month:
@@ -303,6 +376,7 @@ public enum DateFieldEntry {
             if let stored = storedDate, sameDay(stored, s) { return .keep }
             return .write("\(s.year)-\(s.month)-\(s.day)")
         case .month: return .write("\(s.year)-\(s.month)")
+        case .interval: return .keep
         case .decade, .year: return .write(String(s.year))
         }
     }
@@ -348,6 +422,9 @@ public enum DateFieldEntry {
     /// item's calendar (a whole day is what a calendar stores); a stored year or month in Gregorian.
     public static func seedText(storedDate: String?, precision: ArchiveDate.Precision?,
                          active: DisplayCalendar?) -> (text: String, calendar: DisplayCalendar) {
+        if let storedDate, let date = ArchiveDate.parse(wireValue: storedDate), date.requiresWholeDateTag {
+            return (date.entryText, .standard)
+        }
         let s = seed(storedDate: storedDate, active: active, precision: storedDate == nil ? .day : (precision ?? .year))
         return (text(s.fields, precision: precision, calendar: s.calendar), s.calendar)
     }
@@ -365,15 +442,17 @@ public enum DateFieldEntry {
     }
 
     /// Read a typed date as the tag format holds it. The text rules are `parse`'s; an impossible day is
-    /// coarsened to its month with a note, never clamped; a year outside the tag format's 100…9999 is refused.
+    /// coarsened to its month with a note, never clamped; an out-of-bounds year is refused.
     public static func archiveDate(_ text: String) -> Reading {
         switch parse(text) {
         case .empty: return .empty
         case .unreadable(let why): return .unreadable(why)
+        case .historical(let date): return .date(date, note: nil)
         case .date(let f, let precision):
-            let range = "Write a year from 100 to 9999."
+            let range = "Write a year from 10000 BCE to 9999 CE."
             guard let y = year(f.yearText) else { return .unreadable(range) }
             switch precision {
+            case .interval: return .unreadable(readHint)
             case .decade:
                 return ArchiveDate(decade: (y / 10) * 10).map { .date($0, note: nil) } ?? .unreadable(range)
             case .year:
@@ -385,7 +464,11 @@ public enum DateFieldEntry {
                     return .date(date, note: nil)
                 }
                 guard let date = ArchiveDate(year: y, month: f.month) else { return .unreadable(range) }
-                return .date(date, note: impossibleDayNote(yearText: f.yearText, month: f.month, dayText: f.dayText))
+                let note = precision == .day
+                    ? impossibleDayNote(yearText: f.yearText, month: f.month, dayText: f.dayText)
+                        ?? "That day is outside the Gregorian month — the day is ignored."
+                    : nil
+                return .date(date, note: note)
             }
         }
     }

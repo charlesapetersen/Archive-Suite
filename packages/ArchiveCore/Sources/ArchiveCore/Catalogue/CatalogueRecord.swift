@@ -13,6 +13,8 @@ public struct CatalogueRecord: Sendable {
         case inconsistentRecord
     }
 
+    /// An archival date or interval, encoded through ArchiveDate's single-string contract.
+    /// Established point values decode with the same field and precision as before.
     public struct DateValue: Codable, Sendable, Equatable {
         public let date: ArchiveDate
         public let uncertain: Bool

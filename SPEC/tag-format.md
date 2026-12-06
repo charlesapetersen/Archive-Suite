@@ -91,8 +91,9 @@ recognized **before** the bare-number year test, so `Q2`, `P7`, or `Day 25` is n
 | **Month** | `M Month`, e.g. `3 March` | 0–1 | Written with no leading zero (`3 March`, `10 October`; owner, 2026-11-13). Read as 1–12 in one or two ASCII digits (`3` or `03`; no sign, no longer zero run), so `03 March` still reads; the name must match that month (case-insensitive). Processor applies `capitalizeFirstLetters`, so it is emitted title-cased. An app that orders Month tags orders them by the month's number, never as text (`3 March` sorts after `10 October` as text). Month is written **only when explicit in the doc**, never inferred. |
 | **Day** | `Day N` (unpadded), e.g. `Day 25`, `Day 1` | 0–1 | N = 1–31, one or two ASCII digits (a reader also takes `Day 05`; `Day 013`, `Day +5` stay subjects). Often absent. |
 | **Decade** | `NNNNs`, e.g. `1970s` (a 3–4 ASCII-digit run, no sign, whose **last digit is `0`**, then a **lowercase** `s`; medieval-friendly `970s`) | 0–1 | An **approximate** date spanning ten years. **Mutually exclusive with Year** — a concrete Year supersedes a Decade. Recognized alongside the bare-number Year test (the trailing `s` means it can never match the digits-only Year test, so order is immaterial). Written by the Processor when the user types it into the manual tag dialog's Year field, and by its dating route for a document that takes a folder's confirmed 8-to-19-year range (W47.ct-folder-date, with `Date Uncertain`), and by the Reader for the same rule when the user accepts its offer to date a folder run's documents (W47.ct-folder-date-reader); the LLM tagger never emits it. Reader parser: `DocumentTags.parseDecade`. |
-| **Date Uncertain** | literal `Date Uncertain` | 0–1 | Flags a **speculative year** — the file _usually still carries a Year tag_. Not "no date." |
-| **Sent With** *(W37.dual-date)* | `Sent With 1958`, `Sent With 1958-03`, `Sent With 1958-03-12` or `Sent With 1950s` | 0–1 | The **covering letter's** date on an enclosure that has its own date. ONE whole-value token so its precision never cross-pairs with the item's own Year/Month/Day. Exact, case-sensitive prefix `Sent With `; 3–4 ASCII year digits, no leading zero; zero-padded month/day that must exist (Gregorian); decade `NNN0s`. Anything else (`sent with 1958`, `Sent With 1958-02-30`, `Sent With Love`) stays a verbatim subject. Two valid tokens: last wins, the earlier is demoted to a subject and flagged (`dateAmbiguities`, below), never combined. Core: `ArchiveDate` / `SentWithTag` (`Tags/ArchiveDate.swift`). |
+| **Historical date** | `Date -43-03-15`, `Date 68`, `Date 1775..1783` | 0–1 | One whole-value token for a BCE date, CE year 1–99 with any precision, or a closed interval. Exact prefix `Date ` followed by the [catalogue date syntax](catalogue.md#field-values-evidence-and-extensions). If both forms occur, the later of this token and the legacy Year (or Decade if no Year) supplies the date. A short bare number remains available as a subject. |
+| **Date Uncertain** | literal `Date Uncertain` | 0–1 | Flags a **speculative date**, independently of precision and interval length. |
+| **Sent With** *(W37.dual-date)* | `Sent With 1958`, `Sent With 1958-03`, `Sent With 1958-03-12` or `Sent With 1950s` | 0–1 | The **covering letter's** date on an enclosure that has its own date. ONE whole-value token so its precision never cross-pairs with the item's own Year/Month/Day. Exact, case-sensitive prefix `Sent With `; same whole-value date syntax as the catalogue, including astronomical years and closed intervals. Anything else (`sent with 1958`, `Sent With 1958-02-30`, `Sent With Love`) stays a verbatim subject. Two valid tokens: last wins, the earlier is demoted to a subject and flagged (`dateAmbiguities`, below), never combined. Core: `ArchiveDate` / `SentWithTag` (`Tags/ArchiveDate.swift`). |
 | **Sent With Date Uncertain** | literal `Sent With Date Uncertain` (exact case) | 0–1 | Speculative sent-with date. Independent of `Date Uncertain`; written only beside a `Sent With` value, and cleared with it. |
 | **Quality** *(the rating facet)* | exactly one of `Q1` `Q2` `Q3` (higher = better) | 0–1 | **The single importance/quality rating (W19, 2026-07-18) — MERGED with + supersedes the legacy Priority facet** (`Q3` = old `P10`). A human 0–3 rating; **`Q0`/unrated writes NO tag** (absence *is* 0 stars, so the wire only ever carries `Q1`/`Q2`/`Q3`). Human-set everywhere, **never LLM-emitted**: Notes (front-matter `quality`), Reader (edit), Processor's interactive tagging (Live Capture tag card + Process Files manual tagging), and the **phone companions** (per-page/segment — the old priority control now emits `Q`). Q-prefix can never collide with the digits-only Year test. |
 | **Priority** *(legacy → Quality)* | `P7`–`P10`, on pre-W19 files only | 0–1 | **RETIRED — merged into Quality (W19, 2026-07-18).** No longer written by any app or companion. **Read-only alias:** `P8`/`P9`/`P10` parse as `Q1`/`Q2`/`Q3` and `P7` as unrated, so pre-W19 phone-captured files still resolve without a corpus rewrite. |
@@ -190,7 +191,7 @@ the user in the Reader. For adopted PDFs, the corresponding values and checks li
 - Display only for every other purpose: a check never drives a write of anything but itself. No migration is written
   because there is nothing to migrate.
 
-**Two tokens for one date facet.** Year, Month, Day, Decade and Sent With are 0–1. When a file carries
+**Two tokens for one date facet.** Year, Month, Day, Decade, Historical Date and Sent With are 0–1. When a file carries
 two tokens that parse as the same one, the **last wins** and each earlier one is demoted to a subject,
 verbatim; a malformed `Sent With <digit…>` token stays a subject too. Nothing is combined or rewritten.
 `DocumentTags.dateAmbiguities` names each such facet, the token it reads and the ones set aside, so an app
@@ -259,12 +260,12 @@ sortDate = year * 10_000 + (month ?? 0) * 100 + (day ?? 0)     // nil when no ye
 - **Sent-with fallback (W37, owner 2026-10-05).** The item's OWN date sorts. Only when it has none does
   the `Sent With` date's key sort it (`DocumentTags.sortsBySentWith`), and the UI labels that fallback.
   A covering letter never acquires an enclosure's date, and an enclosure's own date is never replaced.
-- **Date filters match either date.** `ArchiveCore.DateRangeFilter` tests each role's key on its own
-  (`DocumentTags.dateKeysByRole`): a file matches once if its own OR its sent-with date is inside, and
-  both bounds must be met by the SAME value — dated 1950, sent 1970 never matches 1960–1965. Year-only
-  and decade values keep their sort-key position; this is not interval overlap.
-- BC dates are **not currently representable** — the year token is unsigned digits; true BC support
-  would need a negative-year token this format does not yet define.
+- **Historical dates and intervals.** Signed astronomical years sort in chronological order. An interval
+  sorts at its start and displays both endpoints using BCE or CE where needed. Its end is inclusive.
+- **Date filters test overlap.** The requested bounds overlap at least one day of a date's year, month,
+  decade or interval. Reader and Notes default to the own date and can also search Sent with. Each
+  role is matched independently, so an own date of 1950 and a covering letter dated 1970 never
+  combine to match a 1960–1965 query.
 
 ---
 
@@ -684,10 +685,9 @@ filters for either date find it once. The table/inspector shows **Date: 3 Novemb
 1958 date; it does not acquire the report's 1957 date. Equal dates remain separately labelled, with
 one list row. Missing dates stay missing; uncertainty belongs to each role separately.
 
-Use the existing Notes sort-key range semantics for each value; never pair the item's year with the
-covering letter's month/day. Lower and upper bounds must both be satisfied by the SAME value:
-an item dated 1950 and sent in 1970 must not match a 1960–1965 range. Year-only and decade values
-retain their existing sort-key behaviour; this feature does not silently replace it with interval overlap.
+A filter evaluates each role's date separately. An item dated 1950 and sent in 1970 never
+matches a 1960–1965 range. W52 extends each date's coverage as described in the
+[sort and filter rules](#chronological-sort-key).
 
 ### Proposed wire and display
 
@@ -699,13 +699,12 @@ whole-value token for the covering letter's date, so precision and role cannot c
 | `Sent With 1958`, `Sent With 1958-03`, `Sent With 1958-03-12`, or `Sent With 1950s` | 0–1 total | Covering letter date, with year/month/day/decade precision respectively. |
 | `Sent With Date Uncertain` | 0–1 | Speculative sent-with date; independent of `Date Uncertain`. |
 
-Proposal grammar: exact title-cased prefix `Sent With `; 3–4 ASCII year digits (same supported width
-as the existing Year facet), zero-padded month/day, or a decade ending in `0s`. Validate components
+The exact prefix `Sent With ` takes the [shared date syntax](catalogue.md#field-values-evidence-and-extensions). Validate components
 without inventing missing precision. Invalid or conflicting tokens remain verbatim and surface as
 ambiguous metadata; they must not silently produce a synthetic combined date or trigger a cleanup write.
 A role-looking subject is still a subject-collision risk: facet parsing must never authorize deletion.
 Date edits use explicit exact-token deltas against a fresh read, preserving untouched tokens and
-multiplicity through the existing audited writers. Notes projection retains its exact ownership ledger.
+multiplicity through the existing audited writers. Notes stores dates in front matter.
 
 W37 added optional **Document date:** and **Sent with:** lines to newly generated PDFs' OCR-text header, before its
 separating blank line, repeating the document-unit pair on that unit's text pages. New output no longer prints them:
@@ -732,6 +731,10 @@ borrowing the nearest date. The segmentation experiment is not itself a producti
 
 Notes keeps its primary `date`/`date_precision`/`date_uncertain` as the item's own date and adds structured
 `additional_dates` entries with role, date, precision and uncertainty; at most one `sent_with` entry.
+For a range, `date` contains the two wire endpoints separated by `..` and precision is `interval`.
+BCE and early CE point dates use astronomical years with the existing point precision names. Existing
+front matter remains readable. The apps author these values from the existing Date field, using
+`44 BCE`, `68 CE` or `1775..1783` without extra controls. Sent with stays in its existing disclosure.
 Reuse the primary-plus-additional model idea from `execution-plans/devonthink-import.md` §3a, while
 leaving the DEVONthink import ON HOLD and its retained plan untouched. Other additional date roles may
 use that model later; W37 needs only `sent_with`. List/search snapshots stay one row per UUID; store

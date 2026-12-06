@@ -74,6 +74,10 @@ struct OCRView: View {
 
     private var segmentationCredentialIssue: String? {
         guard let spec = windowSegmentationSpec else { return nil }
+        #if DEBUG
+        // The injected test transport handles the whole window request without provider credentials.
+        if processor.windowTransportOverride != nil { return nil }
+        #endif
         var routes = segmentationRoutes
         routes.claudeRoute = segmentationClaudeRoute
         routes.chatGPTRoute = segmentationChatGPTRoute
@@ -212,6 +216,7 @@ struct OCRView: View {
     /// Minimal on-phone tags from the same handoff (aligned to droppedFiles); empty otherwise.
     @State private var captureQualities: [String?] = []
     @State private var captureYears: [Int?] = []
+    @State private var captureHistoricalDates: [ArchiveDate?] = []
     @State private var captureMonths: [Int?] = []
     @State private var captureSubjects: [[String]] = []
     @State private var isTargeted = false
@@ -703,6 +708,7 @@ struct OCRView: View {
             captureQualities = processor.stagedCaptureQualities
             captureYears = processor.stagedCaptureYears
             captureMonths = processor.stagedCaptureMonths
+            captureHistoricalDates = processor.stagedCaptureHistoricalDates
             captureSubjects = processor.stagedCaptureSubjects
             processor.stagedCaptureFiles = []
         }
@@ -718,6 +724,7 @@ struct OCRView: View {
             captureQualities = processor.stagedCaptureQualities
             captureYears = processor.stagedCaptureYears
             captureMonths = processor.stagedCaptureMonths
+            captureHistoricalDates = processor.stagedCaptureHistoricalDates
             captureSubjects = processor.stagedCaptureSubjects
             processor.stagedCaptureFiles = []
         }
@@ -1906,6 +1913,7 @@ struct OCRView: View {
             captureQualities = retainedValues(captureQualities, at: keptCapture)
             captureYears = retainedValues(captureYears, at: keptCapture)
             captureMonths = retainedValues(captureMonths, at: keptCapture)
+            captureHistoricalDates = retainedValues(captureHistoricalDates, at: keptCapture)
             captureSubjects = retainedValues(captureSubjects, at: keptCapture)
             captureBoundaries = ProcessorNavigation.retainedBoundaries(captureBoundaries, keeping: keptCapture)
         }
@@ -2177,6 +2185,7 @@ struct OCRView: View {
         captureQualities = []
         captureYears = []
         captureMonths = []
+        captureHistoricalDates = []
         captureSubjects = []
         droppedSubfolders = [:]
         flatDotFolders = [:]
@@ -2524,6 +2533,7 @@ struct OCRView: View {
             processor.preGroupedQualities = captureQualities.count == droppedFiles.count ? captureQualities : []
             processor.preGroupedYears = captureYears.count == droppedFiles.count ? captureYears : []
             processor.preGroupedMonths = captureMonths.count == droppedFiles.count ? captureMonths : []
+            processor.preGroupedHistoricalDates = captureHistoricalDates.count == droppedFiles.count ? captureHistoricalDates : []
             processor.preGroupedSubjects = captureSubjects.count == droppedFiles.count ? captureSubjects : []
             processor.exportOriginals = outputImageFile   // two-file output: also emit a sized image
         } else {
@@ -2532,6 +2542,7 @@ struct OCRView: View {
             processor.preGroupedQualities = []
             processor.preGroupedYears = []
             processor.preGroupedMonths = []
+            processor.preGroupedHistoricalDates = []
             processor.preGroupedSubjects = []
             processor.exportOriginals = outputImageFile
         }

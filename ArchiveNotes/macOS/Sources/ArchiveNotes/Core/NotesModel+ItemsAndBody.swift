@@ -342,6 +342,10 @@ extension NotesModel {
     @discardableResult
     func setDate(_ date: String?, precision: Item.DatePrecision?, for id: UUID) async -> Bool {
         let n = Item.normalizedDate(date, precision: precision)
+        if precision == .interval, n.date == nil, date?.trimmingCharacters(in: .whitespaces).isEmpty == false {
+            statusMessage = "Enter a range with the earlier date first, like 1775..1783."
+            return false
+        }
         return await mutateItem(id, "set the date") { item in
             item.date = n.date
             item.datePrecision = n.precision
@@ -400,7 +404,7 @@ extension NotesModel {
 
     /// Set the covering letter's ("sent with") date — W37.dual-date. The same normalization as the own
     /// date (`Item.normalizedDate`), then the Core whole value; a `nil`/blank date clears it together
-    /// with its uncertainty flag. A value Core cannot carry (a year outside 3–4 digits) is refused with
+    /// with its uncertainty flag. A value Core cannot carry is refused with
     /// a status message rather than written or silently clearing the existing date. Projection mirrors
     /// it as `Sent With …` through the same exact-ownership facet path as the own date.
     @discardableResult
@@ -413,7 +417,7 @@ extension NotesModel {
                 $0.key == FrontMatterCodec.sentWithAdditionalDateKey
             }
         }
-        guard n.date != nil else {
+        guard date?.trimmingCharacters(in: .whitespaces).isEmpty == false else {
             return await mutateItem(id, "clear the sent-with date") { item in
                 item.sentWith = nil
                 item.sentWithUncertain = false
@@ -421,7 +425,7 @@ extension NotesModel {
             }
         }
         guard let value = Item.archiveDate(n.date, precision: n.precision) else {
-            statusMessage = "A sent-with date needs a 3- or 4-digit year."
+            statusMessage = "Enter a valid sent-with date or range."
             return false
         }
         return await mutateItem(id, "set the sent-with date") { item in

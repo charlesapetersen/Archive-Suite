@@ -106,6 +106,49 @@ final class ReaderTriageErgonomicsUITests: FixtureUITestCase {
         wait("the No read-state filter hides the Unread scratch PDF") { self.rowCount == 0 }
     }
 
+    func testHistoricalDateEntryAndYearOverlap() throws {
+        let pdf = try XCTUnwrap(fixturePDF)
+        let originalBytes = try Data(contentsOf: pdf)
+        typeInField("ar.filter.name", text: filename)
+        wait("the scratch PDF is the only row") { self.rowCount == 1 }
+        clickRow(0)
+        if !app.buttons["ar.tagEditor.done"].exists { pressKey("i", modifiers: [.command, .option]) }
+        let date = app.textFields["ar.tagEditor.date"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        date.click()
+        pressKey("a", modifiers: .command)
+        date.typeText("44 BCE .. 14 CE\r")
+        wait("the complete range is saved in one tag and the previous year is removed") {
+            let tags = try? URL(fileURLWithPath: pdf.path).resourceValues(forKeys: [.tagNamesKey]).tagNames
+            return tags?.contains("Date -43..14") == true && tags?.contains("1957") == false
+        }
+        XCTAssertEqual(try Data(contentsOf: pdf), originalBytes)
+        app.buttons["ar.tagEditor.done"].click()
+        XCTAssertTrue(date.waitForNonExistence(timeout: 5))
+
+        func filter(_ year: String) {
+            app.openReaderFilters()
+            app.buttons["ar.filter.dates"].firstMatch.click()
+            for identifier in ["ar.filter.dateFrom", "ar.filter.dateTo"] {
+                let field = app.textFields[identifier]
+                XCTAssertTrue(field.waitForExistence(timeout: 5))
+                field.click()
+                pressKey("a", modifiers: .command)
+                field.typeText(year)
+            }
+            app.buttons["Done"].firstMatch.click()
+        }
+        filter("40 BCE")
+        wait("a window beginning after the range's start still matches it") { self.rowCount == 1 }
+        let range = table.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
+            "ar.cell.date.", "44 BCE – 14 CE", "44 BCE – 14 CE")).firstMatch
+        XCTAssertTrue(range.waitForExistence(timeout: 5))
+        captureScreenshot("w52-reader-historical-date-overlap")
+        filter("15 CE")
+        wait("a window after the end excludes the range") { self.rowCount == 0 }
+    }
+
     private func wait(_ description: String, _ predicate: () -> Bool) {
         let deadline = Date().addingTimeInterval(8)
         while !predicate(), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }

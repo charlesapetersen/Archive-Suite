@@ -8,6 +8,7 @@ import Foundation
 /// The emit order of `allTags` and the title-casing / date-token formatting are the canonical
 /// source for `SPEC/tag-format.md §Finder tags (page 1)`.
 public struct GeneratedTags: Codable, Sendable {
+    public var historicalDate: ArchiveDate?
     public var year: String?             // e.g. "1987"
     public var month: String?            // e.g. "3 March"
     public var day: String?              // e.g. "Day 15"
@@ -46,8 +47,10 @@ public struct GeneratedTags: Codable, Sendable {
         recipientName: String? = nil,
         authorLocation: String? = nil,
         recipientLocation: String? = nil,
-        publicationName: String? = nil
+        publicationName: String? = nil,
+        historicalDate: ArchiveDate? = nil
     ) {
+        self.historicalDate = historicalDate
         self.year = year
         self.month = month
         self.day = day
@@ -85,9 +88,13 @@ public struct GeneratedTags: Codable, Sendable {
             if let c = colorTag { tags.append(c) }
             return tags
         }
-        if let y = year { tags.append(y) }
-        if let m = month { tags.append(Self.capitalizeFirstLetters(m)) }
-        if let d = day { tags.append(d) }
+        if let historicalDate {
+            tags += TagEditing.dateTokens(for: historicalDate)
+        } else {
+            if let y = year { tags.append(y) }
+            if let m = month { tags.append(Self.capitalizeFirstLetters(m)) }
+            if let d = day { tags.append(d) }
+        }
         if dateUncertain { tags.append("Date Uncertain") }
         if let sentWith {
             tags.append(SentWithTag.token(for: sentWith))
@@ -101,6 +108,7 @@ public struct GeneratedTags: Codable, Sendable {
 
     /// Machine-readable date string (ISO 8601 partial), e.g. "1987-03-15", "1987-03", "1987"
     public var machineDate: String? {
+        if let historicalDate { return historicalDate.wireValue }
         guard let y = year else { return nil }
         var date = y
         if let m = month, let monthNum = Self.monthNumber(from: m) {

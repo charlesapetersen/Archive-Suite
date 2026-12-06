@@ -17,34 +17,19 @@ enum InspectorDateEntry {
     }
 
     static func read(_ text: String) -> Reading {
-        let (typed, calendar) = DateFieldEntry.resolve(text, calendar: .standard)
-        switch typed {
+        switch DateFieldEntry.archiveDate(text) {
         case .empty: return .empty
         case .unreadable(let message): return .invalid(message)
-        case .date(let f, _):
-            let (commit, precision) = DateFieldEntry.commit(typed: typed, calendar: calendar, storedDate: nil)
-            guard case .write(let written?) = commit else { return .invalid(rangeHint) }
-            let parts = written.split(separator: "-").compactMap { Int($0) }
-            let date: ArchiveDate?
-            if precision == .decade, let y = parts.first {
-                date = ArchiveDate(decade: y)
-            } else if let y = parts.first {
-                date = ArchiveDate(year: y, month: parts.count > 1 ? parts[1] : nil, day: parts.count > 2 ? parts[2] : nil)
-            } else {
-                date = nil
-            }
-            guard let date else { return .invalid(rangeHint) }
-            let note = DateFieldEntry.impossibleDayNote(yearText: f.yearText, month: f.month, dayText: f.dayText)
-            return .date(date, note: note)
+        case .date(let date, let note): return .date(date, note: note)
         }
     }
-
-    static let rangeHint = "Use a year from 100 to 9999."
 
     /// A date as its field shows it: `1950s`, `1958`, `March 1958`, `12 March 1958`. No leading zero (owner, Reader
     /// session 2 row 18), and every form reads back as the same date.
     static func text(_ d: ArchiveDate) -> String {
+        if d.year < 100 { return d.entryText }
         switch d.precision {
+        case .interval: return d.entryText
         case .decade: return "\(d.year)s"
         case .year: return String(d.year)
         case .month: return "\(DateFieldEntry.monthNames[d.month! - 1]) \(d.year)"
@@ -55,12 +40,7 @@ enum InspectorDateEntry {
     /// The file's own date from its Year, Month, Day and Decade facets, or nil when they make no date (none set,
     /// or a month or day without the year, or a day without the month). A year wins over a decade, as on read.
     static func ownDate(_ tags: DocumentTags) -> ArchiveDate? {
-        if let y = tags.year {
-            if tags.month == nil, tags.day != nil { return nil }
-            return ArchiveDate(year: y, month: tags.month?.number, day: tags.day)
-        }
-        guard tags.month == nil, tags.day == nil, let decade = tags.decade else { return nil }
-        return ArchiveDate(decade: decade)
+        tags.ownDate
     }
 
     /// The text the own-date field shows for a file. Facets that make no date are shown as they stand, with what is

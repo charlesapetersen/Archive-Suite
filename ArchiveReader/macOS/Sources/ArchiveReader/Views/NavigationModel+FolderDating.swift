@@ -463,8 +463,7 @@ extension NavigationModel {
         for r in results {
             let before = DocumentTags.parse(raw: r.before, labelNumber: r.beforeLabel)
             let after = DocumentTags.parse(raw: r.after, labelNumber: r.afterLabel)
-            guard ContainerFolderDate.evidenceGave(before) != ContainerFolderDate.evidenceGave(after)
-                    || before.year != after.year || before.decade != after.decade,
+            guard Self.dateDiffers(before, after),
                   let (dir, name) = ContainerCatalog.split(r.url.path, under: tree.path) else { continue }
             byFolder[dir, default: [:]][name] = after
         }
@@ -528,7 +527,7 @@ extension NavigationModel {
     /// Month, Day, `Date Uncertain`, or a date tag carried twice (a covering letter's aside).
     nonisolated static func dateDiffers(_ a: DocumentTags, _ b: DocumentTags) -> Bool {
         func twice(_ t: DocumentTags) -> [DateAmbiguity] { t.dateAmbiguities.filter { $0.facet != .sentWith } }
-        return a.year != b.year || a.decade != b.decade || a.month != b.month || a.day != b.day
+        return a.ownDate != b.ownDate || a.year != b.year || a.decade != b.decade || a.month != b.month || a.day != b.day
             || a.dateUncertain != b.dateUncertain || twice(a) != twice(b)
     }
 

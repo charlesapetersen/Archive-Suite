@@ -377,8 +377,12 @@ extension AppKitTableView {
                     ("Both dates", documentDate, "The document date and Sent With date matched the year range.")
                 case (false, false): nil
                 }
-                let dateText = match.map { "\($0.label) · \($0.shown)" } ?? documentDate
-                tf.toolTip = [match?.explanation, match.map { _ in documentDate }, file.storedDateTooltip(in: calendar)]
+                let dateText = match.map {
+                    parent.model.filter.dateRangeRoles == .own ? $0.shown : "\($0.label) · \($0.shown)"
+                } ?? documentDate
+                let showsInterval = file.tags.historicalDate?.precision == .interval || file.tags.sentWith?.precision == .interval
+                let fullDate = match?.shown ?? (showsRepresentativeDate && showsInterval ? documentDate : nil)
+                tf.toolTip = [match?.explanation, fullDate, file.storedDateTooltip(in: calendar)]
                     .compactMap { $0 }.joined(separator: "\n")
                 if let match {
                     cell.tint = ReaderColors.informationalCellTint

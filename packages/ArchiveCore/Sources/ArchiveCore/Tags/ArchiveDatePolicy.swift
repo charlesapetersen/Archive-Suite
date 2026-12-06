@@ -5,7 +5,7 @@ import Foundation
 public struct ArchiveDatePolicy: Equatable, Sendable {
     public static let yearRangeKey = "dateYearRange"
     public static let oldStyleKey = "dateOldStyleDualYears"
-    public static let supportedYears = 100...9999
+    public static let supportedYears = ArchiveDate.supportedYears
     public static let defaultYears = 1800...2030
 
     /// A nil range uses each inference route's default. It is distinct from explicitly choosing that same range.
@@ -26,10 +26,8 @@ public struct ArchiveDatePolicy: Equatable, Sendable {
     public static func parseYearRange(_ text: String) -> ClosedRange<Int>? {
         let parts = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .components(separatedBy: "...")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard parts.count == 2, parts.allSatisfy({ $0.first != "0" && $0.allSatisfy { ("0"..."9").contains($0) } }),
-              let lo = Int(parts[0]), let hi = Int(parts[1]), lo <= hi,
-              supportedYears.contains(lo), supportedYears.contains(hi) else { return nil }
+        guard parts.count == 2, let lo = DateFieldEntry.filterYear(parts[0]),
+              let hi = DateFieldEntry.filterYear(parts[1]), lo <= hi else { return nil }
         return lo...hi
     }
 

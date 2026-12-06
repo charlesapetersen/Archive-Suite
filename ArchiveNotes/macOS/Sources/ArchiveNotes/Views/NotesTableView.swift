@@ -605,7 +605,7 @@ struct NotesTableView: NSViewRepresentable {
             field.noteTitle = seed.text
             field.itemID = item.id
             field.commitsEmpty = true
-            field.toolTip = "Double-click to edit the date"
+            field.toolTip = "Double-click to edit the date. Enter a date like 44 BCE or a range like 1775..1783."
             field.onBegin = { [weak self, weak field] in self?.editingTitle = field }
             field.onEnd = { [weak self] in
                 self?.editingTitle = nil

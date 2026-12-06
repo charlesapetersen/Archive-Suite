@@ -176,11 +176,12 @@ public enum ZoteroExport {
         if let tags = source.tags {
             if let issued = issued(tags) { item["issued"] = issued }
             // A month or day `issued` cannot carry (no year, or a day with no month) is kept as written.
-            if let month = tags.month, tags.year == nil { extra.append("Month: \(month.name)") }
-            if let day = tags.day, tags.year == nil || tags.month == nil { extra.append("Day: \(day)") }
-            if tags.dateUncertain, tags.year != nil || tags.decade != nil { extra.append("Date uncertain") }
+            if let month = tags.month, tags.historicalDate == nil, tags.year == nil { extra.append("Month: \(month.name)") }
+            if let day = tags.day, tags.historicalDate == nil, tags.year == nil || tags.month == nil { extra.append("Day: \(day)") }
+            if tags.dateUncertain, tags.ownSortDate != nil { extra.append("Date uncertain") }
             if let sent = tags.sentWith {
-                extra.append("Sent with: \(sent.wireValue)\(tags.sentWithUncertain ? " (uncertain)" : "")")
+                let shown = sent.requiresWholeDateTag ? sent.display : sent.wireValue
+                extra.append("Sent with: \(shown)\(tags.sentWithUncertain ? " (uncertain)" : "")")
             }
             // Zotero's CSL-JSON importer takes no tags: the subjects travel as `keyword` for other CSL tools and as
             // an Extra line Zotero keeps (Add to Zotero sends them as tags too, `ZoteroConnector`).
@@ -217,7 +218,9 @@ public enum ZoteroExport {
     /// `circa` when the date is uncertain. Nil when undated.
     static func issued(_ tags: DocumentTags) -> [String: Any]? {
         var date: [String: Any]
-        if let year = tags.year {
+        if let dateValue = tags.historicalDate {
+            date = ["literal": dateValue.display]
+        } else if let year = tags.year {
             var parts = [year]
             if let month = tags.month?.number {
                 parts.append(month)

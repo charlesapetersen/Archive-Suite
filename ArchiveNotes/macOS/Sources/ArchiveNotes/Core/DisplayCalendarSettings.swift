@@ -25,7 +25,7 @@ enum DisplayCalendarSettings {
     /// so the caller keeps its stored rendering. Julian dates carry "(O.S.)": the format is otherwise
     /// identical to a Gregorian one, and an unmarked Old Style date reads as New Style.
     static func shown(year: Int, month: Int, day: Int, in calendar: DisplayCalendar) -> String? {
-        guard calendar != .standard else { return nil }
+        guard year > 0, calendar != .standard else { return nil }
         let stored = CalendarDay(year: year, month: month, day: day)
         guard let local = calendar.display(stored: stored), let text = calendar.format(local) else { return nil }
         let oldStyle: Bool
@@ -39,7 +39,7 @@ enum DisplayCalendarSettings {
 
     /// `shown` for a front-matter day string ("1752-09-13"); nil for anything that is not `YYYY-MM-DD`.
     static func shown(isoDay: String, in calendar: DisplayCalendar) -> String? {
-        let p = isoDay.split(separator: "-")
+        let p = isoDay.split(separator: "-", omittingEmptySubsequences: false)
         guard p.count == 3, let y = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]) else { return nil }
         return shown(year: y, month: m, day: d, in: calendar)
     }

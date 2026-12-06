@@ -17,10 +17,9 @@ import ArchiveCore
 ///
 /// `Date Uncertain` is set by the step. The one use of the model's own flag (owner, 2026-11-12,
 /// `W46.date-route-owner-ok` (a)): it may ADD `Date Uncertain` to a year step 1 made explicit, never remove it, the year
-/// kept. Everything here mirrors the bench byte for byte (`date_traceable.candidates`, `rule_pick`, `TRACE` "neigh",
-/// `parse_trace`, `context_of`; `date_scorers.evidence_check`; `date_image.PROMPT`, `read`; `date_undated.own_date`;
-/// `date_route_pipeline.route`), checked by `DateRouteTestDriver` on cases the bench writes
-/// (`segbench/date_route_cases.py`).
+/// kept. The measured route mirrors the bench (`date_traceable`, `date_scorers`, `date_image`, `date_undated`, and
+/// `date_route_pipeline`), checked by `DateRouteTestDriver` on the bench's cases (`segbench/date_route_cases.py`).
+/// Whole historical datelines use the shared archive date parser and retain the full value when the bounds permit it.
 public enum DateRoute {
     /// What the app sends of a document (`date_traceable.TEXT_CHARS`), of each neighbour (`NEAR_CHARS`), and how many
     /// pages of each are read (`date_undated.DOC_PAGES`, `NEAR_PAGES`); neighbours each side (`NEAR`).
@@ -37,6 +36,9 @@ public enum DateRoute {
 
     static var policyPrompt: String {
         var guidance = datePolicy.yearRange.map { "\nOnly give years from \($0.lowerBound) to \($0.upperBound)." } ?? ""
+        if let years = datePolicy.yearRange, years.lowerBound <= 0 {
+            guidance += "\nNumber BCE years astronomically (1 BCE is 0, 44 BCE is -43); keep the quotation as printed."
+        }
         if datePolicy.oldStyleDualYears {
             guidance += "\nFor an explicit Old Style dual year such as 1741/2, use the later year and quote the original notation."
         }
@@ -120,6 +122,7 @@ public enum DateRoute {
         public let lineNo: Int
         public let line: String
         public let pos: Int
+        public var historicalDate: ArchiveDate? = nil
 
         public init(year: Int, month: Int?, day: Int? = nil, kind: String, lineNo: Int, line: String, pos: Int) {
             self.year = year
@@ -171,6 +174,26 @@ public enum DateRoute {
         ]
     }()
     private static let weight = ["full": 3, "numeric": 2, "month": 2, "year": 1]
+    private static let explicitEra = rx(#"\s+(?:B\.?C\.?(?:E\.?)?|C\.?E\.?|A\.?D\.?)$"#, true)
+
+    /// Historical forms are read as a single value on a standalone dateline. A year embedded in
+    /// prose still uses the existing date rules, so a historical reference cannot override a dateline.
+    private static func historicalDateline(_ line: String) -> ArchiveDate? {
+        let text = strip(line)
+        let value = text.lowercased().hasPrefix("date:") ? strip(String(text.dropFirst(5))) : text
+        guard value.contains("..") || value.contains("–") || !matches(explicitEra, value).isEmpty,
+              case .date(let date, note: nil) = DateFieldEntry.archiveDate(value),
+              date.requiresWholeDateTag else { return nil }
+        return date
+    }
+
+    private static func date(_ date: ArchiveDate, isWithin years: ClosedRange<Int>) -> Bool {
+        years.contains(date.year) && years.contains(date.endpoints?.end.year ?? date.year)
+    }
+
+    private static func explicitHistoricalDate(_ line: String, in years: ClosedRange<Int>) -> ArchiveDate? {
+        historicalDateline(line).flatMap { date($0, isWithin: years) ? $0 : nil }
+    }
 
     private static func monthOf(_ word: String) -> Int? {
         if let month = ArchiveMonthNames.month(word) { return month }
@@ -211,6 +234,14 @@ public enum DateRoute {
         let excerpt = scalarPrefix(text, limit)
         var out: [Candidate] = []
         for (n, line) in splitLines(historical ? excerpt.precomposedStringWithCanonicalMapping : excerpt).enumerated() {
+            if let historical = historicalDateline(line) {
+                guard date(historical, isWithin: yearRange) else { continue }
+                var candidate = Candidate(year: historical.year, month: historical.month, day: historical.day, kind: "historical",
+                                          lineNo: n, line: scalarPrefix(strip(line), 200), pos: 0)
+                candidate.historicalDate = historical
+                out.append(candidate)
+                continue
+            }
             var taken: [(Int, Int)] = []
             for (kind, r) in patterns {
                 for m in matches(r, line) {
@@ -537,6 +568,12 @@ public enum DateRoute {
         return CFGetTypeID(n) == CFBooleanGetTypeID()
     }
 
+    private static func traceYear(_ value: Any?) -> Int? {
+        if let year = intValue(value) { return year }
+        guard let text = value as? String else { return nil }
+        return datePolicy.oldStyleYear(strip(text)) ?? DateFieldEntry.filterYear(text)
+    }
+
     /// `date_traceable._int`: a number (truncated) or a four-digit string; never a boolean.
     public static func intValue(_ v: Any?) -> Int? {
         if v == nil || v is NSNull || isBool(v) { return nil }
@@ -556,10 +593,10 @@ public enum DateRoute {
     public static func parseTrace(_ raw: String?) -> Trace {
         guard let js = replyJSON(raw) else { return Trace() }
         var t = Trace(parsed: true)
-        var yv = intValue(js["year"]) ?? (js["year"] as? String).flatMap(datePolicy.oldStyleYear)
+        var yv = traceYear(js["year"])
         if let v = yv, !yearRange.contains(v) { yv = nil }
         t.year = yv
-        var lo = intValue(js["lo"]), hi = intValue(js["hi"])
+        var lo = traceYear(js["lo"]), hi = traceYear(js["hi"])
         if let v = yv, !(lo.map { yearRange.contains($0) && $0 <= v } ?? false)
             || !(hi.map { yearRange.contains($0) && v <= $0 } ?? false) { lo = v; hi = v }
         if yv == nil { lo = nil; hi = nil }
@@ -660,6 +697,9 @@ public enum DateRoute {
     public static func yearInQuote(_ year: Int, _ quote: String) -> String? {
         let ys = String(year), s = norm(quote)
         if quotedDualYear(quote, matching: year) == year { return "Old Style dual year" }
+        if let date = historicalDateline(quote) {
+            return date.year == year && Self.date(date, isWithin: yearRange) ? "historical date" : nil
+        }
         if matches(anyYear, quote).contains(where: { printedYear(group($0, 1, in: quote)) == year }) {
             return "four digits"
         }
@@ -816,6 +856,7 @@ public enum DateRoute {
         let text = strip(s)
         if let year = datePolicy.oldStyleYear(text) { return year }
         if matches(dualYear, text).first?.range.location == 0 { return nil }
+        if let year = DateFieldEntry.filterYear(text), imageYears.contains(year) { return year }
         // The image route accepts year-prefixed model strings such as "1962-04-07".
         let head = String(text.prefix(while: { ("0"..."9").contains($0) }))
         guard let year = Int(head), head == String(year), imageYears.contains(year) else { return nil }
@@ -839,6 +880,7 @@ public enum DateRoute {
 
     /// Read a quoted image year or a complete day/month/two-digit-year date.
     public static func quotedYear(_ quote: String) -> Int? {
+        if let date = historicalDateline(quote) { return Self.date(date, isWithin: imageYears) ? date.year : nil }
         if let year = matches(anyYear, quote).lazy.compactMap({ printedYear(group($0, 1, in: quote)) })
             .first(where: { yearRange.contains($0) }) { return year }
         if let m = matches(numericYY, quote).first, let yy = Int(group(m, 1, in: quote)), imageYears.contains(1900 + yy) {
@@ -848,6 +890,7 @@ public enum DateRoute {
     }
 
     static func imageYearInQuote(_ year: Int, _ quote: String) -> Bool {
+        if let date = historicalDateline(quote) { return date.year == year && Self.date(date, isWithin: imageYears) }
         if matches(anyYear, quote).contains(where: { printedYear(group($0, 1, in: quote)) == year }) { return true }
         return year >= 1800
             && !matches(rx(#"(?<![0-9])'?"# + String(String(year).suffix(2)) + #"(?![0-9])"#), quote).isEmpty
@@ -903,6 +946,8 @@ public enum DateRoute {
 
     public struct Decision: Equatable, Sendable, Codable {
         public var year: Int?
+        /// The dateline's full historical value, retained as one field across saved runs.
+        public var historicalDate: ArchiveDate? = nil
         /// W47.ct-folder-date: a decade's first year (1960 for the 1960s) taken from a folder's range, with no year.
         public var decade: Int? = nil
         public var month: Int?
@@ -931,6 +976,12 @@ public enum DateRoute {
         /// W49.proc-metadata-unified-apply: what the one metadata call sent, when it gave the trace; a later re-decision
         /// (the numeric order at Finish, a Live image refresh) checks the quote against the same text.
         public var context: [String: String]? = nil
+
+        public var archiveDate: ArchiveDate? {
+            if let historicalDate { return historicalDate }
+            if let year { return ArchiveDate(year: year, month: month, day: day) }
+            return decade.flatMap(ArchiveDate.init(decade:))
+        }
     }
 
     /// One document's route. `traceRaw` is nil when the call failed; `image` nil when the pass was not sent.
@@ -1006,6 +1057,7 @@ public enum DateRoute {
             d.year = y; d.dateUncertain = false; d.evidenceClass = .text; d.step = 1
             // The quoted string and its line: the reply's own quote when it cites the document, else the rule's.
             let pick = rulePick(cands.filter { $0.year == y })
+            d.historicalDate = pick?.historicalDate
             var dated: Candidate? = nil
             var sources = [text]
             if cited == "self", check.verdict == "valid", let q = tr.evidence?["quote"] {
@@ -1018,7 +1070,7 @@ public enum DateRoute {
             }
             // W46.date-full-date: the month and day of the reply's own dated quote, else of the rule's dated form;
             // W46.date-full-date-ocr-forms: else of an OCR-damaged form of the year, in the quote, then the text.
-            (d.month, d.day) = withOCRForms(dated ?? pick, sources: sources, year: y)
+            if d.historicalDate == nil { (d.month, d.day) = withOCRForms(dated ?? pick, sources: sources, year: y) }
             // Owner, 2026-11-12 (a): the model's flag may add Date Uncertain to an explicit text year, never remove it.
             if tr.parsed, tr.uncertain { d.dateUncertain = true; d.modelFlagAdded = true }
         }
@@ -1038,8 +1090,9 @@ public enum DateRoute {
             // An unparsed or unchecked reply: the rule stage's explicit year stands (08-dating.md, "Fallback").
             if let p = rulePick(cands) {
                 d.year = p.year; d.dateUncertain = false; d.evidenceClass = .text; d.step = 1
+                d.historicalDate = p.historicalDate
                 d.quote = p.line; d.line = p.lineNo + 1
-                (d.month, d.day) = withOCRForms(p, sources: [text], year: p.year)
+                if p.historicalDate == nil { (d.month, d.day) = withOCRForms(p, sources: [text], year: p.year) }
                 if tr.parsed, tr.uncertain { d.dateUncertain = true; d.modelFlagAdded = true }
             }
             return d
@@ -1051,6 +1104,8 @@ public enum DateRoute {
             // W46.p16-stamp-own-date (owner, 2026-11-18): it keeps its month and day, read as an image date's are.
             let stamped = ev?.isStamp == true
             d.year = y; d.dateUncertain = stamped; d.evidenceClass = stamped ? .stamp : .image; d.step = 2
+            d.historicalDate = ev.flatMap { explicitHistoricalDate($0.quote, in: imageYears) }.flatMap { $0.year == y ? $0 : nil }
+            if d.historicalDate != nil { return d }
             // The month and day of the quoted date the year rests on, unless the reply's document month names another.
             // W46.date-full-date-ocr-forms: an OCR-damaged form in the quote counts too, and a quote of the year with no
             // dated form takes the reply's document month.
@@ -1071,7 +1126,10 @@ public enum DateRoute {
             d.quote = st.quote; d.page = st.page; d.place = st.place
             // Only where it is the page's only stamped date: the earliest of several is not the page's only date.
             if image.secondRole.count == 1 {
-                (d.month, d.day) = withOCRForms(datedIn(st.quote, year: y), sources: [st.quote], year: y)
+                d.historicalDate = explicitHistoricalDate(st.quote, in: imageYears).flatMap { $0.year == y ? $0 : nil }
+                if d.historicalDate == nil {
+                    (d.month, d.day) = withOCRForms(datedIn(st.quote, year: y), sources: [st.quote], year: y)
+                }
             }
             return d
         }

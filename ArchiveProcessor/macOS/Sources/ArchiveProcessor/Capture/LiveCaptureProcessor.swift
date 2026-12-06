@@ -1537,7 +1537,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let catalogueTags = EntityRunPolicy.catalogueTags(
             tags, withholdingSender: tags.authorName != nil
                 && EntityRunPolicy.withholdsTaggingSender(liveEntityInputs(results: results, config: config)))
-        let dateIsUserSet = (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
+        let dateIsUserSet = mac?.historicalDate != nil || (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
         let subjectsAreUserSet = !(mac?.subjects.isEmpty ?? true)
         let outputImageFile = config.outputImageFile, pdfImageMB = config.pdfImageMB, exportedImageMB = config.exportedImageMB, textColumns = config.textColumns
         var options = PDFGenerator.TextLayerOptions.from(liveSettings(config))
@@ -1812,7 +1812,8 @@ final class LiveCaptureProcessor: ObservableObject {
     private func liveDating(group: CaptureGroup, segment: DocumentSegment, results: [OCRResult], tags: GeneratedTags,
                             mac: MacSegmentTags?, config: SessionProcessingConfig) async -> DateRoute.Decision? {
         guard group.type == .document, config.taggingMode == .automatic, (mac?.subjects ?? []).isEmpty,
-              !tags.ocrFailed, (mac?.year ?? group.year) == nil, !segment.combinedText.isEmpty else { return nil }
+              !tags.ocrFailed, mac?.historicalDate == nil, (mac?.year ?? group.year) == nil,
+              !segment.combinedText.isEmpty else { return nil }
         let settings = liveSettings(config)
         let datePolicy = DateRoute.policySetting(settings)
         let imageEveryDocument = settings[SettingsKey.dateImageEveryDocument.rawValue]?.value.bool ?? false
@@ -1838,7 +1839,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let pages = zip(segment.pdfURLs, results).map { (url: $0, rotation: $1.rotationDegrees) }
         let backend = DateRoute.Backend(provider: config.textProvider, model: config.textModel, apiKey: config.textAPIKey,
                                         gateway: config.textGateway, localAgent: config.textLocalAgent)
-        let dating = (mac?.year ?? group.year) == nil
+        let dating = mac?.historicalDate == nil && (mac?.year ?? group.year) == nil
             ? DateRoute.Input(text: DateRoute.ownText(segment), near: [], pages: Array(pages.prefix(DateRoute.imagePages)))
             : nil
         var gatewayFields = false
@@ -1884,13 +1885,21 @@ final class LiveCaptureProcessor: ObservableObject {
                                   group: CaptureGroup) -> GeneratedTags {
         var tags = preDating
         dating?.apply(to: &tags)
+        if let date = mac?.historicalDate {
+            TypedDateTags.write(TypedDateTags.components(date), to: &tags)
+            tags.dateUncertain = false
+            if let mac { tags.quality = mac.quality }
+            return tags
+        }
         // W49.proc-fix-s040: a typed year other than the one read replaces the whole date, so the day and month read
         // from another date do not stay on it; a typed month other than the one read drops the read day the same way.
         if let y = mac?.year ?? group.year {
             if tags.year != String(y) { tags.month = nil; tags.day = nil }
+            tags.historicalDate = nil
             tags.year = String(y); tags.dateUncertain = false
         }
-        if let m = mac?.month ?? group.month, let mt = GeneratedTags.monthTag(m), tags.year?.hasSuffix("s") != true {
+        if let m = mac?.month ?? group.month, let mt = GeneratedTags.monthTag(m),
+           tags.historicalDate == nil, tags.year?.hasSuffix("s") != true {
             if tags.month != mt { tags.day = nil }
             tags.month = mt
         }
@@ -1932,12 +1941,13 @@ final class LiveCaptureProcessor: ObservableObject {
         guard want != seg.dating else { return false }
         let mac = session.macTags[seg.groupId]
         let tags = Self.datedTags(preDating, dating: want, mac: mac, group: group)
-        seg.dateIsUserSet = (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
+        seg.dateIsUserSet = mac?.historicalDate != nil || (mac?.year ?? group.year) != nil || (mac?.month ?? group.month) != nil
         seg.dating = want
         seg.baseTags = tags.allTags
         seg.catalogueTags.year = tags.year
         seg.catalogueTags.month = tags.month
         seg.catalogueTags.day = tags.day
+        seg.catalogueTags.historicalDate = tags.historicalDate
         seg.catalogueTags.dateUncertain = tags.dateUncertain
         return true
     }

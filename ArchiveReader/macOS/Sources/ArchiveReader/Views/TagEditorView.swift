@@ -185,7 +185,8 @@ struct TagEditorView: View {
             dateAmbiguityNotice(files)
             dateField(.own, placeholder: placeholder(.own, files), width: 190)
                 .help("The document’s own date. Type a year (1958), a decade (1950s), a month (March 1958) or a day "
-                      + "(12 March 1958 or 1958-03-12); empty the field to remove the date.")
+                      + "(12 March 1958). For a date before the Common Era, type 44 BCE. For a range, type "
+                      + "1775..1783. Empty the field to remove the date.")
                 .accessibilityIdentifier("ar.tagEditor.date")
             if let hint = fieldHint(.own) { hint }
             // One field is one whole date, so over files whose dates differ it replaces each file's date (the review:

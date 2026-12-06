@@ -8,12 +8,13 @@ import ArchiveCore
 import ArchiveNotesCore
 
 extension ItemSummary {
-    /// Human-readable date for the Date column, derived from `date` + `datePrecision` per the SPEC
-    /// facets (decade / year / month / day). `nil` when the item has no date (cell shows "—").
+    /// Human-readable date for the Date column. `nil` when the item has no date (cell shows "—").
     var displayDate: String? { Self.displayDate(date, precision: datePrecision) }
 
     private static func displayDate(_ date: String?, precision: Item.DatePrecision?) -> String? {
         guard let date, !date.isEmpty else { return nil }
+        if let shared = Item.archiveDate(date, precision: precision) { return shared.display }
+        // Keep showing older hand-written fields, including Julian days that Core's wire omits.
         switch precision {
         case .decade:
             return "\(date)s"                                  // "1970" → "1970s"
@@ -28,6 +29,8 @@ extension ItemSummary {
             guard p.count >= 3, let m = Int(p[1]), let name = Self.monthName(m), let d = Int(p[2])
             else { return date }
             return "\(name) \(d), \(p[0])"                      // "1970-03-05" → "Mar 5, 1970"
+        case .interval:
+            return date
         }
     }
 

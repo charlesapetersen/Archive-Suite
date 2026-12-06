@@ -298,11 +298,12 @@ public enum AdoptionProposalRules {
 
         // A Year supersedes a Decade (SPEC/tag-format.md); a Month needs its Year and a Day its Month.
         let full = tags.year.flatMap { ArchiveDate(year: $0, month: tags.month?.number, day: tags.day) }
-        let date = full ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
+        let date = tags.ownDate ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
         if let date {
             var tokens = [tags.yearToken, tags.monthToken, tags.dayToken].compactMap { $0 }
             if tags.year == nil, let decade = tags.decadeToken { tokens.append(decade) }
             if tags.year != nil, let decade = tags.decadeToken { tokens.append("\(decade) superseded") }
+            if tags.historicalDate != nil { tokens = TagEditing.dateTokens(for: date) }
             proposal.documentDate = .init(value: date.wireValue, uncertain: tags.dateUncertain,
                                           checked: tags.checkedFields.contains(.date), rule: "date-tags",
                                           evidence: tokens.joined(separator: ", "))

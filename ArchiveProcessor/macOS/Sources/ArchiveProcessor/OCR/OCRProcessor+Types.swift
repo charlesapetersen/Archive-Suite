@@ -329,7 +329,7 @@ struct SegmentTagData {
     /// Take an auto-date reply: as the date it names when it names one, so what is written is what the field shows
     /// (no unseen Day beside a year), else verbatim, so the field shows the reply for fixing.
     mutating func setDate(fromReply reply: GeneratedTags) {
-        if let d = TypedDateTags.date(year: reply.year, month: reply.month, day: reply.day) { ownDate = d; return }
+        if let d = TypedDateTags.date(in: reply) { ownDate = d; return }
         (year, month, day) = (reply.year ?? "", reply.month ?? "", reply.day ?? "")
     }
     /// Fill the date from the dating route's decision and remember what it filled.
@@ -411,9 +411,7 @@ struct ManualTagSegment: Identifiable {
     }
     var ownDateTags: GeneratedTags {
         var tags = GeneratedTags()
-        tags.year = year.isEmpty ? nil : year
-        tags.month = OCRProcessor.normalizeMonth(month)
-        tags.day = OCRProcessor.normalizeDay(day)
+        TypedDateTags.write(dateComponents, to: &tags)
         tags.dateUncertain = dateUncertain
         return tags
     }
@@ -443,7 +441,7 @@ struct ManualTagSegment: Identifiable {
     /// Take an auto-date reply: as the date it names when it names one, so what is written is what the field shows
     /// (no unseen Day beside a year), else verbatim, so the field shows the reply for fixing.
     mutating func setDate(fromReply reply: GeneratedTags) {
-        if let d = TypedDateTags.date(year: reply.year, month: reply.month, day: reply.day) {
+        if let d = TypedDateTags.date(in: reply) {
             (year, month, day) = TypedDateTags.components(d).tuple
             return
         }

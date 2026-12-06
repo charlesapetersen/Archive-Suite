@@ -1,37 +1,68 @@
 import Foundation
 
-/// One whole date value with its own precision (decade / year / month / day). Used for a role-labelled
-/// date that must travel as a single unit so its precision can never cross-pair with another role's
-/// components — W37.dual-date's covering-letter ("sent with") date. The item's own date keeps the
-/// separate Year/Month/Day/Decade facets (`DocumentTags`). See SPEC/tag-format.md §Sent-with date.
+/// One archival date at its recorded precision, or a closed interval with independently precise
+/// endpoints. Years use astronomical numbering internally: 1 is 1 CE, 0 is 1 BCE, -1 is 2 BCE.
 public struct ArchiveDate: Sendable, Hashable, Codable {
     public enum Precision: String, Sendable, Codable, CaseIterable {
-        case decade, year, month, day
+        case decade, year, month, day, interval
     }
 
-    /// The year; for `.decade` precision, the decade START year (1950 for "1950s").
+    public static let supportedYears = -9999...9999
+
+    /// For an interval these components describe its start.
     public let year: Int
     public let month: Int?
     public let day: Int?
     public let precision: Precision
 
-    /// A decade value ("1950s"). `nil` unless `start` is a 3–4 digit year ending in 0.
-    public init?(decade start: Int) {
-        guard (100...9990).contains(start), start % 10 == 0 else { return nil }
-        year = start; month = nil; day = nil; precision = .decade
+    private indirect enum Extent: Sendable, Hashable {
+        case interval(ArchiveDate, ArchiveDate)
     }
 
-    /// A year, year-month or year-month-day value. A day needs a month; a day must exist in that month
-    /// (Gregorian leap years). `nil` for anything out of range — never a coerced value.
+    private let extent: Extent?
+
+    public var endpoints: (start: ArchiveDate, end: ArchiveDate)? {
+        guard case let .interval(start, end)? = extent else { return nil }
+        return (start, end)
+    }
+
+    /// Decade shorthand retains its established CE spelling and bounds.
+    public init?(decade start: Int) {
+        guard (100...9990).contains(start), start % 10 == 0 else { return nil }
+        year = start
+        month = nil
+        day = nil
+        precision = .decade
+        extent = nil
+    }
+
+    /// A year, month or day in the proleptic Gregorian calendar.
     public init?(year: Int, month: Int? = nil, day: Int? = nil) {
-        guard (100...9999).contains(year) else { return nil }
+        guard Self.supportedYears.contains(year) else { return nil }
         if let month { guard (1...12).contains(month) else { return nil } }
         if let day {
             guard let month, (1...Self.daysIn(month: month, year: year)).contains(day) else { return nil }
         }
-        self.year = year; self.month = month; self.day = day
+        self.year = year
+        self.month = month
+        self.day = day
         precision = day != nil ? .day : (month != nil ? .month : .year)
+        extent = nil
     }
+
+    /// Endpoints are inclusive at their recorded precision. For example, March through June ends on June 30.
+    public init?(start: ArchiveDate, end: ArchiveDate) {
+        guard start.precision != .interval, end.precision != .interval,
+              start.sortKey <= end.endSortKey else { return nil }
+        year = start.year
+        month = start.month
+        day = start.day
+        precision = .interval
+        extent = .interval(start, end)
+    }
+
+    /// Keep short numbers and signed years in a labelled Finder token so existing numeric subjects stay subjects.
+    public var requiresWholeDateTag: Bool { precision == .interval || year < 100 }
 
     /// Codable as the single wire string ("1958-03"), decoded through the strict parser, so a
     /// persisted value can never hold components the failable initialisers would reject.
@@ -49,16 +80,23 @@ public struct ArchiveDate: Sendable, Hashable, Codable {
         try c.encode(wireValue)
     }
 
-    /// The SPEC sort key (`year * 10_000 + month * 100 + day`), via the one shared formula.
-    public var sortKey: Int {
-        precision == .decade
-            ? DocumentTags.sortDateKey(year: nil, month: nil, day: nil, decade: year)!
-            : DocumentTags.sortDateKey(year: year, month: month, day: day, decade: nil)!
+    /// Chronological order uses the start and retains the established positions for imprecise dates.
+    public var sortKey: Int { year * 10_000 + (month ?? 0) * 100 + (day ?? 0) }
+
+    /// Inclusive last day covered by the date, including its implied precision.
+    public var endSortKey: Int {
+        switch precision {
+        case .interval: return endpoints!.end.endSortKey
+        case .decade: return (year + 9) * 10_000 + 1231
+        case .year: return year * 10_000 + 1231
+        case .month: return sortKey + Self.daysIn(month: month!, year: year)
+        case .day: return sortKey
+        }
     }
 
-    /// The wire value: "1958", "1958-03", "1958-03-12" or "1950s".
     public var wireValue: String {
         switch precision {
+        case .interval: return endpoints!.start.wireValue + ".." + endpoints!.end.wireValue
         case .decade: return "\(year)s"
         case .year: return String(year)
         case .month: return String(format: "%d-%02d", year, month!)
@@ -66,18 +104,26 @@ public struct ArchiveDate: Sendable, Hashable, Codable {
         }
     }
 
-    /// Parse a wire value strictly: 3–4 ASCII year digits with no leading zero, zero-padded two-digit
-    /// month/day, or a decade "NNN0s". Anything else (including a valid-looking but impossible date such
-    /// as "1958-02-30") is `nil`, so the token stays a verbatim subject rather than inventing a date.
+    /// Strict canonical wire spelling. Years have no leading zeros, months and days have two digits,
+    /// and intervals have exactly two endpoints separated by two dots.
     public static func parse(wireValue s: String) -> ArchiveDate? {
+        let parts = s.components(separatedBy: "..")
+        if parts.count == 1 { return parsePoint(parts[0]) }
+        guard parts.count == 2, let start = parsePoint(parts[0]), let end = parsePoint(parts[1]) else { return nil }
+        return ArchiveDate(start: start, end: end)
+    }
+
+    private static func parsePoint(_ s: String) -> ArchiveDate? {
         guard s.allSatisfy(\.isASCII) else { return nil }
         if s.hasSuffix("s") {
-            let digits = String(s.dropLast())
-            guard let y = strictYear(digits) else { return nil }
+            guard let y = parseYear(String(s.dropLast())) else { return nil }
             return ArchiveDate(decade: y)
         }
-        let parts = s.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
-        guard (1...3).contains(parts.count), let y = strictYear(parts[0]) else { return nil }
+        let magnitude = s.first == "-" ? s.dropFirst() : s[...]
+        let parts = magnitude.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+        guard let first = parts.first else { return nil }
+        let yearText = (s.first == "-" ? "-" : "") + first
+        guard (1...3).contains(parts.count), let y = parseYear(yearText) else { return nil }
         var month: Int?
         var day: Int?
         if parts.count >= 2 { guard let m = twoDigits(parts[1]) else { return nil }; month = m }
@@ -85,21 +131,33 @@ public struct ArchiveDate: Sendable, Hashable, Codable {
         return ArchiveDate(year: y, month: month, day: day)
     }
 
-    /// Display form matching `DocumentTags.displayDate`: "1958", "Mar 1958", "Mar 12, 1958", "1950s".
+    public static func yearDisplay(_ year: Int) -> String {
+        if year <= 0 { return "\(1 - year) BCE" }
+        if year < 100 { return "\(year) CE" }
+        return String(year)
+    }
+
     public var display: String {
         switch precision {
+        case .interval: return endpoints!.start.display + " – " + endpoints!.end.display
         case .decade: return "\(year)s"
-        case .year: return String(year)
+        case .year: return Self.yearDisplay(year)
         case .month, .day:
             let mon = DocumentTags.monthNames[month! - 1].prefix(3)
-            if let day { return "\(mon) \(day), \(year)" }
-            return "\(mon) \(year)"
+            let displayedYear = Self.yearDisplay(year)
+            if let day { return "\(mon) \(day), \(displayedYear)" }
+            return "\(mon) \(displayedYear)"
         }
     }
 
-    private static func strictYear(_ s: String) -> Int? {
-        guard (3...4).contains(s.count), s.allSatisfy({ ("0"..."9").contains($0) }),
-              let y = Int(s), String(y) == s else { return nil }
+    /// Display form suitable for seeding a shared date field, including a parseable interval separator.
+    public var entryText: String {
+        guard let endpoints else { return display }
+        return endpoints.start.display + " .. " + endpoints.end.display
+    }
+
+    private static func parseYear(_ s: String) -> Int? {
+        guard let y = Int(s), supportedYears.contains(y), String(y) == s else { return nil }
         return y
     }
 
@@ -141,10 +199,7 @@ public enum SentWithTag {
     }
 }
 
-/// A closed date range over SPEC sort keys (`year * 10_000 + month * 100 + day`). Each date value is
-/// tested on its own: BOTH bounds must be satisfied by the SAME value, so a document dated 1950 and
-/// sent with a 1970 letter never matches 1960–1965. Year-only and decade values keep their sort-key
-/// position (1950s → 19500000); this is not interval overlap.
+/// Inclusive optional bounds in the SPEC sort-key space. Each date role is evaluated on its own.
 public struct DateRangeFilter: Sendable, Hashable, Codable {
     public var lower: Int?
     public var upper: Int?
@@ -154,8 +209,18 @@ public struct DateRangeFilter: Sendable, Hashable, Codable {
     /// Whole-year bounds: `fromYear` January 1 (key `y*10_000`, so a year-only value of that year is
     /// inside) through the end of `toYear`.
     public init(fromYear: Int?, toYear: Int?) {
-        lower = fromYear.map { $0 * 10_000 }
-        upper = toYear.map { $0 * 10_000 + 1231 }
+        // Old saved filters can contain any Int. Years beyond the model have the same effect
+        // as the immediately preceding or following year, without overflowing the key arithmetic.
+        let minimum = ArchiveDate.supportedYears.lowerBound - 1
+        let maximum = ArchiveDate.supportedYears.upperBound + 1
+        lower = fromYear.map { min(max($0, minimum), maximum) * 10_000 }
+        upper = toYear.map { min(max($0, minimum), maximum) * 10_000 + 1231 }
+    }
+
+    /// The year component of a sort key, including dates earlier than 1 CE.
+    public static func year(forSortKey key: Int) -> Int {
+        let (year, remainder) = key.quotientAndRemainder(dividingBy: 10_000)
+        return remainder < 0 ? year - 1 : year
     }
 
     public var isUnbounded: Bool { lower == nil && upper == nil }
@@ -163,6 +228,14 @@ public struct DateRangeFilter: Sendable, Hashable, Codable {
     public func contains(_ key: Int) -> Bool {
         if let lower, key < lower { return false }
         if let upper, key > upper { return false }
+        return true
+    }
+
+    /// A partial date or an interval matches if any day it covers is in the requested bounds.
+    public func overlaps(_ date: ArchiveDate) -> Bool {
+        if let lower, let upper, lower > upper { return false }
+        if let lower, date.endSortKey < lower { return false }
+        if let upper, date.sortKey > upper { return false }
         return true
     }
 

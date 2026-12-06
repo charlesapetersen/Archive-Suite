@@ -255,9 +255,9 @@ public struct NotesAdvancedSearch: Codable, Equatable, Sendable {
         case .quality: return rule.qualities.contains(item.quality ?? 0) == positive
         case .date:
             let roles = rule.dateRole.roles
-            if rule.op == .undated { return !roles.contains { item.hasDate(for: $0) { _ in true } } }
+            if rule.op == .undated { return !roles.contains { item.hasDate(for: $0, overlapping: .init()) } }
             guard let bounds = rule.dateBounds else { return nil }
-            return roles.contains { item.hasDate(for: $0, where: bounds.contains) }
+            return roles.contains { item.hasDate(for: $0, overlapping: bounds) }
         case .uncertainDate:
             return (item.dateUncertain || item.sentWithUncertain || item.additionalDates.contains(where: \.uncertain))
                 == positive
@@ -303,8 +303,8 @@ extension NotesAdvancedSearch {
         }
         if f.dateFrom != nil || f.dateTo != nil {
             var r = NotesSearchRule(field: .date, op: .between)
-            r.text = f.dateFrom.map { Self.keyText($0, upper: false) } ?? ""
-            r.text2 = f.dateTo.map { Self.keyText($0, upper: true) } ?? ""
+            r.text = f.dateFrom.map { AdvancedSearchText.boundText($0, upper: false) } ?? ""
+            r.text2 = f.dateTo.map { AdvancedSearchText.boundText($0, upper: true) } ?? ""
             r.dateRole = f.dateRangeRoles
             rules.append(r)
         }
@@ -314,15 +314,6 @@ extension NotesAdvancedSearch {
             var r = NotesSearchRule(field: .title); r.text = title; rules.append(r)
         }
         self.init(combine: .all, rules: rules)
-    }
-
-    /// A filter-bar date bound as the text a date rule reads. The bar sets whole years (`year*10000` and
-    /// `year*10000 + 1231`), which read back as the year; any other key is written as its full date.
-    private static func keyText(_ key: Int, upper: Bool) -> String {
-        let y = key / 10_000, md = key % 10_000
-        if md == (upper ? 1231 : 0) { return String(y) }
-        let m = max(md / 100, 1), d = max(md % 100, 1)
-        return String(format: "%04d-%02d-%02d", y, m, d)
     }
 
     /// `self` narrowed by `more`: both must match. Flat when `self` is "all", else `self` becomes a group.

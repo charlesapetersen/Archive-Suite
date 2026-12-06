@@ -90,6 +90,24 @@ final class DualDateLibraryTests: XCTestCase {
         XCTAssertFalse(either(1960, 1965).matches(split))
     }
 
+    func testHistoricalIntervalsMatchAtEitherBoundaryAndSortByTheirStart() {
+        let older = file("older", ["Date -60"])
+        let period = file("period", ["Date -43..14", "Sent With 1958-03..1958-06"])
+        let later = file("later", ["Date 10"])
+        XCTAssertEqual(LibrarySort.sorted([later, period, older], by: LibrarySort.default).map(\.name),
+                       ["older", "period", "later"])
+        XCTAssertEqual(either(-42, -42).matchingDateRoles(period), [.own])
+        XCTAssertEqual(either(14, 14).matchingDateRoles(period), [.own])
+        XCTAssertTrue(either(15, 15).matchingDateRoles(period).isEmpty)
+        XCTAssertEqual(either(1958, 1958).matchingDateRoles(period), [.sentWith])
+        XCTAssertFalse(period.dateCellIsSpeculative, "a range carries its own precision")
+        XCTAssertEqual(period.dateCellText, "44 BCE – 14 CE · sent Mar 1958 – Jun 1958")
+
+        let filter = LibraryFilter(dateFromYear: -43, dateToYear: 14)
+        XCTAssertEqual(filter.dateYearsSummary, "44 BCE – 14 CE")
+        XCTAssertEqual(AdvancedSearch(filter: filter, fullTextQuery: "").rules.first { $0.field == .date }?.text, "44 BCE")
+    }
+
     func testUndatedNeverMatchesAnActiveRangeAndInactiveMatchesAll() {
         let undated = file("u.pdf", ["Report"])
         XCTAssertFalse(LibraryFilter(dateFromYear: 1900, dateToYear: nil).matches(undated))

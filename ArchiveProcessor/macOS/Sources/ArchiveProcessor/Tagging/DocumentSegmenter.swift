@@ -177,7 +177,7 @@ enum EnclosureDates {
     /// form a real date (e.g. Feb 30) — a disputed cover date is left for review, not silently truncated.
     static func ownDate(of tags: GeneratedTags) -> ArchiveDate? {
         guard !tags.ocrFailed else { return nil }
-        return TypedDateTags.date(year: tags.year, month: tags.month, day: tags.day)
+        return TypedDateTags.date(in: tags)
     }
 
     /// Set (or clear) `tags.sentWith` / `sentWithUncertain` from the covering letter's final tags.

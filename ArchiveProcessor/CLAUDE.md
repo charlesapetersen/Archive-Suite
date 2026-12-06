@@ -93,8 +93,11 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
 - **Date tags (most important):** year `1968` or decade `1970s` (a decade only typed by hand; the LLM never emits it; written verbatim);
   month `MM Month`. Date undetermined: estimate the year from surrounding documents, **never estimate the month**,
   always add `Date Uncertain`.
-- **Typing a date:** each card has one Date field, read by ArchiveCore `DateFieldEntry.archiveDate` (the suite's one
-  date field), stored as the same Year/Month/Day strings (`Tagging/TypedDateTags.swift`); Sent with is folded below it. Unreadable text disables Save. Live Capture keeps a year and month.
+- **Typing a date:** each card has one Date field, read by ArchiveCore `DateFieldEntry.archiveDate`. Its help
+  gives historical examples (`44 BCE`, `14 CE`, `1775..1783`). Early years and intervals travel as one date
+  through review, recovery, and filing. Sent with is folded below the Date field. Unreadable text disables
+  Save. The Mac Live Capture card accepts the same historical forms and still keeps ordinary dates at year
+  or month precision. The dating route recognizes whole historical datelines within the collection’s configured bounds.
 - **Subjects:** 2–6 per document, general but not too general. Box photos → `Red`; folder photos → `Purple`.
 - **`Unread`** comes last on PDFs and exported originals in `.automatic`, `.autoDate` and `.human`.
   Pass `TaggingMode.stampsUnread` to the required `MacOSTagger.applyTags(stampUnread:)` argument (W16.cfg6-fu).

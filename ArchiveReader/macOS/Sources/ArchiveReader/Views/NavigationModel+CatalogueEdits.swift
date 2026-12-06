@@ -506,12 +506,14 @@ extension NavigationModel {
                 .map { date(.documentDate, $0, uncertain: own?.uncertain ?? false) }
         case .setMonth(let month):
             return own.flatMap { prior in
-                ArchiveDate(year: prior.date.year, month: month, day: month == nil ? nil : prior.date.day)
+                guard prior.date.precision != .interval else { return nil }
+                return ArchiveDate(year: prior.date.year, month: month, day: month == nil ? nil : prior.date.day)
                     .map { date(.documentDate, $0, uncertain: prior.uncertain) }
             }
         case .setDay(let day):
             return own.flatMap { prior in
-                ArchiveDate(year: prior.date.year, month: prior.date.month, day: day)
+                guard prior.date.precision != .interval else { return nil }
+                return ArchiveDate(year: prior.date.year, month: prior.date.month, day: day)
                     .map { date(.documentDate, $0, uncertain: prior.uncertain) }
             }
         case .setQuality: return nil

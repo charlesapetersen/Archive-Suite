@@ -43,10 +43,10 @@ public enum TagEditing {
     private static func checkEffect(of op: TagEditOp, given tags: DocumentTags) -> (CheckableField, Bool)? {
         switch op {
         case .setDate(let d): return (.date, d != nil)
-        case .setYear(let y): return (.date, y != nil || tags.decade != nil)
-        case .setMonth, .setDay: return (.date, tags.year != nil || tags.decade != nil)
+        case .setYear(let y): return (.date, y != nil)
+        case .setMonth, .setDay: return (.date, tags.ownSortDate != nil)
         // Saying a date is uncertain takes back its check; saying it is certain checks it.
-        case .setDateUncertain(let on): return (.date, !on && (tags.year != nil || tags.decade != nil))
+        case .setDateUncertain(let on): return (.date, !on && (tags.ownSortDate != nil))
         case .setSentWith(let d): return (.sentWith, d != nil)
         case .setSentWithUncertain(let on): return (.sentWith, !on && tags.sentWith != nil)
         default: return nil
@@ -73,7 +73,7 @@ public enum TagEditing {
             if on {
                 // A date is checked only where there is one, so a group's "check all" skips the undated files.
                 // Item fields are on page 2, which tags cannot see: the caller checks only a value it shows.
-                let hasNoValue = (field == .date && tags.year == nil && tags.decade == nil)
+                let hasNoValue = (field == .date && tags.ownSortDate == nil)
                     || (field == .sentWith && tags.sentWith == nil)
                 return tags.checkedFields.contains(field) || hasNoValue ? TagDelta() : TagDelta(add: [field.token])
             }
@@ -84,8 +84,11 @@ public enum TagEditing {
         case .removeSubject(let s):
             return TagDelta(remove: [s])
         case .setYear(let y):
-            // Year supersedes Decade: remove both yearToken and decadeToken (prevents orphaned hidden decade).
-            let remove = (tags.yearToken.map { [$0] } ?? []) + (tags.decadeToken.map { [$0] } ?? [])
+            if let y, !ArchiveDate.supportedYears.contains(y) { return TagDelta() }
+            if tags.historicalDate != nil || y.map({ $0 < 100 }) == true {
+                return delta(for: .setDate(y.flatMap { ArchiveDate(year: $0) }), given: tags)
+            }
+            let remove = [tags.yearToken, tags.decadeToken].compactMap { $0 }
             return TagDelta(add: y.map { [String($0)] } ?? [], remove: remove)
         case .setMonth(let m):
             return TagDelta(add: m.map { [monthToken($0)] } ?? [], remove: tags.monthToken.map { [$0] } ?? [])
@@ -95,7 +98,7 @@ public enum TagEditing {
             // Names ONLY the tokens this file consumed for the four facets, as `setYear` does. The same tokens
             // already there (in any order), or the same date in an older spelling (`03 March`): no write, so an
             // unchanged field never rewrites a file's Month tag to drop its zero.
-            let remove = [tags.yearToken, tags.monthToken, tags.dayToken, tags.decadeToken].compactMap { $0 }
+            let remove = [tags.yearToken, tags.monthToken, tags.dayToken, tags.decadeToken, tags.historicalDateToken].compactMap { $0 }
             let add = d.map(dateTokens(for:)) ?? []
             let present = remove.map { token -> String in
                 let t = token.trimmingCharacters(in: .whitespaces)
@@ -171,6 +174,7 @@ public enum TagEditing {
 
     /// The facet tokens an own date is written as: `1950s`; `1958`; `1958`, `3 March`; `1958`, `3 March`, `Day 12`.
     public static func dateTokens(for d: ArchiveDate) -> [String] {
+        if d.requiresWholeDateTag { return [DocumentTags.historicalDatePrefix + d.wireValue] }
         if d.precision == .decade { return ["\(d.year)s"] }
         return [String(d.year)] + (d.month.map { [monthToken($0)] } ?? []) + (d.day.map { ["Day \($0)"] } ?? [])
     }

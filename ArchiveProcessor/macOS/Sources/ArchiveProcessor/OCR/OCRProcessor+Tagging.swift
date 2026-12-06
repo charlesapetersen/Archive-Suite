@@ -413,6 +413,28 @@ extension OCRProcessor {
         guard index >= 0, index < preGroupedMonths.count, let m = preGroupedMonths[index] else { return nil }
         return GeneratedTags.monthTag(m)
     }
+    func captureHistoricalDate(at index: Int) -> ArchiveDate? {
+        preGroupedHistoricalDates.indices.contains(index) ? preGroupedHistoricalDates[index] : nil
+    }
+
+    /// A Mac-entered date remains a user fact when a staged capture is processed without generated tags.
+    func applyCaptureHistoricalDatesWithoutTagging(runConfig: SessionProcessingConfig?) {
+        guard lateRunOutputSettings(for: runConfig).taggingMode == .none else { return }
+        for index in preGroupedHistoricalDates.indices where jobs.indices.contains(index) {
+            let job = jobs[index]
+            guard Self.structureTag(for: Self.taggedClassification(of: job)) == nil,
+                  let date = preGroupedHistoricalDates[index], let outputPDF = outputURLMap[job.sourceURL],
+                  !OutputFileSafety.isSameFile(outputPDF, job.sourceURL),
+                  var tokens = try? MacOSTagger.readTags(from: outputPDF) else { continue }
+            let values = TagEditing.dateTokens(for: date)
+            guard !values.allSatisfy(tokens.contains) else { continue }
+            tokens.append(contentsOf: values)
+            if tagOutput(tokens, at: outputPDF, source: job.sourceURL,
+                         appColor: Self.authoritativeColor(forJob: job), colorIsAuthoritative: true, stampUnread: false) {
+                jobs[index].appliedTags.append(contentsOf: values)
+            }
+        }
+    }
     /// Rating supplied by the current phone wire or a prior Live Capture Mac card.
     private func phoneQuality(at index: Int) -> Int {
         guard index >= 0, index < preGroupedQualities.count,
@@ -730,17 +752,18 @@ extension OCRProcessor {
             let phoneFileIdx = seg.pdfURLs.first.flatMap { url in jobs.firstIndex(where: { $0.sourceURL == url }) }
             let phoneYear = phoneFileIdx.flatMap { phoneYearTag(at: $0) }
             let phoneMonth = phoneFileIdx.flatMap { phoneMonthTag(at: $0) }
+            let historical = phoneFileIdx.flatMap { captureHistoricalDate(at: $0) }
             let prefilledQuality = phoneFileIdx.map { phoneQuality(at: $0) } ?? 0
             // W37: seed the segmenter's PROPOSED enclosure relation for the owner to confirm, re-point, or clear.
             let coverIndex = Self.validCoverIndex(of: i, in: segments)
             manual.append(ManualTagSegment(
                 segmentIndex: i,
                 images: images,
-                year: phoneYear ?? "",
-                month: phoneMonth ?? "",
+                year: historical?.wireValue ?? phoneYear ?? "",
+                month: historical == nil ? phoneMonth ?? "" : "",
                 subjectTags: ["Unread"],
                 quality: prefilledQuality,
-                dateLoading: mode == .autoDate && phoneYear == nil && phoneMonth == nil,
+                dateLoading: mode == .autoDate && phoneYear == nil && phoneMonth == nil && historical == nil,
                 enclosureOfSegmentIndex: coverIndex,
                 proposedEnclosureOfSegmentIndex: coverIndex,
                 enclosureCoverName: coverIndex.flatMap { segments[$0].pdfURLs.first?.lastPathComponent }
@@ -1547,9 +1570,7 @@ extension OCRProcessor {
             let manualData = tagsByPages[seg.pdfURLs]
             let data = manualData ?? SegmentTagData()
             var gtags = GeneratedTags()
-            gtags.year = data.year.isEmpty ? nil : data.year
-            gtags.month = Self.normalizeMonth(data.month)
-            gtags.day = Self.normalizeDay(data.day)
+            TypedDateTags.write(data.dateComponents, to: &gtags)
             gtags.dateUncertain = data.dateUncertain
             gtags.subjectTags = data.subjectTags
             gtags.quality = data.quality
@@ -1679,6 +1700,7 @@ extension OCRProcessor {
             let firstFileIndex = manualSegImages[range.lowerBound].fileIndex
             if let y = phoneYearTag(at: firstFileIndex) { seed.year = y }
             if let mo = phoneMonthTag(at: firstFileIndex) { seed.month = mo }
+            if let date = captureHistoricalDate(at: firstFileIndex) { seed.ownDate = date }
             seed.quality = phoneQuality(at: firstFileIndex)
             manualSegDraftTags = seed
         }
@@ -2228,7 +2250,9 @@ extension OCRProcessor {
         let seg = snapshot[i]
         guard !seg.isBox, !seg.isFolder, localImage || !seg.combinedText.isEmpty,
               let first = seg.pdfURLs.first else { return nil }
-        if let fileIdx = jobBySource[first], phoneYearTag(at: fileIdx) != nil { return nil }
+        if let fileIdx = jobBySource[first], phoneYearTag(at: fileIdx) != nil || captureHistoricalDate(at: fileIdx) != nil {
+            return nil
+        }
         let near: [DateRoute.Neighbour]
         if localImage {
             let folder = first.deletingLastPathComponent()
@@ -2313,14 +2337,24 @@ extension OCRProcessor {
         dating?.apply(to: &tags)
         var phoneMonth: String?
         var phoneYear: String?
+        var captureDate: ArchiveDate?
         if let firstURL = segment.pdfURLs.first,
            let fileIdx = jobs.firstIndex(where: { $0.sourceURL == firstURL }) {
             phoneYear = phoneYearTag(at: fileIdx)
-            if let phoneYear { tags.year = phoneYear; tags.dateUncertain = false }
+            if let phoneYear {
+                tags.historicalDate = nil
+                tags.year = phoneYear
+                tags.dateUncertain = false
+            }
             phoneMonth = phoneMonthTag(at: fileIdx)
-            if let phoneMonth, tags.year?.hasSuffix("s") != true { tags.month = phoneMonth }
+            if let phoneMonth, tags.historicalDate == nil, tags.year?.hasSuffix("s") != true { tags.month = phoneMonth }
+            captureDate = captureHistoricalDate(at: fileIdx)
+            if let captureDate {
+                TypedDateTags.write(TypedDateTags.components(captureDate), to: &tags)
+                tags.dateUncertain = false
+            }
         }
-        let review = phoneYear == nil && !tags.ocrFailed ? inheritance.map {
+        let review = captureDate == nil && phoneYear == nil && !tags.ocrFailed ? inheritance.map {
             EnclosureDateReview(inheritance: $0, decision: dating, phoneMonth: phoneMonth)
         } : nil
         // W37: the tagger never proposes a sent-with date; only a relation does.
@@ -2330,7 +2364,7 @@ extension OCRProcessor {
             EnclosureDates.applySentWith(fromCover: coverTags, to: &tags)
         }
         rememberCatalogueFields(EntityRunPolicy.catalogueTags(tags, withholdingSender: taggingSenderWithheld),
-                                segment: segment, dateIsUserSet: phoneYear != nil || phoneMonth != nil,
+                                segment: segment, dateIsUserSet: captureDate != nil || phoneYear != nil || phoneMonth != nil,
                                 dating: dating, itemFields: itemFields, entities: entities)
         for sourceURL in segment.pdfURLs {
             appliedGeneratedTags[sourceURL] = tags
@@ -2549,15 +2583,17 @@ extension OCRProcessor {
                     if let after, after != before,
                        redated != nil || before.evidenceClass == .inherited || after.evidenceClass == .inherited {
                         var date = after.dateTags
-                        if let month = review.phoneMonth, date.year?.hasSuffix("s") != true { date.month = month }
+                        if let month = review.phoneMonth, date.historicalDate == nil,
+                           date.year?.hasSuffix("s") != true { date.month = month }
                         let previous = GeneratedTags(year: tags.year, month: tags.month, day: tags.day,
-                                                     dateUncertain: tags.dateUncertain).allTags
+                                                     dateUncertain: tags.dateUncertain, historicalDate: tags.historicalDate).allTags
                         let structure = Self.structureTag(for: Self.taggedClassification(of: jobs[j]))
                         let start = structure != nil && current.first == structure ? 1 : 0
                         if current.dropFirst(start).prefix(previous.count).elementsEqual(previous) {
                             updated.replaceSubrange(start..<(start + previous.count), with: date.allTags)
                             (tags.year, tags.month, tags.day, tags.dateUncertain) =
                                 (date.year, date.month, date.day, date.dateUncertain)
+                            tags.historicalDate = date.historicalDate
                             dateChange = after
                         }
                     }

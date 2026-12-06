@@ -2,9 +2,8 @@ import Foundation
 import ArchiveCore
 
 /// The Processor's typed date field and the tags it writes (W40.processor-date-field). A date is typed in one field
-/// by ArchiveCore `DateFieldEntry`'s rules — the suite's one design, as in Notes — and kept as the same Year / Month /
-/// Day strings `GeneratedTags` already writes ("1968" or "1960s", "3 March", "Day 12"), so the tag format is unchanged.
-/// A covering letter's date (`sentWith`) is the `ArchiveDate` wire value, as before.
+/// by ArchiveCore `DateFieldEntry`'s rules. Older drafts keep their Year / Month / Day strings and
+/// a whole historical date uses the first slot in its canonical form, so it stays intact on resume.
 enum TypedDateTags {
 
     /// The Year / Month / Day strings of a draft (`SegmentTagData`, `ManualTagSegment`).
@@ -18,8 +17,9 @@ enum TypedDateTags {
     /// The strings a date is written as. A decade or year carries no month or day; nil clears all three.
     static func components(_ date: ArchiveDate?) -> Components {
         guard let date else { return Components() }
+        if date.requiresWholeDateTag { return Components(year: date.wireValue) }
         switch date.precision {
-        case .decade, .year:
+        case .interval, .decade, .year:
             return Components(year: date.wireValue)
         case .month, .day:
             return Components(year: String(date.year),
@@ -38,13 +38,12 @@ enum TypedDateTags {
         let monthText = month?.trimmingCharacters(in: .whitespaces) ?? ""
         let dayText = day?.trimmingCharacters(in: .whitespaces) ?? ""
 
-        if rawYear.hasSuffix("s") {
+        guard let first = ArchiveDate.parse(wireValue: rawYear) else { return nil }
+        if first.precision != .year {
             guard monthText.isEmpty, dayText.isEmpty else { return nil }
-            return ArchiveDate.parse(wireValue: rawYear).flatMap { $0.precision == .decade ? $0 : nil }
+            return first
         }
-        // Reuse the strict wire grammar for the year (3–4 digits, no leading zero).
-        guard let yearOnly = ArchiveDate.parse(wireValue: rawYear), yearOnly.precision == .year else { return nil }
-        guard !monthText.isEmpty else { return yearOnly }
+        guard !monthText.isEmpty else { return first }
 
         guard let m = GeneratedTags.monthNumber(from: monthText) else { return nil }
         var d: Int? = nil
@@ -52,7 +51,20 @@ enum TypedDateTags {
             guard let n = GeneratedTags.dayNumber(from: dayText) else { return nil }
             d = n
         }
-        return ArchiveDate(year: yearOnly.year, month: m, day: d)
+        return ArchiveDate(year: first.year, month: m, day: d)
+    }
+
+    static func date(in tags: GeneratedTags) -> ArchiveDate? {
+        tags.historicalDate ?? date(year: tags.year, month: tags.month, day: tags.day)
+    }
+
+    static func write(_ fields: Components, to tags: inout GeneratedTags) {
+        let whole = date(year: fields.year, month: fields.month, day: fields.day)
+            .flatMap { $0.requiresWholeDateTag ? $0 : nil }
+        tags.historicalDate = whole
+        tags.year = whole != nil || fields.year.isEmpty ? nil : fields.year
+        tags.month = whole == nil ? OCRProcessor.normalizeMonth(fields.month) : nil
+        tags.day = whole == nil ? OCRProcessor.normalizeDay(fields.day) : nil
     }
 
     /// The text a field shows for stored strings that name no date (an odd auto-date reply, say), so it is
@@ -62,12 +74,14 @@ enum TypedDateTags {
             .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    /// Live Capture keeps a year and a month for a segment (`CaptureSession.applyMacTags`): a decade cannot
-    /// be kept there, and a day is dropped with a note.
+    /// A Mac card carries a whole historical date. Ordinary Live Capture dates retain their existing precision.
     static func liveCaptureReading(_ text: String) -> DateFieldEntry.Reading {
         let reading = DateFieldEntry.archiveDate(text)
         guard case .date(let date, _) = reading else { return reading }
+        if date.requiresWholeDateTag { return reading }
         switch date.precision {
+        case .interval:
+            return reading
         case .decade:
             return .unreadable("Live Capture keeps a year and a month, not a decade — type a year, such as 1968.")
         case .year, .month:

@@ -59,31 +59,16 @@ enum NotesTagVocabulary {
     }
 
     private static func ownDateFacetTokens(for item: Item) -> [String] {
-        guard let date = item.date, let precision = item.datePrecision,
-              Item.normalizedDate(date, precision: precision) == (date, precision) else { return [] }
-
-        switch precision {
-        case .decade:
-            guard let decade = DocumentTags.parseDecade("\(date)s"),
-                  DocumentTags.sortDateKey(year: nil, month: nil, day: nil, decade: decade) != nil else { return [] }
-            return ["\(decade)s"]
-        case .year:
-            guard let year = DocumentTags.parseYear(date),
-                  DocumentTags.sortDateKey(year: year, month: nil, day: nil, decade: nil) != nil else { return [] }
-            return ["\(year)"]
-        case .month:
-            let parts = date.split(separator: "-")
-            guard parts.count == 2, let year = DocumentTags.parseYear(String(parts[0])), let month = Int(parts[1]),
-                  (1...12).contains(month),
-                  DocumentTags.sortDateKey(year: year, month: month, day: nil, decade: nil) != nil else { return [] }
-            return ["\(year)", TagEditing.monthToken(month)]
-        case .day:
-            let parts = date.split(separator: "-")
-            guard parts.count == 3, let year = DocumentTags.parseYear(String(parts[0])), let month = Int(parts[1]), let day = Int(parts[2]),
-                  (1...12).contains(month), GregorianDay.isValidDay(year: year, month: month, day: day),
-                  DocumentTags.sortDateKey(year: year, month: month, day: day, decade: nil) != nil else { return [] }
-            return ["\(year)", TagEditing.monthToken(month), "Day \(day)"]
+        guard let date = item.date, let precision = item.datePrecision else { return [] }
+        if let value = Item.archiveDate(date, precision: precision) {
+            return TagEditing.dateTokens(for: value)
         }
+        // Existing Notes front-matter also permits Julian leap days (e.g. 1500-02-29).
+        // The legacy facets preserve those day values without interpreting them as Gregorian.
+        guard precision == .day, Item.normalizedDate(date, precision: precision) == (date, precision) else { return [] }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, DocumentTags.parseYear(String(parts[0])) != nil else { return [] }
+        return [String(parts[0]), TagEditing.monthToken(parts[1]), "Day \(parts[2])"]
     }
 
     /// The intentionally narrow projection used by the date/Quality metadata path. Keep a current

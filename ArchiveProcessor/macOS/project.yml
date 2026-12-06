@@ -132,6 +132,7 @@ targets:
     sources:
       - path: Tests/ArchiveProcessorTests
         excludes: [Fixtures]
+      - path: ../ProcessorCore/Tests/ProcessorCoreTests
       - path: Tests/ArchiveProcessorTests/Fixtures
         type: folder
         buildPhase: resources

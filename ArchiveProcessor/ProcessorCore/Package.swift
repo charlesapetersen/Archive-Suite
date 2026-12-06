@@ -21,5 +21,9 @@ let package = Package(
         .target(name: "ProcessorCore", dependencies: [
             .product(name: "ArchiveCore", package: "ArchiveCore"),
         ]),
+        .testTarget(name: "ProcessorCoreTests", dependencies: [
+            "ProcessorCore",
+            .product(name: "ArchiveCore", package: "ArchiveCore"),
+        ]),
     ]
 )

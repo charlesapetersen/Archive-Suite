@@ -148,13 +148,17 @@ extension ItemSummary {
     public var dateKeysByRole: [DateRole: Int] { Item.dateKeysByRole(own: ownSortDate, sentWith: sentWith) }
 
     /// Test each date separately so a range never borrows a bound from a different date.
-    public func hasDate(for role: DateRole, where matches: (Int) -> Bool) -> Bool {
+    /// An unbounded range tests whether the role has any date.
+    public func hasDate(for role: DateRole, overlapping range: DateRangeFilter) -> Bool {
         switch role {
         case .own:
-            return ownSortDate.map(matches) == true
-                || additionalDates.contains { $0.sortKey.map(matches) == true }
+            let ownMatches = Item.archiveDate(date, precision: datePrecision).map(range.overlaps)
+                ?? ownSortDate.map(range.contains) ?? false
+            return ownMatches || additionalDates.contains {
+                $0.archiveDate.map(range.overlaps) ?? $0.sortKey.map(range.contains) ?? false
+            }
         case .sentWith:
-            return sentWith.map { matches($0.sortKey) } == true
+            return sentWith.map(range.overlaps) == true
         }
     }
 }

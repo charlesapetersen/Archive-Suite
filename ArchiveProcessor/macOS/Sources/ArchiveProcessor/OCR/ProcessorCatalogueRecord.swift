@@ -133,10 +133,7 @@ struct ProcessorCatalogueRecord: Encodable, Sendable {
                                dating: DateRoute.Decision?, itemFields: ItemFieldResult?, entities: EntityResult?) -> DocumentFields {
         var fields = DocumentFields()
         if let date = tags.machineDate.flatMap(ArchiveDate.parse(wireValue:)) {
-            let decisionDate = dating.flatMap { d in
-                let full = d.year.flatMap { ArchiveDate(year: $0, month: d.month, day: d.day) }
-                return full ?? (d.year == nil ? d.decade.flatMap(ArchiveDate.init(decade:)) : nil)
-            }
+            let decisionDate = dating?.archiveDate
             let evidence = dating.map { reading in
                 [Evidence(source: reading.evidenceClass.rawValue,
                           route: reading.route.isEmpty ? nil : reading.route,
@@ -183,8 +180,7 @@ struct ProcessorCatalogueRecord: Encodable, Sendable {
     /// Copy Source Tags explicitly carries established tags onto the derivative. Interpret the
     /// same facets as Reader so its catalogue view agrees with the optional Finder projection.
     static func applySourceTags(_ tags: DocumentTags, document: inout DocumentFields, file: inout FileFields) {
-        let full = tags.year.flatMap { ArchiveDate(year: $0, month: tags.month?.number, day: tags.day) }
-        let date = full ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
+        let date = tags.ownDate ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
         document.documentDate = date.map { Field(.init(date: $0, uncertain: tags.dateUncertain), origin: "imported") }
         document.sentWith = tags.sentWith.map { Field(.init(date: $0, uncertain: tags.sentWithUncertain), origin: "imported") }
         document.subjects = nonempty(tags.subjects).map { Field($0, origin: "imported") }

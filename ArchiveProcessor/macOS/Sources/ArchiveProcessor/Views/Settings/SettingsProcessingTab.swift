@@ -545,7 +545,7 @@ private struct HistoricalDateSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             TextField("Years to look for", text: Binding(
-                get: { draft ?? scope.resolve(.dateYearRange).value.string ?? "" },
+                get: { draft ?? shownRange },
                 set: { draft = $0 }
             ), prompt: Text("e.g. 1400...2030"))
                 .focused($editingRange)
@@ -554,7 +554,7 @@ private struct HistoricalDateSettings: View {
                 .accessibilityIdentifier("ap.settings.dateYearRange")
             if let draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                ArchiveDatePolicy.parseYearRange(draft) == nil {
-                Text("Enter two years from 100 to 9999 in order, separated by three dots.")
+                Text("Enter two years in order, separated by three dots, such as 100 BCE...200 CE.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -571,6 +571,14 @@ private struct HistoricalDateSettings: View {
             .accessibilityIdentifier("ap.settings.dateOldStyleDualYears")
             LayeredSourceLine(key: .dateOldStyleDualYears)
         }
+    }
+
+    private var shownRange: String {
+        let stored = scope.resolve(.dateYearRange).value.string ?? ""
+        guard let years = ArchiveDatePolicy.parseYearRange(stored), years.lowerBound <= 0 else { return stored }
+        let first = ArchiveDate(year: years.lowerBound)?.display ?? String(years.lowerBound)
+        let last = ArchiveDate(year: years.upperBound)?.display ?? String(years.upperBound)
+        return "\(first)...\(last)"
     }
 
     private func applyRange() {

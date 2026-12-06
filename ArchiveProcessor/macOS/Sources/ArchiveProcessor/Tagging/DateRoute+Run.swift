@@ -411,6 +411,13 @@ extension DateRoute.Decision {
     func apply(to tags: inout GeneratedTags) {
         let taggerYear = tags.year
         tags.dateUncertain = dateUncertain
+        tags.historicalDate = archiveDate.flatMap { $0.requiresWholeDateTag ? $0 : nil }
+        if tags.historicalDate != nil {
+            tags.year = nil
+            tags.month = nil
+            tags.day = nil
+            return
+        }
         // W47.ct-folder-date: the folder's year or decade, and its month (owner call 3), never a day.
         if evidenceClass == .folder {
             tags.year = decade.map { "\($0)s" } ?? year.map(String.init)
@@ -458,9 +465,12 @@ extension DateRoute.Decision {
     /// Step 3a: an established enclosure with no explicit date of its own takes its cover's year, always with
     /// `Date Uncertain`; its own explicit date always wins (08-dating.md §3).
     mutating func inherit(fromCover cover: GeneratedTags, coverFile: String?) {
-        guard evidenceClass != .text, evidenceClass != .image,
-              let y = cover.year.flatMap({ Int($0) }), ArchiveDate(year: y) != nil else { return }
+        guard evidenceClass != .text, evidenceClass != .image else { return }
+        let coverYear = cover.historicalDate.map { $0.precision == .interval ? nil : $0.year }
+            ?? cover.year.flatMap(Int.init)
+        guard let y = coverYear, ArchiveDate(year: y) != nil else { return }
         year = y; month = nil; day = nil; dateUncertain = true; evidenceClass = .inherited; step = 3
+        historicalDate = nil
         quote = nil; line = nil; page = nil; place = nil; sourceFile = coverFile
     }
 
@@ -480,7 +490,7 @@ extension DateRoute.Decision {
         case .year(let y, let m, let uncertain): year = y; decade = nil; month = m; dateUncertain = uncertain
         case .decade(let d): year = nil; decade = d; month = nil; dateUncertain = true
         }
-        day = nil; evidenceClass = .folder; step = 3; modelFlagAdded = false
+        day = nil; historicalDate = nil; evidenceClass = .folder; step = 3; modelFlagAdded = false
         quote = folder.text; line = nil; page = nil; place = nil
         sourceFile = folder.start.isEmpty ? nil : folder.start
     }

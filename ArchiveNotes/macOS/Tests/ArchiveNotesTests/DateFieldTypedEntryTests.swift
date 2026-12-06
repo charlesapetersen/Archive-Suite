@@ -66,9 +66,8 @@ struct DateFieldTypedEntryTests {
     @Test("ambiguous or unreadable text writes nothing")
     func unreadable() {
         for text in ["12/3/1968", "3/12", "March", "March 12", "Smarch 1968", "circa 1968", "1968-13",
-                     "1968-03-00", "0", "ma 1968", "12 March 20", "1968a", "1 2 3 4",
-                     // a year is written in full: 68 could be 1968 or AD 68
-                     "68", "60s", "Mar 68", "March 12, 68", "3/68", "68-3-12"] {
+                     "1968-03-00", "ma 1968", "12 March 20", "1968a", "1 2 3 4",
+                     "60s", "Mar 68", "March 12, 68", "3/68", "9 CE..44 BCE"] {
             guard case .unreadable = parse(text) else {
                 Issue.record("\(text) should be unreadable, got \(parse(text))")
                 continue
@@ -78,6 +77,16 @@ struct DateFieldTypedEntryTests {
         // "ju" could be June or July; three letters settle it.
         #expect(written("Jun 1968") == "1968-06 month")
         #expect(written("Jul 1968") == "1968-07 month")
+    }
+
+    @Test func historicalDatesUseTheirActualPrecision() {
+        #expect(written("68") == "68 year")
+        #expect(written("7 CE") == "7 year")
+        #expect(written("44 BC") == "-43 year")
+        #expect(written("1 BCE") == "0 year")
+        #expect(written("68-03-12") == "68-03-12 day")
+        #expect(written("44 BCE .. 9 CE") == "-43..9 interval")
+        #expect(written("1958-03..1958-06") == "1958-03..1958-06 interval")
     }
 
     @Test("the starting text reads back as the stored date")

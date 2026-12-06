@@ -5,6 +5,17 @@ import XCTest
 @testable import ArchiveReader
 
 final class SegmentPDFExportTests: XCTestCase {
+    func testLegacyExportPreservesHistoricalRangesAndDecadesWithOrphanFacets() throws {
+        for (tokens, expected) in [(["Date -43..14"], "-43..14"),
+                                   (["1950s", "3 March", "Day 12"], "1950s")] {
+            let tags = DocumentTags.parse(raw: tokens, labelNumber: nil)
+            let fields = SegmentPDFExport.legacyDocumentFields(tags, itemFields: .init(), corrections: [:])
+            let field = try XCTUnwrap(fields["documentDate"] as? [String: Any])
+            let date = try XCTUnwrap(field["value"] as? [String: Any])
+            XCTAssertEqual(date["date"] as? String, expected)
+        }
+    }
+
     func testManualReviewIncludesUntaggedPDFAndRebindsReorderedLinkAfterRestart() throws {
         try withScratch { root, destination in
             let linked = try source("01.pdf", bytes: continuationWithInternalLink(), in: root)

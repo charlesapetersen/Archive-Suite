@@ -87,7 +87,7 @@ for which viewer features light up. Fields (front-matter, §5):
 - `kind` (`note` | `extract`)
 - `title` (mirrors the `.md` filename; rename keeps them in sync)
 - `authors` ([String], 0..N) — front-matter only (D2)
-- `date` + `date_precision` (`decade|year|month|day`) + `date_uncertain` (Bool) — see §7
+- `date` + `date_precision` (`decade|year|month|day|interval`) + `date_uncertain` (Bool) — see §7
 - `quality` (Int 1..3, optional; `0` means unrated/no value) — D9, mirrored as Q1...Q3 per D2
 - `tags` ([String], subjects; the shared controlled vocabulary — mirrored to Finder tags per D2)
 - `sources` — ordered per-block source anchors (§3.3); at item level, a convenience union of block sources
@@ -198,7 +198,7 @@ kind: note
 title: Moore on Intel culture
 authors: [Gordon E. Moore]
 date: 1968
-date_precision: year          # decade | year | month | day
+date_precision: year          # decade | year | month | day | interval
 date_uncertain: false
 quality: 3                     # 1..3, optional (3 = highest); Quality UI; projects Q3
 tags: [Silicon Valley, Intel, Corporate Culture]
@@ -278,21 +278,24 @@ the prose visible on reopen, including prose typed in the shape of a source fiel
 
 ## 7. Dates
 
-Owner's date model maps 1:1 onto Reader's existing facet semantics (`SPEC/tag-format.md`), so chronological
-sorting is *identical* to the corpus:
-- `date_precision: decade | year | month | day` with `date` holding the most precise known value
-  (`1970` for a decade means the "1970s" start year, per the SPEC decade rule).
+Notes uses the shared date model (`SPEC/tag-format.md`) and sorts dates in the same order as Reader.
+- `date_precision` identifies a `decade`, `year`, `month`, `day` or `interval`. Existing records retain
+  their spelling, including `1970` for a decade. Enter an era label like `44 BCE` or `9 CE`.
+  Front matter stores astronomical years (`-43` for 44 BCE, `0` for 1 BCE, `9` for 9 CE).
+  An interval holds both endpoints with their own precision, for example `1958-03..1958-06`.
 - `date_uncertain: true` flags a speculative date — the item **still sorts by that date** (rendered
   italic), never dumped to the end (mirrors Reader).
-- Sort key = the SPEC's `sortDate` formula (`year*10000 + month*100 + day`), reused verbatim from
-  `DocumentTags.sortDate` (shared via ArchiveCore, §10).
+- Sort key = the SPEC's `sortDate` formula (`year*10000 + month*100 + day`), shared via
+  ArchiveCore (§10). An interval sorts by its start.
 - The inspector opens with the primary Date field. **+ Add date…** reveals a field for another date
-  or for the covering letter's **Sent with** date. The header shows the dates on the selected note.
+  or for the covering letter's **Sent with** date. The existing fields accept era labels and ranges, with
+  examples in their help. The header shows the dates on the selected note.
 - General dates are maps with `date`, `precision` and optional `uncertain` in the `additional_dates`
   block list. A map with `role: sent_with` holds the separately labelled covering letter date.
   Unreadable entries and unsupported roles are carried through saves.
-- Year ranges, Advanced Search and Smart Folders match any primary or additional own date. The
-  sent-with date matches when its role is requested. Both bounds of a range must match one date.
+- The **Dates** popover accepts BCE and CE year bounds. Dates, Advanced Search and Smart Folders match
+  when the search overlaps any primary or additional own date. The sent-with date is eligible when its
+  role is requested. Each date is tested separately, so a search cannot borrow endpoints from two dates.
   The list shows each note once and sorts by its primary date, with the established sent-with fallback.
 - The index creates `item_dates` on first open and marks cached notes for one reindex from Markdown.
   The migration preserves the existing items, text-search rows, folders and memberships.

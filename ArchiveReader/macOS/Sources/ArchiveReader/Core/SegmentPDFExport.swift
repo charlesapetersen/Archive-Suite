@@ -431,13 +431,8 @@ extension SegmentPDFExport {
             text.map { $0.split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
         }
         if !tags.subjects.isEmpty { insert("subjects", tags.subjects) }
-        let date: ArchiveDate? = if let year = tags.year {
-            ArchiveDate(year: year, month: tags.month?.number, day: tags.day)
-        } else if let decade = tags.decade {
-            ArchiveDate(decade: decade)
-        } else {
-            nil
-        }
+        // The legacy export kept a decade even when an orphan Month or Day accompanied it.
+        let date = tags.ownDate ?? (tags.year == nil ? tags.decade.flatMap(ArchiveDate.init(decade:)) : nil)
         insert("documentDate", date.map { ["date": $0.wireValue, "uncertain": tags.dateUncertain] },
                checked: tags.checkedFields.contains(.date) && !tags.dateIsAmbiguous)
         insert("sentWith", tags.sentWith.map { ["date": $0.wireValue, "uncertain": tags.sentWithUncertain] },

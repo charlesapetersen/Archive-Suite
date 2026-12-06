@@ -116,7 +116,7 @@ public enum CatalogueSourceFacts {
         guard case .catalogue(let selections) = resolution, !selections.isEmpty else { return nil }
         let years = selections.map { facts -> Int? in
             guard let fields = (try? facts.document.get())?.document.fields,
-                  case .value(let value)? = fields.documentDate?.current, value.date.precision != .decade else { return nil }
+                  case .value(let value)? = fields.documentDate?.current, value.date.precision != .decade, value.date.precision != .interval else { return nil }
             return value.date.year
         }
         guard let first = years.first ?? nil, years.allSatisfy({ $0 == first }) else { return nil }
@@ -209,14 +209,17 @@ extension ZoteroSource {
         }
         let own = value(fields.documentDate)
         let sentWith = value(fields.sentWith)
-        let decade = own?.date.precision == .decade ? own?.date.year : nil
-        let year = decade == nil ? own?.date.year : nil
-        let month = own?.date.month.map { DocumentTags.Month(number: $0, name: DocumentTags.monthNames[$0 - 1]) }
-        return DocumentTags(raw: [], labelNumber: nil, year: year, month: month, day: own?.date.day,
+        let historical = own.flatMap { $0.date.requiresWholeDateTag ? $0.date : nil }
+        let point = historical == nil ? own?.date : nil
+        let decade = point?.precision == .decade ? point?.year : nil
+        let year = decade == nil ? point?.year : nil
+        let month = point?.month.map { DocumentTags.Month(number: $0, name: DocumentTags.monthNames[$0 - 1]) }
+        return DocumentTags(raw: [], labelNumber: nil, year: year, month: month, day: point?.day,
                             dateUncertain: own?.uncertain ?? false, decade: decade, quality: nil, readState: nil,
                             itemType: nil, subjects: value(fields.subjects) ?? [], yearToken: nil, monthToken: nil,
                             dayToken: nil, decadeToken: own.flatMap { $0.date.precision == .decade ? $0.date.wireValue : nil },
-                            qualityToken: nil, sentWith: sentWith?.date, sentWithUncertain: sentWith?.uncertain ?? false)
+                            qualityToken: nil, sentWith: sentWith?.date, sentWithUncertain: sentWith?.uncertain ?? false,
+                            historicalDate: historical)
     }
 }
 

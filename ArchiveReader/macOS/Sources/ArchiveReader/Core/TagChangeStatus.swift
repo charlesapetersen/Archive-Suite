@@ -52,6 +52,7 @@ enum TagChangeStatus {
                 if parsed.monthToken != nil { return .month }
                 if parsed.dayToken != nil { return .day }
                 if parsed.decadeToken != nil { return .decade }
+                if parsed.historicalDateToken != nil { return .date }
                 if parsed.dateUncertain { return .dateUncertain }
                 if parsed.sentWithToken != nil { return .sentWith }
                 if parsed.sentWithUncertain { return .sentWithUncertain }
@@ -84,7 +85,7 @@ enum TagChangeStatus {
 
     private enum Field: String, CaseIterable {
         case readState = "Read state", year = "Year", month = "Month", day = "Day", decade = "Decade"
-        case dateUncertain = "Date uncertain", sentWith = "Sent with", sentWithUncertain = "Sent with uncertain"
+        case date = "Date", dateUncertain = "Date uncertain", sentWith = "Sent with", sentWithUncertain = "Sent with uncertain"
         case quality = "Quality", itemType = "Item type", checks = "Checks", colorTags = "Color tags"
         case subjects = "Subjects"
     }

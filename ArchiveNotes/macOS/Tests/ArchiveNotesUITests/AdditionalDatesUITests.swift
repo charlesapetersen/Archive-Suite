@@ -1,6 +1,51 @@
 import XCTest
 
 final class AdditionalDatesUITests: NotesFixtureUITestCase {
+    func testHistoricalRangeCanBeEditedAndFiltered() throws {
+        try withFixture {
+            try requireCanonicalScratchFixtureForStoreWrites()
+            XCTAssertTrue(waitForIndexReady(timeout: 30))
+            let note = Self.idReader
+            _ = selectItem(uuid: note)
+            let primary = mainWindow.textFields["an.detail.date.field"]
+            XCTAssertTrue(primary.waitForExistence(timeout: 10))
+            XCTAssertFalse(mainWindow.textFields["an.detail.additionalDate.field"].exists)
+            XCTAssertFalse(mainWindow.textFields["an.detail.sentWith.field"].exists)
+            let from = app.textFields["an.filter.dateFrom"].firstMatch
+            XCTAssertFalse(from.exists)
+
+            revealInMetadataScroll(primary)
+            primary.click()
+            primary.typeKey("a", modifierFlags: [.command])
+            primary.typeText("44 BC..9 CE\r")
+            XCTAssertTrue(pollUntil(timeout: 10) {
+                let markdown = self.rawMarkdown(inItemDir: note)
+                return markdown?.contains("\ndate: -43..9\ndate_precision: interval\ndate_uncertain: false") == true
+            })
+            let saved = mainWindow.staticTexts["an.detail.date.saved"]
+            XCTAssertTrue(pollUntil(timeout: 5) {
+                guard saved.exists else { return false }
+                return [saved.label, saved.value as? String ?? ""].contains { $0.contains("44 BCE – 9 CE") }
+            }, "the saved date shows both eras and endpoints")
+            shot("historical-date-notes")
+
+            mainWindow.descendants(matching: .any)["an.filter.dates"].firstMatch.click()
+            XCTAssertTrue(from.waitForExistence(timeout: 5))
+            from.click()
+            from.typeText("5 BCE")
+            let to = app.textFields["an.filter.dateTo"].firstMatch
+            to.click()
+            to.typeText("5 BCE\r")
+            if from.exists { app.typeKey(.escape, modifierFlags: []) }
+            let cells = mainWindow.descendants(matching: .any)
+            XCTAssertTrue(pollUntil(timeout: 10) {
+                cells.matching(identifier: "an.cell.title.\(note)").count == 1
+                    && !cells["an.cell.title.\(Self.idPlain)"].exists
+                    && !cells["an.cell.title.\(Self.idZotero)"].exists
+            }, "a year inside the interval matches the note once")
+        }
+    }
+
     func testAddFilterEditAndRemoveAnAdditionalDate() throws {
         try withFixture {
             try requireCanonicalScratchFixtureForStoreWrites()

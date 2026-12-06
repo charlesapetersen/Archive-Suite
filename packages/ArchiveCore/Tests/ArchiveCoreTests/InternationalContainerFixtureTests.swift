@@ -163,10 +163,14 @@ final class InternationalContainerFixtureTests: XCTestCase {
         XCTAssertNil(ContainerFolderDate.parse("1741/2", policy: ArchiveDatePolicy(yearRange: 1400...2030)))
         XCTAssertNil(ContainerFolderDate.parse("1741/2", policy: ArchiveDatePolicy(yearRange: 1742...2030,
                                                                                 oldStyleDualYears: true)))
-        for invalid in ["099...2030", "1...2000", " 1800...1700", "1800...10000", "1800-2030", ""] {
+        for invalid in ["099...2030", "10001 BCE...2000", " 1800...1700", "1800...10000", "1800-2030", ""] {
             XCTAssertNil(ArchiveDatePolicy.parseYearRange(invalid), invalid)
         }
         XCTAssertEqual(ArchiveDatePolicy.parseYearRange(" 1400 ... 2030 "), 1400...2030)
+        let ancient = ArchiveDatePolicy(yearRange: -99...99)
+        XCTAssertEqual(ContainerFolderDate.parse("March 44 BC", policy: ancient)?.inheritedDate?.date.wireValue, "-43-03")
+        XCTAssertEqual(ContainerFolderDate.parse("68", policy: ancient)?.inheritedDate?.date.display, "68 CE")
+        XCTAssertNil(ContainerFolderDate.parse("44 BC"))
     }
 
     func testHistoricalDateTruthRoundTripsAtItsStatedPrecision() throws {

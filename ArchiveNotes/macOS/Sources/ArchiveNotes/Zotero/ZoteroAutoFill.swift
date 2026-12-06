@@ -12,41 +12,39 @@ extension ZoteroCSLItem {
         return t
     }
 
-    /// Date mapped to the SPEC-shaped front-matter `date` + `date_precision`
-    /// (00-overview §7). Year is emitted verbatim (so 3-digit years like `842`
-    /// survive); month/day are zero-padded — matching `GeneratedTags.machineDate`.
-    ///
-    /// CSL `date-parts` drive precision: `[y]`→`.year`, `[y,m]`→`.month`,
-    /// `[y,m,d]`→`.day`. CSL never yields a decade, so `.decade` is never emitted.
-    /// If only `issued.raw` is present, a leading 4-digit run is taken as `.year`;
-    /// otherwise `(nil, nil)` (leave the note's date untouched).
-    ///
-    /// A day is kept only if it **exists in that month** (`GregorianDay`): this is
-    /// foreign data, and `date-parts: [[1968, 2, 31]]` used to arrive here as a
-    /// day-precision `1968-02-31` — the plan below writes `date`/`date_precision`
-    /// straight onto the item, so `Item.normalizedDate` never sees it (W23.l4).
-    /// An impossible day drops the precision to `.month`, keeping what is real.
+    /// CSL date-parts may have a second endpoint. CSL's negative years count BCE directly
+    /// (-1 is 1 BCE); convert them to ArchiveDate's astronomical numbering (0 is 1 BCE).
     func mappedDate() -> (date: String?, precision: Item.DatePrecision?) {
-        if let parts = issued?.dateParts?.first, let year = parts.first, year > 0 {
-            var s = "\(year)"
-            var precision: Item.DatePrecision = .year
-            if parts.count >= 2, (1...12).contains(parts[1]) {
-                s += String(format: "-%02d", parts[1])
-                precision = .month
-                if parts.count >= 3,
-                   GregorianDay.isValidDay(year: year, month: parts[1], day: parts[2]) {
-                    s += String(format: "-%02d", parts[2])
-                    precision = .day
-                }
+        if let rows = issued?.dateParts, let first = rows.first, let year = Self.astronomicalYear(first) {
+            if rows.count == 2, let start = Self.endpoint(first), let end = Self.endpoint(rows[1]),
+               let range = ArchiveDate(start: start, end: end) {
+                return Item.frontMatterDate(range)
             }
-            return (s, precision)
+            // For a single date keep the available precision, dropping an impossible day or month.
+            let parts = [year] + first.dropFirst().prefix(2)
+            let precision: Item.DatePrecision = parts.count == 3 ? .day : parts.count == 2 ? .month : .year
+            return Item.normalizedDate(parts.map(String.init).joined(separator: "-"), precision: precision)
         }
-        // Fall back to a raw string: take the first 4-digit run as a year.
-        if let raw = issued?.raw,
-           let match = raw.range(of: "\\d{4}", options: .regularExpression) {
+        if let raw = issued?.raw {
+            if case .historical(let date) = DateFieldEntry.parse(raw) {
+                return Item.frontMatterDate(date)
+            }
+            // Keep the existing first-year fallback for free-form CSL text.
+            guard let match = raw.range(of: "\\d{4}", options: .regularExpression) else { return (nil, nil) }
             return (String(raw[match]), .year)
         }
         return (nil, nil)
+    }
+
+    private static func astronomicalYear(_ parts: [Int]) -> Int? {
+        guard let year = parts.first, year != 0 else { return nil }
+        return year < 0 ? year + 1 : year
+    }
+
+    private static func endpoint(_ parts: [Int]) -> ArchiveDate? {
+        guard (1...3).contains(parts.count), let year = astronomicalYear(parts) else { return nil }
+        return ArchiveDate(year: year, month: parts.count >= 2 ? parts[1] : nil,
+                           day: parts.count == 3 ? parts[2] : nil)
     }
 }
 
@@ -106,8 +104,8 @@ struct AutoFillPlan: Equatable, Sendable {
         if let date, date != item.date {
             changes.append(FieldChange(
                 field: .date,
-                currentDisplay: item.date ?? "",
-                proposedDisplay: date,
+                currentDisplay: Item.archiveDate(item.date, precision: item.datePrecision)?.display ?? item.date ?? "",
+                proposedDisplay: Item.archiveDate(date, precision: precision)?.display ?? date,
                 isReplacement: item.date != nil))
         }
 

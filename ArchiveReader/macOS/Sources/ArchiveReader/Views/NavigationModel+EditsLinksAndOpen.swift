@@ -113,7 +113,7 @@ extension NavigationModel {
     var dataQuality: DataQuality {
         var q = DataQuality(); q.total = presentationLibrary.files.count
         for f in presentationLibrary.files {
-            if f.tags.year == nil { q.noDate += 1 }
+            if f.tags.ownSortDate == nil { q.noDate += 1 }
             if f.tags.quality == nil { q.noQuality += 1 }
             if f.tags.dateUncertain { q.dateUncertain += 1 }
             if f.itemType != nil { q.markers += 1 }

@@ -15,10 +15,11 @@ extension CatalogueRecord.Field {
 
 enum ReaderCatalogueFacets {
     static func itemFields(_ document: CatalogueRecord.DocumentFields) -> [CheckableField: String] {
+        let publicationDate = document.publicationDate?.readerValue?.date
         let item: [(CheckableField, String?)] = [
             (.title, document.title?.readerValue), (.publication, document.publication?.readerValue),
             (.documentKind, document.documentKind?.readerValue),
-            (.publicationDate, document.publicationDate?.readerValue?.date.wireValue),
+            (.publicationDate, publicationDate.map { $0.requiresWholeDateTag ? $0.display : $0.wireValue }),
             (.byline, document.byline?.readerValue?.joined(separator: " · ")),
             (.sender, document.senders?.readerValue?.joined(separator: " · ")),
             (.recipient, document.recipients?.readerValue?.joined(separator: " · ")),
@@ -29,16 +30,22 @@ enum ReaderCatalogueFacets {
     }
 
     static func searchValues(_ document: CatalogueRecord.DocumentFields) -> [String] {
+        let dates = [
+            document.documentDate?.readerValue?.date, document.sentWith?.readerValue?.date,
+            document.publicationDate?.readerValue?.date
+        ].compactMap { $0 }
         let strings = [
             document.title?.readerValue, document.publication?.readerValue, document.documentKind?.readerValue,
-            document.itemType?.readerValue, document.documentDate?.readerValue?.date.wireValue,
-            document.sentWith?.readerValue?.date.wireValue, document.publicationDate?.readerValue?.date.wireValue
+            document.itemType?.readerValue
         ].compactMap { $0 }
         let lists = [
             document.byline?.readerValue, document.senders?.readerValue, document.recipients?.readerValue,
             document.sendingPlaces?.readerValue, document.recipientPlaces?.readerValue, document.subjects?.readerValue
         ]
-        return strings + lists.compactMap { $0 }.flatMap { $0 }
+        let dateTerms = dates.flatMap { date in
+            date.requiresWholeDateTag ? [date.wireValue, date.display] : [date.wireValue]
+        }
+        return strings + dateTerms + lists.compactMap { $0 }.flatMap { $0 }
     }
 
     static func document(_ facts: ItemFacts?) -> CatalogueRecord.DocumentFields? {
@@ -57,13 +64,18 @@ enum ReaderCatalogueFacets {
         let documentFields = (try? document?.document.get())?.document.fields
         let own = documentFields?.documentDate?.readerValue
         let sentWith = documentFields?.sentWith?.readerValue
+        let historicalDate = own.flatMap { value in
+            value.date.requiresWholeDateTag ? value.date : nil
+        }
         let colour = FinderLabel.allCases.first {
             $0.tokenName.caseInsensitiveCompare(fileFields?.colour?.readerValue ?? "") == .orderedSame
         }
         let readState = ReadState.allCases.first {
             $0.rawValue.caseInsensitiveCompare(fileFields?.readState?.readerValue ?? "") == .orderedSame
         }
-        let month = own?.date.month.map { DocumentTags.Month(number: $0, name: DocumentTags.monthNames[$0 - 1]) }
+        let month = historicalDate == nil
+            ? own?.date.month.map { DocumentTags.Month(number: $0, name: DocumentTags.monthNames[$0 - 1]) }
+            : nil
         let checks: [(CheckableField, Bool?)] = [
             (.date, documentFields?.documentDate?.isChecked), (.sentWith, documentFields?.sentWith?.isChecked),
             (.documentKind, documentFields?.documentKind?.isChecked), (.title, documentFields?.title?.isChecked),
@@ -78,8 +90,8 @@ enum ReaderCatalogueFacets {
         if fileFields?.ocrFailed?.readerValue == true { raw.append("OCR Failed") }
         return DocumentTags(
             raw: raw, labelNumber: colour?.rawValue,
-            year: own?.date.precision == .decade ? nil : own?.date.year,
-            month: month, day: own?.date.day, dateUncertain: own?.uncertain ?? false,
+            year: historicalDate != nil || own?.date.precision == .decade ? nil : own?.date.year,
+            month: month, day: historicalDate == nil ? own?.date.day : nil, dateUncertain: own?.uncertain ?? false,
             decade: own?.date.precision == .decade ? own?.date.year : nil,
             quality: fileFields?.quality?.readerValue, readState: readState,
             itemType: ItemType.allCases.first {
@@ -88,7 +100,8 @@ enum ReaderCatalogueFacets {
             subjects: documentFields?.subjects?.readerValue ?? [],
             yearToken: nil, monthToken: nil, dayToken: nil, decadeToken: nil, qualityToken: nil,
             sentWith: sentWith?.date, sentWithUncertain: sentWith?.uncertain ?? false,
-            checkedFields: Set(checks.compactMap { $0.1 == true ? $0.0 : nil })
+            checkedFields: Set(checks.compactMap { $0.1 == true ? $0.0 : nil }),
+            historicalDate: historicalDate
         )
     }
 }

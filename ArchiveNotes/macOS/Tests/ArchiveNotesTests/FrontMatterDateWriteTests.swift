@@ -101,6 +101,19 @@ struct FrontMatterDateWriteTests {
         #expect(await displayDate(env, id) == "1970s")
     }
 
+    @Test func historicalDateEditKeepsBothEndpointsAndDateRoles() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        let id = try await makeNote(env)
+        #expect(await env.model.setDate("-43..9", precision: .interval, for: id))
+        #expect(!(await env.model.setDate("9..-43", precision: .interval, for: id)))
+        #expect(await env.model.setSentWith("77-03..77-06", precision: .interval, for: id))
+        let item = try await env.store.load(id)
+        #expect(item.date == "-43..9" && item.datePrecision == .interval)
+        #expect(item.sentWith?.wireValue == "77-03..77-06" && !item.sentWithUncertain)
+        #expect(!item.dateUncertain)
+        #expect(await displayDate(env, id) == "44 BCE – 9 CE")
+    }
+
     // MARK: - Normalization (downgrade / clear)
 
     @Test("month precision with no month downgrades to year")

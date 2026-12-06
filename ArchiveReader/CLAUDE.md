@@ -71,9 +71,8 @@ sort key) are in REFERENCE.md under this heading. The rules they carry:
 - **Tags are read from the Finder-tag xattr** (`ArchiveCore.TagReading`); never treat a search index as tag truth.
 - Keeping the color-name token (`Red`/`Purple`) in the tag array preserves `labelNumber` without writing it —
   **still verify-after-write**.
-- Years are **3–4 digits** — don't assume exactly 4. **The Reader's date editor never authors a decade**; the one
-  Reader writer of one is the folder-date offer (W47.ct-folder-date-reader, the owner's 8-to-19-year rule). A year
-  edit supersedes a decade (removes both tokens). Date Uncertain files sort by their speculative year, in italics.
+- Legacy Finder year tags use **3–4 digits**. Earlier CE dates, BCE dates and date ranges use the shared
+  whole-date tag. A year edit supersedes a decade. Date Uncertain files sort by their recorded date, in italics.
 - **Never lose any facet token.** Subjects can collide with other facets (a subject literally `1984`, `Q1`,
   `Read`): facet classification is display-only and **must never drive a destructive write**. Literal
   `Box`/`Folder`/`OCR Failed` tokens are plain subjects.
@@ -83,8 +82,7 @@ sort key) are in REFERENCE.md under this heading. The rules they carry:
 - **Classification is NOT guaranteed present.** Segment-awareness is best-effort and degrades to
   filename-sequence order + manual multi-select; never build a core behavior that assumes it exists.
 - Dataless cloud placeholders may be listed but are **never materialised** for content extraction.
-- The chronological sort key is derived **from the Year/Month/Day tags** (no Processor change, no file writes);
-  creation-date mirroring is deferred and **not** relied upon.
+- Chronological sorting uses the earliest part of the stored date, from the date tags or catalogue companion.
 
 ---
 
@@ -236,14 +234,13 @@ The shared contract is the risk (a divergence would corrupt or mis-read irreplac
   loading, or ships a migration in the same commit. Never regenerate or edit a fixture; a new format adds a new
   one beside it (`SavedSearchFixtureTests`). An entry the build cannot read is kept under
   `savedSearches.unreadable` and the sidebar says so once (W40.reader-smart-folders-keep).
-- **Date means the document's own date** (owner, notes-2 row 25; W40.suite-date-design), across the suite: the
-  year range and a new Advanced Search date row test the own date; the sent-with date is a level below, searched
+- **Date means the document's own date** (owner, notes-2 row 25; W40.suite-date-design), across the suite. The
+  year range and a new Advanced Search date row match dates that overlap the selected period. The sent-with date is searched
   when asked ("Also match sent-with dates", or the row's role). A role missing from a saved filter or row reads
   as `either`, what it meant when saved. A typed date field uses ArchiveCore `DateFieldEntry`, the suite's one
-  date field. The Inspector has one such field for the own date and one for the Sent-with date
-  (`Core/InspectorDateEntry.swift`; the own date is written by `TagEditOp.setDate`, all four facet tokens in one
-  write and one undo step). A field shows its date in words with no leading zero (`12 March 1958`); the written
-  tags keep the SPEC's tokens (`03 March`). Sent with is folded, open when the selection has one.
+  date field. The Inspector's existing Date field accepts historical values such as `44 BCE`, `14 CE` and
+  `1775..1783`. Entry examples live in the field's help and appear in feedback when an entry is invalid.
+  Sent with is folded and opens when the selection has one. Date edits still save together in one undo step.
 - **v1 stays sandboxed to one granted root.** Whole-Mac search is an unbuilt feature with a real cost (new code:
   walk N roots, merge, define exclusions; `FileAccessProvider` was never written) — **not** an entitlement or
   config toggle (corrected 2026-08-07, `W26.docs`; history in REFERENCE.md).

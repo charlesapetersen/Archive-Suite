@@ -86,7 +86,7 @@ extension ContainerFolderDate {
     public func dates(_ tags: DocumentTags, evidence: String?) -> Bool {
         guard let got = inherited, !tags.checkedFields.contains(.date),
               !tags.dateAmbiguities.contains(where: { $0.facet != .sentWith }) else { return false }
-        guard tags.year != nil || tags.decade != nil else { return true }
+        guard tags.ownSortDate != nil else { return true }
         switch Self.evidenceClass(evidence) {
         case "estimate", "folder": return true
         case "inherited":
@@ -111,7 +111,7 @@ extension ContainerFolderDate {
     /// date follows the folder's: a later folder date replaces it (`dates`), and one that gives no date takes it away
     /// (`undatingDelta`). A date the user changed or checked since, or one from the file itself, is not the folder's.
     public static func folderGave(_ tags: DocumentTags, evidence: String?) -> Bool {
-        guard tags.year != nil || tags.decade != nil, !tags.checkedFields.contains(.date),
+        guard tags.ownSortDate != nil, !tags.checkedFields.contains(.date),
               !tags.dateAmbiguities.contains(where: { $0.facet != .sentWith }) else { return false }
         return evidenceClass(evidence) == "folder"
     }
@@ -235,9 +235,7 @@ public struct FolderDateRecord: Equatable, Sendable, Codable {
 
     /// The item's own date as its tags give it; a Year wins over a Decade.
     static func ownDate(_ tags: DocumentTags) -> ArchiveDate? {
-        if let y = tags.year { return ArchiveDate(year: y, month: tags.month?.number, day: tags.month == nil ? nil : tags.day) }
-        if let d = tags.decade { return ArchiveDate(decade: d) }
-        return nil
+        tags.ownDate
     }
 
     private enum CodingKeys: String, CodingKey { case date, uncertain, evidence, replaced, retiredBy }

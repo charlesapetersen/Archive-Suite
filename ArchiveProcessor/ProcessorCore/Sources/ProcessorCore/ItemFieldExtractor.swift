@@ -173,6 +173,9 @@ public enum ItemFieldExtractor {
     /// `item_fields.date_of`: a year, then a month only when 1-12, then a day only when 1-31; anything else nil.
     public static func date(_ value: Any?) -> String? {
         guard let v = clean(value) else { return nil }
+        if case .date(let date, note: nil) = DateFieldEntry.archiveDate(v), date.requiresWholeDateTag {
+            return date.wireValue
+        }
         let parts = v.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
         guard (1...3).contains(parts.count), parts[0].count == 4, parts.allSatisfy({ p in
             !p.isEmpty && p.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }

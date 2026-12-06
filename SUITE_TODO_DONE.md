@@ -21268,3 +21268,10 @@ the same three lines and landing them separately would silently revert part of t
   Tier-2 review and a Processor Debug build passed. The offline Process Files smoke produced two searchable PDFs. The Processor text-layer run recorded 299 passes, including 25/25 veraPDF PDF/A-2b validations. SwiftPM passed all four XCTest cases, including 2,183 standalone checks. The standalone recognition helper type-checked, and release-driver lint passed all 97 files.
   No migration written: nothing to migrate.
   <!-- /W52.searchable-pdf-rtl-cjk -->
+
+- [x] **W52.historical-dates-v2 — Full historical dates (BCE, early CE, and closed intervals) [M-L · Tier-2]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: core,reader,notes,processor) (uses: build,vm) · Completed 2026-12-06 (this commit).
+  The existing Date fields accept dates such as `44 BCE`, `14 CE`, and `1958-03..1958-06`. Both endpoints retain their precision. Lists sort by the start, and date filters include records whose dates overlap the search. Each date role keeps its own value and uncertainty.
+  ArchiveCore, the catalogue, and Notes front matter share the date representation. Existing date values remain readable, and Finder dates use a named tag for historical values so short numeric subjects stay intact. Reader preserves the source PDF when updating its catalogue companion. Processor carries historical dates through dating, review, recovery, and filing, including the Mac's Live Capture card. Optional dates stay in their existing disclosures.
+  ArchiveCore, ArchiveNotesCore, ProcessorCore, Reader, Notes, and Processor unit suites passed with zero failures (16 configured skips). Six focused Tart VM tests passed across Reader editing and overlap search, Notes editing and overlap search, and Processor manual filing and Live Capture. Inspected the date screenshots and checked the exact filed values on scratch copies. The write-surface lint, all 33 lint self-tests, and all 97 Processor release-driver checks passed.
+  No migration written: nothing to migrate.
+  <!-- /W52.historical-dates-v2 -->

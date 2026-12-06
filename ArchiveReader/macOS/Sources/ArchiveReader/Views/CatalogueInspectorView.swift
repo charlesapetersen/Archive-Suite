@@ -308,15 +308,23 @@ struct CatalogueInspectorView: View {
                       _ facts: [ItemFacts], _ page: Int?) -> some View {
         let value = documentValue(key, facts)
         return VStack(alignment: .leading, spacing: 4) {
-            CatalogueDraft(label: label, identifier: field.rawValue, initial: value.value?.date.wireValue ?? "",
+            CatalogueDraft(label: label, identifier: field.rawValue, initial: value.value.map { InspectorDateEntry.text($0.date) } ?? "",
                            placeholder: value.placeholder, facts: facts) { string, observed in
-                let text = string.trimmingCharacters(in: .whitespacesAndNewlines)
-                if text.isEmpty { edit(field, .clear, page, observed); return nil }
-                guard let date = ArchiveDate.parse(wireValue: text) else { return "Enter a year, YYYY-MM, YYYY-MM-DD or a decade such as 1950s." }
-                let original = documentValue(key, observed).value
-                edit(field, .set(.date(.init(date: date, uncertain: original?.uncertain ?? false))), page, observed)
-                return nil
+                switch InspectorDateEntry.read(string) {
+                case .empty:
+                    edit(field, .clear, page, observed)
+                    return nil
+                case .invalid(let hint): return hint
+                case .date(_, note: .some): return "Enter a valid day or leave the day out."
+                case .date(let date, note: nil):
+                    let original = documentValue(key, observed).value
+                    if original?.date != date {
+                        edit(field, .set(.date(.init(date: date, uncertain: original?.uncertain ?? false))), page, observed)
+                    }
+                    return nil
+                }
             }
+            .help("Enter a year, month, day or range, such as 44 BCE, March 1958, or 1775..1783.")
             if let current = value.value {
                 Toggle("Uncertain", isOn: Binding(get: { current.uncertain }, set: {
                     edit(field, .set(.date(.init(date: current.date, uncertain: $0))), page, facts)

@@ -144,7 +144,7 @@ struct FieldStatusSection: View {
     /// Over several files: how many dates are checked, and one button that checks the rest.
     @ViewBuilder private var groupSummary: some View {
         ForEach([CheckableField.date, .sentWith], id: \.self) { field in
-            let dated = files.filter { field == .date ? $0.tags.year != nil || $0.tags.decade != nil
+            let dated = files.filter { field == .date ? $0.tags.ownSortDate != nil
                                                       : $0.tags.sentWith != nil }
             let checked = dated.filter { $0.tags.checkedFields.contains(field) }.count
             if !dated.isEmpty {

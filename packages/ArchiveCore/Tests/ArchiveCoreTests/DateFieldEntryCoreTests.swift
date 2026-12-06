@@ -24,7 +24,7 @@ final class DateFieldEntryCoreTests: XCTestCase {
 
     func testEmptyClearsAndUnreadableKeeps() {
         XCTAssertEqual(written("").0, .write(nil))
-        XCTAssertEqual(written("68").0, .keep, "a two-digit year is not guessed")
+        XCTAssertEqual(written("68").0, .write("68"), "an unqualified year is CE")
         // W40.fix-reader-date-fields review: a month written as 0 was read as no month, dropping a typed day.
         for text in ["1968-00", "1968-00-12", "0/1968"] { XCTAssertEqual(written(text).0, .keep, text) }
         XCTAssertEqual(written("1968-1-12").0, .write("1968-1-12"))
@@ -75,13 +75,13 @@ final class DateFieldEntryCoreTests: XCTestCase {
 
     func testEmptyAndUnreadable() {
         XCTAssertEqual(DateFieldEntry.archiveDate("  "), .empty)
-        for text in ["68", "12/3/1968", "Smarch 1968", "1968-13", "99", "10000", "0 1968", "1968-03-00"] {
+        for text in ["12/3/1968", "Smarch 1968", "1968-13", "10000", "0 1968", "1968-03-00"] {
             guard case .unreadable(let why) = DateFieldEntry.archiveDate(text) else {
                 return XCTFail("\(text) must not be written")
             }
             XCTAssertFalse(why.isEmpty, text)
         }
         guard case .unreadable(let why) = DateFieldEntry.archiveDate("12345") else { return XCTFail() }
-        XCTAssertEqual(why, "Write a year from 100 to 9999.")
+        XCTAssertEqual(why, "Write a year from 10000 BCE to 9999 CE.")
     }
 }

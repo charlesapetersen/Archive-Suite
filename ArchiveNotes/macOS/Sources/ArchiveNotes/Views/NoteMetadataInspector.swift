@@ -372,6 +372,7 @@ struct NoteMetadataInspector: View {
                 .onSubmit { applyDate() }
                 .accessibilityLabel("Date")
                 .accessibilityIdentifier("an.detail.date.field")
+                .help("Enter a date like March 1968, 44 BCE, or a range like 1775..1783.")
             dateMessages(text: dateText, calendar: entryCalendar, id: "an.detail.date")
             if let shown = item.displayDate(calendarsEnabled: calendarsEnabled), let p = item.datePrecision,
                dateText.trimmingCharacters(in: .whitespaces) != shown {
@@ -444,7 +445,7 @@ struct NoteMetadataInspector: View {
                 Text(msg).font(.caption).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("\(id).incomplete")
             }
-        case .empty:
+        case .empty, .historical:
             EmptyView()
         }
         if let note = Self.entryNote(DateFieldEntry.resolve(text, calendar: calendar).calendar,
@@ -515,6 +516,7 @@ struct NoteMetadataInspector: View {
                 .focused($focusedDate, equals: .sentWith)
                 .onSubmit { applySentWith() }
                 .accessibilityLabel("Sent-with date")
+                .help("Enter a date like March 1958, 44 BCE, or a range like 1775..1783.")
                 .accessibilityIdentifier("an.detail.sentWith.field")
             dateMessages(text: swDateText, calendar: swEntryCalendar, id: "an.detail.sentWith")
 
@@ -658,7 +660,7 @@ private struct AdditionalDateField<Messages: View>: View {
                     text = seededText
                     if date == nil { dismissDraft() }
                 }
-                .help(date == nil ? "Enter a year, decade, month, or day."
+                .help(date == nil ? "Enter a date like March 1968, 44 BCE, or a range like 1775..1783."
                                   : "Clear the field to remove this date.")
                 .accessibilityIdentifier("an.detail.additionalDate.field")
             messages(text, calendar)

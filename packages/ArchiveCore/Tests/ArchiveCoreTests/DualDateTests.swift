@@ -23,8 +23,8 @@ final class DualDateTests: XCTestCase {
     }
 
     func testWireRejectsMalformedWithoutInventingPrecision() {
-        for bad in ["", "58", "19580", "0958", "1958-3", "1958-13", "1958-00", "1958-03-1", "1958-02-30",
-                    "1900-02-29", "1958-03-12-01", "1955s", "1950S", "1958-", "-1958", "１９５８", "1958 "] {
+        for bad in ["", "058", "19580", "0958", "1958-3", "1958-13", "1958-00", "1958-03-1", "1958-02-30",
+                    "1900-02-29", "1958-03-12-01", "1955s", "1950S", "1958-", "-10000", "１９５８", "1958 "] {
             XCTAssertNil(ArchiveDate.parse(wireValue: bad), bad)
         }
         XCTAssertNotNil(ArchiveDate.parse(wireValue: "2000-02-29"))

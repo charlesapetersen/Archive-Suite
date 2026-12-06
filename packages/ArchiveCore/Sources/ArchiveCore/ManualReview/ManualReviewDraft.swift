@@ -86,6 +86,7 @@ public struct ManualReviewDraft: Identifiable, Codable, Equatable, Sendable {
         public static func date(_ text: String) throws -> ArchiveDate? {
             switch DateFieldEntry.parse(text) {
             case .empty: return nil
+            case .historical(let date): return date
             case .unreadable(let hint): throw ManualReviewError.invalidDate(hint)
             case .date(let fields, let precision):
                 let normalized = DateFieldEntry.text(fields, precision: precision, calendar: .standard)

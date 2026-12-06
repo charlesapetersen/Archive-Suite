@@ -33,7 +33,7 @@ struct LibraryFilter: Sendable, Equatable, Codable {
     /// no-text-layer). The status lives in the async content index, so this dimension is applied by
     /// the model (like full-text search), not inside `matches`.
     var needsAttentionOnly: Bool = false
-    /// W37: whole-year date range. A file matches when one of the dates `dateRangeRoles` names lies inside, each
+    /// Whole-year date range. A file matches when one of the dates `dateRangeRoles` names overlaps it, each
     /// tested on its own (`ArchiveCore.DateRangeFilter`); undated files never match an active range. Optional so a
     /// smart folder saved before this field still decodes.
     var dateFromYear: Int? = nil
@@ -114,12 +114,12 @@ struct LibraryFilter: Sendable, Equatable, Codable {
     /// Match the same date and subject constraints for the row indicator and for inclusion.
     func matchingDateRoles(_ file: ArchiveFile) -> Set<DateRole> {
         guard let dateRange else { return [] }
-        let allowed = Set(dateRangeRoles.roles)
-        if !file.isCatalogue { return Set(dateRange.matchingRoles(file.tags.dateKeysByRole)).intersection(allowed) }
+        let allowed = dateRangeRoles.roles
+        if !file.isCatalogue { return Set(allowed.filter { file.tags.matches($0, in: dateRange) }) }
         return file.catalogueDocuments.reduce(into: Set<DateRole>()) { roles, fact in
             guard catalogueSubjectsMatch(fact) else { return }
-            let dates = ReaderCatalogueFacets.tags(file: nil, document: fact).dateKeysByRole
-            roles.formUnion(Set(dateRange.matchingRoles(dates)).intersection(allowed))
+            let tags = ReaderCatalogueFacets.tags(file: nil, document: fact)
+            roles.formUnion(allowed.filter { tags.matches($0, in: dateRange) })
         }
     }
 
@@ -172,11 +172,26 @@ extension LibraryFilter {
     /// "1950–1960", "from 1950", "to 1960", or nil when no date range is set.
     var dateYearsSummary: String? {
         switch (dateFromYear, dateToYear) {
-        case let (a?, b?): return a == b ? String(a) : "\(a)\u{2013}\(b)"
-        case let (a?, nil): return "from \(a)"
-        case let (nil, b?): return "to \(b)"
+        case let (a?, b?):
+            if a == b { return Self.yearText(a) }
+            let separator = a <= 0 || b <= 0 ? " – " : "–"
+            return Self.yearText(a) + separator + Self.yearText(b)
+        case let (a?, nil): return "from \(Self.yearText(a))"
+        case let (nil, b?): return "to \(Self.yearText(b))"
         case (nil, nil): return nil
         }
+    }
+
+    static func yearText(_ year: Int?) -> String {
+        year.map { ArchiveDate(year: $0)?.display ?? String($0) } ?? ""
+    }
+}
+
+extension DocumentTags {
+    /// Old, inconsistent Finder date facets still match at the sort position Reader used for them.
+    func matches(_ role: DateRole, in range: DateRangeFilter) -> Bool {
+        if let date = role == .own ? ownDate : sentWith { return range.overlaps(date) }
+        return role == .own && (ownSortDate.map(range.contains) ?? false)
     }
 }
 

@@ -46,12 +46,12 @@ public struct NotesFilter: Codable, Equatable, Sendable {
     /// The bounds as Core's range predicate (`DateRangeFilter`).
     public var dateRange: DateRangeFilter { DateRangeFilter(lower: dateFrom, upper: dateTo) }
 
-    /// Which of the chosen date roles of `item` lie inside the date bounds — empty when unbounded or none does.
+    /// Which of the chosen dates of `item` overlap the bounds — empty when unbounded or none does.
     /// Lets a caller say which date matched (the item is still listed once).
     public func matchingDateRoles(_ item: ItemSummary) -> [DateRole] {
         let range = dateRange
         guard !range.isUnbounded else { return [] }
-        return dateRangeRoles.roles.filter { item.hasDate(for: $0, where: range.contains) }
+        return dateRangeRoles.roles.filter { item.hasDate(for: $0, overlapping: range) }
     }
 
     /// Whether this filter is effectively empty (matches everything).

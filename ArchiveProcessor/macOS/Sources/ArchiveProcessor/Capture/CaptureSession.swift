@@ -1406,10 +1406,11 @@ final class CaptureSession: ObservableObject {
     /// decision is durable, so the caller can surface the failure. Mirrors the roll-back pattern the
     /// sender-owned controls (`markSegmentComplete` / `completeAllOpenDocGroups`) already use.
     @discardableResult
-    func applyMacTags(groupId: String, subjects: [String], quality: Int, year: Int?, month: Int?) -> Bool {
+    func applyMacTags(groupId: String, subjects: [String], quality: Int, year: Int?, month: Int?,
+                      historicalDate: ArchiveDate? = nil) -> Bool {
         let previousTags = macTags[groupId]
         macTags[groupId] = MacSegmentTags(subjects: subjects, quality: (0...3).contains(quality) ? quality : 0,
-                                          year: year, month: month)
+                                          year: year, month: month, historicalDate: historicalDate)
         let newlyResolved = resolvedGroupIds.insert(groupId).inserted
         // B9: persist resolve state + Mac tags so a mid-session restart doesn't re-ask.
         guard writeManifest() else {
@@ -1438,10 +1439,11 @@ final class CaptureSession: ObservableObject {
 
     /// Ordered file URLs + per-group boundary/type/tag info for the OCR pre-grouped handoff.
     func orderedFilesAndGroups() -> (files: [URL], boundaries: [Bool], types: [CaptureGroupType],
-                                     qualities: [String?], years: [Int?], months: [Int?], subjects: [[String]]) {
+                                     qualities: [String?], years: [Int?], months: [Int?], subjects: [[String]],
+                                     historicalDates: [ArchiveDate?]) {
         guard let recoveredStaged = liveProcessor.recoveredStagedGroupIds() else {
             statusMessage = "A saved processing record in the Backup Folder could not be verified. Files were not handed off; inspect that folder before retrying."
-            return ([], [], [], [], [], [], [])
+            return ([], [], [], [], [], [], [], [])
         }
         var files: [URL] = []
         var boundaries: [Bool] = []
@@ -1450,6 +1452,7 @@ final class CaptureSession: ObservableObject {
         var years: [Int?] = []
         var months: [Int?] = []
         var subjects: [[String]] = []
+        var historicalDates: [ArchiveDate?] = []
         for group in groups where !filedGroupIds.contains(group.id) && !recoveredStaged.contains(group.id) {
             let mac = macTags[group.id]
             for (i, photo) in group.photos.enumerated() {
@@ -1467,9 +1470,10 @@ final class CaptureSession: ObservableObject {
                 years.append(mac?.year ?? group.year)     // Mac date override wins over the phone's
                 months.append(mac?.month ?? group.month)
                 subjects.append(mac?.subjects ?? [])       // Mac-entered subjects (empty if untagged)
+                historicalDates.append(mac?.historicalDate)
             }
         }
-        return (files, boundaries, types, qualities, years, months, subjects)
+        return (files, boundaries, types, qualities, years, months, subjects, historicalDates)
     }
 
     // MARK: - Durable manifest (crash recovery)

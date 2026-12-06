@@ -83,8 +83,14 @@ that absence is intentional. Raw names and strings retain international text.
 
 A field's absence is unassessed. An optional null field envelope is equivalent to absence. An
 intentional clear is an envelope with `state: "cleared"` and no `value` key. A `state: "value"`
-envelope requires its typed value. A date value uses `ArchiveDate` wire strings such as `1950s`,
-`1957`, `1958-03` and `1958-03-12` and an independent `uncertain` Boolean. Changing the date or
+envelope requires its typed value. Each date field uses an `ArchiveDate` wire string and an independent
+`uncertain` Boolean. Existing values such as `1950s`, `1957`, `1958-03` and `1958-03-12` keep
+their spelling and precision. Use unpadded astronomical years from −9999 through 9999, with
+`1` for 1 CE, `0` for 1 BCE and `-43` for 44 BCE. Month and day are two ASCII digits.
+Closed intervals join two precise or partial endpoints with `..`, as in `1775..1783` or
+`1958-03..1958-06`. A partial endpoint includes the appropriate first or last day of its named
+period. Readers sort by the start and match a query when the date overlaps it. An interval's
+extent and the evidence's uncertainty are independent. Changing the date or
 its uncertainty gives the field a fresh `fieldRevision`. The same rule applies to changing another
 field's value or switching between a value and a clear. A check is current only when
 `checkedRevision` equals `fieldRevision`. Unchecking removes the check and leaves the current value.

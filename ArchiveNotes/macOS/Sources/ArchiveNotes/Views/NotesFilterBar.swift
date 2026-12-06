@@ -29,7 +29,13 @@ struct NotesFilterBar: View {
     @State private var showingSearchOptions = false
     /// The Dates button's label while its popover is open: the years as they were when it opened.
     @State private var datesLabelWhileOpen: String?
+    @State private var fromYearText = ""
+    @State private var toYearText = ""
+    @State private var appliedYearText: [YearBound: String] = [:]
+    @FocusState private var focusedYearBound: YearBound?
     @State private var smartFolderName = ""
+
+    private enum YearBound: Hashable { case from, to }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -125,11 +131,13 @@ struct NotesFilterBar: View {
     private static let tagFilterMinWidth = NoteTagChipsField.fieldWidth + 24
 
     /// The Reader's compact Dates button; the year range is in its popover, and the button shows it once set.
-    /// The years apply as they are typed, so the button keeps the label it had while the popover is open: a label
-    /// changing under the open popover closed it after the first digit (the VM's NotesE2SearchTests).
+    /// Keep the label steady while the popover is open so committing a year cannot close it during entry.
     private var datesButton: some View {
         Button {
             datesLabelWhileOpen = nav.filter.dateYearsSummary
+            fromYearText = nav.filter.dateFrom.map(Self.yearText(for:)) ?? ""
+            toYearText = nav.filter.dateTo.map(Self.yearText(for:)) ?? ""
+            appliedYearText = [.from: fromYearText, .to: toYearText]
             showingDateFilter = true
         } label: {
             if let years = showingDateFilter ? datesLabelWhileOpen : nav.filter.dateYearsSummary {
@@ -143,6 +151,12 @@ struct NotesFilterBar: View {
         .help("Filter by year")
         .accessibilityIdentifier("an.filter.dates")
         .popover(isPresented: $showingDateFilter) { dateFilterPopover }
+        .onChange(of: showingDateFilter) { _, showing in
+            if !showing {
+                applyYearBound(.from)
+                applyYearBound(.to)
+            }
+        }
     }
 
     private var saveButton: some View {
@@ -170,17 +184,27 @@ struct NotesFilterBar: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Year range").font(.headline)
             HStack(spacing: 4) {
-                TextField("From", text: fromYearText)
+                TextField("From", text: $fromYearText)
+                    .focused($focusedYearBound, equals: .from)
+                    .onSubmit { applyYearBound(.from) }
                     .accessibilityLabel("From year")
                     .accessibilityIdentifier("an.filter.dateFrom")
                 Text("\u{2013}").foregroundStyle(.secondary)
                     .accessibilityHidden(true)   // decorative: the fields are named From year and To year
-                TextField("To", text: toYearText)
+                TextField("To", text: $toYearText)
+                    .focused($focusedYearBound, equals: .to)
+                    .onSubmit { applyYearBound(.to) }
                     .accessibilityLabel("To year")
                     .accessibilityIdentifier("an.filter.dateTo")
             }
             .textFieldStyle(.roundedBorder)
             .frame(width: 160)
+            .help("Enter the year, for example 1775, 44 BCE, or 9 CE.")
+            if [fromYearText, toYearText].contains(where: Self.isInvalidYear) {
+                Text("Enter a year like 1775, 44 BCE, or 9 CE.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             // The own date by default; the covering letter's date only when asked (W40.suite-date-design).
             Toggle("Also match sent-with dates", isOn: Binding(
                 get: { nav.filter.dateRangeRoles == .either },
@@ -189,16 +213,23 @@ struct NotesFilterBar: View {
                 .help("Also match the date of the letter an item was sent with. Advanced Search can search that date alone.")
                 .accessibilityIdentifier("an.filter.dateSentWith")
             HStack {
-                Button("Clear") { nav.clearDateFilter() }
-                    .disabled(!nav.hasDateFilter)
-                    .help("Clear the date filter")
-                    .accessibilityIdentifier("an.filter.dateClear")
+                Button("Clear") {
+                    fromYearText = ""
+                    toYearText = ""
+                    nav.clearDateFilter()
+                }
+                .disabled(!nav.hasDateFilter && fromYearText.isEmpty && toYearText.isEmpty)
+                .help("Clear the date filter")
+                .accessibilityIdentifier("an.filter.dateClear")
                 Spacer()
                 Button("Done") { showingDateFilter = false }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(12).frame(width: 220)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: focusedYearBound) { previous, _ in
+            if let previous { applyYearBound(previous) }
+        }
     }
 
     // MARK: Row 2 — the search, Advanced…, the count
@@ -286,34 +317,25 @@ struct NotesFilterBar: View {
         .accessibilityIdentifier("an.filter.chips")
     }
 
-    // MARK: Actions + derived bindings
-
-    /// Year ⇆ sortDate int, derived straight from the filter (so Clear resets the field). The lower
-    /// bound is the year's start (`year*10000`), matching a year-only item's sortDate so it's included.
-    private var fromYearText: Binding<String> {
-        Binding(
-            get: { nav.filter.dateFrom.map { String($0 / 10000) } ?? "" },
-            set: { newValue in
-                if let year = Int(newValue.filter(\.isNumber)), year > 0 {
-                    nav.filter.dateFrom = year * 10000
-                } else {
-                    nav.filter.dateFrom = nil
-                }
-            }
-        )
+    private static func yearText(for key: Int) -> String {
+        ArchiveDate.yearDisplay(DateRangeFilter.year(forSortKey: key))
     }
 
-    /// The upper bound is the year's end (`year*10000 + 1231`) so the whole "to" year is inclusive.
-    private var toYearText: Binding<String> {
-        Binding(
-            get: { nav.filter.dateTo.map { String($0 / 10000) } ?? "" },
-            set: { newValue in
-                if let year = Int(newValue.filter(\.isNumber)), year > 0 {
-                    nav.filter.dateTo = year * 10000 + 1231
-                } else {
-                    nav.filter.dateTo = nil
-                }
-            }
-        )
+    private static func isInvalidYear(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && DateFieldEntry.filterYear(text) == nil
+    }
+
+    private func applyYearBound(_ bound: YearBound) {
+        let text = bound == .from ? fromYearText : toYearText
+        guard text != appliedYearText[bound] else { return }
+        let year = DateFieldEntry.filterYear(text)
+        guard year != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        appliedYearText[bound] = text
+        switch bound {
+        case .from:
+            nav.filter.dateFrom = DateRangeFilter(fromYear: year, toYear: nil).lower
+        case .to:
+            nav.filter.dateTo = DateRangeFilter(fromYear: nil, toYear: year).upper
+        }
     }
 }
