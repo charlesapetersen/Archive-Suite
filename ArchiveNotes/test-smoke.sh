@@ -35,8 +35,8 @@ LOG="$LOGDIR/smoke-notes-$TS.log"
 UNIT_TEST_SELECTOR=(-only-testing:ArchiveNotesTests)
 
 echo "=== Archive Notes smoke test (build + unit tests) · $TS ==="
-( cd "$PROJ" && xcodegen generate >/dev/null 2>&1 \
-   && xcodebuild test -scheme ArchiveNotesUnit -destination 'platform=macOS' "${UNIT_TEST_SELECTOR[@]}" -derivedDataPath ./build/DD ) \
+( cd "$PROJ" && xcodegen generate --use-cache >/dev/null 2>&1 \
+   && xcodebuild test -scheme ArchiveNotesUnit -destination 'platform=macOS' "${UNIT_TEST_SELECTOR[@]}" -derivedDataPath ./build/DD COMPILER_INDEX_STORE_ENABLE=NO ) \
    >"$LOG" 2>&1
 rc=$?
 

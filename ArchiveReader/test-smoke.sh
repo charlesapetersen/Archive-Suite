@@ -39,11 +39,33 @@ if [ "${ARCHIVE_UNATTENDED:-0}" = "1" ]; then
   echo "  (unattended: unit bundle only — ArchiveReaderUITests runs off-screen via ops/gui/vm-gui-runner.sh reader xcuitest)"
 fi
 
+# Local APFS-cloned SwiftPM cache (inside ArchiveSuiteRehearsal, which is in Codex's writable_roots)
+# so fresh worktrees do not re-clone swift-snapshot-testing from GitHub and concurrent workers never
+# share a live SourcePackages lock. Falls back seamlessly if unavailable or unwritable.
+SPM_CACHE="${ARCHIVE_SPM_CACHE:-$HOME/Library/Caches/ArchiveSuiteRehearsal/vendor/spm-reader}"
+SPM_LOCAL="$PROJ/build/DD/SourcePackages"
+if [ ! -d "$SPM_LOCAL" ] && [ -d "$SPM_CACHE" ]; then
+  mkdir -p "$(dirname "$SPM_LOCAL")"
+  cp -cR "$SPM_CACHE" "$SPM_LOCAL" 2>/dev/null || cp -R "$SPM_CACHE" "$SPM_LOCAL" 2>/dev/null || true
+fi
+
 echo "=== Archive Reader smoke test (build + unit tests) · $TS ==="
-( cd "$PROJ" && xcodegen generate >/dev/null 2>&1 \
-   && xcodebuild test -scheme ArchiveReader -destination 'platform=macOS' -derivedDataPath ./build/DD $ONLY ) \
+( cd "$PROJ" && xcodegen generate --use-cache >/dev/null 2>&1 \
+   && xcodebuild test -scheme ArchiveReader -destination 'platform=macOS' -derivedDataPath ./build/DD COMPILER_INDEX_STORE_ENABLE=NO $ONLY ) \
    >"$LOG" 2>&1
 rc=$?
+
+# Seed the local SwiftPM cache atomically after a successful build if not yet populated.
+if [ "$rc" -eq 0 ] && [ -d "$SPM_LOCAL" ] && [ ! -d "$SPM_CACHE" ]; then
+  if mkdir -p "$(dirname "$SPM_CACHE")" 2>/dev/null; then
+    _spm_tmp="$SPM_CACHE.tmp.$$"
+    if (cp -cR "$SPM_LOCAL" "$_spm_tmp" 2>/dev/null || cp -R "$SPM_LOCAL" "$_spm_tmp" 2>/dev/null); then
+      mv -n "$_spm_tmp" "$SPM_CACHE" 2>/dev/null || rm -rf "$_spm_tmp"
+    else
+      rm -rf "$_spm_tmp"
+    fi
+  fi
+fi
 
 # Aggregate executed-tests count across the suites (last "Executed N tests" line is the total).
 count=$(grep -Eo 'Executed [0-9]+ test[s]?' "$LOG" | tail -1)

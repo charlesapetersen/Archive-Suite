@@ -39,6 +39,7 @@ DEFAULT_HEAVY_LOCK = Path("/Users/cp1/Claude/Agent Manager/bin/heavy-lock")
 DEFAULT_BENCH_CACHE = Path(os.path.expanduser("~/Library/Caches/ArchiveSuiteRehearsal"))
 
 GEMINI_PAUSE_FILE = "paused-for-gemini"
+DEFAULT_WARM_SLOTS = 3
 DEFAULT_TTL_SECONDS = 1800
 MIN_TTL_SECONDS = 120
 MAX_TTL_SECONDS = 7200
@@ -945,6 +946,108 @@ def cmd_cleanup(args):
     return 0
 
 
+def _pid_alive(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def _acquire_slot_lock(lock_dir):
+    lock_dir.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(2):
+        try:
+            os.mkdir(lock_dir)
+            (lock_dir / "pid").write_text(str(os.getpid()), encoding="utf-8")
+            return True
+        except FileExistsError:
+            pid_file = lock_dir / "pid"
+            try:
+                holder = int(pid_file.read_text(encoding="utf-8").strip())
+            except (OSError, ValueError):
+                # Give a concurrent creator a brief moment before treating as stale.
+                try:
+                    age = time.time() - lock_dir.stat().st_mtime
+                except OSError:
+                    continue
+                if age < 5:
+                    return False
+                holder = None
+            if holder is not None and _pid_alive(holder):
+                return False
+            shutil.rmtree(lock_dir, ignore_errors=True)
+    return False
+
+
+def _release_slot_lock(lock_dir):
+    if lock_dir is None:
+        return
+    try:
+        pid_file = lock_dir / "pid"
+        if pid_file.exists() and pid_file.read_text(encoding="utf-8").strip() != str(os.getpid()):
+            return
+    except OSError:
+        return
+    shutil.rmtree(lock_dir, ignore_errors=True)
+
+
+def acquire_warm_slot(repo, wt_root, state, branch, base_ref, max_slots=DEFAULT_WARM_SLOTS):
+    """Acquire a clean, already-merged persistent `gemini-slot-N` worktree with warm ./build/DD.
+
+    Never resets a dirty or unmerged slot (leaves it untouched for recovery). Returns
+    `(slot_path, lock_dir)` on success, or `(None, None)` if all slots are busy or dirty.
+    """
+    locks_root = state / "gemini-slots"
+    for idx in range(1, max_slots + 1):
+        slot_name = f"gemini-slot-{idx}"
+        slot_path = wt_root / slot_name
+        lock_dir = locks_root / f"{slot_name}.lock"
+        if not _acquire_slot_lock(lock_dir):
+            continue
+        try:
+            if slot_path.exists():
+                st = subprocess.run(
+                    ["/usr/bin/git", "-C", str(slot_path), "status", "--porcelain"],
+                    capture_output=True, text=True,
+                )
+                if st.returncode != 0 or st.stdout.strip():
+                    _release_slot_lock(lock_dir)
+                    continue
+                anc = subprocess.run(
+                    ["/usr/bin/git", "-C", str(slot_path), "merge-base", "--is-ancestor", "HEAD", base_ref],
+                    capture_output=True, text=True,
+                )
+                if anc.returncode != 0:
+                    _release_slot_lock(lock_dir)
+                    continue
+                co = subprocess.run(
+                    ["/usr/bin/git", "-C", str(slot_path), "checkout", "-B", branch, base_ref],
+                    capture_output=True, text=True,
+                )
+                if co.returncode != 0:
+                    _release_slot_lock(lock_dir)
+                    continue
+                return slot_path, lock_dir
+            slot_path.parent.mkdir(parents=True, exist_ok=True)
+            add = subprocess.run(
+                ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(slot_path), base_ref],
+                capture_output=True, text=True,
+            )
+            if add.returncode != 0:
+                _release_slot_lock(lock_dir)
+                continue
+            return slot_path, lock_dir
+        except Exception:
+            _release_slot_lock(lock_dir)
+            raise
+    return None, None
+
+
 def cmd_dispatch(args):
     tag = args.tag.strip()
     if not TAG_RE.fullmatch(tag):
@@ -1008,6 +1111,7 @@ def cmd_dispatch(args):
     branch = f"gemini-{slug}-{stamp}"
     wt_root = worktree_root()
     wt_path = wt_root / f"suite-wt-gemini-{slug}-{stamp}"
+    use_warm_slot = bool(getattr(args, "warm_slot", False) or os.environ.get("ARCHIVE_GEMINI_WARM_SLOTS") == "1")
     runs_dir = st / "gemini-runs"
     log_path = runs_dir / f"{stamp}-{slug}-{chosen_agent}.log"
 
@@ -1019,19 +1123,19 @@ def cmd_dispatch(args):
         tag,
         long_token=(long_tok if chosen_agent == "claude" else None),
     )
-    cmd = build_worker_command(
-        chosen_agent,
-        binary,
-        prompt_text,
-        wt_path,
-        writable_dirs=writable_dirs,
-        model=args.model,
-        effort=args.effort,
-        fallback_model=args.fallback_model,
-        max_budget_usd=args.max_budget_usd,
-    )
 
     if args.dry_run:
+        cmd = build_worker_command(
+            chosen_agent,
+            binary,
+            prompt_text,
+            wt_path,
+            writable_dirs=writable_dirs,
+            model=args.model,
+            effort=args.effort,
+            fallback_model=args.fallback_model,
+            max_budget_usd=args.max_budget_usd,
+        )
         out = {
             "dry_run": True,
             "tag": tag,
@@ -1039,6 +1143,7 @@ def cmd_dispatch(args):
             "agent": chosen_agent,
             "binary": binary,
             "worktree": str(wt_path),
+            "warm_slot_requested": use_warm_slot,
             "branch": branch,
             "log": str(log_path),
             "api_keys_present": [k for k in API_KEY_VARS if k in env],
@@ -1058,14 +1163,36 @@ def cmd_dispatch(args):
 
     # Create isolated linked worktree from origin/main (falling back to main/HEAD; never edits primary checkout).
     base_ref = resolve_base_ref(repo) or "HEAD"
-    add_res = subprocess.run(
-        ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(wt_path), base_ref],
-        capture_output=True,
-        text=True,
+    slot_lock = None
+    in_warm_slot = False
+    if use_warm_slot:
+        slot_path, slot_lock = acquire_warm_slot(repo, wt_root, st, branch, base_ref)
+        if slot_path is not None:
+            wt_path = slot_path
+            in_warm_slot = True
+            env["AGENT_SLOT_WORKTREE"] = str(wt_path)
+
+    if not in_warm_slot:
+        add_res = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "worktree", "add", "-b", branch, str(wt_path), base_ref],
+            capture_output=True,
+            text=True,
+        )
+        if add_res.returncode != 0:
+            print(f"Failed to create worktree: {add_res.stderr.strip()}", file=sys.stderr)
+            return 6
+
+    cmd = build_worker_command(
+        chosen_agent,
+        binary,
+        prompt_text,
+        wt_path,
+        writable_dirs=writable_dirs,
+        model=args.model,
+        effort=args.effort,
+        fallback_model=args.fallback_model,
+        max_budget_usd=args.max_budget_usd,
     )
-    if add_res.returncode != 0:
-        print(f"Failed to create worktree: {add_res.stderr.strip()}", file=sys.stderr)
-        return 6
 
     t0 = time.monotonic()
     rc = 1
@@ -1085,6 +1212,8 @@ def cmd_dispatch(args):
     except subprocess.TimeoutExpired:
         timed_out = True
         rc = 124
+    finally:
+        _release_slot_lock(slot_lock)
 
     elapsed = round(time.monotonic() - t0, 1)
     # Summarize git state inside the worker's worktree for Gemini cross-family review.
@@ -1098,9 +1227,9 @@ def cmd_dispatch(args):
         capture_output=True, text=True,
     ).stdout.strip()
 
-    # Auto-remove empty worktrees (no commits ahead of base and clean working tree) so failed/no-op runs never pile up.
+    # Auto-remove empty ephemeral worktrees (never warm slots, so ./build/DD stays warm).
     worktree_removed = False
-    if not status_out and not commits_out:
+    if not in_warm_slot and not status_out and not commits_out:
         clean_res = cleanup_worktree(repo, wt_path)
         worktree_removed = bool(clean_res.get("removed"))
         if worktree_removed:
@@ -1116,6 +1245,7 @@ def cmd_dispatch(args):
         "timed_out": timed_out,
         "elapsed_seconds": elapsed,
         "worktree": str(wt_path),
+        "warm_slot": in_warm_slot,
         "worktree_removed": worktree_removed,
         "branch": branch,
         "log": str(log_path),
@@ -1171,6 +1301,8 @@ def build_parser():
     p_disp.add_argument("--ttl", type=int, default=DEFAULT_TTL_SECONDS)
     p_disp.add_argument("--timeout", type=int, default=1800, help="Worker timeout in seconds (default 1800).")
     p_disp.add_argument("--dry-run", action="store_true", help="Verify guardrails and print planned argv without running.")
+    p_disp.add_argument("--warm-slot", action="store_true",
+                        help="Reuse a persistent gemini-slot-N worktree (keeping ./build/DD warm) when clean and merged.")
     p_disp.add_argument("--ignore-quota", action="store_true", help="Bypass quota refusal (testing only).")
     p_disp.set_defaults(func=cmd_dispatch)
 

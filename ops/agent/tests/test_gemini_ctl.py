@@ -426,6 +426,41 @@ class GeminiCtlTests(unittest.TestCase):
         self.assertTrue(out["worktree_removed"])
         self.assertFalse(Path(out["worktree"]).exists())
 
+    def test_dispatch_warm_slot_reuses_clean_slot_and_preserves_build_cache(self):
+        repo = self._init_temp_repo()
+        self._write_status(claude_5h=20.0, claude_wk=50.0)
+        # First dispatch creates gemini-slot-1 and keeps it intact.
+        r1 = self._run("dispatch", "W49.slot-one", "--agent", "claude", "--brief", "First", "--warm-slot")
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        out1 = json.loads(r1.stdout)
+        self.assertTrue(out1["warm_slot"])
+        self.assertFalse(out1["worktree_removed"])
+        slot1 = Path(out1["worktree"])
+        self.assertEqual(slot1.name, "gemini-slot-1")
+        self.assertTrue(slot1.is_dir())
+        # Simulate gitignored ./build/DD cache inside slot-1 (using repo/.git/info/exclude so status stays clean).
+        exclude = repo / ".git/info/exclude"
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.write_text("build/\n", encoding="utf-8")
+        dd = slot1 / "build/DD"
+        dd.mkdir(parents=True, exist_ok=True)
+        (dd / "warm.marker").write_text("warm", encoding="utf-8")
+        # Second dispatch reuses gemini-slot-1 and preserves build/DD/warm.marker.
+        r2 = self._run("dispatch", "W49.slot-two", "--agent", "claude", "--brief", "Second", "--warm-slot")
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        out2 = json.loads(r2.stdout)
+        self.assertTrue(out2["warm_slot"])
+        self.assertEqual(Path(out2["worktree"]), slot1)
+        self.assertTrue((dd / "warm.marker").exists())
+        # Dirty slot-1 must NEVER be reset; next dispatch moves to gemini-slot-2.
+        (slot1 / "uncommitted.txt").write_text("keep me", encoding="utf-8")
+        r3 = self._run("dispatch", "W49.slot-three", "--agent", "claude", "--brief", "Third", "--warm-slot")
+        self.assertEqual(r3.returncode, 0, r3.stderr)
+        out3 = json.loads(r3.stdout)
+        self.assertTrue(out3["warm_slot"])
+        self.assertEqual(Path(out3["worktree"]).name, "gemini-slot-2")
+        self.assertEqual((slot1 / "uncommitted.txt").read_text(encoding="utf-8"), "keep me")
+
 
 if __name__ == "__main__":
     unittest.main()

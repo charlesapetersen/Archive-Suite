@@ -188,8 +188,8 @@ fi
 
 # ---------- 3. Build (Debug) ----------
 echo "  building (Debug)…"
-( cd "$PROJ" && xcodegen generate >/dev/null 2>&1 \
-   && xcodebuild -scheme ArchiveProcessor -configuration Debug -derivedDataPath ./build/DD build ) \
+( cd "$PROJ" && xcodegen generate --use-cache >/dev/null 2>&1 \
+   && xcodebuild -scheme ArchiveProcessor -configuration Debug -derivedDataPath ./build/DD COMPILER_INDEX_STORE_ENABLE=NO build ) \
    >"$BUILDLOG" 2>&1
 grep -q "BUILD SUCCEEDED" "$BUILDLOG" || fail "Debug build failed" "$BUILDLOG"
 [ -x "$BIN" ] || fail "built app binary missing at $BIN" "$BUILDLOG"
