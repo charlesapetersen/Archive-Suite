@@ -399,6 +399,14 @@ final class ContextMenuActions: NSObject, NSMenuItemValidation {
     @objc func openInDefaultApp() { model.openInDefaultApp() }
     @objc func copyLinks()        { model.copyLinks() }
     @objc func copyArchiveLinks() { model.copyArchiveLinks() }
+    @objc func copyArchivalLocation() { model.copyArchivalLocation() }
+    @objc func newNoteInArchiveNotes() { model.newNoteInArchiveNotes() }
+    @objc func exportResearch(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String, let format = ResearchExportFormat(rawValue: value)
+        else { return }
+        model.exportResearch(format)
+    }
+
     @objc func exportToZotero() { model.exportToZotero() }
     @objc func addToZotero() { model.addToZotero() }
     @objc func exportWithCatalogue() { model.exportWithCatalogue() }
@@ -407,7 +415,11 @@ final class ContextMenuActions: NSObject, NSMenuItemValidation {
     @objc func saveCombinedSegments() { model.prepareCombinedSegments() }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        menuItem.action != #selector(saveCombinedSegments) || model.canPrepareCombinedSegments
+        switch menuItem.action {
+        case #selector(saveCombinedSegments): return model.canPrepareCombinedSegments
+        case #selector(newNoteInArchiveNotes): return model.selectedFiles.count == 1
+        default: return true
+        }
     }
 
     @objc func markRead()         { model.mark(.read) }

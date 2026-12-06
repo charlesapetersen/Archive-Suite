@@ -168,6 +168,44 @@ enum SegmentExportDestination {
         return parent.appendingPathComponent(name, isDirectory: true).appendingPathComponent(pdfName)
     }
 
+    /// Publish a single metadata export under a new name in a user-granted directory.
+    static func publishMetadata(_ data: Data, parent: URL, baseName: String, extension suffix: String,
+                                protection: Protection, beforePublish: () throws -> Void = {}) throws -> URL {
+        let name = baseName + "." + suffix
+        guard validName(name) else { throw Failure.invalidName }
+        return try withVerifiedParent(parent) { directory, identity in
+            try checkAncestors(directory, protection: protection)
+            let staging = ".archivesuite-metadata-export-" + UUID().uuidString
+            guard mkdirat(directory, staging, 0o700) == 0 else { throw Failure.destinationUnavailable }
+            let stage = openat(directory, staging, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard stage >= 0 else { throw Failure.destinationUnavailable }
+            defer { close(stage) }
+            var staged = false
+            defer {
+                if stagingMatches(stage, named: staging, in: directory) {
+                    if staged { unlinkat(stage, name, 0) }
+                    unlinkat(directory, staging, AT_REMOVEDIR)
+                }
+            }
+            try write(data, as: name, in: stage, created: &staged)
+            try beforePublish()
+            // A repeated export gets a new name, even when a concurrent process creates it first.
+            for number in 1...9999 {
+                try Task.checkCancellation()
+                try checkParent(parent, openDirectory: directory, expected: identity)
+                try checkAncestors(directory, protection: protection)
+                guard stagingMatches(stage, named: staging, in: directory) else { throw Failure.destinationChanged }
+                let output = number == 1 ? name : "\(baseName) \(number).\(suffix)"
+                if renameatx_np(stage, name, directory, output, UInt32(RENAME_EXCL)) == 0 {
+                    staged = false
+                    return parent.appendingPathComponent(output)
+                }
+                guard errno == EEXIST else { throw Failure.destinationUnavailable }
+            }
+            throw Failure.destinationExists
+        }
+    }
+
     private static func withVerifiedParent<T>(_ parent: URL, _ body: (Int32, DirectoryID) throws -> T) throws -> T {
         guard parent.isFileURL else { throw Failure.destinationUnavailable }
         let scoped = parent.startAccessingSecurityScopedResource()

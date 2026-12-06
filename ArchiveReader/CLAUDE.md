@@ -47,6 +47,9 @@ Archival image files are **irreplaceable** and their tagging was **extremely tim
   [Scope and recovery](../SPEC/catalogue.md#guarded-local-saves-and-recovery).
 - **Combined segment export** exclusively publishes a verified PDF and companion in a new folder outside
   the archive, through the line-pinned `SegmentExportDestination`.
+- **Research metadata export** publishes only a new CSV, TSV, Markdown, RIS or BibTeX file outside the
+  archive through the same verified destination writer. [Research exports](../SPEC/research-exports.md)
+  describes the export fields and the Notes handoff.
 - Everything else — discovery, filtering, viewing, ordinary copying — is strictly **read-only**.
 
 This is an architectural property, not a coding-discipline hope: **all tag writes route through the

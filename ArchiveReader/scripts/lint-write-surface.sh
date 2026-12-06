@@ -281,6 +281,9 @@ ALLOW=(
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if stagedCompanion { unlinkat(stage, companionName, 0) }"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}unlinkat(directory, staging, AT_REMOVEDIR)"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}guard renameatx_np(directory, staging, directory, name, UInt32(RENAME_EXCL)) == 0 else {"
+  # W52.reader-exports-and-handoff: same verified directory and no-replacement publication for metadata only.
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if staged { unlinkat(stage, name, 0) }"
+  "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}if renameatx_np(stage, name, directory, output, UInt32(RENAME_EXCL)) == 0 {"
   "posixwrite${SEP}ArchiveReader/macOS/Sources/ArchiveReader/Core/SegmentExportDestination.swift${SEP}let fd = openat(stage, filename, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)"
   "posixwrite${SEP}packages/ArchiveCore/Sources/ArchiveCore/Catalogue/CatalogueExport.swift${SEP}path.map { raw in open(raw, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644) } ?? -1"
 

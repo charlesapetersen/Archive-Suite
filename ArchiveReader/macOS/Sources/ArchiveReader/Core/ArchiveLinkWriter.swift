@@ -152,6 +152,19 @@ enum ArchiveLinkWriter {
         return (link.url.absoluteString, "\(fileURL.deletingPathExtension().lastPathComponent) \u{2014} p.\(page)")
     }
 
+    /// Read-only link creation for export and Notes. A row from another root cannot acquire this root's GUID.
+    static func durableLink(for file: URL, page: Int? = nil, target: ArchiveLinkTarget,
+                            jpegPartnerIndex: JPEGPartnerIndex) -> DurableLink? {
+        guard let marker = target.marker,
+              let relative = ReaderCatalogueScan.relativePath(of: file, under: target.rootPath),
+              ReaderArchiveLayout.isContained(path: file.path, underRootPath: target.rootPath)
+        else { return nil }
+        return .readerReveal(rootGUID: marker.guid, relativePath: relative, page: page,
+                             jpegRelativePath: partnerRelativePath(for: file, rootPath: target.rootPath,
+                                                                   mainRootPath: target.mainRootPath,
+                                                                   index: jpegPartnerIndex))
+    }
+
     private static func partnerRelativePath(for pdfURL: URL, rootPath: String,
                                             mainRootPath: String?,
                                             index: JPEGPartnerIndex?) -> String? {

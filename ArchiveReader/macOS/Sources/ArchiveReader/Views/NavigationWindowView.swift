@@ -289,6 +289,20 @@ struct NavigationWindowView: View {
         menu.addItem(withTitle: ReaderCommand.openInDefaultApp.title, action: #selector(ContextMenuActions.openInDefaultApp), keyEquivalent: "")
         menu.addItem(withTitle: "Copy Link(s)", action: #selector(ContextMenuActions.copyLinks), keyEquivalent: "")
         menu.addItem(withTitle: "Copy Archive Link(s)", action: #selector(ContextMenuActions.copyArchiveLinks), keyEquivalent: "")
+        menu.addItem(withTitle: "Copy Archival Location", action: #selector(ContextMenuActions.copyArchivalLocation),
+                     keyEquivalent: "")
+        menu.addItem(withTitle: "New Note in Archive Notes", action: #selector(ContextMenuActions.newNoteInArchiveNotes),
+                     keyEquivalent: "")
+        let export = NSMenuItem(title: "Export…", action: nil, keyEquivalent: "")
+        let exportMenu = NSMenu()
+        export.submenu = exportMenu
+        for format in ResearchExportFormat.findingAidFormats + ResearchExportFormat.referenceFormats {
+            let title = format.isFindingAid ? "Finding Aid (\(format.label))…" : "\(format.label)…"
+            let item = exportMenu.addItem(withTitle: title, action: #selector(ContextMenuActions.exportResearch(_:)),
+                                          keyEquivalent: "")
+            item.representedObject = format.rawValue
+        }
+        menu.addItem(export)
         menu.addItem(withTitle: ReaderCommand.exportToZotero.title, action: #selector(ContextMenuActions.exportToZotero), keyEquivalent: "")
         menu.addItem(withTitle: ReaderCommand.addToZotero.title, action: #selector(ContextMenuActions.addToZotero), keyEquivalent: "")
         menu.addItem(withTitle: ReaderCommand.exportWithCatalogue.title, action: #selector(ContextMenuActions.exportWithCatalogue),
@@ -325,7 +339,7 @@ struct NavigationWindowView: View {
         for item in menu.items where !item.isSeparatorItem {
             item.target = trampoline
         }
-        for item in calendarMenu?.items ?? [] { item.target = trampoline }
+        for item in exportMenu.items + (calendarMenu?.items ?? []) { item.target = trampoline }
         return menu
     }
 

@@ -127,6 +127,89 @@ final class IntegrationJourneyUITests: NotesFixtureUITestCase {
 
     // MARK: - Reader, both ways
 
+    /// W52: the Reader command dispatches a real URL and creates one Inbox note with durable provenance.
+    func testReaderCreatesNoteWithSourceBlock() throws {
+        try requireIntegrationLane()
+        try withFixture {
+            try requireCanonicalScratchFixtureForStoreWrites()
+            let reader = launchReader()
+            defer { reader.terminate() }
+            let rows = reader.tables["ar.table"].tableRows
+            XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30))
+            let filter = reader.textFields["ar.filter.name"]
+            filter.click()
+            filter.typeText("pages")
+            XCTAssertTrue(pollUntil(timeout: 15) { rows.count == 1 })
+
+            let before = self.itemDirs()
+            let original = try Data(contentsOf: URL(fileURLWithPath: Self.fixturePath + "/reader-corpus/pages.pdf"))
+            rows.firstMatch.click()
+            reader.menuBars.menuBarItems["Selection"].click()
+            let handoff = reader.menuItems["New Note in Archive Notes"]
+            XCTAssertTrue(handoff.exists && handoff.isEnabled)
+            handoff.click()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), self.readerStatus(reader))
+            var savedMarkdown: String?
+            XCTAssertTrue(pollUntil(timeout: 15) {
+                let created = self.itemDirs().subtracting(before)
+                guard created.count == 1, let id = created.first else { return false }
+                savedMarkdown = self.rawMarkdown(inItemDir: id)
+                return savedMarkdown != nil
+            }, "Archive Notes should persist exactly one new note")
+            let raw = try XCTUnwrap(savedMarkdown)
+            XCTAssertTrue(raw.contains("title: \"pages\"") || raw.contains("title: pages"), raw)
+            XCTAssertTrue(raw.contains("block: reader-doc"), raw)
+            XCTAssertTrue(raw.contains("archivereader://reveal?root="), raw)
+            XCTAssertTrue(raw.contains("&rel=pages.pdf&jpeg="), raw)
+            let reveal = app.buttons["an.chip.reveal"].firstMatch
+            XCTAssertTrue(reveal.waitForExistence(timeout: 12), "Notes should open the new note with its source block")
+            shot(app.windows["Archive Notes"], "w52-reader-source-block")
+            XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: Self.fixturePath + "/reader-corpus/pages.pdf")),
+                           original)
+        }
+    }
+
+    /// W52: the sandbox can publish a metadata file to a folder picked from the actual Export menu.
+    func testReaderExportsTheFilteredListToCSV() throws {
+        try requireIntegrationLane()
+        try withFixture {
+            try requireCanonicalScratchFixtureForStoreWrites()
+            let reader = launchReader()
+            defer { reader.terminate() }
+            let filter = reader.textFields["ar.filter.name"]
+            XCTAssertTrue(filter.waitForExistence(timeout: 30))
+            filter.click()
+            filter.typeText("pages")
+            XCTAssertTrue(pollUntil(timeout: 15) { reader.tables["ar.table"].tableRows.count == 1 })
+
+            let folder = URL(fileURLWithPath: Self.fixturePath).appendingPathComponent("reader-exports")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: folder) }
+
+            reader.menuBars.menuBarItems["Selection"].click()
+            reader.menuItems["Export…"].click()
+            let currentList = reader.menuItems["Finding Aid for Current List"]
+            currentList.click()
+            currentList.menuItems["CSV…"].click()
+            let export = reader.buttons["Export"].firstMatch
+            XCTAssertTrue(export.waitForExistence(timeout: 10), self.readerStatus(reader))
+            reader.typeKey("g", modifierFlags: [.command, .shift])
+            reader.typeText(folder.path)
+            reader.typeKey(.return, modifierFlags: [])
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            XCTAssertTrue(export.isEnabled)
+            export.click()
+
+            let output = folder.appendingPathComponent("Finding Aid.csv")
+            XCTAssertTrue(pollUntil(timeout: 15) { FileManager.default.fileExists(atPath: output.path) },
+                          self.readerStatus(reader))
+            let csv = try String(contentsOf: output, encoding: .utf8)
+            XCTAssertTrue(csv.hasPrefix("Date,Sent With,Repository,Collection,Box,Folder,"), csv)
+            XCTAssertTrue(csv.contains("pages.pdf,archivereader://reveal?root="), csv)
+            XCTAssertEqual(csv.components(separatedBy: "\r\n").count, 3, csv)
+        }
+    }
+
     /// N-34 + N-36 — a page link copied in the real Reader pastes into Notes as a source block, and that
     /// block's Reveal opens the real Reader at the page.
     func testD10_3_ReaderPageLinkPastesAndRevealsInRealReader() throws {

@@ -143,6 +143,21 @@ struct DocumentTagActions {
         viewer.tagStatus = navigation.statusMessage
     }
 
+    func copyArchivalLocation() {
+        guard let navigation, let paths else { return }
+        navigation.copyArchivalLocation(paths: paths) { viewer.tagStatus = $0 }
+    }
+
+    func newNoteInArchiveNotes() {
+        guard let navigation, let paths else { return }
+        navigation.newNoteInArchiveNotes(paths: paths) { viewer.tagStatus = $0 }
+    }
+
+    func exportResearch(_ format: ResearchExportFormat) {
+        guard let navigation, let paths else { return }
+        navigation.exportResearch(format, paths: paths) { viewer.tagStatus = $0 }
+    }
+
     func exportToZotero() {
         guard let navigation, let paths = libraryPaths(navigation) else { return }
         navigation.exportToZotero(paths: paths) { viewer.tagStatus = $0 }

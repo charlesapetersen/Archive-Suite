@@ -78,8 +78,13 @@ struct ArchiveNotesApp: App {
                     .onReceive(deepLinkRouter.$pendingOpen) { _ in
                         forwardPendingDeepLinkIfReady()
                     }
+                    .onReceive(deepLinkRouter.$pendingReaderNotes) { pending in
+                        guard !pending.isEmpty else { return }
+                        Task { await forwardReaderNotesIfReady() }
+                    }
                     .onReceive(notesModel.$isIndexReady) { _ in
                         forwardPendingDeepLinkIfReady()
+                        Task { await forwardReaderNotesIfReady() }
                     }
             }
         }
@@ -127,6 +132,12 @@ struct ArchiveNotesApp: App {
         }
         .defaultSize(width: 520, height: 560)
         Settings { NotesSettingsView() }
+    }
+
+    private func forwardReaderNotesIfReady() async {
+        await deepLinkRouter.forwardReaderNotes(whenIndexReady: notesModel.isIndexReady) { request in
+            await notesModel.createNoteFromReader(request)
+        }
     }
 
     /// Bridge the parsed external URL into the same open channel used by in-app passage jumps. The

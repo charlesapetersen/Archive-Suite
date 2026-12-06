@@ -48,6 +48,11 @@ folder that macOS identifies as cloud-managed.
 - **Copy archive links** (`archivereader://`, ⇧⌘L in the Selection menu or the toolbar; ⌥⌘L in a document copies its page) that
   keep working after the folder moves. To open one, paste it into Archive Notes, Apple Notes, Mail or Messages
   and click it, or paste it into Safari's address bar; Archive Reader opens the document.
+- **Selection ▸ Export…** saves finding aids as CSV, TSV or Markdown and references as RIS or BibTeX.
+  Use the current list or the selection for a finding aid. **Copy Archival Location** copies the repository,
+  collection, box and folder. **New Note in Archive Notes** creates an Inbox note with a source link to the
+  selected file. The actions are also available in the row's right-click menu.
+  See [Research exports and Notes handoff](../SPEC/research-exports.md).
 - **Save selected segments as one PDF** from the Selection menu. Select two or more PDF segments and
   review the document and page order. Give the export a name and choose a folder outside the archive.
   Reader creates a new folder with the PDF and its catalogue record together. The catalogue keeps each

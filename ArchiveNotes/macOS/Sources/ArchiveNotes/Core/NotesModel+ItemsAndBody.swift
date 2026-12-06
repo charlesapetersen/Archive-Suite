@@ -43,20 +43,34 @@ extension NotesModel {
     /// Inbox with optional initial title, Markdown body, and tags, then opens it in the active window.
     @discardableResult
     func createNoteFromShortcut(title: String, body: String, tags: [String]) async -> UUID? {
-        guard let noteStore else { return nil }
-        guard !refuseWhileFoldersReadOnly("create the note") else { return nil }
-        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        var item = blankItem(kind: .note, title: cleanTitle)
+        var item = blankItem(kind: .note, title: title.trimmingCharacters(in: .whitespacesAndNewlines))
         if !body.isEmpty {
             item.blocks = [Block(kind: .freeform, markdown: body, unknownHeaderFields: [])]
         }
         item.tags = tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return await createInboxNote(item, tagSource: "Shortcuts")
+    }
+
+    /// Create and file the source block in one initial save, then open the new note.
+    @discardableResult
+    func createNoteFromReader(_ request: ReaderNoteRequest) async -> UUID? {
+        guard noteStore != nil else {
+            statusMessage = "Open or create a library in Archive Notes, then use New Note in Archive Notes again."
+            return nil
+        }
+        var item = blankItem(kind: .note, title: request.anchor.display ?? "")
+        item.blocks = [request.block]
+        return await createInboxNote(item, tagSource: "Archive Reader")
+    }
+
+    private func createInboxNote(_ item: Item, tagSource: String) async -> UUID? {
+        guard let noteStore, !refuseWhileFoldersReadOnly("create the note") else { return nil }
         do {
             try organization.beginItemPlacementChange()
             defer { organization.endItemPlacementChange() }
             let ref = try await noteStore.create(item)
             try await file(ItemTransaction(item: item, ref: ref), into: [OrganizationStore.inboxFolderId],
-                           noteStore: noteStore, tagSource: "Shortcuts")
+                           noteStore: noteStore, tagSource: tagSource)
             openItem(id: item.id, block: nil)
             return item.id
         } catch {

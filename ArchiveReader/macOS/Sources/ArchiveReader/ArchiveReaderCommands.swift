@@ -304,6 +304,37 @@ struct ArchiveReaderCommands: Commands {
             }
             .keyboardShortcut(.copyArchiveLinks)
             .disabled(noTagTarget)
+            Button("Copy Archival Location") {
+                if let nav { nav.copyArchivalLocation() } else { docTags?.copyArchivalLocation() }
+            }
+            .disabled(noTagTarget)
+            Button("New Note in Archive Notes") {
+                if let nav { nav.newNoteInArchiveNotes() } else { docTags?.newNoteInArchiveNotes() }
+            }
+            .disabled(nav.map { $0.selectedFiles.count != 1 } ?? noTagTarget)
+            Menu("Export…") {
+                Menu("Finding Aid for Current List") {
+                    ForEach(ResearchExportFormat.findingAidFormats, id: \.self) { format in
+                        Button("\(format.label)…") { nav?.exportResearch(format, currentList: true) }
+                    }
+                }
+                .disabled(nav?.displayed.isEmpty ?? true)
+                Menu(nav == nil ? "Finding Aid for This Document" : "Finding Aid for Selection") {
+                    ForEach(ResearchExportFormat.findingAidFormats, id: \.self) { format in
+                        Button("\(format.label)…") {
+                            if let nav { nav.exportResearch(format) } else { docTags?.exportResearch(format) }
+                        }
+                    }
+                }
+                .disabled(noTagTarget)
+                Divider()
+                ForEach(ResearchExportFormat.referenceFormats, id: \.self) { format in
+                    Button("\(format.label)…") {
+                        if let nav { nav.exportResearch(format) } else { docTags?.exportResearch(format) }
+                    }
+                    .disabled(noTagTarget)
+                }
+            }
             Button(ReaderCommand.exportToZotero.title) { if let nav { nav.exportToZotero() } else { docTags?.exportToZotero() } }
                 .disabled(noTagTarget)
             Button(ReaderCommand.addToZotero.title) { if let nav { nav.addToZotero() } else { docTags?.addToZotero() } }
