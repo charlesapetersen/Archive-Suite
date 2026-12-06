@@ -135,6 +135,14 @@ enum MarkdownBridge {
         text.append(NSAttributedString(string: "\n", attributes: attributes))
     }
 
+    @MainActor
+    static let sourceChipParagraphStyle: NSParagraphStyle = {
+        let style = NSMutableParagraphStyle()
+        style.paragraphSpacingBefore = 6
+        style.paragraphSpacing = 6
+        return style.copy() as! NSParagraphStyle
+    }()
+
     /// Build an `NSAttributedString` containing a single chip attachment character
     /// for a block header.
     @MainActor
@@ -176,10 +184,13 @@ enum MarkdownBridge {
             .foregroundColor: NSColor.textColor,
             .noteBlockKind: BlockKind.plain
         ])
-        let combined = NSMutableAttributedString()
-        combined.append(attachStr)
-        combined.append(newline)
-        return combined
+        attachStr.append(newline)
+        if block.kind != .freeform {
+            // Cover the whole paragraph, including its existing newline. The spacing is display only.
+            attachStr.addAttribute(.paragraphStyle, value: sourceChipParagraphStyle,
+                                   range: NSRange(location: 0, length: attachStr.length))
+        }
+        return attachStr
     }
 
     /// Parse a single body segment (no block headers) into styled attributed string.

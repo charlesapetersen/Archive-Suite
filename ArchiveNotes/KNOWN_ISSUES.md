@@ -7,6 +7,12 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## ✅ FIXED (W52.notes-chip-vertical-padding, 2026-12-05) — Source chips crowded adjacent prose
+
+The editor adds six points of paragraph spacing above and below Reader, Zotero and note-passage source
+chips. The spacing lives in the editor's paragraph style, so Markdown saves preserve the note's bytes.
+(accepted: fixed in W52.notes-chip-vertical-padding)
+
 ## ✅ FIXED (W52.notes-export-fixes, 2026-12-05) — Note-level Zotero references in Export and Print
 
 Exports and printed notes now show the saved Zotero links and any cached citations from the note inspector.

@@ -191,6 +191,132 @@ final class BlockChipTests: XCTestCase {
         }
     }
 
+    // MARK: - Source chip paragraph spacing
+
+    func testSourceChipParagraphSpacingAndMarkdownBytes() throws {
+        let sources: [(Block.Kind, SourceAnchor)] = [
+            (.readerDoc, SourceAnchor(link: "archivereader://reveal?root=TEST&rel=sample.pdf", display: "Résumé")),
+            (.readerPage, SourceAnchor(link: "archivereader://reveal?root=TEST&rel=sample.pdf&page=2",
+                                       display: "Sample page", page: 2)),
+            (.zoteroItem, SourceAnchor(display: "Sample citation", zoteroSelect: "zotero://select/items/ABC123")),
+            (.zoteroAttachment, SourceAnchor(display: "Sample attachment", page: 3,
+                                             zoteroSelect: "zotero://select/items/XYZ789")),
+            (.notePassage, .notePassage(sourceNoteId: UUID(), sourceBlockIndex: 0,
+                                       sourceTitle: "Source passage", sourceDateDisplay: ""))
+        ]
+        for (kind, anchor) in sources {
+            let header = BlockParser.serialize(leadingText: nil, blocks: [
+                Block(kind: kind, source: anchor, markdown: "", unknownHeaderFields: [])
+            ])
+            let expected = "Before.\n" + header + "After."
+            let parsed = MarkdownBridge.parse(markdown: expected)
+            XCTAssertEqual(parsed.string, "Before.\n\u{FFFC}\nAfter.")
+            let chipStart = "Before.\n".utf16.count
+            let inserted = MarkdownBridge.buildInsertableBlock(kind: kind, anchor: anchor)
+            for (text, start) in [(parsed, chipStart), (inserted, 0)] {
+                let attachment = try XCTUnwrap(text.attribute(.attachment, at: start,
+                                                              effectiveRange: nil) as? BlockHeaderAttachment)
+                XCTAssertEqual(attachment.sourceBox.kind, kind)
+                for offset in start...(start + 1) {
+                    let style = try XCTUnwrap(text.attribute(.paragraphStyle, at: offset,
+                                                             effectiveRange: nil) as? NSParagraphStyle)
+                    XCTAssertEqual(style.paragraphSpacingBefore, 6)
+                    XCTAssertEqual(style.paragraphSpacing, 6)
+                }
+                XCTAssertNil(text.attribute(.noteBlockSource, at: start + 1, effectiveRange: nil))
+            }
+            XCTAssertNil(parsed.attribute(.paragraphStyle, at: chipStart - 1, effectiveRange: nil))
+            XCTAssertNil(parsed.attribute(.paragraphStyle, at: chipStart + 2, effectiveRange: nil))
+            let saved = MarkdownBridge.serialize(parsed)
+            XCTAssertEqual(Data(saved.utf8), Data(expected.utf8), kind.rawValue)
+            XCTAssertEqual(Data(MarkdownBridge.serialize(MarkdownBridge.parse(markdown: saved)).utf8),
+                           Data(expected.utf8), kind.rawValue)
+            XCTAssertEqual(Data(MarkdownBridge.serialize(inserted).utf8), Data(header.utf8), kind.rawValue)
+        }
+
+        let freeform = MarkdownBridge.parse(markdown: "<!-- block: freeform -->\nBody.")
+        XCTAssertTrue(freeform.attribute(.attachment, at: 0, effectiveRange: nil) is BlockHeaderAttachment)
+        XCTAssertNil(freeform.attribute(.paragraphStyle, at: 0, effectiveRange: nil))
+    }
+
+    func testSourceChipSpacingInTextKitLayout() throws {
+        let viewport = NSRect(x: 0, y: 0, width: 600, height: 400)
+        let window = NSWindow(contentRect: viewport, styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let header = "<!-- block: reader-doc\n     display: \"Sample source\" -->\n"
+
+        // Measure the live chip against adjacent TextKit lines, including the empty caret line at note end.
+        func gaps(for text: NSAttributedString, chipOffset: Int) throws -> (before: CGFloat, after: CGFloat) {
+            let scroll = NSScrollView(frame: viewport)
+            let editor = EditorTextView()
+            editor.frame = scroll.bounds
+            scroll.documentView = editor
+            editor.replaceStyledDocument(with: text)
+            window.contentView = scroll
+            scroll.layoutSubtreeIfNeeded()
+
+            let layout = try XCTUnwrap(editor.textLayoutManager)
+            let content = try XCTUnwrap(layout.textContentManager)
+            let location = try XCTUnwrap(content.location(content.documentRange.location, offsetBy: chipOffset))
+            let fragment = try XCTUnwrap(layout.textLayoutFragment(for: location))
+            let chip = try XCTUnwrap(fragment.textAttachmentViewProviders.first?.view as? BlockHeaderChipView)
+            XCTAssertTrue(chip.isDescendant(of: editor))
+            let frame = chip.convert(chip.bounds, to: editor)
+            XCTAssertGreaterThan(frame.height, 0)
+
+            var lines: [CGRect] = []
+            layout.enumerateTextLayoutFragments(from: nil, options: [.ensuresLayout, .ensuresExtraLineFragment]) {
+                let origin = $0.layoutFragmentFrame.origin
+                lines += $0.textLineFragments.map {
+                    $0.typographicBounds.offsetBy(dx: origin.x, dy: origin.y + editor.textContainerOrigin.y)
+                }
+                return true
+            }
+            let chipLine = chipOffset == 0 ? 0 : 1
+            XCTAssertEqual(lines.count, chipLine + 2)
+            let nextLine = try XCTUnwrap(lines.indices.contains(chipLine + 1) ? lines[chipLine + 1] : nil)
+            let previousEnd = chipLine == 0 ? editor.bounds.minY : lines[chipLine - 1].maxY
+            return (frame.minY - previousEnd, nextLine.minY - frame.maxY)
+        }
+
+        for (before, after) in [("", "After."), ("Before.\n", "After."), ("Before.\n", "")] {
+            let markdown = before + header + after
+            let parsed = MarkdownBridge.parse(markdown: markdown)
+            let offset = before.utf16.count
+            let control = NSMutableAttributedString(attributedString: parsed)
+            control.removeAttribute(.paragraphStyle, range: NSRange(location: offset, length: 2))
+            let padded = try gaps(for: parsed, chipOffset: offset)
+            let unpadded = try gaps(for: control, chipOffset: offset)
+            if before.isEmpty {
+                // TextKit can suppress spacing before the first paragraph. The editor inset supplies the top gap.
+                XCTAssertGreaterThanOrEqual(padded.before, unpadded.before, markdown)
+            } else {
+                XCTAssertEqual(padded.before - unpadded.before, 6, accuracy: 0.5, markdown)
+            }
+            XCTAssertEqual(padded.after - unpadded.after, 6, accuracy: 0.5, markdown)
+            XCTAssertGreaterThan(padded.before, 0, markdown)
+            XCTAssertGreaterThan(padded.after, 0, markdown)
+            XCTAssertEqual(Data(MarkdownBridge.serialize(parsed).utf8), Data(markdown.utf8))
+        }
+    }
+
+    func testTypingAfterSourceChipUsesBodySpacing() throws {
+        let editor = EditorTextView()
+        let header = "<!-- block: reader-doc -->\n"
+        editor.replaceStyledDocument(with: MarkdownBridge.parse(markdown: header))
+        let storage = try XCTUnwrap(editor.textStorage)
+        // AppKit can seed typing attributes from the chip's newline at the end of a note.
+        let caret = NSRange(location: storage.length, length: 0)
+        editor.setSelectedRange(caret)
+        editor.typingAttributes = storage.attributes(at: caret.location - 1, effectiveRange: nil)
+        editor.insertText("New prose.", replacementRange: caret)
+        let style = storage.attribute(.paragraphStyle, at: caret.location, effectiveRange: nil) as? NSParagraphStyle
+        XCTAssertEqual(style?.paragraphSpacingBefore ?? 0, 0)
+        XCTAssertEqual(style?.paragraphSpacing ?? 0, 0)
+        XCTAssertEqual(MarkdownBridge.serialize(storage), header + "New prose.")
+    }
+
     // MARK: - Multi-block body
 
     func testMultiBlockBodyRoundTrip() {

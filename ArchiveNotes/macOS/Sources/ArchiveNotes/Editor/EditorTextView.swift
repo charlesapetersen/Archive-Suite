@@ -584,6 +584,10 @@ final class EditorTextView: NSTextView {
             var clean = newValue
             clean.removeValue(forKey: .noteBlockSource)
             clean.removeValue(forKey: .noteImageRelPath)
+            // A caret beside a source chip can inherit its paragraph padding.
+            if (clean[.paragraphStyle] as? NSParagraphStyle) == MarkdownBridge.sourceChipParagraphStyle {
+                clean.removeValue(forKey: .paragraphStyle)
+            }
             // These mark text read from the file, never typed text. Typed at the start of a paragraph, text
             // inherited the separator before it, and a Return typed there was then not written as a
             // paragraph break (W40.fix-notes-return-paragraph).
