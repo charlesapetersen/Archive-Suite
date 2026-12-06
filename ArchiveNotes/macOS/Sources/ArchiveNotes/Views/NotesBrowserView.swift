@@ -675,11 +675,10 @@ private struct ItemListPane: View {
             Text("A library keeps your notes together as one item in Finder. You can make a library and "
                  + "start writing before you have any archive PDFs.")
         } actions: {
-            HStack {
-                Button("New Library\u{2026}") { LibraryActions.newLibrary(model: model, previewState: previewState) }
-                    .accessibilityIdentifier("an.list.noLibrary.new")
-                Button("Open Library\u{2026}") { LibraryActions.openLibrary(model: model, previewState: previewState) }
-                    .accessibilityIdentifier("an.list.noLibrary.open")
+            NoLibraryOpenActions {
+                LibraryActions.newLibrary(model: model, previewState: previewState)
+            } openLibrary: {
+                LibraryActions.openLibrary(model: model, previewState: previewState)
             }
         }
     }
@@ -694,6 +693,23 @@ private struct ItemListPane: View {
             return nil
         }
         return find(model.normalTree)
+    }
+}
+
+struct NoLibraryOpenActions: View {
+    let newLibrary: () -> Void
+    let openLibrary: () -> Void
+
+    var body: some View {
+        // Keep the older AppKit button metrics from squeezing the titles in the action row.
+        HStack {
+            Button("New Library\u{2026}", action: newLibrary)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("an.list.noLibrary.new")
+            Button("Open Library\u{2026}", action: openLibrary)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("an.list.noLibrary.open")
+        }
     }
 }
 

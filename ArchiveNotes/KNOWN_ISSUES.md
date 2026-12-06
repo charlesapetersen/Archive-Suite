@@ -50,6 +50,14 @@ link with the line `Catalogue record unavailable: …`, and offers no year. Down
 without a password, makes it readable. (accepted: the identity is in the file's content, and catalogue reads never
 download, SPEC/catalogue.md §Scoped reads)
 
+## W40.fix-notes-empty-open-library-truncation (2026-12-05) — full-width library buttons
+
+The No Library Open screen shortened **Open Library…** to **Open Librar…** on macOS 14.8.7 and 15.7.7.
+Both library buttons now use their ideal widths. `NoLibraryOpenLayoutTests` checks that the buttons keep
+those widths under a narrow layout proposal. The visual recheck on Sonoma and Sequoia is part of `W50.rc-reverify`.
+[Sonoma audit](../verification/evidence/core/W50.rc-older-macos-functional.md)
+(accepted: layout fix implemented, W40.fix-notes-empty-open-library-truncation)
+
 ## ✅ FIXED (W49.notes-lines-after-html, 2026-11-19) — Returns after raw HTML are kept
 
 Owner call 20: keep what I type. Returns typed after text ending in raw HTML read from a file were dropped on save:
