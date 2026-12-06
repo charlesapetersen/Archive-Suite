@@ -1,0 +1,28 @@
+[
+  {
+    "itemType": "letter",
+    "itemID": "Lettre, 01.pdf",
+    "title": "Lettre à Łódź, « brouillon »",
+    "date": "February 1789",
+    "creators": [
+      {"lastName": "Hana Dvořák", "fieldMode": 1, "creatorTypeID": 1, "creatorType": "author"},
+      {"lastName": "Iga Łęcka", "fieldMode": 1, "creatorTypeID": 1, "creatorType": "author"},
+      {"lastName": "Bureau des salines", "fieldMode": 1, "creatorTypeID": 16, "creatorType": "recipient"}
+    ],
+    "archive": "Dépôt des salines",
+    "archiveLocation": "Carton 12, Folder 4",
+    "callNumber": "C 12/4",
+    "url": "archivereader://reveal?root=5b151620-8dd1-4dcc-87e5-29ac6875d02c&rel=storage/AAAABBBB/Lettre,%2001.pdf&jpeg=&page=1",
+    "extra": "archive_collection: Fonds des salines\nseries: Série C\nSubjects: Salines\nFile: Lettre, 01.pdf"
+  },
+  {
+    "itemType": "presentation",
+    "itemID": "Lettre, 01.pdf (2)",
+    "title": "Речь о соляных сборах",
+    "type": "Speech",
+    "date": "1917",
+    "creators": [{"lastName": "Михаил Белов", "fieldMode": 1, "creatorTypeID": 24, "creatorType": "presenter"}],
+    "url": "archivereader://reveal?root=5b151620-8dd1-4dcc-87e5-29ac6875d02c&rel=storage/CCCCDDDD/Lettre,%2001.pdf&jpeg=",
+    "extra": "archive: Северный отдел\ncall-number: Ф. 16, оп. 2, д. 7\nseries: Opis 2\nFile: Lettre, 01.pdf"
+  }
+]

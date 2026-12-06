@@ -1,0 +1,104 @@
+{
+  "trees": [
+    {
+      "id": "uk-tna-fo", "locale": "en-GB",
+      "levels": ["series", "box", "folder"],
+      "files": [
+        {"path": "FO 371/Piece 42/Item 7/folio 12r.pdf", "expect": {"series": "FO 371", "container": "Piece 42", "folder": "7"}, "folios": ["12r"]},
+        {"path": "FO 371/Piece 42/Item 7/folio 12v.pdf", "expect": {"series": "FO 371", "container": "Piece 42", "folder": "7"}, "folios": ["12v"]}
+      ],
+      "label": "THE NATIONAL ARCHIVES\nFO 371/42/7\nf. 12r",
+      "reference": "FO 371/42/7"
+    },
+    {
+      "id": "uk-tna-cab", "locale": "en-GB",
+      "levels": ["series", "box"],
+      "files": [
+        {"path": "CAB 23/Piece 18/scan.pdf", "expect": {"series": "CAB 23", "container": "Piece 18"}, "folios": []}
+      ],
+      "label": "CAB 23/18\nPIECE 18",
+      "reference": "CAB 23/18"
+    },
+    {
+      "id": "uk-tna-prem", "locale": "en-GB",
+      "levels": ["series", "box"],
+      "files": [
+        {"path": "PREM 8/Piece 201/scan.pdf", "expect": {"series": "PREM 8", "container": "Piece 201"}, "folios": []}
+      ],
+      "label": "PREM 8/201",
+      "reference": "PREM 8/201"
+    },
+    {
+      "id": "french", "locale": "fr-FR",
+      "levels": ["collection", "series", "box", "folder"],
+      "files": [
+        {"path": "Fonds des salines/Série C/Carton 12/Dossier 4 - Délibérations/ff. 8v–9r.pdf", "expect": {"collectionTitle": "Fonds des salines", "series": "Série C", "container": "Carton 12", "folder": "4", "folderTitle": "Délibérations"}, "folios": ["8v", "9r"]}
+      ],
+      "label": "Fonds des salines\nSérie C · Carton 12 · Dossier 4\nCote C 12/4",
+      "reference": "C 12/4"
+    },
+    {
+      "id": "french-liasse", "locale": "fr-FR",
+      "levels": ["collection", "box", "folder"],
+      "files": [
+        {"path": "Fonds des salines/Liasse 03/Cote H 12/scan 002.pdf", "expect": {"collectionTitle": "Fonds des salines", "container": "Liasse 03", "folder": "H 12"}, "folios": []}
+      ],
+      "label": "Fonds des salines\nLiasse 03\nCote H 12",
+      "reference": "H 12"
+    },
+    {
+      "id": "german", "locale": "de-DE",
+      "levels": ["collection", "box", "folder"],
+      "files": [
+        {"path": "Bestand Bergamt/Band 2/Akte 17 - Hüttenberichte/Bl. 21v.pdf", "expect": {"collectionTitle": "Bestand Bergamt", "container": "Band 2", "folder": "17", "folderTitle": "Hüttenberichte"}, "folios": ["21v"]},
+        {"path": "Bestand Bergamt/Band 2/Mappe 3/Scan 0012.pdf", "expect": {"collectionTitle": "Bestand Bergamt", "container": "Band 2", "folder": "3"}, "folios": []}
+      ],
+      "label": "Bestand Bergamt\nBand 2 · Akte 17\nSignatur BA 2/17",
+      "reference": "BA 2/17"
+    },
+    {
+      "id": "spanish", "locale": "es-ES",
+      "levels": ["box", "folder"],
+      "files": [
+        {"path": "Legajo 25/Expediente 3 - Correspondencia/f. 6r.pdf", "expect": {"container": "Legajo 25", "folder": "3", "folderTitle": "Correspondencia"}, "folios": ["6r"]},
+        {"path": "Caja 08/Carpeta 2 - Nóminas/scan.pdf", "expect": {"container": "Caja 08", "folder": "2", "folderTitle": "Nóminas"}, "folios": []}
+      ],
+      "label": "Legajo 25 · Expediente 3\nReferencia L25/3\nf. 6r",
+      "reference": "L25/3"
+    },
+    {
+      "id": "italian", "locale": "it-IT",
+      "levels": ["collection", "box", "folder"],
+      "files": [
+        {"path": "Fondo Dogana/Busta 14/Fascicolo 2 - Entrate/c. 7v.pdf", "expect": {"collectionTitle": "Fondo Dogana", "container": "Busta 14", "folder": "2", "folderTitle": "Entrate"}, "folios": ["7v"]}
+      ],
+      "label": "Fondo Dogana\nBusta 14, fascicolo 2\nSegnatura D 14/2",
+      "reference": "D 14/2"
+    },
+    {
+      "id": "russian-transliterated", "locale": "ru-RU",
+      "levels": ["collection", "series", "folder"],
+      "files": [
+        {"path": "Fond 16/Opis 2/Delo 7/scan.pdf", "expect": {"collectionNumber": "Fond 16", "series": "Opis 2", "folder": "7"}, "folios": []}
+      ],
+      "label": "Fond 16, opis 2, delo 7\nF. 16, op. 2, d. 7",
+      "reference": "F. 16, op. 2, d. 7"
+    },
+    {
+      "id": "russian-cyrillic", "locale": "ru-RU",
+      "levels": ["collection", "series", "folder"],
+      "files": [
+        {"path": "Фонд 16/Опись 2/Дело 7/л. 12 об..pdf", "expect": {"collectionNumber": "Fond 16", "series": "Opis 2", "folder": "7"}, "folios": ["12v"]}
+      ],
+      "label": "Фонд 16 · Опись 2 · Дело 7\nФ. 16, оп. 2, д. 7\nл. 12 об.",
+      "reference": "Ф. 16, оп. 2, д. 7"
+    }
+  ],
+  "dates": [
+    {"text": "12 March 1742", "locale": "en-GB", "year": 1742, "month": 3, "day": 12},
+    {"text": "26 février 1789", "locale": "fr-FR", "year": 1789, "month": 2, "day": 26},
+    {"text": "03/04/1752", "locale": "en-GB", "year": 1752, "month": 4, "day": 3},
+    {"text": "1741/2", "locale": "en-GB", "year": 1742},
+    {"text": "1715", "locale": "es-ES", "year": 1715}
+  ]
+}

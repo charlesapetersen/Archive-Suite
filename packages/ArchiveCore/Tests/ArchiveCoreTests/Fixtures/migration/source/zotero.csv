@@ -1,0 +1,4 @@
+﻿"Key","Item Type","Publication Year","Author","Title","Date","Archive","Archive Location","Call Number","Extra","File Attachments","Link Attachments","Manual Tags"
+"TEST0001","letter","1789","Dvořák, Hana; Łęcka, Iga","Lettre à Łódź, « brouillon »","1789-02","Dépôt des salines","Carton 12, Dossier 4","C 12/4","Recopie du ""brouillon""","storage/AAAABBBB/Lettre, 01.pdf; storage/CCCCDDDD/Lettre, 01.pdf; storage/AAAABBBB/scan2.png","","salines; Łódź"
+"TEST0002","report","1917","Белов, Михаил","Список «Север»","1917","Северный отдел","Опись 2, Дело 7","Ф. 16, оп. 2, д. 7","","storage/EEEEFFFF/Список.pdf","","Север"
+"TEST0003","document","","","Inventaire sans fichier","","","","","","","https://example.invalid/catalogue/7",""

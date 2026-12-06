@@ -155,6 +155,59 @@ final class ZoteroExportTests: XCTestCase {
         XCTAssertEqual(items.compactMap { $0["id"] as? String }, ["a.pdf", "a.pdf (2)"])
     }
 
+    // MARK: International migration fixture pack (W52.intl-note-migration-fixtures)
+
+    private func cslFixture(_ name: String) throws -> Data {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "zotero-csl-\(name)", withExtension: "json",
+                                               subdirectory: "Fixtures/migration"))
+        return try Data(contentsOf: url)
+    }
+
+    private func exportMigrationFixture() throws -> Data {
+        struct Source: Decodable {
+            let fileName: String
+            let title: String
+            let kind: String
+            let tags: [String]
+            let authors: [String]
+            let recipients: [String]
+            let container: [String: String]
+            let link: String
+        }
+        let records = try JSONDecoder().decode([Source].self, from: cslFixture("source"))
+        let sources = try records.map { record in
+            let url = try XCTUnwrap(URL(string: record.link))
+            let link = try XCTUnwrap(DurableLink(url: url), record.link)
+            XCTAssertEqual(link.url.absoluteString, record.link)
+            var people = ZoteroPeople()
+            people.authors = record.authors
+            people.recipients = record.recipients
+            let fields = try Dictionary(uniqueKeysWithValues: record.container.map { name, value in
+                (try XCTUnwrap(ContainerField(rawValue: name), name), value)
+            })
+            return ZoteroSource(fileName: record.fileName, tags: tags(record.tags),
+                itemFields: PDFItemFields(documentKind: record.kind, title: record.title),
+                people: people, container: fields, link: record.link)
+        }
+        return ZoteroExport.export(sources)
+    }
+
+    func testInternationalCSLExportMatchesFixture() throws {
+        let actual = try XCTUnwrap(JSONSerialization.jsonObject(with: exportMigrationFixture()) as? NSArray)
+        let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: cslFixture("expected")) as? NSArray)
+        XCTAssertEqual(actual, expected)
+    }
+
+    func testInternationalCSLFixtureRoundTripsThroughZotero() throws {
+        let items = try zoteroImport(exportMigrationFixture())
+        let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: cslFixture("imported")) as? [[String: Any]])
+        XCTAssertEqual(items.count, expected.count)
+        for (item, record) in zip(items, expected) {
+            let actual = item.filter { record.keys.contains($0.key) } as NSDictionary
+            XCTAssertEqual(actual, record as NSDictionary, record["title"] as? String ?? "")
+        }
+    }
+
     // MARK: Reading from disk
 
     func testGatherReadsTheContainerThroughTheLevelMap() throws {

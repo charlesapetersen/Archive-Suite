@@ -1,0 +1,6 @@
+﻿Register ID,Reference,Date as written,PDF path,File name,Title,Notes
+0007,C 12/4,1742-04-03,"storage/AAAABBBB/Lettre, 01.pdf","Lettre, 01.pdf","Lettre à Łódź, brouillon","Recheck ""verso""
+See carnet, folio 8v"
+0008,C 12/4,1789-02,,"Lettre, 01.pdf",Deux tirages,Same basename in two folders
+0009,"Ф. 16, оп. 2, д. 7",ca. 1715,,Список.pdf,Ведомость,Scan still missing
+0010,C 12/4,1952-11-06,"storage/CCCCDDDD/Lettre, 01.pdf",,Copie annotée,Modern date stored as an Excel date

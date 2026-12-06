@@ -1,0 +1,48 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@vocab": "https://tropy.org/v1/tropy#",
+    "title": "http://purl.org/dc/elements/1.1/title",
+    "creator": "http://purl.org/dc/elements/1.1/creator",
+    "identifier": "http://purl.org/dc/elements/1.1/identifier",
+    "date": "http://purl.org/dc/elements/1.1/date",
+    "photo": {"@container": "@list"},
+    "note": {"@container": "@list"},
+    "selection": {"@container": "@list"}
+  },
+  "@graph": [
+    {
+      "@id": "urn:fixture:tropy:1",
+      "@type": "Item",
+      "template": "https://tropy.org/v1/templates/generic",
+      "title": {"@value": "Carnet des salines", "@language": "fr"},
+      "creator": "Dvořák, Hana",
+      "identifier": "C 12/4",
+      "date": "1789-02",
+      "tag": ["salines", "récolte"],
+      "photo": [
+        {
+          "@type": "Photo", "protocol": "file", "mimetype": "image/png",
+          "path": "photos/Carnet/scan10.png",
+          "note": [{"@type": "Note", "text": {"@value": "Verso — à vérifier", "@language": "fr"}}]
+        },
+        {
+          "@type": "Photo", "protocol": "file", "mimetype": "image/png",
+          "path": "photos/Carnet/scan2.png",
+          "selection": [{"@type": "Selection", "x": 2, "y": 4, "width": 12, "height": 14, "title": "Cachet"}]
+        }
+      ]
+    },
+    {
+      "@id": "urn:fixture:tropy:2",
+      "@type": "Item",
+      "template": "https://tropy.org/v1/templates/generic",
+      "title": "Ведомость",
+      "identifier": "Ф. 16, оп. 2, д. 7",
+      "photo": [
+        {"@type": "Photo", "protocol": "file", "mimetype": "image/png", "path": "photos/Carnet/scan2.png"},
+        {"@type": "Photo", "protocol": "file", "mimetype": "image/png", "path": "photos/Carnet/scan99.png"}
+      ]
+    }
+  ]
+}

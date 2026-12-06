@@ -17,7 +17,7 @@ let package = Package(
         .executableTarget(name: "ArchiveMigrationCLI", dependencies: [
             "ArchiveCore", .product(name: "VisionOCRKit", package: "VisionOCRKit"),
         ]),
-        .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore"]),
+        .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ArchiveCoreUITests", dependencies: ["ArchiveCore", "ArchiveCoreUI"]),
     ]
 )

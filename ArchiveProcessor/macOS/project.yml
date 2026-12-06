@@ -130,7 +130,11 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - Tests/ArchiveProcessorTests
+      - path: Tests/ArchiveProcessorTests
+        excludes: [Fixtures]
+      - path: Tests/ArchiveProcessorTests/Fixtures
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: ProcessorCore
       - sdk: AppIntents.framework

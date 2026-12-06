@@ -1,0 +1,50 @@
+{
+  "zotero": [
+    {
+      "key": "TEST0001",
+      "title": "Lettre à Łódź, « brouillon »",
+      "date": "1789-02",
+      "attachments": [
+        {"exportedPath": "storage/AAAABBBB/Lettre, 01.pdf", "sourcePath": "storage/AAAABBBB/Lettre, 01.pdf", "outcome": "pdf"},
+        {"exportedPath": "storage/CCCCDDDD/Lettre, 01.pdf", "sourcePath": "storage/CCCCDDDD/Lettre, 01.pdf", "outcome": "pdf"},
+        {"exportedPath": "storage/AAAABBBB/scan2.png", "sourcePath": "storage/AAAABBBB/scan2.png", "outcome": "non-pdf"}
+      ]
+    },
+    {
+      "key": "TEST0002",
+      "title": "Список «Север»",
+      "date": "1917",
+      "attachments": [
+        {"exportedPath": "storage/EEEEFFFF/Список.pdf", "outcome": "missing"}
+      ]
+    },
+    {
+      "key": "TEST0003",
+      "title": "Inventaire sans fichier",
+      "date": "",
+      "attachments": []
+    }
+  ],
+  "tropy": [
+    {
+      "id": "urn:fixture:tropy:1", "title": "Carnet des salines", "date": "1789-02",
+      "photos": [
+        {"path": "photos/Carnet/scan10.png", "exists": true},
+        {"path": "photos/Carnet/scan2.png", "exists": true}
+      ]
+    },
+    {
+      "id": "urn:fixture:tropy:2", "title": "Ведомость",
+      "photos": [
+        {"path": "photos/Carnet/scan2.png", "exists": true},
+        {"path": "photos/Carnet/scan99.png", "exists": false}
+      ]
+    }
+  ],
+  "register": [
+    {"id": "0007", "date": "1742-04-03", "candidates": ["storage/AAAABBBB/Lettre, 01.pdf"]},
+    {"id": "0008", "date": "1789-02", "candidates": ["storage/AAAABBBB/Lettre, 01.pdf", "storage/CCCCDDDD/Lettre, 01.pdf"]},
+    {"id": "0009", "date": "ca. 1715", "candidates": []},
+    {"id": "0010", "date": "1952-11-06", "candidates": ["storage/CCCCDDDD/Lettre, 01.pdf"]}
+  ]
+}
