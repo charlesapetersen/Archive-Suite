@@ -254,10 +254,13 @@ public struct NotesAdvancedSearch: Codable, Equatable, Sendable {
         case .kind: return (item.kind == rule.kind) == positive
         case .quality: return rule.qualities.contains(item.quality ?? 0) == positive
         case .date:
-            return AdvancedSearchText.dateMatches(op: rule.op, bounds: rule.dateBounds, role: rule.dateRole,
-                                                  keys: item.dateKeysByRole)
+            let roles = rule.dateRole.roles
+            if rule.op == .undated { return !roles.contains { item.hasDate(for: $0) { _ in true } } }
+            guard let bounds = rule.dateBounds else { return nil }
+            return roles.contains { item.hasDate(for: $0, where: bounds.contains) }
         case .uncertainDate:
-            return (item.dateUncertain || item.sentWithUncertain) == positive
+            return (item.dateUncertain || item.sentWithUncertain || item.additionalDates.contains(where: \.uncertain))
+                == positive
         case .folder:
             guard let id = rule.folderId else { return nil }
             return (context.folderItems[id]?.contains(item.id) ?? false) == positive

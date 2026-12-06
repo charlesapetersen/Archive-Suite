@@ -27,6 +27,7 @@ public struct NoteIndexRow: Sendable {
     /// carries the own-date-else-sent-with fallback.
     public var sentWith: ArchiveDate? = nil
     public var sentWithUncertain: Bool = false
+    var additionalDates: [DateValue] = []
     /// W24.cal1-toggle: the item's display calendar (`items.display_calendar`); nil = as stored.
     public var displayCalendar: DisplayCalendar? = nil
     /// W49.notes-linked-doc-search: the display names of the documents the item's blocks link to, one per line,
@@ -69,6 +70,7 @@ extension NoteIndexRow {
             roundup: item.roundup,
             sentWith: item.sentWith,
             sentWithUncertain: item.sentWith != nil && item.sentWithUncertain,
+            additionalDates: DateValue.distinct(item.additionalDates),
             displayCalendar: item.displayCalendar,
             linkedDocs: Self.linkedDocNames(item.blocks),
             extractPassages: item.kind == .extract ? passages : []
@@ -111,6 +113,7 @@ public struct ItemSummary: Sendable, Identifiable {
     /// W37.dual-date: the covering letter's date (nil when none) and its own uncertainty flag.
     public var sentWith: ArchiveDate? = nil
     public var sentWithUncertain: Bool = false
+    public var additionalDates: [DateValue] = []
     /// W24.cal1-toggle: the calendar the dates are shown in when Settings allows it; nil = as stored.
     public var displayCalendar: DisplayCalendar? = nil
 }
@@ -127,6 +130,7 @@ extension ItemSummary {
                   managedTags: item.tags, sourceNoteCount: item.blocks.distinctSourceNoteCount,
                   roundup: item.roundup, sentWith: item.sentWith,
                   sentWithUncertain: item.sentWith != nil && item.sentWithUncertain,
+                  additionalDates: DateValue.distinct(item.additionalDates),
                   displayCalendar: item.displayCalendar)
     }
 
@@ -142,4 +146,15 @@ extension ItemSummary {
 
     /// Each role's sort key, for a date filter that matches either date (`DateRangeFilter`).
     public var dateKeysByRole: [DateRole: Int] { Item.dateKeysByRole(own: ownSortDate, sentWith: sentWith) }
+
+    /// Test each date separately so a range never borrows a bound from a different date.
+    public func hasDate(for role: DateRole, where matches: (Int) -> Bool) -> Bool {
+        switch role {
+        case .own:
+            return ownSortDate.map(matches) == true
+                || additionalDates.contains { $0.sortKey.map(matches) == true }
+        case .sentWith:
+            return sentWith.map { matches($0.sortKey) } == true
+        }
+    }
 }

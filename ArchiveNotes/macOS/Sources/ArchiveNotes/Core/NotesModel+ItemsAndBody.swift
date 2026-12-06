@@ -285,6 +285,39 @@ extension NotesModel {
         await mutateItem(id, "set date uncertainty") { $0.dateUncertain = uncertain }
     }
 
+    /// Compare the expected date with the fresh file before replacing it. Other edits to the note
+    /// can land between opening the inspector and committing a field.
+    func editAdditionalDate(_ previous: DateValue?, to next: DateValue?, for id: UUID) async -> Bool {
+        guard previous != next else { return true }
+        return await mutateItem(id, "edit an additional date") { item in
+            let current = DateValue.distinct(item.additionalDates)
+            if let previous, !current.contains(previous) {
+                throw AdditionalDateEditError.changed
+            }
+            if let next, next.wireValue != previous?.wireValue,
+               current.contains(where: { $0.wireValue == next.wireValue }) {
+                throw AdditionalDateEditError.duplicate
+            }
+            if let previous, let first = item.additionalDates.firstIndex(where: { $0.wireValue == previous.wireValue }) {
+                item.additionalDates.removeAll { $0.wireValue == previous.wireValue }
+                if let next { item.additionalDates.insert(next, at: first) }
+            } else if let next {
+                item.additionalDates.append(next)
+            }
+        }
+    }
+
+    private enum AdditionalDateEditError: LocalizedError {
+        case changed, duplicate
+
+        var errorDescription: String? {
+            switch self {
+            case .changed: return "This date changed on disk. Reload the library before editing it again."
+            case .duplicate: return "This note already has that additional date."
+            }
+        }
+    }
+
     /// Choose the calendar `id`'s dates are SHOWN in (W24.cal1-toggle). Display only: `date` and
     /// `sentWith` are not touched, so the stored ISO values are the same bytes before and after.
     /// `standard` (or nil) clears the choice and writes no key; any `display_calendar` value this build
@@ -305,11 +338,11 @@ extension NotesModel {
     @discardableResult
     func setSentWith(_ date: String?, precision: Item.DatePrecision?, for id: UUID) async -> Bool {
         let n = Item.normalizedDate(date, precision: precision)
-        // An explicit edit of the role settles it: any other kept `sent_with` entry (or an unreadable
-        // inline value) is retired, so a cleared date can never be replaced by it on the next load.
+        // Retire other sent-with entries so a cleared date is never replaced by one on the next load.
+        // Opaque inline YAML may contain unrelated dates, so keep it verbatim.
         @Sendable func retireStale(_ item: inout Item) {
             item.unparsedAdditionalDates.removeAll {
-                $0.key == FrontMatterCodec.sentWithAdditionalDateKey || $0.key == FrontMatterCodec.inlineAdditionalDatesKey
+                $0.key == FrontMatterCodec.sentWithAdditionalDateKey
             }
         }
         guard n.date != nil else {
@@ -654,11 +687,11 @@ extension NotesModel {
     /// therefore stay synchronous — that is what makes the transaction atomic.
     @discardableResult
     private func mutateItem(_ id: UUID, _ action: String,
-                            _ mutate: @Sendable (inout Item) -> Void) async -> Bool {
+                            _ mutate: @Sendable (inout Item) throws -> Void) async -> Bool {
         guard let noteStore else { return false }
         do {
             let tx = try await noteStore.withItem(id) { item in
-                mutate(&item)
+                try mutate(&item)
                 item.modified = Date()
             }
             if let index {
@@ -670,6 +703,12 @@ extension NotesModel {
             }
             await reloadItems()
             return true
-        } catch { report(error, action); return false }
+        } catch let error as AdditionalDateEditError {
+            statusMessage = error.localizedDescription
+            return false
+        } catch {
+            report(error, action)
+            return false
+        }
     }
 }

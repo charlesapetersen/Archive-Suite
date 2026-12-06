@@ -49,7 +49,9 @@ public struct NotesFilter: Codable, Equatable, Sendable {
     /// Which of the chosen date roles of `item` lie inside the date bounds — empty when unbounded or none does.
     /// Lets a caller say which date matched (the item is still listed once).
     public func matchingDateRoles(_ item: ItemSummary) -> [DateRole] {
-        dateRange.isUnbounded ? [] : dateRange.matchingRoles(item.dateKeysByRole).filter(dateRangeRoles.roles.contains)
+        let range = dateRange
+        guard !range.isUnbounded else { return [] }
+        return dateRangeRoles.roles.filter { item.hasDate(for: $0, where: range.contains) }
     }
 
     /// Whether this filter is effectively empty (matches everything).
@@ -90,8 +92,8 @@ public struct NotesFilter: Codable, Equatable, Sendable {
         if !qualities.isEmpty {
             guard let q = item.quality, qualities.contains(q) else { return false }
         }
-        // Date range over the SPEC sort key (year*10000 + month*100 + day), matching the item's own date, or
-        // its sent-with date as well when asked (W37.dual-date; W40.suite-date-design). Each value is tested on
+        // Date range over the SPEC sort key (year*10000 + month*100 + day), matching the item's own dates, or
+        // its sent-with date as well when asked. Each value is tested on
         // its own — both bounds must hold for the SAME value, so own 1950 + sent 1970 never matches
         // 1960–1965. Undated items are excluded whenever any bound is set.
         if !dateRange.isUnbounded, matchingDateRoles(item).isEmpty { return false }

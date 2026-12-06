@@ -248,6 +248,25 @@ struct DisplayCalendarToggleTests {
     func headerRendersCalendarDate() async throws {
         let s = summary(date: "1752-09-13", calendar: .julianEnglish1752)
         let view = HStack(spacing: 10) { ItemHeaderDates(item: s, calendarsEnabled: true) }
+        let text = try recognizedText(in: view)
+        #expect(text.contains("2 September 1752"), "OCR read: \(text)")
+        #expect(!text.contains("Sep 13"), "OCR read: \(text)")
+    }
+
+    @Test func headerRendersAllAdditionalDatesInTheChosenCalendar() throws {
+        var s = summary(date: "1751", precision: .year, calendar: .julianEnglish1752)
+        s.additionalDates = [
+            try #require(DateValue(date: "1752-09-13", precision: .day, uncertain: true)),
+            try #require(DateValue(date: "1760", precision: .decade)),
+        ]
+        let view = ItemHeaderAdditionalDates(item: s, calendarsEnabled: true)
+        let text = try recognizedText(in: view)
+        #expect(text.contains("2 September 1752"), "OCR read: \(text)")
+        #expect(text.contains("1760s"), "OCR read: \(text)")
+    }
+
+    private func recognizedText(in content: some View) throws -> String {
+        let view = content
             .padding(12).background(Color.white).environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 3
@@ -258,9 +277,7 @@ struct DisplayCalendarToggleTests {
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: image).perform([request])
-        let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-        #expect(text.contains("2 September 1752"), "OCR read: \(text)")
-        #expect(!text.contains("Sep 13"), "OCR read: \(text)")
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
     }
 
     // MARK: - Helpers

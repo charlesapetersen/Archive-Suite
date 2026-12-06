@@ -708,7 +708,7 @@ macOS/Tests/ArchiveNotesTests/
 packages/ArchiveNotesCore/Sources/ArchiveNotesCore/
   Models/
     NotesFilter.swift              The filter bar's state + matches(_:folderItemIDs:) (kind/quality/
-                                   date-range — own OR sent-with date, same value both bounds (W37) —
+                                   date-range for any own date and optional sent-with date —
                                    /tags ALL|ANY/title-substring/graph folder-membership/round-up),
                                    tolerant init(from:) (W6-S4). Smart folders store rules instead:
     NotesAdvancedSearch.swift      Advanced Search rule tree (W40.notes-advanced-search): fields, rows,
@@ -723,8 +723,8 @@ packages/ArchiveNotesCore/Sources/ArchiveNotesCore/
                                    finest precision the string supports — incl. an impossible day, W23.l4)
     Template.swift                 Template projection (id/name/kind) + pure TemplateResolution
                                    (nearest-ancestor walk + dangling detection, §16.4) (W6-S6)
-    FrontMatterCodec.swift         Hand-rolled YAML front-matter (de)serializer; `additional_dates` (W37:
-                                   one `sent_with` entry; unreadable entries written back verbatim)
+    FrontMatterCodec.swift         YAML front-matter codec; `additional_dates` holds own date maps
+                                   and one `sent_with` entry. Unreadable entries round-trip verbatim.
     BlockParser.swift              Block/SourceAnchor + HTML-comment header parser
     NoteStore.swift                actor — UUID-folder CRUD, atomic writes, coordinated Trash delete
                                    (file-presenter refusal preserves the note, W9.d12c) and assets;

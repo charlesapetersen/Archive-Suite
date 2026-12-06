@@ -794,6 +794,7 @@ private struct DetailPane: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.primary)
+                ItemHeaderAdditionalDates(item: item, calendarsEnabled: calendarsEnabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -968,5 +969,33 @@ struct ItemHeaderDates: View {
             Label("Sent with: \(s)", systemImage: "envelope").labelStyle(.titleAndIcon)
                 .accessibilityIdentifier("an.detail.header.sentWith")
         }
+    }
+}
+
+struct ItemHeaderAdditionalDates: View {
+    let item: ItemSummary
+    let calendarsEnabled: Bool
+
+    var body: some View {
+        if !item.additionalDates.isEmpty {
+            Label {
+                Text(dates).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "calendar")
+            }
+            .font(.caption)
+            .accessibilityIdentifier("an.detail.header.additionalDates")
+        }
+    }
+
+    private var dates: AttributedString {
+        var text = AttributedString()
+        for (index, date) in item.additionalDates.enumerated() {
+            if index > 0 { text += AttributedString(" · ") }
+            var segment = AttributedString(item.displayAdditionalDate(date, calendarsEnabled: calendarsEnabled))
+            if date.uncertain { segment.inlinePresentationIntent = .emphasized }
+            text += segment
+        }
+        return text
     }
 }

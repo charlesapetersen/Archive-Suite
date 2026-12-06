@@ -12,6 +12,43 @@ public struct UnknownKey: Sendable, Equatable {
     }
 }
 
+/// An additional date of the item itself. Keep the precision and uncertainty with the value.
+public struct DateValue: Sendable, Equatable {
+    public let date: String
+    public let precision: ArchiveDate.Precision
+    public let uncertain: Bool
+
+    public init?(date: String, precision: ArchiveDate.Precision, uncertain: Bool = false) {
+        guard Item.normalizedDate(date, precision: precision) == (date, precision),
+              let year = date.split(separator: "-").first.flatMap({ Int($0) }),
+              (1...9999).contains(year) else { return nil }
+        self.date = date
+        self.precision = precision
+        self.uncertain = uncertain
+    }
+
+    /// A year and a decade with the same start year are distinct dates.
+    public var wireValue: String { precision == .decade ? "\(date)s" : date }
+    public var sortKey: Int? { Item.sortKey(date: date, precision: precision) }
+
+    /// The index and editor show each date once, in file order. Repeated YAML entries stay on disk;
+    /// a date is uncertain if any of its entries mark it that way.
+    public static func distinct(_ dates: [Self]) -> [Self] {
+        var positions: [String: Int] = [:]
+        var result: [Self] = []
+        for date in dates {
+            let key = date.wireValue
+            if let position = positions[key] {
+                if date.uncertain { result[position] = date }
+            } else {
+                positions[key] = result.count
+                result.append(date)
+            }
+        }
+        return result
+    }
+}
+
 /// The domain model for a note or extract (00-overview §3.1, §5).
 /// Serialized to/from Markdown with YAML front-matter via `FrontMatterCodec`.
 public struct Item: Sendable, Equatable, Identifiable {
@@ -46,6 +83,8 @@ public struct Item: Sendable, Equatable, Identifiable {
     public var sentWith: ArchiveDate? = nil
     /// Speculative sent-with date — independent of `dateUncertain`. Meaningless without `sentWith`.
     public var sentWithUncertain: Bool = false
+    /// Further dates of the note itself. The primary date still controls list sorting.
+    public var additionalDates: [DateValue] = []
     /// `additional_dates` entries this build does not understand (another role, a second `sent_with`,
     /// an invalid value), kept verbatim so a save never silently drops owner-written YAML.
     public var unparsedAdditionalDates: [UnknownKey] = []
@@ -102,7 +141,8 @@ public struct Item: Sendable, Equatable, Identifiable {
                 dateUncertain: Bool, quality: Int? = nil, tags: [String], zotero: [ZoteroRef], roundup: Bool,
                 created: Date, modified: Date, schema: Int, blocks: [Block], unknownFrontMatter: [UnknownKey],
                 trailingBodyRaw: String? = nil, sentWith: ArchiveDate? = nil, sentWithUncertain: Bool = false,
-                unparsedAdditionalDates: [UnknownKey] = [], displayCalendar: DisplayCalendar? = nil) {
+                additionalDates: [DateValue] = [], unparsedAdditionalDates: [UnknownKey] = [],
+                displayCalendar: DisplayCalendar? = nil) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -121,6 +161,7 @@ public struct Item: Sendable, Equatable, Identifiable {
         self.trailingBodyRaw = trailingBodyRaw
         self.sentWith = sentWith
         self.sentWithUncertain = sentWithUncertain
+        self.additionalDates = additionalDates
         self.unparsedAdditionalDates = unparsedAdditionalDates
         self.displayCalendar = displayCalendar
     }

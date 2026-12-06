@@ -43,6 +43,7 @@ public enum FrontMatterCodec {
             trailingBodyRaw: leadingText,
             sentWith: fields.sentWith,
             sentWithUncertain: fields.sentWith != nil && fields.sentWithUncertain,
+            additionalDates: fields.additionalDates,
             unparsedAdditionalDates: fields.unparsedAdditionalDates,
             displayCalendar: fields.displayCalendar
         )
@@ -68,7 +69,7 @@ public enum FrontMatterCodec {
             lines.append("date_uncertain: \(item.dateUncertain)")
         }
 
-        // W37.dual-date: role-labelled dates beyond the own date. The key is omitted entirely when
+        // Dates beyond the primary date. The key is omitted entirely when
         // there is nothing to say; entries this build could not interpret follow verbatim.
         let inline = item.unparsedAdditionalDates.filter { $0.key == Self.inlineAdditionalDatesKey }
         let entries = item.unparsedAdditionalDates.filter { $0.key != Self.inlineAdditionalDatesKey }
@@ -78,15 +79,23 @@ public enum FrontMatterCodec {
         // save (W40.notes-dup-additional-dates).
         let headless = entries.filter { !isListEntryOpener($0.rawLines.first ?? "") }
         let opened = entries.filter { isListEntryOpener($0.rawLines.first ?? "") }
-        if item.sentWith != nil || !entries.isEmpty {
+        if item.sentWith != nil || !item.additionalDates.isEmpty || !entries.isEmpty {
+            // Match the indentation of verbatim entries so they can share the block sequence.
+            let indent = opened.first?.rawLines.first.map { String($0.prefix(while: \.isWhitespace)) } ?? "  "
+            let field = indent + "  "
             lines.append("additional_dates:")
             for u in headless { lines.append(contentsOf: u.rawLines) }
             if let sent = item.sentWith {
                 let fm = Item.frontMatterDate(sent)
-                lines.append("  - role: \(DateRole.sentWith.rawValue)")
-                lines.append("    date: \(quoteScalar(fm.date))")
-                lines.append("    precision: \(fm.precision.rawValue)")
-                lines.append("    uncertain: \(item.sentWithUncertain)")
+                lines.append("\(indent)- role: \(DateRole.sentWith.rawValue)")
+                lines.append("\(field)date: \(quoteScalar(fm.date))")
+                lines.append("\(field)precision: \(fm.precision.rawValue)")
+                lines.append("\(field)uncertain: \(item.sentWithUncertain)")
+            }
+            for date in item.additionalDates {
+                lines.append("\(indent)- date: \(quoteScalar(date.date))")
+                lines.append("\(field)precision: \(date.precision.rawValue)")
+                lines.append("\(field)uncertain: \(date.uncertain)")
             }
             for u in opened { lines.append(contentsOf: u.rawLines) }
         }
@@ -223,6 +232,7 @@ public enum FrontMatterCodec {
         var dateUncertain: Bool = false
         var sentWith: ArchiveDate?
         var sentWithUncertain: Bool = false
+        var additionalDates: [DateValue] = []
         var unparsedAdditionalDates: [UnknownKey] = []
         var displayCalendar: DisplayCalendar?
         var quality: Int?
@@ -440,18 +450,16 @@ public enum FrontMatterCodec {
     private static let strictBools: Set<String> = ["true", "false", "yes", "no", "on", "off"]
 
     /// Parse the `additional_dates:` block list starting at line `idx`; returns the lines consumed.
-    /// Each `- role: …` entry is interpreted only when it is a complete, valid `sent_with` value with no
-    /// unrecognised keys and no earlier `sent_with` has been taken (at most one). Anything else —
-    /// another role, a second `sent_with`, an impossible or out-of-range date, a precision the string
-    /// does not carry — is kept verbatim in `unparsedAdditionalDates`: never coerced into a date,
-    /// never dropped on save. A non-block value (other than an empty `[]`) is kept verbatim whole.
+    /// A complete date map with no role is an additional own date. The first valid `sent_with` map
+    /// remains separate. Unsupported roles, keys, and values are kept verbatim, including any
+    /// non-block value other than an empty `[]`.
     private static func parseAdditionalDates(_ value: String, lines: [String], from idx: Int,
                                              into fields: inout ParsedFields) -> Int {
         var j = idx + 1
         if !value.isEmpty, !value.hasPrefix("#") {
             var raw = [lines[idx]]
             while j < lines.count && isIndented(lines[j]) { raw.append(lines[j]); j += 1 }
-            if value != "[]" {
+            if value != "[]" || raw.count > 1 {
                 fields.unparsedAdditionalDates.append(UnknownKey(key: inlineAdditionalDatesKey, rawLines: raw))
             }
             return j - idx
@@ -464,17 +472,22 @@ public enum FrontMatterCodec {
         func flushEntry() {
             defer { entryLines = []; entry = [:]; entryHasUnknownKey = false }
             guard !entryLines.isEmpty else { return }
-            if fields.sentWith == nil, !entryHasUnknownKey,
-               entry["role"] == DateRole.sentWith.rawValue,
+            let isSentWith = entry["role"] == DateRole.sentWith.rawValue
+            if !entryHasUnknownKey, let date = entry["date"],
                let precision = entry["precision"].flatMap(Item.DatePrecision.init(rawValue:)),
-               let value = Item.archiveDate(entry["date"], precision: precision),
                entry["uncertain"].map({ strictBools.contains($0.lowercased()) }) ?? true {
                 let uncertain = entry["uncertain"].map(parseBool) ?? false
-                fields.sentWith = value
-                fields.sentWithUncertain = uncertain
-                return
+                if entry["role"] == nil, let value = DateValue(date: date, precision: precision, uncertain: uncertain) {
+                    fields.additionalDates.append(value)
+                    return
+                }
+                if isSentWith, fields.sentWith == nil, let value = Item.archiveDate(date, precision: precision) {
+                    fields.sentWith = value
+                    fields.sentWithUncertain = uncertain
+                    return
+                }
             }
-            let key = entry["role"] == DateRole.sentWith.rawValue ? sentWithAdditionalDateKey : "additional_dates"
+            let key = isSentWith ? sentWithAdditionalDateKey : "additional_dates"
             fields.unparsedAdditionalDates.append(UnknownKey(key: key, rawLines: entryLines))
         }
 
@@ -484,7 +497,8 @@ public enum FrontMatterCodec {
             else { entryHasUnknownKey = true }
         }
 
-        while j < lines.count && isIndented(lines[j]) {
+        // YAML also permits the list markers at the same indentation as the key.
+        while j < lines.count && (isIndented(lines[j]) || isListEntryOpener(lines[j])) {
             let trimmed = lines[j].trimmingCharacters(in: .whitespaces)
             if isListEntryOpener(lines[j]) {
                 flushEntry()

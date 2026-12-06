@@ -144,6 +144,7 @@ public actor NotesIndex {
         // FTS5 search table: prose-tuned columns. `id` is UNINDEXED (lookup key, not searchable).
         try exec("CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(title, tags, links, body, id UNINDEXED);")
         try createExtractSources()
+        try createItemDates()
 
         // Organizational tables (app-owned durable data — NOT pruned by mtime).
         try exec("""
@@ -205,6 +206,34 @@ public actor NotesIndex {
         // inert (the resolver simply finds nothing) and `clearDanglingAssignments` already tidies it,
         // so a second table rebuild would buy nothing and risk durable data.
         try exec("PRAGMA foreign_keys = ON;")
+    }
+
+    /// The primary and sent-with projections already exist in `items`. Re-read all Markdown once
+    /// for additional dates, including entries older builds kept verbatim. Commit the mtime
+    /// invalidation with the new table so an interrupted migration can be retried.
+    private func createItemDates() throws {
+        let existsSQL = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'item_dates';"
+        guard try scalarInt(existsSQL) == 0 else { return }
+        try exec("BEGIN IMMEDIATE;")
+        do {
+            if try scalarInt(existsSQL) == 0 {
+                try exec("""
+                    CREATE TABLE item_dates(
+                        uuid TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+                        date TEXT NOT NULL,
+                        precision TEXT NOT NULL,
+                        uncertain INTEGER NOT NULL,
+                        position INTEGER NOT NULL,
+                        PRIMARY KEY(uuid, date)
+                    ) WITHOUT ROWID;
+                    UPDATE items SET mtime = NULL;
+                    """)
+            }
+            try exec("COMMIT;")
+        } catch {
+            try? exec("ROLLBACK;")
+            throw error
+        }
     }
 
     /// Create the cache and invalidate existing extracts in the same transaction. Their links only
@@ -370,6 +399,7 @@ public actor NotesIndex {
             }
             try insertFTS(rowid: rowid, row: row)
             try run("DELETE FROM extract_sources WHERE extract_id = ?;") { bindText($0, 1, idStr) }
+            try run("DELETE FROM item_dates WHERE uuid = ?;") { bindText($0, 1, idStr) }
         } else {
             // Insert new row.
             try run("""
@@ -383,6 +413,15 @@ public actor NotesIndex {
             }
             let newRow = sqlite3_last_insert_rowid(db)
             try insertFTS(rowid: newRow, row: row)
+        }
+        for (position, date) in row.additionalDates.enumerated() {
+            try run("INSERT INTO item_dates(uuid, date, precision, uncertain, position) VALUES (?, ?, ?, ?, ?);") {
+                bindText($0, 1, idStr)
+                bindText($0, 2, date.wireValue)
+                bindText($0, 3, date.precision.rawValue)
+                sqlite3_bind_int($0, 4, date.uncertain ? 1 : 0)
+                sqlite3_bind_int64($0, 5, Int64(position))
+            }
         }
         try insertExtractPassages(row.extractPassages, extractID: idStr)
     }
@@ -513,7 +552,9 @@ public actor NotesIndex {
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, id.uuidString)
         guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
-        return readSummaryRow(stmt)
+        guard var summary = readSummaryRow(stmt) else { return nil }
+        summary.additionalDates = additionalDates(for: id)[id] ?? []
+        return summary
     }
 
     /// Load every indexed item as an `ItemSummary` (the item-list projection, §16.5). Used by the
@@ -527,11 +568,40 @@ public actor NotesIndex {
             FROM items;
             """) else { return [] }
         defer { sqlite3_finalize(stmt) }
+        // Step the items cursor first so both reads share the same SQLite snapshot.
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return [] }
         var out: [ItemSummary] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            if let row = readSummaryRow(stmt) { out.append(row) }
-        }
+        var dates = additionalDates()
+        repeat {
+            if var row = readSummaryRow(stmt) {
+                row.additionalDates = dates.removeValue(forKey: row.id) ?? []
+                out.append(row)
+            }
+        } while sqlite3_step(stmt) == SQLITE_ROW
         return out
+    }
+
+    /// One query for the entire list, or a UUID-keyed lookup for one summary.
+    private func additionalDates(for id: UUID? = nil) -> [UUID: [DateValue]] {
+        let scope = id == nil ? "" : "WHERE uuid = ?"
+        guard let stmt = prepare("""
+            SELECT uuid, date, precision, uncertain FROM item_dates \(scope) ORDER BY uuid, position;
+            """) else { return [:] }
+        defer { sqlite3_finalize(stmt) }
+        if let id { bindText(stmt, 1, id.uuidString) }
+        var dates: [UUID: [DateValue]] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let uuid = sqlite3_column_text(stmt, 0).flatMap({ UUID(uuidString: String(cString: $0)) }),
+                  let wire = sqlite3_column_text(stmt, 1).map({ String(cString: $0) }),
+                  let precision = sqlite3_column_text(stmt, 2).flatMap({
+                      Item.DatePrecision(rawValue: String(cString: $0))
+                  }) else { continue }
+            let date = precision == .decade && wire.hasSuffix("s") ? String(wire.dropLast()) : wire
+            guard let value = DateValue(date: date, precision: precision,
+                                        uncertain: sqlite3_column_int(stmt, 3) != 0) else { continue }
+            dates[uuid, default: []].append(value)
+        }
+        return dates
     }
 
     /// All indexed item IDs as a set.
@@ -555,7 +625,7 @@ public actor NotesIndex {
 
     // MARK: - Pruning
 
-    /// Delete items by UUID from the items and FTS tables. Owned extract passages cascade;
+    /// Delete items by UUID from the items and FTS tables. Additional dates and owned extract passages cascade;
     /// deleting a source note leaves provenance in its snapshot extracts. Batches of 500 rows per
     /// transaction. Fully synchronous within each transaction (no await between BEGIN/COMMIT).
     public func deleteItems(_ ids: [UUID]) throws {

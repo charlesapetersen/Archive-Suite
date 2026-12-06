@@ -280,10 +280,18 @@ sorting is *identical* to the corpus:
   italic), never dumped to the end (mirrors Reader).
 - Sort key = the SPEC's `sortDate` formula (`year*10000 + month*100 + day`), reused verbatim from
   `DocumentTags.sortDate` (shared via ArchiveCore, §10).
-- UI: a compact date control offering the four precisions + an "uncertain" toggle (`06`).
+- The inspector opens with the primary Date field. **+ Add date…** reveals a field for another date
+  or for the covering letter's **Sent with** date. The header shows the dates on the selected note.
+- General dates are maps with `date`, `precision` and optional `uncertain` in the `additional_dates`
+  block list. A map with `role: sent_with` holds the separately labelled covering letter date.
+  Unreadable entries and unsupported roles are carried through saves.
+- Year ranges, Advanced Search and Smart Folders match any primary or additional own date. The
+  sent-with date matches when its role is requested. Both bounds of a range must match one date.
+  The list shows each note once and sorts by its primary date, with the established sent-with fallback.
+- The index creates `item_dates` on first open and marks cached notes for one reindex from Markdown.
+  The migration preserves the existing items, text-search rows, folders and memberships.
 
-Dates remain **front-matter-authoritative**. Their regenerable Finder projection uses only the existing
-Year/Month/Day/Decade facets (`1960s`; `1968`; `03 March`; `Day 5`) — no new vocabulary or SPEC change.
+Dates remain **front-matter-authoritative**. Editing dates in Notes leaves Finder tags alone.
 
 ---
 

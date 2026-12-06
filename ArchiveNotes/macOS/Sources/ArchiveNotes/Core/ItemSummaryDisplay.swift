@@ -10,9 +10,11 @@ import ArchiveNotesCore
 extension ItemSummary {
     /// Human-readable date for the Date column, derived from `date` + `datePrecision` per the SPEC
     /// facets (decade / year / month / day). `nil` when the item has no date (cell shows "—").
-    var displayDate: String? {
+    var displayDate: String? { Self.displayDate(date, precision: datePrecision) }
+
+    private static func displayDate(_ date: String?, precision: Item.DatePrecision?) -> String? {
         guard let date, !date.isEmpty else { return nil }
-        switch datePrecision {
+        switch precision {
         case .decade:
             return "\(date)s"                                  // "1970" → "1970s"
         case .year, .none:
@@ -63,6 +65,14 @@ extension ItemSummary {
             return shown
         }
         return displaySentWith
+    }
+
+    func displayAdditionalDate(_ date: DateValue, calendarsEnabled: Bool) -> String {
+        if date.precision == .day, let cal = activeCalendar(calendarsEnabled: calendarsEnabled),
+           let shown = DisplayCalendarSettings.shown(isoDay: date.date, in: cal) {
+            return shown
+        }
+        return Self.displayDate(date.date, precision: date.precision) ?? date.date
     }
 
     /// `dateColumnText` with both dates shown through `displayDate(calendarsEnabled:)`. While the list shows its own

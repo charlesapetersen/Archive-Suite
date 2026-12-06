@@ -50,6 +50,7 @@ struct NoteMetadataInspector: View {
     /// Whether the Sent-with fields are unfolded: open for an item that has a sent-with date, folded otherwise
     /// (W40.suite-date-design), re-decided when the selection changes.
     @State private var showsSentWith = false
+    @State private var additionalDateDraftFor: UUID?
     /// The saved body's counts, with the note they were read for, so a switch never shows another note's.
     @State private var textCounts: (id: UUID, counts: NoteTextStats.Counts)?
 
@@ -320,8 +321,12 @@ struct NoteMetadataInspector: View {
 
     @ViewBuilder private var dateSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Date").font(.subheadline.bold())
-                .accessibilityIdentifier("an.detail.metadata")
+            HStack {
+                Text("Date").font(.subheadline.bold())
+                    .accessibilityIdentifier("an.detail.metadata")
+                Spacer()
+                addDateMenu
+            }
             TextField("e.g. 1968, 1960s, March 1968, 12 March 1968", text: $dateText)
                 .textFieldStyle(.roundedBorder).frame(maxWidth: 260)
                 .focused($focusedDate, equals: .own)
@@ -335,12 +340,45 @@ struct NoteMetadataInspector: View {
                     .accessibilityIdentifier("an.detail.date.saved")
             }
 
-            Toggle("Date uncertain (shown in italics)", isOn: uncertainBinding)
-                .accessibilityIdentifier("an.detail.date.uncertain")
+            if item.date != nil {
+                Toggle("Date uncertain (shown in italics)", isOn: uncertainBinding)
+                    .accessibilityIdentifier("an.detail.date.uncertain")
+            }
 
             if calendarsEnabled { calendarSection }
 
-            sentWithSection
+            ForEach(item.additionalDates, id: \.wireValue) { date in
+                additionalDateField(date)
+                    .id(item.id.uuidString + date.wireValue)
+            }
+            if additionalDateDraftFor == item.id { additionalDateField(nil).id(item.id) }
+            if item.sentWith != nil || showsSentWith { sentWithSection }
+        }
+    }
+
+    private var addDateMenu: some View {
+        Menu {
+            Button("Additional date") { additionalDateDraftFor = item.id }
+                .disabled(additionalDateDraftFor == item.id)
+            if item.sentWith == nil {
+                Button("Sent with a letter") { showsSentWith = true }
+            }
+        } label: {
+            Text("+ Add date…").font(.caption)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityIdentifier("an.detail.date.add")
+    }
+
+    private func additionalDateField(_ date: DateValue?) -> some View {
+        let id = item.id
+        return AdditionalDateField(date: date, activeCalendar: activeCalendar) { previous, next in
+            await nav.model.editAdditionalDate(previous, to: next, for: id)
+        } dismissDraft: {
+            if additionalDateDraftFor == id { additionalDateDraftFor = nil }
+        } messages: { text, calendar in
+            dateMessages(text: text, calendar: calendar, id: "an.detail.additionalDate")
         }
     }
 
@@ -472,6 +510,7 @@ struct NoteMetadataInspector: View {
     private func seed(from item: ItemSummary) {
         seedDates(from: item)
         showsSentWith = item.sentWith != nil || item.sentWithUncertain
+        additionalDateDraftFor = nil
     }
 
     /// Seed both date fields, each in the calendar it is typed in (`DateFieldEntry.seedText`).
@@ -548,6 +587,100 @@ struct NoteMetadataInspector: View {
     private var uncertainBinding: Binding<Bool> {
         Binding(get: { item.dateUncertain },
                 set: { v in let id = item.id; Task { await nav.setDateUncertain(v, for: id) } })
+    }
+}
+
+/// One date field. The model receives a delta against the value this field showed when editing began.
+private struct AdditionalDateField<Messages: View>: View {
+    let date: DateValue?
+    let activeCalendar: DisplayCalendar?
+    let write: (DateValue?, DateValue?) async -> Bool
+    let dismissDraft: () -> Void
+    @ViewBuilder let messages: (String, DisplayCalendar) -> Messages
+    @State private var text = ""
+    @State private var seededText = ""
+    @State private var calendar: DisplayCalendar = .standard
+    @State private var saving = false
+    @State private var validationMessage: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Additional date", text: $text)
+                .textFieldStyle(.roundedBorder).frame(maxWidth: 260)
+                .focused($focused)
+                .onSubmit { apply() }
+                .onExitCommand {
+                    guard !saving else { return }
+                    text = seededText
+                    if date == nil { dismissDraft() }
+                }
+                .help(date == nil ? "Enter a year, decade, month, or day."
+                                  : "Clear the field to remove this date.")
+                .accessibilityIdentifier("an.detail.additionalDate.field")
+            messages(text, calendar)
+            if let validationMessage { Text(validationMessage).font(.caption) }
+            if let date {
+                Toggle("Additional date uncertain", isOn: Binding(
+                    get: { date.uncertain }, set: { apply(uncertain: $0) }))
+                    .accessibilityIdentifier("an.detail.additionalDate.uncertain")
+            }
+        }
+        .disabled(saving)
+        .onAppear {
+            seed()
+            if date == nil { focused = true }
+        }
+        .onChange(of: activeCalendar) {
+            if text == seededText { seed() }
+        }
+        .onChange(of: text) { validationMessage = nil }
+        .onChange(of: focused) { _, focused in
+            if !focused { apply() }
+        }
+        .onDisappear { apply() }
+    }
+
+    private func seed() {
+        let entry = DateFieldEntry.seedText(storedDate: date?.date, precision: date?.precision, active: activeCalendar)
+        (text, seededText, calendar) = (entry.text, entry.text, entry.calendar)
+    }
+
+    private func apply(uncertain: Bool? = nil) {
+        guard !saving, text != seededText || uncertain != nil else { return }
+        let next: DateValue?
+        if text == seededText, let date, let uncertain {
+            next = DateValue(date: date.date, precision: date.precision, uncertain: uncertain)
+        } else {
+            let resolved = DateFieldEntry.resolve(text, calendar: calendar)
+            let (commit, precision) = DateFieldEntry.commit(typed: resolved.typed, calendar: resolved.calendar,
+                                                            storedDate: date?.date)
+            guard case .write(let value) = commit else { return }
+            if let value {
+                let normalized = Item.normalizedDate(value, precision: precision)
+                guard let stored = normalized.date, let precision = normalized.precision,
+                      let parsed = DateValue(date: stored, precision: precision,
+                                             uncertain: uncertain ?? date?.uncertain ?? false) else {
+                    validationMessage = "Enter a year from 1 to 9999."
+                    return
+                }
+                next = parsed
+            } else {
+                next = nil
+            }
+        }
+        guard date != next else {
+            if date == nil { dismissDraft() }
+            return
+        }
+        saving = true
+        Task {
+            if await write(date, next) {
+                seededText = text
+                if date == nil { dismissDraft() }
+            }
+            saving = false
+        }
     }
 }
 

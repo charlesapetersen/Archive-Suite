@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SQLite3
 @testable import ArchiveNotes
 import ArchiveCore
 @testable import ArchiveNotesCore
@@ -298,6 +299,93 @@ struct DualDateTests {
     }
 
     // MARK: Persistence without Finder-tag mirroring
+
+    @Test func additionalDateEditsPreserveTheBodyAndOtherDates() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        var original = item(date: "1957", precision: .year, sentWith: ArchiveDate(year: 1958))
+        original.trailingBodyRaw = "Archival transcription"
+        let first = try #require(DateValue(date: "1968-03-02", precision: .day))
+        let other = try #require(DateValue(date: "1970", precision: .decade))
+        let replacement = try #require(DateValue(date: "1500-02-29", precision: .day, uncertain: true))
+        original.additionalDates = [first]
+        _ = try await env.store.create(original)
+        let md = try await env.store.mdURL(for: original.id)
+        try (md as NSURL).setResourceValue(["Do Not Sync"], forKey: .tagNamesKey)
+        #expect(await env.model.editAdditionalDate(nil, to: other, for: original.id))
+        #expect(await env.model.editAdditionalDate(first, to: replacement, for: original.id))
+        #expect(!(await env.model.editAdditionalDate(first, to: nil, for: original.id)), "stale edit must fail")
+        #expect(!(await env.model.editAdditionalDate(nil, to: other, for: original.id)), "duplicate must fail")
+        #expect(await env.index.summary(for: original.id)?.additionalDates == [replacement, other])
+
+        var filter = NotesFilter()
+        let bounds = DateRangeFilter(fromYear: 1500, toYear: 1500)
+        (filter.dateFrom, filter.dateTo) = (bounds.lower, bounds.upper)
+        let nav = NotesNavigationModel(model: env.model, defaultKind: .note)
+        let query = NotesAdvancedSearch(filter: filter, keyword: "")
+        let smart = try #require(await env.model.createSmartFolder(name: "From 1500", query: query))
+        env.model.applySmartScope(smart)
+        #expect(nav.displayed.map(\.id) == [original.id])
+
+        #expect(await env.model.editAdditionalDate(replacement, to: nil, for: original.id))
+        #expect(nav.displayed.isEmpty)
+        let reloaded = try await env.store.load(original.id)
+        #expect(reloaded.additionalDates == [other])
+        #expect(reloaded.date == original.date && reloaded.sentWith == original.sentWith)
+        #expect(reloaded.trailingBodyRaw?.trimmingCharacters(in: .whitespacesAndNewlines) == "Archival transcription")
+        #expect(try await finderTags(env, original.id) == ["Do Not Sync"])
+    }
+
+    @Test func additionalDatesMigrationKeepsLegacyRowsAndBackfillsWithoutFileWrites() async throws {
+        let env = try await makeEnv(); defer { Task { await cleanup(env) } }
+        var original = item(date: "1957", precision: .year, sentWith: ArchiveDate(year: 1958))
+        let date = try #require(DateValue(date: "1968-03-02", precision: .day))
+        original.additionalDates = [date]
+        let ref = try await env.store.create(original)
+        var legacy = original
+        legacy.additionalDates = []
+        try await env.index.upsertBatch([NoteIndexRow(item: legacy, mtime: ref.mtime)])
+        let folder = try #require(await env.index.allFolders().first)
+        let membership = Membership(itemId: original.id, folderId: folder.id, addedAt: Date())
+        try await env.index.insertMembership(membership)
+        let md = try await env.store.mdURL(for: original.id)
+        let before = try Data(contentsOf: md)
+
+        try await env.index.executeForTesting("DROP TABLE item_dates;")
+        try await env.index.executeForTesting("""
+            CREATE TRIGGER reject_mtime BEFORE UPDATE OF mtime ON items
+            BEGIN SELECT RAISE(ABORT, 'test migration failure'); END;
+            """)
+        await env.index.close()
+        await #expect(throws: NotesIndex.IndexError.self) { try await env.index.open() }
+        let repair = NotesIndex(url: env.root.appendingPathComponent("index.db"))
+        // Remove the injected fault using a plain SQLite connection: NotesIndex.open must still fail.
+        try removeMigrationFault(at: env.root.appendingPathComponent("index.db"))
+        try await repair.open()
+        #expect(await repair.existingMTimes().isEmpty)
+        #expect(await repair.search("Enclosure") == [original.id])
+        #expect(try await repair.allMemberships().contains { $0.itemId == original.id && $0.folderId == folder.id })
+        let oldSummary = await repair.summary(for: original.id)
+        #expect(oldSummary?.date == "1957" && oldSummary?.sentWith == original.sentWith)
+        #expect(oldSummary?.additionalDates.isEmpty == true)
+
+        let indexer = NotesIndexer(index: repair)
+        indexer.startIndexing(await env.store.allItemRefs())
+        await indexer.awaitSettled()
+        #expect(await repair.summary(for: original.id)?.additionalDates == [date])
+        #expect(await repair.existingMTimes()[original.id.uuidString] == ref.mtime)
+        #expect(try Data(contentsOf: md) == before)
+        await repair.close()
+        try await env.index.open()
+        #expect(await env.index.existingMTimes()[original.id.uuidString] == ref.mtime, "migration runs once")
+        #expect(await env.index.allSummaries().map(\.id) == [original.id])
+    }
+
+    private func removeMigrationFault(at url: URL) throws {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        try #require(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        try #require(sqlite3_exec(db, "DROP TRIGGER reject_mtime;", nil, nil, nil) == SQLITE_OK)
+    }
 
     @Test("sent-with edits persist to front matter and leave existing Finder tags untouched")
     func sentWithEditsStayInFrontMatterWithoutFinderTags() async throws {
