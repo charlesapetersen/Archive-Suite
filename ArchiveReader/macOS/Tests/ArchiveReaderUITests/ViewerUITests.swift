@@ -352,9 +352,12 @@ final class ViewerUITests: FixtureUITestCase {
         XCTAssertGreaterThanOrEqual(app.windows.count, 2, "precondition: the document window appeared")
 
         for title in ["Reveal in Finder", "Copy Link(s)", "Copy Archive Link(s)", "Export to Zotero…", "Add to Zotero"] {
-            let item = selectionMenuItem(title)
+            let item = title.contains("Zotero")
+                ? app.readerSubmenuItem("Selection", "Export", title)
+                : selectionMenuItem(title)
             XCTAssertTrue(item.exists, "\(title) should be in the Selection menu")
             XCTAssertTrue(item.isEnabled, "\(title) should act on the document shown")
+            if title.contains("Zotero") { closeMenu() }
             closeMenu()
         }
         selectionMenuItem("Copy Link(s)").click()
@@ -400,10 +403,9 @@ final class ViewerUITests: FixtureUITestCase {
         let open = selectionMenuItem("Open in Default App")
         XCTAssertTrue(open.isEnabled, "Open in Default App should act on the document shown")
         closeMenu()
-        for id in ["ar.doc.openInDefaultApp", "ar.doc.print"] {
-            let button = app.buttons[id].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "the document window's toolbar has \(id)")
-            XCTAssertTrue(button.isEnabled, "\(id) should be enabled with a document open")
+        for title in ["Open in Default App", "Print…"] {
+            XCTAssertTrue(app.readerToolbarMenuItem("ar.doc.more", title).isEnabled)
+            closeMenu()
         }
 
         // Without the sandbox's print entitlement this was an alert, "This application does not support printing".
@@ -688,13 +690,10 @@ final class ViewerUITests: FixtureUITestCase {
         // factor, the old behaviour, drew it at twice the width and height.)
         let docWindow = app.windows.containing(.any, identifier: "ar.doc.imageSource").firstMatch
         let isTan: (Int, Int, Int) -> Bool = { r, g, b in abs(r - 180) < 30 && abs(g - 160) < 30 && abs(b - 140) < 30 }
-        let zoomOut = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
-                                                       "ar.doc.imageZoomOut", "Zoom Out Image")).firstMatch
-        XCTAssertTrue(zoomOut.waitForExistence(timeout: 5))
         pdfSide.click()                                  // start on the PDF, fitted: the source and the pane's
         pressKey("0", modifiers: [.command, .option])   // zoom both persist, so a failed run can leave either
         settle(0.5)
-        zoomOut.click(); zoomOut.click()
+        for _ in 0..<2 { app.readerToolbarMenuItem("ar.doc.zoom", "Zoom Out Image").click() }
         settle(1)
         captureScreenshot("jpeg-toolbar-0-pdf-zoomed")
         // The white PDF page is measured by its accessibility frame: on macOS 27 the pane's background is as white
@@ -733,13 +732,8 @@ final class ViewerUITests: FixtureUITestCase {
         clickRow(0)
         pressKey("o", modifiers: .command)
         settle(2)
-        let unpaired = app.descendants(matching: .any)["ar.doc.imageSource"].firstMatch
-        XCTAssertTrue(unpaired.waitForExistence(timeout: 5), "the switch stays in the toolbar without a partner")
-        XCTAssertFalse(unpaired.isEnabled, "without a JPEG original the switch is disabled")
-        // W40.fix-reader-jpeg-switch-missing: and it offers no JPEG side to click.
-        let offeredJPEG = unpaired.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == 'JPEG' OR title == 'JPEG'")).firstMatch
-        XCTAssertFalse(offeredJPEG.exists, "without a JPEG original the switch does not offer JPEG")
+        XCTAssertFalse(app.descendants(matching: .any)["ar.doc.imageSource"].firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["PDF only"].exists)
         captureScreenshot("jpeg-toolbar-2-unpaired")
         pressKey("w", modifiers: .command)
         settle(0.5)

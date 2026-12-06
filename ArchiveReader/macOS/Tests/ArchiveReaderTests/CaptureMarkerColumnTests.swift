@@ -8,7 +8,7 @@ import ArchiveCore
 /// header column chooser that writes `NavigationModel.hiddenColumns`.
 @MainActor
 final class CaptureMarkerColumnTests: XCTestCase {
-    func testCaptureMarkerColumnIsNamedAndExplainedAndHiddenOnlyByChoice() throws {
+    func testCaptureMarkerColumnIsNamedAndAnExistingChoiceIsPreserved() throws {
         let definition = try XCTUnwrap(
             AppKitTableView.columnDefinitions.first { $0.id == AppKitTableView.captureMarkerColumnID }
         )
@@ -16,10 +16,8 @@ final class CaptureMarkerColumnTests: XCTestCase {
         XCTAssertTrue(definition.toolTip.contains("Box, Folder, Document Start"))
 
         let defaults = fixtureDefaults()
-        XCTAssertTrue(AppSettings.hiddenColumns(in: defaults).isEmpty,
-                      "no column starts hidden; Capture marker hides itself while it would be blank")
         AppSettings.setHiddenColumns(["type"], in: defaults)
-        XCTAssertEqual(AppSettings.hiddenColumns(in: defaults), ["type"], "the user's choice survives relaunch")
+        XCTAssertEqual(NavigationModel(defaults: defaults).hiddenColumns, ["type"], "the user’s choice survives relaunch")
     }
 
     func testEveryColumnHasAHeaderToolTipAndTheMarksSort() {
@@ -40,20 +38,22 @@ final class CaptureMarkerColumnTests: XCTestCase {
     func testCaptureMarkerIsHiddenWhileNoFileHasOneAndTheChooserWritesTheChoice() {
         let defaults = fixtureDefaults()
         let model = NavigationModel(defaults: defaults)
-        XCTAssertEqual(model.effectiveHiddenColumns, [AppKitTableView.captureMarkerColumnID,
-                                                      AppKitTableView.containerColumnID,
-                                                      AppKitTableView.itemFieldsColumnID],
-                       "no file carries a marker, so the column would only be blank")
+        let visible = AppKitTableView.columnDefinitions.map(\.id).filter { !model.effectiveHiddenColumns.contains($0) }
+        XCTAssertEqual(visible, ["flag", "date", "name", "tags", "quality", "read"])
         XCTAssertFalse(model.isColumnAvailable(AppKitTableView.captureMarkerColumnID))
-        XCTAssertTrue(model.isColumnAvailable("type"))
+        XCTAssertFalse(model.isColumnAvailable("warning"))
+        model.needsAttentionCount = 1
+        XCTAssertTrue(model.isColumnAvailable("warning"))
+        XCTAssertFalse(model.effectiveHiddenColumns.contains("warning"))
 
-        model.setColumn("type", visible: false)
-        model.setColumn("name", visible: false)
-        XCTAssertEqual(model.hiddenColumns, ["type"], "the file name is always shown")
-        XCTAssertEqual(AppSettings.hiddenColumns(in: defaults), ["type"], "persisted for the next launch")
-        XCTAssertEqual(NavigationModel(defaults: defaults).hiddenColumns, ["type"], "and read back by a new window")
         model.setColumn("type", visible: true)
-        XCTAssertTrue(model.hiddenColumns.isEmpty)
+        model.setColumn("name", visible: false)
+        let choices = AppKitTableView.optionalColumnIDs.subtracting(["type"])
+        XCTAssertEqual(model.hiddenColumns, choices, "the file name is always shown")
+        XCTAssertEqual(AppSettings.hiddenColumns(in: defaults), choices)
+        XCTAssertEqual(NavigationModel(defaults: defaults).hiddenColumns, choices)
+        model.setColumn("type", visible: false)
+        XCTAssertEqual(model.hiddenColumns, AppKitTableView.optionalColumnIDs)
     }
 
     func testTheTableFollowsTheModelsHiddenColumns() {
@@ -152,8 +152,11 @@ final class CaptureMarkerColumnTests: XCTestCase {
                 try await Task.sleep(nanoseconds: 10_000_000)
             }
             XCTAssertEqual(model.classification(for: indexedPath), "Folder")
-            XCTAssertFalse(model.effectiveHiddenColumns.contains(AppKitTableView.captureMarkerColumnID),
-                           "a file with a marker brings the column back")
+            let column = AppKitTableView.captureMarkerColumnID
+            XCTAssertTrue(model.effectiveHiddenColumns.contains(column), "indexing leaves the column opt-in")
+            XCTAssertTrue(model.isColumnAvailable(column))
+            model.setColumn(column, visible: true)
+            XCTAssertFalse(model.effectiveHiddenColumns.contains(column))
         }
         await indexer.closeForTesting()
         try FileManager.default.removeItem(at: scratch)

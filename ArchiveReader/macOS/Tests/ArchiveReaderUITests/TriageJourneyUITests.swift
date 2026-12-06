@@ -464,6 +464,7 @@ final class TriageJourneyUITests: FixtureUITestCase {
     }
 
     private func saveSmartFolder(named name: String) {
+        app.openReaderFilters()
         let save = app.descendants(matching: .any)["ar.filter.saveSmartFolder"]
         XCTAssertTrue(save.waitForExistence(timeout: 5), "the filter bar should offer Save as smart folder")
         save.click()
@@ -529,8 +530,7 @@ final class TriageJourneyUITests: FixtureUITestCase {
     }
 
     private func clearFilters() {
-        let clear = app.descendants(matching: .any)["ar.filter.clear"]
-        if clear.exists && clear.isEnabled { clear.click() }
+        app.typeKey("k", modifierFlags: [.command, .shift])
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
     }
 

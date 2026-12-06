@@ -216,3 +216,49 @@ private struct FixtureSafetyError: LocalizedError {
     init(_ reason: String) { self.reason = reason }
     var errorDescription: String? { reason }
 }
+
+@MainActor
+extension XCUIApplication {
+    func openReaderFilters() {
+        let trigger = buttons["ar.filter.more"].firstMatch
+        XCTAssertTrue(trigger.waitForExistence(timeout: 5))
+        if !descendants(matching: .any)["ar.filter.quality.Q1"].firstMatch.exists { trigger.click() }
+    }
+
+    func openReaderInspectorSection(_ id: String) {
+        let button = disclosureTriangles[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        let scroll = scrollViews.containing(.disclosureTriangle, identifier: id).firstMatch
+        var attempts = 0
+        while scroll.exists && !scroll.frame.insetBy(dx: 0, dy: 5).contains(button.frame) && attempts < 12 {
+            scroll.scroll(byDeltaX: 0, deltaY: -150)
+            attempts += 1
+        }
+        let expanded = (button.value as? String) == "Expanded" || (button.value as? NSNumber)?.boolValue == true
+        if !expanded { button.click() }
+    }
+
+    func readerToolbarMenuItem(_ toolbarID: String, _ title: String) -> XCUIElement {
+        let triggers = toolbars.descendants(matching: .any).matching(identifier: toolbarID)
+        XCTAssertTrue(triggers.firstMatch.waitForExistence(timeout: 5))
+        (triggers.allElementsBoundByIndex.first { $0.isHittable } ?? triggers.firstMatch).click()
+        let items = menuItems.matching(NSPredicate(format: "title == %@", title))
+        XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 5), title)
+        let shown = items.allElementsBoundByIndex.first {
+            let frame = $0.frame
+            return $0.isHittable || (!frame.isEmpty && !frame.isInfinite)
+        }
+        return shown ?? items.firstMatch
+    }
+
+    func readerSubmenuItem(_ menu: String, _ submenu: String, _ title: String) -> XCUIElement {
+        let parent = menuBars.menuBarItems[menu]
+        parent.click()
+        let nested = parent.menuItems[submenu].firstMatch
+        XCTAssertTrue(nested.waitForExistence(timeout: 5), submenu)
+        nested.hover()
+        let item = nested.menuItems[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), title)
+        return item
+    }
+}

@@ -3,10 +3,13 @@ import SwiftUI
 struct ContainerFacetFilterPopover: View {
     @ObservedObject var model: NavigationModel
     @State private var facet: ContainerFacet
-    @Environment(\.dismiss) private var dismiss
+    let done: () -> Void
+    let openLevels: () -> Void
 
-    init(model: NavigationModel) {
+    init(model: NavigationModel, done: @escaping () -> Void, openLevels: @escaping () -> Void) {
         self.model = model
+        self.done = done
+        self.openLevels = openLevels
         let initial = model.filter.activeContainerFacets.first?.facet
             ?? ContainerFacet.allCases.first { !model.containerCatalog.facetValues($0).isEmpty }
             ?? .container
@@ -29,8 +32,12 @@ struct ContainerFacetFilterPopover: View {
                                      clear: { model.filter.setContainerFacet(facet, nil) },
                                      choose: { model.filter.setContainerFacet(facet, $0) })
             HStack {
+                if model.containerTree != nil {
+                    Button(ReaderCommand.containerLevels.title, action: openLevels)
+                        .accessibilityIdentifier("ar.containerFacet.levels")
+                }
                 Spacer()
-                Button("Done") { dismiss() }
+                Button("Done", action: done)
                     .accessibilityIdentifier("ar.containerFacet.done")
             }
         }

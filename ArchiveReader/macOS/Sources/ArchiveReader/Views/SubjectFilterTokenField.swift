@@ -25,8 +25,8 @@ struct SubjectFilterTokenField: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeNSView(context: Context) -> NSTokenField {
-        let tf = NSTokenField()
+    func makeNSView(context: Context) -> FilterTokenField {
+        let tf = FilterTokenField()
         tf.delegate = context.coordinator
         tf.tokenStyle = .rounded
         tf.bezelStyle = .roundedBezel
@@ -48,7 +48,7 @@ struct SubjectFilterTokenField: NSViewRepresentable {
         return tf
     }
 
-    func updateNSView(_ tf: NSTokenField, context: Context) {
+    func updateNSView(_ tf: FilterTokenField, context: Context) {
         context.coordinator.parent = self
         tf.placeholderString = placeholder
         // Freeze while the user is editing (as the list's tag cell does): a re-render must not clobber an
@@ -60,7 +60,33 @@ struct SubjectFilterTokenField: NSViewRepresentable {
         }
         if focusToken != context.coordinator.lastFocusToken {          // ⌘L requested focus
             context.coordinator.lastFocusToken = focusToken
-            DispatchQueue.main.async { [weak tf] in tf?.window?.makeFirstResponder(tf) }
+            if focusToken != 0 { tf.requestKeyboardFocus() }
+        }
+    }
+
+    final class FilterTokenField: NSTokenField {
+        private var focusPending = false
+
+        func requestKeyboardFocus() {
+            focusPending = true
+            focusWhenAttached()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            focusWhenAttached()
+        }
+
+        // The filter popover can create the field before attaching its window.
+        private func focusWhenAttached() {
+            guard focusPending, window != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.focusPending, let window = self.window else { return }
+                window.makeKey()
+                let focused = window.makeFirstResponder(self)
+                if focused { self.selectText(nil) }
+                self.focusPending = !focused
+            }
         }
     }
 

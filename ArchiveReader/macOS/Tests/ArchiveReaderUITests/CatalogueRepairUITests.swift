@@ -1,4 +1,6 @@
+import AppKit
 import CoreGraphics
+import CoreText
 import CryptoKit
 import SQLite3
 import XCTest
@@ -146,6 +148,61 @@ final class CatalogueRepairUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: pdf), originalPDFBytes)
     }
 
+    func testEmptyCatalogueInspectorRevealsOptionalFieldsOnDemand() throws {
+        continueAfterFailure = false
+        let root = try makeScratchRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pdf = root.appendingPathComponent("Letter.pdf")
+        let fileID = UUID(), contentID = UUID(), documentID = UUID()
+        try makePDF(at: pdf, fileID: fileID, contentID: contentID, text: "A letter home")
+        let companion = pdf.appendingPathExtension("archivesuite.json")
+        try Data("""
+            {"schema":1,"fileID":"\(fileID)","contentRevision":"\(contentID)","revision":"\(UUID())",
+             "parents":[],"pages":[{"id":"\(UUID())","physicalIndex":0,"documentID":"\(documentID)","role":"searchable"}],
+             "documents":[{"id":"\(documentID)","ownerFileID":"\(fileID)","fields":{}}],"fileFields":{}}
+            """.utf8).write(to: companion)
+
+        let app = XCUIApplication.archiveUITestApp()
+        app.launchArguments += ["-ARUITestRootPath", root.path, "-ARUITestCatalogue", "YES"]
+        defer { app.terminate() }
+        app.launch()
+        app.activate()
+        let table = app.tables["ar.table"]
+        let row = table.tableRows.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        _ = captureScreenshot("reader-calm-library")
+        XCTAssertEqual(table.tableColumns.count, 6)
+        app.readerSubmenuItem("View", "Columns", "Type").click()
+        waitFor("View ▸ Columns can show Type") { table.tableColumns.count == 7 }
+        app.readerSubmenuItem("View", "Columns", "Type").click()
+        waitFor("Type can be hidden again") { table.tableColumns.count == 6 }
+
+        row.click()
+        if !app.buttons["ar.tagEditor.done"].exists {
+            let inspectorButton = app.buttons["ar.toolbar.editTags"]
+            if inspectorButton.exists { inspectorButton.click() }
+            else { app.typeKey("i", modifierFlags: [.command, .option]) }
+        }
+        let add = app.descendants(matching: .any)["ar.catalogue.addField"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textFields["ar.catalogue.documentDate"].exists)
+        let title = app.textFields["ar.catalogue.title"]
+        XCTAssertFalse(title.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["ar.catalogue.check.title"].exists)
+        _ = captureScreenshot("reader-calm-catalogue-inspector")
+        add.click()
+        app.menuItems["Title"].firstMatch.click()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["ar.catalogue.check.title"].exists)
+        title.click()
+        title.typeText("Letter home\r")
+        waitFor("The revealed field saves to the catalogue") {
+            (try? String(contentsOf: companion, encoding: .utf8))?.contains("Letter home") == true
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["ar.catalogue.check.title"].waitForExistence(timeout: 5))
+        _ = captureScreenshot("reader-calm-catalogue-title")
+    }
+
     func testPreservationShowsTheExactAssociatedOriginalOnlyOnRequest() throws {
         continueAfterFailure = false
         let root = try makeScratchRoot()
@@ -240,7 +297,7 @@ final class CatalogueRepairUITests: XCTestCase {
         return sqlite3_step(query) == SQLITE_ROW
     }
 
-    private func makePDF(at url: URL, fileID: UUID, contentID: UUID) throws {
+    private func makePDF(at url: URL, fileID: UUID, contentID: UUID, text: String? = nil) throws {
         let metadata = Data("""
             <x:xmpmeta xmlns:x="adobe:ns:meta/">
             <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -252,7 +309,14 @@ final class CatalogueRepairUITests: XCTestCase {
         let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &page, nil))
         pdf.addDocumentMetadata(metadata as CFData)
         pdf.beginPDFPage(nil)
-        pdf.fill(page.insetBy(dx: 20, dy: 20))
+        if let text {
+            let line = CTLineCreateWithAttributedString(
+                NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 14)]))
+            pdf.textPosition = CGPoint(x: 20, y: 150)
+            CTLineDraw(line, pdf)
+        } else {
+            pdf.fill(page.insetBy(dx: 20, dy: 20))
+        }
         pdf.endPDFPage()
         pdf.closePDF()
     }

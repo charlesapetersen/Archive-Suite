@@ -119,7 +119,7 @@ final class WarmStartUITests: XCTestCase {
 
         clickRow(table, 0)
         warm.typeKey("a", modifierFlags: .command)   // select every warm row
-        toolbarButton(warm, "ar.toolbar.markRead").click()
+        toolbarButton(warm, "ar.toolbar.readState").click()
 
         let status = warm.staticTexts["ar.status.message"]
         XCTAssertTrue(status.waitForExistence(timeout: 20), "the write must report what it did")

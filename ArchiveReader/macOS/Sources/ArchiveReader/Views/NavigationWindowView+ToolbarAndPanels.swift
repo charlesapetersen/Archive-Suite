@@ -27,38 +27,15 @@ extension NavigationWindowView {
             .help("Show or hide the folder sidebar")
             .accessibilityIdentifier("ar.toolbar.sidebar")
 
-            Button {
-                model.chooseRoot()
-            } label: { Label(rootLabel, systemImage: "folder") }
-                .help("Choose which archive folder to browse")
-                .accessibilityIdentifier("ar.toolbar.chooseFolder")
-
-            Menu {
-                if model.savedSearches.searches.isEmpty {
-                    Text("No saved searches")
-                } else {
-                    ForEach(model.savedSearches.searches) { s in
-                        Button(s.name) { model.applyScope(s) }
-                    }
-                    Divider()
-                    Menu("Delete") {
-                        ForEach(model.savedSearches.searches) { s in
-                            Button(s.name, role: .destructive) { model.deleteSmartFolder(s.id) }
-                        }
-                    }
-                }
-                Divider()
-                Button("Advanced Search…") { model.openAdvancedSearch() }
-                Button("Save Current Search…") { model.showingSaveDialog = true }
-            } label: { Label("Saved", systemImage: "bookmark") }
-                .help("Apply, save, or delete a saved search (smart folder)")
-                .accessibilityIdentifier("ar.toolbar.saved")
-
-            Button { showingTagCloud.toggle() } label: {
-                Label("Tag Cloud", systemImage: "tag.square")
+            if model.rootStore.root == nil {
+                Button { model.chooseRoot() } label: { Label("Choose Folder…", systemImage: "folder") }
+                    .help("Choose which archive folder to browse")
+                    .accessibilityIdentifier("ar.toolbar.chooseFolder")
+            } else {
+                Button { showingTagCloud.toggle() } label: { Label("Tag Cloud", systemImage: "tag.square") }
+                    .help(ReaderCommand.showTagCloud.help)
+                    .accessibilityIdentifier("ar.toolbar.tagCloud")
             }
-            .help("Show a tag cloud of the visible files — larger tags appear on more files (click to filter)")
-            .accessibilityIdentifier("ar.toolbar.tagCloud")
 
             Button { openSelection() } label: { Label("Open", systemImage: "square.split.2x1") }
                 .disabled(model.selectedFiles.isEmpty)
@@ -70,51 +47,42 @@ extension NavigationWindowView {
                 .help(ReaderCommand.preview.help)
                 .accessibilityIdentifier("ar.toolbar.preview")
 
-            Button { model.copyLinks() } label: { Label("Copy Links", systemImage: "link") }
-                .disabled(model.selectedFiles.isEmpty)
-                .help(ReaderCommand.copyLinks.help)
-                .accessibilityIdentifier("ar.toolbar.copyLinks")
+            Menu {
+                Button(ReaderCommand.copyLinks.title) { model.copyLinks() }
+                Button(ReaderCommand.copyArchiveLinks.title) { model.copyArchiveLinks() }
+            } label: {
+                Label("Copy Link", systemImage: "link")
+            }
+            .disabled(model.selectedFiles.isEmpty)
+            .help("Copy a file link or a portable archive link")
+            .accessibilityIdentifier("ar.toolbar.copyLink")
 
-            Button { model.copyArchiveLinks() } label: { Label("Copy Archive Links", systemImage: "link.badge.plus") }
-                .disabled(model.selectedFiles.isEmpty)
-                .help(ReaderCommand.copyArchiveLinks.help)
-                .accessibilityIdentifier("ar.toolbar.copyArchiveLinks")
-
-            Button { model.mark(.read) } label: { Label("Mark Read", systemImage: "checkmark.circle") }
-                .disabled(model.selectedFiles.isEmpty)
-                .help(ReaderCommand.markRead.help)
-                .accessibilityIdentifier("ar.toolbar.markRead")
-
-            Button { model.mark(.unread) } label: { Label("Mark Unread", systemImage: "circle") }
-                .disabled(model.selectedFiles.isEmpty)
-                .help(ReaderCommand.markUnread.help)
-                .accessibilityIdentifier("ar.toolbar.markUnread")
+            let mark: ReadState = model.selectedFiles.contains { $0.readState == .unread }
+                || !model.selectedFiles.contains { $0.readState == .read } ? .read : .unread
+            let readCommand: ReaderCommand = mark == .read ? .markRead : .markUnread
+            Button { model.mark(mark) } label: {
+                Label(readCommand.title, systemImage: mark == .read ? "checkmark.circle" : "circle")
+            }
+            .disabled(model.selectedFiles.isEmpty)
+            .help(readCommand.help)
+            .accessibilityIdentifier("ar.toolbar.readState")
 
             Button { model.showingEditor.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
                 .help(ReaderCommand.showInspector.help)
                 .accessibilityIdentifier("ar.toolbar.editTags")
 
-            Button { model.toggleFlagSelection() } label: { Label("Flag", systemImage: "flag") }
-                .disabled(model.selectedFiles.isEmpty)
-                .help(ReaderCommand.toggleFlag.help)
-                .accessibilityIdentifier("ar.toolbar.flag")
-
             // W49.reader-toolbar-undo: Edit ▸ Undo's route, so a container or catalogue edit is reached too, newest first.
-            let route = undoRoute
-            Button { undoRoute.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                .disabled(!route.canUndo)
-                .help(route.canUndo ? route.undoTitle : ReaderCommand.undoTagChange.help)
-                .accessibilityIdentifier("ar.toolbar.undo")
+            if undoRoute.canUndo {
+                Button { undoRoute.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                    .help(undoRoute.undoTitle)
+                    .accessibilityIdentifier("ar.toolbar.undo")
+            }
         }
     }
 
     /// The window's Undo, as Edit ▸ Undo routes it. The preview sheet covers the toolbar, so no viewer's turns.
     var undoRoute: ReaderUndoRoute {
         ReaderUndoRoute(nav: model, doc: nil, docTags: nil, windowUndo: undoManager)
-    }
-
-    var rootLabel: String {
-        model.rootStore.root?.lastPathComponent ?? "Choose Folder…"
     }
 
     var statusBar: some View {
@@ -271,7 +239,7 @@ extension View {
 }
 
 /// A small library-health readout (data-quality counts). The three counts that have a list filter carry a Show
-/// button for it; the filter bar shows those filters only while they are on (W40.fix-reader-health-counts).
+/// button for it; the Filters popover lists those filters while they are on (W40.fix-reader-health-counts).
 /// Below them, the container warnings of every folder, each with its folder and a Show for the file it starts at
 /// (W49.reader-ct-warnings-all); the Inspector lists only the selected file's folder.
 struct DataQualityView: View {

@@ -81,35 +81,40 @@ struct FieldStatusSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Checks").font(.subheadline.bold())
-            if let file = single {
-                let header = read?.key == key(file) ? read?.header : nil
-                // Edits wait for the read after the last save, so a menu never offers a state the file has left.
-                let current = read?.revision == revision
-                FieldStatusList(tags: file.tags, header: header, apply: apply,
-                                editable: editable && current && header != nil && header?.userProblem == nil,
-                                saving: saving, onEdit: onEdit)
-                    .id(file.path)   // a field being typed into belongs to its file, never the next one selected
-                if let problem = header?.userProblem, editable {
-                    Text(problem).font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red).font(.caption).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ar.fieldStatus.error")
-                }
-            } else {
-                groupSummary
-                if editable, files.count > 1 {
-                    ItemFieldSelectionEditor(count: files.count, saving: saving, onEdit: onEdit)
-                        .id(SelectionKey(first: files.first?.path, count: files.count))   // a draft is its selection's
-                }
-                if let error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red).font(.caption).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ar.fieldStatus.error")
+        let header = single.flatMap { file in read?.key == key(file) ? read?.header : nil }
+        InspectorDisclosure("Checks", id: "ar.inspector.checks",
+                            hasWarning: error != nil || header?.userProblem != nil
+                                || !(header?.itemFields.lowerConfidence.isEmpty ?? true)
+                                || files.contains(where: \.dateIsAmbiguous)) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let file = single {
+                    let header = read?.key == key(file) ? read?.header : nil
+                    // Edits wait for the read after the last save, so a menu never offers a state the file has left.
+                    let current = read?.revision == revision
+                    FieldStatusList(tags: file.tags, header: header, apply: apply,
+                                    editable: editable && current && header != nil && header?.userProblem == nil,
+                                    saving: saving, onEdit: onEdit)
+                        .id(file.path)   // a field being typed into belongs to its file, never the next one selected
+                    if let problem = header?.userProblem, editable {
+                        Text(problem).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red).font(.caption).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ar.fieldStatus.error")
+                    }
+                } else {
+                    groupSummary
+                    if editable, files.count > 1 {
+                        ItemFieldSelectionEditor(count: files.count, saving: saving, onEdit: onEdit)
+                            .id(SelectionKey(first: files.first?.path, count: files.count))   // a draft is its selection's
+                    }
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red).font(.caption).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ar.fieldStatus.error")
+                    }
                 }
             }
         }
@@ -290,11 +295,15 @@ struct FieldStatusList: View {
             }
             ForEach(rows, id: \.field) { row in
                 VStack(alignment: .leading, spacing: 4) {
-                    FieldStatusRow(name: row.field.label, value: row.value, status: row.status,
-                                   identifier: "ar.fieldStatus.\(row.field)",
-                                   onToggle: row.userSet ? nil
-                                       : { apply(.setChecked(row.field, row.status.level != .checked)) })
-                        .hiddenWithInspector()
+                    if row.field == .date || row.field == .sentWith {
+                        dateCheck(row)
+                    } else {
+                        FieldStatusRow(name: row.field.label, value: row.value, status: row.status,
+                                       identifier: "ar.fieldStatus.\(row.field)",
+                                       onToggle: row.userSet ? nil
+                                           : { apply(.setChecked(row.field, row.status.level != .checked)) })
+                            .hiddenWithInspector()
+                    }
                     if editable, CheckableField.correctable.contains(row.field) {
                         if editing == row.field { editor(row.field) } else { rowMenu(row) }
                     }
@@ -309,6 +318,19 @@ struct FieldStatusList: View {
                 }
                 if !missing.isEmpty { addMenu(missing) }
             }
+        }
+    }
+
+    // The Date section already shows the value. Keep its evidence and check action here.
+    private func dateCheck(_ row: Row) -> some View {
+        let checked = row.status.level == .checked
+        return HStack {
+            Text(row.field.label).font(.callout)
+            FieldStatusBadge(row.status).accessibilityIdentifier("ar.fieldStatus.\(row.field).status")
+            Spacer(minLength: 4)
+            Button(checked ? "Uncheck" : "Mark checked") { apply(.setChecked(row.field, !checked)) }
+                .controlSize(.small)
+                .accessibilityIdentifier("ar.fieldStatus.\(row.field).check")
         }
     }
 

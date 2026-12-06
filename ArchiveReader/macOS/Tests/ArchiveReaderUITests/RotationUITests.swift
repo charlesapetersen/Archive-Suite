@@ -28,7 +28,8 @@ final class RotationUITests: FixtureUITestCase {
         let pdfSide = control.descendants(matching: .any).matching(NSPredicate(format: "label == 'PDF' OR title == 'PDF'")).firstMatch
         let jpegSide = control.descendants(matching: .any).matching(NSPredicate(format: "label == 'JPEG' OR title == 'JPEG'")).firstMatch
         let isTan: (Int, Int, Int) -> Bool = { r, g, b in abs(r - 180) < 30 && abs(g - 160) < 30 && abs(b - 140) < 30 }
-        XCTAssertTrue(app.buttons["ar.doc.rotateRight"].waitForExistence(timeout: 5), "the toolbar has Rotate Right")
+        XCTAssertTrue(app.readerToolbarMenuItem("ar.doc.more", "Rotate Right").isEnabled)
+        closeMenu()
 
         // Start on the PDF, upright, zoomed out so the whole page sits inside the pane at a fixed scale.
         pdfSide.click()
@@ -36,9 +37,7 @@ final class RotationUITests: FixtureUITestCase {
         if reset.isEnabled { reset.click() } else { closeMenu() }
         pressKey("0", modifiers: [.command, .option])
         settle(0.5)
-        let zoomOut = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
-                                                       "ar.doc.imageZoomOut", "Zoom Out Image")).firstMatch
-        zoomOut.click(); zoomOut.click()
+        for _ in 0..<2 { app.readerToolbarMenuItem("ar.doc.zoom", "Zoom Out Image").click() }
         settle(1)
         captureScreenshot("w40-rotate-0-upright")
         // The PDF page is white on a pane as light as it, so its one line of text is what shows the turn.
@@ -135,9 +134,7 @@ final class RotationUITests: FixtureUITestCase {
         control.descendants(matching: .any).matching(NSPredicate(format: "label == 'PDF' OR title == 'PDF'")).firstMatch.click()
         let reset = documentMenuItem("Reset Rotation")
         if reset.isEnabled { reset.click() } else { closeMenu() }
-        let zoomOut = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
-                                                       "ar.doc.imageZoomOut", "Zoom Out Image")).firstMatch
-        zoomOut.click(); zoomOut.click()
+        for _ in 0..<2 { app.readerToolbarMenuItem("ar.doc.zoom", "Zoom Out Image").click() }
         settle(1)
 
         pressKey("r", modifiers: [.command, .control])

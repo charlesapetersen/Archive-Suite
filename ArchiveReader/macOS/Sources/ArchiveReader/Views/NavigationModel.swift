@@ -249,14 +249,10 @@ final class NavigationModel: ObservableObject {
     var containerValuesSig = 0
     /// The paths the last catalog build started from, so an unchanged set is not rebuilt.
     var containerSignature: ContainerPathSignature?
-    /// The paths the published catalog was built from; the level map is offered only once it is the current set.
-    var containerBuiltSignature: ContainerPathSignature?
     /// One build at a time: a change during a build asks for one more when it lands, rather than a build per batch
     /// of a first scan.
     var containerBuildInFlight = false
     var containerRebuildPending = false
-    /// The pre-filled level map for a root without one, made with the catalog off the main thread.
-    var containerPrefilledDraft: ContainerLevelsDraft?
     /// The list columns the user has hidden, from the header's menu (W40.fix-reader-columns-in-header).
     @Published var hiddenColumns: Set<String> = [] {
         didSet { if hiddenColumns != oldValue { AppSettings.setHiddenColumns(hiddenColumns, in: defaults) } }
@@ -266,14 +262,16 @@ final class NavigationModel: ObservableObject {
     /// The same holds for Container while no file has a container value (W47.ct-reader-view).
     var effectiveHiddenColumns: Set<String> {
         var hidden = hiddenColumns
+        if needsAttentionCount == 0 { hidden.insert("warning") }
         if classifications.isEmpty { hidden.insert(AppKitTableView.captureMarkerColumnID) }
         if itemFields.isEmpty { hidden.insert(AppKitTableView.itemFieldsColumnID) }
         if containerCatalog.isEmpty { hidden.insert(AppKitTableView.containerColumnID) }
         return hidden
     }
-    /// Whether the user can show `id` now; Capture marker and Container wait for a file that has one.
+    /// Columns with library-specific values are available when at least one file can fill them.
     func isColumnAvailable(_ id: String) -> Bool {
         switch id {
+        case "warning": return needsAttentionCount > 0
         case AppKitTableView.captureMarkerColumnID: return !classifications.isEmpty
         case AppKitTableView.itemFieldsColumnID: return !itemFields.isEmpty
         case AppKitTableView.containerColumnID: return !containerCatalog.isEmpty
@@ -359,7 +357,7 @@ final class NavigationModel: ObservableObject {
         self.defaults = defaults
         self.savedSearches = SavedSearchStore(defaults: defaults)
         self.flags = FlagStore(defaults: defaults)
-        self.hiddenColumns = AppSettings.hiddenColumns(in: defaults)
+        self.hiddenColumns = AppSettings.hiddenColumns(in: defaults, defaultHidden: AppKitTableView.optionalColumnIDs)
         self.indexer = indexer
         self.thumbnailer = thumbnailer
         self.library = ArchiveLibrary(defaults: defaults)

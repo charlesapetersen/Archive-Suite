@@ -1,7 +1,15 @@
 import SwiftUI
 
-// A focused closure the nav window publishes so the "Open" menu command can open a document window
-// (which needs the view's openWindow environment action).
+private struct ResetDocumentZoomKey: FocusedValueKey { typealias Value = () -> Void }
+
+extension FocusedValues {
+    var resetDocumentZoom: (() -> Void)? {
+        get { self[ResetDocumentZoomKey.self] }
+        set { self[ResetDocumentZoomKey.self] = newValue }
+    }
+}
+
+// The navigation window publishes its Open action so the command can use its openWindow environment value.
 struct OpenSelectionKey: FocusedValueKey { typealias Value = () -> Void }
 extension FocusedValues {
     var openSelection: (() -> Void)? {
@@ -35,6 +43,7 @@ extension FocusedValues {
 struct ArchiveReaderCommands: Commands {
     @FocusedObject private var nav: NavigationModel?
     @FocusedObject private var doc: DocumentViewerModel?
+    @FocusedValue(\.resetDocumentZoom) private var resetDocumentZoom: (() -> Void)?
     @FocusedValue(\.openSelection) private var openSelection: (() -> Void)?
     // W23.m4: the root + marker a page link needs, published by EVERY window that shows a document.
     // Reading it as a focused value (instead of reaching through `nav`) is what makes
@@ -87,7 +96,16 @@ struct ArchiveReaderCommands: Commands {
             // (W40.fix-reader-menus-follow-window; owner session reader-1, row 14).
             // ⌃⌘S is the Mac's Show/Hide Sidebar, and the tag cloud takes the T beside it. They were ⌥⌘S and ⌥⌘T
             // until W40.fix-suite-shortcuts; ⌥⌘T is the Mac's Show/Hide Toolbar.
-            if nav != nil {
+            if let nav {
+                Menu("Columns") {
+                    ForEach(AppKitTableView.columnDefinitions, id: \.id) { column in
+                        Toggle(column.chooserTitle, isOn: Binding(
+                            get: { !nav.effectiveHiddenColumns.contains(column.id) },
+                            set: { nav.setColumn(column.id, visible: $0) }
+                        ))
+                        .disabled(column.id == "name" || !nav.isColumnAvailable(column.id))
+                    }
+                }
                 Button(ReaderCommand.showSidebar.title(showing: showingSidebar)) {
                     showingSidebar.toggle()
                 }
@@ -312,7 +330,7 @@ struct ArchiveReaderCommands: Commands {
                 if let nav { nav.newNoteInArchiveNotes() } else { docTags?.newNoteInArchiveNotes() }
             }
             .disabled(nav.map { $0.selectedFiles.count != 1 } ?? noTagTarget)
-            Menu("Export…") {
+            Menu("Export") {
                 Menu("Finding Aid for Current List") {
                     ForEach(ResearchExportFormat.findingAidFormats, id: \.self) { format in
                         Button("\(format.label)…") { nav?.exportResearch(format, currentList: true) }
@@ -334,22 +352,24 @@ struct ArchiveReaderCommands: Commands {
                     }
                     .disabled(noTagTarget)
                 }
+                Divider()
+                Button(ReaderCommand.exportToZotero.title) { if let nav { nav.exportToZotero() } else { docTags?.exportToZotero() } }
+                    .disabled(noTagTarget)
+                Button(ReaderCommand.addToZotero.title) { if let nav { nav.addToZotero() } else { docTags?.addToZotero() } }
+                    .disabled(noTagTarget)
+                Button(ReaderCommand.exportWithCatalogue.title) {
+                    if let nav { nav.exportWithCatalogue() } else { docTags?.exportWithCatalogue() }
+                }
+                    .disabled(noTagTarget)
+                Button(ReaderCommand.exportSharingCopy.title) {
+                    if let nav { nav.exportWithCatalogue(sharing: true) } else { docTags?.exportWithCatalogue(sharing: true) }
+                }
+                    .disabled(noTagTarget)
+                Button(ReaderCommand.saveCombinedSegments.title) { nav?.prepareCombinedSegments() }
+                    .disabled(nav?.canPrepareCombinedSegments != true)
             }
-            Button(ReaderCommand.exportToZotero.title) { if let nav { nav.exportToZotero() } else { docTags?.exportToZotero() } }
-                .disabled(noTagTarget)
-            Button(ReaderCommand.addToZotero.title) { if let nav { nav.addToZotero() } else { docTags?.addToZotero() } }
-                .disabled(noTagTarget)
-            Button(ReaderCommand.exportWithCatalogue.title) {
-                if let nav { nav.exportWithCatalogue() } else { docTags?.exportWithCatalogue() }
-            }
-            .disabled(noTagTarget)
-            Button(ReaderCommand.exportSharingCopy.title) {
-                if let nav { nav.exportWithCatalogue(sharing: true) } else { docTags?.exportWithCatalogue(sharing: true) }
-            }
-            .disabled(noTagTarget)
+            Menu("OCR") { ocrCommands }
             Divider()
-            Button(ReaderCommand.saveCombinedSegments.title) { nav?.prepareCombinedSegments() }
-                .disabled(nav?.canPrepareCombinedSegments != true)
             Button(ReaderCommand.selectRun.title) { nav?.extendSelectionToDocumentRun() }
                 .disabled(noSelection)
             Divider()
@@ -398,15 +418,6 @@ struct ArchiveReaderCommands: Commands {
             .disabled(tagSheetNav == nil)
             Button(ReaderCommand.toggleFlag.title) { if let nav { nav.toggleFlagSelection() } else { docTags?.toggleFlag() } }
                 .keyboardShortcut(.toggleFlag).disabled(noTagTarget)
-            Divider()
-            // W44.reocr-reader: the OCR Poor tag, written to the file through TagWriter, and the hand-off to the
-            // Processor. The title says which way the toggle goes for what is selected.
-            Button(nav?.poorOCRCommandTitle() ?? docTags?.poorOCRTitle ?? ReaderCommand.togglePoorOCR.title) {
-                if let nav { nav.togglePoorOCR() } else { docTags?.togglePoorOCR() }
-            }
-            .keyboardShortcut(.togglePoorOCR).disabled(noTagTarget)
-            Button(ReaderCommand.improveOCR.title) { if let nav { nav.improveOCR() } else { docTags?.improveOCR() } }
-                .disabled(noTagTarget)
         }
 
         // View (nav window): sorting + clearing
@@ -482,7 +493,23 @@ struct ArchiveReaderCommands: Commands {
             Button("Zoom Out (Image)") { doc?.leftController.zoomOut() }.disabled(noReadingPane)
             Button("Zoom In (Text)") { doc?.zoomTextIn() }.disabled(noReadingPane)
             Button("Zoom Out (Text)") { doc?.zoomTextOut() }.disabled(noReadingPane)
+            if let resetDocumentZoom {
+                Button(ReaderCommand.resetZoom.title, action: resetDocumentZoom)
+                    .keyboardShortcut(.resetZoom)
+                    .disabled(noReadingPane || doc?.zoomIsDefault != false)
+            }
         }
+    }
+
+    @ViewBuilder private var ocrCommands: some View {
+        // W44.reocr-reader: the OCR Poor tag, written to the file through TagWriter, and the hand-off to the
+        // Processor. The title says which way the toggle goes for what is selected.
+        Button(nav?.poorOCRCommandTitle() ?? docTags?.poorOCRTitle ?? ReaderCommand.togglePoorOCR.title) {
+            if let nav { nav.togglePoorOCR() } else { docTags?.togglePoorOCR() }
+        }
+        .keyboardShortcut(.togglePoorOCR).disabled(noTagTarget)
+        Button(ReaderCommand.improveOCR.title) { if let nav { nav.improveOCR() } else { docTags?.improveOCR() } }
+            .disabled(noTagTarget)
     }
 
     private func sortBy(_ field: SortField) -> [ARSortDescriptor] {

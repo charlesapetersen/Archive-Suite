@@ -40,9 +40,6 @@ struct ReaderContainerLevelsEdit: Identifiable, Sendable {
 }
 
 extension NavigationModel {
-    /// Defaults key: the roots (by their marker's preference id, else their path) already offered the level map.
-    static let containerLevelsAskedKey = "ar.containerLevelsAsked"
-
     /// The archive's main folder, where the level map lives, and its path as the library spells paths: the granted
     /// folder, or its "Archival Photos" folder when it holds one (`ReaderArchiveLayout`).
     var containerTree: (url: URL, path: String)? {
@@ -61,8 +58,6 @@ extension NavigationModel {
         guard let tree = containerTree else {
             containerGeneration += 1
             containerSignature = nil
-            containerBuiltSignature = nil
-            containerPrefilledDraft = nil
             containerEditSaving = false
             if !containerCatalog.isEmpty { containerCatalog = .empty }
             return
@@ -71,10 +66,7 @@ extension NavigationModel {
         var hash = 0
         for f in files { hash ^= f.pathHash }
         let signature = ContainerPathSignature(root: tree.path, count: files.count, hash: hash)
-        if !force, containerSignature == signature {
-            if containerBuiltSignature == signature { offerContainerLevelsIfNeeded() }
-            return
-        }
+        if !force, containerSignature == signature { return }
         if containerBuildInFlight {
             containerRebuildPending = true
             return
@@ -85,28 +77,20 @@ extension NavigationModel {
         containerBuildInFlight = true
         let paths = files.map(\.path)
         Task { [weak self] in
-            let (catalog, draft, valuesSig) = await Task.detached(priority: .utility) {
+            let (catalog, valuesSig) = await Task.detached(priority: .utility) {
                 let catalog = ContainerCatalog.build(treeRoot: tree.url, rootPath: tree.path, filePaths: paths)
-                // The pre-filled map weighs every file's folder, so it is made here and not on the main thread.
-                let draft = Self.shouldOfferContainerLevels(catalog: catalog, settled: true, asked: false)
-                    ? Self.prepareContainerLevels(tree: tree.url, treePath: tree.path, selectedDirectory: [],
-                                                  directories: catalog.fileDirectories)?.draft
-                    : nil
-                return (catalog, draft, LibraryChangeSignature.containers(catalog.rows))
+                return (catalog, LibraryChangeSignature.containers(catalog.rows))
             }.value
             guard let self else { return }
             self.containerBuildInFlight = false
             if generation == self.containerGeneration {
                 self.containerCatalog = catalog
                 self.containerEditSaving = false   // an edit's catalog is published (W47.ct-reader-edit)
-                self.containerBuiltSignature = signature
-                self.containerPrefilledDraft = draft
                 let scopeTestsContainers = self.containerValuesChanged(signature: valuesSig)
                 if scopeTestsContainers || !self.filter.activeContainerFacets.isEmpty
                     || self.sort.contains(where: { $0.field == .container }) {
                     self.recompute()
                 }
-                self.offerContainerLevelsIfNeeded()
             }
             if self.containerRebuildPending {
                 self.containerRebuildPending = false
@@ -116,44 +100,6 @@ extension NavigationModel {
     }
 
     // MARK: The level map
-
-    private var containerLevelsRootKey: String? {
-        rootStore.preferenceGUID?.uuidString ?? containerTree?.path
-    }
-
-    /// Whether a root may be offered the level map: never asked, its scan settled, no map at the tree's root (an
-    /// unreadable one is left alone), and folders below it to map.
-    nonisolated static func shouldOfferContainerLevels(catalog: ContainerCatalog, settled: Bool, asked: Bool) -> Bool {
-        guard settled, !asked, case .missing = catalog.rootLevelMap else { return false }
-        return catalog.fileDirectories.contains { !$0.isEmpty }
-    }
-
-    /// Offers the pre-filled map once the published catalog was built from the settled library's current paths.
-    func offerContainerLevelsIfNeeded() {
-        guard containerLevelsDraft == nil, containerLevelsOpenRequest == nil,
-              let key = containerLevelsRootKey, let draft = containerPrefilledDraft,
-              draft.expecting == nil, draft.sampleDirectory != nil,
-              draft.treePath == containerTree?.path, containerBuiltSignature != nil,
-              containerBuiltSignature == containerSignature, !containerBuildInFlight else { return }
-        // Nobody is there to answer under a test host or a fixture root, unless a UI test asks for the sheet.
-        let args = ProcessInfo.processInfo.arguments
-        if ArchiveTestHost.isUnitTestHost { return }
-        if args.contains("-ARUITestRootPath"), !args.contains("-ARUITestOfferContainerLevels") { return }
-        let asked = (defaults.stringArray(forKey: Self.containerLevelsAskedKey) ?? []).contains(key)
-        guard Self.shouldOfferContainerLevels(catalog: containerCatalog, settled: library.phase.isSettled,
-                                              asked: asked) else { return }
-        markContainerLevelsAsked()
-        containerLevelsError = nil
-        containerLevelsDraft = ReaderContainerLevelsEdit(archivePath: draft.treePath, selectedDirectory: [],
-                                                         mapDirectory: [], draft: draft)
-    }
-
-    private func markContainerLevelsAsked() {
-        guard let key = containerLevelsRootKey else { return }
-        var asked = defaults.stringArray(forKey: Self.containerLevelsAskedKey) ?? []
-        if !asked.contains(key) { asked.append(key) }
-        defaults.set(asked, forKey: Self.containerLevelsAskedKey)
-    }
 
     /// File ▸ Container Levels…: an explicit sidebar folder, else the containing folder of a single selected file,
     /// else the archive root. Selection is captured before reading the map.
@@ -279,10 +225,8 @@ extension NavigationModel {
         try ContainerFileStore.writeLevelMap(map, root: folder, expecting: edit.draft.expecting)
     }
 
-    /// Not Now: nothing is written, and the sheet is not offered again for this root (File ▸ Container Levels…
-    /// opens it).
+    /// Close the level map without saving.
     func dismissContainerLevels() {
-        markContainerLevelsAsked()
         containerLevelsDraft = nil
         containerLevelsError = nil
     }

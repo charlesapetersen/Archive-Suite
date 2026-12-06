@@ -48,18 +48,20 @@ final class ReaderAppearanceSettingTests: XCTestCase {
     }
 
     /// W40.fix-reader-vm-suite-red: a test that stopped with the sidebar hidden hid it from every later test.
-    func testAFixtureUITestLaunchShowsTheSidebarAndClosesTheTagCloud() {
+    func testAFixtureUITestLaunchRestoresTheDefaultPanesAndColumns() {
         let (defaults, name) = scratchDefaults()
         defer { defaults.removePersistentDomain(forName: name) }
         func store() {
             defaults.set(false, forKey: "ar.showSidebar")
             defaults.set(true, forKey: "ar.showTagCloud")
+            defaults.set(["date"], forKey: SettingsKey.hiddenColumns)
         }
 
         store()
         ReaderUITestDefaults.clearStoredStateIfUITest(arguments: ["ArchiveReader"], defaults: defaults)
         XCTAssertEqual(defaults.object(forKey: "ar.showSidebar") as? Bool, false, "a real launch keeps the panes")
         XCTAssertEqual(defaults.object(forKey: "ar.showTagCloud") as? Bool, true)
+        XCTAssertEqual(defaults.stringArray(forKey: SettingsKey.hiddenColumns), ["date"])
 
         for keep in [false, true] {
             store()
@@ -69,6 +71,7 @@ final class ReaderAppearanceSettingTests: XCTestCase {
                 defaults: defaults)
             XCTAssertNil(defaults.object(forKey: "ar.showSidebar"), "keep appearance \(keep)")
             XCTAssertNil(defaults.object(forKey: "ar.showTagCloud"), "keep appearance \(keep)")
+            XCTAssertNil(defaults.object(forKey: SettingsKey.hiddenColumns))
         }
     }
 

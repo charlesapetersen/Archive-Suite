@@ -45,12 +45,13 @@ final class NavigationUITests: FixtureUITestCase {
     func testInspectorShowsWhatProducedTheCollection() throws {
         waitForRows(minimum: 5, timeout: 10)
         let record = app.descendants(matching: .any)["ar.collectionRecord"]
+        let disclosure = app.disclosureTriangles["ar.inspector.collection"]
         let year = app.textFields["ar.tagEditor.date"]
         if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
         let table = app.tables["ar.table"]
         visiblePoint(of: table.tableRows.element(boundBy: 0)).click()
         XCTAssertTrue(year.waitForExistence(timeout: 5))
-        XCTAssertFalse(record.waitForExistence(timeout: 2), "a top-level fixture file is in no collection")
+        XCTAssertFalse(disclosure.waitForExistence(timeout: 2), "a top-level fixture file is in no collection")
 
         let allFiles = app.staticTexts.matching(identifier: "ar.sidebar.allFiles").firstMatch
         if !allFiles.exists { toolbarButton("ar.toolbar.sidebar").click() }
@@ -59,7 +60,10 @@ final class NavigationUITests: FixtureUITestCase {
         folder.click()
         XCTAssertTrue(waitForRowCount(1), "Box 2 contains one fixture file")
         visiblePoint(of: table.tableRows.element(boundBy: 0)).click()
-        XCTAssertTrue(record.waitForExistence(timeout: 10), "Box 2 is a Processor collection")
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 10), "Box 2 is a Processor collection")
+        XCTAssertFalse(record.exists)
+        app.openReaderInspectorSection("ar.inspector.collection")
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
         // The record sits under the tags; scroll the inspector down for the screenshot.
         year.scroll(byDeltaX: 0, deltaY: -800)
         captureScreenshot("w46-collection-record-inspector")
@@ -84,6 +88,7 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(waitForRowCount(1))
         clickRow(0)
         if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
+        app.openReaderInspectorSection("ar.inspector.checks")
         let status = app.descendants(matching: .any)["ar.fieldStatus.date.status"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         XCTAssertEqual(status.label, "Unchecked, lower confidence")
@@ -310,12 +315,33 @@ final class NavigationUITests: FixtureUITestCase {
         }
     }
 
+    func testFiltersKeepOneSearchRowAndRevealTagsWithTheShortcut() {
+        let fileName = app.textFields["ar.filter.name"]
+        let ocr = app.textFields["ar.filter.ocr"]
+        let filters = app.buttons["ar.filter.more"]
+        XCTAssertEqual(fileName.frame.midY, ocr.frame.midY, accuracy: 4)
+        XCTAssertEqual(fileName.frame.midY, filters.frame.midY, accuracy: 4)
+        XCTAssertFalse(app.descendants(matching: .any)["ar.filter.quality.Q1"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["ar.filter.tagField"].exists)
+        pressKey("l", modifiers: .command)
+        let tags = app.descendants(matching: .any)["ar.filter.tagField"].firstMatch
+        XCTAssertTrue(tags.waitForExistence(timeout: 5))
+        captureScreenshot("reader-calm-filters")
+        XCTAssertTrue(tags.debugDescription.contains("Keyboard Focused"), "⌘L focuses the tag field")
+        // Leading space absorbs XCUITest's first-keystroke field-editor activation inside NSPopover; SubjectFilterTokenField trims whitespace.
+        tags.typeText(" Jerry Brown,\r")
+        XCTAssertTrue(waitForRowCount(2), "the tag narrows the list to the two matching files (rows=\(app.tables["ar.table"].tableRows.count), filters=\(filters.label))")
+        let chip = app.descendants(matching: .any)["ar.filter.chip.tag.jerry brown"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5) || app.descendants(matching: .any)["ar.filter.chip.tag.Jerry Brown"].firstMatch.exists)
+    }
+
     // MARK: - Quality controls (W19.q3)
 
     func testQualityControlsUseCanonicalScale() throws {
         try requireGeneratedScratchFixtureForTagWrites()
         waitForRows(minimum: 5, timeout: 10)
 
+        app.openReaderFilters()
         for q in 1...3 {
             XCTAssertTrue(app.descendants(matching: .any)["ar.filter.quality.Q\(q)"].waitForExistence(timeout: 3),
                           "Quality filter Q\(q) should be reachable")
@@ -456,8 +482,9 @@ final class NavigationUITests: FixtureUITestCase {
 
     func testSaveSearchNameFieldHasTheKeyboardAndQualityChipsAscend() throws {
         waitForRows(minimum: 5, timeout: 10)
+        app.openReaderFilters()
         let chips = (1...3).map { app.descendants(matching: .any)["ar.filter.quality.Q\($0)"] }
-        XCTAssertTrue(chips[2].waitForExistence(timeout: 5), "the Quality chips should be in the filter bar")
+        XCTAssertTrue(chips[2].waitForExistence(timeout: 5), "the Filters popover shows the quality chips")
         XCTAssertLessThan(chips[0].frame.minX, chips[1].frame.minX, "Q1 should come before Q2, as in the pop-up")
         XCTAssertLessThan(chips[1].frame.minX, chips[2].frame.minX, "Q2 should come before Q3, as in the pop-up")
 
@@ -477,6 +504,7 @@ final class NavigationUITests: FixtureUITestCase {
 
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape should cancel the sheet without saving")
+        app.openReaderFilters()
         chips[0].click()
     }
 
@@ -511,11 +539,11 @@ final class NavigationUITests: FixtureUITestCase {
         let field = app.textFields["ar.filter.name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let initialRows = rowCount
-        let chip = app.buttons["ar.filter.chip.name"]
+        let filters = app.buttons["ar.filter.more"]
         func expectFilter(_ value: String) {
             let predicate = NSPredicate { _, _ in
                 let correctText = (field.value as? String ?? "") == value
-                let correctFilter = value.isEmpty ? !chip.exists : chip.exists && chip.label == "Remove Name: \(value)"
+                let correctFilter = filters.label == (value.isEmpty ? "Filters" : "Filters (1)")
                 return correctText && correctFilter
             }
             expectation(for: predicate, evaluatedWith: field)
@@ -572,6 +600,7 @@ final class NavigationUITests: FixtureUITestCase {
         let countBefore = rowCount
         typeInField("ar.filter.name", text: "zz-no-such-file")
 
+        app.openReaderFilters()
         let chip = app.descendants(matching: .any)["ar.filter.chip.name"]
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "the name filter should show as a chip in effect")
         let empty = app.descendants(matching: .any)["ar.empty.filteredOut"]
@@ -579,6 +608,7 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(empty.accessibilityText.contains("file-name filter"), "the empty list should name the filter: \(empty.accessibilityText)")
         captureScreenshot("w40-filter-bar-empty-names-filter")
 
+        app.buttons["ar.filter.more"].click()
         let clear = app.buttons["ar.empty.clear.ar.filter.chip.name"]
         XCTAssertTrue(clear.waitForExistence(timeout: 5), "the empty list should offer to clear that filter")
         clear.click()
@@ -602,6 +632,7 @@ final class NavigationUITests: FixtureUITestCase {
         captureScreenshot("w40-in-effect-folder-only")
 
         typeInField("ar.filter.name", text: "zz-no-such-file")
+        app.openReaderFilters()
         let nameChip = app.buttons["ar.filter.chip.name"]
         XCTAssertTrue(nameChip.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["ar.filter.chip.folder"].exists)
@@ -612,6 +643,7 @@ final class NavigationUITests: FixtureUITestCase {
         nameChip.click()
         XCTAssertTrue(waitForRowCount(1), "clearing the search keeps the selected folder")
         XCTAssertTrue(nameChip.waitForNonExistence(timeout: 5))
+        app.buttons["ar.filter.more"].click()
         allFiles.click()
         waitForRows(minimum: 5, timeout: 10)
     }
@@ -732,7 +764,7 @@ final class NavigationUITests: FixtureUITestCase {
                       "the generated scratch fixture should begin Unread")
 
         // (1) Normal selected-file triage: NavigationModel.mark → TagWriter.setReadState(expecting:).
-        toolbarButton("ar.toolbar.markRead").click()
+        toolbarButton("ar.toolbar.readState").click()
         XCTAssertTrue(waitForTags(on: targetName, containing: ["Read"], excluding: ["Unread"]),
                       "Mark Read should complete against the selected scratch document")
 
@@ -837,8 +869,9 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(waitForRowCount(1))
         clickRow(0)
         XCTAssertTrue(waitForTags(on: name, containing: ["Unread"]))
-        toolbarButton("ar.toolbar.markRead").click()
+        toolbarButton("ar.toolbar.readState").click()
         XCTAssertTrue(waitForTags(on: name, containing: ["Read"], excluding: ["Unread"]))
+        XCTAssertEqual(toolbarButton("ar.toolbar.readState").label, "Mark Unread")
         let undo = toolbarButton("ar.toolbar.undo")
         XCTAssertTrue(undo.isEnabled)
         undo.click()
@@ -847,7 +880,7 @@ final class NavigationUITests: FixtureUITestCase {
         let afterTags = try XCTUnwrap(URL(fileURLWithPath: path).resourceValues(forKeys: [.tagNamesKey]).tagNames)
         XCTAssertEqual(beforeTags.sorted(), afterTags.sorted())
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path)), beforeBytes)
-        XCTAssertFalse(undo.isEnabled, "inverse records cannot become redo candidates")
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "the toolbar hides Undo once the change is undone")
         captureScreenshot("w40-audit-ledger-undo-verified")
         app.menuBars.menuBarItems["Edit"].click()   // Edit ▸ Redo Tag Change (W49.reader-undo-menu-names)
         app.menuItems["Redo Tag Change"].click()
@@ -855,7 +888,7 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(app.staticTexts["Redid 1 change in \(name): Read state: “Unread” → “Read”."]
             .waitForExistence(timeout: 5))
         captureScreenshot("w40-undo-status-redo-detail")
-        undo.click()
+        toolbarButton("ar.toolbar.undo").click()
         XCTAssertTrue(waitForTags(on: name, containing: ["Unread"], excluding: ["Read"]))
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: path)), beforeBytes)
     }
@@ -925,11 +958,12 @@ final class NavigationUITests: FixtureUITestCase {
         captureScreenshot("w40-date-ambiguity-sheet")
         app.buttons["ar.tagEditor.done"].click()
 
+        app.openReaderFilters()
         let toggle = app.descendants(matching: .any)["ar.filter.ambiguousDates"]
         toggle.click()
         waitForRows(minimum: 2, timeout: 10)
         XCTAssertGreaterThan(rowCount, 1, "turning the filter off should bring the other rows back")
-        XCTAssertTrue(toggle.waitForNonExistence(timeout: 5), "turned off, the filter should leave the filter bar")
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 5), "turned off, the filter should leave the Filters popover")
     }
 
     func testPDFWarningExplainsMissingTextAndOffersActions() throws {
@@ -984,8 +1018,10 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(show.isEnabled, "a fixture with two Year tags should offer the filter in Library health")
         captureScreenshot("w40-health-popover")
         show.click()
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the active filter should show in the filter bar")
+        app.openReaderFilters()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the active filter should show in the Filters popover")
         XCTAssertTrue(waitForRowCount(1), "the ambiguous-dates filter should list only the two-Year document")
+        app.buttons["ar.filter.more"].click()
         let row = table.tableRows.element(boundBy: 0)
         let dateCell = row.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "ar.cell.date.")).firstMatch
@@ -1030,7 +1066,7 @@ final class NavigationUITests: FixtureUITestCase {
         XCTAssertTrue(waitForRowCount(0), "the filter should hide every row")
         XCTAssertTrue(waitForDisappearance(selectedCount, timeout: 5),
                       "a row the list does not show is not counted as selected")
-        XCTAssertFalse(toolbarButton("ar.toolbar.markRead").isEnabled, "Mark Read has nothing visible to act on")
+        XCTAssertFalse(toolbarButton("ar.toolbar.readState").isEnabled, "Mark Read has nothing visible to act on")
         app.activate()
         pressKey("r", modifiers: .command)   // Selection ▸ Mark Read, in case the toolbar lies
         RunLoop.current.run(until: Date().addingTimeInterval(2))

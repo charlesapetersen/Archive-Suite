@@ -26,10 +26,8 @@ final class SegmentExportUITests: FixtureUITestCase {
         XCTAssertEqual(selected.count, 2)
         XCTAssertTrue(first.isSelected && second.isSelected)
 
-        let selectionMenu = app.menuBars.menuBarItems["Selection"]
         func previewSelection() {
-            selectionMenu.click()
-            let item = selectionMenu.menuItems["Save Selected Segments as One PDF…"].firstMatch
+            let item = app.readerSubmenuItem("Selection", "Export", "Save Selected Segments as One PDF…")
             XCTAssertTrue(item.isEnabled, "The two selected PDF segments should enable export.")
             item.click()
             XCTAssertTrue(app.staticTexts["ar.segmentExport.title"].waitForExistence(timeout: 15))

@@ -25,37 +25,21 @@ struct OptionsView: View {
     @EnvironmentObject private var deepLinkRouter: DeepLinkRouter
 
     var body: some View {
+        TabView {
+            general.tabItem { Label("General", systemImage: "gearshape") }
+            readingAndCopy.tabItem { Label("Reading & Copy", systemImage: "book") }
+            advanced.tabItem { Label("Advanced / Library", systemImage: "archivebox") }
+        }
+        .frame(width: 520, height: 560)
+    }
+
+    private var general: some View {
         Form {
             Section {
                 Picker("Appearance", selection: $appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("ar.settings.appearance")
-            }
-            Section("Copying links") {
-                Picker("Link format", selection: $linkFormat) {
-                    ForEach(LinkFormat.allCases, id: \.self) { Text($0.displayName).tag($0) }
-                }
-                Stepper(value: $linkNewlines, in: 0...5) {
-                    Text("Blank lines between links: \(linkNewlines)")
-                }
-            }
-            Section("Copying text") {
-                // W40.reader-copy-shortcut-swap: which copy ⌘C makes in the page and text panes.
-                Toggle("⌘C copies cleaned for prose, ⇧⌘C copies exactly", isOn: $copyCleanedOnCommandC)
-                    .accessibilityIdentifier("ar.options.copyCleanedOnCommandC")
-                Toggle("Collapse single line breaks into spaces", isOn: $copyCollapse)
-                Toggle("Blank line = paragraph break", isOn: $copyParagraph)
-                Toggle("Find paragraphs, lists and headings from the layout (indent, gap, marker, short line)",
-                       isOn: $copyLayoutParagraph)
-                Toggle("Rejoin hyphenated line-splits (wel-/fare → welfare)", isOn: $copyDehyphenate)
-                Toggle("Title-case text in capitals (BOX 12 → Box 12; UCLA, M/D kept)", isOn: $copyTitleCase)
-            }
-            Section("Document viewer") {
-                VStack(alignment: .leading) {
-                    Text("Default split: image \(Int(viewerSplit * 100))% / text \(Int((1 - viewerSplit) * 100))%")
-                    Slider(value: $viewerSplit, in: 0.2...0.8)
-                }
             }
             Section("Navigation defaults") {
                 Picker("Default read-state filter", selection: $readFilterDefault) {
@@ -84,8 +68,45 @@ struct OptionsView: View {
                    + "for its Date column, from the list's right-click menu. Tags always hold the date in "
                    + "ISO 8601; choosing a calendar changes only how it is shown, never the file.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.78))
             }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var readingAndCopy: some View {
+        Form {
+            Section("Copying links") {
+                Picker("Link format", selection: $linkFormat) {
+                    ForEach(LinkFormat.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                }
+                Stepper(value: $linkNewlines, in: 0...5) {
+                    Text("Blank lines between links: \(linkNewlines)")
+                }
+            }
+            Section("Copying text") {
+                // W40.reader-copy-shortcut-swap: which copy ⌘C makes in the page and text panes.
+                Toggle("⌘C copies cleaned for prose, ⇧⌘C copies exactly", isOn: $copyCleanedOnCommandC)
+                    .accessibilityIdentifier("ar.options.copyCleanedOnCommandC")
+                Toggle("Collapse single line breaks into spaces", isOn: $copyCollapse)
+                Toggle("Blank line = paragraph break", isOn: $copyParagraph)
+                Toggle("Find paragraphs, lists and headings from the layout (indent, gap, marker, short line)",
+                       isOn: $copyLayoutParagraph)
+                Toggle("Rejoin hyphenated line-splits (wel-/fare → welfare)", isOn: $copyDehyphenate)
+                Toggle("Title-case text in capitals (BOX 12 → Box 12; UCLA, M/D kept)", isOn: $copyTitleCase)
+            }
+            Section("Document viewer") {
+                VStack(alignment: .leading) {
+                    Text("Default split: image \(Int(viewerSplit * 100))% / text \(Int((1 - viewerSplit) * 100))%")
+                    Slider(value: $viewerSplit, in: 0.2...0.8)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var advanced: some View {
+        Form {
             TagHistorySettings(nav: deepLinkRouter.nav)
             ItemTypeSettingsSection()
             Section("Excluded folders") {
@@ -116,10 +137,8 @@ struct OptionsView: View {
             }
         }
         .formStyle(.grouped)
-        // 40 pt taller for the Appearance row at the top (W48.appearance-reader); the Form scrolls, so
-        // Item types (W40.suite-item-types) adds 80 pt rather than its whole height.
-        .frame(width: 500, height: 740)
     }
+
 }
 
 /// Settings ▸ Excluded folders' Add Folder…, observing the root it needs.

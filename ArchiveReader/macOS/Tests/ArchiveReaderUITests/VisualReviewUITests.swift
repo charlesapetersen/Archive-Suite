@@ -165,18 +165,11 @@ final class VisualReviewUITests: FixtureUITestCase {
             pause(1)
         } else { missing.append("OCR search field") }
 
+        app.openReaderFilters()
+        shoot("filters-popover")
         popover(trigger: "ar.filter.dates", proof: app.textFields["ar.filter.dateFrom"], name: "dates-popover")
+        if app.descendants(matching: .any)["ar.filter.quality.Q1"].firstMatch.exists { escape() }
         popover(trigger: "ar.status.health", proof: app.staticTexts["Library health"], name: "health-popover")
-
-        // A SwiftUI `Menu` in the toolbar is a menu button, not a button, so `toolbarButton` cannot see it.
-        let saved = app.windows["Archive Reader"].descendants(matching: .any)
-            .matching(identifier: "ar.toolbar.saved").firstMatch
-        if saved.waitForExistence(timeout: 3) {
-            saved.click()
-            if app.menuItems.firstMatch.waitForExistence(timeout: 3) { shoot("saved-menu", menu: true) }
-            else { missing.append("Saved menu") }
-            escape()
-        } else { missing.append("Saved toolbar menu") }
 
         if menu("File", "Save Current Search…") {
             if windowButton("Cancel").waitForExistence(timeout: 3) {

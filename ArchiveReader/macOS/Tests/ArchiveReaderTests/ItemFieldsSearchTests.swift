@@ -283,8 +283,11 @@ final class ItemFieldsSearchTests: XCTestCase {
             let deadline = Date().addingTimeInterval(10)
             while Date() < deadline, model.itemFields(for: path) == nil { try await Task.sleep(nanoseconds: 10_000_000) }
             XCTAssertEqual(model.itemFields(for: path)?.columnText, "Harbour Report")
-            XCTAssertTrue(model.isColumnAvailable(AppKitTableView.itemFieldsColumnID))
-            XCTAssertFalse(model.effectiveHiddenColumns.contains(AppKitTableView.itemFieldsColumnID))
+            let column = AppKitTableView.itemFieldsColumnID
+            XCTAssertTrue(model.isColumnAvailable(column))
+            XCTAssertTrue(model.effectiveHiddenColumns.contains(column))
+            model.setColumn(column, visible: true)
+            XCTAssertFalse(model.effectiveHiddenColumns.contains(column))
             let hits = await indexer.search("Harbour")
             XCTAssertEqual(hits, [path])
         }

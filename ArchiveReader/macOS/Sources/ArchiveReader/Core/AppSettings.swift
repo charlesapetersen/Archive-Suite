@@ -84,8 +84,8 @@ enum AppSettings {
     /// Every column starts shown. Capture marker no longer starts hidden: the list hides it by itself while
     /// no file has a marker (`NavigationModel.effectiveHiddenColumns`, W40.fix-reader-columns). No migration
     /// of the old default-hidden marker was written, as there is no production material to carry over.
-    static func hiddenColumns(in defaults: UserDefaults) -> Set<String> {
-        Set(defaults.stringArray(forKey: SettingsKey.hiddenColumns) ?? [])
+    static func hiddenColumns(in defaults: UserDefaults, defaultHidden: Set<String> = []) -> Set<String> {
+        defaults.stringArray(forKey: SettingsKey.hiddenColumns).map(Set.init) ?? defaultHidden
     }
     static func setHiddenColumns(_ hidden: Set<String>, in defaults: UserDefaults) {
         defaults.set(Array(hidden).sorted(), forKey: SettingsKey.hiddenColumns)

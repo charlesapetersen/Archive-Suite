@@ -21,12 +21,9 @@ final class CloudDriveWarningUITests: XCTestCase {
         app.launch()
 
         let launchWarning = app.staticTexts["Keep archive material on this Mac"].firstMatch
-        XCTAssertTrue(launchWarning.waitForExistence(timeout: 10), app.debugDescription)
-        app.buttons["OK"].firstMatch.click()
-        app.terminate()
-        app.launch()
+
         XCTAssertTrue(app.windows["Archive Reader"].waitForExistence(timeout: 10))
-        XCTAssertFalse(launchWarning.exists)
+        XCTAssertFalse(launchWarning.waitForExistence(timeout: 2), "a fresh launch shows the library directly")
 
         app.typeKey("o", modifierFlags: [.command, .shift])
         let choose = app.buttons["Choose Archive Folder"].firstMatch

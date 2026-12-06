@@ -37,22 +37,23 @@ final class ImproveOCRUITests: FixtureUITestCase {
         nameField.typeKey(.delete, modifierFlags: [])
         waitForRows(minimum: 2, timeout: 10)
         clickMenuItem("Sort & Filter", "Show Poor OCR Only")
+        app.openReaderFilters()
         let chip = app.descendants(matching: .any)["ar.filter.poorOCR"]
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "the poor-OCR filter should show its chip")
         XCTAssertTrue(waitForRowCount(1), "only the flagged file should be listed")
         _ = captureScreenshot("w44-reader-poor-ocr-filter")
 
         // The hand-off.
+        app.buttons["ar.filter.more"].click()
         clickRow(0)
-        clickMenuItem("Tags", "Improve OCR…")
+        app.readerSubmenuItem("Selection", "OCR", "Improve OCR…").click()
         XCTAssertTrue(waitForStatus(containing: "Opening Archive Processor to improve the OCR of 1 file"),
                       "Improve OCR… should hand the file to the Processor")
 
         // Unflag: the title follows the selection, and the file leaves the filtered list once its write verified.
-        let menuBar = app.menuBars.element(boundBy: 0)
-        menuBar.menuBarItems["Tags"].click()
-        XCTAssertTrue(app.menuItems["Remove Poor OCR Flag"].waitForExistence(timeout: 5),
-                      "with a flagged file selected the command should offer to remove the flag")
+        let removeFlag = app.readerSubmenuItem("Selection", "OCR", "Remove Poor OCR Flag")
+        XCTAssertTrue(removeFlag.isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
         app.typeKey(.escape, modifierFlags: [])
         pressKey("p", modifiers: [.command, .control])
         XCTAssertTrue(waitForFlag(false), "a second ⌃⌘P should remove the flag")

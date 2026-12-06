@@ -7,7 +7,7 @@ import ArchiveCoreUI
 extension NavigationModel {
     // MARK: What is in effect (W40.fix-reader-filter-bar)
 
-    /// Filters and searches shown in the In effect row. The ordinary folder is already selected in the
+    /// Filters and searches shown under In effect in the Filters popover. The ordinary folder is already selected in the
     /// sidebar; a smart folder stays here because its saved rules keep narrowing the list.
     var activeFilterChips: [ActiveFilterChip] {
         listConstraints.filter { $0.facet != .folder }

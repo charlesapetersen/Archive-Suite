@@ -84,10 +84,22 @@ final class UXGapsUITests: FixtureUITestCase {
 
     func testSettingsAddFolderIsOnWithAFolderOpen() {
         app.typeKey(",", modifierFlags: .command)
+        let reading = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Reading & Copy")).firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 8))
+        reading.click()
+        XCTAssertTrue(app.descendants(matching: .any)["ar.options.copyCleanedOnCommandC"].waitForExistence(timeout: 5))
+        captureScreenshot("reader-calm-reading-settings")
+        let advanced = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Advanced / Library")).firstMatch
+        XCTAssertTrue(advanced.waitForExistence(timeout: 8))
+        advanced.click()
         let add = app.buttons["ar.settings.excludedFolders.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 8), "Settings ▸ Excluded folders has Add Folder…")
         XCTAssertTrue(add.isEnabled, "with the fixture folder open it can add one")
-        captureScreenshot("w49-settings-add-folder")
+        captureScreenshot("reader-calm-library-settings")
+        let general = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "General")).firstMatch
+        general.click()
+        XCTAssertTrue(app.descendants(matching: .any)["ar.settings.appearance"].waitForExistence(timeout: 5))
+        captureScreenshot("reader-calm-general-settings")
         app.typeKey("w", modifierFlags: .command)
     }
 }

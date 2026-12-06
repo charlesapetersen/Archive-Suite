@@ -12,9 +12,10 @@ struct NavigationWindowView: View {
     /// The window's undo manager, which its container edits are registered on; published for Edit ▸ Undo.
     @Environment(\.undoManager) var undoManager
     @State var showingHealth = false
-    @State var showingDateFilter = false      // W37: the year-range popover
+    @State var showingFilters = false
+    enum FilterPanel { case overview, dates, containers }
+    @State var filterPanel: FilterPanel = .overview
     @State var yearRangeDraft = LibraryFilter()
-    @State var showingContainerFacets = false
     @AppStorage("ar.showTagCloud") var showingTagCloud = false
     @AppStorage("ar.showSidebar") var showingSidebar = true
     @AppStorage("ar.sidebarWidth") var sidebarWidth = 210.0
@@ -137,8 +138,12 @@ struct NavigationWindowView: View {
         } message: {
             Text(SmartFolderReplace.message)
         }
-        .onChange(of: model.focusSearchRequest) { searchFocused = true }              // C5 ⌥⌘F
-        .onChange(of: model.focusTagFilterRequest) { tagFilterFocusToken &+= 1 }       // C5 ⌘L
+        .onChange(of: model.focusSearchRequest) { showingFilters = false; searchFocused = true }              // C5 ⌥⌘F
+        .onChange(of: model.focusTagFilterRequest) {
+            filterPanel = .overview
+            showingFilters = true
+            tagFilterFocusToken &+= 1
+        }       // C5 ⌘L
         .sheet(isPresented: $model.showingPreview) {
             PreviewSheet(selection: model.documentSelection(), nav: model, published: $previewViewer,
                          size: PreviewSheet.fittedSize(in: contentSize)) {
@@ -163,7 +168,7 @@ struct NavigationWindowView: View {
 
     // MARK: Minimum width (W40.fix-reader-inspector-narrow)
 
-    /// The content column's own minimum: the filter bar's widest unbreakable row and its padding. Measured by
+    /// The content column's own minimum: the filter bar and table at their compact widths. Measured by
     /// `NavigationWindowMinimumWidthTests`, which fails if the column needs more.
     static let contentColumnMinWidth: CGFloat = 600
 
@@ -293,7 +298,7 @@ struct NavigationWindowView: View {
                      keyEquivalent: "")
         menu.addItem(withTitle: "New Note in Archive Notes", action: #selector(ContextMenuActions.newNoteInArchiveNotes),
                      keyEquivalent: "")
-        let export = NSMenuItem(title: "Export…", action: nil, keyEquivalent: "")
+        let export = NSMenuItem(title: "Export", action: nil, keyEquivalent: "")
         let exportMenu = NSMenu()
         export.submenu = exportMenu
         for format in ResearchExportFormat.findingAidFormats + ResearchExportFormat.referenceFormats {
@@ -302,24 +307,29 @@ struct NavigationWindowView: View {
                                           keyEquivalent: "")
             item.representedObject = format.rawValue
         }
-        menu.addItem(export)
-        menu.addItem(withTitle: ReaderCommand.exportToZotero.title, action: #selector(ContextMenuActions.exportToZotero), keyEquivalent: "")
-        menu.addItem(withTitle: ReaderCommand.addToZotero.title, action: #selector(ContextMenuActions.addToZotero), keyEquivalent: "")
-        menu.addItem(withTitle: ReaderCommand.exportWithCatalogue.title, action: #selector(ContextMenuActions.exportWithCatalogue),
+        exportMenu.addItem(withTitle: ReaderCommand.exportToZotero.title, action: #selector(ContextMenuActions.exportToZotero), keyEquivalent: "")
+        exportMenu.addItem(withTitle: ReaderCommand.addToZotero.title, action: #selector(ContextMenuActions.addToZotero), keyEquivalent: "")
+        exportMenu.addItem(withTitle: ReaderCommand.exportWithCatalogue.title, action: #selector(ContextMenuActions.exportWithCatalogue),
                      keyEquivalent: "")
-        menu.addItem(withTitle: ReaderCommand.exportSharingCopy.title, action: #selector(ContextMenuActions.exportSharingCopy),
+        exportMenu.addItem(withTitle: ReaderCommand.exportSharingCopy.title, action: #selector(ContextMenuActions.exportSharingCopy),
                      keyEquivalent: "")
         menu.addItem(withTitle: "Review Documents…",
                      action: #selector(ContextMenuActions.reviewDocuments), keyEquivalent: "")
-        menu.addItem(withTitle: ReaderCommand.saveCombinedSegments.title,
+        exportMenu.addItem(withTitle: ReaderCommand.saveCombinedSegments.title,
                      action: #selector(ContextMenuActions.saveCombinedSegments), keyEquivalent: "")
+        menu.addItem(export)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Mark Read", action: #selector(ContextMenuActions.markRead), keyEquivalent: "")
         menu.addItem(withTitle: "Mark Unread", action: #selector(ContextMenuActions.markUnread), keyEquivalent: "")
         menu.addItem(withTitle: "Toggle Flag", action: #selector(ContextMenuActions.toggleFlag), keyEquivalent: "")
-        // W44.reocr-reader: the menu is built for each right-click, so the title follows what is selected.
-        menu.addItem(withTitle: model.poorOCRCommandTitle(), action: #selector(ContextMenuActions.togglePoorOCR), keyEquivalent: "")
-        menu.addItem(withTitle: ReaderCommand.improveOCR.title, action: #selector(ContextMenuActions.improveOCR), keyEquivalent: "")
+        let ocr = NSMenuItem(title: "OCR", action: nil, keyEquivalent: "")
+        let ocrMenu = NSMenu()
+        ocr.submenu = ocrMenu
+        ocrMenu.addItem(withTitle: model.poorOCRCommandTitle(), action: #selector(ContextMenuActions.togglePoorOCR),
+                        keyEquivalent: "")
+        ocrMenu.addItem(withTitle: ReaderCommand.improveOCR.title, action: #selector(ContextMenuActions.improveOCR),
+                        keyEquivalent: "")
+        menu.addItem(ocr)
         menu.addItem(withTitle: "Show Inspector", action: #selector(ContextMenuActions.editTags), keyEquivalent: "")
         // W24.cal1-reader: only with Options ▸ Dates ▸ "Show dates in other calendars" on, and a root
         // marker to key the choice by (without one a pick could not be stored).
@@ -339,7 +349,7 @@ struct NavigationWindowView: View {
         for item in menu.items where !item.isSeparatorItem {
             item.target = trampoline
         }
-        for item in exportMenu.items + (calendarMenu?.items ?? []) { item.target = trampoline }
+        for item in exportMenu.items + ocrMenu.items + (calendarMenu?.items ?? []) { item.target = trampoline }
         return menu
     }
 

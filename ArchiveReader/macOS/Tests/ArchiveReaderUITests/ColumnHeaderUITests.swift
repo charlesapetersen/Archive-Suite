@@ -9,36 +9,33 @@ final class ColumnHeaderUITests: FixtureUITestCase {
         let header = table.staticTexts["File name"].exists
             ? table.staticTexts["File name"] : table.buttons["File name"]
         XCTAssertTrue(header.waitForExistence(timeout: 5))
-        let before = table.tableColumns.count
+        let typeHeader = table.buttons["Type"]
+        XCTAssertFalse(typeHeader.exists)
         let rowsBefore = rowCount
+        let menu = table.descendants(matching: .any)["ar.table.header"].firstMatch.menus.firstMatch
 
         func openMenu() {
             header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()
-            XCTAssertTrue(app.menuItems["Type"].waitForExistence(timeout: 5))
+            XCTAssertTrue(menu.menuItems["Type"].waitForExistence(timeout: 5))
         }
-        func expectColumns(_ count: Int) {
-            let predicate = NSPredicate { _, _ in self.table.tableColumns.count == count }
-            expectation(for: predicate, evaluatedWith: table)
-            waitForExpectations(timeout: 5)
-        }
-
         openMenu()
-        XCTAssertTrue(app.menuItems["⚑ Flag"].exists)
-        XCTAssertTrue(app.menuItems["⚠︎ Needs attention"].exists)
-        XCTAssertFalse(app.menuItems["File name"].isEnabled, "the file name is always shown")
-        XCTAssertTrue(app.menuItems["Default Sort (date, then name)"].exists,
+        XCTAssertTrue(menu.menuItems["⚑ Flag"].exists)
+        let warningItems = menu.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "⚠︎ Needs attention"))
+        XCTAssertTrue(warningItems.firstMatch.exists)
+        XCTAssertFalse(menu.menuItems["File name"].isEnabled, "the file name is always shown")
+        XCTAssertTrue(menu.menuItems["Default Sort (date, then name)"].exists,
                       "sorting remains available beside column choices")
         _ = captureScreenshot("column-header-menu")
-        app.menuItems["Type"].click()
-        expectColumns(before - 1)
+        menu.menuItems["Type"].click()
+        XCTAssertTrue(typeHeader.waitForExistence(timeout: 5))
         XCTAssertEqual(rowCount, rowsBefore)
-        _ = captureScreenshot("column-header-type-hidden")
+        _ = captureScreenshot("column-header-type-shown")
 
         openMenu()
-        app.menuItems["Type"].click()
-        expectColumns(before)
+        menu.menuItems["Type"].click()
+        XCTAssertTrue(typeHeader.waitForNonExistence(timeout: 5))
         XCTAssertEqual(rowCount, rowsBefore)
-        _ = captureScreenshot("column-header-type-restored")
+        _ = captureScreenshot("column-header-type-hidden")
     }
 
     func testIconHeadersShowBothSortDirections() throws {

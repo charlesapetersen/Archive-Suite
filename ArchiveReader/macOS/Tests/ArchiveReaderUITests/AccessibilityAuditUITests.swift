@@ -64,7 +64,7 @@ final class AccessibilityAuditUITests: FixtureUITestCase {
         app.typeKey("i", modifierFlags: [.command, .option])
         XCTAssertTrue(dateField.waitForNonExistence(timeout: 5), "the Inspector should hide")
         LayoutGuard.waitUntilSettled(main)
-        for (id, name) in [("ar.filter.tagField", "Filter by tags"), ("ar.filter.name", "Filter file name"),
+        for (id, name) in [("ar.filter.name", "Filter file name"),
                            ("ar.filter.ocr", "Search OCR text"), ("ar.table", "Archive files")] {
             XCTAssertEqual(main.descendants(matching: .any).matching(identifier: id).firstMatch.label, name)
         }
@@ -131,6 +131,7 @@ final class AccessibilityAuditUITests: FixtureUITestCase {
         viewer.typeKey("i", modifierFlags: [.command, .option])
         let docDate = viewer.textFields["ar.tagEditor.date"]
         XCTAssertTrue(docDate.waitForExistence(timeout: 5), "the document window's Inspector should show")
+        app.openReaderInspectorSection("ar.inspector.checks")
         XCTAssertTrue(viewer.descendants(matching: .any)["ar.fieldStatus.date.status"].waitForExistence(timeout: 5),
                       "the Inspector's date badge is audited")
         LayoutGuard.waitUntilSettled(viewer)
@@ -199,7 +200,7 @@ final class AccessibilityAuditUITests: FixtureUITestCase {
         visit(tree)
         XCTAssertGreaterThan(measured, 0, "Each navigation/preview/viewer screen must expose the small text being checked")
         if requiresTableLabels {
-            XCTAssertEqual(tableLabels, ["type", "read", "warning"], "Type, Read and a real warning must all be visible")
+            XCTAssertEqual(tableLabels, ["read", "warning"], "Read and a real warning must be visible on the default calm table (Type column is opt-in via View ▸ Columns)")
             XCTAssertTrue(Set(["allFilesCount", "folderCount", "tagCloudCount", "summary", "selectedCount"])
                 .isSubset(of: families), "All assigned counts/status labels must be measured: \(families)")
         } else {

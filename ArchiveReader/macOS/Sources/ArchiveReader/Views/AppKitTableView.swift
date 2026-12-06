@@ -36,7 +36,9 @@ struct AppKitTableView: NSViewRepresentable {
     /// Page 2's item fields with the user's corrections (W49.reader-item-fields-search).
     static let itemFieldsColumnID = "itemFields"
 
-    /// One source for construction, the header's menu and tests.
+    static let optionalColumnIDs: Set<String> = ["type", captureMarkerColumnID, containerColumnID, itemFieldsColumnID]
+
+    /// One source for construction, the View and header menus, and tests.
     static let columnDefinitions: [ColumnDefinition] = [
         .init(id: "flag", title: "⚑", width: 26, minWidth: 26, maxWidth: 30, sortField: .flag,
               menuTitle: "⚑ Flag",

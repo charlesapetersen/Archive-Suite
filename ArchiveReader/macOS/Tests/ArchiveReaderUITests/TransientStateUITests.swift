@@ -33,12 +33,14 @@ final class TransientStateUITests: FixtureUITestCase {
         TransientCheck.check("switch to All Files", in: app, test: self) {
             app.descendants(matching: .any)["ar.sidebar.allFiles"].firstMatch.click()
         }
+        app.openReaderFilters()
         TransientCheck.check("filter to Q3", in: app, test: self) {
             app.descendants(matching: .any)["ar.filter.quality.Q3"].firstMatch.click()
         }
         TransientCheck.check("clear the Q3 filter", in: app, test: self) {
             app.descendants(matching: .any)["ar.filter.quality.Q3"].firstMatch.click()
         }
+        app.buttons["ar.filter.more"].click()
         clickRow(0)
         TransientCheck.check("open the preview sheet", in: app, test: self) {
             toolbarButton("ar.toolbar.preview").click()

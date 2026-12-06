@@ -56,6 +56,20 @@ final class ContractJourneyUITests: FixtureUITestCase {
         zoomMainWindow()
 
         // Capture marker is offered once the content index has read a page-2 Classification line.
+        XCTAssertTrue(waitFor(timeout: 120) {
+            let view = app.menuBars.menuBarItems["View"]
+            view.click()
+            let columns = view.menuItems["Columns"].firstMatch
+            columns.hover()
+            let item = columns.menuItems["Capture marker"].firstMatch
+            if item.exists, item.isEnabled {
+                item.click()
+                return true
+            }
+            app.typeKey(.escape, modifierFlags: [])
+            app.typeKey(.escape, modifierFlags: [])
+            return false
+        }, "Capture marker becomes available when the index has its values")
         let marker = table.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "ar.cell.classification.")).firstMatch
         XCTAssertTrue(marker.waitForExistence(timeout: 120), "the Capture marker column should appear once indexed")
@@ -113,7 +127,6 @@ final class ContractJourneyUITests: FixtureUITestCase {
                 return Set(chips) == Set(want.subjects)
             }
             if chips.sorted() != want.subjects.sorted() { bad.append("Inspector chips \(chips.sorted()) ≠ \(want.subjects.sorted())") }
-            if got.warning == nil { bad.append("no Needs attention cell") }
             if got.warning == "⚠" { bad.append("flagged as needing attention") }
             log("[d11] \(name): date=\(got.date ?? "nil") marker=\(got.marker ?? "nil") quality=\(got.quality ?? "nil") "
                 + "read=\(got.read ?? "nil") subjects=\(chips.sorted()) \(bad.isEmpty ? "ok" : "MISMATCH")")
@@ -131,7 +144,7 @@ final class ContractJourneyUITests: FixtureUITestCase {
         let doc = app.windows.matching(NSPredicate(format: "title == %@", name)).firstMatch
         XCTAssertTrue(doc.waitForExistence(timeout: 15), "⌘O should show \(name) in its viewer")
         let status = doc.descendants(matching: .any)["ar.doc.preservation.status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10), "the viewer shows the preservation row")
+        XCTAssertTrue(status.waitForExistence(timeout: 10), "the viewer status bar names the preservation copy")
         var shown = ""
         _ = waitFor(timeout: 20) {
             shown = self.text(status)

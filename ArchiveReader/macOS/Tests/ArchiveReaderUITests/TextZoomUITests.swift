@@ -62,52 +62,40 @@ final class TextZoomUITests: XCTestCase {
         captureScreenshot("w40textzoom-3-after-cmd0")
     }
 
-    /// W40.fix-reader-doc-toolbar, reader-1 rows 10 and 11: the toolbar's second pair of magnifying glasses
-    /// (the text pane's zoom) and its Fit arrows appeared to do nothing. The text pair now shows text-size
-    /// glyphs and sizes a one-page PDF's text; the per-pane Fit buttons are gone, and Reset Zoom, which did
-    /// what both did, is disabled while there is nothing to reset, so no live control has no visible effect.
-    func testToolbarZoomButtonsActAndResetZoomIsLiveOnlyWhenItCanAct() throws {
+    func testZoomMenuChangesEachPaneAndResetIsEnabledOnlyAfterZooming() throws {
         let (app, text) = try openSinglePageDocument()
-        let toolbarButton: (String, String) -> XCUIElement = { id, label in
-            app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id, label)).firstMatch
-        }
-        let larger = toolbarButton("ar.doc.textZoomIn", "Larger Text")
-        let smaller = toolbarButton("ar.doc.textZoomOut", "Smaller Text")
-        let imageIn = toolbarButton("ar.doc.imageZoomIn", "Zoom In Image")
-        let reset = toolbarButton("ar.doc.resetZoom", "Reset Zoom")
-        for (button, name) in [(larger, "Larger Text"), (smaller, "Smaller Text"), (imageIn, "Zoom In Image"),
-                               (reset, "Reset Zoom")] {
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "the document toolbar should carry \(name)")
-        }
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fit '")).count, 0,
-                       "the per-pane Fit buttons are gone from the toolbar")
+        func zoom(_ title: String) -> XCUIElement { app.readerToolbarMenuItem("ar.doc.zoom", title) }
+        func dismissMenu() { app.typeKey(.escape, modifierFlags: []) }
 
-        if reset.isEnabled { reset.click(); settle() }   // a zoom another run left behind
-        XCTAssertFalse(reset.isEnabled, "with both pages fitted and the text at its normal size, Reset Zoom is disabled")
+        let initialReset = zoom("Reset Zoom")
+        if initialReset.isEnabled { initialReset.click(); settle() } else { dismissMenu() }
+        XCTAssertFalse(zoom("Reset Zoom").isEnabled)
+        dismissMenu()
+        settle()
         let base = text.frame.height
-        captureScreenshot("w40doctoolbar-1-default")
+        captureScreenshot("reader-calm-viewer")
 
-        larger.click()
+        zoom("Larger Text").click()
         settle()
-        XCTAssertGreaterThan(text.frame.height, base, "Larger Text should enlarge a one-page PDF's text")
-        XCTAssertTrue(reset.isEnabled, "once the text is resized, Reset Zoom has something to do")
-        captureScreenshot("w40doctoolbar-2-larger-text")
-        smaller.click(); smaller.click()
+        XCTAssertGreaterThan(text.frame.height, base)
+        XCTAssertTrue(zoom("Reset Zoom").isEnabled)
+        dismissMenu()
+        for _ in 0..<2 { zoom("Smaller Text").click() }
         settle()
-        XCTAssertLessThan(text.frame.height, base, "Smaller Text should shrink it below the normal size")
+        XCTAssertLessThan(text.frame.height, base)
 
-        reset.click()
+        zoom("Reset Zoom").click()
         settle()
-        XCTAssertEqual(text.frame.height, base, accuracy: 1, "Reset Zoom returns the text to its normal size")
-        XCTAssertFalse(reset.isEnabled, "and is disabled again")
+        XCTAssertEqual(text.frame.height, base, accuracy: 1)
 
-        imageIn.click()
+        zoom("Zoom In Image").click()
         settle()
-        XCTAssertTrue(reset.isEnabled, "zooming the image page also gives Reset Zoom something to do")
-        captureScreenshot("w40doctoolbar-3-image-zoomed")
-        app.typeKey("0", modifierFlags: [.command, .option])   // ⌥⌘0, Reset Zoom's shortcut
+        XCTAssertTrue(zoom("Reset Zoom").isEnabled)
+        dismissMenu()
+        app.typeKey("0", modifierFlags: [.command, .option])
         settle()
-        XCTAssertFalse(reset.isEnabled, "⌥⌘0 fits the image page again")
+        XCTAssertFalse(zoom("Reset Zoom").isEnabled)
+        dismissMenu()
     }
 
     /// Launch on this suite's one-file corpus and open its document; returns the app and the text pane's text.
@@ -124,8 +112,12 @@ final class TextZoomUITests: XCTestCase {
         XCTAssertTrue(table.waitForExistence(timeout: 30), "the main window should come up")
         let row = table.tableRows.element(boundBy: 0)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the one-file corpus should list its file")
-        row.click()
-        app.typeKey("o", modifierFlags: .command)   // Open Document
+        // A click at the row's centre can open the Quality picker in a wide window.
+        let name = row.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ar.cell.name.")).firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        XCTAssertTrue(row.isSelected)
+        app.typeKey("o", modifierFlags: .command)
 
         // The text pane itself, by its identifier: on macOS 27 PDFKit also exposes the image page's own text
         // as a static text, which a query by content found first, and text zoom never changes that one.

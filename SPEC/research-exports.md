@@ -1,6 +1,6 @@
 # Archive Reader research exports and Notes handoff
 
-In Archive Reader, choose **Selection ▸ Export…**. **Finding Aid for Current List** exports the table in its displayed order, including the current Smart Folder and any filters applied to it. **Finding Aid for Selection** exports the selected rows in table order. In the document window the Selection menu exports the open document. The table's right-click **Export…** acts on the selection.
+In Archive Reader, choose **Selection ▸ Export**. **Finding Aid for Current List** exports the table in its displayed order, including the current Smart Folder and any filters applied to it. **Finding Aid for Selection** exports the selected rows in table order. In the document window the Selection menu exports the open document. The table's right-click **Export** acts on the selection.
 
 Reader offers finding aids as UTF-8 CSV, tab-separated text, and Markdown tables. A finding aid carries separate document and Sent With dates, the container, title, sender, recipient, subjects, page count, Read state, quality, filename, and a durable Reader link. The dates retain their precision and mark uncertainty when recorded. Blank fields mean Reader has no value. CSV and TSV quote cells containing their delimiter, quotation marks, or line breaks. A leading apostrophe protects formula-like metadata when it is opened in a spreadsheet. Markdown uses explicit archive links.
 

@@ -11,11 +11,15 @@ struct CatalogueInspectorView: View {
     @StateObject private var feed = InspectorFeed()
     @Environment(\.undoManager) private var undoManager
     @State private var chosenPage: Int?
+    @State private var addedFields: Set<OptionalField> = []
 
     var body: some View {
         let rows = model.library.files(atPaths: paths)
         let page = physicalPageIndex ?? chosenPage
         let facts = rows.compactMap { model.catalogueFacts(for: $0, physicalPageIndex: page) }
+        let hasDocument = facts.contains { (try? $0.document.get()) != nil }
+        let hasFile = facts.contains { (try? $0.file.get()) != nil }
+        let visible = Set(OptionalField.allCases.filter { isPopulated($0, in: facts) }).union(addedFields)
         VStack(spacing: 0) {
             HStack {
                 Text(rows.count <= 1 ? "Inspector" : "Inspector — \(rows.count) files").font(.headline)
@@ -70,20 +74,30 @@ struct CatalogueInspectorView: View {
                         }
                         .accessibilityIdentifier("ar.catalogue.document")
                     }
-                    if facts.contains(where: { (try? $0.document.get()) != nil }) {
-                        documentSection(facts, page: page).id(page)
-                        Divider()
-                    } else if let unavailable = facts.compactMap({ failure($0.document) }).first,
-                              facts.contains(where: { (try? $0.file.get()) != nil }) {
+                    if hasDocument {
+                        documentSection(facts, page: page, visible: visible).id(page)
+                    } else if hasFile, let unavailable = facts.compactMap({ failure($0.document) }).first {
                         Text(message(unavailable)).foregroundStyle(.secondary)
                     }
-                    if facts.contains(where: { (try? $0.file.get()) != nil }) {
-                        fileSection(facts)
-                        Divider()
+                    if hasFile {
+                        fileSection(facts, visible: visible)
                     }
-                    containers(for: rows)
+                    let available = OptionalField.allCases.filter {
+                        !visible.contains($0) && ($0.isFileField ? hasFile : hasDocument)
+                    }
+                    if !available.isEmpty {
+                        Menu {
+                            ForEach(available, id: \.self) { field in
+                                Button(field.rawValue) { addedFields.insert(field) }
+                            }
+                        } label: {
+                            Label("Add Field…", systemImage: "plus")
+                        }
+                        .accessibilityIdentifier("ar.catalogue.addField")
+                    }
+                    containerDisclosure(model: model, files: rows, undoManager: undoManager)
                     if rows.count == 1, let row = rows.first {
-                        CollectionRecordView(fileURL: row.url, root: model.rootStore.root, identifierPrefix: "ar")
+                        InspectorCollectionRecord(file: row.url, root: model.rootStore.root)
                             .hiddenWithInspector()
                     }
                 }
@@ -91,6 +105,7 @@ struct CatalogueInspectorView: View {
             }
             .disabled(model.catalogueEditSaving)
         }
+        .onChange(of: page) { addedFields.removeAll() }
         .onAppear { feed.follow(model, visible: isVisible) }
         .onChange(of: isVisible) { _, visible in feed.follow(model, visible: visible) }
         .modifier(ContainerSetAsideAlert(model: model, window: undoManager.map(ObjectIdentifier.init)))
@@ -120,41 +135,94 @@ struct CatalogueInspectorView: View {
     private typealias Document = CatalogueRecord.DocumentFields
     private typealias File = CatalogueRecord.FileFields
 
-    private func documentSection(_ facts: [ItemFacts], page: Int?) -> some View {
+    private enum OptionalField: String, CaseIterable {
+        case sentWith = "Sent with"
+        case publicationDate = "Publication date"
+        case kind = "Kind"
+        case title = "Title"
+        case byline = "Byline"
+        case publication = "Publication"
+        case sender = "Sender"
+        case recipient = "Recipient"
+        case sendingPlace = "Sending place"
+        case recipientPlace = "Recipient place"
+        case itemType = "Item type"
+        case colour = "Colour"
+        case flagged = "Flagged"
+        case ocrPoor = "OCR Poor"
+
+        var isFileField: Bool { self == .colour || self == .flagged || self == .ocrPoor }
+    }
+
+    private func isPopulated(_ field: OptionalField, in facts: [ItemFacts]) -> Bool {
+        func document<V: Decodable & Sendable>(_ key: KeyPath<Document, CatalogueRecord.Field<V>?>) -> Bool {
+            facts.contains { (try? $0.document.get())?.document.fields?[keyPath: key]?.readerValue != nil }
+        }
+        func file<V: Decodable & Sendable>(_ key: KeyPath<File, CatalogueRecord.Field<V>?>) -> Bool {
+            facts.contains { (try? $0.file.get())?.pair.record.fileFields[keyPath: key]?.readerValue != nil }
+        }
+        return switch field {
+        case .sentWith: document(\.sentWith)
+        case .publicationDate: document(\.publicationDate)
+        case .kind: document(\.documentKind)
+        case .title: document(\.title)
+        case .byline: document(\.byline)
+        case .publication: document(\.publication)
+        case .sender: document(\.senders)
+        case .recipient: document(\.recipients)
+        case .sendingPlace: document(\.sendingPlaces)
+        case .recipientPlace: document(\.recipientPlaces)
+        case .itemType: document(\.itemType)
+        case .colour: file(\.colour)
+        case .flagged: file(\.flagged)
+        case .ocrPoor: file(\.ocrPoor)
+        }
+    }
+
+    private func documentSection(_ facts: [ItemFacts], page: Int?, visible: Set<OptionalField>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Document").font(.headline)
+            entries("Tags", .subjects, \.subjects, facts, page)
             date("Date", .documentDate, \.documentDate, facts, page)
-            date("Sent with", .sentWith, \.sentWith, facts, page)
             if facts.count == 1, let enclosure = facts.first?.enclosure {
                 switch enclosure {
                 case .success(let linked):
                     let name = (linked.owner.pair.occurrence.relativePath as NSString).lastPathComponent
                     let title = linked.document.fields?.title?.readerValue ?? name
-                    LabeledContent("Enclosed with", value: title)
-                        .help(name)
+                    LabeledContent("Enclosed with", value: title).help(name)
                 case .failure(let error):
                     LabeledContent("Enclosed with", value: message(error))
                 }
             }
-            date("Publication date", .publicationDate, \.publicationDate, facts, page)
-            text("Kind", .documentKind, \.documentKind, facts, page)
-            text("Title", .title, \.title, facts, page)
-            entries("Byline", .byline, \.byline, facts, page)
-            text("Publication", .publication, \.publication, facts, page)
-            entries("Sender", .senders, \.senders, facts, page)
-            entries("Recipient", .recipients, \.recipients, facts, page)
-            entries("Sending place", .sendingPlaces, \.sendingPlaces, facts, page)
-            entries("Recipient place", .recipientPlaces, \.recipientPlaces, facts, page)
-            entries("Subjects", .subjects, \.subjects, facts, page)
+            ForEach(OptionalField.allCases.filter { !$0.isFileField && visible.contains($0) }, id: \.self) { field in
+                optionalDocumentField(field, facts, page)
+            }
+            if facts.count == 1, let fields = ReaderCatalogueFacets.document(facts.first) {
+                evidence(for: fields)
+            }
+        }
+    }
+
+    @ViewBuilder private func optionalDocumentField(_ field: OptionalField, _ facts: [ItemFacts], _ page: Int?) -> some View {
+        let label = field.rawValue
+        switch field {
+        case .sentWith: date(label, .sentWith, \.sentWith, facts, page)
+        case .publicationDate: date(label, .publicationDate, \.publicationDate, facts, page)
+        case .kind: text(label, .documentKind, \.documentKind, facts, page)
+        case .title: text(label, .title, \.title, facts, page)
+        case .byline: entries(label, .byline, \.byline, facts, page)
+        case .publication: text(label, .publication, \.publication, facts, page)
+        case .sender: entries(label, .senders, \.senders, facts, page)
+        case .recipient: entries(label, .recipients, \.recipients, facts, page)
+        case .sendingPlace: entries(label, .sendingPlaces, \.sendingPlaces, facts, page)
+        case .recipientPlace: entries(label, .recipientPlaces, \.recipientPlaces, facts, page)
+        case .itemType:
             let type = documentValue(\.itemType, facts)
             Menu("Item type — \(type.text { $0.capitalized })") {
                 Button("Box") { edit(.itemType, .set(.text("box")), page, facts) }
                 Button("Folder") { edit(.itemType, .set(.text("folder")), page, facts) }
                 Button("None") { edit(.itemType, .clear, page, facts) }
             }
-            if facts.count == 1, let fields = ReaderCatalogueFacets.document(facts.first) {
-                evidence(for: fields)
-            }
+        case .colour, .flagged, .ocrPoor: EmptyView()
         }
     }
 
@@ -187,21 +255,13 @@ struct CatalogueInspectorView: View {
         }
     }
 
-    private func fileSection(_ facts: [ItemFacts]) -> some View {
+    private func fileSection(_ facts: [ItemFacts], visible: Set<OptionalField>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("PDF").font(.headline)
             let read = fileValue(\.readState, facts)
             Menu("Read state — \(read.text { $0.capitalized })") {
                 Button("Read") { fileEdit(.readState, .set(.text("read")), facts) }
                 Button("Unread") { fileEdit(.readState, .set(.text("unread")), facts) }
                 Button("Neither") { fileEdit(.readState, .clear, facts) }
-            }
-            let colour = fileValue(\.colour, facts)
-            Menu("Colour — \(colour.text { $0.capitalized })") {
-                Button("None") { fileEdit(.colour, .clear, facts) }
-                ForEach(FinderLabel.allCases, id: \.rawValue) { colour in
-                    Button(colour.tokenName) { fileEdit(.colour, .set(.text(colour.tokenName.lowercased())), facts) }
-                }
             }
             let quality = fileValue(\.quality, facts)
             Menu("Quality — \(quality.text { String($0) })") {
@@ -210,27 +270,20 @@ struct CatalogueInspectorView: View {
                     Button(String(quality)) { fileEdit(.quality, .set(.rating(quality)), facts) }
                 }
             }
-            flag("Flagged", .flagged, \.flagged, facts)
-            flag("OCR Poor", .ocrPoor, \.ocrPoor, facts)
+            if visible.contains(.colour) {
+                let colour = fileValue(\.colour, facts)
+                Menu("Colour — \(colour.text { $0.capitalized })") {
+                    Button("None") { fileEdit(.colour, .clear, facts) }
+                    ForEach(FinderLabel.allCases, id: \.rawValue) { colour in
+                        Button(colour.tokenName) { fileEdit(.colour, .set(.text(colour.tokenName.lowercased())), facts) }
+                    }
+                }
+            }
+            if visible.contains(.flagged) { flag("Flagged", .flagged, \.flagged, facts) }
+            if visible.contains(.ocrPoor) { flag("OCR Poor", .ocrPoor, \.ocrPoor, facts) }
             if fileValue(\.ocrFailed, facts).value == true {
                 Label("OCR Failed", systemImage: "exclamationmark.triangle")
             }
-        }
-    }
-
-    @ViewBuilder private func containers(for rows: [ArchiveFile]) -> some View {
-        if rows.count == 1, let row = rows.first, model.containerCatalog.rootPath == model.containerTree?.path,
-           let editor = model.containerCatalog.editor(forPath: row.path) {
-            ContainerSection(detail: model.containerCatalog.detail(forPath: row.path), editor: editor,
-                             error: model.containerEditError, saving: model.containerEditSaving,
-                             onEdit: { model.editContainerField($0, $1, forPath: row.path, undo: undoManager) },
-                             onName: { model.setContainerStandardName($2, for: $1, field: $0,
-                                                                      forPath: row.path, undo: undoManager) },
-                             onShowWarning: { model.selectContainerWarning($0) })
-        } else if rows.count > 1, model.containerCatalog.rootPath == model.containerTree?.path {
-            ContainerSelectionSection(count: rows.count, error: model.containerEditError,
-                                      saving: model.containerEditSaving,
-                                      onSet: { model.setContainerFieldForSelection($0, $1, paths: paths, undo: undoManager) })
         }
     }
 
@@ -304,19 +357,21 @@ struct CatalogueInspectorView: View {
         }
     }
 
-    private func check<V: Decodable & Sendable>(_ field: CatalogueEdit.DocumentField,
+    @ViewBuilder private func check<V: Decodable & Sendable>(_ field: CatalogueEdit.DocumentField,
                           _ key: KeyPath<Document, CatalogueRecord.Field<V>?>, _ facts: [ItemFacts], _ page: Int?) -> some View {
         let values = facts.compactMap { (try? $0.document.get())?.document.fields?[keyPath: key] }
-        let checked = !values.isEmpty && values.allSatisfy(\.isChecked)
-        return HStack(spacing: 8) {
-            Toggle("Checked", isOn: Binding(get: { checked }, set: { edit(field, .check($0), page, facts) }))
-                .toggleStyle(.checkbox)
-                .accessibilityIdentifier("ar.catalogue.check.\(field.rawValue)")
-                .disabled(values.isEmpty)
-            if let status = Self.itemFieldStatus(for: field, values: values) {
-                Spacer(minLength: 4)
-                FieldStatusBadge(status)
-                    .accessibilityIdentifier("ar.catalogue.status.\(field.rawValue)")
+        let populated = values.filter { $0.readerValue != nil }
+        if !populated.isEmpty {
+            let checked = populated.allSatisfy(\.isChecked)
+            HStack(spacing: 8) {
+                Toggle("Checked", isOn: Binding(get: { checked }, set: { edit(field, .check($0), page, facts) }))
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("ar.catalogue.check.\(field.rawValue)")
+                if let status = Self.itemFieldStatus(for: field, values: populated) {
+                    Spacer(minLength: 4)
+                    FieldStatusBadge(status)
+                        .accessibilityIdentifier("ar.catalogue.status.\(field.rawValue)")
+                }
             }
         }
     }

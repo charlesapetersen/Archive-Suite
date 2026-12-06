@@ -47,58 +47,18 @@ struct TagEditorView: View {
                     Divider()
                     dateSection(s, files)
                     Divider()
-                    // W49.reader-item-fields-follow: for several files, one value set for them all.
-                    FieldStatusSection(files: files, apply: apply, revision: model.itemFieldRevision,
-                                       editable: files.allSatisfy { model.canEditItemFields($0.path) },
-                                       saving: model.containerEditSaving,
-                                       // A selection's error is shown for a selection only; an undo's (no
-                                       // path either) for one file too.
-                                       error: files.count > 1 ? (model.itemFieldEditPath == nil
-                                                                 ? model.itemFieldEditError : nil)
-                                           : (model.itemFieldEditPath == nil && !model.itemFieldEditForSelection)
-                                              || model.itemFieldEditPath == files.first?.path
-                                           ? model.itemFieldEditError : nil,
-                                       onEdit: { field, edit in
-                                           if files.count == 1, let path = files.first?.path {
-                                               model.editItemField(field, edit, forPath: path, undo: undoManager)
-                                           } else if files.count > 1 {
-                                               model.editItemFieldForSelection(field, edit, paths: files.map(\.path),
-                                                                               undo: undoManager)
-                                           }
-                                       })
-                    Divider()
-                    // W47.ct-reader-view, W47.ct-reader-edit: shown for one file under the archive's main folder,
-                    // where it is edited; for several, "set for selection".
-                    if hasContainerTree, files.count == 1, let file = files.first,
-                       let editor = model.containerCatalog.editor(forPath: file.path) {
-                        ContainerSection(detail: model.containerCatalog.detail(forPath: file.path), editor: editor,
-                                         error: model.containerEditError, saving: model.containerEditSaving,
-                                         onEdit: { model.editContainerField($0, $1, forPath: file.path,
-                                                                            undo: undoManager) },
-                                         onName: { model.setContainerStandardName($2, for: $1, field: $0,
-                                                                                  forPath: file.path,
-                                                                                  undo: undoManager) },
-                                         onShowWarning: { model.selectContainerWarning($0) })
-                            .id(file.path)
-                        Divider()
-                    } else if hasContainerTree, files.count > 1 {
-                        ContainerSelectionSection(count: files.count, error: model.containerEditError,
-                                                  saving: model.containerEditSaving,
-                                                  onSet: { model.setContainerFieldForSelection($0, $1,
-                                                                                               paths: files.map(\.path),
-                                                                                               undo: undoManager) })
-                        Divider()
-                    }
                     qualitySection(s)
-                    Divider()
-                    itemTypeSection(s, files)
                     Divider()
                     readStateSection(s)
                     Divider()
+                    checksSection(files)
+                    containerDisclosure(model: model, files: files, undoManager: undoManager)
+                    InspectorDisclosure("Item type", id: "ar.tagEditor.itemType") {
+                        itemTypeSection(s, files)
+                    }
                     flagSection
                     if let file = collectionRecordFile {
-                        Divider()
-                        CollectionRecordView(fileURL: file, root: model.rootStore.root, identifierPrefix: "ar")
+                        InspectorCollectionRecord(file: file, root: model.rootStore.root)
                             .hiddenWithInspector()
                     }
                 }
@@ -132,10 +92,20 @@ struct TagEditorView: View {
 
     private static let maxCollectionCheck = 500
 
-    /// The catalog is the open tree's, so its files can be edited (W47.ct-reader-edit).
-    private var hasContainerTree: Bool {
-        let path = model.containerCatalog.rootPath
-        return !path.isEmpty && path == model.containerTree?.path
+    private func checksSection(_ files: [ArchiveFile]) -> some View {
+        let error = files.count > 1
+            ? (model.itemFieldEditPath == nil ? model.itemFieldEditError : nil)
+            : (model.itemFieldEditPath == nil && !model.itemFieldEditForSelection)
+                || model.itemFieldEditPath == files.first?.path ? model.itemFieldEditError : nil
+        return FieldStatusSection(files: files, apply: apply, revision: model.itemFieldRevision,
+                                  editable: files.allSatisfy { model.canEditItemFields($0.path) },
+                                  saving: model.containerEditSaving, error: error) { field, edit in
+            if files.count == 1, let path = files.first?.path {
+                model.editItemField(field, edit, forPath: path, undo: undoManager)
+            } else if files.count > 1 {
+                model.editItemFieldForSelection(field, edit, paths: files.map(\.path), undo: undoManager)
+            }
+        }
     }
 
     // MARK: Subjects
@@ -394,7 +364,7 @@ struct TagEditorView: View {
     /// from the folder's older colours (Options ▸ Item types) is shown as such, and choosing it writes the tag.
     @ViewBuilder private func itemTypeSection(_ s: GroupTagSummary, _ files: [ArchiveFile]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            title("Item type" + (s.commonItemType == nil ? "  (mixed)" : ""))
+            if s.commonItemType == nil { Text("Mixed item types").font(.caption) }
             HStack {
                 facetButton("None", current: s.commonItemType == .some(nil)) { apply(.setItemType(nil)) }
                 ForEach(ItemType.allCases, id: \.self) { type in

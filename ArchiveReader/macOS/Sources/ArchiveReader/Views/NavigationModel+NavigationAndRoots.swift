@@ -289,8 +289,6 @@ extension NavigationModel {
         containerGeneration += 1       // a build for the old root still running is dropped when it lands
         containerCatalog = .empty
         containerSignature = nil
-        containerBuiltSignature = nil
-        containerPrefilledDraft = nil
         containerLevelsDraft = nil     // a sheet for the old root must not save into this one
         containerLevelsOpenRequest = nil
         containerLevelsError = nil

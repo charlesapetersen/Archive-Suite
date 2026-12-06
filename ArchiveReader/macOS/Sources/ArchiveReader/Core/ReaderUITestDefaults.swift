@@ -2,8 +2,8 @@
 //
 // The Appearance setting (ArchiveCore `AppAppearance`, W48.appearance-reader) and the navigation window's two pane
 // toggles (`ar.showSidebar`, `ar.showTagCloud`) persist in the app's own defaults, which nothing between UI tests
-// resets. So a fixture launch (`-ARUITestRootPath`) starts as a fresh install does: System, the sidebar shown, the
-// tag cloud closed. A test that stopped with the sidebar hidden hid it from every later test, so the folder and
+// resets. A fixture launch (`-ARUITestRootPath`) uses the fresh-install appearance, panes and columns.
+// A test that stopped with the sidebar hidden hid it from every later test, so the folder and
 // smart-folder rows they looked for were never there (W40.fix-reader-vm-suite-red). The tag cloud's minimum count
 // (`ar.tagCloudMinCount`) is reset with them, so every test sees every tag. `-ARUITestKeepAppearance` keeps
 // the Appearance choice (the relaunch check); the panes are reset on every fixture launch. Only the persisted value
@@ -22,6 +22,7 @@ enum ReaderUITestDefaults {
                                          defaults: UserDefaults = .standard) {
         guard arguments.contains("-ARUITestRootPath") else { return }
         for key in paneKeys { defaults.removeObject(forKey: key) }
+        defaults.removeObject(forKey: SettingsKey.hiddenColumns)
         if !arguments.contains(keepArgument) { defaults.removeObject(forKey: AppAppearance.defaultsKey) }
     }
 }

@@ -56,10 +56,7 @@ final class ReaderTriageErgonomicsUITests: FixtureUITestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 7))
         second.click()
         wait("the second page is on view") { (second.value as? String) == "current" }
-        let zoomIn = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@",
-                                                       "ar.doc.imageZoomIn", "Zoom In Image")).firstMatch
-        XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
-        for _ in 0..<5 { zoomIn.click() }
+        for _ in 0..<5 { app.readerToolbarMenuItem("ar.doc.zoom", "Zoom In Image").click() }
         // The thumbnail scroller is first. PDFKit exposes the image pane's scroll view without an AX id.
         documentWindow.scrollViews.element(boundBy: 1).scroll(byDeltaX: 0, deltaY: -420)
         captureScreenshot("w52-triage-before-reopen")
@@ -86,6 +83,7 @@ final class ReaderTriageErgonomicsUITests: FixtureUITestCase {
     func testReadPickerAndYearMatchRoles() {
         typeInField("ar.filter.name", text: filename)
         wait("the scratch PDF is the only row") { self.rowCount == 1 }
+        app.openReaderFilters()
         let dates = app.buttons["ar.filter.dates"].firstMatch
         XCTAssertTrue(dates.waitForExistence(timeout: 5))
         dates.click()
@@ -100,7 +98,9 @@ final class ReaderTriageErgonomicsUITests: FixtureUITestCase {
         XCTAssertTrue(date.waitForExistence(timeout: 7))
         captureScreenshot("w52-triage-sent-with-match")
 
-        let noState = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "No read-state")).firstMatch
+        app.buttons["ar.filter.more"].click()
+        app.popUpButtons["ar.filter.readState"].firstMatch.click()
+        let noState = app.menuItems["No read-state"].firstMatch
         XCTAssertTrue(noState.waitForExistence(timeout: 5))
         noState.click()
         wait("the No read-state filter hides the Unread scratch PDF") { self.rowCount == 0 }

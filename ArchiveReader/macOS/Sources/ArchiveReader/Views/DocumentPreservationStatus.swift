@@ -4,7 +4,7 @@ import PDFKit
 import SwiftUI
 
 /// A read-only route to the source of the displayed image page.
-struct DocumentPreservationRow: View {
+struct DocumentPreservationStatus: View {
     @ObservedObject var rootStore: RootFolderStore
     let file: URL
     let identity: CataloguePDFIdentity?
@@ -49,28 +49,34 @@ struct DocumentPreservationRow: View {
 
     var body: some View {
         let current = request
-        HStack(spacing: 8) {
-            Text("Preservation copy").fontWeight(.medium)
-            Text(statusText)   // not `.secondary`: 3.95:1 at caption size in light mode
-                .accessibilityIdentifier("ar.doc.preservation.status")
-            Spacer()
-            if opening != nil { ProgressView().controlSize(.small) }
+        // Keep the check mounted while it runs, but contribute no status-bar controls for unrecorded originals.
+        VStack(spacing: 0) {
             if let current {
                 switch state {
-                case .success:
-                    Button("View original") { viewOriginal(current) }
-                        .disabled(opening != nil)
-                        .accessibilityIdentifier("ar.doc.preservation.open")
+                case .success(let selection):
+                    HStack(spacing: 4) {
+                        Text(selection.source.name).lineLimit(1).truncationMode(.middle)
+                            .accessibilityIdentifier("ar.doc.preservation.status")
+                        if opening != nil { ProgressView().controlSize(.small) }
+                        Button("View Original") { viewOriginal(current) }
+                            .disabled(opening != nil)
+                            .help("View the preservation copy: \(selection.source.name)")
+                            .accessibilityIdentifier("ar.doc.preservation.open")
+                    }
                 case .failure(.missing), .failure(.offline), .failure(.unverified):
-                    Button("Check again") { checkNumber += 1 }
-                        .accessibilityIdentifier("ar.doc.preservation.check")
+                    HStack(spacing: 4) {
+                        Text(statusText).lineLimit(1)
+                            .accessibilityIdentifier("ar.doc.preservation.status")
+                        Button("Check Again") { checkNumber += 1 }
+                            .fixedSize()
+                            .accessibilityIdentifier("ar.doc.preservation.check")
+                    }
                 default:
                     EmptyView()
                 }
             }
         }
         .font(.caption)
-        .padding(.horizontal, 10).padding(.vertical, 4)
         .task(id: Check(request: current, number: checkNumber)) {
             clearSelection()
             guard let current else { return }
@@ -97,9 +103,8 @@ struct DocumentPreservationRow: View {
         case .success(let selection): selection.source.name
         case .failure(.missing): "Preservation copy missing"
         case .failure(.offline): "Available to download"
-        case .failure(.unverified): "Could not verify"
-        case .failure(.notRecorded): "Not recorded"
-        case nil: request == nil ? "Not recorded" : "Checking…"
+        case .failure(.unverified): "Could not verify original"
+        default: ""
         }
     }
 

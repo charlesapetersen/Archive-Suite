@@ -53,11 +53,6 @@ struct DocumentWindowView: View {
                 content
                 Divider()
                 statusBar
-                if let rootStore = router.nav?.rootStore, let file = model.currentURL, model.current != nil,
-                   file.pathExtension.lowercased() == "pdf" {
-                    DocumentPreservationRow(rootStore: rootStore, file: file, identity: model.preservationIdentity,
-                                            pageIndex: model.focusedPageNumber - 1)
-                }
             }
             if model.showingTagEditor {
                 PanelDivider(width: $infoWidth, panelOnLeft: false, range: 340...480,
@@ -75,7 +70,8 @@ struct DocumentWindowView: View {
         .archiveLinkCopyError(model: model)
         .navigationTitle(model.title)
         .toolbar { toolbar }
-        .focusedSceneObject(model)   // so the Document menu commands act on this window
+        .focusedSceneObject(model)   // Document commands act on the front window
+        .focusedSceneValue(\.resetDocumentZoom) { resetZoom() }
         // W23.m4: publish the link target here too, so "Copy Archive Link to This Page" is ENABLED in
         // the document window — it used to require a focused NavigationModel this scene never has.
         .focusedSceneValue(\.archiveLinkContext, linkContext)
@@ -307,133 +303,87 @@ struct DocumentWindowView: View {
                 .disabled(!model.canGoNext)
                 .help(ReaderCommand.nextPage.help)
 
-            Divider()
-
             PageViewButtons(model: model, idPrefix: "ar.doc")
             InvertImagesToggle(model: model, idPrefix: "ar.doc")
 
             if !model.showingAllPages {
-                imageSourceSwitch
-
-                Divider()
-
-                Button { model.rotateLeft() } label: { Label(ReaderCommand.rotateLeft.title, systemImage: "rotate.left") }
-                    .disabled(!model.canRotate)
-                    .help(ReaderCommand.rotateLeft.help)
-                    .accessibilityIdentifier("ar.doc.rotateLeft")
-                Button { model.rotateRight() } label: { Label(ReaderCommand.rotateRight.title, systemImage: "rotate.right") }
-                    .disabled(!model.canRotate)
-                    .help(ReaderCommand.rotateRight.help)
-                    .accessibilityIdentifier("ar.doc.rotateRight")
-
-                Divider()
-
-                // W40.fix-reader-doc-toolbar: the owner could not tell the two zoom pairs apart (both were
-                // magnifying glasses) and saw the text pair and the per-pane Fit arrows do nothing — the text pair
-                // never reached a one-page PDF's text before W40.fix-reader-text-zoom, and Fit has no visible effect
-                // on a page already fitted. The text pair now shows text-size glyphs, and the two Fit buttons are
-                // gone: Reset Zoom did what both did, and ⌘0 still fits the focused pane alone.
-                Button { model.leftController.zoomOut() } label: { Label("Zoom Out Image", systemImage: "minus.magnifyingglass") }
-                    .help("Zoom out the image page, on the left")
-                    .accessibilityIdentifier("ar.doc.imageZoomOut")
-                Button { model.leftController.zoomIn() } label: { Label("Zoom In Image", systemImage: "plus.magnifyingglass") }
-                    .help("Zoom in the image page, on the left")
-                    .accessibilityIdentifier("ar.doc.imageZoomIn")
-
-                Divider()
-
-                Button { model.zoomTextOut() } label: { Label("Smaller Text", systemImage: "textformat.size.smaller") }
-                    .help("Make the OCR text on the right smaller")
-                    .accessibilityIdentifier("ar.doc.textZoomOut")
-                Button { model.zoomTextIn() } label: { Label("Larger Text", systemImage: "textformat.size.larger") }
-                    .help("Make the OCR text on the right larger")
-                    .accessibilityIdentifier("ar.doc.textZoomIn")
-
-                Divider()
-
-                Button { model.copyPlainSelection() } label: { Label("Copy", systemImage: "doc.on.doc") }
-                    .help(ReaderCommand.copyExact.help)
-                Button { model.copySelection() } label: { Label("Copy Cleaned", systemImage: "doc.on.doc.fill") }
-                    .help(ReaderCommand.copyCleaned.help)
+                if model.hasJPEGPartner { imageSourceSwitch }
+                zoomMenu
+                Menu {
+                    Button("Copy") { model.copyPlainSelection() }
+                        .help(ReaderCommand.copyExact.help)
+                    Button("Copy Cleaned") { model.copySelection() }
+                        .help(ReaderCommand.copyCleaned.help)
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("ar.doc.copy")
                 Button { model.beginFind() } label: { Label("Find", systemImage: "magnifyingglass") }
                     .help(ReaderCommand.find.help)
-                // The tooltip sits on a wrapper, like the image switch's: a disabled button's own is not shown.
-                HStack(spacing: 0) {
-                    Button { fraction = defaultFraction; model.resetZoom() } label: {
-                        Label(ReaderCommand.resetZoom.title, systemImage: "arrow.counterclockwise")
-                    }
-                    .keyboardShortcut(.resetZoom)
-                    .disabled(model.zoomIsDefault)
-                    .accessibilityIdentifier("ar.doc.resetZoom")
-                }
-                .contentShape(Rectangle())
-                .help(model.zoomIsDefault
-                      ? "Both pages already fit their panes, with the text at its normal size"
-                      : ReaderCommand.resetZoom.help)
             }
 
-            Divider()
-
-            // W49.reader-doc-window-parity: the navigation window's Inspector button, here too. View ▸ Show
-            // Inspector (⌥⌘I) does the same.
             Button { model.showingTagEditor.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
                 .help(ReaderCommand.showInspector.help)
                 .accessibilityIdentifier("ar.doc.inspector")
-            // W49.reader-print-open-app: Selection ▸ Open in Default App and File ▸ Print… (⌘P), here too.
-            Button { model.openInDefaultApp() } label: {
-                Label(ReaderCommand.openInDefaultApp.title, systemImage: "arrow.up.forward.app")
-            }
-            .disabled(model.currentURL == nil)
-            .help(ReaderCommand.openInDefaultApp.help)
-            .accessibilityIdentifier("ar.doc.openInDefaultApp")
-            Button { model.printShownFile() } label: { Label("Print", systemImage: "printer") }
-                .disabled(model.printFileURL == nil)
-                .help(ReaderCommand.print.help)
-                .accessibilityIdentifier("ar.doc.print")
+            viewerActions
         }
     }
 
-    /// W40.fix-reader-jpeg-toolbar: the PDF / JPEG switch for the image pane, which the owner could not
-    /// find in the Document menu alone. It always shows which image is on screen; with no JPEG original it
-    /// stays on PDF, disabled, and its tooltip says why.
-    ///
-    /// W40.fix-reader-jpeg-switch-missing: on macOS 27 a disabled segmented control in the toolbar does not
-    /// look disabled, so the owner saw JPEG offered on a file with no JPEG original (the pairing was right).
-    /// Without a partner the switch is now a greyed "PDF only" that offers no JPEG side at all.
-    private var imageSourceSwitch: some View {
-        // The tooltip sits on a wrapper: a disabled control's own tooltip is not shown, and the reason
-        // matters most exactly when the switch is disabled.
-        HStack(spacing: 0) {
-            if model.hasJPEGPartner {
-                Picker("Image", selection: Binding(
-                    get: { model.imageSource },
-                    set: { if $0 != model.imageSource { model.toggleImageSource() } }
-                )) {
-                    Text("PDF").tag(DocumentImageSource.pdf)
-                    Text("JPEG").tag(DocumentImageSource.jpeg)
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .accessibilityLabel("Image source")
-                .accessibilityIdentifier("ar.doc.imageSource")
-            } else {
-                // Greyed by its own colour, not only by `.disabled`, which is what failed to show.
-                Button {} label: { Text("PDF only").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
-                    .fixedSize()
-                    .disabled(true)
-                    .accessibilityLabel("Image source")
-                    .accessibilityValue("PDF only")
-                    .accessibilityHint(model.jpegUnavailableReason ?? "")
-                    .accessibilityIdentifier("ar.doc.imageSource")
-            }
+    private var zoomMenu: some View {
+        Menu {
+            Button("Zoom Out Image") { model.leftController.zoomOut() }
+            Button("Zoom In Image") { model.leftController.zoomIn() }
+            Divider()
+            Button("Smaller Text") { model.zoomTextOut() }
+            Button("Larger Text") { model.zoomTextIn() }
+            Divider()
+            Button(ReaderCommand.resetZoom.title) { resetZoom() }
+                .disabled(model.zoomIsDefault)
+        } label: {
+            Label("Zoom", systemImage: "magnifyingglass")
         }
-        .contentShape(Rectangle())
-        .help(model.hasJPEGPartner
-              ? (model.isShowingJPEG
-                 ? "Showing the JPEG original. Switch to the PDF's image (\(ReaderCommand.showJPEG.glyph))"
-                 : "Showing the PDF's image. Switch to the JPEG original (\(ReaderCommand.showJPEG.glyph))")
-              : (model.jpegUnavailableReason ?? "No JPEG original for this file."))
+        .accessibilityIdentifier("ar.doc.zoom")
+    }
+
+    private func resetZoom() {
+        fraction = defaultFraction
+        model.resetZoom()
+    }
+
+    private var viewerActions: some View {
+        Menu {
+            if !model.showingAllPages {
+                Button(ReaderCommand.rotateLeft.title) { model.rotateLeft() }
+                    .disabled(!model.canRotate)
+                Button(ReaderCommand.rotateRight.title) { model.rotateRight() }
+                    .disabled(!model.canRotate)
+            }
+            Divider()
+            Button(ReaderCommand.openInDefaultApp.title) { model.openInDefaultApp() }
+                .disabled(model.currentURL == nil)
+            Button(ReaderCommand.print.title) { model.printShownFile() }
+                .disabled(model.printFileURL == nil)
+        } label: {
+            Label("More", systemImage: "ellipsis.circle")
+        }
+        .accessibilityIdentifier("ar.doc.more")
+    }
+
+    private var imageSourceSwitch: some View {
+        Picker("Image", selection: Binding(
+            get: { model.imageSource },
+            set: { if $0 != model.imageSource { model.toggleImageSource() } }
+        )) {
+            Text("PDF").tag(DocumentImageSource.pdf)
+            Text("JPEG").tag(DocumentImageSource.jpeg)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityLabel("Image source")
+        .accessibilityIdentifier("ar.doc.imageSource")
+        .help(model.isShowingJPEG
+              ? "Showing the JPEG original. Switch to the PDF’s image (\(ReaderCommand.showJPEG.glyph))"
+              : "Showing the PDF’s image. Switch to the JPEG original (\(ReaderCommand.showJPEG.glyph))")
     }
 
     /// The inspector beside this window’s document, editing the open file through the navigation window's model.
@@ -466,6 +416,11 @@ struct DocumentWindowView: View {
                     .accessibilityIdentifier("ar.doc.tagStatus")
             }
             Spacer()
+            if let rootStore = router.nav?.rootStore, let file = model.currentURL, model.current != nil,
+               file.pathExtension.lowercased() == "pdf" {
+                DocumentPreservationStatus(rootStore: rootStore, file: file, identity: model.preservationIdentity,
+                                           pageIndex: model.focusedPageNumber - 1)
+            }
             // W44.reocr-reader: the text page's reader and Kind, from its header.
             if let reading = model.textPageReading {
                 Text(reading).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

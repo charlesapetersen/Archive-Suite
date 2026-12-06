@@ -198,12 +198,6 @@ final class ContainerViewTests: XCTestCase {
         let k = workflow.appendingPathComponent("k.pdf")
         try Data("scratch fixture".utf8).write(to: k)
         let first = build(urls, extra: [k.path])
-        XCTAssertTrue(NavigationModel.shouldOfferContainerLevels(catalog: first, settled: true, asked: false))
-        XCTAssertFalse(NavigationModel.shouldOfferContainerLevels(catalog: first, settled: false, asked: false),
-                       "not before the scan has settled")
-        XCTAssertFalse(NavigationModel.shouldOfferContainerLevels(catalog: first, settled: true, asked: true),
-                       "once per root")
-
         var draft = ContainerLevelsDraft.make(directories: first.fileDirectories, tree: root, treePath: root.path)
         XCTAssertEqual(draft.map.levels, [.repository, .collection, .box])
         XCTAssertEqual(draft.workflowFolders, ["05 Final Tagging"])
@@ -232,8 +226,6 @@ final class ContainerViewTests: XCTestCase {
         XCTAssertEqual(after, before, "only .archivesuite/container-levels.json is new")
 
         let second = build(urls, extra: [k.path])
-        XCTAssertFalse(NavigationModel.shouldOfferContainerLevels(catalog: second, settled: true, asked: false),
-                       "a root with a map is not asked")
         XCTAssertEqual(second.rows[k.path]?.facets[.collection], "Kristol papers",
                        "the workflow folder is skipped, and the folders inside it are collections")
         XCTAssertNil(second.rows[k.path]?.facets[.repository])
@@ -250,20 +242,13 @@ final class ContainerViewTests: XCTestCase {
                              "a write that did not read the stored map is refused")
     }
 
-    func testAFlatTreeOrAnUnreadableMapIsNotOffered() throws {
-        let flat = root.appendingPathComponent("a.pdf")
-        try Data("x".utf8).write(to: flat)
-        let catalog = ContainerCatalog.build(treeRoot: root, rootPath: root.path, filePaths: [flat.path])
-        XCTAssertFalse(NavigationModel.shouldOfferContainerLevels(catalog: catalog, settled: true, asked: false))
-
+    func testAnUnreadableMapCannotBeOpenedForEditing() throws {
         try makeTree()
         let folder = root.appendingPathComponent(ContainerFile.folderName, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data("{ not json".utf8).write(to: folder.appendingPathComponent(ContainerLevelMap.fileName))
-        let unreadable = ContainerCatalog.build(treeRoot: root, rootPath: root.path,
-                                                filePaths: [box17().appendingPathComponent("a.pdf").path])
-        XCTAssertFalse(NavigationModel.shouldOfferContainerLevels(catalog: unreadable, settled: true, asked: false),
-                       "an unreadable map is left alone, not replaced")
+        XCTAssertNil(NavigationModel.prepareContainerLevels(tree: root, treePath: root.path,
+                                                             selectedDirectory: [], directories: []))
     }
 
     func testAnUnreadableNestedMapGivesItsSubtreeNoLevelsRatherThanTheOuterOnes() throws {
@@ -475,16 +460,17 @@ final class ContainerViewTests: XCTestCase {
         return condition()
     }
 
-    func testTheModelShowsTheColumnFiltersByAFacetAndNeverOffersTheSheetUnderATestHost() throws {
+    func testTheModelLetsYouChooseTheColumnAndFilterByAFacet() throws {
         let urls = try makeTree()
         try writeLevels([.repository, .collection, .box])
         let model = fixtureNavigationModel(pinnedTo: root)
         XCTAssertTrue(waitUntil { model.displayed.count == 4 }, "precondition: the fixture is listed")
         model.refreshContainers()
         XCTAssertTrue(waitUntil { !model.containerCatalog.isEmpty }, "the catalog is built off the main thread")
-        XCTAssertFalse(model.effectiveHiddenColumns.contains(AppKitTableView.containerColumnID),
-                       "Container is offered once a file has a value")
+        XCTAssertTrue(model.effectiveHiddenColumns.contains(AppKitTableView.containerColumnID))
         XCTAssertTrue(model.isColumnAvailable(AppKitTableView.containerColumnID))
+        model.setColumn(AppKitTableView.containerColumnID, visible: true)
+        XCTAssertFalse(model.effectiveHiddenColumns.contains(AppKitTableView.containerColumnID))
         let c = try XCTUnwrap(model.displayed.first { $0.name == "c.pdf" })
         XCTAssertEqual(model.containerRow(for: c.path)?.cell, "Box 18")
         XCTAssertNotNil(urls["c"])
@@ -501,8 +487,7 @@ final class ContainerViewTests: XCTestCase {
         XCTAssertEqual(model.displayed.map(\.name), ["Fromm, Box 2, Folder 4 - 0004.pdf", "a.pdf", "b.pdf", "c.pdf"],
                        "Box 2 before Box 17, as Finder sorts")
 
-        model.offerContainerLevelsIfNeeded()
-        XCTAssertNil(model.containerLevelsDraft, "nobody is there to answer under a test host")
+        XCTAssertNil(model.containerLevelsDraft, "the level editor waits for an explicit request")
     }
 
     func testTheColumnStaysHiddenWhileNoFileHasAContainer() throws {

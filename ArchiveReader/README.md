@@ -22,8 +22,7 @@ Protocol.
 
 Keep your archive folder on this Mac, outside iCloud Drive, OneDrive, Google Drive, Dropbox or
 another cloud drive. Cloud storage can download many files at once, create conflicting copies, or
-lose Finder tags. The Reader explains this at first launch and warns before opening a chosen archive
-folder that macOS identifies as cloud-managed.
+lose Finder tags. Reader warns when you choose an archive folder that macOS identifies as cloud-managed.
 
 ## What it does
 
@@ -33,34 +32,39 @@ folder that macOS identifies as cloud-managed.
 - **Find** every PDF tagged `Read`/`Unread` under your archive root by walking the folder itself — no
   Spotlight, so a stale or dead index can never hide your files. ~102k PDFs walk in ~10 s, a warm start
   paints from the local index while it revalidates, and FSEvents keeps it live.
-- **Navigation window** (Finder-Smart-Folder-like): columns for Document date · File name · File
-  type · File tags · Quality · Read/Unread; multi-level sort (chronological by default; medieval-safe; a second level from the column header's
-  right-click menu);
-  separate filters for tags, Quality (Q1–Q3), and read-state.
+- **Navigation window** shows Flag, Document date, File name, File tags, Quality and Read on a fresh
+  setup. Needs attention appears when the library has files to check. Use **View ▸ Columns** or
+  right-click a table header to add Type, Capture marker, Container or Item fields. Right-click a header
+  to choose a secondary sort. Filter by read state, file name and OCR in the top row. **Filters** opens
+  quality, tags, dates and containers, with removable chips for the filters in effect.
 - **Search OCR text** finds words across document OCR. Processing headers with provider and model names
   are available under **Any text** in Advanced Search. When no direct match exists in the text index,
   Reader can match a similar spelling for one word in a query of up to six words. Eligible words have
   4–24 characters and use Latin, Greek, or Cyrillic letters, including accented spellings. The preview
   highlights the indexed spelling. In Advanced Search or a Smart Folder, choose **OCR text ▸ allows similar spellings**.
 - **Container metadata** updates while the archive is open when Processor changes a folder's container file.
+  Open **Filters ▸ Containers ▸ Container Levels…** to describe what the folders represent.
 - **Inspector** (View ▸ Show/Hide Inspector, ⌥⌘I, as in Archive Notes; Edit Info until 2026-11-11) toggles a resizable right-hand panel for one file or a group: tags, date and Sent-with date, Quality, marker color, read state and flag — safely. It stays open while browsing, follows the selection or open document, and remembers its visibility and width.
+  Catalogue fields appear when populated and can be added from **Add Field…**. In Finder-tag archives,
+  open **Checks**, **Container**, or **Item type** to see the secondary fields.
 - **Copy file links** (`file://` URL / path / Markdown / HTML) for single files or groups.
 - **Copy archive links** (`archivereader://`, ⇧⌘L in the Selection menu or the toolbar; ⌥⌘L in a document copies its page) that
   keep working after the folder moves. To open one, paste it into Archive Notes, Apple Notes, Mail or Messages
   and click it, or paste it into Safari's address bar; Archive Reader opens the document.
-- **Selection ▸ Export…** saves finding aids as CSV, TSV or Markdown and references as RIS or BibTeX.
+- **Selection ▸ Export** saves finding aids as CSV, TSV or Markdown and references as RIS or BibTeX.
   Use the current list or the selection for a finding aid. **Copy Archival Location** copies the repository,
   collection, box and folder. **New Note in Archive Notes** creates an Inbox note with a source link to the
   selected file. The actions are also available in the row's right-click menu.
   See [Research exports and Notes handoff](../SPEC/research-exports.md).
-- **Save selected segments as one PDF** from the Selection menu. Select two or more PDF segments and
+- **Save selected segments as one PDF** from **Selection ▸ Export**. Select two or more PDF segments and
   review the document and page order. Give the export a name and choose a folder outside the archive.
   Reader creates a new folder with the PDF and its catalogue record together. The catalogue keeps each
   logical document's own details, page roles and rotations. It also records each page's source path,
   page number and source PDF fingerprint. Open the export folder in Catalogue Mode to browse those
   document records. Reader asks for a different name if the chosen name is already in use. It stops
   the export if it cannot verify a page or preserve an annotation, such as an interactive form field.
-- **Mark Read/Unread** in one keystroke; read files drop out of an Unread view.
+- **Mark Read/Unread** in one keystroke. The toolbar offers Mark Read for an unread selection and
+  Mark Unread when its read-state files are already read. Read files drop out of an Unread view.
 - **Document window**: two-up viewer (image left / OCR text right), independent per-pane zoom, a
   draggable splitter (default ⅔ : ⅓), keyboard-driven page-scroll + document cycling, intelligent copy
   (line-break-aware, de-hyphenating), and in-document Find. Preview's page views, in the document
@@ -73,10 +77,9 @@ folder that macOS identifies as cloud-managed.
 - **Printed note links** open when you click a linked marker in the PDF. **Page Links** beside the page
   number and **Go ▸ Links on This Page** let you choose a link from a menu. Use **Go ▸ Back** (⌘[) to
   return to the passage at its previous zoom. **Go ▸ Forward** (⌘]) returns to the note.
-- **Preservation copy** in the document window opens the full-resolution original behind the focused
-  page when a verified copy is available. Search, notes and links continue to use the reading PDF.
+- **View Original** in the document status bar opens the verified preservation copy behind the focused page. Search, notes and links continue to use the reading PDF.
   If the original is downloaded in Finder or restored from a backup, choose **Check again**.
-- **Options** (⌘,): link format, copy behavior, viewer defaults, and more.
+- **Settings** (⌘,) groups preferences under **General**, **Reading & Copy**, and **Advanced / Library**.
 - Fully keyboard-operable.
 
 ## Review filed PDFs

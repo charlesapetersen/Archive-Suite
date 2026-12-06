@@ -1,7 +1,7 @@
 import XCTest
 import AppKit
 
-/// W47.ct-reader-view: the folder levels offered when a root is first added, the Container column, the Containers
+/// W47.ct-reader-view: the folder levels opened on demand, the Container column, the Containers
 /// facet list and the Inspector's Container section, on a scratch corpus built here. The only level file the app writes is
 /// the level map, in the scratch corpus's `.archivesuite` folder, when the test presses Save, and (W47.ct-reader-edit)
 /// the box folders' container files, when the test edits a container, and (W40.reader-item-field-edit) a box folder's
@@ -84,7 +84,29 @@ final class ContainerUITests: XCTestCase {
 
     /// The container's Edit menu sits below the item-field rows, at or past the Inspector's bottom edge, where XCUITest
     /// calls it hittable but its click lands outside the window; scroll until it is wholly inside the Inspector.
+    private func showContainerColumn(in app: XCUIApplication) {
+        let table = app.tables["ar.table"]
+        let heading = table.staticTexts["File name"]
+        let header = heading.exists ? heading : table.buttons["File name"]
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        let deadline = Date().addingTimeInterval(15)
+        repeat {
+            if table.staticTexts["Container"].firstMatch.exists || table.buttons["Container"].firstMatch.exists { return }
+            header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()
+            let menu = table.descendants(matching: .any)["ar.table.header"].firstMatch.menus.firstMatch
+            let column = menu.menuItems["Container"].firstMatch
+            if column.exists && column.isEnabled {
+                column.click()
+                return
+            }
+            app.typeKey(.escape, modifierFlags: [])
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while Date() < deadline
+        XCTFail("The Container column should be available once the map loads")
+    }
+
     private func containerEditMenu(in app: XCUIApplication) -> XCUIElement {
+        app.openReaderInspectorSection("ar.inspector.container")
         let edit = app.descendants(matching: .any)["ar.container.container.edit"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 15), "each value has an Edit menu")
         let inspector = app.scrollViews.containing(.any, identifier: "ar.container.container.edit").firstMatch
@@ -98,12 +120,16 @@ final class ContainerUITests: XCTestCase {
         return edit
     }
 
-    func testTheFolderLevelsAreOfferedThenTheColumnFacetsAndInspectorShowTheContainer() throws {
-        let app = launch(["-ARUITestOfferContainerLevels"])
+    func testContainerLevelsOpenOnDemandAndColumnFacetsAndInspectorShowTheContainer() throws {
+        let app = launch()
         waitForRows(app, 5)
 
         let sheet = app.buttons["ar.containerLevels.save"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 60), "offered once the scan has settled")
+        XCTAssertFalse(sheet.waitForExistence(timeout: 2), "the library opens directly")
+        app.openReaderFilters()
+        app.buttons["ar.filter.containers"].click()
+        app.buttons["ar.containerFacet.levels"].click()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "the Containers panel opens the level editor")
         let preview = app.staticTexts["ar.containerLevels.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertTrue(preview.accessibilityText.contains("Container: Box 1"), preview.accessibilityText)
@@ -115,13 +141,15 @@ final class ContainerUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
         XCTAssertTrue(FileManager.default.fileExists(atPath: mapURL.path), "Save writes the level map")
 
-        // The column appears once the catalog is rebuilt with the map.
+        // Opt in to the Container column once the map is available.
         let table = app.tables["ar.table"]
+        showContainerColumn(in: app)
         let cell = table.staticTexts["Box 17"].firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 30), "the Container column shows each file's box")
         _ = captureScreenshot("containers-column")
 
         // A facet narrows the list and shows as a chip.
+        app.openReaderFilters()
         let containers = app.buttons["ar.filter.containers"]
         XCTAssertTrue(containers.waitForExistence(timeout: 10))
         containers.click()
@@ -134,9 +162,12 @@ final class ContainerUITests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "the facet is a removable chip")
         _ = captureScreenshot("containers-facet")
 
+        app.buttons["ar.filter.more"].click()
+
         // The Inspector lists the file's container with each value's state.
         table.tableRows.element(boundBy: 0).click()
         if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
+        app.openReaderInspectorSection("ar.inspector.container")
         let value = app.staticTexts["ar.container.container.value"].firstMatch
         XCTAssertTrue(value.waitForExistence(timeout: 10), "the Inspector's Container section")
         XCTAssertEqual(value.accessibilityText, "Box 18")
@@ -145,9 +176,9 @@ final class ContainerUITests: XCTestCase {
         XCTAssertTrue(status.accessibilityText.contains("lower confidence"), status.accessibilityText)
         _ = captureScreenshot("containers-inspector")
 
-        // Asked once: a relaunch does not offer the sheet again.
+        // A relaunch stays in the library.
         app.terminate()
-        let again = launch(["-ARUITestOfferContainerLevels"])
+        let again = launch()
         waitForRows(again, 5)
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         XCTAssertFalse(again.buttons["ar.containerLevels.save"].exists, "a root with a map is not asked")
@@ -171,6 +202,7 @@ final class ContainerUITests: XCTestCase {
         try (extra as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
 
         let app = launch()
+        app.openReaderFilters()
         let containers = app.buttons["ar.filter.containers"]
         XCTAssertTrue(containers.waitForExistence(timeout: 40))
         containers.click()
@@ -192,6 +224,7 @@ final class ContainerUITests: XCTestCase {
         app.buttons["Any collection"].click()
         app.buttons["ar.containerFacet.done"].click()
 
+        app.buttons["ar.filter.more"].click()
         app.buttons["ar.filter.advanced"].click()
         let fields = app.popUpButtons.matching(identifier: "ar.advanced.rule.field")
         XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 10))
@@ -274,6 +307,7 @@ final class ContainerUITests: XCTestCase {
         let app = launch()
         waitForRows(app, 5)
         let table = app.tables["ar.table"]
+        showContainerColumn(in: app)
         XCTAssertTrue(table.staticTexts["Box 17"].firstMatch.waitForExistence(timeout: 30))
 
         // One file: Change… the container. Box 17 comes from the folder name, so the edit is the folder's own value.
@@ -309,6 +343,7 @@ final class ContainerUITests: XCTestCase {
         // Two files: set a box for the selection.
         rows("Box 99").element(boundBy: 0).click()
         XCUIElement.perform(withKeyModifiers: .command) { rows("Box 99").element(boundBy: 1).click() }
+        app.openReaderInspectorSection("ar.inspector.container")
         let input = app.textFields["ar.containerSelection.value"].firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 10), "several files: set for selection")
         input.click()
@@ -337,6 +372,7 @@ final class ContainerUITests: XCTestCase {
         let app = launch()
         waitForRows(app, 5)
         let table = app.tables["ar.table"]
+        showContainerColumn(in: app)
         XCTAssertTrue(table.staticTexts["Box 17"].firstMatch.waitForExistence(timeout: 30))
         func count(_ box: String) -> Int {
             table.tableRows.containing(NSPredicate(format: "label == %@ OR value == %@", box, box)).count
@@ -436,7 +472,7 @@ final class ContainerUITests: XCTestCase {
         app.tables["ar.table"].tableRows.element(boundBy: 0).click()
         if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
         let status = app.descendants(matching: .any)["ar.fieldStatus.byline.status"].firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.waitForExistence(timeout: 10), "a lower-confidence item field opens Checks")
         XCTAssertEqual(status.label, "Unchecked, lower confidence")
         XCTAssertEqual(app.staticTexts["ar.fieldStatus.byline.value"].firstMatch.accessibilityText, "Mary Jones")
         _ = captureScreenshot("mac-byline-lower-confidence")
@@ -464,6 +500,7 @@ final class ContainerUITests: XCTestCase {
         let table = app.tables["ar.table"]
         table.tableRows.element(boundBy: 0).click()
         if !app.buttons["ar.tagEditor.done"].exists { app.typeKey("i", modifierFlags: [.command, .option]) }
+        app.openReaderInspectorSection("ar.inspector.checks")
         let add = app.descendants(matching: .any)["ar.fieldStatus.add"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 15), "a field page 2 lacks can be added")
         add.click()

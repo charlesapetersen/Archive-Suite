@@ -26,7 +26,6 @@ struct ContainerSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Container").font(.subheadline.bold())
                 Spacer()
                 if editor != nil { addMenu }
             }
@@ -188,7 +187,6 @@ struct ContainerSelectionSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Container").font(.subheadline.bold())
             HStack {
                 Picker("Field", selection: $field) {
                     ForEach(ContainerEdits.selectionFields, id: \.self) { Text($0.label).tag($0) }
@@ -226,7 +224,7 @@ struct ContainerSelectionSection: View {
     }
 }
 
-/// The level map (Route B), offered once when a root is first added and from File ▸ Container Levels…: what each
+/// The level map (Route B), opened from Filters ▸ Containers or File ▸ Container Levels…: what each
 /// depth of folders below the archive's main folder names, pre-filled from the folder names. Nothing is written until
 /// Save; Not Now writes nothing.
 struct ContainerLevelsSheet: View {
