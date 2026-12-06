@@ -121,6 +121,76 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: photo), original)
     }
 
+    /// S-115: a durable destination receipt can outlive a failed first workspace result save.
+    func testExportOffersRecoveryAfterFirstResultSaveFails() throws {
+        continueAfterFailure = false
+        let review = try ReviewFixture(photos: 1, width: 100, height: 150)
+        defer { review.remove() }
+        let app = review.launch(["-APUITestInterruptManualReviewReceiptSave"])
+        defer { app.terminate() }
+        review.open(app)
+        review.begin(app)
+        app.buttons["manualReview.start"].click()
+        app.buttons["manualReview.end"].click()
+        app.buttons["manualReview.saveCard"].click()
+
+        let export = app.buttons["Export Reviewed Copies…"]
+        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        export.click()
+        let confirm = app.buttons["Confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 15), app.debugDescription)
+        confirm.click()
+        let failure = app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@",
+            "Scratch export result could not be saved.", "Scratch export result could not be saved.")).firstMatch
+        XCTAssertTrue(failure.waitForExistence(timeout: 20), app.debugDescription)
+
+        let batches = try FileManager.default.contentsOfDirectory(at: review.output, includingPropertiesForKeys: nil)
+        XCTAssertEqual(batches.count, 1)
+        let batch = try XCTUnwrap(batches.first)
+        let files = try FileManager.default.contentsOfDirectory(at: batch, includingPropertiesForKeys: nil)
+        let receipt = try XCTUnwrap(files.first { $0.lastPathComponent.hasPrefix(".archivesuite-pair-")
+            && $0.pathExtension == "receipt" })
+        let pdf = try XCTUnwrap(files.first { $0.pathExtension == "pdf" })
+        let companion = pdf.appendingPathExtension("archivesuite.json")
+        let filed = try [pdf, companion, receipt].map { url in
+            (url, try Data(contentsOf: url), try FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? NSNumber)
+        }
+
+        app.buttons["manualReview.preview.cancel"].click()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 8))
+        app.terminate()
+        app.launchArguments = UITestLaunch.arguments([
+            "-APUITestMode", "-APUITestManualReviewInput", review.input.path, "-APUITestManualReviewOutput", review.output.path
+        ])
+        app.launch()
+        review.open(app)
+        let resume = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", review.input.lastPathComponent + " ·"))
+            .firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10), app.debugDescription)
+        resume.click()
+        XCTAssertTrue(export.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        export.click()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 15), app.debugDescription)
+
+        let recovery = app.staticTexts["Recover Prior Export"]
+        let freshExportOffered = app.staticTexts["Export Reviewed Photos"].exists
+        XCTAssertTrue(recovery.exists, "Expected recovery of \(batch.lastPathComponent). Fresh export was offered: \(freshExportOffered).")
+        let originalPath = app.staticTexts.matching(NSPredicate(format: "value ENDSWITH %@ OR label ENDSWITH %@",
+            batch.lastPathComponent, batch.lastPathComponent)).firstMatch
+        XCTAssertTrue(originalPath.exists, app.debugDescription)
+        confirm.click()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: review.output.path), [batch.lastPathComponent])
+        for (url, bytes, fileNumber) in filed {
+            XCTAssertEqual(try Data(contentsOf: url), bytes)
+            XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? NSNumber, fileNumber)
+        }
+
+        export.click()
+        let alreadyFiled = app.staticTexts["Reviewed Photos Already Filed"]
+        XCTAssertTrue(alreadyFiled.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
     /// S-107: reviewed labels carry the same catalogue metadata as normally filed labels.
     func testExportedMarkersMatchOrdinaryCatalogueMetadata() throws {
         continueAfterFailure = false

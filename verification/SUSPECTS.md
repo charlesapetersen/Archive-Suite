@@ -2012,7 +2012,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** ManualReview/ProcessorManualReviewFiling.swift, publish and Preview.filedKeys; ProcessorManualReviewWindow.swift, makePreview; ArchiveCore CataloguePairFiler.filePair.
 - **Suspected behaviour:** A verified pair can exist while the workspace ledger is absent. A normal new export can then use another directory and operation ID. Recover Prior Export already retries the original pair idempotently.
 - **Would confirm or clear it:** On scratch data inject failure after the first verified destination receipt and before result.json is installed. Reopen the same draft and invoke Export Reviewed Copies again. Check that it offers recovery or recognizes the filed group. Record the failure on unpatched code before fixing. A passing control on the affected route clears the suspect.
-- **Status:** `open` — `W49.proc-s115-verify`.
+- **Status:** `fixed` — `W49.proc-s115-verify` (this commit). Export Reviewed Copies checks for an interrupted started batch before preparing a fresh export and offers Recover Prior Export whenever any remaining group overlaps it, reusing the frozen batch folder and operation IDs. [Verification evidence](evidence/processor/W49.proc-s115-verify.md).
 
 ### S-116 · A held Process Files page can lose its printed-note links when its planned merge skips or fails
 

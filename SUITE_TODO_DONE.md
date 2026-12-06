@@ -21117,3 +21117,7 @@ the same three lines and landing them separately would silently revert part of t
   Reproduced the missing guidance and premature sign-in in the unpatched VM. The Debug build, all 65 Processor unit tests, all 20 SettingsTabs UI tests in the off-screen VM, and release-driver lint passed under the shared heavy-work lock. [Verification evidence](verification/evidence/processor/W49.proc-s114-verify.md).
   No migration written: nothing to migrate.
   <!-- /W49.proc-s114-verify -->
+
+- [x] **W49.proc-s115-verify — Verify and fix S-115: Manual Review can offer a duplicate export after a workspace receipt save fails [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build,vm) — Completed 2026-12-06 (this commit).
+  Reproduced the fresh-export offer on unpatched code after a verified destination receipt succeeded and `result.json` save failed. `Export Reviewed Copies` now checks for an interrupted started batch and offers **Recover Prior Export** whenever any remaining group overlaps it, reusing the original batch folder and filing operation IDs even after draft edits. Verified with Debug build, 66 `ArchiveProcessorTests`, 56 scratch Manual Review checks + 2 veraPDF PDF/A-2b checks, release-driver lint, and off-screen Tart VM `ManualReviewUITests.testExportOffersRecoveryAfterFirstResultSaveFails`. [Verification evidence](verification/evidence/processor/W49.proc-s115-verify.md).
+  <!-- /W49.proc-s115-verify -->

@@ -101,8 +101,18 @@ struct ProcessorManualReviewWindow: View {
             self.store = store
             var damaged = 0
             var drafts: [ManualReviewDraft] = []
+#if DEBUG
+            // Keep a VM test's resume list independent of drafts left by earlier runs.
+            let fixtureRoot = ProcessorUITestConfiguration.manualReviewInput?.standardizedFileURL.path
+#endif
             for id in try store.list() {
-                do { drafts.append(try store.open(id)) } catch { damaged += 1 }
+                do {
+                    let draft = try store.open(id)
+#if DEBUG
+                    if let fixtureRoot, draft.rootPath != fixtureRoot { continue }
+#endif
+                    drafts.append(draft)
+                } catch { damaged += 1 }
             }
             existing = drafts
             if damaged > 0 { error = "\(damaged) saved reviews could not be read. Their draft files were retained." }
@@ -161,9 +171,11 @@ struct ProcessorManualReviewWindow: View {
         }
         let keys = try Dictionary(uniqueKeysWithValues: groups.map { ($0, try draft.filingKey(for: $0)) })
         var alreadyFiled: [UUID: String] = [:]
+        var interrupted: [ProcessorManualReviewFiling.Preview] = []
         for previous in existing {
-            let saved = try previous.filedKeys()
-            for (id, key) in saved where keys[id] == key {
+            let progress = try previous.filingProgress()
+            if !progress.complete && previous.publicationStarted { interrupted.append(previous) }
+            for (id, key) in progress.filedKeys where keys[id] == key {
                 if let item = previous.items.first(where: { $0.id == id }) {
                     alreadyFiled[id] = previous.outputDirectory.appendingPathComponent(item.filename).path
                 }
@@ -173,6 +185,11 @@ struct ProcessorManualReviewWindow: View {
         let prior = alreadyFiled.values.sorted().map { "Previously filed — \($0)" }
         guard !remaining.isEmpty else {
             return ManualReviewPreview(title: "Reviewed Photos Already Filed", rows: prior) { prior }
+        }
+        // A destination receipt can be durable before the workspace ledger records it. Keep
+        // overlapping groups on the frozen operation, even if the draft was edited since approval.
+        if let pending = interrupted.first(where: { !remaining.isDisjoint(with: $0.reviewKeys.keys) }) {
+            return proposal(pending, draft: draft, store: store, recovering: true)
         }
         let remainingKeys = keys.filter { remaining.contains($0.key) }
         if let exact = existing.first(where: { !$0.publicationStarted && $0.reviewKeys == remainingKeys
@@ -206,14 +223,14 @@ struct ProcessorManualReviewWindow: View {
             try ProcessorManualReviewFiling.previews(draftID: draft.id, workspace: workspace)
         }
         if let interrupted = outstanding.first(where: \.publicationStarted) {
-            return proposal(interrupted, draft: draft, store: store)
+            return proposal(interrupted, draft: draft, store: store, recovering: true)
         }
         return ManualReviewPreview(title: "Recover Prior Export", rows: ["No interrupted export for this review."]) { [] }
     }
 
     private func proposal(_ preview: ProcessorManualReviewFiling.Preview, draft: ManualReviewDraft,
-                          store: ManualReviewStore, alreadyFiled: [String] = []) -> ManualReviewPreview {
-        let continued = preview.revision != draft.revision
+                          store: ManualReviewStore, alreadyFiled: [String] = [],
+                          recovering: Bool = false) -> ManualReviewPreview {
         let rows = alreadyFiled + [preview.outputDirectory.path] + preview.items.map { item in
             let labels = [item.box, item.folder].compactMap { $0 }.joined(separator: " / ")
             let fields = item.fields.entries.sorted { $0.key.rawValue < $1.key.rawValue }
@@ -225,16 +242,19 @@ struct ProcessorManualReviewWindow: View {
             }.joined(separator: "\n")
             return ([item.filename, labels, details].filter { !$0.isEmpty }.joined(separator: " · ")) + "\n" + originals
         }
-        var warnings = continued ? ["Resume the previously approved export as shown below. New draft edits can be exported after it finishes."] : []
+        var warnings = recovering
+            ? ["Resume the previously approved export shown here. After it finishes, choose Export Reviewed Copies again to file any remaining documents or edits."]
+            : []
         let noteLinkWarning = OCRProcessor.noteLinkWarningSuffix(preview.items.map { ($0.filename, $0.noteLinks) })
         if !noteLinkWarning.isEmpty {
             warnings.append(noteLinkWarning.trimmingCharacters(in: .whitespaces))
         }
-        return ManualReviewPreview(title: "Export Reviewed Photos", rows: rows, warnings: warnings) {
+        let title = recovering ? "Recover Prior Export" : "Export Reviewed Photos"
+        return ManualReviewPreview(title: title, rows: rows, warnings: warnings) {
             let saved = try store.open(draft.id)
             guard saved.revision == draft.revision else { throw ManualReviewError.staleDraft }
             let report = try await Task.detached(priority: .userInitiated) {
-                if continued { return try ProcessorManualReviewFiling.recover(preview, draft: saved) }
+                if recovering { return try ProcessorManualReviewFiling.recover(preview, draft: saved) }
                 return try ProcessorManualReviewFiling.commit(preview, draft: saved)
             }.value
             return alreadyFiled + report.files.map { item in

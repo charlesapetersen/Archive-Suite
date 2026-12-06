@@ -16,10 +16,12 @@ enum ProcessorManualReviewFiling {
         fileprivate let files: [PreparedFile]
 
         var outputDirectory: URL { destination.url }
-        func filedKeys() throws -> [UUID: Data] {
+        func filingProgress() throws -> (filedKeys: [UUID: Data], complete: Bool) {
             let ledger = try ProcessorManualReviewFiling.persistence(for: self)
-            let written = zip(items, files).filter { ledger.receipts.contains($0.1.id) }.map { $0.0.id }
-            return reviewKeys.filter { written.contains($0.key) }
+            let written = Set(zip(items, files).compactMap { item, file in
+                ledger.receipts.contains(file.id) ? item.id : nil
+            })
+            return (reviewKeys.filter { written.contains($0.key) }, ledger.complete)
         }
         var publicationStarted: Bool {
             FileManager.default.fileExists(atPath: operationDirectory.appendingPathComponent("folder.json").path)
@@ -281,6 +283,14 @@ enum ProcessorManualReviewFiling {
                 }
                 if !published {
                     ledger.receipts.insert(file.id)
+#if DEBUG
+                    if ProcessorUITestConfiguration.interruptsManualReviewReceiptSave(
+                        input: input, output: preview.destination.parent
+                    ) {
+                        throw NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC),
+                                      userInfo: [NSLocalizedDescriptionKey: "Scratch export result could not be saved."])
+                    }
+#endif
                     try ProcessorManualReviewJournal.save(ledger, to: preview.resultJournal)
                 }
                 results.append(.init(id: item.id, filename: item.filename, status: published ? .alreadyFiled : .filed,

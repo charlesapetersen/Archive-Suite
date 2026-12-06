@@ -101,6 +101,12 @@ enum ProcessorUITestConfiguration {
     static var manualReviewInput: URL? { manualReviewFolder(after: "-APUITestManualReviewInput") }
     static var manualReviewOutput: URL? { manualReviewFolder(after: "-APUITestManualReviewOutput") }
 
+    static func interruptsManualReviewReceiptSave(input: URL, output: URL) -> Bool {
+        arguments.contains("-APUITestInterruptManualReviewReceiptSave")
+            && manualReviewInput?.standardizedFileURL == input.standardizedFileURL
+            && manualReviewOutput?.standardizedFileURL == output.standardizedFileURL
+    }
+
     private static func manualReviewFolder(after flag: String) -> URL? {
         guard isActive, KeychainHelper.isHeadlessTestMode, let folder = urlValue(after: flag),
               folder.lastPathComponent.hasPrefix("Manual-review-") else { return nil }
