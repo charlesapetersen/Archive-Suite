@@ -1,26 +1,32 @@
 import SwiftUI
 
-/// The general interview (W46.settings-interviews, `12-settings-design.md` §3.1): shown once at the app's first start
-/// and again from Settings. It shows what it found on this Mac, then asks what it cannot read. Skipping it keeps
-/// "Free, on this Mac": the keys found are listed, nothing is spent (owner call 3).
+/// Calm 1-screen Quick Start (W52.ux-processor-calm): shown once at first start and again from Settings.
+/// Offers 3 historian choices (Fast & Free on this Mac, Higher Accuracy on this Mac, Cloud AI with an API key)
+/// plus 1 "Keep untouched originals" toggle. Cluster/Slurm, GPUs/job, ML fine-tuning, and spending caps live in
+/// Settings and the Accuracy & Cost Advisor.
 struct GeneralInterviewView: View {
     var onDone: () -> Void
 
+    enum QuickStartChoice: String, CaseIterable, Identifiable {
+        case fastFree
+        case higherAccuracyMac
+        case cloudAPI
+
+        var id: String { rawValue }
+    }
+
     @ObservedObject private var store = SettingsLayerStore.shared
+    @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     @State private var answers = GeneralInterviewAnswers(from: SettingsLayerStore.shared.general)
-    /// Read once when the sheet opens (seven Keychain queries), not on every redraw.
+    /// Read once when the sheet opens, not on every redraw.
     @State private var inventory = MacInventory(chip: "this Mac", memoryGB: SettingsLayerStore.thisMacMemoryGB, keys: [],
                                                 claudePath: nil, claudeSignedIn: nil, chatGPTSignedIn: false)
     @State private var readOnce = false
     /// Run again from Settings after it was answered: Cancel then leaves the answers as they are.
     @State private var rerun = GeneralInterviewAnswers.hasAnswers(SettingsLayerStore.shared.general)
-    @State private var checkingClaude = false
-    @State private var claudeMessage: String?
+    @State private var choice: QuickStartChoice = .fastFree
     @State private var showKeyWizard = false
     @State private var problem: String?
-    @ObservedObject private var managedOCR = ManagedLocalOCR.shared
-    /// The page readers to download once the answers are saved (W49.proc-local-ocr-onboarding). None by default.
-    @State private var downloads: Set<ManagedOCRModel> = []
 
     static func readMac() -> MacInventory {
         let d = UserDefaults.standard
@@ -30,104 +36,195 @@ struct GeneralInterviewView: View {
                                  claudePath: LocalAgentClient.resolveBinaryPath(tool: .claude, override: override))
     }
 
+    private var recommendedLocalModel: ManagedOCRModel? {
+        ManagedOCRModel.offered().filter(\.canBeDefaultReader).first
+    }
+
+    private var installedLocalModel: ManagedOCRModel? {
+        ManagedOCRModel.allCases.first { $0.canBeDefaultReader && managedOCR.state($0) == .installed }
+    }
+
+    private var canRunHigherAccuracyMac: Bool {
+        installedLocalModel != nil || recommendedLocalModel != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Set up Archive Processor").font(.title2).fontWeight(.semibold)
-                Text("You can change these choices later in Settings.")
+                Text("Quick Start").font(.title2).fontWeight(.semibold)
+                    .accessibilityIdentifier("ap.quickStart.title")
+                Text("Choose how Archive Processor should read your pages. You can change any of this later in Settings.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
             Divider()
-            Form {
-                Section("Preservation copies") {
-                    Toggle("Keep full-resolution originals", isOn: bind(\.keepPreservationCopies, .keepPreservationCopies))
-                        .accessibilityIdentifier("ap.generalInterview.keepPreservationCopies")
-                    Text("Keep a separate copy of each original in the Preservation folder beside your PDFs.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 14) {
+                choiceCard(
+                    .fastFree,
+                    title: "Fast & Free on this Mac",
+                    subtitle: "Uses built-in Apple Vision. Instant on typed and printed pages, $0, and nothing leaves this Mac.",
+                    symbol: "bolt"
+                )
+
+                choiceCard(
+                    .higherAccuracyMac,
+                    title: "Higher Accuracy on this Mac",
+                    subtitle: higherAccuracySubtitle,
+                    symbol: "desktopcomputer",
+                    disabled: !canRunHigherAccuracyMac
+                )
+
+                choiceCard(
+                    .cloudAPI,
+                    title: "Cloud AI with an API key",
+                    subtitle: cloudSubtitle,
+                    symbol: "cloud"
+                ) {
+                    if choice == .cloudAPI {
+                        HStack(spacing: 8) {
+                            if inventory.keys.isEmpty {
+                                Text("No API key saved yet.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            } else {
+                                Text("Saved keys: \(inventory.keys.map(MacInventory.keyLabel).joined(separator: ", "))")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(inventory.keys.isEmpty ? "Add API key…" : "Manage keys…") { showKeyWizard = true }
+                                .controlSize(.small)
+                                .accessibilityIdentifier("ap.quickStart.addKey")
+                        }
+                        .padding(.top, 4)
+                    }
                 }
-                readersSection
-                foundSection
-                startingPointSection
-                questionsSection
-                if let problem { Text(problem).foregroundStyle(.red).font(.caption) }
+
+                Divider()
+                    .padding(.vertical, 2)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Keep untouched originals", isOn: bind(\.keepPreservationCopies, .keepPreservationCopies))
+                        .accessibilityIdentifier("ap.generalInterview.keepPreservationCopies")
+                    Text("Save an exact copy of each original file in a Preservation folder beside your PDFs.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let problem {
+                    Text(problem).foregroundStyle(.red).font(.caption)
+                }
             }
-            .formStyle(.grouped)
+            .padding(20)
+
             Divider()
             HStack {
                 Button("Skip: free, on this Mac") { skip() }
-                    .help("Saves only what was found on this Mac and clears any earlier answers. Nothing is spent and no page leaves it until you choose otherwise.")
+                    .accessibilityIdentifier("ap.quickStart.skip")
+                    .help("Starts with Apple Vision on this Mac. Nothing is spent and no page leaves this Mac until you choose otherwise.")
                 Spacer()
                 if rerun { Button("Cancel") { onDone() }.keyboardShortcut(.cancelAction) }
                 Button("Save") { save() }
+                    .prominentButtonStyle()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("ap.generalInterview.save")
             }
             .padding(16)
         }
-        .frame(width: 600, height: 700)
+        .frame(width: 560)
         .onAppear {
             guard !readOnce else { return }
             readOnce = true
             inventory = Self.readMac()
+            choice = initialChoice()
         }
         .sheet(isPresented: $showKeyWizard) {
             ProviderKeyWizard {
                 showKeyWizard = false
-                inventory = Self.readMac().keepingClaudeCheck(of: inventory)
+                inventory = Self.readMac()
             }
         }
     }
 
-    // MARK: Page readers (W49.proc-local-ocr-onboarding)
-
-    /// Apple Vision stays the Reader (owner, 2026-11-23: it is the fastest). The measured page readers this Mac can run
-    /// are offered by name, each with its download, disk and memory, and nothing downloads unless one is ticked.
-    private var readersSection: some View {
-        let offered = ManagedOCRModel.offered().filter(\.canBeDefaultReader)
-        return Section {
-            LabeledContent("Apple Vision (built in)", value: rerun && ReaderChoice.current() != .appleVision ? "Ready" : "The Reader")
-            Text("Apple Vision reads typed and printed pages on this Mac for free.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            ForEach(offered) { m in readerRow(m, recommended: m == offered.first) }
-            if offered.isEmpty {
-                Text("Readers to download need an Apple silicon Mac with at least 16 GB of memory.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            } else if !answers.downloadsAllowed {
-                Text("Turn on “Models may be downloaded to this Mac” below to choose one.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        } header: {
-            Text("Reading pages")
-        } footer: {
-            if !offered.isEmpty {
-                Text("Save starts any selected downloads. Manage them in Settings › Models.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Link("Local model benchmarks", destination: Handbook.Section.localModels.url)
-                    .font(.caption)
-            }
-            Text("Your own model server is in Settings › Advanced.")
-                .font(.caption).foregroundStyle(.secondary)
+    private var higherAccuracySubtitle: String {
+        if let installed = installedLocalModel {
+            return "Uses \(installed.model.name) (already downloaded) on this Mac for handwriting and hard scans. $0, offline."
         }
+        if let model = recommendedLocalModel {
+            return "Downloads \(model.model.name) for handwriting and hard scans on this Mac. $0, offline. \(model.sizeNote)"
+        }
+        return "Requires an Apple silicon Mac with at least 16 GB of memory."
     }
 
-    @ViewBuilder private func readerRow(_ m: ManagedOCRModel, recommended: Bool) -> some View {
-        let name = "\(m.model.name)\(recommended ? " (recommended)" : "")"
-        VStack(alignment: .leading, spacing: 2) {
-            switch managedOCR.state(m) {
-            case .installed:
-                LabeledContent(name, value: "Downloaded")
-            case .installing, .removing:
-                LabeledContent(name, value: "Downloading in Settings › Models")
-            case .notInstalled, .failed:
-                Toggle("Download \(name)", isOn: Binding(get: { downloads.contains(m) && answers.downloadsAllowed },
-                                                         set: { on in if on { downloads.insert(m) } else { downloads.remove(m) } }))
-                    .disabled(!answers.downloadsAllowed)
-                    .accessibilityIdentifier("ap.generalInterview.download.\(m.shortID)")
+    private var cloudSubtitle: String {
+        "Best accuracy on handwriting, dates, and tagging using your own Gemini, Claude, OpenAI, Mistral, or OpenRouter API key."
+    }
+
+    @ViewBuilder
+    private func choiceCard<Accessory: View>(
+        _ option: QuickStartChoice,
+        title: String,
+        subtitle: String,
+        symbol: String,
+        disabled: Bool = false,
+        @ViewBuilder accessory: () -> Accessory = { EmptyView() }
+    ) -> some View {
+        let selected = choice == option
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                if !disabled { choice = option }
+            } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: symbol)
+                        .font(.title3)
+                        .foregroundStyle(selected ? Color.accentColor : .secondary)
+                        .frame(width: 24)
+                        .padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(title).font(.headline).foregroundStyle(.primary)
+                            Spacer()
+                            if selected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.accentColor)
+                                    .accessibilityLabel("Selected")
+                            }
+                        }
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            Text(m.sizeNote)
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.plain)
+            .disabled(disabled)
+            .accessibilityIdentifier("ap.quickStart.choice.\(option.rawValue)")
+
+            accessory()
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 8)
+            .fill(selected ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 8)
+            .stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: selected ? 1.5 : 1))
+        .opacity(disabled ? 0.55 : 1)
+    }
+
+    private func initialChoice() -> QuickStartChoice {
+        guard rerun else { return .fastFree }
+        let current = ReaderChoice.current()
+        switch current {
+        case .managed:
+            return canRunHigherAccuracyMac ? .higherAccuracyMac : .fastFree
+        case .direct, .localAgent:
+            return .cloudAPI
+        case .gateway:
+            return GatewayConfig.fromDefaults()?.isLocalModel == true && canRunHigherAccuracyMac
+                ? .higherAccuracyMac : .cloudAPI
+        case .appleVision, .onDevice:
+            return .fastFree
         }
     }
 
@@ -138,103 +235,9 @@ struct GeneralInterviewView: View {
                           DefaultsKeys.selectedProvider]
         guard readerKeys.allSatisfy({ d.object(forKey: $0) == nil }) else { return }
         ReaderChoice.appleVision.apply(d)
-        // A first local run needs a tagging mode Apple Vision can run by itself.
         if d.object(forKey: DefaultsKeys.taggingModeRaw) == nil {
             d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
         }
-    }
-
-    // MARK: Found on this Mac
-
-    private var foundSection: some View {
-        Section("Found on this Mac") {
-            LabeledContent("Computer", value: "\(inventory.chip), \(Int(inventory.memoryGB)) GB of memory")
-            LabeledContent("Keys for online readers") {
-                Text(inventory.keys.isEmpty ? "None" : inventory.keys.map(MacInventory.keyLabel).joined(separator: ", "))
-                    .multilineTextAlignment(.trailing)
-            }
-            HStack {
-                Text("A key lets the app send pages to that company's models, which they charge for. Keys stay in your Keychain; only their presence is checked.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button("Add a key…") { showKeyWizard = true }
-            }
-            LabeledContent("Claude subscription") {
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(claudeText).multilineTextAlignment(.trailing)
-                    if inventory.claudePath != nil && inventory.claudeSignedIn == nil {
-                        Button(checkingClaude ? "Checking…" : "Check the sign-in") { checkClaude() }
-                            .disabled(checkingClaude)
-                            .help("Checks how the Claude Code app is signed in without sending a prompt.")
-                    }
-                }
-            }
-            if let claudeMessage {
-                Text(claudeMessage).font(.caption).foregroundStyle(.secondary)
-            }
-            LabeledContent("ChatGPT subscription", value: inventory.chatGPTSignedIn ? "Signed in on this Mac" : "Not signed in")
-        }
-    }
-
-    private var claudeText: String {
-        guard inventory.claudePath != nil else { return "The Claude app for the command line is not installed" }
-        switch inventory.claudeSignedIn {
-        case true?: return "Installed and signed in"
-        case false?: return "Installed, using an API key"
-        case nil: return "Installed; sign-in not checked yet"
-        }
-    }
-
-    // MARK: Starting points
-
-    private var startingPointSection: some View {
-        Section {
-            ForEach(SettingsStartingPoint.allCases, id: \.self) { point in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(point.name)
-                        Text(point.summary).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if answers.startingPoint == point && !answers.filled.isEmpty {
-                        Image(systemName: "checkmark").foregroundStyle(.secondary)
-                            .accessibilityLabel("Filled in")
-                    }
-                    Button("Fill in") { answers.fill(point) }
-                }
-            }
-        } header: {
-            Text("Start from")
-        } footer: {
-            Text("A starting point only fills in the answers below. You can change any of them afterwards.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    // MARK: The month's ledger (W46.settings-ledger)
-
-    /// This month's spending against the limit being set, and the batches behind it.
-    private var monthLedger: some View {
-        let month = store.monthSpend()
-        let left = max(0, answers.monthCeilingUSD - month.usd)
-        return VStack(alignment: .leading, spacing: 4) {
-            LabeledContent("Spent this month", value: month.summary)
-            if !month.entries.isEmpty {
-                Text(String(format: "$%.2f", left) + " left of " + String(format: "$%.2f", max(0, answers.monthCeilingUSD))
-                     + " for the rest of the month. Process Files checks the balance before each paid request.")
-                    .font(.caption).foregroundStyle(.secondary)
-                ForEach(Array(month.entries.prefix(Self.ledgerLines).enumerated()), id: \.offset) { _, e in
-                    Text(Self.ledgerLine(e)).font(.caption).foregroundStyle(.secondary)
-                }
-                if month.batches > Self.ledgerLines {
-                    Text("and \(month.batches - Self.ledgerLines) earlier this month").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Text("Process Files and Live Capture count requests as they are sent. The app uses provider charges when available"
-                 + " and labels estimates and requests whose charges are still unknown.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .accessibilityIdentifier("ap.interview.monthLedger")
     }
 
     static let ledgerLines = 5
@@ -250,79 +253,6 @@ struct GeneralInterviewView: View {
         return f.string(from: e.date) + " · " + what + " · " + amount
     }
 
-    // MARK: The questions
-
-    private var questionsSection: some View {
-        Section("Your answers") {
-            Picker("Spending", selection: Binding(get: { answers.moneyHabit }, set: { answers.setMoneyHabit($0) })) {
-                Text("Spend nothing").tag(MoneyHabit.none)
-                Text("A limit for each batch").tag(MoneyHabit.perBatch)
-                Text("A limit for each month").tag(MoneyHabit.perMonth)
-                Text("No limit").tag(MoneyHabit.noCeiling)
-            }
-            .help("Online readers charge by the page. The app never spends past the limit you set here.")
-            switch answers.moneyHabit {
-            case .perBatch:
-                dollars("Most to spend on one batch", bind(\.batchCeilingUSD, .batchCeilingUSD))
-            case .perMonth:
-                dollars("Most to spend in a month", bind(\.monthCeilingUSD, .monthCeilingUSD))
-                Text("What each batch spends is added up for the month, and the next batch gets what is left.")
-                    .font(.caption).foregroundStyle(.secondary)
-                monthLedger
-            case .none, .noCeiling:
-                EmptyView()
-            }
-            Stepper(value: bind(\.hours, .hours), in: 1...168, step: 1) {
-                LabeledContent("How long a batch may usually run", value: hoursText(answers.hours))
-            }
-            .help("A batch that may run overnight can use half-price overnight rates from some online readers.")
-            Toggle("Pages may leave this Mac", isOn: Binding(get: { !answers.staysOnMac },
-                                                            set: { answers.staysOnMac = !$0; answers.staysOnMacChosen = true; answers.touch(.staysOnMac) }))
-                .help("Off: every page is read here, even when a key or a plan would read it better. Each collection can still be kept on this Mac by itself.")
-            Picker("When two choices are close", selection: bind(\.preference, .preference)) {
-                Text("Take the better one").tag(SettingsPreference.bestMeasured)
-                Text("Take the cheaper one").tag(SettingsPreference.cheapestWithinPoint)
-                Text("Take the faster one").tag(SettingsPreference.fastestWithinPoint)
-            }
-            .help("“Close” means within a point of accuracy on the app's own tests.")
-            Toggle("Models may be downloaded to this Mac", isOn: bind(\.downloadsAllowed, .downloadsAllowed))
-                .help("Some of the best free readers run on this Mac but need a download of a few gigabytes first.")
-            Toggle("I can use a computing cluster", isOn: bind(\.cluster, .cluster))
-                .help("Shared computers with graphics cards, such as a university's, that take jobs through a queue (most use one called Slurm). The app prepares the job; you send it.")
-            if answers.cluster {
-                Stepper(value: bind(\.gpusPerJob, .gpusPerJob), in: 1...16) {
-                    LabeledContent("Graphics cards one job may use", value: "\(answers.gpusPerJob)")
-                }
-            }
-            Picker("Training a model on your corrections", selection: bind(\.fineTuning, .fineTuning)) {
-                Text("No").tag(FineTuningAnswer.no)
-                Text("Yes, with a coding assistant on this Mac").tag(FineTuningAnswer.codingAgent)
-                Text("Yes, on a computing cluster").tag(FineTuningAnswer.cluster)
-            }
-            .help("Once you have corrected enough pages, a reader can be taught your material. It takes setup work, so most people answer No.")
-            trainingQuestions
-        }
-    }
-
-    /// W46.training-optout-run: whether a key or plan found here trains on what it is sent. Asked only for the ways
-    /// whose terms depend on the account; a collection whose pages must not train hides the rest.
-    @ViewBuilder private var trainingQuestions: some View {
-        let found = Self.trainingWaysFound(inventory)
-        let shown = SettingsTraining.answerableWays.filter { found.contains($0.way) || answers.trainingOff.contains($0.way) }
-        if !shown.isEmpty {
-            ForEach(shown, id: \.way) { item in
-                Toggle(item.question, isOn: Binding(
-                    get: { answers.trainingOff.contains(item.way) },
-                    set: { on in
-                        if on { answers.trainingOff.insert(item.way) } else { answers.trainingOff.remove(item.way) }
-                        answers.touch(.trainingOff)
-                    }))
-            }
-            Text("A free Gemini or Mistral key, and a Claude or ChatGPT plan with its training setting on, may train the company's models on your pages. A collection that says its pages must not train uses these only when you say so here.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     /// The answerable ways this Mac has: the keys found, the Claude tool, a ChatGPT sign-in.
     static func trainingWaysFound(_ inventory: MacInventory) -> Set<String> {
         var out = Set(inventory.keys.map(SettingsTraining.keyWay))
@@ -331,49 +261,57 @@ struct GeneralInterviewView: View {
         return out
     }
 
-    private func dollars(_ label: String, _ value: Binding<Double>) -> some View {
-        LabeledContent(label) {
-            TextField(label, value: value, format: .currency(code: "USD"))
-                .labelsHidden().multilineTextAlignment(.trailing).frame(width: 110)
-        }
-    }
-
-    private func hoursText(_ h: Double) -> String {
-        h == 1 ? "1 hour" : h >= 8 && h <= 12 ? "\(Int(h)) hours (overnight)" : "\(Int(h)) hours"
-    }
-
-    /// A binding that marks the answer as the user's own once changed.
     private func bind<T>(_ path: WritableKeyPath<GeneralInterviewAnswers, T>, _ key: SettingsKey) -> Binding<T> {
         Binding(get: { answers[keyPath: path] }, set: { answers[keyPath: path] = $0; answers.touch(key) })
     }
 
     // MARK: Actions
 
-    private func checkClaude() {
-        guard let path = inventory.claudePath else { return }
-        checkingClaude = true
-        claudeMessage = nil
-        Task {
-            let billing = await ClaudeCLIUsage.shared.refresh(binary: path, force: true)
-            checkingClaude = false
-            guard path == inventory.claudePath else { return }
-            switch billing {
-            case .subscription: inventory.claudeSignedIn = true
-            case .apiKey:
-                inventory.claudeSignedIn = false
-                claudeMessage = "Claude Code bills this key for the requests it makes."
-            case .unknown:
-                claudeMessage = "The subscription sign-in could not be confirmed. Check Claude Code's sign-in and try again."
+    private func save() {
+        switch choice {
+        case .fastFree:
+            answers.staysOnMac = true
+            answers.staysOnMacChosen = true
+            answers.touch(.staysOnMac)
+            answers.setMoneyHabit(.none)
+        case .higherAccuracyMac:
+            answers.staysOnMac = true
+            answers.staysOnMacChosen = true
+            answers.touch(.staysOnMac)
+            answers.setMoneyHabit(.none)
+            answers.downloadsAllowed = true
+            answers.touch(.downloadsAllowed)
+        case .cloudAPI:
+            answers.staysOnMac = false
+            answers.staysOnMacChosen = true
+            answers.touch(.staysOnMac)
+            if answers.moneyHabit == .none {
+                answers.setMoneyHabit(.noCeiling)
             }
         }
-    }
 
-    private func save() {
         var layer = store.general
         answers.apply(to: &layer, inventory: inventory)
-        if write(layer), answers.downloadsAllowed {
-            // Apple Vision stays the Reader: a download only adds a reader to choose.
-            for m in ManagedOCRModel.offered() where downloads.contains(m) { managedOCR.download(m) }
+        guard write(layer) else { return }
+
+        let d = UserDefaults.standard
+        switch choice {
+        case .fastFree:
+            ReaderChoice.appleVision.apply(d)
+            d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
+            d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+        case .higherAccuracyMac:
+            if let installed = installedLocalModel {
+                ReaderChoice.managed(installed).apply(d)
+            } else if let model = recommendedLocalModel {
+                managedOCR.download(model)
+                ReaderChoice.managed(model).apply(d)
+            }
+        case .cloudAPI:
+            let order: [LLMProvider] = [.gemini, .anthropic, .openai, .mistral, .openrouter]
+            let keyed = Set(LLMProvider.allCases.filter { $0 != .appleVision && KeychainHelper.exists(account: $0.rawValue) })
+            let provider = order.first(where: keyed.contains) ?? .gemini
+            ReaderChoice.direct(provider, ModelSelectionStore.shared.model(for: provider).id).apply(d)
         }
     }
 
@@ -391,14 +329,5 @@ struct GeneralInterviewView: View {
         }
         problem = store.lastProblem ?? "Your answers could not be saved."
         return false
-    }
-}
-
-private extension MacInventory {
-    /// A fresh read after a key was added, keeping the sign-in check already made.
-    func keepingClaudeCheck(of old: MacInventory) -> MacInventory {
-        var m = self
-        if m.claudePath == old.claudePath { m.claudeSignedIn = old.claudeSignedIn }
-        return m
     }
 }

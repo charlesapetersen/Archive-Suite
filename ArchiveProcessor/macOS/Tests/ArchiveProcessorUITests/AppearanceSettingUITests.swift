@@ -99,12 +99,17 @@ final class AppearanceSettingUITests: XCTestCase {
     }
 
     private func showHistorySheet(in main: XCUIElement) throws -> XCUIElement {
-        let tools = [main.radioButtons["Tools"], main.buttons["Tools"]].first { $0.exists }
-        try XCTUnwrap(tools, "the main window must offer the Tools mode").click()
-        let history = main.buttons["View History…"]
+        // W52.ux-processor-calm: Tools is in the menu bar; open the Tools window and its History sheet.
+        app.menuBars.menuBarItems["Tools"].firstMatch.click()
+        let openTools = app.menuItems["Open Tools Window"].firstMatch
+        XCTAssertTrue(openTools.waitForExistence(timeout: 5), "Tools menu must offer Open Tools Window")
+        openTools.click()
+        let toolsWindow = app.windows["Tools"].firstMatch
+        XCTAssertTrue(toolsWindow.waitForExistence(timeout: 5), "the Tools window should open")
+        let history = toolsWindow.buttons["View History…"].firstMatch
         XCTAssertTrue(history.waitForExistence(timeout: 5), "Tools must offer View History…")
         history.click()
-        let sheet = app.sheets.firstMatch
+        let sheet = toolsWindow.sheets.firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "the History sheet should open")
         return sheet
     }
@@ -112,8 +117,12 @@ final class AppearanceSettingUITests: XCTestCase {
     private func showSettings() throws -> XCUIElement {
         let settings = app.showSettingsWindow()
         XCTAssertTrue(settings.exists, "Settings should come up")
-        XCTAssertTrue(app.showSettingsPanel("Appearance"), "Appearance has its own tab")
-        XCTAssertTrue(appearancePicker().waitForExistence(timeout: 5), "Settings should offer the Appearance picker")
+        XCTAssertTrue(app.showSettingsPanel("Processing"), "Appearance lives in Processing")
+        let picker = appearancePicker()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "Settings should offer the Appearance picker")
+        for _ in 0..<15 where !picker.isHittable {
+            settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -200)
+        }
         LayoutGuard.waitUntilSettled(settings)
         return settings
     }

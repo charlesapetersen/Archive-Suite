@@ -63,7 +63,6 @@ files = {
     'Views/SegmentationChooserView.swift': 'processing',
     'Views/Settings/SettingsOutputTab.swift': 'output',
     'Views/Settings/SettingsCaptureTab.swift': 'capture',
-    'Views/Settings/SettingsAppearanceTab.swift': 'appearance',
     'Views/Settings/SettingsModelsTab.swift': 'models',
     'Views/Settings/SettingsAccountsTab.swift': 'accounts',
     'Views/Settings/SettingsAdvancedTab.swift': 'advanced',

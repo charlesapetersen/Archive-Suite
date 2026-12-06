@@ -18,17 +18,17 @@ final class ShortcutIntakeUITests: XCTestCase {
         if let scratch { try FileManager.default.removeItem(at: scratch) }
     }
 
-    func testOpenFolderFromToolsShowsTheScratchFile() throws {
+    func testOpenFolderFromLiveCaptureShowsTheScratchFile() throws {
         let (input, files) = try makeInput(pdfCount: 1)
         launch(input: input)
         let window = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 20))
-        let tools = try XCTUnwrap([window.radioButtons["Tools"], window.buttons["Tools"]].first { $0.exists })
-        tools.click()
-        let tool = window.buttons["Read Labels in a Folder…"]
-        XCTAssertTrue(tool.waitForExistence(timeout: 10), "Tools must be active before sending the input")
+        let live = try XCTUnwrap([window.radioButtons["Live Capture"], window.buttons["Live Capture"]].first { $0.exists })
+        live.click()
+        let liveStart = window.buttons["live.start"].firstMatch
+        XCTAssertTrue(liveStart.waitForExistence(timeout: 10), "Live Capture must be active before sending the input")
         sendShortcut()
-        XCTAssertTrue(tool.waitForNonExistence(timeout: 10), "The shortcut should return to Process Files")
+        XCTAssertTrue(liveStart.waitForNonExistence(timeout: 10), "The shortcut should return to Process Files")
         XCTAssertTrue(window.staticTexts[files[0].lastPathComponent].waitForExistence(timeout: 10),
                       "The shortcut's file must reach the newly mounted Process Files list")
         expectDialog(containing: "Queued for Process Files")

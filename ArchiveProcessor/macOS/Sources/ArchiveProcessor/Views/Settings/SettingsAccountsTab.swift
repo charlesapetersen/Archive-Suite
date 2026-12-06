@@ -122,6 +122,11 @@ struct SettingsAccountsTab: View {
 
     @ViewBuilder private var apiKeySection: some View {
         Section {
+            Text("Your API keys are encrypted in the macOS Keychain and only accessed by Archive Processor.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("ap.settings.keychainNote")
             Button { showKeyWizard = true } label: {
                 Label("Guided key setup…", systemImage: "wand.and.stars")
             }
@@ -164,6 +169,10 @@ private struct APIKeyEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("\(account) API key").font(.headline)
+            Text("Stored encrypted in the macOS Keychain — never saved in plain text or app preferences.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             SecureField("\(account) API key", text: $draft,
                         prompt: Text(hasSavedKey ? "Paste a replacement key" : "Not set — paste a key"))
                 .labelsHidden()

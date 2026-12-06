@@ -181,9 +181,28 @@ struct SettingsReaderPicker: View {
                 if let id = unavailableOpenRouterSelection.flatMap({ _ in modelStore.selectedModelIDs[LLMProvider.openrouter.rawValue] }) {
                     Text("\(id) (unavailable)").tag(ReaderChoice.direct(.openrouter, id).tag).selectionDisabled(grayOffMac)
                 }
-                ForEach(LLMProvider.allCases.filter { $0 != .appleVision }) { p in
+                let cloudProviders = LLMProvider.allCases.filter { $0 != .appleVision }
+                let keyedProviders = cloudProviders.filter { keyed.contains($0) }
+                let unkeyedProviders = cloudProviders.filter { !keyed.contains($0) }
+                ForEach(keyedProviders) { p in
                     ForEach(p.models) { m in
                         Text(directLabel(p, m)).tag(ReaderChoice.direct(p, m.id).tag).selectionDisabled(grayOffMac)
+                    }
+                }
+                // Keep the currently selected unkeyed model visible at the top level so Picker displays its title.
+                if case .direct(let p, let id) = choice, !keyed.contains(p),
+                   let currentModel = p.models.first(where: { $0.id == id }) {
+                    Text(directLabel(p, currentModel)).tag(ReaderChoice.direct(p, currentModel.id).tag).selectionDisabled(grayOffMac)
+                }
+                if !unkeyedProviders.isEmpty {
+                    Menu("More cloud models…") {
+                        ForEach(unkeyedProviders) { p in
+                            Section(p.rawValue) {
+                                ForEach(p.models) { m in
+                                    Text(directLabel(p, m)).tag(ReaderChoice.direct(p, m.id).tag).selectionDisabled(grayOffMac)
+                                }
+                            }
+                        }
                     }
                 }
             }

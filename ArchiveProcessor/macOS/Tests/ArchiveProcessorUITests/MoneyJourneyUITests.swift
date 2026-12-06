@@ -387,9 +387,14 @@ final class MoneyJourneyUITests: XCTestCase {
             let standard = element("ap.ocr.standardTotal")
             XCTAssertTrue(standard.waitForExistence(timeout: 15))
             let defaultTotal = renderedText(standard)
+            let toggle = element("ap.ocr.costBreakdownToggle")
+            if toggle.waitForExistence(timeout: 5) {
+                revealInCostPanel(toggle)
+                toggle.click()
+            }
             let readers = element("ap.ocr.pageKindBatch")
-            XCTAssertTrue(readers.exists)
-            XCTAssertTrue(element("ap.ocr.institutionalComputeChoose").exists)
+            XCTAssertTrue(readers.waitForExistence(timeout: 5))
+            XCTAssertFalse(element("ap.ocr.institutionalComputeChoose").exists, "Institutional compute stays out of Cost Estimate outside cluster mode")
             revealInCostPanel(readers)
             readers.click()
             let nano = app.menuItems["OpenAI · GPT-5 nano for every page"].firstMatch

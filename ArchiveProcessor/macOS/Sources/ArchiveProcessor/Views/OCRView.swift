@@ -155,14 +155,15 @@ struct OCRView: View {
 
     @State private var hasConfiguredAPIKey = false
     @State private var outputDirectory: URL?
-    /// A new output collection is asked about its material once there are files to describe.
+    @State private var showCostBreakdown = false
+    @State private var clusterImportProblem: String?
+    /// A new output collection's advisor sheet (opened on demand; never auto-popped on first file drop).
     @State private var collectionInterview: SettingsAdvisor.Target?
-    @State private var offeredCollectionInterviewPaths: Set<String> = []
     /// W44 Improve OCR: the files the dialog is open for.
     @State private var improveOCR: ImproveOCRSelection?
     @State private var improveOCRMessage: String?
 
-    @AppStorage(DefaultsKeys.keychainExplained) private var keychainExplained: Bool = false
+    @Environment(\.openSettings) private var openSettings
 
     // Transient
     @State private var droppedFiles: [URL] = []
@@ -583,11 +584,10 @@ struct OCRView: View {
         }
         .onAppear {
             refreshKeyAvailability()
-            if keychainExplained { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+            if !KeychainHelper.isHeadlessTestMode { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
             // W41.app-openrouter-unmeasured: with an OpenRouter key, read its prices and listing before an estimate
-            // that picks an OpenRouter model shows ("Read with this", page-kind routing, Re-OCR's ranking), so the
-            // estimate and the request's price ceiling are the listing's, not the guess before it.
-            if keychainExplained, selectedProvider == .openrouter || segmentationRoutes.hasOpenRouterKey {
+            // that picks an OpenRouter model shows, so the estimate and price ceiling match the listing.
+            if !KeychainHelper.isHeadlessTestMode, selectedProvider == .openrouter || segmentationRoutes.hasOpenRouterKey {
                 Task {
                     await OpenRouterListing.refreshAllIfStale()
                     openRouterListingRead += 1
@@ -702,9 +702,6 @@ struct OCRView: View {
             captureSubjects = processor.stagedCaptureSubjects
             processor.stagedCaptureFiles = []
         }
-        .onChange(of: keychainExplained) { _, explained in
-            if explained { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
-        }
         // A route selection in Settings only needs credentials when these files use ChatGPT document breaks.
         .onChange(of: activeChatGPTWindowRoute) { _, route in
             if route != nil { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
@@ -747,7 +744,7 @@ struct OCRView: View {
             // scene-phase transition at all.)
             guard phase == .active else { return }
             refreshKeyAvailability()
-            if keychainExplained { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+            if !KeychainHelper.isHeadlessTestMode { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
             if let path = UserDefaults.standard.string(forKey: DefaultsKeys.outputDirectory), FileManager.default.fileExists(atPath: path) {
                 outputDirectory = URL(fileURLWithPath: path)
             }
@@ -841,7 +838,6 @@ struct OCRView: View {
         })
         .onChange(of: outputDirectory) { _, newDir in
             ModelSelectionStore.saveOutputDirectory(newDir)
-            offerCollectionInterviewForPendingIntake()
         }
     }
 
@@ -852,6 +848,10 @@ struct OCRView: View {
             setupPanel
             Divider()
             runControls
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .importInstitutionalComputeRequested)) { _ in
+            guard !SheetGuard.sheetIsUp, !processor.isProcessing else { return }
+            pickInstitutionalComputeFolder()
         }
     }
 
@@ -928,290 +928,83 @@ struct OCRView: View {
                     }
                 }
 
-                GroupBox("Tagging") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if !isPDFOnlyReOCR {
-                            Text(taggingMode.displayName)
+                GroupBox("Setup") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text("Reader:")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Text(setupReaderSummary)
                                 .font(.callout.weight(.medium))
-                                .accessibilityIdentifier("ap.ocr.taggingMode")
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .accessibilityIdentifier("ap.ocr.readerSummary")
+                            Spacer(minLength: 4)
                         }
-                        Text(taggingSummary)
-                            .font(.caption2).foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("ap.ocr.reOCRExplanation")
+                        if !isPDFOnlyReOCR {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("Tagging:")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(taggingMode.displayName)
+                                    .font(.callout.weight(.medium))
+                                    .accessibilityIdentifier("ap.ocr.taggingMode")
+                                Spacer(minLength: 4)
+                                Button("Settings…") { openSettings() }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .accessibilityIdentifier("ap.ocr.openSettings")
+                            }
+                        } else {
+                            HStack {
+                                Spacer()
+                                Button("Settings…") { openSettings() }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .accessibilityIdentifier("ap.ocr.openSettings")
+                            }
+                        }
+                        if isPDFOnlyReOCR || visionTaggingUnavailable || visionLocalAutoDate || hasMixedReOCR {
+                            Text(taggingSummary)
+                                .font(.caption2).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("ap.ocr.reOCRExplanation")
+                        }
+                        if isPDFOnlyReOCR {
+                            Text("Document grouping is skipped for a multi-page PDF because it is rebuilt as one file.")
+                                .font(.caption2).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("ap.ocr.segmentationDisabledReason")
+                        }
                     }
                     .padding(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("ap.ocr.taggingPanel")
 
-                if isPDFOnlyReOCR {
-                    Text("Segmentation is skipped for a multi-page PDF because it is rebuilt as one file.")
-                        .font(.caption2).foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.ocr.segmentationDisabledReason")
-                } else if captureBoundaries.isEmpty {
-                    SettingsAdvisorButton(title: "Compare routes & trade-offs…",
-                                          pages: segmentationPageCount > 0 ? segmentationPageCount : 100)
-                        .controlSize(.small)
-                        .accessibilityIdentifier("ap.ocr.compareRoutes")
-                }
-
                 if settingsStore.keepsPreservationCopies, !droppedFiles.isEmpty, let estimate = preservationSelectionSize {
                     let size = ByteCountFormatter.string(fromByteCount: estimate.bytes, countStyle: .file)
-                    Text(estimate.known == 0 ? "Preservation copy size is unavailable for these originals."
+                    Text(estimate.known == 0 ? "Untouched original copy size is unavailable for these files."
                          : estimate.known == Set(droppedFiles).count
-                           ? "Preservation copies add \(size) for the selected originals."
-                           : "Preservation copies add \(size) for the originals with known sizes.")
-                        .font(.caption).foregroundStyle(.primary)
+                           ? "Untouched originals add \(size) for the selected files."
+                           : "Untouched originals add \(size) for the files with known sizes.")
+                        .font(.caption).foregroundStyle(.secondary)
                         .help("\(estimate.bytes.formatted()) bytes of original files with known sizes. A PDF-only share leaves these files behind.")
                 }
 
-                // Cost estimate
-                if let warning = unavailableOpenRouterSelection, !droppedFiles.isEmpty {
-                    GroupBox("Cost Estimate") {
-                        Text(warning)
-                            .font(.caption)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("ap.ocr.openRouterEstimateUnavailable")
-                    }
-                } else if useAppleVision && !droppedFiles.isEmpty {
-                    GroupBox("Cost Estimate") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Image(systemName: "cpu").foregroundStyle(.secondary)
-                                Text("Free — runs on this Mac.")
-                                    .accessibilityIdentifier("ap.ocr.appleVisionCost")
-                                Spacer()
-                            }
-                            Text(visionWorkflowIsSupported
-                                 ? (visionUseLLMJudgment
-                                    ? "Vision transcribes locally. The selected LLM receives text only for judgement — never page images."
-                                    : visionLocalAutoDate
-                                      ? "Apple Vision and Auto Date run on this Mac without an API key."
-                                      : "Apple Vision transcribes locally with no API key or network request.")
-                                 : "Apple Vision can transcribe without an API key. See the message by Start to continue.")
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
-                                .padding(.top, 2)
-                            if visionUseLLMJudgment && OpenRouterRoute.isUnpriced(selectedModel) {
-                                Text(OpenRouterRoute.unpricedEstimateMessage).font(.caption)
-                            } else if visionUseLLMJudgment, let est = costEstimate {
-                                HStack {
-                                    Text("Text-only judgement:").foregroundStyle(.primary)
-                                    Spacer()
-                                    Text(est.classificationFormatted)
-                                }
-                                if taggingMode == .automatic {
-                                    HStack {
-                                        Text("Tags / dates:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.taggingFormatted)
-                                    }
-                                }
-                                taggingCallRows(est)
-                                if enableCollectionSegmentation {
-                                    HStack {
-                                        Text("Collection ID:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.collectionFormatted)
-                                    }
-                                }
-                                Divider()
-                                HStack {
-                                    Text("Total (text-only):").fontWeight(.medium)
-                                    Spacer()
-                                    Text(CostEstimate.money(est.totalStandard + (segmentationRow?.apiDollars ?? 0)))
-                                        .fontWeight(.medium)
-                                }
-                            }
-                            segmentationCostLine
-                            if visionWorkflowIsSupported, let estimate = timeEstimate, estimate.totalSeconds > 0 {
-                                Divider()
-                                timeEstimateRow(estimate)
-                                Text("Based on page reading\(visionUseLLMJudgment ? " and text-only processing" : ""). Setup and filing can add time.")
-                                    .font(.caption2)
-                            }
-                            // W49.proc-kind-split-mac: the free split's readers, in the free run's own box.
-                            if pageKindsActive {
-                                PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                     runDefault: pageKindRunDefault, runModel: effectiveModel)
-                            }
-                        }
-                        .padding(4)
-                    }
-                } else if useLocalAgent && !droppedFiles.isEmpty {
-                    GroupBox("Cost Estimate") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Image(systemName: "terminal").foregroundStyle(.secondary)
-                                Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
-                                    .accessibilityIdentifier("ap.ocr.localAgentCost")
-                                Spacer()
-                            }
-                            Text(claudeUsage.costDetail(binary: claudeBinary, tool: localAgentTool))
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
-                                .padding(.top, 2)
-                                .accessibilityIdentifier("ap.ocr.localAgentPacing")
-                            segmentationCostLine
-                        }
-                        .padding(4)
-                    }
-                } else if openRouterUnpriced && !droppedFiles.isEmpty {
-                    GroupBox("Cost Estimate") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(OpenRouterRoute.unpricedEstimateMessage)
-                                .font(.caption)
-                                .foregroundStyle(.primary)
-                                .accessibilityIdentifier("ap.ocr.openRouterUnpriced")
-                            segmentationCostLine
-                        }
-                        .padding(4)
-                    }
-                } else if useGateway && !gatewayHasCosts && !droppedFiles.isEmpty {
-                    GroupBox("Cost Estimate") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Enter model pricing in Gateway Configuration above to see cost estimates.")
-                                .font(.caption)
-                                .foregroundStyle(.primary)
-                            segmentationCostLine
-                        }
-                        .padding(4)
-                    }
-                } else if managedReaderSetupIssue == nil && (costEstimate != nil || pdfPageEstimate != nil) {
-                    GroupBox("Cost Estimate") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("Files:").foregroundStyle(.primary)
-                                Spacer()
-                                Text("\(droppedFiles.count)")
-                            }
-                            if let pdf = pdfPageEstimate {
-                                HStack {
-                                    Text("PDF pages (\(droppedPDFPageCount) in \(droppedPDFFileCount) PDF\(droppedPDFFileCount == 1 ? "" : "s"), direct):")
-                                        .foregroundStyle(.primary)
-                                    Spacer()
-                                    Text(pdf.totalStandardFormatted)
-                                        .accessibilityIdentifier("ap.ocr.pdfPageCost")
-                                }
-                            }
-                            if let est = costEstimate {
-                                if pdfPageEstimate != nil {
-                                    HStack {
-                                        Text("Images:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text("\(est.fileCount)")
-                                    }
-                                }
-                                if !preOCRedInput {
-                                    HStack {
-                                        Text("OCR + classification:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.ocrFormatted)
-                                    }
-                                }
-                                if preOCRedInput && (enableTagging || enableCollectionSegmentation) {
-                                    HStack {
-                                        Text("Classification (text-only):").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.classificationFormatted)
-                                    }
-                                }
-                                if taggingMode == .automatic {
-                                    HStack {
-                                        Text("Tagging (~\(max(1, est.fileCount / 3)) segments):").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.taggingFormatted)
-                                    }
-                                }
-                                taggingCallRows(est)
-                                if enableCollectionSegmentation {
-                                    HStack {
-                                        Text("Collection ID:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.collectionFormatted)
-                                    }
-                                }
-                                if est.rotationCost > 0 {
-                                    HStack {
-                                        Text("Rotation:").foregroundStyle(.primary)
-                                        Spacer()
-                                        Text(est.rotationFormatted)
-                                    }
-                                }
-                            }
-                            segmentationCostLine
-                            Divider()
-                            HStack {
-                                Text(preOCRedInput ? "Total (standard):" : "Whole-page estimate (standard):").fontWeight(.medium)
-                                Spacer()
-                                Text(CostEstimate.money(CostEstimator.runTotal(
-                                    images: costEstimate, directPDFPages: pdfPageEstimate, batch: false)
-                                    + (segmentationRow?.apiDollars ?? 0)))
-                                    .fontWeight(.medium)
-                                    .accessibilityIdentifier("ap.ocr.standardTotal")
-                            }
-                            if effectiveBatchMode && costEstimate != nil {
-                                HStack {
-                                    Text(pdfPageEstimate == nil ? "Whole-page estimate (batch):" : "Whole-page estimate (batch images + direct PDF pages):")
-                                        .foregroundStyle(.primary)
-                                    Spacer()
-                                    // Segmentation windows are never batched, so they add the same dollars.
-                                    Text(CostEstimate.money(CostEstimator.runTotal(
-                                        images: costEstimate, directPDFPages: pdfPageEstimate, batch: true)
-                                        + (segmentationRow?.apiDollars ?? 0)))
-                                        .accessibilityIdentifier("ap.ocr.batchTotal")
-                                }
-                            }
-                            if !useGateway && !useLocalAgent && !useAppleVision && !preOCRedInput
-                                && effectiveModel.measuredModel.provider == .gemini {
-                                // W41.app-ocr-default-fu1 — a refused page is read again, outside the totals above.
-                                let range = OCRRefusalFallback.pageCostRange(imageScale: imageScale / 100.0)
-                                Text("Pages Gemini refuses are read by a second reader: \(CostEstimate.money(range.lowerBound))–\(CostEstimate.money(range.upperBound)) a page with a key, free with a Claude subscription. Not in the totals.")
-                                    .font(.caption2)
-                                    .foregroundStyle(.primary)
-                                    .accessibilityIdentifier("ap.ocr.secondReaderCost")
-                            }
-                            if let line = ContainerLabelCapture.estimateNote(gateway: useGateway ? currentGatewayConfig : nil,
-                                                                             preOCRedInput: preOCRedInput) {
-                                // W47.ct-label-cost — which photos are labels is known only once they are read.
-                                Text(line)
-                                    .font(.caption2)
-                                    .foregroundStyle(.primary)
-                                    .accessibilityIdentifier("ap.ocr.labelReadCost")
-                            }
-                            if pageKindsActive && !droppedFiles.isEmpty {
-                                PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                     runDefault: pageKindRunDefault, runModel: effectiveModel)
-                            }
-                            if allowsPageReaders && !droppedFiles.isEmpty {
-                                InstitutionalComputeImportControl(imported: $institutionalComputeImport)
-                            }
-                            let cascade = OCRCascade(routeID: ocrCascadeRoute, onDisagreement: ocrCascadeOnDisagreement)
-                            if (!useGateway || currentGatewayConfig?.localEscalates == true) && !useLocalAgent && !preOCRedInput,
-                               cascade.applies(to: effectiveModel.provider, model: effectiveModel),
-                               let target = cascade.escalationModel,
-                               let page = cascade.pageCost(imageScale: imageScale / 100.0) {
-                                // W41.app-ocr-cascade — escalated pages are read again, outside the totals above.
-                                Text("Pages \(effectiveModel.displayName) fails\(cascade.onDisagreement ? ", or whose word count disagrees with Apple Vision's," : "") are read again by \(target.provider.rawValue) · \(target.displayName): about \(CostEstimate.money(page)) a page. Not in the totals.")
-                                    .font(.caption2)
-                                    .foregroundStyle(.primary)
-                                    .accessibilityIdentifier("ap.ocr.cascadeCost")
-                            }
-                            Text(useGateway ? "Estimates based on user-provided pricing. Actual gateway costs may differ." : "Estimates calibrated from actual API usage with high-resolution archival photos. Actual costs may vary with image resolution.")
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
-                                .padding(.top, 2)
-                            if let t = timeEstimate {
-                                Divider()
-                                timeEstimateRow(t)
-                                Text("Processing time only (no user interaction). OCR \(t.ocrFormatted)\(t.rotationSeconds > 0 ? " · rotation \(t.rotationFormatted) (overlaps OCR)" : "")\(taggingMode.llmTags ? " · tagging \(t.taggingFormatted)" : "").")
-                                    .font(.caption2).foregroundStyle(.primary)
-                            }
-                        }
-                        .padding(4)
-                    }
+                // Cost estimate (collapsed to 2 lines — cost + time — with "Show breakdown", W52.ux-processor-calm)
+                costEstimateSection
+
+                if let clusterImportProblem {
+                    Text(clusterImportProblem)
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.ocr.institutionalComputeProblem")
+                }
+
+                if institutionalComputeImport != nil
+                    || (allowsPageReaders && !droppedFiles.isEmpty
+                        && settingsStore.resolver(at: outputDirectory).resolve(.cluster).value.bool == true) {
+                    InstitutionalComputeImportControl(imported: $institutionalComputeImport)
                 }
 
                 if unavailableOpenRouterSelection == nil {
@@ -1231,6 +1024,288 @@ struct OCRView: View {
                     }
                     .padding(4)
                 }
+            }
+        }
+    }
+
+    /// Concise reader name for the compact Setup summary box.
+    private var setupReaderSummary: String {
+        if useAppleVision {
+            return usesSystemReader ? "macOS on-device model" : "Apple Vision (this Mac)"
+        }
+        if useLocalAgent {
+            return "\(localAgentTool.displayName) (CLI)"
+        }
+        if useGateway {
+            if let managed = ManagedOCRModel(rawValue: gatewayManagedModel) {
+                return "\(managed.model.name) (this Mac)"
+            }
+            let name = gatewayDisplayName.isEmpty ? "Gateway" : gatewayDisplayName
+            return gatewayReadsOnThisMac ? "\(name) (local)" : "\(name) (gateway)"
+        }
+        return "\(selectedProvider.rawValue) · \(selectedModel.displayName)"
+    }
+
+    /// Collapsed 2-line Cost Estimate (cost + time) with an on-demand "Show breakdown" toggle (W52.ux-processor-calm).
+    @ViewBuilder private var costEstimateSection: some View {
+        if let warning = unavailableOpenRouterSelection, !droppedFiles.isEmpty {
+            GroupBox("Cost Estimate") {
+                Text(warning)
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.ocr.openRouterEstimateUnavailable")
+            }
+        } else if useAppleVision && !droppedFiles.isEmpty {
+            GroupBox("Cost Estimate") {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Image(systemName: "cpu").foregroundStyle(.secondary)
+                        Text(visionUseLLMJudgment && costEstimate != nil
+                             ? "Free reading · text steps \(CostEstimate.money((costEstimate?.totalStandard ?? 0) + (segmentationRow?.apiDollars ?? 0)))"
+                             : "Free — runs on this Mac")
+                            .fontWeight(.medium)
+                            .accessibilityIdentifier("ap.ocr.appleVisionCost")
+                        Spacer()
+                    }
+                    if visionWorkflowIsSupported, let estimate = timeEstimate, estimate.totalSeconds > 0 {
+                        timeEstimateRow(estimate)
+                    }
+                    Button(showCostBreakdown ? "Hide breakdown" : "Show breakdown") {
+                        showCostBreakdown.toggle()
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("ap.ocr.costBreakdownToggle")
+
+                    if showCostBreakdown {
+                        Divider()
+                        Text(visionWorkflowIsSupported
+                             ? (visionUseLLMJudgment
+                                ? "Vision transcribes locally. The selected LLM receives text only for judgement — never page images."
+                                : visionLocalAutoDate
+                                  ? "Apple Vision and Auto Date run on this Mac without an API key."
+                                  : "Apple Vision transcribes locally with no API key or network request.")
+                             : "Apple Vision can transcribe without an API key. See the message by Start to continue.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        if visionUseLLMJudgment && OpenRouterRoute.isUnpriced(selectedModel) {
+                            Text(OpenRouterRoute.unpricedEstimateMessage).font(.caption)
+                        } else if visionUseLLMJudgment, let est = costEstimate {
+                            HStack {
+                                Text("Text-only judgement:").foregroundStyle(.primary)
+                                Spacer()
+                                Text(est.classificationFormatted)
+                            }
+                            if taggingMode == .automatic {
+                                HStack {
+                                    Text("Tags / dates:").foregroundStyle(.primary)
+                                    Spacer()
+                                    Text(est.taggingFormatted)
+                                }
+                            }
+                            taggingCallRows(est)
+                            if enableCollectionSegmentation {
+                                HStack {
+                                    Text("Collection ID:").foregroundStyle(.primary)
+                                    Spacer()
+                                    Text(est.collectionFormatted)
+                                }
+                            }
+                        }
+                        segmentationCostLine
+                        if pageKindsActive {
+                            PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
+                                                 runDefault: pageKindRunDefault, runModel: effectiveModel)
+                        }
+                    }
+                }
+                .padding(4)
+            }
+        } else if useLocalAgent && !droppedFiles.isEmpty {
+            GroupBox("Cost Estimate") {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Image(systemName: "terminal").foregroundStyle(.secondary)
+                        Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
+                            .fontWeight(.medium)
+                            .accessibilityIdentifier("ap.ocr.localAgentCost")
+                        Spacer()
+                    }
+                    if let t = timeEstimate { timeEstimateRow(t) }
+                    Button(showCostBreakdown ? "Hide breakdown" : "Show breakdown") {
+                        showCostBreakdown.toggle()
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("ap.ocr.costBreakdownToggle")
+                    if showCostBreakdown {
+                        Divider()
+                        Text(claudeUsage.costDetail(binary: claudeBinary, tool: localAgentTool))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("ap.ocr.localAgentPacing")
+                        segmentationCostLine
+                    }
+                }
+                .padding(4)
+            }
+        } else if openRouterUnpriced && !droppedFiles.isEmpty {
+            GroupBox("Cost Estimate") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(OpenRouterRoute.unpricedEstimateMessage)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("ap.ocr.openRouterUnpriced")
+                    segmentationCostLine
+                }
+                .padding(4)
+            }
+        } else if useGateway && !gatewayHasCosts && !droppedFiles.isEmpty {
+            GroupBox("Cost Estimate") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Enter model pricing in Settings › Advanced to see cost estimates.")
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                    segmentationCostLine
+                }
+                .padding(4)
+            }
+        } else if managedReaderSetupIssue == nil && (costEstimate != nil || pdfPageEstimate != nil) {
+            GroupBox("Cost Estimate") {
+                VStack(alignment: .leading, spacing: 4) {
+                    let stdTotal = CostEstimate.money(CostEstimator.runTotal(
+                        images: costEstimate, directPDFPages: pdfPageEstimate, batch: false)
+                        + (segmentationRow?.apiDollars ?? 0))
+                    HStack {
+                        Text(preOCRedInput ? "Est. cost:" : "Est. cost (\(droppedFiles.count) file\(droppedFiles.count == 1 ? "" : "s")):")
+                            .fontWeight(.medium)
+                        Spacer()
+                        Text(stdTotal)
+                            .fontWeight(.medium)
+                            .accessibilityIdentifier("ap.ocr.standardTotal")
+                    }
+                    if effectiveBatchMode && costEstimate != nil {
+                        HStack {
+                            Text("Batch estimate:")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(CostEstimate.money(CostEstimator.runTotal(
+                                images: costEstimate, directPDFPages: pdfPageEstimate, batch: true)
+                                + (segmentationRow?.apiDollars ?? 0)))
+                                .font(.caption)
+                                .accessibilityIdentifier("ap.ocr.batchTotal")
+                        }
+                    }
+                    if let t = timeEstimate {
+                        timeEstimateRow(t)
+                    }
+                    Button(showCostBreakdown ? "Hide breakdown" : "Show breakdown") {
+                        showCostBreakdown.toggle()
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("ap.ocr.costBreakdownToggle")
+
+                    if showCostBreakdown {
+                        Divider()
+                        if let pdf = pdfPageEstimate {
+                            HStack {
+                                Text("PDF pages (\(droppedPDFPageCount) in \(droppedPDFFileCount) PDF\(droppedPDFFileCount == 1 ? "" : "s"), direct):")
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Text(pdf.totalStandardFormatted)
+                                    .accessibilityIdentifier("ap.ocr.pdfPageCost")
+                            }
+                            .font(.caption)
+                        }
+                        if let est = costEstimate {
+                            Group {
+                                if pdfPageEstimate != nil {
+                                    HStack {
+                                        Text("Images:")
+                                        Spacer()
+                                        Text("\(est.fileCount)")
+                                    }
+                                }
+                                if !preOCRedInput {
+                                    HStack {
+                                        Text("OCR + classification:")
+                                        Spacer()
+                                        Text(est.ocrFormatted)
+                                    }
+                                }
+                                if preOCRedInput && (enableTagging || enableCollectionSegmentation) {
+                                    HStack {
+                                        Text("Classification (text-only):")
+                                        Spacer()
+                                        Text(est.classificationFormatted)
+                                    }
+                                }
+                                if taggingMode == .automatic {
+                                    HStack {
+                                        Text("Tagging (~\(max(1, est.fileCount / 3)) segments):")
+                                        Spacer()
+                                        Text(est.taggingFormatted)
+                                    }
+                                }
+                                taggingCallRows(est)
+                                if enableCollectionSegmentation {
+                                    HStack {
+                                        Text("Collection ID:")
+                                        Spacer()
+                                        Text(est.collectionFormatted)
+                                    }
+                                }
+                                if est.rotationCost > 0 {
+                                    HStack {
+                                        Text("Rotation:")
+                                        Spacer()
+                                        Text(est.rotationFormatted)
+                                    }
+                                }
+                            }
+                            .font(.caption)
+                        }
+                        segmentationCostLine.font(.caption)
+                        if !useGateway && !useLocalAgent && !useAppleVision && !preOCRedInput
+                            && effectiveModel.measuredModel.provider == .gemini {
+                            let range = OCRRefusalFallback.pageCostRange(imageScale: imageScale / 100.0)
+                            Text("Pages Gemini refuses are read by a second reader: \(CostEstimate.money(range.lowerBound))–\(CostEstimate.money(range.upperBound)) a page with a key, free with a Claude subscription. Not in the totals.")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("ap.ocr.secondReaderCost")
+                        }
+                        if let line = ContainerLabelCapture.estimateNote(gateway: useGateway ? currentGatewayConfig : nil,
+                                                                         preOCRedInput: preOCRedInput) {
+                            Text(line)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("ap.ocr.labelReadCost")
+                        }
+                        if pageKindsActive && !droppedFiles.isEmpty {
+                            PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
+                                                 runDefault: pageKindRunDefault, runModel: effectiveModel)
+                        }
+                        let cascade = OCRCascade(routeID: ocrCascadeRoute, onDisagreement: ocrCascadeOnDisagreement)
+                        if (!useGateway || currentGatewayConfig?.localEscalates == true) && !useLocalAgent && !preOCRedInput,
+                           cascade.applies(to: effectiveModel.provider, model: effectiveModel),
+                           let target = cascade.escalationModel,
+                           let page = cascade.pageCost(imageScale: imageScale / 100.0) {
+                            Text("Pages \(effectiveModel.displayName) fails\(cascade.onDisagreement ? ", or whose word count disagrees with Apple Vision's," : "") are read again by \(target.provider.rawValue) · \(target.displayName): about \(CostEstimate.money(page)) a page. Not in the totals.")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("ap.ocr.cascadeCost")
+                        }
+                        if let t = timeEstimate {
+                            Text("Processing time only: OCR \(t.ocrFormatted)\(t.rotationSeconds > 0 ? " · rotation \(t.rotationFormatted)" : "")\(taggingMode.llmTags ? " · tagging \(t.taggingFormatted)" : "").")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Text(useGateway ? "Estimates based on user-provided pricing. Actual gateway costs may differ." : "Estimates calibrated from actual API usage with archival photos.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(4)
             }
         }
     }
@@ -1526,6 +1601,11 @@ struct OCRView: View {
             let sourcesByName = Dictionary(grouping: displayedSources, by: \.lastPathComponent)
             if pages.count == 1 {
                 Text("This page may have read poorly.")
+                Text("Why flagged: low reading confidence or disagreement with a quick check. Click Inspect to compare against the scan, or use Processing ▸ Improve OCR on Flagged Files… to re-read with a stronger model.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.ocr.flaggedRemediation")
                 inspectFlaggedPage(page, qualified: (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1)
             } else {
                 let expanded = expandedFlaggedRunID == processor.completedRunFirstJobID
@@ -1537,6 +1617,11 @@ struct OCRView: View {
                 }
                 .accessibilityValue(expanded ? "Expanded" : "Collapsed")
                 .accessibilityIdentifier("ap.ocr.flaggedPages")
+                Text("Why flagged: low reading confidence or disagreement with a quick check. Inspect any page below, or use Processing ▸ Improve OCR on Flagged Files… to re-read them.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.ocr.flaggedRemediation")
                 if expanded {
                     ForEach(pages) { page in
                         let qualified = (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1
@@ -1894,7 +1979,6 @@ struct OCRView: View {
         var seen = Set(foldersBeyondDepth)
         foldersBeyondDepth.append(contentsOf: intake.foldersBeyondDepth.filter { seen.insert($0).inserted })
         guard !intake.files.isEmpty else { return .refused(repeatedIntakeNote ?? noFiles) }
-        offerCollectionInterviewForPendingIntake()
         return .added(intake.files.count)
     }
 
@@ -1962,18 +2046,26 @@ struct OCRView: View {
         outputDirectory = url
     }
 
-    private func offerCollectionInterviewForPendingIntake() {
-        #if DEBUG
-        // Other UI journeys use disposable output folders to test workflows after collection setup.
-        if ProcessorUITestConfiguration.isActive && !ProcessorUITestConfiguration.offersCollectionInterview { return }
-        #endif
-        guard showingPendingIntake, !droppedFiles.isEmpty, !processor.isProcessing, !isInReviewMode,
-              let folder = outputDirectory, collectionInterview == nil else { return }
-        let path = folder.standardizedFileURL.path
-        guard !offeredCollectionInterviewPaths.contains(path),
-              CollectionSettingsFile.read(in: folder) == .missing else { return }
-        offeredCollectionInterviewPaths.insert(path)
-        collectionInterview = .collection(folder)
+    private func pickInstitutionalComputeFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.prompt = "Use This Folder"
+        panel.message = "Choose the output folder of an institutional-computing run: the folder that holds its _meta folder."
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        Task {
+            guard await CloudDriveWarning.confirmUse(of: [folder]) else { return }
+            clusterImportProblem = nil
+            let result = await Task.detached { Result { try InstitutionalComputeImport.load(folder: folder) } }.value
+            switch result {
+            case .success(let loaded) where loaded.count == 0:
+                clusterImportProblem = "\(folder.lastPathComponent) has no page with an image hash, cluster name and text to match. Use output from the institutional-computing kit."
+            case .success(let loaded):
+                institutionalComputeImport = loaded
+            case .failure(let error):
+                clusterImportProblem = error.localizedDescription
+            }
+        }
     }
 
     private func isImageFile(_ url: URL) -> Bool {
@@ -2139,6 +2231,7 @@ struct OCRView: View {
     }
 
     private func runProcessing(confirmedMonthlyLimit: Bool = false, verifiedCodexBinary: String? = nil) {
+        OCRProcessor.requestNotificationPermissionIfNeeded()
         refreshSystemReaderAvailability()
         guard canStartProcessing, let outDir = outputDirectory else { return }
         // A confirmation sheet may have been open while a key or sign-in changed. Check again

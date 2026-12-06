@@ -42,10 +42,21 @@ struct SettingsCaptureTab: View {
                 .accessibilityIdentifier("ap.settings.readContainerLabels")
                 .id(SettingsSearchDestination.captureLabels)
                 if readContainerLabels {
-                    Text(labelReaderStatus)
-                        .font(.caption).foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.settings.labelReader")
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(labelReaderStatus)
+                            .font(.caption).foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.settings.labelReader")
+                        Spacer(minLength: 8)
+                        if ManagedGemma.supported && !gemma.installed && !gemma.installing {
+                            Button("Download Gemma 3 12B…") { gemma.download() }
+                                .controlSize(.small)
+                                .accessibilityIdentifier("ap.settings.capture.downloadGemma")
+                        }
+                    }
+                    if gemma.installStatus != nil {
+                        ManagedGemmaBanner(reader: gemma)
+                    }
                 }
             }
             Section {

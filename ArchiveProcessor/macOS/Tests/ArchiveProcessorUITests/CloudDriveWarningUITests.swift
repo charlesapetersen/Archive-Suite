@@ -24,17 +24,12 @@ final class CloudDriveWarningUITests: XCTestCase {
         app.launchEnvironment["ARCHIVE_CLOUD_WARNING_TEST_PATH"] = input.path
         app.launch()
 
-        let launchWarning = app.staticTexts["Keep files for this app stored locally"].firstMatch
-        XCTAssertTrue(launchWarning.waitForExistence(timeout: 10), app.debugDescription)
-        let shot = fm.temporaryDirectory.appendingPathComponent("processor-cloud-warning-\(UUID()).png")
-        try app.screenshot().pngRepresentation.write(to: shot)
-        print("[shot] processor-first-launch-warning: wrote \(shot.path)")
-        app.buttons["OK"].firstMatch.click()
-        app.terminate()
-        app.launch()
+        // W52.ux-processor-calm: cold launch never stacks the unconditional local-storage modal;
+        // the warning is contextual when the user actually selects files inside a cloud drive.
         let addFiles = app.buttons["Add Files…"].firstMatch
-        XCTAssertTrue(addFiles.waitForExistence(timeout: 10))
-        XCTAssertFalse(launchWarning.exists)
+        XCTAssertTrue(addFiles.waitForExistence(timeout: 10), app.debugDescription)
+        let launchWarning = app.staticTexts["Keep files for this app stored locally"].firstMatch
+        XCTAssertFalse(launchWarning.exists, "Cold launch must not show unconditional cloud-drive warning")
 
         func pickInput() {
             addFiles.click()

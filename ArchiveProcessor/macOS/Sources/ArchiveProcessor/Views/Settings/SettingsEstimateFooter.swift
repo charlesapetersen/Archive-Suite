@@ -128,7 +128,7 @@ struct SettingsEstimateFooter: View {
                 Button(showDetails ? "Hide details" : "Details") { showDetails.toggle() }
                     .controlSize(.small)
                     .accessibilityIdentifier("ap.settings.estimate.details")
-                Button("Compare routes & trade-offs…") { showSheet = true }
+                Button("Accuracy & Cost Advisor…") { showSheet = true }
                     .controlSize(.small)
                     .accessibilityIdentifier("ap.settings.compareRoutes")
             }

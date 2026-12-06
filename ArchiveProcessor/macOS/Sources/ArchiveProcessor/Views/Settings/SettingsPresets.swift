@@ -8,6 +8,9 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The 3 historian presets shown in Settings › Processing (Cluster / Slurm / HPC lives in Advanced/Advisor).
+    static let historianPresets: [WorkflowPreset] = [.fastFree, .localHD, .cloud]
+
     var title: String {
         switch self {
         case .fastFree: return "Fast & Free"
@@ -134,7 +137,7 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
             ReaderChoice.direct(provider, ModelSelectionStore.shared.model(for: provider).id).apply(d)
         case .cluster:
             let on = scope.store.resolver(for: nil).resolve(.cluster).value.bool ?? false
-            scope.set(.cluster, .bool(!on))
+            scope.set(.cluster, .bool(!on))   // side effect: Cluster lives in Advanced/Advisor
         }
     }
 }
@@ -168,7 +171,7 @@ struct WorkflowPresetRow: View {
         let grayOffMac = ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true)
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                ForEach(WorkflowPreset.allCases) { preset in
+                ForEach(WorkflowPreset.historianPresets) { preset in
                     let on = preset.matches(cluster: cluster)
                     let unavailable = preset.unavailableReason(grayOffMac: grayOffMac)
                     Button {

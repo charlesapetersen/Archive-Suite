@@ -4256,8 +4256,13 @@ extension OCRProcessor {
         return OCRPostCorrection(apiKey: key)
     }
 
-    /// Request notification permission (call once at app launch).
-    static func requestNotificationPermission() {
+    private static var didRequestNotificationPermission = false
+
+    /// Request notification permission once when the first processing run starts (W52.ux-processor-calm:
+    /// deferred from cold launch so first-run stays calm).
+    static func requestNotificationPermissionIfNeeded() {
+        guard !didRequestNotificationPermission, !KeychainHelper.isHeadlessTestMode else { return }
+        didRequestNotificationPermission = true
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
     /// Post a local notification summarizing the completed run.

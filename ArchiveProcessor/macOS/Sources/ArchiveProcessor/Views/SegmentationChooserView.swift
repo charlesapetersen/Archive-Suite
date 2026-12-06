@@ -54,7 +54,7 @@ struct SegmentationChooserView: View {
                 if rows.isEmpty { Text("Full manual").tag(SegmentationApproach.manual.rawValue) }
             } label: {
                 HStack {
-                    Text("Segmentation")
+                    Text("Document grouping")
                     HelpButton(text: "Group pages by hand or review the model’s suggested document breaks.", handbook: .documentBreaks)
                 }
             }
@@ -112,12 +112,9 @@ struct SegmentationChooserView: View {
                         .accessibilityIdentifier("ap.segmentation.tierNote")
                 }
             } else {
-                Text("The segmentation figures are missing from this build; only Full manual is offered.")
+                Text("The document grouping figures are missing from this build; only Full manual is offered.")
                     .font(.caption2).foregroundStyle(.primary)
             }
-            SettingsAdvisorButton(title: "Compare routes & trade-offs…", pages: pageCount)
-                .controlSize(.small)
-                .accessibilityIdentifier("ap.segmentation.openSettingsSheet")
         }
         .sheet(isPresented: Binding(get: { !wizardSpecs.isEmpty }, set: { if !$0 { wizardSpecs = [] } })) {
             ProviderKeyWizard(specs: wizardSpecs) {

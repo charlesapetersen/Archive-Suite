@@ -3,44 +3,31 @@ import ProcessorCore
 import XCTest
 
 final class FirstLaunchOnboardingTests: XCTestCase {
-    func testKeychainExplanationWaitsForLocalStorageAlertToDismiss() {
+    func testQuickStartOpensDirectlyWithoutStackedModals() {
         var onboarding = FirstLaunchOnboarding()
-        var beforeNotice = onboarding
-        XCTAssertNil(beforeNotice.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: true, needsKeyWizard: false))
-        XCTAssertTrue(onboarding.beginLocalStorageNotice())
-        XCTAssertFalse(onboarding.beginLocalStorageNotice())
+        XCTAssertEqual(onboarding.takeNextSheet(
+            needsGeneralInterview: true, needsKeyWizard: true), .generalInterview)
+        // While Quick Start is in flight, no second sheet can stack on top of it.
         XCTAssertNil(onboarding.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: true, needsKeyWizard: false))
+            needsGeneralInterview: false, needsKeyWizard: true))
 
-        onboarding.localStorageNoticeDidFinish()
-        XCTAssertEqual(onboarding.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: true, needsKeyWizard: false), .keychainExplanation)
-        // “Got It” can update the preference before SwiftUI finishes dismissing the sheet.
-        XCTAssertNil(onboarding.takeNextSheet(
-            needsKeychainExplanation: false, needsGeneralInterview: true, needsKeyWizard: false))
         onboarding.sheetDidDismiss()
-        XCTAssertEqual(onboarding.takeNextSheet(
-            needsKeychainExplanation: false, needsGeneralInterview: true, needsKeyWizard: false), .generalInterview)
+        // Quick Start already offered key setup, so dismissing it when hasSeenKeyOnboarding is true yields nil.
+        XCTAssertNil(onboarding.takeNextSheet(
+            needsGeneralInterview: false, needsKeyWizard: false))
     }
 
-    func testSkippedNoticeReleasesTheWizardAndLaterFilesEntryCanOfferTheExplanation() {
+    func testKeyWizardShowsOnlyWhenQuickStartAlreadySeenAndNoKeyExists() {
         var onboarding = FirstLaunchOnboarding()
-        XCTAssertTrue(onboarding.beginLocalStorageNotice())
-        // A previously acknowledged local-storage notice returns immediately.
-        onboarding.localStorageNoticeDidFinish()
         XCTAssertEqual(onboarding.takeNextSheet(
-            needsKeychainExplanation: false, needsGeneralInterview: false, needsKeyWizard: true), .keyWizard)
+            needsGeneralInterview: false, needsKeyWizard: true), .keyWizard)
         XCTAssertNil(onboarding.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: false, needsKeyWizard: true))
+            needsGeneralInterview: false, needsKeyWizard: true))
 
         onboarding.sheetDidDismiss()
-        XCTAssertEqual(onboarding.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: false, needsKeyWizard: true), .keychainExplanation)
-        onboarding.sheetDidDismiss()
-        // An interaction that dismisses a sheet without acknowledging it cannot immediately reopen it.
+        // Dismissing a sheet without completing it cannot immediately reopen it in the same session.
         XCTAssertNil(onboarding.takeNextSheet(
-            needsKeychainExplanation: true, needsGeneralInterview: false, needsKeyWizard: true))
+            needsGeneralInterview: false, needsKeyWizard: true))
     }
 }
 #endif

@@ -176,7 +176,6 @@ struct SettingsView: View {
     @ViewBuilder private func content(_ t: SettingsTab) -> some View {
         switch t {
         case .processing: SettingsProcessingTab(showAdvanced: { tab = .advanced })
-        case .appearance: SettingsAppearanceTab()
         case .output: SettingsOutputTab()
         case .capture: SettingsCaptureTab()
         case .models: SettingsModelsTab()

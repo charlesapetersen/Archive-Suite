@@ -25,7 +25,6 @@ struct ContentView: View {
 #endif
     @AppStorage(DefaultsKeys.hasSeenKeyOnboarding) private var hasSeenKeyOnboarding = false
     @AppStorage(DefaultsKeys.hasSeenGeneralInterview) private var hasSeenGeneralInterview = false
-    @AppStorage(DefaultsKeys.keychainExplained) private var keychainExplained = false
     @State private var onboardingSheet: FirstLaunchOnboarding.Sheet?
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
@@ -36,7 +35,7 @@ struct ContentView: View {
         return ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath)
     }
 
-    enum Mode: String, CaseIterable { case files = "Process Files", live = "Live Capture", tools = "Tools" }
+    enum Mode: String, CaseIterable { case files = "Process Files", live = "Live Capture" }
 
     var body: some View {
         Group {
@@ -175,14 +174,6 @@ struct ContentView: View {
             SegmentationProofDriver.runIfRequested()         // PAID (cents) W36 one real folder through real models
 #endif
             Task { @MainActor in
-                if firstLaunchOnboarding.beginLocalStorageNotice() {
-                    // This runs an AppKit modal loop. Only release the sheets after it returns.
-                    CloudDriveWarning.showAtFirstLaunch(
-                        testLaunch: KeychainHelper.isHeadlessTestMode,
-                        title: "Keep files for this app stored locally"
-                    )
-                    firstLaunchOnboarding.localStorageNoticeDidFinish()
-                }
                 presentNextOnboardingSheet()
             }
         }
@@ -217,15 +208,10 @@ struct ContentView: View {
             presentNextOnboardingSheet()
         }) { sheet in
             switch sheet {
-            case .keychainExplanation:
-                KeychainExplanationSheet {
-                    keychainExplained = true
-                    onboardingSheet = nil
-                }
             case .generalInterview:
                 GeneralInterviewView {
                     hasSeenGeneralInterview = true
-                    hasSeenKeyOnboarding = true   // the interview offers the key wizard itself
+                    hasSeenKeyOnboarding = true   // Quick Start offers key setup itself
                     onboardingSheet = nil
                 }
             case .keyWizard:
@@ -253,7 +239,7 @@ struct ContentView: View {
                     ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 320)
+                .frame(width: 240)
                 .accessibilityIdentifier("ap.mode.picker")   // finds the main window in every mode (UI tests)
 #if DEBUG
                 if let url = ProcessorUITestConfiguration.shortcutInput {
@@ -282,7 +268,7 @@ struct ContentView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
 
-            if gemma.offerVisible || gemma.installStatus != nil && readContainerLabels {
+            if mode == .live && readContainerLabels && (gemma.offerVisible || gemma.installStatus != nil) {
                 ManagedGemmaBanner(reader: gemma)
             }
             Divider()
@@ -292,8 +278,6 @@ struct ContentView: View {
                 OCRView(processor: processor, capture: capture)
             case .live:
                 LiveCaptureView(session: capture, processor: processor, liveProc: capture.liveProcessor, onProcess: { mode = .files })
-            case .tools:
-                ToolsView()
             }
         }
         .frame(minWidth: 900, minHeight: 700)
@@ -306,7 +290,6 @@ struct ContentView: View {
 #endif
         let isHeadless = KeychainHelper.isHeadlessTestMode
         guard let next = firstLaunchOnboarding.takeNextSheet(
-            needsKeychainExplanation: mode == .files && !keychainExplained,
             needsGeneralInterview: askedByUITest || (!isHeadless && !hasSeenGeneralInterview),
             needsKeyWizard: !isHeadless && !hasSeenKeyOnboarding
                 && !MacInventory.keyAccounts.contains { KeychainHelper.exists(account: $0.account) }

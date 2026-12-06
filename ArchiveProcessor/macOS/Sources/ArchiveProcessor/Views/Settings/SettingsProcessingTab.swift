@@ -31,6 +31,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw = SegmentationApproach.defaultApproach.rawValue
     @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var chatGPTRoute: ChatGPTRoute = .apiKey
     @AppStorage(DefaultsKeys.outputDirectory) private var outputPath = ""
+    @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = AppAppearance.defaultValue
     @ObservedObject private var modelStore = ModelSelectionStore.shared
 
     @State private var keyed: Set<LLMProvider> = []
@@ -41,6 +42,7 @@ struct SettingsProcessingTab: View {
     @State private var interview: SettingsAdvisor.Target?
     @State private var projectToAsk: UUID?
     @State private var defaultsTick = 0
+    @State private var scopeExpanded = false
 
     private var taggingMode: TaggingMode { TaggingMode.fromPreference(taggingModeRaw) }
     private var segmentationPlan: SegmentationPlan {
@@ -65,6 +67,7 @@ struct SettingsProcessingTab: View {
                 documentsSection
                 datesSection
                 spendingSection
+                appearanceSection
             }
             .formStyle(.grouped)
             // On a view of its own: two sheets on one view present only one (the scope section holds New project's).
@@ -75,7 +78,10 @@ struct SettingsProcessingTab: View {
             SettingsEstimateFooter()
                 .id(SettingsSearchDestination.advisor)
         }
-        .onAppear(perform: reloadKeys)
+        .onAppear {
+            reloadKeys()
+            scopeExpanded = isScopeCustomized
+        }
         .onChange(of: chatGPTRoute) { _, _ in reloadKeys() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in reloadKeys() }
         // The Advanced groups' keys are plain defaults another tab writes: count them again on any change.
@@ -89,32 +95,56 @@ struct SettingsProcessingTab: View {
         segmentationRoutes = SegmentationRoutes.currentPreselecting()
     }
 
-    // MARK: Scope
+    // MARK: Scope (collapsed until customized, W52.ux-processor-calm)
+
+    private var isScopeCustomized: Bool {
+        !scope.heldKeys.isEmpty
+            || scope.doc?.projectID != nil
+            || scope.problem != nil
+            || scope.store.lastProblem != nil
+    }
+
+    private var scopeSummaryTitle: String {
+        if let folder = scope.folder {
+            if !scope.heldKeys.isEmpty {
+                return "Scope: \(folder.lastPathComponent) (\(scope.heldKeys.count) custom)"
+            }
+            if scope.doc?.projectID != nil {
+                return "Scope: \(folder.lastPathComponent) (project)"
+            }
+            return "Scope: \(folder.lastPathComponent) (inheriting defaults)"
+        }
+        return "Scope: General defaults"
+    }
 
     @ViewBuilder private var scopeSection: some View {
         Section {
-            if let folder = scope.folder {
-                Picker("Editing", selection: $scope.scope) {
-                    Text("General defaults").tag(SettingsScopeModel.Scope.general)
-                    Text("Collection: \(folder.lastPathComponent)").tag(SettingsScopeModel.Scope.collection)
-                }
-                .accessibilityIdentifier("ap.settings.scope")
-                .id(SettingsSearchDestination.scope)
-                if scope.effectiveScope == .collection { collectionRows(folder) }
-            } else {
-                Text("Choose an output folder in Process Files. Each output folder is a collection with its own settings; until then you edit your general defaults.")
-                    .font(.caption).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup(isExpanded: $scopeExpanded) {
+                if let folder = scope.folder {
+                    Picker("Editing", selection: $scope.scope) {
+                        Text("General defaults").tag(SettingsScopeModel.Scope.general)
+                        Text("Collection: \(folder.lastPathComponent)").tag(SettingsScopeModel.Scope.collection)
+                    }
+                    .accessibilityIdentifier("ap.settings.scope")
                     .id(SettingsSearchDestination.scope)
+                    if scope.effectiveScope == .collection { collectionRows(folder) }
+                } else {
+                    Text("Choose an output folder in Process Files. Each output folder is a collection with its own settings; until then you edit your general defaults.")
+                        .font(.caption).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .id(SettingsSearchDestination.scope)
+                }
+                Text("Rows with a source line under them follow this choice; the others apply to every run on this Mac.")
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let message = scope.problem ?? scope.store.lastProblem {
+                    Text(message).font(.caption).foregroundStyle(.red)
+                }
+            } label: {
+                HelpLabel(scopeSummaryTitle, help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults. API keys are never written there.")
             }
-            Text("Rows with a source line under them follow this choice; the others apply to every run on this Mac.")
-                .font(.caption2).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let message = scope.problem ?? scope.store.lastProblem {
-                Text(message).font(.caption).foregroundStyle(.red)
-            }
-        } header: {
-            HelpLabel("Scope", help: "Each output folder is a collection with its own settings, kept in its hidden “.archivesuite/collection-settings.json”. Anything you leave unchanged inherits live from its project and your general defaults, so a key you add later is used by older collections too. Use the button below a saved choice to follow its inherited setting again. API keys are never written there.")
+            .accessibilityIdentifier("ap.settings.scopeDisclosure")
+            .id(SettingsSearchDestination.scope)
         }
         .sheet(isPresented: $showNewProject, onDismiss: {
             if let id = projectToAsk { projectToAsk = nil; interview = .project(id) }
@@ -210,11 +240,11 @@ struct SettingsProcessingTab: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 4)
             }
-            LabeledContent("This Mac and how you work") {
-                Button("Answer the setup questions…") { showGeneralInterview = true }
+            LabeledContent("Quick Start") {
+                Button("Open Quick Start…") { showGeneralInterview = true }
                     .accessibilityIdentifier("ap.settings.setupQuestions")
             }
-            .help("Review the questions about this Mac, its plans and keys, spending, and how long a batch may run.")
+            .help("Choose Fast & Free on this Mac, Higher Accuracy on this Mac, or Cloud AI with an API key.")
             .id(SettingsSearchDestination.setup)
         }
     }
@@ -442,6 +472,18 @@ struct SettingsProcessingTab: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.settings.batchModeUnavailable")
             }
+        }
+    }
+
+    // MARK: Appearance (folded from 1-control Appearance tab, W52.ux-processor-calm)
+
+    @ViewBuilder private var appearanceSection: some View {
+        Section("Appearance") {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(AppAppearance.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier("ap.settings.appearance")
+            .id(SettingsSearchDestination.appearance)
         }
     }
 }

@@ -50,15 +50,14 @@ final class SettingsTabsUITests: XCTestCase {
 
     /// The controls each tab must hold, by identifier.
     private static let marks: [String: [String]] = [
-        "Processing": ["ap.settings.scope", "ap.settings.preset.fastFree", "ap.settings.readerPicker",
+        "Processing": ["ap.settings.scopeDisclosure", "ap.settings.preset.fastFree", "ap.settings.readerPicker",
                        "ap.settings.taggingMode", "ap.segmentation.picker", "ap.settings.numericDates",
-                       "ap.settings.batchMode", "ap.settings.costPane", "ap.settings.compareRoutes"],
+                       "ap.settings.batchMode", "ap.settings.appearance", "ap.settings.costPane", "ap.settings.compareRoutes"],
         "Output": ["ap.settings.pdfFormat", "ap.settings.pdfImageSize", "ap.settings.rotationMode",
                    "ap.settings.vocabulary.summary"],
         "Capture": ["ap.settings.liveProcessingMode", "ap.settings.readContainerLabels", "ap.settings.driveRelay"],
-        "Appearance": ["ap.settings.appearance"],
         "Models": ["ap.settings.localModels"],
-        "Accounts": ["ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup"],
+        "Accounts": ["ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup", "ap.settings.keychainNote"],
         "Advanced": ["ap.settings.offerExperimental", "ap.settings.postCorrection", "ap.settings.cascadeRoute",
                      "ap.sheet.forms.format", "ap.settings.advanced.resetAll"],
     ]
@@ -82,19 +81,18 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["ap.ocr.dropZone"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Resume Run"].exists)
         for mode in ["Light", "Dark"] {
-            XCTAssertTrue(app.showSettingsPanel("Appearance"))
+            XCTAssertTrue(app.showSettingsPanel("Processing"))
             let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
-            XCTAssertTrue(waitUntil { appearance.isHittable })
+            try revealControl(appearance, in: settings)
             appearance.click()
             app.menuItems[mode].click()
             XCTAssertTrue(waitUntil { appearance.value as? String == mode })
 
-            XCTAssertTrue(app.showSettingsPanel("Processing"))
             let search = settings.textFields["ap.settings.search"].firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 5))
             search.click()
             search.typeText("dark mode")
-            let result = settings.buttons["ap.settings.search.result.appearance.Appearance"].firstMatch
+            let result = settings.buttons["ap.settings.search.result.processing.Appearance"].firstMatch
             XCTAssertTrue(result.waitForExistence(timeout: 5))
             shoot(settings, "cold-settings-search-\(mode.lowercased())")
             result.click()
@@ -181,7 +179,7 @@ final class SettingsTabsUITests: XCTestCase {
 
         search.click()
         search.typeText("dark mode")
-        XCTAssertTrue(settings.buttons["ap.settings.search.result.appearance.Appearance"].firstMatch.exists)
+        XCTAssertTrue(settings.buttons["ap.settings.search.result.processing.Appearance"].firstMatch.exists)
         shoot(settings, "settings-search-appearance")
         search.typeKey(.return, modifierFlags: [])
         let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
@@ -469,6 +467,9 @@ final class SettingsTabsUITests: XCTestCase {
     }
 
     private func tour(appearance: String) throws {
+        let state = scratchRoot.appendingPathComponent("state", isDirectory: true)
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
         guard let settings = launch(["-archiveAppearance", appearance, "-APUITestKeepPagesOnMac"]) else { return }
         let buttons = XCUIApplication.settingsPanels.map { app.settingsPanelButton($0) }
         for (title, button) in zip(XCUIApplication.settingsPanels, buttons) {
@@ -535,9 +536,12 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertEqual(reset.label, "Use App Default")
         shoot(settings, "settings-collection-scope-dd-mm")
 
-        // The general defaults are untouched.
+        // Expand Scope disclosure to switch back to General defaults.
+        let scopeDisclosure = settings.descendants(matching: .any)["ap.settings.scopeDisclosure"].firstMatch
+        for _ in 0..<15 where !scopeDisclosure.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 300) }
         let scope = settings.descendants(matching: .any)["ap.settings.scope"].firstMatch
-        for _ in 0..<15 where !scope.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 300) }
+        if !scope.exists { scopeDisclosure.click() }
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
         scope.click()
         app.menuItems["General defaults"].firstMatch.click()
         let monthFirst = settings.radioButtons["MM/DD (US)"].firstMatch
@@ -789,6 +793,77 @@ final class SettingsTabsUITests: XCTestCase {
         for _ in 0..<12 where !batch.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -200) }
         XCTAssertTrue(batch.exists)
         XCTAssertFalse(batch.isEnabled)
+    }
+
+    /// W52.ux-processor-calm visual audit: captures Quick Start, Main Window (with Setup summary & 2-line Cost Estimate),
+    /// Settings (Processing, Accounts, Advanced), and Live Capture (Stage for later) for visual inspection.
+    func testCalmUXVisualAudit() throws {
+        continueAfterFailure = false
+        let sampleImage = scratchRoot.appendingPathComponent("IN/sample-page.jpg")
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64,
+            bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:])).write(to: sampleImage)
+
+        // 1. Quick Start sheet (calm 1-screen 3-choice sheet, zero stacked modals)
+        let state = scratchRoot.appendingPathComponent("state", isDirectory: true)
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
+        app.launchArguments += [
+            "-APUITestGeneralInterview",
+            "-APUITestSyntheticSuitePair",
+            "-archiveAppearance", "light",
+        ]
+        app.launch()
+        app.activate()
+        let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
+        XCTAssertTrue(main.waitForExistence(timeout: 10))
+        let quickStartTitle = app.staticTexts["ap.quickStart.title"].firstMatch
+        XCTAssertTrue(quickStartTitle.waitForExistence(timeout: 5), "Quick Start sheet must appear")
+        XCTAssertTrue(app.buttons["ap.quickStart.choice.fastFree"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["ap.quickStart.choice.higherAccuracyMac"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["ap.quickStart.choice.cloudAPI"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["ap.generalInterview.keepPreservationCopies"].firstMatch.exists)
+        app.buttons["ap.quickStart.choice.fastFree"].firstMatch.click()
+        LayoutGuard.waitUntilSettled(main)
+        shoot(main, "w52-calm-quick-start")
+        app.buttons["ap.generalInterview.save"].firstMatch.click()
+        XCTAssertTrue(quickStartTitle.waitForNonExistence(timeout: 5))
+
+        // 2. Main Window: Process Files (2-segment mode picker, Setup summary, 2-line Cost Estimate)
+        XCTAssertFalse(main.radioButtons["Tools"].exists, "Tools tab must be demoted to menu bar")
+        XCTAssertTrue(main.buttons["ap.ocr.openSettings"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(main.descendants(matching: .any)["ap.ocr.costBreakdownToggle"].firstMatch.waitForExistence(timeout: 5))
+        LayoutGuard.waitUntilSettled(main)
+        shoot(main, "w52-calm-main-window")
+
+        // 3. Live Capture: Stage for later (hidden disabled Output folder, hidden Drive off, tucked connection help)
+        let liveTab = [main.radioButtons["Live Capture"], main.buttons["Live Capture"]].first { $0.exists }
+        try XCTUnwrap(liveTab, "Live Capture tab must exist").click()
+        XCTAssertTrue(main.buttons["live.start"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(main.descendants(matching: .any)["live.outputFolder"].firstMatch.exists,
+                       "Output folder must be hidden in Stage for later mode")
+        LayoutGuard.waitUntilSettled(main)
+        shoot(main, "w52-calm-live-capture")
+
+        // 4. Settings: 6 tabs (Processing with 3 presets + collapsed Scope, Accounts with inline Keychain note, Advanced)
+        let settings = app.showSettingsWindow()
+        XCTAssertTrue(settings.exists)
+        XCTAssertFalse(app.settingsPanelButton("Appearance").exists, "Appearance tab must be folded into Processing")
+        XCTAssertFalse(settings.buttons["ap.settings.preset.cluster"].firstMatch.exists, "Cluster preset must not clutter Processing")
+        XCTAssertFalse(settings.buttons["ap.segmentation.openSettingsSheet"].firstMatch.exists, "Duplicate Advisor button must be removed")
+        LayoutGuard.waitUntilSettled(settings)
+        shoot(settings, "w52-calm-settings-processing")
+
+        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(settings.staticTexts["ap.settings.keychainNote"].firstMatch.waitForExistence(timeout: 5))
+        LayoutGuard.waitUntilSettled(settings)
+        shoot(settings, "w52-calm-settings-accounts")
+
+        XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        LayoutGuard.waitUntilSettled(settings)
+        shoot(settings, "w52-calm-settings-advanced")
     }
 
     private func revealReader(_ reader: XCUIElement, in settings: XCUIElement) {

@@ -44,6 +44,12 @@ struct SettingsAdvancedTab: View {
     @State private var checkStatus: String?
     @State private var checking = false
     @State private var confirmReset = false
+    @State private var gatewayExpanded = false
+    @State private var cliExpanded = false
+    @State private var localSegExpanded = false
+    @State private var clusterExpanded = false
+    @State private var visionTuningExpanded = false
+    @State private var downloadsExpanded = false
 
     private typealias SizingBounds = SessionProcessingConfig.Bounds
     private var selectedModel: LLMModel { modelStore.model(for: selectedProvider) }
@@ -70,6 +76,14 @@ struct SettingsAdvancedTab: View {
         .onAppear {
             keyed = Set(LLMProvider.allCases.filter { $0 != .appleVision && KeychainHelper.exists(account: $0.rawValue) })
             SessionProcessingConfig.normalizeSizingDefaults()
+            gatewayExpanded = useGateway && gatewayManagedModel.isEmpty
+            cliExpanded = useLocalAgent
+            localSegExpanded = (UserDefaults.standard.string(forKey: DefaultsKeys.localSegmenterBaseURL) ?? LocalSegmenter.defaultBaseURL) != LocalSegmenter.defaultBaseURL
+                || (UserDefaults.standard.string(forKey: DefaultsKeys.localSegmenterModelID) ?? LocalSegmenter.defaultModelID) != LocalSegmenter.defaultModelID
+            clusterExpanded = (scope.resolve(.cluster).value.bool ?? false)
+                || (scope.resolve(.fineTuning).value.string ?? FineTuningAnswer.no.rawValue) != FineTuningAnswer.no.rawValue
+            visionTuningExpanded = visionFastRecognition || visionMinimumConfidence > 0 || !visionCustomVocabulary.isEmpty
+            downloadsExpanded = scope.resolve(.placeHandOnImage).value.bool == true
         }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             keyed = Set(LLMProvider.allCases.filter { $0 != .appleVision && KeychainHelper.exists(account: $0.rawValue) })
@@ -93,11 +107,13 @@ struct SettingsAdvancedTab: View {
         }
     }
 
-    private func why(_ id: String) -> some View {
-        Text("Advanced: \(SettingsAdvanced.group(id)?.why ?? "").")
-            .font(.caption2).foregroundStyle(.primary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("ap.settings.advanced.why.\(id)")
+    private func whyHelp(_ id: String, _ base: String? = nil) -> String {
+        let reason = SettingsAdvanced.group(id)?.why.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let whySentence = reason.isEmpty ? "" : "Why Advanced: \(reason)."
+        if let base, !base.isEmpty {
+            return whySentence.isEmpty ? base : "\(base)\n\n\(whySentence)"
+        }
+        return whySentence
     }
 
     // MARK: 1. Lower-scoring and experimental
@@ -105,39 +121,42 @@ struct SettingsAdvancedTab: View {
     @ViewBuilder private var experimentalSection: some View {
         Section("Lower-scoring and experimental choices") {
             Toggle(isOn: $offerExperimental) {
-                HelpLabel("Offer lower-scoring and experimental choices", help: "Adds these choices to the Reader menu, Advisor and Re-OCR for manual selection.")
+                HelpLabel("Offer lower-scoring and experimental choices",
+                          help: whyHelp("experimental", "Adds these choices to the Reader menu, Advisor and Re-OCR for manual selection."))
             }
             .accessibilityIdentifier("ap.settings.offerExperimental")
             .id(SettingsSearchDestination.experimental)
-            why("experimental")
-            Toggle("Correct OCR against the page image", isOn: $ocrPostCorrection)
-                .accessibilityIdentifier("ap.settings.postCorrection")
-            Text("Sends the image and its text to OpenRouter for one paid check per eligible page. Some readings can get worse.")
-                .font(.caption).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("ap.settings.postCorrection.results")
+            Toggle(isOn: $ocrPostCorrection) {
+                HelpLabel("Correct OCR against the page image",
+                          help: whyHelp("post-correction", "Sends the image and its text to OpenRouter for one paid check per eligible page. Some readings can get worse."),
+                          handbook: .imageCorrection)
+            }
+            .accessibilityIdentifier("ap.settings.postCorrection")
             if ocrPostCorrection && !keyed.contains(.openrouter) {
                 Text("Save an OpenRouter key in Settings › Accounts to use this stage.")
                     .font(.caption).foregroundStyle(.primary)
             }
-            Link("Image correction benchmark", destination: Handbook.Section.imageCorrection.url)
-                .font(.caption)
-            SheetDisclosure("Which pages qualify", identifier: "ap.settings.postCorrection.details") {
-                Text("Uses Qwen3.6 27B via OpenRouter (Chutes) with your OpenRouter key, in standard Process Files runs with a direct API or Apple Vision. Batch jobs, gateway and CLI reads, imported text, multi-page PDF rebuilds, custom OCR prompts and pages read in regions are excluded. The collection's sharing settings can block this step.")
-                    .font(.caption).fixedSize(horizontal: false, vertical: true)
+            if ocrPostCorrection {
+                SheetDisclosure("Which pages qualify", identifier: "ap.settings.postCorrection.details") {
+                    Text("Uses Qwen3.6 27B via OpenRouter (Chutes) with your OpenRouter key, in standard Process Files runs with a direct API or Apple Vision. Batch jobs, gateway and CLI reads, imported text, multi-page PDF rebuilds, custom OCR prompts and pages read in regions are excluded. The collection's sharing settings can block this step.")
+                        .font(.caption).fixedSize(horizontal: false, vertical: true)
+                }
             }
-            why("post-correction")
-            LayeredToggle("Search page images for dates on this Mac (Qwen3-VL 8B)", key: .dateLocalImage)
-            why("date-local-image")
-            LayeredToggle("Find names on this Mac (every result marked low confidence)", key: .lowConfidenceNames)
-            why("low-confidence-names")
+            LayeredToggle(key: .dateLocalImage) {
+                HelpLabel("Search page images for dates on this Mac (Qwen3-VL 8B)", help: whyHelp("date-local-image"))
+            }
+            LayeredToggle(key: .lowConfidenceNames) {
+                HelpLabel("Find names on this Mac (every result marked low confidence)", help: whyHelp("low-confidence-names"))
+            }
             Group {
                 if ManagedGemma.supportedArchitecture {
-                    LayeredToggle("Find scanned newspapers' columns with DocLayout-YOLO", key: .scanNewspapersDocLayoutYOLO)
-                    Text("+4.6 points on 15 scanned newspapers; photographed newspapers keep PP-DocLayoutV3.")
-                        .font(.caption2).foregroundStyle(.primary)
-                    ScanNewspaperLayoutDownloadRow()
-                    why("scan-newspapers")
+                    LayeredToggle(key: .scanNewspapersDocLayoutYOLO) {
+                        HelpLabel("Find scanned newspapers' columns with DocLayout-YOLO",
+                                  help: whyHelp("scan-newspapers", "+4.6 points on 15 scanned newspapers; photographed newspapers keep PP-DocLayoutV3."))
+                    }
+                    if scope.resolve(.scanNewspapersDocLayoutYOLO).value.bool == true {
+                        ScanNewspaperLayoutDownloadRow()
+                    }
                 } else {
                     Text("The scanned-newspaper layout helper requires Apple silicon.")
                         .font(.caption)
@@ -150,14 +169,14 @@ struct SettingsAdvancedTab: View {
     // MARK: 2. Optional heavy downloads
 
     @ViewBuilder private var downloadsSection: some View {
-        Section("Optional heavy downloads") {
-            Group {
+        Section {
+            DisclosureGroup("Optional heavy downloads", isExpanded: $downloadsExpanded) {
                 if ManagedGemma.supportedArchitecture {
                     LayeredToggle(key: .placeHandOnImage) {
-                        HelpLabel("Place handwritten text directly on the page image", help: "Places each handwritten line's reading on the page image with hand-blla-ctc, so it can be searched and selected there. Handwritten pages already get a full text page either way.")
+                        HelpLabel("Place handwritten text directly on the page image",
+                                  help: whyHelp("place-hand", "Places each handwritten line's reading on the page image with hand-blla-ctc, so it can be searched and selected there. Handwritten pages already get a full text page either way."))
                     }
                     HandPlacerDownloadRow()
-                    why("place-hand")
                 } else {
                     Text("The handwriting placer requires Apple silicon.")
                         .font(.caption)
@@ -167,73 +186,109 @@ struct SettingsAdvancedTab: View {
         }
     }
 
-    // MARK: 3. Custom endpoints and raw fields
+    // MARK: 3. Custom endpoints, backends, and cluster
 
     @ViewBuilder private var endpointsSection: some View {
-        Section("Custom endpoints, local servers and the CLI") {
-            Text(useGateway && !gatewayManagedModel.isEmpty
-                 ? "The Reader is a model the app runs itself (Settings › Models). These fields are for your own server or gateway, kept for when you choose it again."
-                 : useGateway ? "The Reader is this gateway now." : "Choose the gateway as the Reader in Settings › Processing to read with it.")
-                .font(.caption).foregroundStyle(.primary)
-            Toggle(isOn: $gatewayLocalModel) {
-                HelpLabel("The gateway is a model on this Mac", help: "Use LM Studio, Ollama or mlx-vlm on this Mac. Reads one page at a time for free.", handbook: .localModels)
+        Section("Backends, custom endpoints & cluster") {
+            DisclosureGroup("Custom gateway & local server", isExpanded: $gatewayExpanded) {
+                Text(useGateway && !gatewayManagedModel.isEmpty
+                     ? "The Reader is a model the app runs itself (Settings › Models). These fields are for your own server or gateway, kept for when you choose it again."
+                     : useGateway ? "The Reader is this gateway now." : "Choose the gateway as the Reader in Settings › Processing to read with it.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle(isOn: $gatewayLocalModel) {
+                    HelpLabel("The gateway is a model on this Mac", help: "Use LM Studio, Ollama or mlx-vlm on this Mac. Reads one page at a time for free.", handbook: .localModels)
+                }
+                .accessibilityIdentifier("ap.settings.localModel")
+                if gatewayLocalModel { localServerRows }
+                SettingsField("Gateway URL") {
+                    TextField("Gateway URL", text: $gatewayBaseURL, prompt: Text("https://…/v1"))
+                        .onSubmit { gatewayBaseURL = GatewayConfig.normalizedBaseURL(gatewayBaseURL) }
+                }
+                .help("The gateway's base address, ending at the API version, e.g. https://aiapi-prod.stanford.edu/v1. The app adds /chat/completions itself.")
+                SettingsField("Model ID") {
+                    TextField("Model ID", text: $gatewayModelID, prompt: Text("The model name the gateway expects"))
+                }
+                SettingsField("Display name") {
+                    TextField("Display name", text: $gatewayDisplayName, prompt: Text("Shown in PDF headers"))
+                }
+                SettingsField("Input $/1M tokens") {
+                    TextField("Input $/1M tokens", value: Binding(get: { gatewayInputCost >= 0 ? gatewayInputCost : nil },
+                                                                   set: { gatewayInputCost = $0 ?? -1 }),
+                              format: .number, prompt: Text("For the cost estimate"))
+                }
+                SettingsField("Output $/1M tokens") {
+                    TextField("Output $/1M tokens", value: Binding(get: { gatewayOutputCost >= 0 ? gatewayOutputCost : nil },
+                                                                    set: { gatewayOutputCost = $0 ?? -1 }),
+                              format: .number, prompt: Text("For the cost estimate"))
+                }
+                Picker(selection: $gatewayUpstreamProvider) {
+                    ForEach(LLMProvider.allCases.filter { $0 != .appleVision }) { Text($0.rawValue).tag($0) }
+                } label: {
+                    HelpLabel("Cost profile", help: "Which provider's per-image token cost the estimate assumes. Set it to the model family your gateway fronts: a Gemini-class model uses about 6.7× more image tokens than Anthropic. Estimate only; it does not change the request.")
+                }
+                HStack {
+                    Button { applyOpenAIGatewayPreset() } label: { Label("Fill in OpenAI preset", systemImage: "sparkles") }
+                    HelpButton(text: "Fills in OpenAI’s public API address, \(Self.openAIGatewayPresetModel.displayName), and its pricing. The model supports reasoning and uses its OpenAI default. To choose a reasoning level, read with an OpenAI key directly instead. Enter your OpenAI key under Gateway in Settings › Accounts. For a different gateway, enter the URL and model ID it provides.")
+                        .accessibilityIdentifier("ap.settings.openAIPresetHelp")
+                }
             }
             .id(SettingsSearchDestination.endpoints)
-            .accessibilityIdentifier("ap.settings.localModel")
-            if gatewayLocalModel { localServerRows }
-            SettingsField("Gateway URL") {
-                TextField("Gateway URL", text: $gatewayBaseURL, prompt: Text("https://…/v1"))
-                    .onSubmit { gatewayBaseURL = GatewayConfig.normalizedBaseURL(gatewayBaseURL) }
-            }
-            .help("The gateway's base address, ending at the API version, e.g. https://aiapi-prod.stanford.edu/v1. The app adds /chat/completions itself.")
-            SettingsField("Model ID") {
-                TextField("Model ID", text: $gatewayModelID, prompt: Text("The model name the gateway expects"))
-            }
-            SettingsField("Display name") {
-                TextField("Display name", text: $gatewayDisplayName, prompt: Text("Shown in PDF headers"))
-            }
-            SettingsField("Input $/1M tokens") {
-                TextField("Input $/1M tokens", value: Binding(get: { gatewayInputCost >= 0 ? gatewayInputCost : nil },
-                                                               set: { gatewayInputCost = $0 ?? -1 }),
-                          format: .number, prompt: Text("For the cost estimate"))
-            }
-            SettingsField("Output $/1M tokens") {
-                TextField("Output $/1M tokens", value: Binding(get: { gatewayOutputCost >= 0 ? gatewayOutputCost : nil },
-                                                                set: { gatewayOutputCost = $0 ?? -1 }),
-                          format: .number, prompt: Text("For the cost estimate"))
-            }
-            Picker(selection: $gatewayUpstreamProvider) {
-                ForEach(LLMProvider.allCases.filter { $0 != .appleVision }) { Text($0.rawValue).tag($0) }
+
+            DisclosureGroup(isExpanded: $cliExpanded) {
+                SettingsField("CLI path") {
+                    TextField("CLI path", text: $localAgentBinaryPath, prompt: Text("Optional — auto-detected if blank"))
+                }
+                SettingsField("CLI model") {
+                    TextField("CLI model", text: $localAgentModel, prompt: Text("Optional — the CLI's default if blank"))
+                }
             } label: {
-                HelpLabel("Cost profile", help: "Which provider's per-image token cost the estimate assumes. Set it to the model family your gateway fronts: a Gemini-class model uses about 6.7× more image tokens than Anthropic. Estimate only; it does not change the request.")
+                HelpLabel("Command-line agent (CLI) overrides", help: whyHelp("cli-fields"))
             }
-            HStack {
-                Button { applyOpenAIGatewayPreset() } label: { Label("Fill in OpenAI preset", systemImage: "sparkles") }
-                HelpButton(text: "Fills in OpenAI’s public API address, \(Self.openAIGatewayPresetModel.displayName), and its pricing. The model supports reasoning and uses its OpenAI default. To choose a reasoning level, read with an OpenAI key directly instead. Enter your OpenAI key under Gateway in Settings › Accounts. For a different gateway, enter the URL and model ID it provides.")
-                    .accessibilityIdentifier("ap.settings.openAIPresetHelp")
-            }
-            SettingsField("CLI path") {
-                TextField("CLI path", text: $localAgentBinaryPath, prompt: Text("Optional — auto-detected if blank"))
-            }
-            SettingsField("CLI model") {
-                TextField("CLI model", text: $localAgentModel, prompt: Text("Optional — the CLI's default if blank"))
-            }
-            why("cli-fields")
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Local segmenter server")
+
+            DisclosureGroup(isExpanded: $localSegExpanded) {
                 LocalSegmenterControls()
+            } label: {
+                HelpLabel("Local segmenter server", help: whyHelp("local-segmenter"))
             }
-            why("local-segmenter")
+
+            DisclosureGroup(isExpanded: $clusterExpanded) {
+                LayeredToggle(key: .cluster) {
+                    HelpLabel("I can use a computing cluster (Slurm / HPC)",
+                              help: "Shared university or institutional computers with GPUs that take jobs through a queue (such as Slurm). Enables cluster import controls and cluster options in the Accuracy & Cost Advisor.")
+                }
+                if scope.resolve(.cluster).value.bool == true {
+                    let gpus = Int(scope.resolve(.gpusPerJob).value.double ?? 1)
+                    Stepper(value: Binding(get: { max(1, min(16, gpus)) },
+                                           set: { scope.set(.gpusPerJob, .double(Double($0))) }), in: 1...16) {
+                        LabeledContent("GPUs per cluster job", value: "\(max(1, min(16, gpus)))")
+                    }
+                }
+                let fineTuning = FineTuningAnswer(rawValue: scope.resolve(.fineTuning).value.string ?? "") ?? .no
+                Picker(selection: Binding(get: { fineTuning },
+                                          set: { scope.set(.fineTuning, .string($0.rawValue)) })) {
+                    Text("No").tag(FineTuningAnswer.no)
+                    Text("Yes, with a coding assistant on this Mac").tag(FineTuningAnswer.codingAgent)
+                    Text("Yes, on a computing cluster").tag(FineTuningAnswer.cluster)
+                } label: {
+                    HelpLabel("Model fine-tuning on corrections",
+                              help: "Once you have corrected enough pages, a reader can be trained on your material. Most historians leave this set to No.")
+                }
+            } label: {
+                HelpLabel("Institutional computing & cluster (Slurm / HPC)",
+                          help: "Configure Slurm/HPC cluster access, GPUs per job, and model fine-tuning options for the Accuracy & Cost Advisor.")
+            }
+
             Button("Manage custom models…") { showManageModels = true }
-            .id(SettingsSearchDestination.customModels)
+                .id(SettingsSearchDestination.customModels)
+
             VStack(alignment: .leading, spacing: 4) {
-                HelpLabel("Custom OCR prompt", help: "Extra instructions appended to the OCR prompt — e.g. “This collection is 1950s legal correspondence.”")
+                HelpLabel("Custom OCR prompt",
+                          help: whyHelp("custom-prompt", "Extra instructions appended to the OCR prompt — e.g. “This collection is 1950s legal correspondence.”"))
                 TextEditor(text: $customOCRPrompt).font(.caption).frame(height: 50)
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                     .accessibilityIdentifier("ap.settings.customPrompt")
             }
             .id(SettingsSearchDestination.customPrompt)
-            why("custom-prompt")
         }
     }
 
@@ -280,19 +335,19 @@ struct SettingsAdvancedTab: View {
 
     @ViewBuilder private var tuningSection: some View {
         Section("Pipeline tuning and diagnostics") {
-            Picker("Thinking level", selection: $selectedThinking) {
+            Picker(selection: $selectedThinking) {
                 ForEach(ThinkingLevel.allCases) { Text($0.rawValue).tag($0) }
+            } label: {
+                HelpLabel("Thinking level", help: whyHelp("thinking"))
             }
             .accessibilityIdentifier("ap.settings.thinking")
             .id(SettingsSearchDestination.tuning)
             if !selectedModel.supportsThinking {
                 Text("The Reader's model has no thinking level; this applies to the models that support it.")
-                    .font(.caption2).foregroundStyle(.primary)
+                    .font(.caption2).foregroundStyle(.secondary)
             }
-            why("thinking")
             cascadeRows
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Apple Vision tuning")
+            DisclosureGroup(isExpanded: $visionTuningExpanded) {
                 Toggle("Fast recognition", isOn: $visionFastRecognition)
                     .accessibilityIdentifier("ap.settings.visionFastRecognition")
                 HStack {
@@ -306,29 +361,34 @@ struct SettingsAdvancedTab: View {
                     .font(.caption).frame(height: 44)
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
                     .accessibilityIdentifier("ap.settings.visionCustomVocabulary")
-                Text("Custom vocabulary — one word per line or comma-separated.").font(.caption2)
+                Text("Custom vocabulary — one word per line or comma-separated.").font(.caption2).foregroundStyle(.secondary)
+            } label: {
+                HelpLabel("Apple Vision tuning", help: whyHelp("vision-tuning"))
             }
             .id(SettingsSearchDestination.visionTuning)
-            why("vision-tuning")
             Toggle(isOn: $preOCRedInput) {
-                HelpLabel("Pre-OCRed PDF input", help: "Process PDFs that already contain text, from a prior run or another tool: no reading calls; the embedded text is used for tagging and collection ID. Off, a dropped multi-page PDF is split into its pages, each is read again, and one PDF is rebuilt.")
+                HelpLabel("PDFs that already have text",
+                          help: whyHelp("pre-ocred", "Process PDFs that already contain text, from a prior run or another tool: no reading calls; the embedded text is used for tagging and collection ID. Off, a dropped multi-page PDF is split into its pages, each is read again, and one PDF is rebuilt."))
             }
             .accessibilityIdentifier("ap.settings.preOCRed")
             .id(SettingsSearchDestination.preOCRed)
-            why("pre-ocred")
-            SearchableFormatControls(
-                forms: SettingsSheetModel.FormsRow(entries: scope.resolve(.searchableFor).value.strings ?? [],
-                                                   source: scope.resolve(.searchableFor).settingsSourceLabel),
-                setEntries: { scope.set(.searchableFor, .strings($0)) })   // side effect: the Output PDF form's per-format editor
-            .id(SettingsSearchDestination.searchable)
-            why("searchable")
-            Toggle(isOn: $sendPreviousImage) {
-                HelpLabel("Send previous page image", help: "Gives the model the previous page's image as context for document breaks (about twice the image cost). Used only when the reader's own per-page tags find the breaks (Automatic tagging with Full manual breaks). Gemini and Anthropic only.")
-            }
-            why("previous-image")
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("Image send size")
+                    SearchableFormatControls(
+                        forms: SettingsSheetModel.FormsRow(entries: scope.resolve(.searchableFor).value.strings ?? [],
+                                                           source: scope.resolve(.searchableFor).settingsSourceLabel),
+                        setEntries: { scope.set(.searchableFor, .strings($0)) })   // side effect: the Output PDF form's per-format editor
+                    HelpButton(text: whyHelp("searchable"))
+                }
+            }
+            .id(SettingsSearchDestination.searchable)
+            Toggle(isOn: $sendPreviousImage) {
+                HelpLabel("Send previous page image",
+                          help: whyHelp("previous-image", "Gives the model the previous page's image as context for document breaks (about twice the image cost). Used only when the reader's own per-page tags find the breaks (Automatic tagging with Full manual breaks). Gemini and Anthropic only."))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    HelpLabel("Image send size", help: whyHelp("image-size"))
                     Spacer()
                     Text("\(Int(imageScale))% of standard").foregroundStyle(.primary)
                 }
@@ -346,16 +406,14 @@ struct SettingsAdvancedTab: View {
             }
             .disabled(preOCRedInput)
             .id(SettingsSearchDestination.imageSize)
-            why("image-size")
             workersRow
-            .id(SettingsSearchDestination.workers)
-            why("workers")
+                .id(SettingsSearchDestination.workers)
             Toggle(isOn: $writeLogEnabled) {
-                HelpLabel("Write a processing log file", help: "After a run, write a plain-text log to the output folder summarizing it and listing any files that failed, with the reason.")
+                HelpLabel("Write a processing log file",
+                          help: whyHelp("log-file", "After a run, write a plain-text log to the output folder summarizing it and listing any files that failed, with the reason."))
             }
             .accessibilityIdentifier("ap.settings.logFile")
             .id(SettingsSearchDestination.log)
-            why("log-file")
         }
     }
 
@@ -368,7 +426,9 @@ struct SettingsAdvancedTab: View {
                 Text("\(m.provider.rawValue) · \(m.displayName)").tag(routeID)
             }
         } label: {
-            HelpLabel("Escalate failed pages to", help: "Retry failed readings with a second model using that provider’s API key.", handbook: .reading)
+            HelpLabel("Escalate failed pages to",
+                      help: whyHelp("cascade", "Retry failed readings with a second model using that provider’s API key."),
+                      handbook: .reading)
         }
         .accessibilityIdentifier("ap.settings.cascadeRoute")
         .id(SettingsSearchDestination.cascade)
@@ -381,12 +441,14 @@ struct SettingsAdvancedTab: View {
                     .font(.caption).foregroundStyle(.orange)
             }
         }
-        Toggle(isOn: $ocrCascadeOnDisagreement) {
-            HelpLabel("Also escalate pages whose word count disagrees with Apple Vision's", help: "Apple Vision checks word counts locally. Large differences trigger a retry with the selected model.", handbook: .reading)
+        if OCRCascade(routeID: ocrCascadeRoute).escalationModel != nil || ocrCascadeOnDisagreement {
+            Toggle(isOn: $ocrCascadeOnDisagreement) {
+                HelpLabel("Also escalate pages whose word count disagrees with Apple Vision's",
+                          help: "Apple Vision checks word counts locally. Large differences trigger a retry with the selected model.",
+                          handbook: .reading)
+            }
+            .accessibilityIdentifier("ap.settings.cascadeDisagreement")
         }
-        .disabled(OCRCascade(routeID: ocrCascadeRoute).escalationModel == nil && !ocrCascadeOnDisagreement)
-        .accessibilityIdentifier("ap.settings.cascadeDisagreement")
-        why("cascade")
     }
 
     /// Apple Vision sizes its workers from the Mac's performance cores and the Local Agent never runs more than two CLI
@@ -400,7 +462,8 @@ struct SettingsAdvancedTab: View {
                 .accessibilityIdentifier("ap.settings.ocrWorkersFixed")
         } else {
             HStack {
-                HelpLabel("Parallel OCR workers: \(ocrWorkerCount)", help: "More workers read faster (roughly halving the time from 4 to 8) but raise the chance of rate-limit errors, which are retried with backoff. 4 is safe; 6–8 is usually fine.")
+                HelpLabel("Parallel OCR workers: \(ocrWorkerCount)",
+                          help: whyHelp("workers", "More workers read faster (roughly halving the time from 4 to 8) but raise the chance of rate-limit errors, which are retried with backoff. 4 is safe; 6–8 is usually fine."))
                 Spacer()
                 Stepper("Parallel OCR workers", value: $ocrWorkerCount, in: SizingBounds.ocrWorkers).labelsHidden()
                     .accessibilityIdentifier("ap.settings.ocrWorkers")

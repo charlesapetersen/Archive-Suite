@@ -37,6 +37,10 @@ extension Notification.Name {
     /// Posted from Processing ▸ Improve OCR on Flagged Files…; `OCRView` asks for a folder and opens the dialog for the
     /// PDFs in it tagged OCR Poor (W44).
     static let improveOCRFlaggedRequested = Notification.Name("ImproveOCRFlaggedRequested")
+    /// Posted from Processing ▸ Import Institutional Compute Text… (W52.ux-processor-calm).
+    static let importInstitutionalComputeRequested = Notification.Name("ImportInstitutionalComputeRequested")
+    /// Posted from Tools menu items to open a specific tool in `ToolsView` (W52.ux-processor-calm).
+    static let openToolActionRequested = Notification.Name("OpenToolActionRequested")
 }
 
 /// Whether a text field / field editor currently holds keyboard focus. Global shortcuts stand down when
@@ -104,6 +108,47 @@ struct ProcessingCommands: Commands {
             }
             Button("Improve OCR History\u{2026}") {
                 NotificationCenter.default.post(name: .improveOCRHistoryRequested, object: nil)
+            }
+
+            Divider()
+            Button("Import Institutional Compute Text\u{2026}") {
+                NotificationCenter.default.post(name: .importInstitutionalComputeRequested, object: nil)
+            }
+        }
+    }
+}
+
+/// Tools menu: demoted from a top-level tab into the menu bar (W52.ux-processor-calm) so
+/// Process Files and Live Capture stay calm while every diagnostic tool remains 1 click away.
+struct ProcessorToolsCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandMenu("Tools") {
+            Button("Compare Models\u{2026}") {
+                openWindow(id: ToolsView.windowID)
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .openToolActionRequested, object: ToolsView.ToolAction.compareModels)
+                }
+            }
+            Button("Test Resolution\u{2026}") {
+                openWindow(id: ToolsView.windowID)
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .openToolActionRequested, object: ToolsView.ToolAction.testResolution)
+                }
+            }
+            Button("Read Box and Folder Labels\u{2026}") {
+                openWindow(id: ToolsView.windowID)
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .openToolActionRequested, object: ToolsView.ToolAction.readLabels)
+                }
+            }
+            Divider()
+            Button("Processing History") {
+                openWindow(id: ProcessingHistoryView.windowID)
+            }
+            Button("Open Tools Window") {
+                openWindow(id: ToolsView.windowID)
             }
         }
     }

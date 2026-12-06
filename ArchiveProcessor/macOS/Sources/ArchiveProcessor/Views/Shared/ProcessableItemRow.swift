@@ -142,17 +142,24 @@ struct ProcessableItemRow: View {
             }
 
             // Wrap the reason so it stays legible in a narrow panel. The status icon marks the failed item.
-            if case .failed = item.state, let msg = failureText {
-                Text(msg)
-                    .font(.caption2).foregroundStyle(.primary)
-                    .padding(.leading, 22)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("ap.files.failureReason")
+            if case .failed(let kind) = item.state, let msg = failureText {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(msg)
+                        .font(.caption2).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.files.failureReason")
+                    Text(Self.remediationHint(for: kind, errorCode: item.errorCode))
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.files.remediationHint")
+                }
+                .padding(.leading, 22)
             } else if case .succeededNoText = item.state {
-                Text("Pages without OCR text will be filed image-only.")
+                Text("No readable text was found — filed as image-only. Click this row to inspect or re-run with a different reader.")
                     .font(.caption2).foregroundStyle(.orange)
                     .padding(.leading, 22)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.files.remediationHint")
             } else if case .succeededPlaceholderImage = item.state {
                 Text("Filed, but the original scan could NOT be embedded — the PDF has a placeholder image page. The source photo was KEPT in the Backup Folder; re-run the page to get the image into the archive.")
                     .font(.caption2).foregroundStyle(.orange)
@@ -225,6 +232,28 @@ struct ProcessableItemRow: View {
         }
         if case .failed(let kind) = item.state { return kind.label }
         return nil
+    }
+
+    /// Plain-English remediation note explaining why a file was skipped or failed and what to do next (W52.ux-processor-calm).
+    static func remediationHint(for kind: FailureKind, errorCode: String?) -> String {
+        switch errorCode {
+        case "not_a_pdf_in_reocr_run":
+            return "Why skipped: “PDFs that already have text” is on in Settings › Advanced, which only accepts PDFs. Turn it off to read image files."
+        case "pdf_render_failed":
+            return "Why failed: the PDF page could not be rendered as an image. Check whether the file opens in Preview, then click this row to retry."
+        case "pdf_write_failed", "pdf_output_missing":
+            return "Why failed: the output PDF could not be saved. Check free disk space and folder permissions, then click this row to retry."
+        default:
+            break
+        }
+        switch kind {
+        case .ocrEmpty:
+            return "Why flagged: the reader returned no text (blank, dark, or sideways scan). Click this row to rotate and re-run."
+        case .noOutput, .incompleteOutput:
+            return "Why skipped: no usable PDF was written. Click this row to retry or view details."
+        case .provider:
+            return "Why failed: the reader returned an error. Click this row to retry, adjust rotation, or check your key in Settings › Accounts."
+        }
     }
 
     private var isFailed: Bool {

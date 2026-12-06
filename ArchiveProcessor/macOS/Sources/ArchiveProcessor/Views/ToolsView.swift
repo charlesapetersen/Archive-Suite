@@ -1,10 +1,16 @@
 import SwiftUI
 import ArchiveCore
 
-/// Standalone diagnostic tools (a top-level tab next to Process Files / Live Capture): compare OCR
-/// output across models, and test how image resolution affects OCR. Both run one-off OCR calls via
-/// `OCRProcessor.performResolutionTestCall` — independent of the main processing run.
+/// Standalone diagnostic tools (opened from the Tools menu bar item): compare OCR
+/// output across models, test how image resolution affects OCR, view history, and read box/folder labels.
 struct ToolsView: View {
+    static let windowID = "tools"
+
+    enum ToolAction: String {
+        case compareModels
+        case testResolution
+        case readLabels
+    }
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
     @AppStorage(DefaultsKeys.selectedThinking) private var selectedThinking: ThinkingLevel = .low
     @AppStorage(DefaultsKeys.useGateway) private var useGateway: Bool = false
@@ -108,6 +114,20 @@ struct ToolsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { reloadKey() }
+        .onReceive(NotificationCenter.default.publisher(for: .openToolActionRequested)) { note in
+            guard let action = note.object as? ToolAction else { return }
+            switch action {
+            case .compareModels:
+                if !isRunningModelTest { showModelSelectionSheet = true }
+            case .testResolution:
+                reloadKey()
+                if !apiKey.isEmpty && (!useGateway || currentGatewayConfig != nil) && !isRunningResolutionTest {
+                    showResolutionDropSheet = true
+                }
+            case .readLabels:
+                showContainerBackfill = true
+            }
+        }
         // Stay in sync when the provider / gateway / key is changed in the Settings window while the Tools
         // tab remains visible (no tab switch → no onAppear), so a diagnostic never runs against the wrong
         // provider's key. A model change for the SAME provider needs no hook: `ModelSelectionStore`

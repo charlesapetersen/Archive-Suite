@@ -21,11 +21,11 @@ struct SettingsSearchDestination: Hashable {
     static let dates = Self(.processing, "Dates and names", "numeric day month date order US International stamp image dates")
     static let spending = Self(.processing, "Privacy and spending", "exclude training spending limit month batch pricing discount")
 
-    static let advisor = Self(.processing, "Compare routes and trade-offs", "advisor cost estimate price speed time quality")
+    static let advisor = Self(.processing, "Accuracy & Cost Advisor", "advisor compare routes trade-offs cost estimate price speed time quality")
 
-    static let appearance = Self(.appearance, "Appearance", "light dark mode system theme contrast")
+    static let appearance = Self(.processing, "Appearance", "light dark mode system theme contrast")
 
-    static let preservation = Self(.output, "Preservation originals", "keep full-resolution originals copies backup")
+    static let preservation = Self(.output, "Keep untouched originals", "preservation keep full-resolution originals copies backup")
     static let pdf = Self(.output, "PDF format", "searchable text page image size columns JPEG export")
     static let orientation = Self(.output, "Page orientation and cleanup", "straighten sloping rotate rotation review")
     static let filing = Self(.output, "Filing and subjects", "skip already processed Finder colors colours tag vocabulary")
@@ -53,7 +53,7 @@ struct SettingsSearchDestination: Hashable {
     static let tuning = Self(.advanced, "Pipeline tuning", "thinking level")
     static let cascade = Self(.advanced, "Escalate failed pages", "OCR cascade re-read disagreement")
     static let visionTuning = Self(.advanced, "Apple Vision tuning", "fast recognition minimum confidence custom vocabulary")
-    static let preOCRed = Self(.advanced, "Pre-OCRed PDF input", "embedded text already OCRed")
+    static let preOCRed = Self(.advanced, "PDFs that already have text", "pre-OCRed embedded text already OCRed")
     static let searchable = Self(.advanced, "Searchable pages by input format", "printed handwriting JPEG PNG PDF")
     static let imageSize = Self(.advanced, "Image send size", "resolution standard image size MB previous page")
     static let workers = Self(.advanced, "Parallel OCR workers", "concurrency throughput")

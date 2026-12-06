@@ -41,7 +41,6 @@ struct ArchiveProcessorApp: App {
 #endif
         // The Appearance setting (W48.appearance-processor), before the first window; a UI test's forced mode wins.
         if !appearanceForced { MainActor.assumeIsolated { AppAppearance.follow() } }
-        OCRProcessor.requestNotificationPermission()
     }
 
     var body: some Scene {
@@ -61,6 +60,7 @@ struct ArchiveProcessorApp: App {
         .commands {
             ProcessorFileCommands()
             ProcessingCommands()
+            ProcessorToolsCommands()
             DiagnosticsCommands()
             UpdateCheckCommands()
             ProcessorHelpCommands()
@@ -76,6 +76,11 @@ struct ArchiveProcessorApp: App {
             ProcessingHistoryView()
         }
         .defaultSize(width: 640, height: 480)
+
+        Window("Tools", id: ToolsView.windowID) {
+            ToolsView()
+        }
+        .defaultSize(width: 660, height: 520)
 
         Window("Review Saved Photos", id: ProcessorManualReviewWindow.windowID) {
             ProcessorManualReviewWindow()

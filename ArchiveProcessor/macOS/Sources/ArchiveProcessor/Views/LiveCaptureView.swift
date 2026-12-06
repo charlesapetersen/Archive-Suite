@@ -31,6 +31,8 @@ struct LiveCaptureView: View {
     // A1 — shared Processing-list state: which segment is expanded.
     @State private var expandedSegmentID: String?
     @State private var confirmingEmptyPaneClear = false
+    @State private var driveConfigured = false
+    @State private var showConnectionHelp = false
     /// The control panel's width with its padding, so the finishing card centres on the capture pane rather than
     /// the window: centred on the window it straddled the divider and cut the start off the pane's hint
     /// (W40.fix-processor-visual-polish).
@@ -129,6 +131,9 @@ struct LiveCaptureView: View {
         }
         .onAppear {
             SystemTagsProvider.shared.warmUp()   // prime subject autocomplete
+            let savedClientId = UserDefaults.standard.string(forKey: DefaultsKeys.driveClientId) ?? ""
+            driveConfigured = !savedClientId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || (!KeychainHelper.isHeadlessTestMode && KeychainHelper.exists(account: DriveAuth.refreshTokenAccount))
             // W40.fix-processor-pending-invisible-after-relaunch: a session restored at launch shows its
             // staged rows (a failed document with its Retry) as soon as this pane appears, not only after
             // Start or the first page from the phone. A no-op unless every restored page is already staged
@@ -323,12 +328,14 @@ struct LiveCaptureView: View {
                                     Text(cable).font(.caption)
                                 }
                             }
-                            HStack(spacing: 6) {
-                                Circle().fill(session.driveWatching ? .green : .secondary).frame(width: 6, height: 6)
-                                Image(systemName: "cloud").font(.caption2).foregroundStyle(.secondary)
-                                Text(session.driveWatching ? "Watching Drive"
-                                     : (session.cloudRelayStarted ? "Drive starting…" : "Drive off — check Settings › Capture"))
-                                    .font(.caption)
+                            if session.driveWatching || session.cloudRelayStarted || driveConfigured {
+                                HStack(spacing: 6) {
+                                    Circle().fill(session.driveWatching ? .green : .secondary).frame(width: 6, height: 6)
+                                    Image(systemName: "cloud").font(.caption2).foregroundStyle(.secondary)
+                                    Text(session.driveWatching ? "Watching Drive"
+                                         : (session.cloudRelayStarted ? "Drive starting…" : "Drive off — check Settings › Capture"))
+                                        .font(.caption)
+                                }
                             }
                         }
                         Text(session.statusMessage)
@@ -364,12 +371,10 @@ struct LiveCaptureView: View {
                 }
 
                 // Same setting as the Process Files output folder (DefaultsKeys.outputDirectory, one source
-                // of truth for both panes). Relevant only in "Process live" mode, where segments finalize
-                // here; in "Stage for later" the picker grays out because captures hand off to Process Files,
-                // which files them from there. Grays the control only — the ? help stays tappable to explain
-                // why. Per the settings-UX convention (every setting: ? help + gray-out when irrelevant).
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 6) {
+                // of truth for both panes). Shown only in "Process live" mode — hidden in "Stage for later"
+                // so no disabled control clutters the sidebar (W52.ux-processor-calm).
+                if sessionIsLive {
+                    GroupBox {
                         HStack(spacing: 8) {
                             Image(systemName: "folder").foregroundStyle(.secondary)
                             Text(outputDirPath.isEmpty ? "Downloads (default)" : URL(fileURLWithPath: outputDirPath).lastPathComponent)
@@ -377,20 +382,15 @@ struct LiveCaptureView: View {
                             Spacer()
                             Button("Choose…") { chooseOutputFolder() }.font(.caption)
                         }
-                        if !sessionIsLive {
-                            Text("Set in Process Files for staged captures — they're filed there, not here.")
-                                .font(.caption2).foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .padding(6)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Output folder")
+                            HelpButton(text: "Where finalized Process live collections are written. This is the same setting as the Process Files output folder and defaults to your Downloads folder if unset.")
                         }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(6)
-                    .disabled(!sessionIsLive)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Output folder")
-                        HelpButton(text: "Where finalized Process live collections are written. This is the SAME setting as the Process Files output folder — one source of truth for both panes — and defaults to your Downloads folder if unset. Set it before finishing a Process live session. In Stage for later mode it's grayed here because captures hand off to Process Files, which files them to this same folder from there.")
-                    }
+                    .accessibilityIdentifier("live.outputFolder")
                 }
 
                 if session.serverRunning, session.paired {
@@ -444,23 +444,25 @@ struct LiveCaptureView: View {
                                     .font(.system(.caption2, design: .monospaced))
                                     .foregroundStyle(.primary).textSelection(.enabled)
                             }
-                            // Other interfaces (e.g. bridge100 when the Mac itself is the hotspot) — the
-                            // QR uses the primary, but the operator can try an alternate via manual entry.
                             let others = ips.filter { $0 != (Self.primaryIPv4() ?? ips.first) }
-                            if !others.isEmpty {
-                                Text("also: " + others.joined(separator: ", "))
-                                    .font(.system(.caption2, design: .monospaced))
-                                    .foregroundStyle(.primary)
-                                    .textSelection(.enabled)
-                            }
-                            // The airport-Wi-Fi failure mode we hit: many public/guest networks isolate
-                            // clients so the phone can't reach the Mac even on the same Wi-Fi — the scan
-                            // just does nothing. Name the fix so the operator isn't stuck.
-                            Text("Phone not connecting? This Wi-Fi may block device-to-device connections (common on public / guest / hotel networks). Fixes: use a **USB cable**, or turn on a **personal hotspot** and join both devices to it.")
-                                .font(.caption2)
-                                .foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            DisclosureGroup("Having trouble connecting?", isExpanded: $showConnectionHelp) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    if !others.isEmpty {
+                                        Text("Alternate addresses: " + others.joined(separator: ", "))
+                                            .font(.system(.caption2, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .textSelection(.enabled)
+                                    }
+                                    Text("Public, guest, or hotel Wi-Fi often blocks device-to-device connections. Fixes: connect with a **USB cable**, or turn on a **personal hotspot** and join both devices to it.")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.top, 2)
+                            }
+                            .font(.caption)
+                            .accessibilityIdentifier("live.connectionHelp")
                         }
                         .frame(maxWidth: .infinity)
                         .padding(6)

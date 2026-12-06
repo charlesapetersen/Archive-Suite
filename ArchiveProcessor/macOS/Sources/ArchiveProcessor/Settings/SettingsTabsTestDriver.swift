@@ -50,7 +50,7 @@ enum SettingsTabsTestDriver {
 
     // 1-3. Tabs in toolbar order and a single home for each setting.
     private static func ownership() {
-        check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Appearance", "Output", "Capture", "Models", "Accounts", "Advanced"])
+        check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Output", "Capture", "Models", "Accounts", "Advanced"])
         var seen: [String: SettingsTab] = [:]
         var twice: [String] = []
         for (key, tab) in SettingsTabOwnership.owners {

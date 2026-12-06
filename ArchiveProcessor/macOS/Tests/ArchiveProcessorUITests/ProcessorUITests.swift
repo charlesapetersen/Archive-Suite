@@ -569,9 +569,8 @@ final class ProcessorUITests: XCTestCase {
             app.typeKey(.escape, modifierFlags: [])
         }
 
-        let sheetButton = element("ap.segmentation.openSettingsSheet")
-        XCTAssertTrue(sheetButton.waitForExistence(timeout: 5), "the chooser opens the Advisor for its figures")
-        scrollUntilHittable(sheetButton, in: settings)
+        let sheetButton = element("ap.settings.compareRoutes")
+        XCTAssertTrue(sheetButton.waitForExistence(timeout: 5), "Processing footer opens the Advisor for its figures")
         sheetButton.click()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         for id in ["ap.advisor.pages", "ap.advisor.batchLimit", "ap.advisor.hours", "ap.advisor.measure", "ap.advisor.preference"] {
@@ -642,8 +641,9 @@ final class ProcessorUITests: XCTestCase {
     /// be chosen, so the way back is the click there is to check.)
     func testRangeChoosingSetsTheCardsOverrideAndTheWayBack() throws {
         relaunch(extra: ["-APUITestRangeOverride"])
-        let sheetButton = element("ap.ocr.compareRoutes")
-        XCTAssertTrue(sheetButton.waitForExistence(timeout: 10), "Process Files opens the Advisor")
+        openSettings("Processing")
+        let sheetButton = element("ap.settings.compareRoutes")
+        XCTAssertTrue(sheetButton.waitForExistence(timeout: 10), "Settings › Processing opens the Advisor")
         sheetButton.click()
         XCTAssertTrue(element("ap.advisor").waitForExistence(timeout: 10), "the Advisor sheet appears")
         let reset = element("ap.advisor.reset.dating")
@@ -990,10 +990,12 @@ final class ProcessorUITests: XCTestCase {
             bytes[path] = data
         }
         relaunch(extra: ["-APUITestBackfillFolder", root.path, "-APUITestBackfillFakeReads"])
-        let window = app.windows.firstMatch
-        let tools = [window.radioButtons["Tools"], window.buttons["Tools"]].first { $0.exists }
-        guard let tools else { return XCTFail("the main window must offer the Tools mode") }
-        tools.click()
+        app.menuBars.menuBarItems["Tools"].firstMatch.click()
+        let openTools = app.menuItems["Open Tools Window"].firstMatch
+        XCTAssertTrue(openTools.waitForExistence(timeout: 5), "Tools menu must offer Open Tools Window")
+        openTools.click()
+        let window = app.windows["Tools"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5), "the Tools window should open")
         let showSheet = window.buttons["Read Labels in a Folder…"]
         XCTAssertTrue(showSheet.waitForExistence(timeout: 5), "Tools must offer Read Box and Folder Labels")
         showSheet.click()
@@ -1031,10 +1033,12 @@ final class ProcessorUITests: XCTestCase {
     /// W40.fix-processor-compare-count: the Compare Models footer counts every ticked model, and says how many
     /// can run. Headless, no provider has a key, so a ticked model is selected but cannot run.
     func testCompareModelsCountsTickedModelsWithoutKeys() throws {
-        let window = app.windows.firstMatch
-        let tools = [window.radioButtons["Tools"], window.buttons["Tools"]].first { $0.exists }
-        guard let tools else { return XCTFail("the main window must offer the Tools mode") }
-        tools.click()
+        app.menuBars.menuBarItems["Tools"].firstMatch.click()
+        let openTools = app.menuItems["Open Tools Window"].firstMatch
+        XCTAssertTrue(openTools.waitForExistence(timeout: 5), "Tools menu must offer Open Tools Window")
+        openTools.click()
+        let window = app.windows["Tools"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5), "the Tools window should open")
         for mode in ["Light", "Dark"] {
             pickAppearance(mode)
             let slug = mode.lowercased()
@@ -2004,9 +2008,11 @@ final class ProcessorUITests: XCTestCase {
     }
 
     private func pickAppearance(_ title: String) {
-        openSettings("Appearance")
+        openSettings("Processing")
         let settings = app.settingsWindow
-        settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch.click()
+        let picker = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
+        scrollUntilHittable(picker, in: settings)
+        picker.click()
         app.menuItems[title].click()
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(settings.waitForNonExistence(timeout: 5))

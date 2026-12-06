@@ -89,7 +89,7 @@ struct SettingsOutputTab: View {
     @ViewBuilder private var preservationSection: some View {
         Section("Preservation and PDF") {
             LayeredToggle(key: .keepPreservationCopies) {
-                HelpLabel("Keep full-resolution originals in a Preservation folder", help: "The exact originals are kept beside your reading PDFs, in a Preservation folder. This uses extra space. Archive Reader can show the originals; when you share only a PDF, they stay behind.")
+                HelpLabel("Keep untouched originals", help: "The exact originals are kept beside your reading PDFs, in a Preservation folder. This uses extra space. Archive Reader can show the originals; when you share only a PDF, they stay behind.")
             }
             .id(SettingsSearchDestination.preservation)
             VStack(alignment: .leading, spacing: 2) {

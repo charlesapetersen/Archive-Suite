@@ -472,8 +472,10 @@ final class MessageJourneyUITests: XCTestCase {
 
     private func chooseAppearance(_ mode: String) -> XCUIElement {
         let settings = app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Appearance"))
-        element("ap.settings.appearance").click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let appearance = element("ap.settings.appearance")
+        reveal(appearance, in: settings.scrollViews.firstMatch)
+        appearance.click()
         app.menuItems[mode].click()
         return settings
     }
@@ -785,9 +787,9 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertEqual(try calls().count, 1)
         shot("tree-depth-summary")
 
-        let tools = [app.radioButtons["Tools"], app.buttons["Tools"]].first { $0.exists }
-        try XCTUnwrap(tools).click()
-        XCTAssertTrue(app.buttons["View History…"].waitForExistence(timeout: 5))
+        let live = [app.radioButtons["Live Capture"], app.buttons["Live Capture"]].first { $0.exists }
+        try XCTUnwrap(live).click()
+        XCTAssertTrue(app.buttons["live.start"].waitForExistence(timeout: 5))
         let processFiles = [app.radioButtons["Process Files"], app.buttons["Process Files"]].first { $0.exists }
         try XCTUnwrap(processFiles).click()
         waitForDone(succeeded: 1)

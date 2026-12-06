@@ -5,14 +5,13 @@ import ArchiveCore
 /// §5, Option B, approved by the owner 2026-11-25), in the toolbar's order. Every setting has one home tab
 /// (`SettingsTabOwnership`).
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
-    case processing, appearance, output, capture, models, accounts, advanced
+    case processing, output, capture, models, accounts, advanced
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .processing: return "Processing"
-        case .appearance: return "Appearance"
         case .output: return "Output"
         case .capture: return "Capture"
         case .models: return "Models"
@@ -24,7 +23,6 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .processing: return "text.viewfinder"
-        case .appearance: return "circle.lefthalf.filled"
         case .output: return "doc.richtext"
         case .capture: return "camera"
         case .models: return "cpu"
@@ -46,8 +44,8 @@ enum SettingsTabOwnership {
         var out: [(String, SettingsTab)] = []
         func add(_ tab: SettingsTab, _ keys: [String]) { out += keys.map { ($0, tab) } }
 
-        add(.appearance, [AppAppearance.defaultsKey])
         add(.processing, [
+            AppAppearance.defaultsKey,
             DefaultsKeys.outputDirectory,
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
@@ -58,7 +56,7 @@ enum SettingsTabOwnership {
             SettingsKey.numericDatesDayFirst.rawValue, SettingsKey.dateYearRange.rawValue,
             SettingsKey.dateOldStyleDualYears.rawValue, SettingsKey.dateImageEveryDocument.rawValue,
             SettingsKey.staysOnMac.rawValue, SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
-            SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue, SettingsKey.cluster.rawValue,
+            SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue,
         ] + LLMProvider.allCases.map { ModelSelectionStore.modelKey(for: $0) })
         add(.output, [
             SettingsKey.keepPreservationCopies.rawValue,
@@ -81,6 +79,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayBaseURL, DefaultsKeys.gatewayModelID, DefaultsKeys.gatewayDisplayName,
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates,
+            SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
         ])
         return out
     }()
@@ -154,7 +153,7 @@ enum SettingsAdvanced {
               keys: [DefaultsKeys.localSegmenterBaseURL, DefaultsKeys.localSegmenterModelID],
               why: "raw fields; the app's server and model are the ones measured"),
         Group("custom-prompt", "Custom OCR prompt", keys: [DefaultsKeys.customOCRPrompt], why: "a raw field"),
-        Group("pre-ocred", "Pre-OCRed PDF input", keys: [DefaultsKeys.preOCRedInput],
+        Group("pre-ocred", "PDFs that already have text", keys: [DefaultsKeys.preOCRedInput],
               why: "for PDFs that already carry text; it skips reading"),
         Group("searchable", "Per-format searchable pages", layered: [.searchableFor],
               why: "a finer choice than the Output tab's PDF format"),
