@@ -3,7 +3,7 @@ import Foundation
 
 // Do the recognised lines survive as SEPARATE lines in the finished PDF?
 //
-//     score-line-separation <pdf> <label> [headroomFactor] [minimumVertical] [reserveEms]
+//     score-line-separation <pdf> <label> [headroomFactor] [scaledReserveEms]
 //
 // This is the metric that matches the reported bug: merged runs make a drag
 // selection skip a line, and a runaway line makes a whole paragraph come out as
@@ -344,7 +344,7 @@ selfTest()
 
 guard CommandLine.arguments.count >= 3 else {
     FileHandle.standardError.write(Data("""
-        usage: score-line-separation <pdf> <label> [headroomFactor] [minimumVertical] [reserveEms]
+        usage: score-line-separation <pdf> <label> [headroomFactor] [scaledReserveEms]
 
         The self-test above has passed. See CLAUDE.md invariant 3 for the procedure.
 
@@ -360,9 +360,7 @@ Prefs.register(migrate: false); UserDefaults.standard.set(false, forKey: Prefs.o
 if CommandLine.arguments.count > 3,
    let f = Double(CommandLine.arguments[3]) { SearchableWriter.headroomFactor = CGFloat(f) }
 if CommandLine.arguments.count > 4,
-   let v = Double(CommandLine.arguments[4]) { SearchableWriter.minimumVertical = CGFloat(v) }
-if CommandLine.arguments.count > 5,
-   let g = Double(CommandLine.arguments[5]) { SearchableWriter.reserveEms = CGFloat(g) }
+   let g = Double(CommandLine.arguments[4]) { SearchableWriter.scaledReserveEms = CGFloat(g) }
 
 func refuse(_ why: String) -> Never {
     print("\(label)\tSKIP\t\(why.replacingOccurrences(of: "\t", with: " "))")

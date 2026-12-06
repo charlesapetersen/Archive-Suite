@@ -95,7 +95,7 @@ func percentile(_ values: [Double], _ p: Double) -> Double {
 /// `prepared` and `rightLimit` and `placement` are the app's own; this function
 /// is only the loop around them and the arithmetic of a percentage.
 func census(of raw: [SearchableWriter.Observation], nextPage: [SearchableWriter.Observation],
-            in region: CGRect, font: CTFont) -> Census {
+            in region: CGRect) -> Census {
     var c = Census()
     c.pages = 1
     let lines = SearchableWriter.prepared(raw, nextPage: nextPage, in: region)
@@ -110,7 +110,7 @@ func census(of raw: [SearchableWriter.Observation], nextPage: [SearchableWriter.
         // once. Measuring what the app draws is never the harder defence.
         let ceiling = ceilings[position]
         switch SearchableWriter.placement(of: observation, in: region, ceiling: ceiling,
-                                          rightLimit: limit, font: font) {
+                                          rightLimit: limit) {
         case .refused:
             c.refused += 1
         case .placed(let run):
@@ -159,7 +159,6 @@ func fail(_ what: String, _ detail: String) -> Never {
 
 func selfTest() {
     let box = CGRect(x: 0, y: 0, width: 612, height: 792)
-    let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
     func obs(_ text: String, x: Double, width w: Double,
              y: Double = 0.30, height h: Double = 0.016) -> SearchableWriter.Observation {
         SearchableWriter.Observation(
@@ -175,7 +174,7 @@ func selfTest() {
     //    ability to see the defect it was built for on the day it is fixed.
     let wide = obs("a sixty character line of newspaper body text set solid", x: 0.10, width: 0.4319)
     switch SearchableWriter.placement(of: wide, in: box, ceiling: .greatestFiniteMagnitude,
-                                      rightLimit: 0.10 * 612 + 3.62, font: font) {
+                                      rightLimit: 0.10 * 612 + 3.62) {
     case .refused(let why): fail("a sliver is placed, not refused", why)
     case .placed(let run):
         guard run.widthShare < 0.15 else {
@@ -200,7 +199,7 @@ func selfTest() {
     let healthy = [obs("that", x: 0.100, width: 0.055),
                    obs("measurable by standardised", x: 0.155, width: 0.300),
                    obs("methods of assessment", x: 0.455, width: 0.250)]
-    let clean = census(of: healthy, nextPage: [], in: box, font: font)
+    let clean = census(of: healthy, nextPage: [], in: box)
     guard clean.frags == 3, clean.sliver15 == 0, clean.sliver50 == 0 else {
         fail("three ordinary side-by-side fragments are not slivers",
              "frags \(clean.frags), <15% \(clean.sliver15), <50% \(clean.sliver50), "
@@ -212,19 +211,18 @@ func selfTest() {
              + "two are not limited, this case proves nothing")
     }
 
-    // 3. The ceiling can only shrink a run, never widen it. The row above passes
-    //    an unbounded ceiling; this is the check that says what that costs.
+    // 3. The ceiling changes height. Horizontal fitting keeps the same advance.
     switch SearchableWriter.placement(of: healthy[2], in: box, ceiling: 1.0,
-                                      rightLimit: .greatestFiniteMagnitude, font: font) {
+                                      rightLimit: .greatestFiniteMagnitude) {
     case .refused(let why): fail("a squashed run is still placed", why)
     case .placed(let squashed):
         switch SearchableWriter.placement(of: healthy[2], in: box,
                                           ceiling: .greatestFiniteMagnitude,
-                                          rightLimit: .greatestFiniteMagnitude, font: font) {
+                                          rightLimit: .greatestFiniteMagnitude) {
         case .refused(let why): fail("an unbounded run is placed", why)
         case .placed(let free):
-            guard squashed.widthShare <= free.widthShare + 1e-9 else {
-                fail("a ceiling never widens a run",
+            guard abs(squashed.widthShare - free.widthShare) < 1e-9, squashed.size < free.size else {
+                fail("a ceiling keeps the width while shortening the run",
                      String(format: "%.4f with a 1 pt ceiling vs %.4f without",
                             squashed.widthShare, free.widthShare))
             }
@@ -235,7 +233,7 @@ func selfTest() {
     //    empty census, and the caller below turns that into a SKIP at exit 1 —
     //    T12's rule, twice over in this repo: a skip that exits 0 is a pass
     //    wearing a different word.
-    let nothing = census(of: [], nextPage: [], in: box, font: font)
+    let nothing = census(of: [], nextPage: [], in: box)
     guard nothing.frags == 0, nothing.shares.isEmpty, nothing.minShare.isNaN else {
         fail("an empty page measures nothing", "\(nothing.frags) fragments")
     }
@@ -321,7 +319,6 @@ guard let byPage = try? Recogniser.recogniseDocument(visible: input, bitmaps: []
     skip("recognition failed")
 }
 
-let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
 var total = Census()
 for number in 1...max(reopened.pageCount, 1) {
     guard let page = reopened.page(at: number - 1) else { continue }
@@ -330,7 +327,7 @@ for number in 1...max(reopened.pageCount, 1) {
     let pageBox = CGRect(origin: .zero, size: Flattener.fullBox(of: page).size)
     let region = SearchableWriter.cropRegion(of: page, on: pageBox)
     total.merge(census(of: byPage[number] ?? [], nextPage: byPage[number + 1] ?? [],
-                       in: region, font: font))
+                       in: region))
 }
 
 guard total.frags > 0 else {

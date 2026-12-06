@@ -87,7 +87,32 @@ public enum TextLayer {
     @discardableResult
     public static func write(imagePage: URL, lines: Lines, imageFrame: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1),
                              to destination: URL) throws -> Int {
-        let onPage = lines.observations.map { o in
+        try SearchableWriter.compose(visible: imagePage, observations: [1: placed(lines, in: imageFrame)],
+                                     to: destination, isCancelled: { Task.isCancelled }).count
+    }
+
+    /// Adds the reading to the first page of a freshly written Quartz PDF. Other
+    /// page contents and document metadata are kept, including any visible text pages.
+    public static func overlayFirstPage(of quartz: URL, lines: Lines, imageFrame: CGRect, to destination: URL) throws -> Int {
+        guard let doc = CGPDFDocument(quartz as CFURL), let page = doc.page(at: 1),
+              page.rotationAngle == 0 else { throw SearchableWriter.Failure.unreadableSource }
+        var skipped: [SearchableWriter.Unplaced] = []
+        var layer = GlyphlessPDF()
+        let content = SearchableWriter.content(for: 1, observations: placed(lines, in: imageFrame),
+            in: page.getBoxRect(.mediaBox), into: &layer, skipped: &skipped)
+        layer.finishPage(content)
+        for _ in 1..<doc.numberOfPages { layer.finishPage("") }
+        try layer.write(over: quartz, to: destination, isCancelled: { Task.isCancelled })
+        return skipped.count
+    }
+
+    /// A page carrying a native OCR stream must be copied at the PDF object level.
+    public static func hasGlyphlessOCR(_ page: CGPDFPage) -> Bool {
+        GlyphlessPDF.isPresent(on: page)
+    }
+
+    private static func placed(_ lines: Lines, in imageFrame: CGRect) -> [SearchableWriter.Observation] {
+        lines.observations.map { o in
             SearchableWriter.Observation(
                 boundingBox: .init(x: imageFrame.minX + o.boundingBox.x * imageFrame.width,
                                    y: imageFrame.minY + o.boundingBox.y * imageFrame.height,
@@ -95,6 +120,5 @@ public enum TextLayer {
                                    height: o.boundingBox.height * imageFrame.height),
                 text: o.text, confidence: o.confidence, quarterTurns: o.quarterTurns, region: o.region)
         }
-        return try SearchableWriter.compose(visible: imagePage, observations: [1: onPage], to: destination).count
     }
 }

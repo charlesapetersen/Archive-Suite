@@ -27,9 +27,7 @@ UserDefaults.standard.set(false, forKey: Prefs.openWhenDone)
 if CommandLine.arguments.count > 3,
    let f = Double(CommandLine.arguments[3]) { SearchableWriter.headroomFactor = CGFloat(f) }
 if CommandLine.arguments.count > 4,
-   let v = Double(CommandLine.arguments[4]) { SearchableWriter.minimumVertical = CGFloat(v) }
-if CommandLine.arguments.count > 5,
-   let g = Double(CommandLine.arguments[5]) { SearchableWriter.reserveEms = CGFloat(g) }
+   let g = Double(CommandLine.arguments[4]) { SearchableWriter.scaledReserveEms = CGFloat(g) }
 guard let doc = PDFDocument(url: src), doc.pageCount > 0 else { fail("cannot open source") }
 
 // Up to 3 pages spread through the document, skipping the cover.

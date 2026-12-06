@@ -98,6 +98,8 @@ enum TextLayerTestDriver {
             else { check("2 \(name) two pages", false); continue }
             check("2 \(name) the text page is page 2",
                   text.string?.hasPrefix("Extracted text.") == true, String(text.string?.prefix(40) ?? ""))
+            check("2 \(name) the archival image retains the glyphless OCR font",
+                  image.pageRef.map(TextLayer.hasGlyphlessOCR) == true)
             let layer = image.string ?? ""
             let missing = memo.flatMap { $0.split(separator: " ") }.filter { !layer.contains($0) }
             check("2 \(name) the image page holds every word", missing.isEmpty, "missing \(missing)")

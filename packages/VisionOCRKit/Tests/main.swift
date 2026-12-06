@@ -224,7 +224,7 @@ let lightSections: Set<String> = [
     "a retry cannot claim a path the batch it came from protected",
     "a retry declined at the alert puts the batch back",
     "a short fragment beside a tall one is one line, and keeps its space",
-    "a squashed run sits in the middle of its line's ink (C55)",
+    "a height-capped run sits in the middle of its line's ink (C55)",
     "adjacent fragments of one line keep their space",
     "assembling no pages is refused",
     "calibrated constants have not drifted",
@@ -12043,8 +12043,7 @@ do {
            let body = layer.firstIndex(where: { $0.text.hasPrefix("headed left 3 ") }),
            case .placed(let run) = SearchableWriter.placement(
                of: layer[i], in: page, ceiling: layerCeilings[i],
-               rightLimit: SearchableWriter.rightLimit(for: i, among: layer, in: page),
-               font: CTFontCreateWithName(SearchableWriter.textFace as CFString, 12, nil)) {
+               rightLimit: SearchableWriter.rightLimit(for: i, among: layer, in: page)) {
             check("C52: a headline inside one column keeps its height and its width",
                   layerColumns[i] != nil && layerColumns[i] == layerColumns[body]
                       && run.drawnHeight > layerCeilings[body] + 1 && run.widthShare > 0.99
@@ -12070,9 +12069,8 @@ do {
               (headlineBounds?.width ?? 0) >= 0.97 * 0.35 * 612
                   && (headlineBounds?.height ?? 0) >= 1.5 * (bodyHeight ?? .greatestFiniteMagnitude),
               "headline \(String(describing: headlineBounds)), body line height \(String(describing: bodyHeight))")
-        // A sparse row in a column, under one and a half of its median height and drawn
-        // taller than the column's cap, keeps its size: already squashed as far as
-        // `placement` goes, capped it was drawn smaller, over less of its box.
+        // A sparse body row keeps the same advance, including its neighbour clearance,
+        // under the column's height cap.
         var sparse: [Obs] = []
         for r in 0..<12 {
             let y = 0.1 + Double(r) * 0.024
@@ -12083,22 +12081,19 @@ do {
         let sparseLayer = SearchableWriter.prepared(sparse, in: page)
         let sparseCeilings = SearchableWriter.ceilings(for: sparseLayer, in: page)
         let sparseColumns = SearchableWriter.columnMembers(of: sparseLayer, aspect: letter)
-        let helvetica = CTFontCreateWithName(SearchableWriter.textFace as CFString, 12, nil)
         if let i = sparseLayer.firstIndex(where: { $0.text == "1 24" }),
            let body = sparseLayer.firstIndex(where: { $0.text.hasPrefix("sparse left 4 ") }),
            case .placed(let capped) = SearchableWriter.placement(
                of: sparseLayer[i], in: page, ceiling: sparseCeilings[i],
-               rightLimit: SearchableWriter.rightLimit(for: i, among: sparseLayer, in: page),
-               font: helvetica),
+               rightLimit: SearchableWriter.rightLimit(for: i, among: sparseLayer, in: page)),
            case .placed(let own) = SearchableWriter.placement(
                of: sparseLayer[i], in: page,
                ceiling: SearchableWriter.headroom(for: i, among: sparseLayer, in: page),
-               rightLimit: SearchableWriter.rightLimit(for: i, among: sparseLayer, in: page),
-               font: helvetica) {
-            check("C52: a sparse row drawn taller than its column's cap keeps its size",
+               rightLimit: SearchableWriter.rightLimit(for: i, among: sparseLayer, in: page)) {
+            check("C52: a capped sparse row keeps its advance and neighbour clearance",
                   sparseColumns[i] != nil && sparseColumns[i] == sparseColumns[body]
-                      && own.drawnHeight > sparseCeilings[body] + 1 && own.widthShare < 0.5
-                      && abs(capped.size - own.size) < 0.001,
+                      && own.drawnHeight > capped.drawnHeight + 1
+                      && capped.widthShare > 0.94 && abs(capped.advance - own.advance) < 0.001,
                   "size \(capped.size) against \(own.size), width \(capped.widthShare) against "
                       + "\(own.widthShare), drawn \(own.drawnHeight) over a cap of \(sparseCeilings[body])")
         } else {
@@ -19242,13 +19237,22 @@ do {
     three.write(to: src)
     check("the source has three pages", PDFDocument(url: src)?.pageCount == 3)
 
-    // Compose with cancellation already set: the writer stops early.
-    let staged = outDir.appendingPathComponent("staged.pdf")
+    // Cancelling the writer leaves no partial result.
+    let cancelledStage = outDir.appendingPathComponent("cancelled.pdf")
     let byPage = observations(of: src)
-    try? SearchableWriter.compose(visible: src, observations: byPage, to: staged,
-                                  isCancelled: { true })
+    do {
+        try SearchableWriter.compose(visible: src, observations: byPage, to: cancelledStage, isCancelled: { true })
+        check("compose stops on cancellation", false)
+    } catch {
+        check("compose stops on cancellation before installing a result",
+              error is CancellationError && !FileManager.default.fileExists(atPath: cancelledStage.path))
+    }
+
+    // Use a deliberately short PDF to exercise the published-output safeguard.
+    let staged = outDir.appendingPathComponent("staged.pdf")
+    makeScannedPDF(at: staged, lines: ["A one-page candidate for a three-page output"])
     let truncated = PDFDocument(url: staged)?.pageCount ?? -1
-    check("a cancelled compose really does truncate", truncated < 3, "\(truncated) pages")
+    check("the staged result is short and readable", truncated == 1, "\(truncated) pages")
 
     // The refusal itself, and its wording. A11.8: neither of
     // `makeSearchablePDF`'s refusal messages was asserted anywhere, so the
@@ -19848,12 +19852,12 @@ do {
     let json = dir.appendingPathComponent("obs.json")
     let byPage = observations(of: src)
 
-    // A layer that stopped early, exactly as an interrupted compose leaves it.
+    // A deliberately short but readable layer exercises the merge safeguard.
     let short = dir.appendingPathComponent("short-layer.pdf")
-    try? SearchableWriter.compose(visible: src, observations: byPage, to: short,
-                                  drawImages: false, isCancelled: { true })
+    let one = dir.appendingPathComponent("s1.pdf")
+    try? SearchableWriter.compose(visible: one, observations: byPage, to: short, drawImages: false)
     let shortPages = PDFDocument(url: short)?.pageCount ?? -1
-    check("the truncated layer really is short", shortPages < 3, "\(shortPages) of 3 pages")
+    check("the truncated layer really is short", shortPages == 1, "\(shortPages) of 3 pages")
 
     // The predicate the pipeline now applies before it merges anything.
     check("a short layer fails the page-count check", shortPages != 3)
@@ -22257,20 +22261,9 @@ do {
 
 // MARK: - Side-by-side fragments of one line keep their space
 
-// The fourth property of the text layer, and it used to hold by accident.
-// Vision splits one visual line of a newspaper column into fragments sitting
-// side by side. There is no space character between them — each is its own
-// CTLineDraw — so PDFKit synthesises the space from the geometric gap, and
-// stops below roughly 0.15 em. Nothing reserved that gap: it existed only as
-// slack left over from `minimumVertical` capping the font size. Widening runs
-// to their true box width (which is what makes line ends selectable) closed it,
-// and adjacent words welded: "valuablestudy", "Londos,and".
-//
-// This test drives `compose` with hand-built observations rather than real OCR,
-// because the failure needs two fragments at a controlled distance and Vision's
-// segmentation is not ours to dictate. It bites: with the reserve switched off
-// the words weld, and the check for that runs first so a silently-ineffective
-// guard cannot pass.
+// Adjacent OCR fragments have no literal space between them. PDFKit uses
+// their drawing geometry to separate words, so exercise a measured clearance
+// with the same fixed-pitch font and direct PDF stream as production.
 
 section("calibrated constants have not drifted") {
 
@@ -22294,12 +22287,8 @@ do {
     check("headroomFactor is the calibrated 1.5",
           SearchableWriter.headroomFactor == 1.5,
           "\(SearchableWriter.headroomFactor); 0.95 scored 80-83% line selection against 84-91%")
-    check("reserveEms is the calibrated 0.25",
-          SearchableWriter.reserveEms == 0.25,
-          "\(SearchableWriter.reserveEms); 0 welds adjacent words — C18's fourth property")
-    check("minimumVertical is the calibrated 0.25",
-          SearchableWriter.minimumVertical == 0.25,
-          "\(SearchableWriter.minimumVertical); 0.5 bottomed line-end out at 71% on newsprint")
+    check("scaledReserveEms is the calibrated 0.40",
+          SearchableWriter.scaledReserveEms == 0.40)
     check("sameLineBaselineFraction is the calibrated 0.4",
           SearchableWriter.sameLineBaselineFraction == 0.4,
           "\(SearchableWriter.sameLineBaselineFraction)")
@@ -22322,11 +22311,7 @@ do {
           Flattener.pictureInkMinimumTone < Flattener.pictureToneThreshold,
           "\(Flattener.pictureInkMinimumTone) vs \(Flattener.pictureToneThreshold)")
 
-    // reserveEms is the one the harness proved was *doubly* unguarded: the
-    // fragment checks below set it themselves, so they exercise the mechanism
-    // and say nothing about the shipped value. Restore it if a check left it
-    // moved, so this block cannot be fooled by ordering.
-    SearchableWriter.reserveEms = 0.25
+
 }
 }  // end of section
 
@@ -22602,6 +22587,47 @@ do {
 }
 }  // end of section
 
+section("glyphless PDF runs keep wide-box selection and Unicode") {
+
+do {
+    let source = tmp.appendingPathComponent("glyphless-source.pdf")
+    let output = tmp.appendingPathComponent("glyphless-layer.pdf")
+    makeScannedPDF(at: source, lines: ["The OCR observations below supply the text."])
+    let text = "Élan cafe\u{0301} ﬁnal"
+    let line = SearchableWriter.Observation(boundingBox: .init(x: 0.12, y: 0.30, width: 0.70, height: 0.018),
+                                            text: text, confidence: 1)
+    let skipped = try? SearchableWriter.compose(visible: source, observations: [1: [line]], to: output, drawImages: false)
+    let page = PDFDocument(url: output)?.page(at: 0)
+    let selected = page?.selection(for: page?.bounds(for: .mediaBox) ?? .zero)
+    let expected = text.precomposedStringWithCompatibilityMapping
+    check("copy returns accented text, decomposed marks and the ligature",
+          skipped?.isEmpty == true && selected?.string?.precomposedStringWithCompatibilityMapping == expected,
+          selected?.string ?? "no text")
+    if let page, let selected, let cg = page.pageRef, let dict = cg.dictionary {
+        let width = selected.bounds(for: page).width
+        check("the selection covers the deliberately wide box",
+              abs(width - page.bounds(for: .mediaBox).width * 0.70) < 0.5, "\(width)")
+        var contents: CGPDFArrayRef?
+        var overlay: CGPDFStreamRef?
+        var format = CGPDFDataFormat.raw
+        let operators: String?
+        if CGPDFDictionaryGetArray(dict, "Contents", &contents), let contents,
+           CGPDFArrayGetStream(contents, CGPDFArrayGetCount(contents) - 1, &overlay), let overlay,
+           let data = CGPDFStreamCopyData(overlay, &format) as Data? {
+            operators = String(data: data, encoding: .ascii)
+        } else {
+            operators = nil
+        }
+        check("the PDF contains an embedded OCR font and direct invisible Tz",
+              TextLayer.hasGlyphlessOCR(cg) && operators?.contains("3 Tr ") == true
+                && operators?.contains(" Tz 1.000000000 0.000000000 0.000000000 1.000000000 ") == true,
+              operators ?? "no OCR stream")
+    } else {
+        check("the PDF contains the selectable glyphless layer", false)
+    }
+}
+}  // end of section
+
 section("adjacent fragments of one line keep their space") {
 
 do {
@@ -22621,7 +22647,7 @@ do {
     let right = frag("measurable by standardised", x: 0.156, width: 0.30)
 
     func extract(reserve: CGFloat) -> String {
-        SearchableWriter.reserveEms = reserve
+        SearchableWriter.scaledReserveEms = reserve
         let out = dir.appendingPathComponent("layer-\(reserve).pdf")
         try? SearchableWriter.compose(visible: page, observations: [1: [left, right]],
                                       to: out, drawImages: false)
@@ -22641,21 +22667,16 @@ do {
           "got: '\(welded.prefix(60))' — if this no longer welds, the guard below is untested")
 
     // 2. With it, the space survives.
-    let spaced = extract(reserve: 0.25)
+    let spaced = extract(reserve: 0.40)
     check("with the reserve, the space survives",
           spaced.contains("that measurable"), "got: '\(spaced.prefix(60))'")
     check("…and no word is welded", !spaced.contains("thatmeasurable"), spaced.prefix(60).description)
     check("…and both fragments are still present",
           spaced.contains("that") && spaced.contains("standardised"), spaced.prefix(80).description)
 
-    SearchableWriter.reserveEms = 0.25
+    SearchableWriter.scaledReserveEms = 0.40
 
-    // The reserve must be 0.25 em OF THE RUN ACTUALLY DRAWN, not of the size it
-    // would have had before shrinking. Budgeting against the pre-shrink size
-    // makes the reserve a flat fraction of the line height, so the cost falls as
-    // ~0.5/n for an n-character fragment: measured, a one-character fragment
-    // kept 21% of its width and a narrow one collapsed past the 0.5 pt size
-    // floor, where `size * vertical == wanted` stops holding entirely.
+    // The reserve is measured in the rendered run's scaled ems.
     func drawnWidth(_ text: String, boxWidth: Double, neighbourAt: Double?) -> Double {
         let me = frag(text, x: 0.10, width: boxWidth)
         var obs = [me]
@@ -22824,7 +22845,6 @@ do {
     // box against 'their eder but' in a 63.3 pt box starting 1.0 pt later,
     // drawn at 5.02% of its box. Points converted to fractions of a 612 pt page.
     let box = CGRect(x: 0, y: 0, width: 612, height: 792)
-    let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
     func obs(_ text: String, xPoints: Double, widthPoints: Double,
              y: Double = 0.30, height h: Double = 0.016) -> SearchableWriter.Observation {
         SearchableWriter.Observation(
@@ -22841,7 +22861,7 @@ do {
         let limit = SearchableWriter.rightLimit(for: 0, among: lines, in: box)
         guard case .placed(let run) = SearchableWriter.placement(
             of: lines[0], in: box, ceiling: .greatestFiniteMagnitude,
-            rightLimit: limit, font: font) else { return -1 }
+            rightLimit: limit) else { return -1 }
         return Double(run.widthShare)
     }
 
@@ -22941,7 +22961,7 @@ do {
 }
 }  // end of section
 
-section("a squashed run sits in the middle of its line's ink (C55)") {
+section("a height-capped run sits in the middle of its line's ink (C55)") {
 
 do {
     // BUGS.md C55. `1951 - Briefer Book Notes` p1, four lines as Vision boxed them on
@@ -22950,7 +22970,6 @@ do {
     // baseline the run stood at 110.6-114.4 pt under ink whose x-height runs 113.3-120.8
     // [measured on the page]: a drag across the top of the line copied the line above.
     let box = CGRect(x: 0, y: 0, width: 595.275, height: 807.874)
-    let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
     func obs(_ text: String, _ x: Double, _ y: Double, _ w: Double, _ h: Double)
         -> SearchableWriter.Observation {
         SearchableWriter.Observation(
@@ -22972,14 +22991,13 @@ do {
             guard case .placed(let r) = SearchableWriter.placement(
                 of: lines[i], in: box, ceiling: ceilings[i],
                 rightLimit: SearchableWriter.rightLimit(for: i, among: lines, in: box),
-                gapAbove: SearchableWriter.gapAbove(for: i, among: lines, in: box),
-                font: font) else { return nil }
+                gapAbove: SearchableWriter.gapAbove(for: i, among: lines, in: box)) else { return nil }
             return (r.baseline - 0.23 * r.drawnHeight, r.baseline + 0.77 * r.drawnHeight)
         }
     check("C55 — every line of the Briefer fixture is placed", runs.count == 4, "\(runs.count)")
     if runs.count == 4 {
         let members = runs[2], above = runs[1]
-        check("…the squashed run's middle is inside its line's x-height",
+        check("…the capped run's middle is inside its line's x-height",
               (members.lo + members.hi) / 2 > 113.3 && (members.lo + members.hi) / 2 < 120.8,
               String(format: "drawn %.1f-%.1f pt over x-height 113.3-120.8", members.lo, members.hi))
         check("…and a point in the top of that x-height is nearer it than the run above",
@@ -23002,8 +23020,7 @@ do {
             guard case .placed(let r) = SearchableWriter.placement(
                 of: pair[i], in: page, ceiling: pairCeilings[i],
                 rightLimit: .greatestFiniteMagnitude,
-                gapAbove: SearchableWriter.gapAbove(for: i, among: pair, in: page),
-                font: font) else { return nil }
+                gapAbove: SearchableWriter.gapAbove(for: i, among: pair, in: page)) else { return nil }
             return (r.baseline - 0.23 * r.drawnHeight, r.baseline + 0.77 * r.drawnHeight)
         }
         check("…and a short line \(label) over a much taller box does not overlap it",
@@ -23014,12 +23031,12 @@ do {
     let alone = obs("a line with nothing near it", 0.1, 0.5, 0.4, 0.015)
     if case .placed(let r) = SearchableWriter.placement(
         of: alone, in: box, ceiling: .greatestFiniteMagnitude,
-        rightLimit: .greatestFiniteMagnitude, font: font) {
-        check("…and an unsquashed run still sits on drawnBaseline",
+        rightLimit: .greatestFiniteMagnitude) {
+        check("…and an uncapped run still sits on drawnBaseline",
               abs(r.baseline - SearchableWriter.drawnBaseline(alone, in: box)) < 1e-9,
               "\(r.baseline) against \(SearchableWriter.drawnBaseline(alone, in: box))")
     } else {
-        check("…and an unsquashed run still sits on drawnBaseline", false, "refused")
+        check("…and an uncapped run still sits on drawnBaseline", false, "refused")
     }
 }
 }  // end of section
@@ -23036,7 +23053,6 @@ do {
     // The geometry below is that pair, from
     // `testdocs/newspaperArticle/___ 3.pdf`, to six decimal places.
     let box = CGRect(x: 0, y: 0, width: 612, height: 792)
-    let font = CTFontCreateWithName("Helvetica" as CFString, 12, nil)
     func obs(_ text: String, x: Double, y: Double, width w: Double, height h: Double)
         -> SearchableWriter.Observation {
         SearchableWriter.Observation(
@@ -23083,7 +23099,7 @@ do {
     func gap(_ lines: [SearchableWriter.Observation], _ limit: CGFloat) -> CGFloat {
         guard case .placed(let run) = SearchableWriter.placement(
             of: lines[0], in: box, ceiling: .greatestFiniteMagnitude,
-            rightLimit: limit, font: font) else { return -1 }
+            rightLimit: limit) else { return -1 }
         return neighbourLeft - (run.left + run.advance)
     }
     let opened = gap([tall, short], limit)

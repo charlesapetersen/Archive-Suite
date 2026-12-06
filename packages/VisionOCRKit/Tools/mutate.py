@@ -287,8 +287,7 @@ CONSTANTS = [
     # SearchableWriter — the text layer, invariant 3's four properties
     ("SearchableWriter.swift", "baselineFraction", "0.22", "0.40"),
     ("SearchableWriter.swift", "headroomFactor", "1.5", "0.95"),
-    ("SearchableWriter.swift", "reserveEms", "0.25", "0.0"),
-    ("SearchableWriter.swift", "minimumVertical", "0.25", "0.5"),
+    ("SearchableWriter.swift", "scaledReserveEms", "0.40", "0.0"),
     ("SearchableWriter.swift", "sameLineBaselineFraction", "0.4", "0.05"),
     # 1.0, not 0.9: `shared` can never exceed the narrower box, so 1.0 is not a
     # loose threshold — it is the code before R81, admitting every box that

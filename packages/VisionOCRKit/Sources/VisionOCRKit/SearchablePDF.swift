@@ -1174,9 +1174,8 @@ enum SearchablePDF {
                 // valid PDF whose later pages simply had no text, and the
                 // page-count check waved it through. Invariant 1: page count is
                 // not sufficient verification.
-                // Cancellation first, or this guard reports the user's own Cancel
-                // as a broken file: `compose` returns a short layer when it is
-                // interrupted, which is R14's mistake in a new place.
+                // Cancellation can arrive between composition and this page-count
+                // check. Report it before checking the file.
                 if control.isCancelled { report(.cancelled, "Cancelled."); return }
                 let layerPages = PDFPageCount(textLayer)
                 guard layerPages == expected else {

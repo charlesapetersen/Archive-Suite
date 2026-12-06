@@ -4,6 +4,7 @@
 # no network), and reads the PDFs back through PDFKit. Never the corpus, no window.
 #
 #   scripts/test-text-layer.sh        (TEXTLAYER_TEST_KEEP=<dir> keeps the layered PDFs there)
+#   TEXTLAYER_TEST_TIMEOUT=420 scripts/test-text-layer.sh  (allow a slower host more time)
 #   TEXTLAYER_CATALOGUE_ONLY=preservation scripts/test-text-layer.sh  (only the scratch preservation filing checks)
 #   TEXTLAYER_REVIEW_OUTPUT_ONLY=1 scripts/test-text-layer.sh  (compare Review Saved Photos and Process Files PDFs)
 #
@@ -29,7 +30,7 @@ TMPDIR="$work" ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup
     TEXTLAYER_TEST=1 TEXTLAYER_TEST_OUT="$report" TEXTLAYER_TEST_KEEP="$keep" \
     TEXTLAYER_TEST_STATE="$work/state" processor_test_start pid "$bin" >"$log" 2>&1
 
-for _ in $(seq 1 180); do
+for _ in $(seq 1 "${TEXTLAYER_TEST_TIMEOUT:-180}"); do
     [ -f "$report" ] && break
     sleep 1
 done

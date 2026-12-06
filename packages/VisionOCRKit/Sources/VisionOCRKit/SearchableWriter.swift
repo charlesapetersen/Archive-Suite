@@ -12,15 +12,8 @@ import PDFKit
 /// the same recognition was 64% (PDFKit) and 27% (poppler). Writing one run per
 /// *line*, spaces and all, sized from the line's height, gives 99.8% and 97%.
 ///
-/// One run per line is the design, but Vision does not always give a whole line
-/// — on a newspaper column it hands back fragments sitting side by side, and
-/// there is no space character between two runs. `reserveEms` is what keeps
-/// them from welding into one word. See C18.
-///
-/// Vision itself is not the problem — it returns whole lines with correct
-/// spacing, which is why `mac-ocr --format text` reads perfectly.
+/// Each observation is one invisible, fixed-pitch run, with its original spaces.
 public enum SearchableWriter {
-
     /// Where the baseline sits inside Vision's box, as a fraction of its height
     /// measured up from the bottom.
     ///
@@ -33,112 +26,20 @@ public enum SearchableWriter {
     /// this constant is what "the highlight sits on the line" means.
     static let baselineFraction: CGFloat = 0.22
 
-    /// Fraction of the gap to a neighbouring line that a run's glyphs may occupy.
-    ///
-    /// **Higher means shorter glyphs**, and less chance that two runs overlap
-    /// and Preview stops seeing them as separate lines — `headroom` *divides*
-    /// the measured gap by this. (The prose here used to say the opposite. Fix
-    /// the prose, never the code: the value is corpus-calibrated, and inverting
-    /// the arithmetic to match a wrong sentence would undo the measurement
-    /// below.)
-    ///
-    /// Measured on tightly-set archival material: raising this from 0.95 to 1.5
-    /// took line-by-line selection from 80-83% to 84-91% of lines on 1920s-50s
-    /// letters and typescripts, and to 100% on modern print, with no loss in
-    /// line-edge coverage or word accuracy. It costs only highlight thickness,
-    /// since width is set by font size and height by the vertical squash in the
-    /// text matrix — the two are independent.
+    /// The nearest baseline gap is divided by this factor to cap the font size.
     #if SWIFT_PACKAGE
     static let headroomFactor: CGFloat = 1.5
     #else
     static var headroomFactor: CGFloat = 1.5
     #endif
 
-    /// Space kept clear before a run's right-hand neighbour on the same line.
-    ///
-    /// **This is the fourth property, and it used to hold by accident.**
-    /// CLAUDE.md invariant 3 names three that fight each other; this is a
-    /// fourth. Vision splits one visual line of a newspaper column into
-    /// fragments sitting side by side, and there is no space character between
-    /// them — each is its own `CTLineDraw`. PDFKit synthesises the space from
-    /// the geometric gap, and stops doing it below roughly 0.15 em.
-    ///
-    /// Nothing was reserving that gap. It existed because `minimumVertical`
-    /// capped the font size, leaving 4-16 pt of unused slack at each run's
-    /// right edge — a side effect of a constant chosen for something else
-    /// entirely. Widening the runs to their true box width (which is what fixes
-    /// line-end selectability) removes the slack, and adjacent words weld:
-    /// "valuablestudy", "Londos,and". Measured: no characters lost, word
-    /// boundaries lost, 5-18 welded pairs per newspaper page.
-    ///
-    /// So reserve it deliberately: a quarter of the run's own size. Measured in
-    /// ems rather than points on purpose — the thresholds extractors apply are
-    /// themselves proportional to the font size, so 0.25 em clears them at
-    /// *every* size and no absolute floor is needed. One was tried, at 0.5, 2 and
-    /// 4 pt: all three scored identically to no floor at all across 25 newspaper
-    /// scans, so it is not here. A line with no right-hand neighbour on it is
-    /// untouched.
-    ///
-    /// **0.25 was calibrated, and it is now bounded** (`RESEARCH-2026-08-16.md`).
-    /// Three of the four extractors that matter are readable, and every one of
-    /// them re-derives word breaks from the drawn gap:
-    ///
-    /// | extractor | needs at least | complains above |
-    /// |---|---|---|
-    /// | poppler `minWordBreakSpace` | 0.10 em | ~1.0 em, read as a column gap |
-    /// | pdf.js `TRACKING_SPACE_FACTOR` | 0.102 em | 0.6 em, which breaks the span |
-    /// | mupdf `SPACE_DIST` | 0.15 em | **0.30 em, where it emits _two_ spaces** |
-    /// | PDFKit | unknown, and closed | unknown |
-    ///
-    /// So the window is **(0.15, 0.30) em** and this sits in the middle of it.
-    /// Below 0.15 poppler and mupdf stop seeing a word break at all; above 0.30
-    /// mupdf doubles the space. That is the derivation this constant never had.
-    ///
-    /// **A real space character does not remove the need for the gap**, which is
-    /// the counter-intuitive part and the reason this constant cannot be retired
-    /// by writing spaces: poppler consumes a `U+0020` as a word *terminator* and
-    /// then discards it, re-deciding from geometry; pdf.js drops whitespace
-    /// before its heuristic runs. Only mupdf honours it outright.
+    /// Clearance before an adjacent fragment, in horizontally scaled ems.
+    /// W49 measured PDFKit welding at 0.25 and no welds at 0.40.
     #if SWIFT_PACKAGE
-    static let reserveEms: CGFloat = 0.25
+    static let scaledReserveEms: CGFloat = 0.40
     #else
-    static var reserveEms: CGFloat = 0.25
+    static var scaledReserveEms: CGFloat = 0.40
     #endif
-
-    /// Floor on the vertical squash in the text matrix.
-    ///
-    /// When a line needs a big font to span its box but the gap to its
-    /// neighbours is small, `draw` has to choose. Squashing further is one
-    /// answer; capping the font size is the other. This is where that line
-    /// sits — below it, the size gets capped instead.
-    ///
-    /// **Capping the size costs width, not height.** The drawn height is
-    /// `min(wanted, 3 * widthSize)` and `minimumVertical` does not appear in it:
-    /// in the capping branch `size = wanted/minimumVertical` and `vertical`
-    /// clamps back to exactly `minimumVertical`, so the product is `wanted` for
-    /// any floor. (`reserveEms` is not quite so clean — it reduces `widthSize`,
-    /// which lowers the height once `vertical` has hit its 3.0 clamp: measured,
-    /// 17.081 pt to 17.037 pt. Always *shorter*, so it cannot cause overlap.)
-    /// A capped run is simply narrower; a capped run is simply
-    /// narrower than its box, so its last words fall outside it — which is why
-    /// this was 0.5 and line-end selectability bottomed out at 71% on dense
-    /// newsprint, with 72% of those misses being a run that simply stopped
-    /// short. At 0.25, across the 84-document corpus: 28 documents better on
-    /// line-end, 1 worse, worst case 71% -> 91%, and vertical overlap and text
-    /// offset both unchanged to the digit.
-    ///
-    /// Lowering it alone welded adjacent words together — see `reserveEms`,
-    /// which is the other half of this change and must not be removed without
-    /// putting this back up. Exposed so the trade can be measured rather than
-    /// argued about: `score-corpus.swift` takes it as argv[4].
-    #if SWIFT_PACKAGE
-    static let minimumVertical: CGFloat = 0.25
-    #else
-    static var minimumVertical: CGFloat = 0.25
-    #endif
-
-    /// The text layer's one face, shared by `compose` and `wouldSpan`.
-    static let textFace = "Helvetica"
 
     /// A line the writer could not place, and why.
     ///
@@ -251,14 +152,14 @@ public enum SearchableWriter {
         // where the crop actually lands. When a page has no crop box — 44 of the
         // 78 corpus documents, plus every rebuilt file, which carries only a
         // media box — the two coincide and this is exactly the old behaviour.
+        let quartz = destination.deletingLastPathComponent().appendingPathComponent(".quartz-\(UUID()).pdf")
+        defer { try? FileManager.default.removeItem(at: quartz) }
         var mediaBox = Flattener.fullBox(of: first)
-        guard let pdf = CGContext(destination as CFURL, mediaBox: &mediaBox, nil) else {
+        guard let pdf = CGContext(quartz as CFURL, mediaBox: &mediaBox, nil) else {
             throw Failure.cannotWrite
         }
 
-        // One face is enough: the size adapts to each line's measured width, and
-        // the height is corrected separately. See draw(_:).
-        let base = CTFontCreateWithName(textFace as CFString, 12, nil)
+        var textLayer = GlyphlessPDF()
         let count = doc.pageCount
 
         for index in 0..<count {
@@ -331,36 +232,70 @@ public enum SearchableWriter {
                 pdf.restoreGState()
             }
 
-            // The text, invisible, over the top.
-            pdf.saveGState()
-            pdf.setTextDrawingMode(.invisible)
-            for layer in layers(byPage[index + 1] ?? [], nextPage: byPage[index + 2] ?? [],
-                                in: region, joinHyphenated: joinHyphenated) {
-                let (lines, frame) = (layer.lines, layer.region)
-                pdf.saveGState()
-                if let turn = layer.transform { pdf.concatenate(turn) }
-                let ceilings = ceilings(for: lines, in: frame)
-                for (position, observation) in lines.enumerated() {
-                    if let reason = draw(observation, in: frame,
-                                         ceiling: ceilings[position],
-                                         rightLimit: rightLimit(for: position, among: lines,
-                                                                in: frame),
-                                         gapAbove: gapAbove(for: position, among: lines,
-                                                            in: frame),
-                                         font: base, into: pdf) {
-                        skipped.append(Unplaced(page: index + 1, text: observation.text,
-                                                reason: reason))
-                    }
-                }
-                pdf.restoreGState()
-            }
-            pdf.restoreGState()
+            let content = content(for: index + 1, observations: byPage[index + 1] ?? [],
+                                  nextPage: byPage[index + 2] ?? [], in: region, joinHyphenated: joinHyphenated,
+                                  into: &textLayer, skipped: &skipped)
+            textLayer.finishPage(content)
 
             pdf.endPDFPage()
             progress(index + 1, count)
         }
         pdf.closePDF()
+        try textLayer.write(over: quartz, to: destination, isCancelled: isCancelled)
         return skipped
+    }
+
+    static func content(for pageNumber: Int, observations: [Observation], nextPage: [Observation] = [],
+                        in region: CGRect, joinHyphenated: Bool = true, into textLayer: inout GlyphlessPDF,
+                        skipped: inout [Unplaced]) -> String {
+        var content = ""
+        for layer in layers(observations, nextPage: nextPage,
+                            in: region, joinHyphenated: joinHyphenated) {
+            let (lines, frame) = (layer.lines, layer.region)
+            let ceilings = ceilings(for: lines, in: frame)
+            for (position, observation) in lines.enumerated() {
+                switch placement(of: observation, in: frame, ceiling: ceilings[position],
+                                 rightLimit: rightLimit(for: position, among: lines, in: frame),
+                                 gapAbove: gapAbove(for: position, among: lines, in: frame)) {
+                case .refused(let reason):
+                    skipped.append(Unplaced(page: pageNumber, text: observation.text, reason: reason))
+                case .placed(let run):
+                    textLayer.append(visualCharacters(of: observation.text), at: run,
+                                     transform: layer.transform, to: &content)
+                }
+            }
+        }
+        return content
+    }
+
+    /// Preserve the standalone writer's logical copy order for bidirectional text.
+    /// PDFKit derives that order from visual order, which CoreText resolves for us.
+    /// Widths and positioning still use the horizontal fixed-pitch run.
+    private static func visualCharacters(of text: String) -> [Character] {
+        let characters = Array(text)
+        guard text.unicodeScalars.contains(where: Recogniser.isRightToLeft) else { return characters }
+
+        var offset = 0
+        let clusters = characters.map { character in
+            let start = offset
+            offset += String(character).utf16.count
+            return (offset: start, character: character)
+        }
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text))
+        let runs = CTLineGetGlyphRuns(line) as! [CTRun]
+        var visual: [Character] = []
+        var included = Set<Int>()
+        for run in runs {
+            let range = CTRunGetStringRange(run)
+            let members = clusters.filter { cluster in
+                cluster.offset >= range.location && cluster.offset - range.location < range.length
+            }
+            let ordered = CTRunGetStatus(run).contains(.rightToLeft) ? Array(members.reversed()) : members
+            for cluster in ordered where included.insert(cluster.offset).inserted {
+                visual.append(cluster.character)
+            }
+        }
+        return visual.count == characters.count ? visual : characters
     }
 
     /// The observations a page's text layer is actually built from: everything
@@ -687,11 +622,9 @@ public enum SearchableWriter {
     /// published a re-serialised file with no outline (W42.kit-outline-fixtures).
     ///
     /// Without qpdf it is a PDFKit pass over the finished file, which re-serialises
-    /// it. That is the risk: the invisible text layer is the most delicate thing in
-    /// this codebase. It is guarded by "the outline survives and the text layer is
-    /// unharmed", which re-measures extraction and run geometry after the rewrite,
-    /// and the result is read back, so a PDFKit that drops the outline costs a
-    /// rewrite and nothing else.
+    /// it. Reopen the result and require both the outline and any native OCR
+    /// font to survive. Quartz's PDFKit redraw can discard direct scaling and
+    /// Unicode mappings for glyphless text.
     ///
     /// Writes to `out` rather than in place, so a failed rewrite can never damage
     /// the composed file — the caller falls back to publishing that instead.
@@ -795,10 +728,13 @@ public enum SearchableWriter {
             kept += 1
         }
         guard kept > 0 else { return false }
+        let glyphless = (0..<dst.pageCount).filter {
+            dst.page(at: $0)?.pageRef.map(GlyphlessPDF.isPresent) == true
+        }
         dst.outlineRoot = newRoot
-        // Read back: a true from `write` does not mean the outline was written.
-        guard dst.write(to: out),
-              PDFDocument(url: out)?.outlineRoot?.numberOfChildren == kept else {
+        guard dst.write(to: out), let copied = PDFDocument(url: out),
+              copied.outlineRoot?.numberOfChildren == kept,
+              glyphless.allSatisfy({ copied.page(at: $0)?.pageRef.map(GlyphlessPDF.isPresent) == true }) else {
             try? FileManager.default.removeItem(at: out)
             return false
         }
@@ -1457,19 +1393,17 @@ public enum SearchableWriter {
         return copy
     }
 
-    /// Whether `text` drawn over `o`'s box would reach its right edge. `placement`
-    /// caps a run's size at `0.86 × height / minimumVertical`, so a short string
-    /// over a wide box stops partway and the rest of the ink has no text: `it.`
-    /// over the box of `ference it.` covered 52% of it (C44). Measured in the
-    /// writer's own face; a ceiling from the line above only lowers the cap.
+    /// A hyphen repair can leave only a short tail on a wide line. Moving the
+    /// joined word off that line would stretch the few remaining letters across
+    /// unrelated ink, so retain the historical plausibility check for the join.
     static func wouldSpan(_ text: String, over o: Observation, in box: CGRect) -> Bool {
         let width = CGFloat(o.boundingBox.width) * box.width
         let height = max(CGFloat(o.boundingBox.height) * box.height, 1)
-        let font = CTFontCreateWithName(textFace as CFString, height, nil)
+        let font = CTFontCreateWithName("Helvetica" as CFString, height, nil)
         let line = CTLineCreateWithAttributedString(
             NSAttributedString(string: text, attributes: [.font: font]))
         let advance = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
-        return advance * 0.86 / minimumVertical >= width * 0.95
+        return advance * 3.44 >= width * 0.95
     }
 
     /// How far below a line its continuation may sit, in multiples of the line's
@@ -1553,17 +1487,11 @@ public enum SearchableWriter {
         return bottom + h * baselineFraction
     }
 
-    /// The text face's ascent and descent as shares of their sum (0.770 and 0.230
-    /// for Helvetica): where a run's glyphs stand above and below its baseline.
-    static let glyphShares: (ascent: CGFloat, descent: CGFloat) = {
-        let font = CTFontCreateWithName(textFace as CFString, 1, nil)
-        let ascent = CTFontGetAscent(font), descent = CTFontGetDescent(font)
-        let total = max(ascent + descent, 0.01)
-        return (ascent / total, descent / total)
-    }()
+    /// Shares of the em set by the embedded font's descriptor.
+    static let glyphShares: (ascent: CGFloat, descent: CGFloat) = (0.77, 0.23)
 
     /// How far below the nearest line above this one's baseline is: the room a
-    /// squashed run may rise into (`placement`, C55). `.greatestFiniteMagnitude` when
+    /// height-capped run may rise into (`placement`, C55). `.greatestFiniteMagnitude` when
     /// nothing is above. The same neighbours `headroom` counts, so the room is
     /// measured against lines whose own runs are no taller than this gap allows.
     static func gapAbove(for position: Int, among lines: [Observation],
@@ -1713,10 +1641,7 @@ public enum SearchableWriter {
     /// 48 pt headline in one column over 76% of its box. Headings still count among the
     /// nine in ten: left out, the cap drew `Donahue` p1's pull quote, eleven lines of
     /// `Fiedler`'s headlines and advertisements and `Peters` p2's running foot thinner,
-    /// and no drag read better [measured]. No cap goes below what keeps a run the size it is drawn
-    /// at under its own ceiling (`minimumVertical` of it), or `placement` would shrink
-    /// the run to keep the glyphs short: a sparse row such as `1 24` would lose a
-    /// quarter of its width (invariant 3) [measured on the suite's fixture].
+    /// and no drag read better [measured]. Width remains independent of the cap.
     ///
     /// Not `private`, for the reason `rightLimit` is not: `Tools/score-run-width`
     /// measures both halves of the fight — how wide a run is drawn and how far
@@ -1736,18 +1661,10 @@ public enum SearchableWriter {
         }
         let caps = drawn.mapValues { heights in heights.sorted()[heights.count * 9 / 10] }
         let medians = boxes.mapValues { heights in heights.sorted()[heights.count / 2] }
-        let font = CTFontCreateWithName(textFace as CFString, 12, nil)
         for (i, column) in columns.enumerated() {
-            guard let column, let cap = caps[column], cap < ceilings[i],
-                  let median = medians[column], lines[i].boundingBox.height <= 1.5 * median
-            else { continue }
-            var floor: CGFloat = 0
-            if case .placed(let run) = placement(of: lines[i], in: box, ceiling: ceilings[i],
-                                                 rightLimit: rightLimit(for: i, among: lines, in: box),
-                                                 font: font) {
-                floor = minimumVertical * run.size
-            }
-            ceilings[i] = min(ceilings[i], max(cap, floor))
+            guard let column, let cap = caps[column], let middle = medians[column],
+                  lines[i].boundingBox.height <= 1.5 * middle else { continue }
+            ceilings[i] = min(ceilings[i], cap)
         }
         return ceilings
     }
@@ -2034,9 +1951,7 @@ public enum SearchableWriter {
             if gap > 0.5 { nearest = min(nearest, gap) }
         }
         guard nearest < .greatestFiniteMagnitude else { return .greatestFiniteMagnitude }
-        // CTFont reports Helvetica as ascent 0.770 + descent 0.230 = 1.0 em, and
-        // that is what CoreGraphics embeds; the old 0.925 estimate let every
-        // clamped run come out 5% taller than the gap it had to fit.
+        // The embedded font's full ascent and descent take up one em.
         return nearest / max(headroomFactor, 0.1)
     }
 
@@ -2103,208 +2018,73 @@ public enum SearchableWriter {
     /// definitions of one idea, and `score-line-separation` already had to stop
     /// keeping its own "one visual line".
     struct Run {
-        /// The font size the glyphs are drawn at, after both the width fit and
-        /// the vertical cap.
         let size: CGFloat
-        /// The y scale in the text matrix — how far the glyphs are squashed.
-        let vertical: CGFloat
-        /// Origin of the run in PDF user space.
-        let left, bottom: CGFloat
-        /// Where the glyphs' baseline is drawn: `drawnBaseline` for a run at its
-        /// full height, higher for a squashed one, toward the middle it would have
-        /// unsquashed as far as the line above leaves room (C55).
-        let baseline: CGFloat
-        /// The observation's own box, in points.
+        let horizontalScale: CGFloat
+        let left, bottom, baseline: CGFloat
         let boxWidth, boxHeight: CGFloat
-        /// The advance this text has at `reference`, from which the drawn
-        /// advance scales linearly.
-        let naturalAdvance, reference: CGFloat
-        /// How tall the glyphs would stand if no neighbouring line were in the
-        /// way: the ink's own height, less the `0.86` the writer never exceeds.
-        let idealHeight: CGFloat
-        /// True when a same-visual-line neighbour to the right shortened it.
+        let advance, idealHeight: CGFloat
         let limitedByNeighbour: Bool
 
-        /// How wide the run is actually drawn, in points.
-        var advance: CGFloat { naturalAdvance * size / reference }
-        /// The share of its own box the run covers. Property (c) lives here: at
-        /// 5% of the box, a click past the first tenth of the line selects some
-        /// other line (`REVIEW-2026-08-14.md` A1.2).
-        var widthShare: CGFloat { boxWidth > 0 ? advance / boxWidth : 0 }
-        /// How tall the glyphs are actually drawn, in points.
-        var drawnHeight: CGFloat { size * vertical }
-        /// The share of the height it wanted that the ceiling left it. C20 is
-        /// what happens when this and `widthShare` are both small on one run —
-        /// measured there at a quarter of its box width and 0.71 pt against a
-        /// natural 9.04 pt.
-        var heightShare: CGFloat { idealHeight > 0 ? drawnHeight / idealHeight : 0 }
+        var widthShare: CGFloat { advance / boxWidth }
+        var drawnHeight: CGFloat { size }
+        var heightShare: CGFloat { drawnHeight / idealHeight }
     }
 
-    /// The placement of one observation, or the reason it cannot be placed.
     enum Placement {
         case placed(Run)
         case refused(String)
     }
 
-    /// What `draw` will do with this observation, without a context to draw into.
-    ///
-    /// `draw` is this function plus four lines of CoreText, so the two cannot
-    /// disagree about what gets drawn. `gapAbove` is `gapAbove(for:among:in:)`, and
-    /// left out it lets a squashed run rise as far as its own box allows.
     static func placement(
         of observation: Observation,
         in box: CGRect,
         ceiling: CGFloat,
         rightLimit: CGFloat,
-        gapAbove: CGFloat = .greatestFiniteMagnitude,
-        font: CTFont
+        gapAbove: CGFloat = .greatestFiniteMagnitude
     ) -> Placement {
-        let text = observation.text
-        guard !text.isEmpty else { return .refused("empty text") }
+        guard !observation.text.isEmpty else { return .refused("empty text") }
 
-        // Vision's boxes are normalised with a top-left origin; PDF user space
-        // has its origin at the bottom left.
-        //
-        // `box` is the region the observations were normalised to — the crop box
-        // as it lands on the published page — which is usually but not always the
-        // whole page, so its origin has to be added rather than assumed zero.
+        // Vision normalises from the top left of the crop. PDF uses points
+        // measured from the bottom left of the page.
         let width = observation.boundingBox.width * box.width
         let height = observation.boundingBox.height * box.height
         let left = box.minX + observation.boundingBox.x * box.width
-        let bottom = box.minY + box.height - (observation.boundingBox.y * box.height) - height
+        let bottom = box.maxY - observation.boundingBox.y * box.height - height
+        guard width.isFinite, height.isFinite, left.isFinite, bottom.isFinite else {
+            return .refused("non-finite box")
+        }
         guard width > 0.5, height > 0.5 else {
             return .refused(String(format: "box too small (%.2f x %.2f pt)", width, height))
         }
 
-        // Width and height are set independently, which is the only way to get
-        // all three properties at once:
-        //
-        //  - advances natural at the chosen size, so extractors never see an
-        //    exaggerated inter-glyph gap and split a word ("accom plished");
-        //  - the run spans the ink, so a selection highlight reaches the end of
-        //    the line and every word is clickable;
-        //  - glyphs no taller than the ink, so neighbouring lines never overlap
-        //    and line-by-line selection works.
-        //
-        // So: pick the size that makes the natural width match the box, then
-        // compress vertically in the text matrix. Scaling y leaves every
-        // horizontal metric alone, which is what the extractors look at. Fitting
-        // width by stretching x instead exaggerates the gaps; fitting it by size
-        // alone leaves the glyphs too tall.
-        let reference = max(height, 1)
-        let probeFont = CTFontCreateCopyWithAttributes(font, reference, nil, nil)
-        let probe = CTLineCreateWithAttributedString(
-            NSAttributedString(string: text, attributes: [.font: probeFont]))
-        let probeWidth = CTLineGetTypographicBounds(probe, nil, nil, nil)
-        guard probeWidth > 0 else { return .refused("text has no typographic width") }
-
-        // Clamped, not abandoned. This band used to drop real content — a "I 3"
-        // table row (420.9), an em-rule over a wide box (428), a lone page number
-        // in a wide column (550), and any very long line (0.44). A clamped line is
-        // slightly the wrong width; a dropped line is missing text.
-        var widthSize = min(max(reference * (width / probeWidth), 0.5), 400)
-
-        // Keep clear of the next fragment on this line. Without this, widening
-        // runs to their true box width — which is what makes line ends
-        // selectable — closes the geometric gap PDFKit reads as a space, and
-        // two words weld into one. See `reserveEms`.
-        var limited = false
+        let idealHeight = height * idealShare
+        let size = min(idealHeight, ceiling)
+        let naturalEms = CGFloat(observation.text.count) * GlyphlessPDF.advanceEms
+        var advance = width
         if rightLimit < .greatestFiniteMagnitude {
-            // Solve for the size, don't budget against the pre-shrink one.
-            //
-            // Taking `gap = widthSize * reserveEms` and then recomputing
-            // `widthSize` from what is left makes the realised gap larger than
-            // asked, because the run it is measured against got smaller. When
-            // the box hugs its text the reserve becomes a flat 0.25 x line
-            // height whatever the fragment's length, so the cost is ~0.5/n for
-            // an n-character fragment: measured, `I` kept 21% of its width and
-            // a single `i` in a narrow box collapsed to 0.11 pt — past the 0.5 pt
-            // size floor, where `size * vertical == wanted` stops holding and
-            // the glyph stops tracking the ink at all.
-            //
-            // Width and gap both scale with size, so the fixed point is exact:
-            //   probeWidth * s / reference + s * reserveEms = rightLimit - left
-            // Clamped: this is non-monotonic as a knob. Past about 1 em the
-            // run shrinks to nothing and the reserve reads as harmless in a
-            // sweep, which in this project is how a calibration goes wrong.
-            let ems = min(max(reserveEms, 0), 1)
-            let room = rightLimit - left
-            let allowed = room / (1 + ems * reference / probeWidth)
-            if allowed > 0, allowed < width {
-                widthSize = min(max(reference * (allowed / probeWidth), 0.5), 400)
-                limited = true
-            }
+            // Solve advance + scaledReserveEms * (advance / naturalEms) = room.
+            let allowed = (rightLimit - left) / (1 + scaledReserveEms / naturalEms)
+            if allowed > 0 { advance = min(width, allowed) }
+        }
+        let horizontalScale = advance / (size * naturalEms)
+        guard size > 0, horizontalScale.isFinite, horizontalScale > 0 else {
+            return .refused("invalid text scale")
         }
 
-        // How much to squash so the glyphs stand no taller than the ink.
-        let idealHeight = height * idealShare
-        let wanted = min(idealHeight, ceiling)
-
-        // A sparse row — "1 24" in a table of contents, a lone page number in a
-        // wide column — needs a huge size to span its box, and squashing that back
-        // used to hit a 0.15 floor. Past the floor the glyphs stayed taller than
-        // the ink and welded onto the line above: a TOC row extracted as
-        // "…book page 2 1 24" with no line break.
-        //
-        // When the two demands conflict, height wins. Selection breaks when runs
-        // overlap; a run that stops short of the box edge only shortens the
-        // highlight. So cap the size instead of flooring the squash.
-        let minimumVertical = Self.minimumVertical
-        var size = widthSize
-        if wanted / size < minimumVertical { size = wanted / minimumVertical }
-        let vertical = min(max(wanted / size, minimumVertical), 3.0)
-        // C55: squashed about its baseline, a run kept to a third of its line's height
-        // sat in the bottom of the ink, and the top of the line was nearer the run
-        // above. On `1951 - Briefer Book Notes` p1 Vision's box for `members of the
-        // Department…` reaches 5 pt below the baseline, the run stood at 110.6-114.4 pt
-        // over ink at 113-123, and a drag at 119 copied the line above [measured
-        // through PDFKit]. So a squashed run is raised to keep the middle of where its
-        // glyphs would stand unsquashed, as far as the line above leaves room: that
-        // line's run is no taller than the gap over the headroom factor, so its
-        // descent takes at most that share of it, and this run's ascent stops below.
-        // A run at its full height is where it always was.
-        let drawn = size * vertical
+        // Shortened runs rise towards the centre of their ink, as far as the
+        // descent of the line above leaves room (C55).
         let (ascent, descent) = glyphShares
-        let wantedRise = (ascent - descent) / 2 * (idealHeight - drawn)
+        let wantedRise = (ascent - descent) / 2 * (idealHeight - size)
         let room = gapAbove < .greatestFiniteMagnitude
-            ? gapAbove * (1 - descent / max(headroomFactor, 0.1)) - ascent * drawn
+            ? gapAbove * (1 - descent / max(headroomFactor, 0.1)) - ascent * size
             : wantedRise
         let baseline = bottom + height * baselineFraction + max(0, min(wantedRise, room))
 
-        return .placed(Run(size: size, vertical: vertical, left: left, bottom: bottom,
-                           baseline: baseline,
-                           boxWidth: width, boxHeight: height,
-                           naturalAdvance: probeWidth, reference: reference,
-                           idealHeight: idealHeight, limitedByNeighbour: limited))
+        return .placed(Run(size: size, horizontalScale: horizontalScale, left: left, bottom: bottom,
+                           baseline: baseline, boxWidth: width, boxHeight: height, advance: advance,
+                           idealHeight: idealHeight, limitedByNeighbour: advance < width))
     }
 
-    /// Returns nil when the line was placed, or a reason when it could not be.
-    @discardableResult
-    private static func draw(
-        _ observation: Observation,
-        in box: CGRect,
-        ceiling: CGFloat,
-        rightLimit: CGFloat,
-        gapAbove: CGFloat,
-        font: CTFont,
-        into pdf: CGContext
-    ) -> String? {
-        switch placement(of: observation, in: box, ceiling: ceiling,
-                         rightLimit: rightLimit, gapAbove: gapAbove, font: font) {
-        case .refused(let why):
-            return why
-        case .placed(let run):
-            let sized = CTFontCreateCopyWithAttributes(font, run.size, nil, nil)
-            let line = CTLineCreateWithAttributedString(
-                NSAttributedString(string: observation.text, attributes: [.font: sized]))
-            var matrix = CGAffineTransform(a: 1, b: 0, c: 0, d: run.vertical, tx: 0, ty: 0)
-            matrix.tx = run.left
-            matrix.ty = run.baseline
-            pdf.textMatrix = matrix
-            CTLineDraw(line, pdf)
-            return nil
-        }
-    }
 }
 
 // MARK: - Text pages (hw-qwen)

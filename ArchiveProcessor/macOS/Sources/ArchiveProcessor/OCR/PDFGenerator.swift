@@ -161,16 +161,16 @@ struct PDFGenerator {
         var searchable: (image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?)?
         var visionInk: TextLayer.Lines?
         var imageFrame: CGRect?
+        var placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)?
         if let image = makeImagePageData(imageURL: imageURL, rotationDegrees: result.rotationDegrees, targetMB: pdfImageMB,
                                          straighten: textLayer?.straighten == true),
            let plain = PDFDocument(data: image.pdf)?.page(at: 0) {
             imageFrame = image.frame
             straightened = image.straightenedDegrees
-            var page = plain
             if let textLayer {
                 try Task.checkCancellation()
                 onStage(.buildingSearchableText)
-                var layered: (page: PDFPage?, outcome: TextLayerOutcome)?
+                var layered: (lines: TextLayer.Lines?, outcome: TextLayerOutcome)?
                 var placementKind = TextLayerRule.placementKind(kind, result: result)
                 if chosen == .searchable {
                     formFallback = OutputForm.searchableRefusal(reading: result.text,
@@ -189,8 +189,8 @@ struct PDFGenerator {
                     if formFallback == nil {
                         let s = searchableImagePage(image, reading: result.text ?? "")
                         visionInk = s.ink
-                        if s.page != nil {
-                            layered = (s.page, s.outcome)
+                        if s.lines != nil {
+                            layered = (s.lines, s.outcome)
                             form = .searchable
                             searchable = (image, s.lines, s.ink)
                         } else { formFallback = s.outcome.reason }
@@ -202,10 +202,10 @@ struct PDFGenerator {
                 }
                 if let layered {
                     layer = layered.outcome
-                    if let p = layered.page { page = p }
+                    if let lines = layered.lines { placedLayer = (lines, image.frame, layer.unplaced) }
                 }
             }
-            pdfDocument.insert(page, at: 0)
+            pdfDocument.insert(plain, at: 0)
             outcome = .embedded
         } else {
             if chosen == .searchable { formFallback = "the image could not be embedded" }
@@ -262,7 +262,7 @@ struct PDFGenerator {
         let archivalScan = Self.noteScan(Self.pageLines(imageLines, in: imageFrame), eligible: scanEligible)
         let noteLinks = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,
                                                catalogueIdentity: catalogueIdentity,
-                                               linkPrintedNotes: linkThisPage,
+                                               linkPrintedNotes: linkThisPage, placedLayer: placedLayer,
                                                imageRead: searchable == nil ? nil
                                                    : imageFrame.map { (lines: imageLines, frame: $0) })
         return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
@@ -353,8 +353,8 @@ struct PDFGenerator {
     /// Writes `document`'s pages to `url` as one PDF/A-2b file, through CoreGraphics' own PDF/A writer
     /// (`kCGPDFContextCreatePDFA`: XMP `pdfaid` part 2, conformance B, an sRGB output intent). Not
     /// `PDFDocument.write`, which re-emits the page image with `/Interpolate true` (PDF/A-2 6.2.8) and so can never
-    /// conform. Each page is drawn from its own content, so a JPEG embedded via DCTDecode keeps its bytes and the
-    /// invisible layer stays text. Read back before it is written: bytes that do not open with every page throw.
+    /// conform. Quartz draws the visible pages and keeps embedded JPEG bytes. New OCR gets its own stream after
+    /// that pass. A document that already holds native OCR goes through object-level copying.
     /// Written atomically, as PDFKit's write replaced the file: a regenerated output never stands half-written, and it
     /// does not keep the old file's Finder tags (the regenerations re-apply them).
     /// `pageHeaders`: one entry per page for a file with searchable pages (`PDFHeaderCarrier`), nil for pairs only.
@@ -362,11 +362,31 @@ struct PDFGenerator {
     @discardableResult
     static func writeArchival(_ document: PDFDocument, to url: URL, pageHeaders: [String?]? = nil,
                               catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false,
+                              placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)? = nil,
                               imageRead: (lines: [PrintedNoteLinks.Line], frame: CGRect)? = nil) throws -> NoteLinkReport {
         let count = document.pageCount
         let scan = imageRead.flatMap { noteScan(pageLines($0.lines, in: $0.frame), eligible: true) }
+        if hasGlyphlessOCR(document) {
+            // Work from the unmodified document's representation so qpdf can copy its
+            // font, OCR, and image streams. PDFKit may redraw a modified document.
+            let dir = try stagingDirectory(in: url.deletingLastPathComponent())
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let source = dir.appendingPathComponent("source.pdf")
+            guard placedLayer == nil, document.write(to: source),
+                  let copy = PDFDocument(url: source), copy.pageCount == count,
+                  (0..<count).allSatisfy({ index in
+                      guard let original = document.page(at: index), let copied = copy.page(at: index) else { return false }
+                      return original.string == copied.string
+                          && original.pageRef.map(TextLayer.hasGlyphlessOCR) == copied.pageRef.map(TextLayer.hasGlyphlessOCR)
+                  }) else { throw PDFError.writeFailed }
+            let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(count))
+            return try SearchableArchival.write([source], pageHeaders: pageHeaders ?? Array(repeating: nil, count: count),
+                to: url, budget: budget, catalogueIdentity: catalogueIdentity,
+                linkPrintedNotes: linkPrintedNotes, noteScans: [0: scan].compactMapValues { $0 })
+        }
         return try writeQuartz(to: url, pageCount: count, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
-                               linkPrintedNotes: linkPrintedNotes, noteScans: [0: scan].compactMapValues { $0 }) { context in
+                               linkPrintedNotes: linkPrintedNotes, noteScans: [0: scan].compactMapValues { $0 },
+                               placedLayer: placedLayer) { context in
             for index in 0..<count {
                 try Task.checkCancellation()
                 autoreleasepool { drawArchivalPage(document.page(at: index)?.pageRef, in: context) }
@@ -434,15 +454,23 @@ struct PDFGenerator {
     private static func writeQuartz(to url: URL, pageCount: Int, pageHeaders: [String?]?,
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,
                                     noteScans: [Int: PDFNoteLinkWriter.Scan] = [:],
+                                    placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)? = nil,
                                     draw: (CGContext) throws -> Void) throws -> NoteLinkReport {
         guard pageCount > 0, pageHeaders == nil || pageHeaders?.count == pageCount else { throw PDFError.writeFailed }
         let dir = try stagingDirectory(in: url.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: dir) }
         let raw = dir.appendingPathComponent("quartz.pdf")
         try drawQuartz(to: raw, draw: draw)
-        let candidate = try ArchivalFinish.finishFile(raw, rewritten: dir.appendingPathComponent("finished.pdf"),
+        var candidate = try ArchivalFinish.finishFile(raw, rewritten: dir.appendingPathComponent("finished.pdf"),
                                                       expectedPages: pageCount, pageHeaders: pageHeaders,
                                                       catalogueIdentity: catalogueIdentity)
+        if let placedLayer {
+            let layered = dir.appendingPathComponent("layered.pdf")
+            let unplaced = try TextLayer.overlayFirstPage(of: candidate, lines: placedLayer.lines,
+                imageFrame: placedLayer.frame, to: layered)
+            guard unplaced == placedLayer.unplaced else { throw PDFError.writeFailed }
+            candidate = layered
+        }
         let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
         let output = linkPrintedNotes
             ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, scans: noteScans)
@@ -526,7 +554,7 @@ struct PDFGenerator {
     /// any failure keeps the image page without a layer, and the text page carries the text either way.
     private func layeredImagePage(_ image: ImagePageData, reading: String?, kind: PageKindName?,
                                   options: TextLayerOptions, visionInk: inout TextLayer.Lines?)
-        -> (page: PDFPage?, outcome: TextLayerOutcome) {
+        -> (lines: TextLayer.Lines?, outcome: TextLayerOutcome) {
         let reading = reading.flatMap { $0.isEmpty ? nil : $0 }
         let requireAligned: Bool
         switch TextLayerRule.decide(kind: kind, reading: reading, placeHandOnImage: options.placeHandOnImage,
@@ -545,31 +573,18 @@ struct PDFGenerator {
         if requireAligned, lines.placement != .aligned {
             return (nil, .textPage("the page's kind is unknown and the reading did not align with Vision's lines"))
         }
-        let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent("ap-layer-" + UUID().uuidString, isDirectory: true)
-        defer { try? fm.removeItem(at: dir) }
-        do {
-            try Task.checkCancellation()
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-            let plainURL = dir.appendingPathComponent("image.pdf"), layeredURL = dir.appendingPathComponent("layered.pdf")
-            try image.pdf.write(to: plainURL)
-            let unplaced = try TextLayer.write(imagePage: plainURL, lines: lines, imageFrame: image.frame, to: layeredURL)
-            // Read into memory: a PDFDocument opened on a URL reads it lazily, and the directory goes at return.
-            guard let page = PDFDocument(data: try Data(contentsOf: layeredURL))?.page(at: 0) else {
-                return (nil, .textPage("the layered page could not be read back"))
-            }
-            let route: TextLayerRoute = lines.placement == .aligned ? .visionLinesAligned : .visionOwn
-            return (page, TextLayerOutcome(route: route, reason: nil, lines: lines.lines.count, unplaced: unplaced))
-        } catch {
-            return (nil, .textPage("the layer could not be written: \(error.localizedDescription)"))
+        guard let written = writeLayer(image, lines: lines) else {
+            return (nil, .textPage("the layer could not be written"))
         }
+        let route: TextLayerRoute = lines.placement == .aligned ? .visionLinesAligned : .visionOwn
+        return (lines, TextLayerOutcome(route: route, reason: nil, lines: lines.lines.count, unplaced: written.unplaced))
     }
 
     /// Writes the reading on the image, using Vision's line positions when they can hold all the text.
     /// If Vision misses words or lines, keep the full reading as a searchable, unplaced layer and preserve the
     /// original line positions for the compressor.
     private func searchableImagePage(_ image: ImagePageData, reading: String)
-        -> (page: PDFPage?, outcome: TextLayerOutcome, lines: TextLayer.Lines?, ink: TextLayer.Lines?) {
+        -> (outcome: TextLayerOutcome, lines: TextLayer.Lines?, ink: TextLayer.Lines?) {
         var why = "Vision found no lines"
         var ink: TextLayer.Lines?
         if Thread.isMainThread { why = "written on the main thread" }
@@ -582,7 +597,7 @@ struct PDFGenerator {
                 if lines.placement == .aligned {
                     if let written = writeLayer(image, lines: lines), written.unplaced == 0,
                        OutputForm.holds(written.page.string ?? "", every: reading) {
-                        return (written.page, TextLayerOutcome(route: .visionLinesAligned, reason: nil,
+                        return (TextLayerOutcome(route: .visionLinesAligned, reason: nil,
                                                                lines: lines.lines.count, unplaced: 0), lines, vision)
                     }
                     why = "some of the reading's words are not on Vision's lines"
@@ -592,16 +607,16 @@ struct PDFGenerator {
         let lines = OutputForm.unplacedLines(reading)
         let unplacedLayer = TextLayer.lines(lines)
         guard !lines.isEmpty, let written = writeLayer(image, lines: unplacedLayer) else {
-            return (nil, .textPage("the reading could not be written as a layer"), nil, nil)
+            return (.textPage("the reading could not be written as a layer"), nil, nil)
         }
-        return (written.page, TextLayerOutcome(route: .unplaced, reason: why, lines: lines.count, unplaced: written.unplaced),
+        return (TextLayerOutcome(route: .unplaced, reason: why, lines: lines.count, unplaced: written.unplaced),
                 unplacedLayer, ink)
     }
 
     /// W42.int-s5-hands — a handwritten page's layer from the hand placer: its lines when the page passes the gate
     /// (`HandPlacer.gate`, 0.9), else the text page alone, named with the confidence; the text page is written either
     /// way. Never worse than the plain page.
-    private func handLayeredPage(_ image: ImagePageData, reading: String) -> (page: PDFPage?, outcome: TextLayerOutcome) {
+    private func handLayeredPage(_ image: ImagePageData, reading: String) -> (lines: TextLayer.Lines?, outcome: TextLayerOutcome) {
         switch handPlacement(image, reading: reading) {
         case .failure(let failure): return (nil, .textPage(failure.reason))
         case .success(let placed):
@@ -615,7 +630,7 @@ struct PDFGenerator {
             guard written.unplaced == 0, TextLayerRule.preservesReadingOrder(reading, placed: written.page.string ?? "") else {
                 return (nil, Self.handOutcome(placed, reason: TextLayerRule.orderReason, unplaced: written.unplaced))
             }
-            return (written.page, Self.handOutcome(placed, reason: nil, unplaced: 0))
+            return (placed.lines, Self.handOutcome(placed, reason: nil, unplaced: 0))
         }
     }
 
@@ -1190,9 +1205,8 @@ struct PDFGenerator {
         let (sources, pageHeaders, scans) = try Self.mergeMetadata(
             sourcePDFs, linkPrintedNotes: linkPrintedNotes, firstPageScans: firstPageScans)
         let pageCount = sources.reduce(0) { $0 + $1.count }
-        let mustKeepAnnotations = sources.contains(where: \.annotated)
-        // Quartz supplies the pair-only path when there are no annotations to carry.
-        if pageHeaders != nil || mustKeepAnnotations {
+        let needsObjectCopy = sources.contains(where: \.needsObjectCopy)
+        if pageHeaders != nil || needsObjectCopy {
             do {
                 let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
                 return try SearchableArchival.write(sourcePDFs,
@@ -1201,7 +1215,7 @@ struct PDFGenerator {
                                                     linkPrintedNotes: linkPrintedNotes, noteScans: scans)
             } catch {
                 try Task.checkCancellation()
-                if mustKeepAnnotations { throw error }
+                if needsObjectCopy { throw error }
                 NSLog("ArchiveProcessor: merge through qpdf failed (%@); merging through Quartz", "\(error)")
             }
         }
@@ -1213,7 +1227,8 @@ struct PDFGenerator {
                 try autoreleasepool {
                     // Reopen one source at a time and refuse a changed page count or carrier.
                     guard let doc = PDFDocument(url: source.url), !doc.isLocked, doc.pageCount == source.count,
-                          doc.documentRef.flatMap(PDFHeaderCarrier.pages(of:)) == source.carried else {
+                          doc.documentRef.flatMap(PDFHeaderCarrier.pages(of:)) == source.carried,
+                          !Self.needsObjectCopy(doc) else {
                         throw PDFError.sourceUnreadable(source.url)
                     }
                     for index in 0..<source.count {
@@ -1232,7 +1247,18 @@ struct PDFGenerator {
         let url: URL
         let count: Int
         let carried: [String?]?
-        let annotated: Bool
+        let needsObjectCopy: Bool
+    }
+
+    private static func hasGlyphlessOCR(_ document: PDFDocument) -> Bool {
+        (0..<document.pageCount).contains { document.page(at: $0)?.pageRef.map(TextLayer.hasGlyphlessOCR) == true }
+    }
+
+    static func needsObjectCopy(_ document: PDFDocument) -> Bool {
+        (0..<document.pageCount).contains { index in
+            guard let page = document.page(at: index) else { return false }
+            return !page.annotations.isEmpty || page.pageRef.map(TextLayer.hasGlyphlessOCR) == true
+        }
     }
 
     private static func mergeMetadata(
@@ -1271,8 +1297,7 @@ struct PDFGenerator {
                         }
                     }
                 }
-                let annotated = (0..<count).contains { doc.page(at: $0)?.annotations.isEmpty == false }
-                sources.append(MergeSource(url: url, count: count, carried: carried, annotated: annotated))
+                sources.append(MergeSource(url: url, count: count, carried: carried, needsObjectCopy: needsObjectCopy(doc)))
                 headers.append(contentsOf: carried ?? Array(repeating: nil, count: count))
             }
         }
