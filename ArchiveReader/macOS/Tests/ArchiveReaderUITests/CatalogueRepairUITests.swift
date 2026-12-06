@@ -82,6 +82,53 @@ final class CatalogueRepairUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: movedPDF), originalPDFBytes)
     }
 
+    func testPlainFolderOpensSearchesAndCreatesOnlyTheEditedCompanion() throws {
+        continueAfterFailure = false
+        let root = try makeScratchRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = root.appendingPathComponent("Letter.pdf")
+        let second = root.appendingPathComponent("Minutes.pdf")
+        try makePDF(at: first, text: "Juniper correspondence")
+        try makePDF(at: second, text: "Committee minutes")
+        let before = try [first, second].map { try SHA256.hash(data: Data(contentsOf: $0)) }
+        let companion = first.appendingPathExtension("archivesuite.json")
+        let untouched = second.appendingPathExtension("archivesuite.json")
+
+        let app = XCUIApplication.archiveUITestApp()
+        app.launchArguments += ["-ARUITestRootPath", root.path, "-ARUITestCatalogue", "YES",
+                                "-ARUITestLedgerID", root.lastPathComponent]
+        defer { app.terminate() }
+        app.launch()
+        app.activate()
+        let rows = app.tables["ar.table"].tableRows
+        waitFor("Both ordinary PDFs are listed on first launch") { rows.count == 2 }
+        _ = captureScreenshot("plain-catalogue-first-launch")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: companion.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: untouched.path))
+
+        let search = app.textFields["ar.filter.ocr"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.click()
+        search.typeText("Juniper")
+        waitFor("Search finds the ordinary PDF by its existing text layer") { rows.count == 1 }
+        rows.firstMatch.click()
+        app.typeKey("o", modifierFlags: .command)
+        waitFor("Reader opens the selected PDF") { app.windows.count >= 2 }
+        _ = captureScreenshot("plain-catalogue-reader")
+        app.typeKey("w", modifierFlags: .command)
+        waitFor("The list is visible again") { app.windows.count == 1 }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: companion.path))
+
+        rows.firstMatch.click()
+        app.typeKey("f", modifierFlags: [.command, .shift])
+        waitFor("The explicit flag creates the selected PDF’s companion") {
+            (try? String(contentsOf: companion, encoding: .utf8))?.contains(#""flagged""#) == true
+        }
+        _ = captureScreenshot("plain-catalogue-flagged")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: untouched.path))
+        XCTAssertEqual(try [first, second].map { try SHA256.hash(data: Data(contentsOf: $0)) }, before)
+    }
+
     func testTitleEditSurvivesRelaunchAndUndoRedoKeepsThePDF() throws {
         continueAfterFailure = false
         let root = try makeScratchRoot()
@@ -297,17 +344,19 @@ final class CatalogueRepairUITests: XCTestCase {
         return sqlite3_step(query) == SQLITE_ROW
     }
 
-    private func makePDF(at url: URL, fileID: UUID, contentID: UUID, text: String? = nil) throws {
-        let metadata = Data("""
-            <x:xmpmeta xmlns:x="adobe:ns:meta/">
-            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-            <rdf:Description rdf:about="" xmlns:ascat="https://github.com/charlesapetersen/Archive-Suite/ns/catalogue/1.0/">
-            <ascat:identity>\(fileID) \(contentID)</ascat:identity>
-            </rdf:Description></rdf:RDF></x:xmpmeta>
-            """.utf8)
+    private func makePDF(at url: URL, fileID: UUID? = nil, contentID: UUID? = nil, text: String? = nil) throws {
         var page = CGRect(x: 0, y: 0, width: 200, height: 200)
         let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &page, nil))
-        pdf.addDocumentMetadata(metadata as CFData)
+        if let fileID, let contentID {
+            let metadata = Data("""
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                <rdf:Description rdf:about="" xmlns:ascat="https://github.com/charlesapetersen/Archive-Suite/ns/catalogue/1.0/">
+                <ascat:identity>\(fileID) \(contentID)</ascat:identity>
+                </rdf:Description></rdf:RDF></x:xmpmeta>
+                """.utf8)
+            pdf.addDocumentMetadata(metadata as CFData)
+        }
         pdf.beginPDFPage(nil)
         if let text {
             let line = CTLineCreateWithAttributedString(

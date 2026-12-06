@@ -44,6 +44,7 @@ enum LibraryChangeSignature {
         h.combine(f.readState)
         h.combine(f.quality)
         if f.isCatalogue {
+            h.combine(f.canCreateCompanion)
             h.combine(f.catalogueFlag)
             h.combine(f.catalogueFileFields?.readState?.fieldRevision)
             for document in f.catalogueDocuments {

@@ -7,10 +7,10 @@ extension NavigationModel {
 
     func catalogueFacts(for row: ArchiveFile, physicalPageIndex: Int? = nil) -> ItemFacts? {
         guard row.isCatalogue else { return nil }
-        guard let physicalPageIndex else { return row.catalogueFacts }
+        if physicalPageIndex == nil, !row.canCreateCompanion { return row.catalogueFacts }
         guard let rootPath = rootStore.discoveredPathPrefix,
               let relative = ReaderCatalogueScan.relativePath(of: row.url, under: rootPath) else { return nil }
-        return catalogueSnapshot?.facts(at: relative, physicalPageIndex: physicalPageIndex)
+        return catalogueSnapshot?.editableFacts(at: relative, physicalPageIndex: physicalPageIndex)
     }
 
     func resolvedLibraryRoot(_ url: URL) -> ResolvedLibraryRoot {

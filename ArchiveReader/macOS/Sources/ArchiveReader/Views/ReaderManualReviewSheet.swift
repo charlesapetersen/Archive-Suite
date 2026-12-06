@@ -206,7 +206,15 @@ struct ReaderManualReviewSheet: View {
         failure = nil
         busy = true
         Task {
-            defer { busy = false }
+            defer {
+                busy = false
+                if let reader, model.rootStore.root == root,
+                   model.catalogueReader?.rootInstanceID == reader.rootInstanceID {
+                    model.library.reviseCatalogue(relativePaths: inventory.used.map {
+                        CatalogueRecord.companionFilename(forPDFFilename: $0)
+                    })
+                }
+            }
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
                     try ReaderManualReviewIntake.make(root: root, inventory: inventory, reader: reader)

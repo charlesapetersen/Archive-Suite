@@ -43,7 +43,9 @@ Archival image files are **irreplaceable** and their tagging was **extremely tim
   swaps it back (W49.reader-ct-set-aside, `NavigationModel+ContainerSetAside`). No archive file's
   bytes, tags or location change. Contract: `SPEC/containers.md` §File safety.
 - **Adopted catalogue companions** (owner call 32) use ArchiveCore's `CatalogueWriter` for deliberate
-  edits to the adjacent JSON, with guarded Undo and Finder-rename repair.
+  edits to the adjacent JSON, with guarded Undo and Finder-rename repair for embedded identities.
+  An explicit first edit to an ordinary PDF can create its companion through the same writer.
+  The companion holds the SHA-256 of the original PDF bytes. Browsing creates no companion.
   [Scope and recovery](../SPEC/catalogue.md#guarded-local-saves-and-recovery).
 - **Combined segment export** exclusively publishes a verified PDF and companion in a new folder outside
   the archive, through the line-pinned `SegmentExportDestination`.

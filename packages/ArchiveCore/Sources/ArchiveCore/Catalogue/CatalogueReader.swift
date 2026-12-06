@@ -40,6 +40,7 @@ public struct CatalogueReader: Sendable {
     let mode: Mode
     let rootIdentity: CatalogueReadDirectory.Identity
     let identifyPDF: IdentifyPDF
+    let allowsPlainPDFEdits: Bool
     let directory: CatalogueReadDirectory
 
     public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, staysOnRootVolume: Bool = false,
@@ -49,9 +50,16 @@ public struct CatalogueReader: Sendable {
                       identifyPDF: identifyPDF)
     }
 
+    /// The Reader's catalogue mode can establish companions for ordinary PDFs using the standard PDF inspector.
+    public init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode, allowsPlainPDFEdits: Bool) throws {
+        try self.init(grantedRoot: grantedRoot, rootInstanceID: rootInstanceID, mode: mode,
+                      isDataless: { $0.st_flags & UInt32(SF_DATALESS) != 0 },
+                      allowsPlainPDFEdits: allowsPlainPDFEdits, identifyPDF: CataloguePDFIdentity.identify)
+    }
+
     init(grantedRoot: URL, rootInstanceID: UUID, mode: Mode,
          isDataless: @escaping @Sendable (stat) -> Bool, staysOnRootVolume: Bool = false,
-         identifyPDF: @escaping IdentifyPDF) throws {
+         allowsPlainPDFEdits: Bool = false, identifyPDF: @escaping IdentifyPDF) throws {
         guard grantedRoot.isFileURL else { throw ItemFacts.Unavailable.invalid(.root) }
         let directory = CatalogueReadDirectory(isDataless: isDataless, staysOnRootVolume: staysOnRootVolume)
         rootIdentity = try directory.withoutDownload {
@@ -61,6 +69,7 @@ public struct CatalogueReader: Sendable {
         self.rootInstanceID = rootInstanceID
         self.mode = mode
         self.identifyPDF = identifyPDF
+        self.allowsPlainPDFEdits = allowsPlainPDFEdits
         self.directory = directory
     }
 
@@ -170,12 +179,18 @@ public struct CatalogueReader: Sendable {
             return try directory.withParent(parts.dropLast(), in: root) { parent in
                 try directory.withFile(filename, in: parent, artifact: .pdf) { pdf in
                     let pdfVersion = CatalogueReadDirectory.FileVersion(pdf.info)
+                    let cached = remembered.flatMap { $0.pdfVersion == pdfVersion ? $0 : nil }
+                    let inspected = cached == nil && allowsPlainPDFEdits
+                        ? CataloguePDFIdentity.inspect(pdf.descriptor) : nil
                     let observed: PDFIdentity?
-                    if let remembered, remembered.pdfVersion == pdfVersion {
-                        observed = remembered.identity
-                    } else {
-                        observed = try identifyPDF(pdf.descriptor, occurrence)
+                    if let cached { observed = cached.identity }
+                    else if let inspected { observed = inspected.identity }
+                    else { observed = try identifyPDF(pdf.descriptor, occurrence) }
+                    func plainPages() -> Int? {
+                        if let inspected { return inspected.plainPages }
+                        return CataloguePDFIdentity.inspect(pdf.descriptor).plainPages
                     }
+                    var digest: Data?
                     let companionName = CatalogueRecord.companionFilename(forPDFFilename: filename)
                     var companionVersion: CatalogueReadDirectory.FileVersion?
                     var companionRecord: CatalogueRecord?
@@ -190,20 +205,38 @@ public struct CatalogueReader: Sendable {
                             }
                             companionVersion = version
                             companionRecord = record
-                            let proof = observed.map {
-                                CatalogueAssociation.VerifiedPDF(occurrence: occurrence, fileID: $0.fileID,
-                                                                 contentRevision: $0.contentRevision, pageCount: $0.pageCount)
+                            if record.sourcePDFSHA256 != nil {
+                                if let cachedDigest = cached?.pdfDigest,
+                                   cached?.record?.pages.count == record.pages.count {
+                                    digest = cachedDigest
+                                } else {
+                                    guard plainPages() == record.pages.count else {
+                                        throw CatalogueAssociation.Unavailable.mismatchedPDF
+                                    }
+                                    digest = try CataloguePairFiler.pdfDigest(pdf.descriptor)
+                                }
                             }
+                            let proof = try Self.proof(at: occurrence, record: record, embedded: observed, digest: digest)
                             return try fileFacts(record, at: occurrence, proof: proof, pdf: pdf,
                                                  companionVersion: .init(companion.info))
                         }
                         return (.success(facts), RememberedRead(pdfVersion: pdfVersion, identity: observed,
                                                                 companionVersion: companionVersion, record: companionRecord,
-                                                                failure: nil))
+                                                                failure: nil, pdfDigest: digest))
                     } catch {
                         let status = Self.companionStatus(error)
+                        // Revalidate the missing name, even if opening an entry raced with its removal.
+                        var info = stat()
+                        let draft: PlainCatalogueDraft?
+                        if allowsPlainPDFEdits, status == .missing(.companion), observed == nil,
+                           fstatat(parent.descriptor, companionName, &info, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT {
+                            draft = cached?.draft ?? plainPages().flatMap(PlainCatalogueDraft.init)
+                        } else {
+                            draft = nil
+                        }
                         return (.failure(status), RememberedRead(pdfVersion: pdfVersion, identity: observed,
-                                                                 companionVersion: nil, record: nil, failure: status))
+                                                                 companionVersion: nil, record: nil, failure: status,
+                                                                 draft: draft))
                     }
                 }
             }
@@ -228,6 +261,18 @@ public struct CatalogueReader: Sendable {
                                           facts: record.revision, companionSHA256: Data(SHA256.hash(data: record.originalJSON)))
         return ItemFacts.FileFacts(pair: pair, revision: revision, rootIdentity: rootIdentity,
                                    pdfVersion: pdfVersion, companionVersion: companionVersion)
+    }
+
+    static func proof(at occurrence: CatalogueAssociation.Occurrence, record: CatalogueRecord,
+                      embedded: PDFIdentity?, digest: Data?) throws -> CatalogueAssociation.VerifiedPDF? {
+        if let binding = record.sourcePDFSHA256 {
+            guard embedded == nil, digest == binding else { throw CatalogueAssociation.Unavailable.mismatchedPDF }
+            return .init(occurrence: occurrence, fileID: record.fileID, contentRevision: record.contentRevision,
+                         pageCount: record.pages.count)
+        }
+        return embedded.map {
+            .init(occurrence: occurrence, fileID: $0.fileID, contentRevision: $0.contentRevision, pageCount: $0.pageCount)
+        }
     }
 
     static func companionStatus(_ error: any Error) -> ItemFacts.Unavailable {
@@ -268,6 +313,7 @@ public struct CatalogueReader: Sendable {
 
     func withProvenPDF<T>(_ filename: String, in parent: CatalogueReadDirectory.Entry,
                           at occurrence: CatalogueAssociation.Occurrence, expectedBase: ItemFacts.FileFacts? = nil,
+                          record: CatalogueRecord? = nil,
                           _ body: (CatalogueReadDirectory.Entry, CatalogueAssociation.VerifiedPDF) throws -> T) throws -> T {
         if let expectedBase, expectedBase.rootIdentity != rootIdentity {
             throw ItemFacts.Unavailable.invalid(.root)
@@ -276,21 +322,33 @@ public struct CatalogueReader: Sendable {
             if let expectedBase, CatalogueReadDirectory.FileVersion(entry.info) != expectedBase.pdfVersion {
                 throw ItemFacts.Unavailable.invalid(.pdf)
             }
-            let observed: PDFIdentity
-            do {
-                guard let identity = try identifyPDF(entry.descriptor, occurrence) else {
+            let established = record ?? expectedBase?.pair.record
+            let proof: CatalogueAssociation.VerifiedPDF
+            if let established, let binding = established.sourcePDFSHA256 {
+                guard CataloguePDFIdentity.inspect(entry.descriptor).plainPages == established.pages.count,
+                      try CataloguePairFiler.pdfDigest(entry.descriptor) == binding else {
                     throw ItemFacts.Unavailable.invalid(.pdf)
                 }
-                observed = identity
-            } catch {
-                throw error as? ItemFacts.Unavailable ?? .invalid(.pdf)
+                proof = .init(occurrence: occurrence, fileID: established.fileID,
+                              contentRevision: established.contentRevision, pageCount: established.pages.count)
+            } else {
+                let observed: PDFIdentity
+                do {
+                    guard let identity = try identifyPDF(entry.descriptor, occurrence) else {
+                        throw ItemFacts.Unavailable.invalid(.pdf)
+                    }
+                    observed = identity
+                } catch {
+                    throw error as? ItemFacts.Unavailable ?? .invalid(.pdf)
+                }
+                proof = .init(occurrence: occurrence, fileID: observed.fileID,
+                              contentRevision: observed.contentRevision, pageCount: observed.pageCount)
             }
-            let proof = CatalogueAssociation.VerifiedPDF(occurrence: occurrence, fileID: observed.fileID,
-                                                         contentRevision: observed.contentRevision, pageCount: observed.pageCount)
             if let expectedBase,
-               observed.fileID != expectedBase.revision.fileID
-                || observed.contentRevision != expectedBase.revision.content
-                || observed.pageCount != expectedBase.pair.record.pages.count {
+               proof.fileID != expectedBase.revision.fileID
+                || proof.contentRevision != expectedBase.revision.content
+                || proof.pageCount != expectedBase.pair.record.pages.count
+                || established?.sourcePDFSHA256 != expectedBase.pair.record.sourcePDFSHA256 {
                 throw ItemFacts.Unavailable.invalid(.pdf)
             }
             return try body(entry, proof)

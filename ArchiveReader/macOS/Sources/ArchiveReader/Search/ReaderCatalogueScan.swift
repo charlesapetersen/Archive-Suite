@@ -45,7 +45,7 @@ struct ReaderCatalogueScan: Sendable {
         CorpusWalker.withDatalessMaterializationDisabled {
             let before = CorpusRootFingerprint.capture(root)
             let reader = try? CatalogueReader(grantedRoot: root, rootInstanceID: instance,
-                                              mode: .adopted, identifyPDF: CataloguePDFIdentity.identify)
+                                              mode: .adopted, allowsPlainPDFEdits: true)
             // The cache's rows name files under the root's path when it was saved: a root that has moved since
             // shows nothing warm rather than rows that point where the files no longer are.
             if let warm, let onWarm, let reader, warm.instance == instance,
@@ -355,6 +355,7 @@ struct ReaderCatalogueScan: Sendable {
                            tags: ReaderCatalogueFacets.tags(file: facts, document: facts),
                            contentModified: candidate.contentModified, contentIdentity: candidate.contentIdentity,
                            isDataless: candidate.isDataless, provenance: provenance, isCatalogue: true,
+                           canCreateCompanion: snapshot?.canCreateCompanion(at: candidate.relativePath) == true,
                            catalogueFacts: facts, catalogueDocuments: selections)
     }
 

@@ -402,7 +402,7 @@ public struct CataloguePairFiler: Sendable {
         }
     }
 
-    private static func pdfDigest(_ descriptor: Int32) throws -> Data {
+    static func pdfDigest(_ descriptor: Int32) throws -> Data {
         let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
         try file.seek(toOffset: 0)
         var digest = SHA256()

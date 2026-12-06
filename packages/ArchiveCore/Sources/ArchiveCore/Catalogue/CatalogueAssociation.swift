@@ -83,6 +83,10 @@ public enum CatalogueAssociation {
         }
     }
 
+    static func draft(_ record: CatalogueRecord, at occurrence: Occurrence) -> Pair {
+        Pair(occurrence: occurrence, record: record)
+    }
+
     /// This checks an already discovered candidate. It performs no I/O and cannot repair a name pair.
     public static func pair(_ record: CatalogueRecord?, at occurrence: Occurrence,
                             verifiedBy pdf: VerifiedPDF?) throws -> Pair {

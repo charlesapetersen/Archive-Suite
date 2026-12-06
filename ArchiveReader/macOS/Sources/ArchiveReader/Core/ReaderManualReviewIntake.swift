@@ -93,6 +93,53 @@ enum ReaderManualReviewIntake {
             throw ManualReviewError.unavailableInput(skipped.first ?? "No locally available PDFs")
         }
         guard pages.count <= 1500 else { throw ManualReviewError.inputTooLarge("Review selection (1,500-page limit)") }
+        if let reader, let snapshot {
+            let pagesBySource = Dictionary(grouping: pages, by: \.sourceID)
+            let writer = CatalogueWriter(reader: reader)
+            var minted: [ManualReviewSource] = []
+            var refused: Set<UUID> = []
+            for index in sources.indices {
+                try Task.checkCancellation()
+                let input = sources[index]
+                let path = input.relativePath
+                guard snapshot.canCreateCompanion(at: path) else { continue }
+                do {
+                    let base = try snapshot.editableFacts(at: path).file.get()
+                    let receipt = try writer.initializeCompanion(basedOn: base, expectedSHA256: input.fingerprint.sha256)
+                    let record = receipt.after.pair.record
+                    sources[index] = input.withCatalogue(.init(fileID: record.fileID, contentRevision: record.contentRevision,
+                                                                recordRevision: record.revision))
+                    minted.append(sources[index])
+                } catch {
+                    refused.insert(input.id)
+                    skipped.append("\(path) — Reader could not verify and save the catalogue companion.")
+                }
+            }
+            if !minted.isEmpty {
+                let scope = reader.snapshot(.init(relativePDFPaths: minted.map(\.relativePath), isComplete: false))
+                for input in minted {
+                    let indices = pagesBySource[input.id, default: []].flatMap(\.physicalIndices)
+                    let facts = indices.compactMap { page in
+                        ReaderManualReviewObservation.Adopted(index: page,
+                            facts: scope.facts(at: input.relativePath, physicalPageIndex: page))
+                    }
+                    guard facts.count == indices.count else {
+                        refused.insert(input.id)
+                        skipped.append("\(input.relativePath) — The catalogue changed while starting the review.")
+                        continue
+                    }
+                    observations[input.id] = try JSONEncoder().encode(ReaderManualReviewObservation.adopted(facts))
+                }
+            }
+            if !refused.isEmpty {
+                sources.removeAll { refused.contains($0.id) }
+                pages.removeAll { refused.contains($0.sourceID) }
+                for id in refused { observations[id] = nil }
+                guard !pages.isEmpty else {
+                    throw ManualReviewError.unavailableInput(skipped.first ?? "No locally available PDFs")
+                }
+            }
+        }
         return ManualReviewDraft(kind: .pdfs, root: root, rootInstanceID: reader?.rootInstanceID, sources: sources,
             pages: pages, skippedInputs: skipped, inputObservations: observations)
     }
@@ -168,7 +215,8 @@ enum ReaderManualReviewIntake {
     private static func reviewPages(_ pdf: PDFDocument, record: CatalogueRecord?, source: UUID)
         -> [ManualReviewDraft.Page] {
         let fallback = PDFPageRole.roles(of: pdf)
-        let recorded = record?.pages.sorted { $0.physicalIndex < $1.physicalIndex }
+        let recorded = record?.sourcePDFSHA256 == nil
+            ? record?.pages.sorted { $0.physicalIndex < $1.physicalIndex } : nil
         var result: [ManualReviewDraft.Page] = []
         var index = 0
         while index < pdf.pageCount {

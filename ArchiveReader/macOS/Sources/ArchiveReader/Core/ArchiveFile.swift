@@ -50,13 +50,14 @@ struct ArchiveFile: Identifiable, Sendable {
         let dateAmbiguities: [DateAmbiguity]
         let subjectKeys: Set<String>
         let isCatalogue: Bool
+        let canCreateCompanion: Bool
         let catalogueFacts: ItemFacts?
         let catalogueDocuments: [ItemFacts]
 
         init(url: URL, path: String, name: String, fileType: String, tags: DocumentTags,
              contentModified: Date?, contentIdentity: ContentIdentity?, isDataless: Bool,
              provenance: ArchiveFileProvenance, isCatalogue: Bool,
-             catalogueFacts: ItemFacts?, catalogueDocuments: [ItemFacts]) {
+             canCreateCompanion: Bool, catalogueFacts: ItemFacts?, catalogueDocuments: [ItemFacts]) {
             self.url = url
             self.path = path
             self.pathHash = UTF8Key(path).hashValue
@@ -72,6 +73,7 @@ struct ArchiveFile: Identifiable, Sendable {
                 (try? $0.document.get())?.document.fields?.subjects?.readerValue ?? []
             }).map(tagKey))
             self.isCatalogue = isCatalogue
+            self.canCreateCompanion = canCreateCompanion
             self.catalogueFacts = catalogueFacts
             self.catalogueDocuments = catalogueDocuments
         }
@@ -90,14 +92,15 @@ struct ArchiveFile: Identifiable, Sendable {
     var fileType: String { fields.fileType }        // short label, e.g. "PDF"
     var tags: DocumentTags { fields.tags }
     var isCatalogue: Bool { fields.isCatalogue }
+    var canCreateCompanion: Bool { fields.canCreateCompanion }
     var catalogueFacts: ItemFacts? { fields.catalogueFacts }
     /// One physical page per logical document, resolving fields through the owning PDF.
     var catalogueDocuments: [ItemFacts] { fields.catalogueDocuments }
 
     var catalogueFileFields: CatalogueRecord.FileFields? { (try? catalogueFacts?.file.get())?.pair.record.fileFields }
     var catalogueFlag: Bool? { catalogueFileFields?.flagged?.readerValue }
-    var canEditFileFacets: Bool { !isCatalogue || catalogueFileFields != nil }
-    var canEditDocumentFacets: Bool { !isCatalogue || ReaderCatalogueFacets.document(catalogueFacts) != nil }
+    var canEditFileFacets: Bool { !isCatalogue || canCreateCompanion || catalogueFileFields != nil }
+    var canEditDocumentFacets: Bool { !isCatalogue || canCreateCompanion || ReaderCatalogueFacets.document(catalogueFacts) != nil }
     var subjectDisplay: [String] { isCatalogue ? subjects : tags.topicalTags }
 
     var catalogueFieldLabels: [(field: CheckableField, value: String)] {
@@ -131,7 +134,7 @@ struct ArchiveFile: Identifiable, Sendable {
     init(url: URL, name: String, fileType: String, tags: DocumentTags,
          contentModified: Date?, contentIdentity: ContentIdentity? = nil, isDataless: Bool = false,
          provenance: ArchiveFileProvenance = .disk(readAt: Date()), isCatalogue: Bool = false,
-         catalogueFacts: ItemFacts? = nil, catalogueDocuments: [ItemFacts] = []) {
+         canCreateCompanion: Bool = false, catalogueFacts: ItemFacts? = nil, catalogueDocuments: [ItemFacts] = []) {
         // Native UTF-8, made once here: a bridged string (what the walk and URL hand over) is copied
         // to UTF-8 on every byte-hash, which made each sort's 116k key lookups slower, not faster.
         var path = url.path, name = name
@@ -140,7 +143,7 @@ struct ArchiveFile: Identifiable, Sendable {
         fields = Fields(url: url, path: path, name: name, fileType: fileType, tags: tags,
                         contentModified: contentModified, contentIdentity: contentIdentity,
                         isDataless: isDataless, provenance: provenance, isCatalogue: isCatalogue,
-                        catalogueFacts: catalogueFacts, catalogueDocuments: catalogueDocuments)
+                        canCreateCompanion: canCreateCompanion, catalogueFacts: catalogueFacts, catalogueDocuments: catalogueDocuments)
     }
 
     /// Discovery and index reconstruction build URLs from filesystem representations; URL equality
@@ -202,6 +205,7 @@ extension ArchiveFile: Hashable {
                 && lhs.contentIdentity == rhs.contentIdentity
                 && lhs.isDataless == rhs.isDataless && lhs.provenance == rhs.provenance
                 && lhs.isCatalogue == rhs.isCatalogue
+                && lhs.canCreateCompanion == rhs.canCreateCompanion
                 && lhs.catalogueFacts?.revision == rhs.catalogueFacts?.revision
                 && lhs.catalogueDocuments.map(\.revision) == rhs.catalogueDocuments.map(\.revision))
     }

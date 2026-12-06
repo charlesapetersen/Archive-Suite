@@ -31,11 +31,16 @@ extension CatalogueWriter {
         try reader.withOccurrence(occurrence) { root, parent, filename in
             try withLock(on: parent) {
                 try reader.validateScope(root: root, parent: parent)
-                return try reader.withProvenPDF(filename, in: parent, at: occurrence) { pdf, proof in
+                let name = CatalogueRecord.companionFilename(forPDFFilename: filename)
+                let read = Result { try readRecord(name, in: parent) }
+                let binding = try? read.get().record
+                return try reader.withProvenPDF(filename, in: parent, at: occurrence, record: binding) { pdf, proof in
                     let live: Result<ItemFacts.FileFacts, ItemFacts.Unavailable>
                     do {
-                        let name = CatalogueRecord.companionFilename(forPDFFilename: filename)
-                        let companion = try readRecord(name, in: parent)
+                        let companion = try read.get()
+                        guard try version(of: name, in: parent) == companion.version else {
+                            throw Failure.changedDuringSave
+                        }
                         live = .success(try reader.fileFacts(companion.record, at: occurrence, proof: proof, pdf: pdf,
                                                             companionVersion: companion.version))
                     } catch {
@@ -48,6 +53,7 @@ extension CatalogueWriter {
                     let liveDigest = record.map(CatalogueEditArtifact.digest)
                     let recoveries = artifacts.map { artifact in
                         guard let retained = try? readRecord(artifact.name, in: parent).record,
+                              retained.sourcePDFSHA256 == binding?.sourcePDFSHA256,
                               (try? CatalogueAssociation.pair(retained, at: occurrence, verifiedBy: proof)) != nil else {
                             return Recovery(artifact: artifact.name, state: .incomplete, retainedRevision: nil)
                         }
@@ -75,13 +81,17 @@ extension CatalogueWriter {
         try reader.withOccurrence(occurrence) { root, parent, filename in
             try withLock(on: parent) {
                 try reader.validateScope(root: root, parent: parent)
-                return try reader.withProvenPDF(filename, in: parent, at: occurrence) { pdf, proof in
-                    let prefix = CatalogueEditArtifact.prefix(for: filename, pdf: .init(pdf.info))
-                    guard let artifact = CatalogueEditArtifact(name: name, prefix: prefix) else {
-                        throw ItemFacts.Unavailable.invalid(.companion)
+                let prefix = CatalogueEditArtifact.prefix(for: filename, pdf: try version(of: filename, in: parent).identity)
+                guard let artifact = CatalogueEditArtifact(name: name, prefix: prefix) else {
+                    throw ItemFacts.Unavailable.invalid(.companion)
+                }
+                let record = try readRecord(artifact.name, in: parent)
+                return try reader.withProvenPDF(filename, in: parent, at: occurrence, record: record.record) { pdf, proof in
+                    guard CatalogueEditArtifact.prefix(for: filename, pdf: .init(pdf.info)) == prefix,
+                          try version(of: artifact.name, in: parent) == record.version else {
+                        throw Failure.changedDuringSave
                     }
-                    let record = try readRecord(artifact.name, in: parent).record
-                    return try CatalogueAssociation.pair(record, at: occurrence, verifiedBy: proof).record
+                    return try CatalogueAssociation.pair(record.record, at: occurrence, verifiedBy: proof).record
                 }
             }
         }

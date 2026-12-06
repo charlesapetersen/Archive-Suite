@@ -101,22 +101,30 @@ public struct CataloguePDFIdentity: Equatable, Sendable {
             guard let document = CGPDFDocument(url as CFURL),
                   !document.isEncrypted || document.isUnlocked || document.unlockWithPassword(""),
                   document.numberOfPages > 0, let catalog = document.catalog else { return false }
-            var object: CGPDFObjectRef?
-            guard CGPDFDictionaryGetObject(catalog, "Metadata", &object) else { return true }
-            var stream: CGPDFStreamRef?
-            var format = CGPDFDataFormat.raw
-            guard CGPDFDictionaryGetStream(catalog, "Metadata", &stream), let stream,
-                  let packet = CGPDFStreamCopyData(stream, &format), format == .raw,
-                  let reader = parse(packet as Data) else { return false }
-            return reader.count == 0
+            return hasNoIdentity(in: catalog)
         }
+    }
+
+    private static func hasNoIdentity(in catalog: CGPDFDictionaryRef) -> Bool {
+        var object: CGPDFObjectRef?
+        guard CGPDFDictionaryGetObject(catalog, "Metadata", &object) else { return true }
+        var stream: CGPDFStreamRef?
+        var format = CGPDFDataFormat.raw
+        guard CGPDFDictionaryGetStream(catalog, "Metadata", &stream), let stream,
+              let packet = CGPDFStreamCopyData(stream, &format), format == .raw,
+              let reader = parse(packet as Data) else { return false }
+        return reader.count == 0
     }
 
     /// Reads from the already opened, verified file. Core Graphics reads at offsets, leaving its owner's position
     /// unchanged and avoiding a full in-memory copy of a multi-page scan.
     public static func identify(_ descriptor: Int32, at _: CatalogueAssociation.Occurrence) -> CatalogueReader.PDFIdentity? {
+        inspect(descriptor).identity
+    }
+
+    static func inspect(_ descriptor: Int32) -> (identity: CatalogueReader.PDFIdentity?, plainPages: Int?) {
         var info = stat()
-        guard fstat(descriptor, &info) == 0, info.st_size > 0 else { return nil }
+        guard fstat(descriptor, &info) == 0, info.st_size > 0 else { return (nil, nil) }
         return withUnsafePointer(to: descriptor) { context in
             var callbacks = CGDataProviderDirectCallbacks(
                 version: 0, getBytePointer: nil, releaseBytePointer: nil,
@@ -136,9 +144,12 @@ public struct CataloguePDFIdentity: Equatable, Sendable {
             guard let provider = CGDataProvider(directInfo: UnsafeMutableRawPointer(mutating: context),
                                                 size: info.st_size, callbacks: &callbacks),
                   let document = CGPDFDocument(provider), !document.isEncrypted,
-                  document.numberOfPages > 0, let identity = identity(in: document) else { return nil }
-            return CatalogueReader.PDFIdentity(fileID: identity.fileID, contentRevision: identity.contentRevision,
-                                              pageCount: document.numberOfPages)
+                  document.numberOfPages > 0, let catalog = document.catalog else { return (nil, nil) }
+            if let identity = identity(in: document) {
+                return (.init(fileID: identity.fileID, contentRevision: identity.contentRevision,
+                              pageCount: document.numberOfPages), nil)
+            }
+            return (nil, hasNoIdentity(in: catalog) ? document.numberOfPages : nil)
         }
     }
 

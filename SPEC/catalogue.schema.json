@@ -11,7 +11,8 @@
     "parents": {"type": "array", "items": {"$ref": "#/$defs/uuid"}, "uniqueItems": true},
     "pages": {"type": "array", "items": {"$ref": "#/$defs/page"}, "minItems": 1},
     "documents": {"type": "array", "items": {"$ref": "#/$defs/document"}, "minItems": 1},
-    "fileFields": {"$ref": "#/$defs/fileFields"}
+    "fileFields": {"$ref": "#/$defs/fileFields"},
+    "sourcePDFSHA256": {"type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$", "contentEncoding": "base64"}
   },
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$"},

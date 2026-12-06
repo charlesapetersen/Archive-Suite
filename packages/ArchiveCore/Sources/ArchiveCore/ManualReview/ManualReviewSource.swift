@@ -42,6 +42,12 @@ public struct ManualReviewSource: Identifiable, Codable, Equatable, Sendable {
         self.identity = identity
     }
 
+    /// Add the catalogue stamp after explicit initialization, keeping the reviewed PDF's verified identity and bytes.
+    public func withCatalogue(_ stamp: CatalogueStamp) -> Self {
+        Self(id: id, relativePath: relativePath, fingerprint: fingerprint, catalogue: stamp,
+             rootIdentity: rootIdentity, identity: identity)
+    }
+
     public func verifyGrant(in root: URL) throws {
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }

@@ -1,6 +1,7 @@
 import ArchiveCore
 import Combine
 import CoreGraphics
+import CryptoKit
 import XCTest
 @testable import ArchiveReader
 
@@ -430,6 +431,115 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         library.requestRootRescan(urgent: false)   // queued, and not due for an hour
         try await waitUntil { heard.subjects != nil }
         XCTAssertEqual(heard.subjects, .some(["Alpha", "Saved"]), "the waiter sees the revised list")
+    }
+
+    func testPlainFirstEditJoinsCatalogueAndUndoPreservesPDFBytes() async throws {
+        let root = try makeRoot()
+        _ = try RootMarker.ensure(at: root, kind: .reader, name: "Scratch")
+        _ = try item("Paired.pdf", subjects: ["Existing"], in: root)
+        _ = try plainPDF("Plain.pdf", in: root)
+        _ = try plainPDF("Untouched.pdf", in: root)
+        func hashes() throws -> [SHA256.Digest] {
+            try ["Paired.pdf", "Plain.pdf", "Untouched.pdf"].map {
+                try SHA256.hash(data: Data(contentsOf: root.appendingPathComponent($0)))
+            }
+        }
+        let before = try hashes()
+        let plain = companionURL("Plain.pdf", in: root)
+        let untouched = companionURL("Untouched.pdf", in: root)
+        let defaults = fixtureDefaults()
+        let model = NavigationModel(defaults: defaults, indexer: ContentIndexer(url: scratch.appendingPathComponent("plain.sqlite")),
+                                    thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        model.setCatalogueMode(true)
+        try await waitUntil { model.library.phase.isSettled && model.library.files.count == 3 }
+        let path = try XCTUnwrap(model.library.files.first { $0.name == "Plain.pdf" }).path
+        XCTAssertEqual(model.library.files.first { $0.name == "Paired.pdf" }?.subjects, ["Existing"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plain.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: untouched.path))
+
+        model.applyEdit(.addSubject("Research"), paths: [path])
+        try await waitUntil { !model.catalogueEditSaving }
+        XCTAssertEqual(model.library.files.first { $0.path == path }?.subjects, ["Research"])
+        let stored = try CatalogueRecord(json: Data(contentsOf: plain))
+        XCTAssertEqual(stored.sourcePDFSHA256, Data(before[1]))
+        XCTAssertEqual(try hashes(), before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: untouched.path))
+
+        model.reverseCatalogueEdit(redo: false)
+        try await waitUntil { !model.catalogueEditSaving }
+        XCTAssertEqual(model.library.files.first { $0.path == path }?.subjects, [])
+        model.reverseCatalogueEdit(redo: true)
+        try await waitUntil { !model.catalogueEditSaving }
+        XCTAssertEqual(model.library.files.first { $0.path == path }?.subjects, ["Research"])
+        XCTAssertEqual(try hashes(), before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: untouched.path))
+    }
+
+    func testPlainContainerEditEstablishesOnlyTheSelectedCompanion() async throws {
+        let root = try makeRoot()
+        _ = try RootMarker.ensure(at: root, kind: .reader, name: "Scratch")
+        _ = try plainPDF("Selected.pdf", in: root)
+        _ = try plainPDF("Untouched.pdf", in: root)
+        let pdf = root.appendingPathComponent("Selected.pdf")
+        let before = try SHA256.hash(data: Data(contentsOf: pdf))
+        let model = NavigationModel(defaults: fixtureDefaults(),
+                                    indexer: ContentIndexer(url: scratch.appendingPathComponent("container-index.sqlite")),
+                                    thumbnailer: nil)
+        XCTAssertNil(model.rootStore.setRoot(root))
+        model.setCatalogueMode(true)
+        try await waitUntil {
+            model.library.phase.isSettled && model.library.files.count == 2
+                && model.containerCatalog.rootPath == model.containerTree?.path
+        }
+        let selected = try XCTUnwrap(model.library.files.first { $0.name == "Selected.pdf" })
+        let companion = companionURL("Selected.pdf", in: root)
+        model.setContainerFieldForSelection(.container, "Box 14", paths: [selected.path])
+        try await waitUntil {
+            !model.containerEditSaving && !model.catalogueEditSaving
+                && FileManager.default.fileExists(atPath: companion.path)
+        }
+        let record = try CatalogueRecord(json: Data(contentsOf: companion))
+        XCTAssertEqual(record.sourcePDFSHA256, Data(before))
+        XCTAssertEqual(try SHA256.hash(data: Data(contentsOf: pdf)), before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: companionURL("Untouched.pdf", in: root).path))
+    }
+
+    func testPlainCandidateRefusesChangedPDFOrOccupiedCompanionAndManualReviewMintsOnlyItsInput() throws {
+        let root = try makeRoot()
+        _ = try plainPDF("Occupied.pdf", in: root)
+        _ = try plainPDF("Replaced.pdf", in: root)
+        _ = try plainPDF("Reviewed.pdf", in: root)
+        _ = try plainPDF("Untouched.pdf", in: root)
+        let scan = run(root, UUID())
+        let snapshot = try XCTUnwrap(scan.snapshot)
+        let reader = try XCTUnwrap(scan.reader)
+        let writer = CatalogueWriter(reader: reader)
+        let occupied = try snapshot.editableFacts(at: "Occupied.pdf").file.get()
+        let occupiedURL = companionURL("Occupied.pdf", in: root)
+        let obstruction = Data("already here".utf8)
+        try obstruction.write(to: occupiedURL)
+        XCTAssertThrowsError(try writer.initializeCompanion(basedOn: occupied))
+        XCTAssertEqual(try Data(contentsOf: occupiedURL), obstruction)
+        let replaced = try snapshot.editableFacts(at: "Replaced.pdf").file.get()
+        let pdf = root.appendingPathComponent("Replaced.pdf")
+        try FileManager.default.moveItem(at: pdf, to: root.appendingPathComponent("Moved.pdf"))
+        _ = try plainPDF("Replaced.pdf", in: root)
+        XCTAssertThrowsError(try writer.initializeCompanion(basedOn: replaced))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: companionURL("Replaced.pdf", in: root).path))
+
+        let reviewedURL = root.appendingPathComponent("Reviewed.pdf")
+        let before = try SHA256.hash(data: Data(contentsOf: reviewedURL))
+        let draft = try ReaderManualReviewIntake.make(root: root, inventory: .init(used: ["Reviewed.pdf"], skipped: []),
+                                                      reader: reader)
+        let stamp = try XCTUnwrap(draft.sources.first?.catalogue)
+        let bound = try reader.discover().facts(at: "Reviewed.pdf").file.get().pair.record
+        XCTAssertEqual(bound.fileID, stamp.fileID)
+        XCTAssertEqual(bound.sourcePDFSHA256, Data(before))
+        XCTAssertEqual(try SHA256.hash(data: Data(contentsOf: reviewedURL)), before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: companionURL("Untouched.pdf", in: root).path))
+        try Data("changed".utf8).write(to: reviewedURL)
+        XCTAssertThrowsError(try reader.discover().facts(at: "Reviewed.pdf").file.get())
     }
 
     /// The second of two quick edits to one field goes in the moment the first save reports done, and must be

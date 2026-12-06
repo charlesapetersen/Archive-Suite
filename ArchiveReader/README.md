@@ -29,6 +29,10 @@ lose Finder tags. Reader warns when you choose an archive folder that macOS iden
 > **Status:** in active development ahead of user testing; `CLAUDE.md` is the authoritative record and
 > `KNOWN_ISSUES.md` lists the open limits.
 
+- **Browse ordinary PDFs** by choosing **File ▸ Use Catalogue Companions for This Folder**.
+  Reader lists the PDFs and searches their existing text. A first metadata edit, container change, or
+  Manual Review creates a verified catalogue companion beside the relevant PDF. Browsing alone writes
+  no companion, and the original PDF bytes are preserved.
 - **Find** every PDF tagged `Read`/`Unread` under your archive root by walking the folder itself — no
   Spotlight, so a stale or dead index can never hide your files. ~102k PDFs walk in ~10 s, a warm start
   paints from the local index while it revalidates, and FSEvents keeps it live.

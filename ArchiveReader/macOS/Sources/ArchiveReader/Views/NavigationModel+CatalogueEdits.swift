@@ -130,6 +130,42 @@ extension NavigationModel {
         }
     }
 
+    /// A successful explicit container edit keeps its values in the container store.
+    /// Establish the adjacent record only for selected ordinary PDFs that still need one.
+    func prepareCatalogueForContainerEdit(paths: [String]) -> (@MainActor () -> Void)? {
+        guard library.usesCatalogue, let reader = catalogueReader, let rootPath = rootStore.discoveredPathPrefix,
+              let snapshot = catalogueSnapshot else { return nil }
+        let drafts = paths.compactMap { path -> ItemFacts.FileFacts? in
+            guard let relative = ReaderCatalogueScan.relativePath(of: ExactFileURL.make(path), under: rootPath),
+                  snapshot.canCreateCompanion(at: relative) else { return nil }
+            return try? snapshot.editableFacts(at: relative).file.get()
+        }
+        guard !drafts.isEmpty else { return nil }
+        return { [weak self] in
+            Task { @MainActor in
+                while let self, self.library.usesCatalogue,
+                      self.catalogueReader?.rootInstanceID == reader.rootInstanceID {
+                    if self.catalogueEditSaving {
+                        try? await Task.sleep(for: .milliseconds(100))
+                        continue
+                    }
+                    self.runCatalogueAction(reader: reader, verb: "Saved") { journal in
+                        let writer = CatalogueWriter(reader: reader)
+                        let operation = CatalogueEditJournal.Operation(title: "Container Change")
+                        var result = CatalogueActionResult()
+                        for draft in drafts {
+                            try result.attempt(operation, occurrence: draft.pair.occurrence, journal: journal) {
+                                try writer.initializeCompanion(basedOn: draft)
+                            }
+                        }
+                        return result
+                    }
+                    return
+                }
+            }
+        }
+    }
+
     func refreshCatalogueEditHistory() {
         let rootID = library.usesCatalogue ? catalogueReader?.rootInstanceID : nil
         guard rootID != catalogueHistoryRootID else { return }
@@ -572,9 +608,10 @@ private struct CatalogueEditPlan: Sendable {
     /// physical occurrence and PDF generation with the same record revision; any other change keeps the row's base,
     /// and the writer's own checks then decide as before.
     static func refreshed(_ files: [File], in reader: CatalogueReader) -> [File] {
-        guard !files.isEmpty else { return [] }
+        let existing = files.filter { !$0.base.needsCompanion }
+        guard !existing.isEmpty else { return files }
         let snapshot = reader.snapshot(.init(relativePDFPaths: [], isComplete: false),
-                                       including: files.map(\.base.pair.occurrence.relativePath))
+                                       including: existing.map(\.base.pair.occurrence.relativePath))
         return files.map { file in
             guard let live = try? snapshot.facts(at: file.base.pair.occurrence.relativePath).file.get(),
                   live.revision == file.base.revision, file.base.samePhysicalOccurrence(as: live) else { return file }
@@ -621,9 +658,11 @@ private struct CatalogueActionResult: Sendable {
         switch Result(catching: write) {
         case .success(let receipt):
             verifiedPaths.insert(occurrence.relativePath)
-            if let inverse = receipt.inverse {
+            if receipt.created || receipt.inverse != nil {
                 changed += 1
                 changedPaths.append(occurrence.relativePath)
+            }
+            if let inverse = receipt.inverse {
                 outcome = .changed(inverse)
             } else {
                 outcome = .unchanged

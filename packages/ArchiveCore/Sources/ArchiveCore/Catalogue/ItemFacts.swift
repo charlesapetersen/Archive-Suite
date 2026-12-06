@@ -29,7 +29,10 @@ public struct ItemFacts: Sendable {
         public let revision: Revision
         let rootIdentity: CatalogueReadDirectory.Identity
         let pdfVersion: CatalogueReadDirectory.FileVersion
-        let companionVersion: CatalogueReadDirectory.FileVersion
+        let companionVersion: CatalogueReadDirectory.FileVersion?
+
+        /// A read-only edit base for a plain PDF. It has no published catalogue identity yet.
+        public var needsCompanion: Bool { companionVersion == nil }
 
         /// Durable physical identity of this PDF occurrence, for a draft which outlives the reader.
         public var occurrenceProof: OccurrenceProof {

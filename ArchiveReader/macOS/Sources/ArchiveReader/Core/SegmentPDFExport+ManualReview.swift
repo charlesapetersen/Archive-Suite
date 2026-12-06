@@ -151,7 +151,9 @@ extension SegmentPDFExport {
         let identity = CataloguePDFIdentity.identity(in: cg)
         if let stamp = source.catalogue {
             guard let snapshot, let record = try? snapshot.facts(at: source.relativePath).file.get().pair.record,
-                  identity == CataloguePDFIdentity(fileID: stamp.fileID, contentRevision: stamp.contentRevision),
+                  record.fileID == stamp.fileID, record.contentRevision == stamp.contentRevision,
+                  record.sourcePDFSHA256.map({ identity == nil && $0 == source.fingerprint.sha256 })
+                    ?? (identity == CataloguePDFIdentity(fileID: stamp.fileID, contentRevision: stamp.contentRevision)),
                   record.pages.count == pdf.pageCount,
                   let object = try JSONSerialization.jsonObject(with: record.originalJSON) as? [String: Any],
                   let pages = object["pages"] as? [[String: Any]] else { throw Failure.catalogue(source.relativePath) }

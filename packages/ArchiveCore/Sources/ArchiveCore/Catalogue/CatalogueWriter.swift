@@ -11,6 +11,7 @@ public struct CatalogueWriter: Sendable {
         /// Nil when there was no change. The named sibling retains the exact before-image.
         public let recoveryArtifact: String?
         public let inverse: Inverse?
+        public internal(set) var created = false
     }
 
     public struct Conflict: Error, Sendable {
@@ -51,6 +52,7 @@ public struct CatalogueWriter: Sendable {
     /// A stale edit is rebased only through verified local history and onto untouched field envelopes.
     public func save(_ edits: [CatalogueEdit], basedOn base: ItemFacts.FileFacts,
                      verifyMembership: () throws -> Void = {}) throws -> Receipt {
+        if base.needsCompanion { return try createCompanion(edits, basedOn: base) }
         let patch = CatalogueEditPatch(edits: edits)
         return try commit(targets: edits.map(\.target), basedOn: base, validate: verifyMembership,
                           validatePublished: verifyMembership) { live, scope in
@@ -181,8 +183,12 @@ public struct CatalogueWriter: Sendable {
     func readLive(in scope: Scope) throws -> (facts: ItemFacts.FileFacts, version: CatalogueReadDirectory.FileVersion) {
         do {
             try reader.validateScope(root: scope.root, parent: scope.parent)
-            return try reader.withProvenPDF(scope.filename, in: scope.parent, at: scope.occurrence, expectedBase: scope.base) { pdf, proof in
-                let live = try readRecord(scope.companion, in: scope.parent)
+            let live = try readRecord(scope.companion, in: scope.parent)
+            return try reader.withProvenPDF(scope.filename, in: scope.parent, at: scope.occurrence, expectedBase: scope.base,
+                                            record: live.record) { pdf, proof in
+                guard try version(of: scope.companion, in: scope.parent) == live.version else {
+                    throw Failure.changedDuringSave
+                }
                 let facts = try reader.fileFacts(live.record, at: scope.occurrence, proof: proof, pdf: pdf,
                                                  companionVersion: live.version)
                 return (facts, live.version)

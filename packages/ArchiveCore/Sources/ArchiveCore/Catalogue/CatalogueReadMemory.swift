@@ -14,20 +14,24 @@ extension CatalogueReader {
         let identity: PDFIdentity?
         let companionVersion: CatalogueReadDirectory.FileVersion?
         let record: CatalogueRecord?
+        let draft: PlainCatalogueDraft?
+        let pdfDigest: Data?
         /// The read's failure, so a snapshot made from memory alone can show it until the disk answers.
         let failure: ItemFacts.Unavailable?
 
         init(pdfVersion: CatalogueReadDirectory.FileVersion?, identity: PDFIdentity?,
              companionVersion: CatalogueReadDirectory.FileVersion?, record: CatalogueRecord?,
-             failure: ItemFacts.Unavailable?) {
+             failure: ItemFacts.Unavailable?, draft: PlainCatalogueDraft? = nil, pdfDigest: Data? = nil) {
             self.pdfVersion = pdfVersion
             self.identity = identity
             self.companionVersion = record == nil ? nil : companionVersion
             self.record = record
             self.failure = failure
+            self.draft = draft
+            self.pdfDigest = pdfDigest
         }
 
-        private enum CodingKeys: String, CodingKey { case pdfVersion, identity, companionVersion, companionJSON, failure }
+        private enum CodingKeys: String, CodingKey { case pdfVersion, identity, companionVersion, companionJSON, failure, draft, pdfDigest }
 
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -39,6 +43,8 @@ extension CatalogueReader {
             record = decoded
             companionVersion = decoded == nil
                 ? nil : try container.decodeIfPresent(CatalogueReadDirectory.FileVersion.self, forKey: .companionVersion)
+            draft = try container.decodeIfPresent(PlainCatalogueDraft.self, forKey: .draft)
+            pdfDigest = try container.decodeIfPresent(Data.self, forKey: .pdfDigest)
             let failure = try container.decodeIfPresent(ItemFacts.Unavailable.self, forKey: .failure)
             self.failure = failure ?? (json != nil && decoded == nil ? .invalid(.companion) : nil)
         }
@@ -50,6 +56,8 @@ extension CatalogueReader {
             try container.encodeIfPresent(companionVersion, forKey: .companionVersion)
             try container.encodeIfPresent(record?.originalJSON, forKey: .companionJSON)
             try container.encodeIfPresent(failure, forKey: .failure)
+            try container.encodeIfPresent(draft, forKey: .draft)
+            try container.encodeIfPresent(pdfDigest, forKey: .pdfDigest)
         }
     }
 
@@ -86,11 +94,9 @@ extension CatalogueReader {
             } else if let record = read.record, let pdfVersion = read.pdfVersion, let companionVersion = read.companionVersion {
                 let occurrence = CatalogueAssociation.Occurrence(rootInstanceID: rootInstanceID,
                                                                  relativePath: String(decoding: key, as: UTF8.self))
-                let proof = read.identity.map {
-                    CatalogueAssociation.VerifiedPDF(occurrence: occurrence, fileID: $0.fileID,
-                                                     contentRevision: $0.contentRevision, pageCount: $0.pageCount)
-                }
                 do {
+                    let proof = try Self.proof(at: occurrence, record: record, embedded: read.identity,
+                                               digest: read.pdfDigest)
                     result = .success(try fileFacts(record, at: occurrence, proof: proof, pdfVersion: pdfVersion,
                                                     companionVersion: companionVersion))
                 } catch {

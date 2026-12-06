@@ -10,22 +10,26 @@ for the Inspector, Processor output, Notes and Zotero.
 
 The companion for `Letter.PDF` is `Letter.PDF.archivesuite.json` in the same directory. The entire
 filename, including its original extension, is significant. One adopted root selects one authoritative
-format. A missing, unavailable,
-invalid, conflicting or newer companion must surface its status. Unadopted scans can expose separate,
+format. A PDF with embedded Suite identity still reports a missing companion. Unavailable,
+invalid, conflicting and newer companions surface their status. Unadopted scans can expose separate,
 labelled observations for deliberate adoption. Legacy tags, headers and exports never supply a fallback
 current value for an adopted record.
 
 A companion's `fileID` is a stable UUID assigned to the Suite file lineage. `contentRevision` names
 one physical content generation. New Suite output will carry these two identifiers in the PDF and
-JSON. A pre-app scan may instead have an explicitly confirmed association under the root grant.
+JSON. For an ordinary PDF that has no embedded identity, Reader can establish an association through an
+explicit edit under the root grant. The resulting record carries `sourcePDFSHA256`, the base64 SHA-256
+of the entire PDF, and one locally owned document with one entry per physical page.
 The Suite identity property in PDF XMP is `identity` in
 `https://github.com/charlesapetersen/Archive-Suite/ns/catalogue/1.0/`. Its text is the file UUID,
 one space and the content generation UUID. The property belongs to the PDF's RDF subject. Its
 PDF/A extension schema shares the schema list with the page-header extension when both are present.
 `CatalogueAssociation.pair` accepts positive evidence obtained independently from the candidate
 JSON, scoped to the exact occurrence. It verifies the file ID, content generation and physical page
-count. A name, size, timestamp, PDF trailer ID or byte digest alone is insufficient. A companion
-must never be applied to a replacement at the same path on name evidence, even after a restart.
+count. For a record with `sourcePDFSHA256`, the reader checks the hash, page count, and absence of Suite
+identity against the adjacent PDF opened under the grant. This association is local to the PDF and its
+companion. It supplies no foreign document ownership and establishes no write grant for an identical
+copy or a replacement. A name, size, timestamp or PDF trailer ID alone supplies no association.
 A metadata edit changes `revision` and records its direct parent revision IDs. A content replacement
 also advances `contentRevision`. App-specific proof acquisition and pair creation are separate rollout stages.
 
@@ -166,7 +170,7 @@ cold discovery cost and cloud-provider behavior still need verification at the t
 ## Guarded local saves and recovery
 
 Owner call 32 authorizes writing current catalogue fields to the adjacent companion. The local
-`CatalogueWriter` is the single boundary for editing an existing companion in a granted adopted root.
+`CatalogueWriter` is the single boundary for creating or editing a companion in a granted adopted root.
 It holds an exclusive lock on the already open parent directory for each operation. It checks the root,
 exact occurrence, physical PDF version and independent PDF identity again at save. Copies with the same
 embedded IDs, and identical bytes at a replaced path, cannot use the original selection as a write grant.
@@ -183,7 +187,15 @@ extensions. Disjoint edits can be saved from the same base through multiple revi
 edit or an unverified branch returns the current record and the user's proposed record for explicit
 reconciliation. A record revision UUID alone does not establish ancestry.
 
-The writer creates a new, exclusively named sibling, copies the companion's filesystem metadata, flushes
+For the first edit of an ordinary PDF, the writer verifies the observed PDF version and companion
+name under the lock, reads the original bytes to establish the digest, and stages the edited record.
+It publishes by exclusively claiming the vacant companion name and verifies both files afterward.
+The first field edit retains the empty before-image for Undo, which restores unassessed fields while
+keeping the newly established catalogue identity. A container change keeps its values in the normal
+container store. Starting Manual Review establishes a record for each eligible ordinary input after
+checking the review selection limits.
+
+For an existing record, the writer creates an exclusively named sibling, copies the companion's filesystem metadata, flushes
 the new data and verifies it before atomically exchanging the two names. It verifies the published
 candidate, displaced before-image and the original PDF occurrence afterward. The hidden sibling name
 encodes SHA-256 digests of the PDF's local identity and filename, the old record and the candidate. This lets a later session
@@ -203,7 +215,10 @@ are kept. Network mounts are refused. Provider synchronization and multi-device 
 own verification.
 
 File ▸ Use Catalogue Companions for This Folder selects catalogue mode for the open physical root on
-this Mac. In that mode Reader lists PDFs independently of Finder tags. Outside it, a scan counts the companions it
+this Mac. In that mode Reader lists PDFs independently of Finder tags and indexes their existing text
+layers. Opening, searching, viewing and copying ordinary PDFs leave them and their companion names
+untouched. An explicit metadata edit, container change or Manual Review can establish a companion.
+Outside Catalogue Mode, a scan counts the companions it
 sees, and an empty list in a folder that has some offers the mode. Reader records each attempted
 companion change in local application support before saving and records
 its verified result afterward. One user action groups distinct companion occurrences. Document field

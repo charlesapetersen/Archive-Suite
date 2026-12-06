@@ -85,7 +85,7 @@ extension NavigationModel {
                 }
                 return ContainerEdits.set(field, to: value, at: target, in: file)
             }.map { ContainerUndoStep(restores: [$0]) }
-        }, onSaved: onSaved)
+        }, onSaved: onSaved, onChange: prepareCatalogueForContainerEdit(paths: [path]))
     }
 
     /// "Set for selection": `field` is `text` for the selected files and no other, each folder's neighbours a run of
@@ -134,7 +134,7 @@ extension NavigationModel {
             let folders = try directories.map { (try Self.containerDirectoryURL(tree.url, $0.key), $0.value) }
             for ((url, _), dir) in zip(folders, directories) { runs.components[url.path] = dir.key }
             return try Self.setForSelection(field, value, in: folders, noting: field == .date ? runs : nil)
-        }, onSaved: onSaved)
+        }, onSaved: onSaved, onChange: prepareCatalogueForContainerEdit(paths: paths))
     }
 
     /// "Set for selection" across folders, all or nothing. Every folder's file is read, checked and edited first, and
@@ -423,6 +423,7 @@ extension NavigationModel {
                           consent: Set<String> = [],
                           _ work: @escaping @Sendable () throws -> ContainerUndoStep?,
                           onSaved: (@MainActor () -> Void)? = nil,
+                          onChange: (@MainActor () -> Void)? = nil,
                           completed: (@MainActor (Bool) -> Void)? = nil) {
         guard !containerEditSaving else {
             setEditError("The last change is still being saved. Try again in a moment.", document)
@@ -445,8 +446,13 @@ extension NavigationModel {
                 return
             }
             var failure: String?
+            var changed = false
             switch outcome {
-            case .success(let step): if let step { self.registerContainerUndo(step, action: action, on: undo) }
+            case .success(let step):
+                if let step {
+                    changed = true
+                    self.registerContainerUndo(step, action: action, on: undo)
+                }
             case .failure(let error):
                 failure = error.message
                 if let needed = error.setAside {
@@ -454,7 +460,7 @@ extension NavigationModel {
                         needed: needed, treePath: treePath, window: undo.map { ObjectIdentifier($0) },
                         retry: { [weak self] consent in
                             self?.runContainerEdit(done: done, action: action, undo: undo, document: document,
-                                                   consent: consent, work, onSaved: onSaved)
+                                                   consent: consent, work, onSaved: onSaved, onChange: onChange)
                         }, consent: consent)
                 }
             }
@@ -469,6 +475,7 @@ extension NavigationModel {
             // The editor stays disabled until the catalog read after this edit is published, so a menu still
             // offering the old value cannot write it back over the one just saved (`refreshContainers` clears it).
             self.finishEdit(document)
+            if changed { onChange?() }
             if saved { onSaved?() }
             completed?(saved)
         }

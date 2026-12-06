@@ -152,6 +152,7 @@ public struct CatalogueRecord: Sendable {
         let documents: [Document]
         let fileFields: FileFields
         let preservationManifestSHA256: Data?
+        let sourcePDFSHA256: Data?
     }
 
     private let payload: Payload
@@ -165,6 +166,9 @@ public struct CatalogueRecord: Sendable {
     public var documents: [Document] { payload.documents }
     public var fileFields: FileFields { payload.fileFields }
     public var preservationManifestSHA256: Data? { payload.preservationManifestSHA256 }
+
+    /// Present for records created beside an existing, unmodified PDF without embedded Suite identity.
+    public var sourcePDFSHA256: Data? { payload.sourcePDFSHA256 }
 
     public static let companionSuffix = ".archivesuite.json"
 
@@ -193,8 +197,15 @@ public struct CatalogueRecord: Sendable {
                   owned == (document.fields != nil), owned || document.enclosedWith == nil,
                   document.enclosedWith?.documentID != document.id else { throw Invalid.inconsistentRecord }
         }
+        if payload.sourcePDFSHA256 != nil {
+            guard payload.documents.count == 1, let document = payload.documents.first,
+                  document.ownerFileID == payload.fileID, document.enclosedWith == nil else {
+                throw Invalid.inconsistentRecord
+            }
+        }
         let pageCount = payload.pages.count
         guard pageCount > 0, payload.preservationManifestSHA256.map({ $0.count == 32 }) ?? true,
+              payload.sourcePDFSHA256.map({ $0.count == 32 && payload.preservationManifestSHA256 == nil }) ?? true,
               Set(payload.pages.map(\.id)).count == pageCount,
               Set(payload.pages.map(\.physicalIndex)).count == pageCount,
               Set(payload.pages.map(\.documentID)) == Set(documentsByID.keys),

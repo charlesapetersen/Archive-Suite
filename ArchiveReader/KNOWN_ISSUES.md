@@ -31,6 +31,12 @@ and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 The chooser used to ask for two named folders from the paired PDF/JPEG layout. It now describes
 ordinary archive PDF folders first. An empty archive also offers **Rescan** after files are added.
 
+## Moving an ordinary PDF with a Reader-created companion
+
+Keep the PDF and its `.archivesuite.json` companion together. When renaming the PDF, rename its
+companion to match, keeping the full PDF filename before `.archivesuite.json`. Reader's Finder
+rename repair offer uses embedded Suite identity and is available for PDFs filed with that identity.
+
 ## Finder tags are no longer written or mirrored (W49.storage-finder-drop-mirror, 2026-11-28)
 
 - **New Processor output carries no Finder tags.** Owner call (2026-11-27 walkthrough, `W49.storage-finder-drop-mirror`,

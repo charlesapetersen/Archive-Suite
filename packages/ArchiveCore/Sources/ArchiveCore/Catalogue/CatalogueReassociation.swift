@@ -19,14 +19,15 @@ extension CatalogueReader {
         fileprivate let companionVersion: CatalogueReadDirectory.FileVersion
         fileprivate let companionSHA256: Data
 
-        init(_ facts: ItemFacts.FileFacts, relativePath: String? = nil) {
+        init?(_ facts: ItemFacts.FileFacts, relativePath: String? = nil) {
+            guard let companionVersion = facts.companionVersion else { return nil }
             self.relativePath = relativePath ?? facts.pair.occurrence.relativePath
             self.fileID = facts.revision.fileID
             self.contentRevision = facts.revision.content
             self.pageCount = facts.pair.record.pages.count
             self.rootIdentity = facts.rootIdentity
             self.pdfVersion = facts.pdfVersion
-            self.companionVersion = facts.companionVersion
+            self.companionVersion = companionVersion
             self.companionSHA256 = facts.revision.companionSHA256
         }
     }
@@ -75,7 +76,10 @@ extension CatalogueWriter {
         guard base.pair.occurrence.rootInstanceID == renamed.rootInstanceID else {
             throw ItemFacts.Unavailable.invalid(.root)
         }
-        return try reassociateCompanion(.init(destination: renamed, remembered: .init(base)))
+        guard let remembered = CatalogueReader.RememberedPair(base) else {
+            throw ItemFacts.Unavailable.invalid(.companion)
+        }
+        return try reassociateCompanion(.init(destination: renamed, remembered: remembered))
     }
 
     public func reassociateCompanion(_ candidate: CatalogueReader.ReassociationCandidate) throws -> ReassociationReceipt {
@@ -90,12 +94,14 @@ extension CatalogueWriter {
     /// The result carries the refreshed file versions needed to redo this particular repair.
     @discardableResult
     public func undoReassociation(_ receipt: ReassociationReceipt) throws -> CatalogueReader.ReassociationCandidate {
-        let remembered = CatalogueReader.RememberedPair(receipt.current, relativePath: receipt.formerPDF.relativePath)
+        guard let remembered = CatalogueReader.RememberedPair(receipt.current, relativePath: receipt.formerPDF.relativePath)
+        else { throw ItemFacts.Unavailable.invalid(.companion) }
         let candidate = CatalogueReader.ReassociationCandidate(destination: receipt.current.pair.occurrence,
                                                               remembered: remembered)
         let restored = try moveCompanion(candidate, undo: true)
-        return .init(destination: candidate.destination,
-                     remembered: .init(restored, relativePath: candidate.formerRelativePath))
+        guard let restoredPair = CatalogueReader.RememberedPair(restored, relativePath: candidate.formerRelativePath)
+        else { throw ItemFacts.Unavailable.invalid(.companion) }
+        return .init(destination: candidate.destination, remembered: restoredPair)
     }
 
     fileprivate func verifyReassociation(_ candidate: CatalogueReader.ReassociationCandidate) throws {
@@ -247,7 +253,7 @@ extension CatalogueWriter {
         }
     }
 
-    private func claimCompanionName(_ source: String, as target: String, in parent: CatalogueReadDirectory.Entry) throws {
+    func claimCompanionName(_ source: String, as target: String, in parent: CatalogueReadDirectory.Entry) throws {
         guard renameatx_np(parent.descriptor, source, parent.descriptor, target, UInt32(RENAME_EXCL)) == 0 else {
             let code = errno
             if code == EEXIST { throw ItemFacts.Unavailable.ambiguous(.companion) }

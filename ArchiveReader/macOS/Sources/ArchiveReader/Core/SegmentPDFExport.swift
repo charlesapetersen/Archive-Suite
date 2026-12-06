@@ -242,16 +242,19 @@ enum SegmentPDFExport {
               let cg = pdf.documentRef, cg.numberOfPages == pdf.pageCount else { throw unavailable }
         guard pdf.pageCount <= remaining.pages else { throw Failure.reviewBudget(limit.pages) }
         remaining.pages -= pdf.pageCount
+        let sha256 = Data(digest.finalize())
+        let identity = CataloguePDFIdentity.identity(in: cg)
         if let record {
-            let identity = CataloguePDFIdentity(fileID: record.fileID, contentRevision: record.contentRevision)
-            guard CataloguePDFIdentity.identity(in: cg) == identity, pdf.pageCount == record.pages.count else {
+            let matches = record.sourcePDFSHA256.map { identity == nil && $0 == sha256 }
+                ?? (identity == CataloguePDFIdentity(fileID: record.fileID, contentRevision: record.contentRevision))
+            guard matches, pdf.pageCount == record.pages.count else {
                 throw Failure.catalogue(path)
             }
-        } else if CataloguePDFIdentity.identity(in: cg) != nil {
+        } else if identity != nil {
             // Never reclassify an already catalogued PDF as a legacy segment.
             throw Failure.catalogue(path)
         }
-        return Source(row: row, path: path, pdf: pdf, sha256: Data(digest.finalize()).base64EncodedString(),
+        return Source(row: row, path: path, pdf: pdf, sha256: sha256.base64EncodedString(),
                       record: record, followsPrevious: followsPrevious, corrections: corrections)
     }
 

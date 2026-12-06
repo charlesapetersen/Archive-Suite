@@ -41,14 +41,14 @@ extension CatalogueReader {
         /// Only pairs whose PDF identity and adjacent companion both verified in this scan.
         public var rememberablePairs: [CatalogueReader.RememberedPair] {
             files.values.compactMap { result in
-                (try? result.get()).map { CatalogueReader.RememberedPair($0) }
+                (try? result.get()).flatMap { CatalogueReader.RememberedPair($0) }
             }
         }
 
         /// `rememberablePairs` for the named paths only: what a revision read again.
         public func rememberablePairs(at relativePaths: some Sequence<String>) -> [CatalogueReader.RememberedPair] {
             relativePaths.compactMap { path in
-                files[Data(path.utf8)].flatMap { try? $0.get() }.map { CatalogueReader.RememberedPair($0) }
+                files[Data(path.utf8)].flatMap { try? $0.get() }.flatMap { CatalogueReader.RememberedPair($0) }
             }
         }
 
@@ -65,6 +65,32 @@ extension CatalogueReader {
                 file = files[Data(relativePath.utf8)] ?? .failure(absent)
             }
 
+            return selection(file, physicalPageIndex: physicalPageIndex)
+        }
+
+        /// True only for a readable ordinary PDF with no entry at the companion path.
+        public func canCreateCompanion(at path: String) -> Bool {
+            reads[Data(path.utf8)]?.draft != nil
+        }
+
+        /// Draft facts are only for presenting and applying an edit. Ordinary catalogue reads
+        /// keep reporting the companion as absent until publication has verified.
+        public func editableFacts(at path: String, physicalPageIndex: Int? = nil) -> ItemFacts {
+            if let rootIdentity, let read = reads[Data(path.utf8)], let draft = read.draft,
+               let version = read.pdfVersion, let record = try? draft.record() {
+                let occurrence = CatalogueAssociation.Occurrence(rootInstanceID: rootInstanceID, relativePath: path)
+                let revision = ItemFacts.Revision(occurrence: occurrence, fileID: record.fileID,
+                                                   content: record.contentRevision, facts: record.revision,
+                                                   companionSHA256: Data())
+                let file = ItemFacts.FileFacts(pair: CatalogueAssociation.draft(record, at: occurrence),
+                                               revision: revision, rootIdentity: rootIdentity,
+                                               pdfVersion: version, companionVersion: nil)
+                return selection(.success(file), physicalPageIndex: physicalPageIndex)
+            }
+            return facts(at: path, physicalPageIndex: physicalPageIndex)
+        }
+
+        private func selection(_ file: FileResult, physicalPageIndex: Int?) -> ItemFacts {
             switch file {
             case .failure(let failure):
                 return ItemFacts(file: file, page: nil, document: .failure(failure), enclosure: nil)
