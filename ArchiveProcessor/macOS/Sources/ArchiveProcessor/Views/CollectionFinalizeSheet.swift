@@ -47,12 +47,22 @@ struct CollectionFinalizeSheet: View {
                 }
                 .padding(20)
             }
-
+            .disabled(liveProc.isFinalizing)
             Divider()
             HStack {
-                Button("Cancel") { dismiss() }
+                Button(liveProc.isFinalizing ? "Cancel finish" : "Cancel") {
+                    if liveProc.isFinalizing { liveProc.stopFinishWork() }
+                    else { dismiss() }
+                }
+                .keyboardShortcut(.cancelAction)
+                .disabled(liveProc.finishStopRequested)
+                .accessibilityIdentifier("live.cancel-filing")
                 Spacer()
-                if liveProc.isFinalizing { ProgressView().controlSize(.small).padding(.trailing, 6) }
+                if let phase = liveProc.finishPhase {
+                    ProgressView().controlSize(.small)
+                    Text(liveProc.finishStopRequested ? "Stopping after the current write…" : phase.rawValue)
+                        .font(.callout)
+                }
                 Button("Finalize & move files") { liveProc.finalize(drafts) }
                     .prominentButtonStyle()
                     .disabled(!canConfirm || liveProc.isFinalizing)
@@ -60,6 +70,7 @@ struct CollectionFinalizeSheet: View {
             .padding(20)
         }
         .frame(width: 620, height: 560)
+        .interactiveDismissDisabled(liveProc.isFinalizing)
     }
 
     @ViewBuilder private func card(_ draft: Binding<LiveCaptureProcessor.CollectionDraft>) -> some View {

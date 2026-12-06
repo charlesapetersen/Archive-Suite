@@ -69,7 +69,7 @@ extension LiveCaptureRecoveryTestDriver {
                   && rfProc.failedGroupIds.isEmpty && rfProc.isFinalized("F1")
                   && rfProc.staged.first { $0.groupId == "F1" }?.pdfURLs.isEmpty == false)
         // W3.cap-r3-fu10 sample A — idle, everything staged: the panel is live, so no scrim.
-        let rfScrimIdle = rfProc.isFinishingScrimUp
+        let rfScrimIdle = rfProc.showsFinishPreparation
 
         // 2. PREMISE. Its pages reach the rotation review, through the real Finish, with the operator's
         //    own "Review rotation" preference restored around the one synchronous call that reads it.
@@ -88,7 +88,7 @@ extension LiveCaptureRecoveryTestDriver {
         // ⚠️ Named honestly: this is a second IDLE-SIDE sample (`isFinalizing` is still false here), so it
         // does not exercise the `!showRotationReview` term at all — 3b's poke is what kills S2. Kept
         // because it is a real driven state on the way in, not because it adds a term.
-        let rfScrimReview = rfProc.isFinishingScrimUp
+        let rfScrimReview = rfProc.showsFinishPreparation
 
         // 3. PREMISE, and the one that makes the rest non-vacuous: the operator straightens a page, and
         //    the regeneration is PENDING and unpublished — `isFinalizing`, no sheet over the panel (so the
@@ -114,7 +114,7 @@ extension LiveCaptureRecoveryTestDriver {
         //
         //     Note what makes this worth a check rather than a tautology: check 3 asserts the state with
         //     the triple written out, and this asserts the PROPERTY THE VIEW ACTUALLY BRANCHES ON. They
-        //     were the same expression written twice until this item extracted `isFinishingScrimUp`, and
+        //     were the same expression written twice until this item extracted `showsFinishPreparation`, and
         //     a driver re-typing the view's condition is a driver that keeps passing while the view
         //     drifts out from under it.
         //
@@ -132,18 +132,18 @@ extension LiveCaptureRecoveryTestDriver {
         //     (`applyRotationReviewAndFinalize` clears the flag first), so for that term the assignment is
         //     the only way to state the rule at all — recorded as a SPECIFICATION check, not a
         //     reachability claim.
-        let rfScrimOpen = rfProc.isFinishingScrimUp
+        let rfScrimOpen = rfProc.showsFinishPreparation
         rfProc.showFinalizeSheet = true
-        let rfScrimUnderFinalizeSheet = rfProc.isFinishingScrimUp
+        let rfScrimUnderFinalizeSheet = rfProc.showsFinishPreparation
         rfProc.showFinalizeSheet = false
         rfProc.showRotationReview = true
-        let rfScrimUnderReviewSheet = rfProc.isFinishingScrimUp
+        let rfScrimUnderReviewSheet = rfProc.showsFinishPreparation
         rfProc.showRotationReview = false
         check("the finishing scrim covers exactly the exposed window — up while regenerating, down idle, "
                   + "down under either sheet",
               rfScrimOpen && !rfScrimIdle && !rfScrimReview
                   && !rfScrimUnderFinalizeSheet && !rfScrimUnderReviewSheet
-                  && rfProc.isFinishingScrimUp)
+                  && rfProc.showsFinishPreparation)
 
         // 4. THE FIX, money half. Both retry entries are refused: the per-item one, and the one the rotation
         //    sheet defers (`onApply` fires whenever the operator gets round to it, so no enabled-ness
@@ -171,7 +171,7 @@ extension LiveCaptureRecoveryTestDriver {
               // W3.cap-r3-fu10 sample C, folded in here rather than given its own check: the scrim comes
               // back DOWN once the window closes, observed in a state the test DROVE rather than assigned.
               // Check 3b's pokes prove the sheet terms; this proves the window is a window.
-              !rfProc.isFinishingScrimUp
+              !rfProc.showsFinishPreparation
                   && rfRegen && rfProc.failedGroupIds.isEmpty
                   && rfRecord?.pagesComplete != false
                   && rfRecord?.pdfURLs.isEmpty == false
@@ -297,7 +297,7 @@ extension LiveCaptureRecoveryTestDriver {
 
         // 3. PREMISE, and what makes the rest non-vacuous: the operator straightens a page, and the
         //    regeneration is PENDING and unpublished — `isFinalizing`, no sheet over the panel, the
-        //    scrim up. Asserted through `isFinishingScrimUp` (the property the view branches on) as well
+        //    scrim up. Asserted through `showsFinishPreparation` (the property the view branches on) as well
         //    as the raw triple, so this cannot keep passing while the view drifts.
         for i in clProc.rotationReviewPages.indices
         where clProc.rotationReviewPages[i].groupId == "L1" && clProc.rotationReviewPages[i].pageIndex == 0 {
@@ -306,7 +306,7 @@ extension LiveCaptureRecoveryTestDriver {
         clProc.applyRotationReviewAndFinalize()
         check("the regeneration is pending and unpublished, with the panel frozen and nothing over it",
               clProc.isFinalizing && !clProc.showFinalizeSheet && !clProc.showRotationReview
-                  && clProc.isFinishingScrimUp)
+                  && clProc.showsFinishPreparation)
 
         // 4. THE FIX, both halves in one assertion because the fix's claim IS the pair (see the
         //    ⚠️ above). Nothing is Trashed and nothing is torn down: the sources are still on disk AND
@@ -329,7 +329,7 @@ extension LiveCaptureRecoveryTestDriver {
         let clRegen = await clSettle { !clProc.isFinalizing && clProc.showFinalizeSheet }
         let clRecord = clProc.staged.first { $0.groupId == "L1" }
         check("the regeneration lands intact and the segment is still filable (fu11)",
-              clRegen && !clProc.isFinishingScrimUp && clProc.failedGroupIds.isEmpty
+              clRegen && !clProc.showsFinishPreparation && clProc.failedGroupIds.isEmpty
                   && clRecord?.pagesComplete != false
                   && clRecord?.pdfURLs.isEmpty == false
                   && clRecord?.pdfURLs.allSatisfy { fm.fileExists(atPath: $0.path) } == true
@@ -599,13 +599,13 @@ extension LiveCaptureRecoveryTestDriver {
         }
         psProc.applyRotationReviewAndFinalize()
         check("the reviewed rotation is applied, not dropped on a retry-emptied `retained` (fu9)",
-              psProc.isFinalizing && psProc.isFinishingScrimUp)
+              psProc.isFinalizing && psProc.showsFinishPreparation)
 
         // 9. And the regeneration lands intact, so the held-then-resumed finish files like any other.
         let psRegen = await psSettle { !psProc.isFinalizing && psProc.showFinalizeSheet }
         let psRecord = psProc.staged.first { $0.groupId == "P1" }
         check("the resumed finish regenerates intact and the segment is still filable (fu9)",
-              psRegen && !psProc.isFinishingScrimUp && psProc.failedGroupIds.isEmpty
+              psRegen && !psProc.showsFinishPreparation && psProc.failedGroupIds.isEmpty
                   && psRecord?.pagesComplete != false
                   && psRecord?.pdfURLs.isEmpty == false
                   && psRecord?.pdfURLs.allSatisfy { fm.fileExists(atPath: $0.path) } == true)
@@ -728,16 +728,18 @@ extension LiveCaptureRecoveryTestDriver {
                   && cfTasks.count == 2 && cfTasks.values.allSatisfy { !$0.isCancelled }
                   && cfProc.staged.isEmpty
                   && !cfProc.showRotationReview && !cfProc.showFinalizeSheet && !cfProc.isFinalizing
-                  && cfSession.statusMessage.contains("Finish cancelled"))
+                  && cfProc.finishNotice?.contains("Finish cancelled") == true)
 
         // 4. The `guard pendingFinish` is real. A cancel with nothing armed must not narrate a finish that
         //    was not happening over whatever the status line was actually saying — the view renders the
         //    button on the same predicate, so this is the model half agreeing with it rather than trusting
         //    it (`W3.cap-r3-fu11`'s shape).
         cfSession.statusMessage = "fu9-fu1 sentinel"
+        let cfPriorNotice = cfProc.finishNotice
         cfProc.cancelPendingFinish()
         check("cancelling with no finish armed is a true no-op (fu9-fu1)",
-              !cfProc.pendingFinish && cfSession.statusMessage == "fu9-fu1 sentinel")
+              !cfProc.pendingFinish && cfSession.statusMessage == "fu9-fu1 sentinel"
+                  && cfProc.finishNotice == cfPriorNotice)
 
         // 5. IT IS A CANCEL, NOT A DEFERRAL — and it threw nothing away. Opening the gate releases the
         //    hold that the finish was waiting on, which is the exact event that would have advanced it:
@@ -819,7 +821,7 @@ extension LiveCaptureRecoveryTestDriver {
         check("the escape works from the emptied pane, and still costs the session nothing (fu9-fu1)",
               !cfRecoveredProc.pendingFinish && cfRecoveredProc.staged.count == 1
                   && cfRecoveredProc.staged.first?.pdfURLs.allSatisfy { fm.fileExists(atPath: $0.path) } == true
-                  && cfRecoveredSession.statusMessage.contains("Finish cancelled"))
+                  && cfRecoveredProc.finishNotice?.contains("Finish cancelled") == true)
 
         if let cfPriorReview {
             UserDefaults.standard.set(cfPriorReview, forKey: DefaultsKeys.reviewRotation)
@@ -971,6 +973,7 @@ extension LiveCaptureRecoveryTestDriver {
         //    the finish would have died in its "Could not save session completion" branch and this
         //    decision could not have been implemented at all. Asserted rather than assumed.
         uwProc.requestFinish()
+        _ = await uwSettle { !uwProc.pendingFinish && uwProc.showFinalizeSheet }
         let u1Draft = uwProc.drafts.first
         check("Finish from an emptied pane reaches collection naming instead of dying in its error branch (fu12)",
               !uwProc.pendingFinish && uwProc.showFinalizeSheet

@@ -180,6 +180,7 @@ enum ProcessorUITestConfiguration {
                                                              errorMessage: nil, errorCode: nil)
         session._recoveryTestBeginLive(config: config, stagingDir: LiveCaptureProcessor.stagingDir(for: session))
         session.modelWiredReceiverWithDriveStartingForUITest()
+        if arguments.contains("-APUITestShortFinishWait") { session.liveProcessor._uiTestUseShortFinishWait() }
         let sender = UUID()
         let scan = session.beginRelayScan()
         if arguments.contains("-APUITestPreviouslyUsedRelay") {

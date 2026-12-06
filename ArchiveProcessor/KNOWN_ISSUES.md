@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-06) — Live Capture could get stuck after pressing Finish
+- Finish shows whether it is waiting for the phone, checking Drive, processing captures, updating staged
+  documents, or filing. Cancel and Escape return to the session with the originals and staged work available.
+  Waiting for photos or processing ends after one minute, with instructions for retrying. Cancel during a write
+  stops before the next document, after the current write is safe. (accepted: fixed by W50.rc-live-finish-cancel-ux)
+
 ## Found by the 2026-12-06 architecture review
 
 - Reopening Process Files can remove previously saved queue files even when the replacement cannot be saved.

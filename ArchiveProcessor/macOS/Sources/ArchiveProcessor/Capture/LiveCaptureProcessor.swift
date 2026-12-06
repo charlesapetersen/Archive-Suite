@@ -3,6 +3,7 @@ import ProcessorCore
 import AppKit
 import ArchiveCore
 import CryptoKit
+import os
 
 /// Streams processing during Live Capture: OCRs each page **as it arrives**, and finalizes each
 /// segment (tagging + PDF + dual-output + optional merge) into a durable staging area as the operator
@@ -154,6 +155,9 @@ final class LiveCaptureProcessor: ObservableObject {
     /// True after the operator hit "Finish session" while segments are still being OCR'd/tagged: we hold
     /// off the rotation review / collection naming until every segment is staged, so none are missed.
     @Published private(set) var pendingFinish = false
+    private var pendingFinishWatchdog: Task<Void, Never>?
+    private var finishWaitLimit: Duration = .seconds(60)
+    @Published private(set) var finishNotice: String?
     private var finishNeedsOpenGroupCompletion = false
     private var finishAfterRelayScan = 0
     @Published private(set) var finishRelayScanMessage: String?
@@ -218,7 +222,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// The Captured pane's control cluster (Clear + Finish) is gated on this whenever the pane itself is
     /// empty; see `LiveCaptureView`'s header for the decision and how to undo it.
     ///
-    /// Named on the model for the reason `isFinishingScrimUp` was: a headless driver can read a model
+    /// Named on the model for the reason `showsFinishPreparation` was: a headless driver can read a model
     /// property and cannot read a `View`'s predicate, so putting the gate here is what makes it measurable at
     /// all (recovery driver Test 25). The view leg — that the cluster actually DRAWS on it — stays
     /// `W21.vmgui-d`'s to close, exactly as `W3.cap-r3-fu9-fu1`'s M1/M6 recorded for its own button.
@@ -236,46 +240,101 @@ final class LiveCaptureProcessor: ObservableObject {
     /// draws on `pendingFinish` ALONE and this gate must not be what takes an armed finish's only escape
     /// hatch away again.
     var hasUnfiledWork: Bool { !statuses.isEmpty || pendingFinish }
-    @Published private(set) var isFinalizing = false
-    /// W3.cap-r3-fu10 — the window in which the Live Capture panel is DELIBERATELY blocked to the pointer.
-    /// `LiveCaptureView`'s "Finishing — processing segments…" overlay is up for exactly this predicate, and
-    /// its scrim absorbs clicks on purpose; the decision, and what it does and does not buy, is written at
-    /// the overlay itself (`LiveCaptureView`'s `.overlay`).
-    ///
-    /// Named here rather than left inline in the view for two reasons. The triple was restated in four
-    /// places — the view, this file's `retryFailed` comment, and twice in the recovery driver, once of them
-    /// as a hand-copied assertion — so the driver could have gone on passing while the view's own condition
-    /// drifted out from under it. And it makes the COVERAGE half of the decision (WHEN the panel is blocked)
-    /// measurable from a headless driver, which the hit-test half can never be.
-    ///
-    /// `!showRotationReview` is redundant on every path that exists today, but ⚠️ **not for the reason the
-    /// first draft of this comment gave.** It said `finishSession` refuses to raise the flag while finalizing;
-    /// `finishSession` contains no such guard (its only guard is `!staged.isEmpty`), and the adversarial pass
-    /// caught it. The real argument is two steps further out, and worth writing down because a reader who
-    /// checks the easy version finds nothing there: `showRotationReview = true` has exactly ONE writer,
-    /// `finishSession`, whose single caller is `proceedToFinishIfReady` — which is `guard pendingFinish` and
-    /// clears `pendingFinish` on the line before the call. `requestFinish` reaches `finishSession` only
-    /// through that function, and carries `guard !showFinalizeSheet, !showRotationReview, !isFinalizing`
-    /// itself. (⚠️ This sentence used to say `finishSession` had TWO callers, `requestFinish` among them;
-    /// `requestFinish` calls `proceedToFinishIfReady`, not `finishSession`. Corrected by `W3.cap-r3-fu9-fu1`'s
-    /// pass, which needed this note as the authority for its own `pendingFinish ∧ isFinalizing` argument —
-    /// the conclusion was right, the cited chain was not.) `applyRotationReviewAndFinalize` then clears the flag on the line before
-    /// `isFinalizing = true`. So the state is unreachable because of `requestFinish`'s guard, NOT because of
-    /// anything local to `finishSession`; remove that guard and this term stops being redundant.
-    ///
-    /// Kept because the rule the overlay implements is "the finish flow's own two modals are not doubled up
-    /// with a scrim", and naming both is what makes that readable. ⚠️ It is NOT "no sheet is over the panel":
-    /// the view attaches FIVE `.sheet` modifiers, and the other three (the tag card, the model-choice sheet,
-    /// the text viewer) can each be up in this window, floating ABOVE the scrim. Those are precisely the
-    /// entries the model-layer guards exist for — see `retryFailed`.
-    var isFinishingScrimUp: Bool { isFinalizing && !showFinalizeSheet && !showRotationReview }
-#if DEBUG
-    /// DEBUG-only UI seam for the off-screen VM test. It exposes the same no-sheet regeneration state the
-    /// view branches on without starting OCR, a receiver, or any file-writing finalize path.
-    func _uiTestShowFinishingScrim() {
-        isFinalizing = true
+    enum FinishPhase: String {
+        case preparing = "Checking dates and reading labels…"
+        case updating = "Updating staged documents…"
+        case checkingFolders = "Checking collection folders…"
+        case filing = "Filing documents into collections…"
+    }
+
+    @Published private(set) var finishPhase: FinishPhase? {
+        didSet { noteFinishProgress() }
+    }
+    @Published private(set) var finishStopRequested = false
+    var isFinalizing: Bool { finishPhase != nil }
+    var showsFinishPreparation: Bool { isFinalizing && !finishReviewPending }
+    private var finishWorkID: UUID?
+    private var finishWork: Task<Void, Never>?
+    private var finishWorkTimeout: Task<Void, Never>?
+    private var finishProgressClock: OSAllocatedUnfairLock<ContinuousClock.Instant>?
+
+    private func noteFinishProgress() {
+        finishProgressClock?.withLock { $0 = .now }
+    }
+
+    private func startFinishWork(_ phase: FinishPhase, operation: @escaping @MainActor (LiveCaptureProcessor) async -> Void) {
+        let id = UUID()
+        let progress = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
+        finishProgressClock = progress
+        finishWorkID = id
+        finishPhase = phase
+        finishWork = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            await operation(self)
+            // A cancelled lookup may return after a new Finish has started.
+            if self.finishWorkID == id {
+                self.endFinishWork()
+                self.session.releaseSettingsSnapshotIfEmpty()
+            }
+        }
+        finishWorkTimeout = Task { [weak self] in
+            let idleLimit: Duration = .seconds(300)
+            while !Task.isCancelled {
+                let deadline = progress.withLock { $0 + idleLimit }
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                guard let self, self.finishWorkID == id else { return }
+                if ContinuousClock.now >= progress.withLock({ $0 + idleLimit }) {
+                    self.stopFinishWork(timedOut: true)
+                    return
+                }
+            }
+        }
+    }
+
+    private func endFinishWork() {
+        finishWorkTimeout?.cancel()
+        finishWorkTimeout = nil
+        finishWorkID = nil
+        finishWork = nil
+        finishProgressClock = nil
+        finishPhase = nil
+        finishStopRequested = false
+    }
+
+    var finishReviewPending: Bool { showRotationReview || showFinalizeSheet }
+
+    func cancelFinishReview() {
+        guard !isFinalizing, finishReviewPending else { return }
+        if showRotationReview { cancelRotationReview() }
         showFinalizeSheet = false
-        showRotationReview = false
+        drafts.removeAll()
+    }
+
+    func stopFinishWork(timedOut: Bool = false) {
+        guard let phase = finishPhase, !finishStopRequested else { return }
+        finishNotice = timedOut
+            ? "Finish took too long and stopped. Check the connection and folders, then try Finish again."
+            : "Finish cancelled. Any unfiled documents are still in the Backup Folder. Click Finish again when ready."
+        finishWork?.cancel()
+        if phase == .preparing || phase == .checkingFolders {
+            // Lookups use copies of the staged inputs. The cancelled task checks before publishing or writing.
+            showFinalizeSheet = false
+            endFinishWork()
+            session.releaseSettingsSnapshotIfEmpty()
+        } else {
+            // Keep Clear and Retry guarded until the current document's write and its bookkeeping finish.
+            finishStopRequested = true
+        }
+    }
+
+#if DEBUG
+    func _uiTestUseShortFinishWait() { finishWaitLimit = .seconds(10) }
+
+    /// Hold the pre-write phase open so the VM can exercise the real Cancel control.
+    func _uiTestHoldFinishPreparation() {
+        startFinishWork(.preparing) { _ in
+            try? await Task.sleep(for: .seconds(300))
+        }
     }
 
     /// DEBUG-only UI fixture for the emptied-pane Clear confirmation. It creates three in-memory staged
@@ -981,78 +1040,8 @@ final class LiveCaptureProcessor: ObservableObject {
     /// `.staged`/`.succeededNoText` segment is retryable too: old output is deleted first, so it's safe.
     func retryFailed(groupIds: Set<String>? = nil, rotation: Int? = nil) {
         guard !stagingManifestBlocked, session.processingMode == .live else { return }
-        // W3.cap-r3-fu7 — refuse while a finish is regenerating, and refuse HERE rather than only in the UI.
-        // `applyRotationReviewAndFinalize` sets `isFinalizing` and then writes each changed segment's files
-        // from a DETACHED task, so for the length of that write the Live Capture panel is on screen with no
-        // sheet over it (`isFinishingScrimUp` above is that state, and `LiveCaptureView`'s throbber overlay is
-        // up for exactly it).
-        //
-        // ⚠️ ON SCREEN is not the same as REACHABLE, and the item that filed this — plus the first draft of
-        // this very comment — conflated the two. An independent adversarial pass caught it and filed the
-        // question as `W3.cap-r3-fu10`; **fu10 has now been decided: that throbber's scrim is MEANT to block
-        // the pointer** (the grounds, and the limits of what was observed rather than reasoned, are at the
-        // overlay). So "on screen" is settled — but the answer is NOT that these gates are spare, and the
-        // first draft's guess that they were is the part that was wrong. A scrim stops the pointer and
-        // nothing else, so the three entries split three ways:
-        //
-        //   • The bulk "Retry N failed" button and the expanded row's per-item retry, TO THE MOUSE: covered
-        //     twice. The scrim eats the click and the `.disabled`/withheld-action edits grey them out. This
-        //     is the only leg that is genuinely defence-in-depth, and it is the leg the first draft
-        //     generalized from.
-        //   • The same two buttons, TO THE KEYBOARD OR TO VOICEOVER: covered ONCE, here and in the view — not
-        //     by the scrim. Hit-testing is neither focus nor accessibility; with macOS "Keyboard navigation"
-        //     on (off by default) ⇥ still reaches a control behind an overlay, and there is no
-        //     `.accessibilityAddTraits(.isModal)` on the overlay to stop an AX client either. `.disabled` is
-        //     what removes the control from both. (Reasoned from the code, NOT observed — see the overlay.)
-        //   • The deferred `rotationRetryTarget` sheet Apply: covered ONCE, and only HERE. A presented sheet
-        //     floats ABOVE the overlay — the scrim's predicate does not mention `rotationRetryTarget`, so that
-        //     sheet is up with the scrim uselessly behind it — and its Apply fires whenever the operator gets
-        //     round to it. This guard is the whole defence on that path (its reachability rides on
-        //     `W3.cap-r3-fu9`).
-        //
-        // Which is the same conclusion the paragraph below reaches from the deferred-callback argument alone:
-        // the model layer is where the refusal has to be true. fu10 narrows what the VIEW edits are for
-        // (the keyboard, and telling the operator the affordance is off) without making them optional.
-        //
-        // A retry landing in that window deletes the segment's
-        // staged output, releases it, drops `retained` and re-ingests every page — buying its OCR a second
-        // time — and then the regeneration's `staged[idx] = fresh` overwrites whatever the re-run appended
-        // with a record pointing at files the retry had already deleted. Data-safe (the record is then
-        // unfilable, so `executePlans` skips it and its sources stay in the backup folder) but the money is
-        // spent and the operator is left with a record describing neither write.
-        //
-        // The model layer is the load-bearing gate, not the two `.disabled`/withheld-action edits that ship
-        // with it, because this is the ONE place all three entry points converge — and one of them is
-        // deferred: `LiveCaptureView`'s `rotationRetryTarget` sheet captures a group when it opens and calls
-        // back on Apply, which can be an arbitrary time later, so no enabled-ness computed when the button
-        // was drawn can speak for the moment the retry actually runs. The UI edits are there so the operator
-        // is not offered something that would be refused; this is what makes the refusal true.
-        //
-        // The accepted limit, stated rather than hidden: that same deferred Apply is the one path where the
-        // refusal is SILENT — `onApply` calls this, gets nothing, and then clears `rotationRetryTarget`
-        // unconditionally, so the sheet closes taking the operator's forced rotation choice with it. (The
-        // first draft of this note said "a second press", which
-        // undersold it — the adversarial pass priced it properly.) It is accepted rather than fixed because the
-        // alternative is a new operator-facing error channel for a path that may not be reachable at all
-        // (`W3.cap-r3-fu9`); if fu9 confirms it is, the right fix is to keep the sheet OPEN on a refusal, not
-        // to widen this guard. The button paths do not have the problem — they are disabled/withheld for the
-        // length of the window, so the state is visible before the press.
-        //
-        // Scoped to `isFinalizing` DELIBERATELY, and not widened to `requestFinish`'s
-        // `!showFinalizeSheet, !showRotationReview` triple. Those two states put a modal sheet over the
-        // panel, so the panel's own retry affordances are unreachable in them — the only entry that survives
-        // a sheet is the deferred `rotationRetryTarget` Apply above, and reaching it needs a SECOND sheet to
-        // have been suppressed by the first (SwiftUI presents one sheet per view). That is a distinct claim
-        // about the presentation layer with a distinct fix, filed as `W3.cap-r3-fu9`, not something to
-        // absorb into a money-path refusal that no test here drives.
-        //
-        // The window has NO TRAILING HOLE, and that rests on two adjacent-line facts worth naming because a
-        // reorder would silently open one. `applyRotationReviewAndFinalize` does `isFinalizing = false` and
-        // `beginFinalize()` with no await between them, and `finalize` does `showFinalizeSheet = false` and
-        // `isFinalizing = false` likewise — so there is no MainActor turn in which the panel is exposed AND
-        // this guard is already down. Put an await between either pair and the hazard comes back in the gap.
-        // (`beginFinalize`'s own `guard !staged.isEmpty` can leave no sheet up, but then there is nothing
-        // staged for a retry to race.)
+        // A retry can replace staged files. Keep the guard here as well as in the view
+        // because a per-item action may reach the model after Finish has started.
         guard !isFinalizing else { return }
         session.refreshProvisionalSnapshotIfUnused()   // a resumed session's first Retry reads Settings now
         let pendingFiling = Set(staged.filter { $0.catalogueDestination != nil }.map(\.groupId))
@@ -1911,17 +1900,14 @@ final class LiveCaptureProcessor: ObservableObject {
 
     /// W47.ct-folder-date-live — at Finish, every staged document whose folder date has changed since it was tagged (a
     /// folder card saved after it) takes the decision it would take now, with its Finder and catalogue tags, and is added
-    /// to `changed` for regeneration. Only a document the route dated (`routeDating`), whose source photos are still on
-    /// disk (as the rotation review's regeneration requires), and whose group is still in the session. No call is made.
-    private func redateFromFolders(into changed: inout Set<String>) {
-        let fm = FileManager.default
+    /// to the proposed regeneration inputs. The writer only uses updates whose original photos are still on disk.
+    private func redateFromFolders(into updates: inout [String: RetainedSegment]) {
         let pendingFiling = Set(staged.filter { $0.catalogueDestination != nil }.map(\.groupId))
-        for gid in Array(retained.keys) {
-            guard !pendingFiling.contains(gid), var seg = retained[gid], let routeDating = seg.routeDating,
-                  seg.pages.allSatisfy({ fm.fileExists(atPath: $0.sourceURL.path) }),
+        for (gid, original) in retained where !pendingFiling.contains(gid) {
+            var seg = updates[gid] ?? original
+            guard let routeDating = seg.routeDating,
                   updateRetainedDate(&seg, from: routeDating) else { continue }
-            retained[gid] = seg
-            changed.insert(gid)
+            updates[gid] = seg
         }
     }
 
@@ -2625,90 +2611,65 @@ final class LiveCaptureProcessor: ObservableObject {
     func requestFinish() {
         guard !stagingManifestBlocked, trainingWarning == nil,
               !showFinalizeSheet, !showRotationReview, !isFinalizing else { return }   // a finish is already in progress
-        // Completing an open relay group here could stage it before its last photo is received.
-        finishNeedsOpenGroupCompletion = true
+        finishNotice = nil
         // Keep the tap's scan boundary even if relay traffic first appears while Finish is pending.
         finishAfterRelayScan = session.relayScanStarted + 1
-        if session.relayScanWaitMessage(finishAfterRelayScan) == nil, session.relayPhonePendingCount == 0,
-           !completeOpenGroupsForFinish() { return }
-        let wasPending = pendingFinish
-        pendingFinish = true
-        if !wasPending { startFinishWatchdog() }   // one watchdog per pending-finish episode
+        finishNeedsOpenGroupCompletion = true
+        if !pendingFinish {
+            pendingFinish = true
+            startFinishWatchdog()
+        }
         proceedToFinishIfReady()
     }
 
     private func completeOpenGroupsForFinish() -> Bool {
         finishNeedsOpenGroupCompletion = false
         guard session.completeAllOpenDocGroups() else {
-            pendingFinish = false
-            session.statusMessage = "Could not save session completion — check the backup folder and try Finish again."
+            stopWaitingForFinish()
+            finishNotice = "Could not save session completion. Check the Backup Folder and try Finish again."
             return false
         }
         return true
     }
 
-    /// While a Finish is pending, re-evaluate periodically so it auto-advances even when nothing else
-    /// re-triggers it, such as when a direct phone heartbeat reaches its 20-second expiry.
     private func startFinishWatchdog() {
-        Task { [weak self] in
-            while true {
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+        let deadline = ContinuousClock.now + finishWaitLimit
+        pendingFinishWatchdog = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(until: min(deadline, ContinuousClock.now + .seconds(5)), clock: .continuous)
+                } catch { return }
                 guard let self, self.pendingFinish else { return }
+                if ContinuousClock.now >= deadline {
+                    let waitingForPhone = self.finishWaitingForRelayScan || self.session.phonePendingActive
+                    self.stopWaitingForFinish()
+                    if waitingForPhone {
+                        self.finishNotice = "Finish timed out waiting for photos. Check the phone’s upload queue and the connection, then try Finish again."
+                    } else if self.session.pendingTagGroup != nil {
+                        self.finishNotice = "Finish timed out while a tag card was open. Save or skip it, then try Finish again."
+                    } else {
+                        self.finishNotice = "Finish timed out waiting for processing. Check the Processing list, then try Finish again."
+                    }
+                    return
+                }
                 self.proceedToFinishIfReady()
             }
         }
     }
 
-    /// The operator's escape from a pending Finish: un-arm the WAIT that `requestFinish` armed, so the
-    /// session drops back to ordinary capture instead of sitting on a hold with no way out.
-    ///
-    /// ⚠️ `W3.cap-r3-fu9-fu1` — **until this item, this method had no caller in the shipped UI at all.** It
-    /// existed and did the right thing, but the only thing that called it was `ManifestPersistenceTestDriver`,
-    /// which is why `proceedToFinishIfReady`'s comment describing it as "the operator's escape" was false
-    /// (an adversarial pass on `W3.cap-r3-fu9` caught the claim). The actual escape was **Clear**, which
-    /// Trashes every source photo of the session — a wildly disproportionate price for "I pressed Finish too
-    /// early". Re-tapping Finish is not one either: `requestFinish` just re-arms. `LiveCaptureView`'s
-    /// "Cancel finish" button, in `pendingFinishRow`, is now the caller.
-    ///
-    /// ⚠️ It does NOT cover all four holds, and the view says which — a finish held by an outstanding Mac
-    /// tag card or by a live per-item sheet is held *by a modal over the panel the button lives in*, so the
-    /// button is unreachable there and dismissing the sheet is itself the exit. This serves the in-flight-OCR
-    /// and phone-drain holds. Both of those were previously exit-less, which is the gap that mattered: they
-    /// are the two that can last indefinitely with nothing on screen to resolve.
-    ///
-    /// WHAT IT DELIBERATELY DOES **NOT** DO:
-    ///  • **A saved force-completion stays in the manifest.** It recovers the Mac tag card for a
-    ///    document the operator never ended. Cancel un-arms the remaining wait.
-    ///  • **It cancels no OCR, drops no `staged`/`retained`, and touches no file.** Nothing already paid for
-    ///    is discarded and nothing on disk moves. That is the whole difference from Clear, and the reason
-    ///    this needs no `isFinalizing`-style refusal: there is no write it can interrupt.
-    ///  • **It does not tear down `startFinishWatchdog`'s sleeping Task.** The watchdog is `guard
-    ///    pendingFinish` and returns at its next 5 s wake. A re-tap of Finish inside that window starts a
-    ///    SECOND poller (`requestFinish` sees `wasPending == false`), which is harmless: every tick runs on
-    ///    the MainActor through the idempotent, guarded `proceedToFinishIfReady`, so the loser of a tick
-    ///    returns having done nothing, and each stale loop exits the first wake it sees `pendingFinish`
-    ///    false. Pre-existing and unchanged in kind — `clearSessionState` has always cleared `pendingFinish`
-    ///    behind the watchdog's back the same way.
-    ///
-    /// `guard pendingFinish` so a call with nothing armed cannot overwrite the status line with a message
-    /// about something that was not happening. The view renders the button inside that same predicate, so
-    /// this is the `W3.cap-r3-fu11` shape: the view decides what the operator is OFFERED, the model decides
-    /// what actually happens.
-    ///
-    /// ⚠️ THE GUARD DOES NOT MAKE THE STATUS WRITE SAFE IN GENERAL, and an earlier draft of this comment
-    /// implied it did. `statusMessage` is one shared line with many writers, and a cancel while a finish IS
-    /// armed can still overwrite one that mattered — reachably, the late-page notice ("A late page arrived
-    /// for an already-finished document — kept in the Backup Folder, not this collection"), which can land
-    /// while the finish waits on another group's OCR. Kept anyway, because that line is inherently transient:
-    /// every arriving photo already overwrites it with "Received N photos", so a cancel is not a new class of
-    /// loss — and an explicit operator action deserves explicit feedback. What the guard buys is narrower and
-    /// worth having: a cancel that does NOTHING says nothing.
+    private func stopWaitingForFinish() {
+        pendingFinishWatchdog?.cancel()
+        pendingFinishWatchdog = nil
+        pendingFinish = false
+        finishNeedsOpenGroupCompletion = false
+        finishRelayScanMessage = nil
+    }
+
+    /// Cancel the wait while received photos, staged output, and in-flight processing stay in the session.
     func cancelPendingFinish() {
         guard pendingFinish else { return }
-        pendingFinish = false
-        finishRelayScanMessage = nil
-        session.statusMessage =
-            "Finish cancelled — the session is still open. Tap Finish session again when you're ready."
+        stopWaitingForFinish()
+        finishNotice = "Finish cancelled. The session is still open. Click Finish session again when ready."
     }
 
     /// The phone's un-sent count changed (a `POST /phone/status` heartbeat). Re-evaluate a pending Finish
@@ -2724,33 +2685,14 @@ final class LiveCaptureProcessor: ObservableObject {
         if finishRelayScanMessage != scanMessage { finishRelayScanMessage = scanMessage }
         guard scanMessage == nil, session.relayPhonePendingCount == 0 else { return }
         if finishNeedsOpenGroupCompletion, !completeOpenGroupsForFinish() { return }
-        // Only count segments that still EXIST — a status left at .ocr/.tagging for a group whose photos
-        // were deleted (thumbnail X) or reclassified away (X-Replaces) can never resolve (no group → no tag
-        // card, no finalizeSegment), so it must not block the finish forever. Finalized groups are .staged/.failed.
-        //
-        // W3.cap-r3-fu12 — this predicate IS `processingCount`, and reads it rather than restating it. It used
-        // to be spelled out twice: here, and unfiltered in the property the UI shows, so the panel could name
-        // a page the finish had already stopped waiting for. One definition, so the wait and the message
-        // describing it cannot come apart again.
-        let stillProcessing = processingCount > 0
-        // Also wait while a fresh direct heartbeat says the phone still has photos to send.
-        // W3.cap-r3-fu9 — and wait while one of the Processing list's PER-ITEM sheets is up. Same class as
-        // the `pendingTagGroup` term beside it: a modal the operator has open, which the finish must not
-        // walk into. The difference is that this one is not the finish flow's own, so raising the rotation
-        // review here would put two concurrent `.sheet` presentations on one view — see `rotationRetryTarget`
-        // for the three things SwiftUI might then do and why none of them is acceptable in a money path.
-        // Refusing here rather than in `finishSession` is load-bearing: `pendingFinish` is cleared on the
-        // line below, so a refusal one level in would DISCARD the finish (nothing re-arms it) instead of
-        // holding it. Held, this is self-healing on a timer — `startFinishWatchdog` re-evaluates every 5 s and
-        // `perItemSheetDidChange` re-evaluates once its grace expires. The operator ALSO has an explicit way
-        // out — `cancelPendingFinish()`, wired to the "Cancel finish" button since `W3.cap-r3-fu9-fu1`. ⚠️ It
-        // is not what makes this hold safe, and an earlier draft of this comment leaned on it as if it were:
-        // when that was written the method had no caller in the shipped UI at all (an adversarial pass caught
-        // the claim), so the only way out was Clear, which Trashes the session's sources. The self-healing
-        // timer above is the argument; the button is the operator's convenience on top of it.
-        guard session.pendingTagGroup == nil, !stillProcessing, !session.phonePendingActive,
+        // An open sheet needs to finish dismissing before presenting the next Finish sheet.
+        guard session.pendingTagGroup == nil, processingCount == 0, !session.phonePendingActive,
               trainingWarning == nil, !perItemSheetUp else { return }
-        pendingFinish = false
+        stopWaitingForFinish()
+        guard !staged.isEmpty else {
+            finishNotice = "There are no staged documents to file. Check the Processing list before trying Finish again."
+            return
+        }
         finishSession()
     }
 
@@ -2760,7 +2702,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// enabling it after capture started still applies. Pages seed from each page's detected rotation
     /// (0 if detection was off), and the operator can correct any of them.
     func finishSession() {
-        guard !stagingManifestBlocked, !staged.isEmpty else { return }
+        guard !stagingManifestBlocked, !isFinalizing, !staged.isEmpty else { return }
         let wantReview = UserDefaults.standard.bool(forKey: DefaultsKeys.reviewRotation)
         // W47.ct-folder-date-live: with no review, still through the regeneration pass, for a folder's re-date.
         guard wantReview else { applyRotationReviewAndFinalize(); return }
@@ -2790,7 +2732,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// to collection naming. Unchanged pages are left untouched. W47.ct-folder-date-live: every Finish passes here,
     /// reviewed or not, so a document whose folder card was saved after it was tagged is re-dated and regenerated too.
     func applyRotationReviewAndFinalize() {
-        guard !stagingManifestBlocked, trainingWarning == nil else { return }
+        guard !stagingManifestBlocked, !isFinalizing, trainingWarning == nil else { return }
         let couldRefreshDating = rotationReviewPages.contains { page in
             guard page.pageIndex < DateRoute.imagePages, let segment = retained[page.groupId],
                   page.pageIndex < segment.pages.count, let decision = segment.routeDating,
@@ -2806,87 +2748,96 @@ final class LiveCaptureProcessor: ObservableObject {
                 return
             }
         }
+        let reviewCanDismissAt = showRotationReview ? ContinuousClock.now + .seconds(Self.perItemSheetGrace) : nil
         showRotationReview = false
-        var changedGroups: Set<String> = []
+        // Hold edits in local copies until the corresponding PDF has been rewritten. A cancelled pass
+        // must leave the untouched documents' saved rotation and dates matching their staged output.
+        var updates: [String: RetainedSegment] = [:]
         for record in staged where record.catalogueRecords == nil && record.pagesComplete != false {
-            // Recreate an older staged derivative from the held reading without buying another OCR call.
-            changedGroups.insert(record.groupId)
+            updates[record.groupId] = retained[record.groupId]
         }
         var changedDatingImages: Set<String> = []
         for page in rotationReviewPages {
-            guard var seg = retained[page.groupId], page.pageIndex < seg.pages.count else { continue }
-            let old = seg.pages[page.pageIndex].result.rotationDegrees
-            let new = ((page.rotationDegrees % 360) + 360) % 360
-            guard new != old else { continue }
+            guard var seg = updates[page.groupId] ?? retained[page.groupId],
+                  page.pageIndex < seg.pages.count else { continue }
             let pw = seg.pages[page.pageIndex]
-            // `with` rather than a hand-retyped five-field init — it is the shared "change only the rotation,
-            // preserve text/errorMessage/errorCode" seam, and it exists because a re-type here is exactly how
-            // `errorCode` was silently dropped once before (W9.1). It matters more now that `labelStagedRecord`
-            // re-reads `text`/`errorMessage` off these results below.
+            let rotation = ((page.rotationDegrees % 360) + 360) % 360
+            guard rotation != pw.result.rotationDegrees else { continue }
             seg.pages[page.pageIndex] = PageWork(
                 sourceURL: pw.sourceURL,
-                result: pw.result.with(classification: pw.result.classification, rotationDegrees: new),
+                result: pw.result.with(classification: pw.result.classification, rotationDegrees: rotation),
                 quality: pw.quality, preservation: pw.preservation)
-            retained[page.groupId] = seg
-            changedGroups.insert(page.groupId)
+            updates[page.groupId] = seg
             if page.pageIndex < DateRoute.imagePages { changedDatingImages.insert(page.groupId) }
         }
         rotationReviewPages = []
         let hasDeferredLabels = !deferredGemmaLabelGroups.isEmpty && ContainerLabelCapture.enabled
-        if stagingDir != nil, !hasDeferredLabels { redateFromFolders(into: &changedGroups) }
-        let fm = FileManager.default
-        let initialRegen = changedGroups
-            .compactMap { retained[$0] }
-            .filter { seg in seg.pages.allSatisfy { fm.fileExists(atPath: $0.sourceURL.path) } }
-        guard !initialRegen.isEmpty || hasDeferredLabels, let stagingDir else { beginFinalize(); return }
         let datingGateway = DateRoute.measuredRoute(gateway: config?.textGateway, usesLocalAgent: config?.textLocalAgent != nil)
             ? config?.textGateway : nil
         let paid = config.map { paidRequests($0) }
-        let startedGeneration = clearGeneration
-        isFinalizing = true
-        Task { [weak self] in
-            guard let self else { return }
-            if hasDeferredLabels {
-                await self.runDeferredGemmaLabelBatch()
-                guard self.clearGeneration == startedGeneration else { self.isFinalizing = false; return }
-                self.redateFromFolders(into: &changedGroups)
-            }
-            let segsToRegen = changedGroups
-                .compactMap { self.retained[$0] }
-                .filter { seg in seg.pages.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) } }
-            guard !segsToRegen.isEmpty else {
-                self.persistManifest()
-                self.isFinalizing = false
-                self.beginFinalize()
-                return
-            }
-            let regenKeys: [String: String] = Dictionary(
-                uniqueKeysWithValues: segsToRegen.map { ($0.groupId, self.liveCollectionKey(for: $0.groupId)) })
-            let refreshGroups = Set(segsToRegen.compactMap { seg -> String? in
-                guard changedDatingImages.contains(seg.groupId), let decision = seg.routeDating,
-                      DateRoute.canRefreshLiveImage(decision) else { return nil }
-                return seg.groupId
-            })
-            var writeInputs = segsToRegen
-            if let gateway = datingGateway {
-                for i in writeInputs.indices where refreshGroups.contains(writeInputs[i].groupId) {
-                    let input = writeInputs[i]
-                    writeInputs[i] = await PaidRequests.$context.withValue(paid) {
-                        await self.refreshRotationDating(input, gateway: gateway)
+        startFinishWork(.preparing) { processor in
+            if let stagingDir = processor.stagingDir {
+                if hasDeferredLabels {
+                    await processor.runDeferredGemmaLabelBatch()
+                    guard !Task.isCancelled else { return }
+                }
+                processor.redateFromFolders(into: &updates)
+                var segments = await Self.finishInputsWithSources(updates.values.sorted { $0.order < $1.order })
+                if let gateway = datingGateway, !changedDatingImages.isEmpty {
+                    for index in segments.indices where changedDatingImages.contains(segments[index].groupId) {
+                        guard !Task.isCancelled else { return }
+                        let segment = segments[index]
+                        guard let decision = segment.routeDating, DateRoute.canRefreshLiveImage(decision) else { continue }
+                        segments[index] = await PaidRequests.$context.withValue(paid) {
+                            await processor.refreshRotationDating(segment, gateway: gateway)
+                        }
+                        guard !Task.isCancelled else { return }
+                        processor.noteFinishProgress()
                     }
+                    // Check again after model reads, before replacing any staged file.
+                    segments = await Self.finishInputsWithSources(segments)
+                }
+                guard !Task.isCancelled else { return }
+                if !segments.isEmpty {
+                    processor.finishPhase = .updating
+                    await processor.regenerateFinishSegments(segments, in: stagingDir)
+                    processor.persistManifest()
+                } else if hasDeferredLabels {
+                    processor.persistManifest()
                 }
             }
-            // A request can take time. Recheck the sources before replacing existing staged output.
-            let segments = writeInputs.filter { seg in
-                seg.pages.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) }
+            guard !Task.isCancelled, !processor.stagingManifestBlocked else { return }
+            processor.finishPhase = .checkingFolders
+            let locations = processor.outputDirectoryLocations
+            let existing = await Task.detached {
+                Self.existingCollectionFolders(in: Self.resolveOutputDirectory(locations))
+            }.value
+            if let reviewCanDismissAt {
+                // AppKit dismisses the rotation sheet asynchronously, even after its binding is cleared.
+                try? await Task.sleep(until: reviewCanDismissAt, clock: .continuous)
             }
-            // Use the exact inputs handed to the file writer again when labelling the regenerated record.
-            let regenInputs = Dictionary(uniqueKeysWithValues: segments.map { ($0.groupId, $0) })
-            let previousTablePDFs = Dictionary(uniqueKeysWithValues: self.staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
-            let linkNotes = self.liveLinkPrintedNotes(self.config)
-            let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
-                segments.map { seg in
-                    Self.writeSegmentFiles(groupId: seg.groupId, type: seg.type,
+            guard !Task.isCancelled else { return }
+            processor.showCollectionDrafts(existing: existing)
+        }
+    }
+
+    nonisolated private static func finishInputsWithSources(_ segments: [RetainedSegment]) async -> [RetainedSegment] {
+        await Task.detached {
+            segments.filter { segment in
+                segment.pages.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) }
+            }
+        }.value
+    }
+
+    private func regenerateFinishSegments(_ segments: [RetainedSegment], in stagingDir: URL,
+                                          forChosenCollections: Bool = false) async {
+        let regenKeys = Dictionary(uniqueKeysWithValues: segments.map { ($0.groupId, liveCollectionKey(for: $0.groupId)) })
+        let previousTablePDFs = Dictionary(uniqueKeysWithValues: staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
+        let linkNotes = liveLinkPrintedNotes(config)
+        for seg in segments {
+            if Task.isCancelled { break }
+            let outcome = await Task.detached {
+                Self.writeSegmentFiles(groupId: seg.groupId, type: seg.type,
                                            collectionKey: regenKeys[seg.groupId] ?? "__unfiled__",
                                            order: seg.order, pages: seg.pages, baseTags: seg.baseTags,
                                            doMerge: seg.doMerge, model: seg.model, gatewayName: seg.gatewayName,
@@ -2906,56 +2857,18 @@ final class LiveCaptureProcessor: ObservableObject {
                                            linkPrintedNotes: linkNotes,
                                            exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
                                            previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
-                }
             }.value
-            for outcome in regenerated {
-                guard let idx = self.staged.firstIndex(where: { $0.groupId == outcome.groupId }) else { continue }
-                // W3.cap-r4 — regeneration replaces the staged RECORD, so it must not carry a stale
-                // collection with it: rotation is the only thing this pass is allowed to change. Re-read
-                // rather than keep `outcome.collectionKey`, which was fixed before the write above suspended.
-                var fresh = outcome
-                fresh.collectionKey = self.liveCollectionKey(for: outcome.groupId)
-                // W49.proc-fix-s045 — the rewrite reuses the tags kept from the first pass and asks nothing again.
-                fresh.taggingFailure = self.staged[idx].taggingFailure
-                fresh.taggingUsedTextFallback = self.staged[idx].taggingUsedTextFallback
-                self.staged[idx] = fresh
-                // W3.cap-r3-fu6 — the record is new, so its LABEL has to be re-derived too. Replacing the
-                // record and keeping the old label let the two disagree in both directions (see
-                // `labelStagedRecord`). `regenInputs` is non-nil for every element of `regenerated` (both are
-                // built from `segsToRegen`), so the `if let` is a total function written defensively rather
-                // than a branch with a second behaviour.
-                //
-                // ⚠️ Inside the `guard let idx` on purpose, and that placement is load-bearing rather than
-                // tidy. This is the FIRST site that can `markFailed` a group outside `finalizeSegment`, and
-                // `markFailed` INSERTS into `failedGroupIds` — so it has to hold HERE that the group is still
-                // in `finalizedGroups`, or this would break the `failedGroupIds ⊆ finalizedGroups` subset
-                // `W3.cap-r3-fu5` made structural (and which `retryFailed`'s cancel-loop latency argument
-                // rests on in turn). It does, because every exit from `finalizedGroups` also drops the group
-                // from `staged`. Since `W3.cap-r3-fu7`, TWO of the three cannot even be entered while this loop
-                // is pending: `retryFailed` now refuses while `isFinalizing`, and `finalize` already did
-                // (`guard config != nil, let stagingDir, !isFinalizing`). Since `W3.cap-r3-fu11` the THIRD
-                // refuses too — `clearSessionState` is `private` behind `clearSession()`, which carries the
-                // same guard — so all three entrants are now closed by refusal and not one of them can be
-                // entered while this loop is pending. The enumeration below is kept WHOLE anyway, because it
-                // is the synchronicity and not the refusals that makes the argument sound:
-                // `retryFailed` releases then `staged.removeAll`, `clearSessionState` does
-                // `staged.removeAll()` then `releaseAllFinalizedGroups`, and `finalize` drops the filed groups
-                // from `staged` a line before releasing them — each pair synchronous on the MainActor with no
-                // await between, so this loop cannot resume inside the gap. Being staged therefore IMPLIES
-                // being finalized, and the guard is what buys it. The reverse window (finalized but not yet
-                // staged, between `finalizeSegment`'s insert and its append) is the harmless direction. Move
-                // this call outside the guard and the subset stops being sound. The other reason for the
-                // placement is the plain one: if the staged record is gone, this pass wrote nothing that
-                // needs describing.
-                if let input = regenInputs[outcome.groupId] {
-                    self.retained[outcome.groupId] = input
-                    self.labelStagedRecord(outcome.groupId, type: input.type, outcome: fresh,
-                                           results: input.pages.map(\.result))
-                }
-            }
-            self.persistManifest()
-            self.isFinalizing = false
-            self.beginFinalize()
+            noteFinishProgress()
+            // Reconcile this completed write even if Cancel was pressed during it.
+            guard let idx = staged.firstIndex(where: { $0.groupId == outcome.groupId }) else { continue }
+            var fresh = outcome
+            fresh.collectionKey = liveCollectionKey(for: outcome.groupId)
+            fresh.taggingFailure = staged[idx].taggingFailure
+            fresh.taggingUsedTextFallback = staged[idx].taggingUsedTextFallback
+            staged[idx] = fresh
+            retained[outcome.groupId] = seg
+            if forChosenCollections { chosenRedatedGroups.insert(outcome.groupId) }
+            labelStagedRecord(outcome.groupId, type: seg.type, outcome: fresh, results: seg.pages.map(\.result))
         }
     }
 
@@ -2963,7 +2876,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// staged box/folder labels whose model read was deferred during local page-OCR capture. Keeps existing
     /// Vision + parser fallback proposals if Gemma fails, and preserves any user-edited marker fields.
     func runDeferredGemmaLabelBatch() async {
-        guard !deferredGemmaLabelGroups.isEmpty else { return }
+        guard !Task.isCancelled, !deferredGemmaLabelGroups.isEmpty else { return }
         let fm = FileManager.default
         let pending = staged
             .filter { deferredGemmaLabelGroups.contains($0.groupId) && !session.filedGroupIds.contains($0.groupId) }
@@ -2972,10 +2885,11 @@ final class LiveCaptureProcessor: ObservableObject {
         let gateway = config?.textGateway
         let startedGeneration = clearGeneration
         let useQwenBoxFallback = await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway)
+        guard !Task.isCancelled, clearGeneration == startedGeneration else { return }
         var boxReads: [(groupId: String, fields: ContainerFieldSet, photo: ContainerLabelCapture.BoxPhoto)] = []
         let runBatch: @MainActor () async -> Void = {
             for seg in pending {
-                guard self.clearGeneration == startedGeneration else { return }
+                guard !Task.isCancelled, self.clearGeneration == startedGeneration else { return }
                 guard let itemType = CaptureGroupType(rawValue: seg.type)?.itemType else {
                     self.deferredGemmaLabelGroups.remove(seg.groupId)
                     continue
@@ -2991,7 +2905,8 @@ final class LiveCaptureProcessor: ObservableObject {
                 let text = retainedSeg?.texts.first ?? ""
                 let r = await ContainerLabelCapture.readLabel(type: itemType, text: text, photo: photoURL,
                                                               rotation: rotation, gateway: gateway, liveMarker: true)
-                guard self.clearGeneration == startedGeneration else { return }
+                guard !Task.isCancelled, self.clearGeneration == startedGeneration else { return }
+                self.noteFinishProgress()
                 if r.gatewayCalled { self.labelCharges[seg.groupId, default: 0] += r.dollars }
                 self.session.mergeDeferredLabelRead(groupId: seg.groupId, read: r.fields,
                                                     modelAnswered: r.modelAnswered, fallback: r.fallback)
@@ -3010,7 +2925,8 @@ final class LiveCaptureProcessor: ObservableObject {
             await runBatch()
         }
         guard clearGeneration == startedGeneration, !Task.isCancelled else { return }
-        let recovered = if !boxReads.isEmpty, await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway) {
+        let recovered = if !boxReads.isEmpty, await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway),
+                           !Task.isCancelled {
             await ContainerLabelCapture.readMissingBoxNumbers(boxReads.map(\.photo))
         } else {
             [Int: ContainerValue]()
@@ -3036,22 +2952,26 @@ final class LiveCaptureProcessor: ObservableObject {
     /// for the marker card. nil when there are none or the file is unreadable.
     var containerNames: ContainerNames? { ContainerFileStore.loadNames(root: currentOutputDirectory).document }
 
-    private var currentOutputDirectory: URL {
-        // Test isolation (data safety): the headless LiveCaptureTestDriver sets LIVECAPTURE_TESTOUT, so
-        // finalize writes into an ISOLATED scratch folder and NEVER the operator's real output corpus. The
-        // move reads THIS, not the driver's `config.outputDirectory`, so without this guard a test run would
-        // silently file into the real folder. Env-only; unset in production. Mirrors LIVECAPTURE_TRANSPORT/
-        // RELAYDIR overrides elsewhere.
+    private var currentOutputDirectory: URL { Self.resolveOutputDirectory(outputDirectoryLocations) }
+
+    private var outputDirectoryLocations: (preferred: URL?, fallback: URL) {
+        // Test filing always uses scratch output, even if the fixture deliberately makes it unavailable.
         if let testOut = ProcessInfo.processInfo.environment["LIVECAPTURE_TESTOUT"], !testOut.isEmpty {
-            return URL(fileURLWithPath: testOut)
+            return (nil, URL(fileURLWithPath: testOut))
         }
-        if let path = UserDefaults.standard.string(forKey: DefaultsKeys.outputDirectory),
-           FileManager.default.fileExists(atPath: path) {
-            return URL(fileURLWithPath: path)
-        }
-        return config?.outputDirectory
+        let preferred = UserDefaults.standard.string(forKey: DefaultsKeys.outputDirectory)
+            .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        let fallback = config?.outputDirectory
             ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
+        return (preferred, fallback)
+    }
+
+    nonisolated private static func resolveOutputDirectory(_ locations: (preferred: URL?, fallback: URL)) -> URL {
+        if let preferred = locations.preferred, FileManager.default.fileExists(atPath: preferred.path) {
+            return preferred
+        }
+        return locations.fallback
     }
 
     /// The run config this live session took (W46.settings-layers, W49.proc-settings-config-unify), for the run record
@@ -3134,9 +3054,14 @@ final class LiveCaptureProcessor: ObservableObject {
         return ContainerLabelCapture.gatewayDollarsPerLabel
     }
 
+#if DEBUG
     func beginFinalize() {
+        showCollectionDrafts(existing: Self.existingCollectionFolders(in: currentOutputDirectory))
+    }
+#endif
+
+    private func showCollectionDrafts(existing: [URL]) {
         guard !stagingManifestBlocked, config != nil, !staged.isEmpty else { return }
-        let existing = Self.existingCollectionFolders(in: currentOutputDirectory)
         let byKey = Dictionary(grouping: staged, by: { $0.collectionKey })
         let orderedKeys = byKey.keys.sorted {
             (byKey[$0]?.map(\.order).min() ?? .max) < (byKey[$1]?.map(\.order).min() ?? .max)
@@ -3161,104 +3086,84 @@ final class LiveCaptureProcessor: ObservableObject {
     /// Move staged outputs into their (new or existing) collection folders, continuing numbering.
     func finalize(_ decided: [CollectionDraft], settingsStore: SettingsLayerStore = .shared) {
         guard !stagingManifestBlocked, config != nil, let stagingDir, !isFinalizing else { return }
-        isFinalizing = true
-        let outputDir = currentOutputDirectory   // live output folder (matches the "Add to" list built above)
-        let byKey = Dictionary(grouping: staged, by: { $0.collectionKey })
-        let existingFolders = decided.contains { $0.chosenExisting == nil } ? Self.existingCollectionFolders(in: outputDir) : []
-        let ignoresCase = (try? outputDir.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
-            .volumeSupportsCaseSensitiveNames != true
-        let requestedPlans: [MovePlan] = decided.map { d in
-            let segs = (byKey[d.id] ?? []).sorted { $0.order < $1.order }
-            // W49.proc-fix-s070: a name typed under New that names an existing collection files into that folder, so
-            // treat it as if the folder had been selected (its own date order applies before filing).
-            let destination = d.chosenExisting ?? Self.existingCollection(named: Self.sanitize(d.finalName), in: existingFolders,
-                                                                                  ignoringCase: ignoresCase)
-            let name = destination?.lastPathComponent ?? Self.sanitize(d.finalName)
-            let folder = destination ?? outputDir.appendingPathComponent(name, isDirectory: true)
-            return MovePlan(folder: folder, name: name, appending: destination != nil, segments: segs)
-        }
-        // Reapply the chosen collection's dating rules to held evidence before pinning destinations and moving files.
-        let chosenRegen = collectChosenCollectionRedates(for: requestedPlans)
-        if !chosenRegen.isEmpty {
-            let regenKeys = Dictionary(uniqueKeysWithValues: chosenRegen.map { ($0.groupId, liveCollectionKey(for: $0.groupId)) })
-            let previousTablePDFs = Dictionary(uniqueKeysWithValues: staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
-            let startedGeneration = clearGeneration
-            let linkNotes = liveLinkPrintedNotes(config)
-            Task { [weak self] in
-                let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
-                    chosenRegen.map { seg in
-                        Self.writeSegmentFiles(groupId: seg.groupId, type: seg.type,
-                                               collectionKey: regenKeys[seg.groupId] ?? "__unfiled__",
-                                               order: seg.order, pages: seg.pages, baseTags: seg.baseTags,
-                                               doMerge: seg.doMerge, model: seg.model, gatewayName: seg.gatewayName,
-                                               localAgentDisplayName: seg.localAgentDisplayName,
-                                               localAgentModelName: seg.localAgentModelName,
-                                               stagingDir: stagingDir, catalogueTags: seg.catalogueTags,
-                                               entities: seg.entities, dating: seg.dating,
-                                               itemFields: seg.itemFields,
-                                               boxLabelText: seg.boxLabelText,
-                                               outputImageFile: seg.outputImageFile, pdfImageMB: seg.pdfImageMB,
-                                               exportedImageMB: seg.exportedImageMB, textColumns: seg.textColumns,
-                                               taggingMode: seg.taggingMode,
-                                               stampUnread: seg.stampUnread, textLayer: seg.textLayer ?? .standard,
-                                               dateIsUserSet: seg.dateIsUserSet ?? false,
-                                               subjectsAreUserSet: seg.subjectsAreUserSet ?? false,
-                                               keepPreservationCopies: seg.keepPreservationCopies ?? false,
-                                               linkPrintedNotes: linkNotes,
-                                               exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
-                                               previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
-                    }
-                }.value
-                guard let self else { return }
-                guard self.clearGeneration == startedGeneration else { self.isFinalizing = false; return }
-                let regenInputs = Dictionary(uniqueKeysWithValues: chosenRegen.map { ($0.groupId, $0) })
-                for outcome in regenerated {
-                    guard let idx = self.staged.firstIndex(where: { $0.groupId == outcome.groupId }) else { continue }
-                    var fresh = outcome
-                    fresh.collectionKey = self.liveCollectionKey(for: outcome.groupId)
-                    fresh.taggingFailure = self.staged[idx].taggingFailure
-                    fresh.taggingUsedTextFallback = self.staged[idx].taggingUsedTextFallback
-                    self.staged[idx] = fresh
-                    if let input = regenInputs[outcome.groupId] {
-                        self.retained[outcome.groupId] = input
-                        self.chosenRedatedGroups.insert(outcome.groupId)
-                        self.labelStagedRecord(outcome.groupId, type: input.type, outcome: fresh,
-                                               results: input.pages.map(\.result))
-                    }
-                }
-                let updatedByGroup = Dictionary(uniqueKeysWithValues: self.staged.map { ($0.groupId, $0) })
-                let updatedPlans = requestedPlans.map { plan in
-                    MovePlan(folder: plan.folder, name: plan.name, appending: plan.appending,
-                             segments: plan.segments.map { updatedByGroup[$0.groupId] ?? $0 })
-                }
-                self.finishFinalize(requestedPlans: updatedPlans, stagingDir: stagingDir,
-                                    outputDir: outputDir, settingsStore: settingsStore)
+        finishNotice = nil
+        let locations = outputDirectoryLocations
+        let byKey = Dictionary(grouping: staged, by: \.collectionKey)
+        let needsFolderList = decided.contains { $0.chosenExisting == nil }
+        startFinishWork(.checkingFolders) { processor in
+            let (outputDir, existingFolders, ignoresCase) = await Task.detached {
+                let outputDir = Self.resolveOutputDirectory(locations)
+                let folders = needsFolderList ? Self.existingCollectionFolders(in: outputDir) : []
+                let caseSensitive = (try? outputDir.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?
+                    .volumeSupportsCaseSensitiveNames == true
+                return (outputDir, folders, !caseSensitive)
+            }.value
+            guard !Task.isCancelled else { return }
+            let requestedPlans: [MovePlan] = decided.map { d in
+                let segs = (byKey[d.id] ?? []).sorted { $0.order < $1.order }
+                // W49.proc-fix-s070: a name typed under New that names an existing collection files into that folder, so
+                // treat it as if the folder had been selected (its own date order applies before filing).
+                let destination = d.chosenExisting ?? Self.existingCollection(named: Self.sanitize(d.finalName), in: existingFolders,
+                                                                                      ignoringCase: ignoresCase)
+                let name = destination?.lastPathComponent ?? Self.sanitize(d.finalName)
+                let folder = destination ?? outputDir.appendingPathComponent(name, isDirectory: true)
+                return MovePlan(folder: folder, name: name, appending: destination != nil, segments: segs)
             }
-            return
+            let chosenRegen = await processor.collectChosenCollectionRedates(for: requestedPlans)
+            guard !Task.isCancelled else { return }
+            if !chosenRegen.isEmpty {
+                processor.finishPhase = .updating
+                await processor.regenerateFinishSegments(chosenRegen, in: stagingDir, forChosenCollections: true)
+                let saved = processor.persistManifest()
+                guard saved, !Task.isCancelled else {
+                    if !saved {
+                        processor.finishNotice = "Could not save updated documents. Check the Backup Folder and try Finish again."
+                    }
+                    processor.showFinalizeSheet = false
+                    return
+                }
+            }
+            let updatedByGroup = Dictionary(uniqueKeysWithValues: processor.staged.map { ($0.groupId, $0) })
+            let updatedPlans = requestedPlans.map { plan in
+                MovePlan(folder: plan.folder, name: plan.name, appending: plan.appending,
+                         segments: plan.segments.map { updatedByGroup[$0.groupId] ?? $0 })
+            }
+            processor.finishPhase = .filing
+            await processor.finishFinalize(requestedPlans: updatedPlans, stagingDir: stagingDir,
+                                           outputDir: outputDir, settingsStore: settingsStore)
         }
-        finishFinalize(requestedPlans: requestedPlans, stagingDir: stagingDir,
-                       outputDir: outputDir, settingsStore: settingsStore)
     }
 
     /// Re-dates unpinned staged segments under the chosen collection's date policy using held evidence.
     /// Retrying with a new destination restores that destination's policy.
     /// Returns mutated copies for off-main regeneration without modifying `retained` until regeneration succeeds.
-    private func collectChosenCollectionRedates(for plans: [MovePlan]) -> [RetainedSegment] {
-        let fm = FileManager.default
+    private func collectChosenCollectionRedates(for plans: [MovePlan]) async -> [RetainedSegment] {
         let settings = config.map(liveSettings)
         let sessionPolicy = DateRoute.policySetting(settings)
-        var changed: [RetainedSegment] = []
-        for plan in plans {
-            let target: ArchiveDatePolicy
-            if plan.appending, case let .document(document) = CollectionSettingsFile.read(in: plan.folder) {
-                target = DateRoute.policySetting(settings, overriding: document.collection)
-            } else {
-                target = sessionPolicy
+        let retained = self.retained
+        let checks = await Task.detached {
+            let fm = FileManager.default
+            return plans.map { plan in
+                let target: ArchiveDatePolicy
+                if plan.appending, case let .document(document) = CollectionSettingsFile.read(in: plan.folder) {
+                    target = DateRoute.policySetting(settings, overriding: document.collection)
+                } else {
+                    target = sessionPolicy
+                }
+                let readable = plan.segments.compactMap { staged -> RetainedSegment? in
+                    guard staged.catalogueDestination == nil, let segment = retained[staged.groupId],
+                          segment.pages.allSatisfy({ fm.fileExists(atPath: $0.sourceURL.path) }) else { return nil }
+                    return segment
+                }
+                return (target, readable)
             }
-            for stagedSeg in plan.segments where stagedSeg.catalogueDestination == nil {
-                guard target != sessionPolicy || chosenRedatedGroups.contains(stagedSeg.groupId) else { continue }
-                guard var seg = retained[stagedSeg.groupId], let routeDating = seg.routeDating,
-                      seg.pages.allSatisfy({ fm.fileExists(atPath: $0.sourceURL.path) }),
+        }.value
+        guard !Task.isCancelled else { return [] }
+        var changed: [RetainedSegment] = []
+        for (target, readable) in checks {
+            for var seg in readable {
+                guard target != sessionPolicy || chosenRedatedGroups.contains(seg.groupId),
+                      let routeDating = seg.routeDating,
                       updateRetainedDate(&seg, from: routeDating, policy: target) else { continue }
                 changed.append(seg)
             }
@@ -3267,24 +3172,36 @@ final class LiveCaptureProcessor: ObservableObject {
     }
 
     private func finishFinalize(requestedPlans: [MovePlan], stagingDir: URL, outputDir: URL,
-                                settingsStore: SettingsLayerStore) {
+                                settingsStore: SettingsLayerStore) async {
         let plans: [MovePlan]
+        let progress = finishProgressClock
         do {
-            plans = try Self.pinCatalogueDestinations(requestedPlans, alreadyStaged: staged, outputRoot: outputDir)
+            let staged = self.staged
+            let pinning = Task.detached {
+                try Self.pinCatalogueDestinations(requestedPlans, alreadyStaged: staged, outputRoot: outputDir) {
+                    progress?.withLock { $0 = .now }
+                }
+            }
+            plans = try await withTaskCancellationHandler { try await pinning.value } onCancel: { pinning.cancel() }
+        } catch is CancellationError {
+            showFinalizeSheet = false
+            return
         } catch {
             // W40.fix-livecapture-fail-phase-warning — both early returns here file nothing, so each summary
             // carries the "⚠️" `summaryReportsProblem` reads; without it the pane drew the green check over the
             // failure (measured in the VM journey: an unwritable output folder fails here, in `withDirectory`).
-            isFinalizing = false
             showFinalizeSheet = false
             finalizeSummary = "⚠️ The photos could NOT be filed: the catalogue filing destination could not be saved. Check that the output folder exists and can be written to (or choose the original output folder if it was changed), then click Finish again. Staged files and original photos are KEPT in the Backup Folder (nothing deleted)."
+            return
+        }
+        guard !Task.isCancelled else {
+            showFinalizeSheet = false
             return
         }
         let pinned = Dictionary(plans.flatMap(\.segments).map { ($0.groupId, $0) },
                                 uniquingKeysWith: { first, _ in first })
         staged = staged.map { pinned[$0.groupId] ?? $0 }
         guard persistManifest(synchronize: true) else {
-            isFinalizing = false
             showFinalizeSheet = false
             finalizeSummary = "⚠️ The photos could NOT be filed: the filing plan could not be saved. Check disk space or permissions and click Finish again. Staged files and original photos are KEPT in the Backup Folder (nothing deleted)."
             return
@@ -3297,224 +3214,234 @@ final class LiveCaptureProcessor: ObservableObject {
                       let fields = session.containerFields[seg.groupId] else { return }
                 acc[seg.groupId] = (type, fields, retained[seg.groupId]?.texts.first ?? "")
             }
-        Task { [weak self] in
-            let (outcome, containerProblem) = await Task.detached { () -> (FinalizeOutcome, String?) in
-                let outcome = Self.executePlans(plans)
-                // Only markers whose PDF landed (`firstPDFs` is set only for a filed segment); new files only,
-                // inside each collection folder's `.archivesuite`.
-                let filed = markerInputs.compactMap { id, m -> ContainerLabelCapture.FiledMarker? in
-                    guard let pdf = outcome.firstPDFs[id] else { return nil }
-                    return ContainerLabelCapture.FiledMarker(
-                        folder: pdf.folder, fileName: pdf.fileName, type: m.type, fields: m.fields, text: m.text,
-                        startedByUser: true, filedNow: outcome.filedNames[pdf.folder.standardizedFileURL.path] ?? [])
-                }
-                return (outcome, filed.isEmpty ? nil : ContainerLabelCapture.record(filed))
-            }.value
-            guard let self else { return }
-            self.showFinalizeSheet = false
-            self.isFinalizing = false
-
-            // DATA-SAFETY GATE (the never-lose-a-photo invariant). Delete a source photo ONLY for a segment
-            // whose processed output actually REACHED its destination collection — `outcome.filedGroupIds`,
-            // confirmed on disk. A segment whose PDF was missing (a swallowed generation failure) or whose
-            // move failed is NOT filed: its source photos AND its staged outputs stay in the visible backup
-            // folder, so an irreplaceable page is never lost — even when finalize "succeeds" with 0 files
-            // moved (the original data-loss bug: a folder was created, nothing moved, every source deleted).
-            // Deletions go to the Trash (recoverable), never a hard rm.
-            //
-            // W23.h5 — SECOND gate, on top of "did it reach the destination": did the PDF actually capture
-            // the IMAGE? A page whose image couldn't be embedded gets a deliberate placeholder page, so the
-            // PDF is valid, 2-page and filed — but it holds no scan, which makes the source photo the only
-            // surviving copy. Those sources are withheld from the deletion set (and only those: a sibling
-            // page that embedded fine is still retired normally). Computed BEFORE the `staged` cleanup below,
-            // which drops exactly these segments.
-            let filedGroups = outcome.filedGroupIds
-            // Commit the duplicate-rejection ledger before removing staged records or reclaiming
-            // `_processed`. If this write fails, the staging manifest still blocks late pages after relaunch,
-            // and the originals remain available for recovery; nothing below may clean up.
-            guard self.session.recordFiledGroups(filedGroups) else {
-                self.finalizeSummary = outcome.summary
-                    + " ⚠️ The filed-group ledger could not be saved. Original photos and staged recovery data remain in the Backup Folder; check disk space or permissions before finishing again."
-                return
+        let stop = OSAllocatedUnfairLock(initialState: Task.isCancelled)
+        let filing = Task.detached { () -> (FinalizeOutcome, String?) in
+            let outcome = Self.executePlans(plans, shouldStop: {
+                if stop.withLock({ $0 }) { return true }
+                progress?.withLock { $0 = .now }
+                return false
+            })
+            // Record only markers whose PDFs actually landed.
+            let filed = markerInputs.compactMap { id, m -> ContainerLabelCapture.FiledMarker? in
+                guard let pdf = outcome.firstPDFs[id] else { return nil }
+                return ContainerLabelCapture.FiledMarker(
+                    folder: pdf.folder, fileName: pdf.fileName, type: m.type, fields: m.fields, text: m.text,
+                    startedByUser: true, filedNow: outcome.filedNames[pdf.folder.standardizedFileURL.path] ?? [])
             }
-            let labelSpendNote = self.recordSessionInCollections(plans, filed: filedGroups, store: settingsStore)
-            let placeholderByGroup = Dictionary(
-                self.staged.compactMap { seg -> (String, [URL])? in
-                    guard let held = seg.placeholderSources, !held.isEmpty else { return nil }
-                    return (seg.groupId, held)
-                }, uniquingKeysWith: { $0 + $1 })
-            let filedSources = Self.sourcesSafeToRetire(
-                filedGroups: filedGroups,
-                sourcesByGroup: self.retained.values.reduce(into: [String: [URL]]()) { acc, r in
-                    acc[r.groupId, default: []] += r.pages.map { $0.sourceURL }
-                },
-                placeholderSourcesByGroup: placeholderByGroup)
-            let keptForPlaceholder = placeholderByGroup
-                .filter { filedGroups.contains($0.key) }
-                .values.reduce(0) { $0 + $1.count }
-            // W3.cap-r1 — how many FILED artifacts went out carrying no Finder tags. Counted here, beside
-            // the placeholder tally and for the same reason: `staged` is about to lose exactly the filed
-            // segments. Unlike a placeholder this withholds nothing — the owner's decision is that a tag
-            // failure still counts as filed — so the ONLY remedy is telling the operator, who otherwise
-            // learns about it the day a tag search comes back short.
-            let filedUntagged = self.staged
-                .filter { filedGroups.contains($0.groupId) }
-                .reduce(0) { $0 + ($1.untaggedOutputs?.count ?? 0) }
-            // W49.proc-fix-s045 — filed documents whose tagging call failed, by the file name they landed under.
-            let taggingIssues = self.staged.compactMap { seg -> (name: String, reason: String, usedTextFallback: Bool)? in
-                guard filedGroups.contains(seg.groupId), let reason = seg.taggingFailure else { return nil }
-                return (outcome.firstPDFs[seg.groupId]?.fileName ?? seg.groupId, reason, seg.taggingUsedTextFallback == true)
-            }
-            let taggingFailures = taggingIssues.filter { !$0.usedTextFallback }.map { "\($0.name): \($0.reason)" }
-            let taggingTextFallbacks = taggingIssues.filter { $0.usedTextFallback }.map { ($0.name, $0.reason) }
+            return (outcome, filed.isEmpty ? nil : ContainerLabelCapture.record(filed))
+        }
+        let (outcome, containerProblem) = await withTaskCancellationHandler {
+            await filing.value
+        } onCancel: {
+            stop.withLock { $0 = true }
+        }
+        showFinalizeSheet = false
 
-            // Pair filing copies out of staging. Keep those copies until the destination receipt and
-            // duplicate-rejection ledger both exist, then retire only the verified groups' working PDFs.
-            for segment in self.staged where filedGroups.contains(segment.groupId) {
-                for pdf in segment.pdfURLs { CaptureSession.trashOrRemove(pdf) }
-            }
-            for export in outcome.filedExports { CaptureSession.trashOrRemove(export) }
-            // Drop bookkeeping for the fully-filed segments only; keep any unfiled segment staged for retry.
-            self.staged.removeAll { filedGroups.contains($0.groupId) }
-            self.statuses.removeAll { filedGroups.contains($0.id) }
-            // W3.cap-r3-fu5 — `releaseFinalizedGroup`, not a bare `finalizedGroups.remove`: a group that
-            // FILED must leave the failed set too. A `.noOutput`/`.incompleteOutput` segment is still
-            // appended to `staged` and `retained` (both happen before the label branch), so it reaches the
-            // end-of-session rotation review — and a regeneration that succeeded where the first write
-            // failed replaced the staged record wholesale, making the group filable while it was still
-            // counted failed. The entry this used to leave behind outlived every row that explained it: the
-            // status row is dropped one line above, so the operator got a "Retry 1 failed" button with
-            // nothing under it — and the collection sheet's "N segment(s) failed … NOT filed" warning —
-            // pointed at a document already in the collection. Pressing it usually cost nothing (the filed
-            // sources are retired below, `session.groups` is derived from `photos`, so the group is GONE and
-            // `retryFailed`'s `else { failedGroupIds.remove(gid) }` self-clears the phantom on first press);
-            // it cost MONEY in the placeholder case, where the withheld source keeps the group alive and the
-            // retry really does re-ingest and re-buy.
-            //
-            // ⚠️ `W3.cap-r3-fu6` then closed the one chain that reached this. Regeneration now re-derives the
-            // label from the record it just wrote, so a group cannot be filable and failed at the same time,
-            // and no OTHER path inserts into `failedGroupIds` over a record `executePlans` will file:
-            // `markFailed` is the only writer that inserts, it only fires for `.noOutput` (no PDFs),
-            // `.incompleteOutput` (`pagesComplete == false`) or `.provider` (a failed page wrote no PDF, so
-            // one of the other two holds as well), and `executePlans` skips both. So this pairing
-            // is now belt-and-braces at THIS call site rather than the fix for a live defect — kept because
-            // it is right on its own merits (a group whose every PDF reached its collection is not a failed
-            // one) and because the invariant it maintains, `failedGroupIds ⊆ finalizedGroups`, is load-bearing
-            // elsewhere: `retryFailed`'s cancel-loop latency argument rests on it. Do NOT read the two
-            // together as "fu5 was unnecessary" — the defect was real and shipped; fu6 removed its reachability
-            // afterwards. What that DOES mean is measured, not asserted: Test 19's mutant M1 (this line back
-            // to a bare `finalizedGroups.remove`) reads 0 RED as of fu6, where it read 2 RED before. The
-            // pairing's remaining coverage is Test 17 via `retryFailed` (fu5's M2, 9 RED).
-            for gid in filedGroups { self.retained[gid] = nil; self.releaseFinalizedGroup(gid) }
-            self.drafts.removeAll()
+        // DATA-SAFETY GATE (the never-lose-a-photo invariant). Delete a source photo ONLY for a segment
+        // whose processed output actually REACHED its destination collection — `outcome.filedGroupIds`,
+        // confirmed on disk. A segment whose PDF was missing (a swallowed generation failure) or whose
+        // move failed is NOT filed: its source photos AND its staged outputs stay in the visible backup
+        // folder, so an irreplaceable page is never lost — even when finalize "succeeds" with 0 files
+        // moved (the original data-loss bug: a folder was created, nothing moved, every source deleted).
+        // Deletions go to the Trash (recoverable), never a hard rm.
+        //
+        // W23.h5 — SECOND gate, on top of "did it reach the destination": did the PDF actually capture
+        // the IMAGE? A page whose image couldn't be embedded gets a deliberate placeholder page, so the
+        // PDF is valid, 2-page and filed — but it holds no scan, which makes the source photo the only
+        // surviving copy. Those sources are withheld from the deletion set (and only those: a sibling
+        // page that embedded fine is still retired normally). Computed BEFORE the `staged` cleanup below,
+        // which drops exactly these segments.
+        let filedGroups = outcome.filedGroupIds
+        // Commit the duplicate-rejection ledger before removing staged records or reclaiming
+        // `_processed`. If this write fails, the staging manifest still blocks late pages after relaunch,
+        // and the originals remain available for recovery; nothing below may clean up.
+        guard self.session.recordFiledGroups(filedGroups) else {
+            self.finalizeSummary = outcome.summary
+                + " ⚠️ The filed-group ledger could not be saved. Original photos and staged recovery data remain in the Backup Folder; check disk space or permissions before finishing again."
+            return
+        }
+        let labelSpendNote = self.recordSessionInCollections(plans, filed: filedGroups, store: settingsStore)
+        let placeholderByGroup = Dictionary(
+            self.staged.compactMap { seg -> (String, [URL])? in
+                guard let held = seg.placeholderSources, !held.isEmpty else { return nil }
+                return (seg.groupId, held)
+            }, uniquingKeysWith: { $0 + $1 })
+        let filedSources = Self.sourcesSafeToRetire(
+            filedGroups: filedGroups,
+            sourcesByGroup: self.retained.values.reduce(into: [String: [URL]]()) { acc, r in
+                acc[r.groupId, default: []] += r.pages.map { $0.sourceURL }
+            },
+            placeholderSourcesByGroup: placeholderByGroup)
+        let keptForPlaceholder = placeholderByGroup
+            .filter { filedGroups.contains($0.key) }
+            .values.reduce(0) { $0 + $1.count }
+        // W3.cap-r1 — how many FILED artifacts went out carrying no Finder tags. Counted here, beside
+        // the placeholder tally and for the same reason: `staged` is about to lose exactly the filed
+        // segments. Unlike a placeholder this withholds nothing — the owner's decision is that a tag
+        // failure still counts as filed — so the ONLY remedy is telling the operator, who otherwise
+        // learns about it the day a tag search comes back short.
+        let filedUntagged = self.staged
+            .filter { filedGroups.contains($0.groupId) }
+            .reduce(0) { $0 + ($1.untaggedOutputs?.count ?? 0) }
+        // W49.proc-fix-s045 — filed documents whose tagging call failed, by the file name they landed under.
+        let taggingIssues = self.staged.compactMap { seg -> (name: String, reason: String, usedTextFallback: Bool)? in
+            guard filedGroups.contains(seg.groupId), let reason = seg.taggingFailure else { return nil }
+            return (outcome.firstPDFs[seg.groupId]?.fileName ?? seg.groupId, reason, seg.taggingUsedTextFallback == true)
+        }
+        let taggingFailures = taggingIssues.filter { !$0.usedTextFallback }.map { "\($0.name): \($0.reason)" }
+        let taggingTextFallbacks = taggingIssues.filter { $0.usedTextFallback }.map { ($0.name, $0.reason) }
 
-            // W3.cap-r6 — how many segments are STILL staged, asked after the filed ones were dropped just
-            // above. This, not `outcome.allFiled`, is what decides whether the staging directory may be
-            // reclaimed; see `stagingSafeToReclaim`.
-            // W40.fix-processor-after-finish-not-processed — a segment still being written (in
-            // `finalizedGroups`, not yet in `staged`) writes into this directory too, so it counts as staged
-            // here: reclaiming under it sent its first files to the Trash and failed the rest.
-            let staging = Set(self.staged.map(\.groupId))
-            let stillStaged = self.staged.count + self.finalizedGroups.subtracting(staging).count
-            if Self.stagingSafeToReclaim(allPlannedFiled: outcome.allFiled, segmentsStillStaged: stillStaged) {
-                // A CSV that did not file can outlive its PDF's staged record. Leave it in the
-                // Backup Folder even after a later batch finishes successfully.
-                if let names = try? FileManager.default.contentsOfDirectory(atPath: stagingDir.path),
-                   !names.contains(where: { ($0 as NSString).pathExtension == "csv" }) {
-                    CaptureSession.trashOrRemove(stagingDir)
-                } else {
-                    self.persistManifest()
-                }
-                // No started-once state to reset here since W3.cap-r3-fu1: `pageTasks` is that record, and
-                // the filed groups' entries were already freed by their own `finalizeSegment`. The set this
-                // line used to empty was emptied WHOLESALE, which also disarmed any page still mid-OCR in a
-                // group this batch never planned — so a re-upload of one could buy its call twice. Asking
-                // presence-of-Task keeps that page de-duplicated and still lets a genuinely task-less one
-                // (every page of a filed group) buy the call it needs.
-                self.rotationReviewPages.removeAll()
-                self.currentCollectionKey = "__unfiled__"
-                self.finalizeSummary = outcome.summary
-            } else if outcome.allFiled {
-                // W3.cap-r6 — every PLANNED segment filed, but a straggler finished processing during the
-                // move and is not part of this batch. Its freshly written output is in the staging dir, so
-                // the dir must survive; persist the reduced manifest (the straggler's own `persistManifest`
-                // still listed the now-filed segments) so a crash right now leaves a consistent state, and
-                // do NOT reset the session — it is still live and the straggler still needs filing.
-                self.persistManifest()
-                self.finalizeSummary = outcome.summary
-                    + " ⚠️ \(stillStaged) segment\(stillStaged == 1 ? "" : "s") finished processing while this batch was being filed, or \(stillStaged == 1 ? "is" : "are") still processing, so \(stillStaged == 1 ? "it was" : "they were") NOT part of it. Nothing was deleted — \(stillStaged == 1 ? "its" : "their") original photos, and any processed files, are KEPT in the Backup Folder. Once processing has finished, click Finish again to file \(stillStaged == 1 ? "it" : "them")."
+        // Pair filing copies out of staging. Keep those copies until the destination receipt and
+        // duplicate-rejection ledger both exist, then retire only the verified groups' working PDFs.
+        for segment in self.staged where filedGroups.contains(segment.groupId) {
+            for pdf in segment.pdfURLs { CaptureSession.trashOrRemove(pdf) }
+        }
+        for export in outcome.filedExports { CaptureSession.trashOrRemove(export) }
+        // Drop bookkeeping for the fully-filed segments only; keep any unfiled segment staged for retry.
+        self.staged.removeAll { filedGroups.contains($0.groupId) }
+        self.statuses.removeAll { filedGroups.contains($0.id) }
+        // W3.cap-r3-fu5 — `releaseFinalizedGroup`, not a bare `finalizedGroups.remove`: a group that
+        // FILED must leave the failed set too. A `.noOutput`/`.incompleteOutput` segment is still
+        // appended to `staged` and `retained` (both happen before the label branch), so it reaches the
+        // end-of-session rotation review — and a regeneration that succeeded where the first write
+        // failed replaced the staged record wholesale, making the group filable while it was still
+        // counted failed. The entry this used to leave behind outlived every row that explained it: the
+        // status row is dropped one line above, so the operator got a "Retry 1 failed" button with
+        // nothing under it — and the collection sheet's "N segment(s) failed … NOT filed" warning —
+        // pointed at a document already in the collection. Pressing it usually cost nothing (the filed
+        // sources are retired below, `session.groups` is derived from `photos`, so the group is GONE and
+        // `retryFailed`'s `else { failedGroupIds.remove(gid) }` self-clears the phantom on first press);
+        // it cost MONEY in the placeholder case, where the withheld source keeps the group alive and the
+        // retry really does re-ingest and re-buy.
+        //
+        // ⚠️ `W3.cap-r3-fu6` then closed the one chain that reached this. Regeneration now re-derives the
+        // label from the record it just wrote, so a group cannot be filable and failed at the same time,
+        // and no OTHER path inserts into `failedGroupIds` over a record `executePlans` will file:
+        // `markFailed` is the only writer that inserts, it only fires for `.noOutput` (no PDFs),
+        // `.incompleteOutput` (`pagesComplete == false`) or `.provider` (a failed page wrote no PDF, so
+        // one of the other two holds as well), and `executePlans` skips both. So this pairing
+        // is now belt-and-braces at THIS call site rather than the fix for a live defect — kept because
+        // it is right on its own merits (a group whose every PDF reached its collection is not a failed
+        // one) and because the invariant it maintains, `failedGroupIds ⊆ finalizedGroups`, is load-bearing
+        // elsewhere: `retryFailed`'s cancel-loop latency argument rests on it. Do NOT read the two
+        // together as "fu5 was unnecessary" — the defect was real and shipped; fu6 removed its reachability
+        // afterwards. What that DOES mean is measured, not asserted: Test 19's mutant M1 (this line back
+        // to a bare `finalizedGroups.remove`) reads 0 RED as of fu6, where it read 2 RED before. The
+        // pairing's remaining coverage is Test 17 via `retryFailed` (fu5's M2, 9 RED).
+        for gid in filedGroups { self.retained[gid] = nil; self.releaseFinalizedGroup(gid) }
+        self.drafts.removeAll()
+
+        // W3.cap-r6 — how many segments are STILL staged, asked after the filed ones were dropped just
+        // above. This, not `outcome.allFiled`, is what decides whether the staging directory may be
+        // reclaimed; see `stagingSafeToReclaim`.
+        // W40.fix-processor-after-finish-not-processed — a segment still being written (in
+        // `finalizedGroups`, not yet in `staged`) writes into this directory too, so it counts as staged
+        // here: reclaiming under it sent its first files to the Trash and failed the rest.
+        let staging = Set(self.staged.map(\.groupId))
+        let stillStaged = self.staged.count + self.finalizedGroups.subtracting(staging).count
+        if outcome.allFiled { finishNotice = nil }
+        if Self.stagingSafeToReclaim(allPlannedFiled: outcome.allFiled, segmentsStillStaged: stillStaged) {
+            // A CSV that did not file can outlive its PDF's staged record. Leave it in the
+            // Backup Folder even after a later batch finishes successfully.
+            if let names = try? FileManager.default.contentsOfDirectory(atPath: stagingDir.path),
+               !names.contains(where: { ($0 as NSString).pathExtension == "csv" }) {
+                CaptureSession.trashOrRemove(stagingDir)
             } else {
-                // Partial/failed: KEEP the unfiled segments staged (their outputs remain in the backup
-                // folder's `_processed`) and KEEP their source photos, for recovery/retry. Persist the
-                // reduced manifest so a crash right now leaves a consistent state.
                 self.persistManifest()
-                let kept = self.staged.count
-                // W40.fix-processor-after-finish-not-processed — a segment whose processing produced no
-                // complete output was never going to be filed, and the output folder had nothing to do with
-                // it. Name that case on its own instead of sending the operator to check the folder.
-                let unprocessed = Self.keptUnprocessedCount(self.staged)
-                let moveFailed = kept - unprocessed
-                if kept > 0 {
-                    var warning = ""
-                    if unprocessed > 0 {
-                        // "Retry", not "relaunch": a relaunch restores the record and relabels it failed, it
-                        // does not re-process it (`loadStagingManifest`).
-                        warning += " ⚠️ \(unprocessed) segment\(unprocessed == 1 ? "" : "s") could NOT be filed because processing produced no complete output — \(unprocessed == 1 ? "its" : "their") original photos are KEPT in the Backup Folder (nothing deleted). Retry \(unprocessed == 1 ? "it" : "them") in the Processing pane, then Finish again."
-                    }
-                    if moveFailed > 0 {
-                        warning += " ⚠️ \(moveFailed) segment\(moveFailed == 1 ? "" : "s") could NOT be filed — their original photos and processed files are KEPT in the Backup Folder (nothing deleted). Check the output folder (permissions / free space / a missing output), then Finish again or recover from the Backup Folder."
-                    } else if outcome.failedMoves > 0 {
-                        // Every kept segment is unprocessed, yet a filed segment's secondary file (an exported
-                        // image) failed to move. Say so, or that leftover goes unmentioned.
-                        warning += " ⚠️ An exported image of a filed document couldn't be moved — check the output folder; the leftover is in the Backup Folder."
-                    }
-                    self.finalizeSummary = outcome.summary + warning
-                } else if outcome.failedMoves > 0 {
-                    // Every document filed, but an exported image couldn't
-                    // be moved. No source was deleted for it; the leftover sits in the Backup Folder.
-                    self.finalizeSummary = outcome.summary
-                        + " ⚠️ All documents were filed, but an exported image couldn't be moved — check the output folder; the leftover is in the Backup Folder."
-                } else {
-                    self.finalizeSummary = outcome.summary
+            }
+            // No started-once state to reset here since W3.cap-r3-fu1: `pageTasks` is that record, and
+            // the filed groups' entries were already freed by their own `finalizeSegment`. The set this
+            // line used to empty was emptied WHOLESALE, which also disarmed any page still mid-OCR in a
+            // group this batch never planned — so a re-upload of one could buy its call twice. Asking
+            // presence-of-Task keeps that page de-duplicated and still lets a genuinely task-less one
+            // (every page of a filed group) buy the call it needs.
+            self.rotationReviewPages.removeAll()
+            self.currentCollectionKey = "__unfiled__"
+            self.finalizeSummary = outcome.summary
+        } else if outcome.stoppedEarly {
+            finishNotice = nil
+            self.persistManifest()
+            self.finalizeSummary = outcome.summary
+                + " ⚠️ Filing stopped. Unfiled documents and original photos are in the Backup Folder. Click Finish again to continue."
+        } else if outcome.allFiled {
+            // W3.cap-r6 — every PLANNED segment filed, but a straggler finished processing during the
+            // move and is not part of this batch. Its freshly written output is in the staging dir, so
+            // the dir must survive; persist the reduced manifest (the straggler's own `persistManifest`
+            // still listed the now-filed segments) so a crash right now leaves a consistent state, and
+            // do NOT reset the session — it is still live and the straggler still needs filing.
+            self.persistManifest()
+            self.finalizeSummary = outcome.summary
+                + " ⚠️ \(stillStaged) segment\(stillStaged == 1 ? "" : "s") finished processing while this batch was being filed, or \(stillStaged == 1 ? "is" : "are") still processing, so \(stillStaged == 1 ? "it was" : "they were") NOT part of it. Nothing was deleted — \(stillStaged == 1 ? "its" : "their") original photos, and any processed files, are KEPT in the Backup Folder. Once processing has finished, click Finish again to file \(stillStaged == 1 ? "it" : "them")."
+        } else {
+            // Partial/failed: KEEP the unfiled segments staged (their outputs remain in the backup
+            // folder's `_processed`) and KEEP their source photos, for recovery/retry. Persist the
+            // reduced manifest so a crash right now leaves a consistent state.
+            self.persistManifest()
+            let kept = self.staged.count
+            // W40.fix-processor-after-finish-not-processed — a segment whose processing produced no
+            // complete output was never going to be filed, and the output folder had nothing to do with
+            // it. Name that case on its own instead of sending the operator to check the folder.
+            let unprocessed = Self.keptUnprocessedCount(self.staged)
+            let moveFailed = kept - unprocessed
+            if kept > 0 {
+                var warning = ""
+                if unprocessed > 0 {
+                    // "Retry", not "relaunch": a relaunch restores the record and relabels it failed, it
+                    // does not re-process it (`loadStagingManifest`).
+                    warning += " ⚠️ \(unprocessed) segment\(unprocessed == 1 ? "" : "s") could NOT be filed because processing produced no complete output — \(unprocessed == 1 ? "its" : "their") original photos are KEPT in the Backup Folder (nothing deleted). Retry \(unprocessed == 1 ? "it" : "them") in the Processing pane, then Finish again."
                 }
+                if moveFailed > 0 {
+                    warning += " ⚠️ \(moveFailed) segment\(moveFailed == 1 ? "" : "s") could NOT be filed — their original photos and processed files are KEPT in the Backup Folder (nothing deleted). Check the output folder (permissions / free space / a missing output), then Finish again or recover from the Backup Folder."
+                } else if outcome.failedMoves > 0 {
+                    // Every kept segment is unprocessed, yet a filed segment's secondary file (an exported
+                    // image) failed to move. Say so, or that leftover goes unmentioned.
+                    warning += " ⚠️ An exported image of a filed document couldn't be moved — check the output folder; the leftover is in the Backup Folder."
+                }
+                self.finalizeSummary = outcome.summary + warning
+            } else if outcome.failedMoves > 0 {
+                // Every document filed, but an exported image couldn't
+                // be moved. No source was deleted for it; the leftover sits in the Backup Folder.
+                self.finalizeSummary = outcome.summary
+                    + " ⚠️ All documents were filed, but an exported image couldn't be moved — check the output folder; the leftover is in the Backup Folder."
+            } else {
+                self.finalizeSummary = outcome.summary
             }
-            // W23.h5 — say so when a filed PDF carries no scan. Silence here is the whole bug: the operator
-            // would see a plain "Finalized …", never learn the document has a placeholder where its image
-            // should be, and never know a photo was (correctly) left behind in the Backup Folder.
-            if keptForPlaceholder > 0 {
-                let n = keptForPlaceholder
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                    + " ⚠️ \(n) page\(n == 1 ? "" : "s") could NOT embed the original scan — \(n == 1 ? "its PDF was" : "their PDFs were") filed with a placeholder image page, so the original photo\(n == 1 ? " was" : "s were") KEPT in the Backup Folder (nothing deleted). Re-run \(n == 1 ? "that page" : "those pages") from the Backup Folder to get the image into the archive."
-            }
-            // W3.cap-r1 — say so when a filed file went out untagged. Nothing was lost and nothing is being
-            // withheld, but the file is now invisible to every tag-driven search in the Reader, and this
-            // summary is the only moment the operator can still connect it to the session that made it.
-            if filedUntagged > 0 {
-                let n = filedUntagged
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                    + " ⚠️ \(n) filed file\(n == 1 ? "" : "s") could NOT be tagged — \(n == 1 ? "it is" : "they are") in the collection, but \(n == 1 ? "it carries" : "they carry") NO Finder tags, so tag searches in the Reader will not find \(n == 1 ? "it" : "them"). Re-tag \(n == 1 ? "it" : "them") from the output folder (Process Files → re-tag), or check the folder's permissions before the next session."
-            }
-            if !taggingFailures.isEmpty {
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                    + " " + Self.taggingFailureNote(taggingFailures)
-            }
-            if !taggingTextFallbacks.isEmpty {
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                    + OCRProcessor.taggingTextFallbackSuffix(taggingTextFallbacks)
-            }
-            if let containerProblem {
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary) + " ⚠️ " + containerProblem
-            }
-            if let labelSpendNote {   // W47.ct-label-cost
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary) + " " + labelSpendNote
-            }
-            // Clear ONLY the confirmed-filed source photos (to the Trash); every unfiled or straggler page
-            // stays in the backup folder + Captured pane, recoverable.
-            if !self.session.clearFiled(filedSources, groupIds: filedGroups) {
-                self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
-                    + " ⚠️ The filed group IDs could not be saved, so original photos remain in the Backup Folder. Check disk space or permissions before continuing."
-            }
-            self.session.releaseSettingsSnapshotIfEmpty()
+        }
+        // W23.h5 — say so when a filed PDF carries no scan. Silence here is the whole bug: the operator
+        // would see a plain "Finalized …", never learn the document has a placeholder where its image
+        // should be, and never know a photo was (correctly) left behind in the Backup Folder.
+        if keptForPlaceholder > 0 {
+            let n = keptForPlaceholder
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                + " ⚠️ \(n) page\(n == 1 ? "" : "s") could NOT embed the original scan — \(n == 1 ? "its PDF was" : "their PDFs were") filed with a placeholder image page, so the original photo\(n == 1 ? " was" : "s were") KEPT in the Backup Folder (nothing deleted). Re-run \(n == 1 ? "that page" : "those pages") from the Backup Folder to get the image into the archive."
+        }
+        // W3.cap-r1 — say so when a filed file went out untagged. Nothing was lost and nothing is being
+        // withheld, but the file is now invisible to every tag-driven search in the Reader, and this
+        // summary is the only moment the operator can still connect it to the session that made it.
+        if filedUntagged > 0 {
+            let n = filedUntagged
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                + " ⚠️ \(n) filed file\(n == 1 ? "" : "s") could NOT be tagged — \(n == 1 ? "it is" : "they are") in the collection, but \(n == 1 ? "it carries" : "they carry") NO Finder tags, so tag searches in the Reader will not find \(n == 1 ? "it" : "them"). Re-tag \(n == 1 ? "it" : "them") from the output folder (Process Files → re-tag), or check the folder's permissions before the next session."
+        }
+        if !taggingFailures.isEmpty {
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                + " " + Self.taggingFailureNote(taggingFailures)
+        }
+        if !taggingTextFallbacks.isEmpty {
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                + OCRProcessor.taggingTextFallbackSuffix(taggingTextFallbacks)
+        }
+        if let containerProblem {
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary) + " ⚠️ " + containerProblem
+        }
+        if let labelSpendNote {   // W47.ct-label-cost
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary) + " " + labelSpendNote
+        }
+        // Clear ONLY the confirmed-filed source photos (to the Trash); every unfiled or straggler page
+        // stays in the backup folder + Captured pane, recoverable.
+        if !self.session.clearFiled(filedSources, groupIds: filedGroups) {
+            self.finalizeSummary = (self.finalizeSummary ?? outcome.summary)
+                + " ⚠️ The filed group IDs could not be saved, so original photos remain in the Backup Folder. Check disk space or permissions before continuing."
         }
     }
 
@@ -3525,63 +3452,11 @@ final class LiveCaptureProcessor: ObservableObject {
     /// pane that describes them. THE one door — `clearSessionState` below is `private` precisely so this is
     /// the only way in, because the two halves have to succeed or refuse together (see the guard).
     ///
-    /// W3.cap-r3-fu11 — refuse while a finish is regenerating, at the MODEL layer, for the same reason
-    /// `retryFailed` does (read its comment for the shape of the window and how it is held open).
-    /// `applyRotationReviewAndFinalize` sets `isFinalizing` and then writes each changed segment's files from
-    /// a DETACHED task; for the length of that write the Live Capture panel is on screen with no sheet over
-    /// it (`isFinishingScrimUp`). A Clear landing there is strictly worse than the retry `W3.cap-r3-fu7`
-    /// refused, in the identical window: `session.clear()` Trashes the source photos the in-flight
-    /// `writeSegmentFiles` is still reading, and the state reset empties `staged`/`retained` under the loop
-    /// that is about to `staged.firstIndex` them — so the regeneration's `guard let idx` finds nothing, its
-    /// partially-rewritten `_processed` files are orphaned, and the sources are in the Trash. Recoverable
-    /// (Trash, per the Recovery Core Directive), which is why this is LOW and not MED.
-    ///
-    /// WHY THE GUARD IS HERE AND NOT ONLY ON THE BUTTON — two separate reasons, neither sufficient alone:
-    ///  • ATOMICITY. The button used to be `session.clear(); liveProc.clearSessionState()`, two calls a
-    ///    refusal could split. Gating only the state half is the WORST outcome available — the sources go to
-    ///    the Trash while `staged` still lists the segments that point at them. One call, one guard, so the
-    ///    pair cannot disagree.
-    ///  • REACHABILITY. `W3.cap-r3-fu10` decided the throbber's scrim is MEANT to freeze the panel, so no
-    ///    MOUSE path to Clear survives the window; the view's `.disabled` covers the keyboard/VoiceOver
-    ///    routes a scrim does not (`W3.cap-r3-fu10-fu1`). But a `.disabled` computed when the button was
-    ///    drawn is a statement about the draw, not about the press — the same argument `retryFailed` makes
-    ///    about its deferred sheet Apply — and this is the one place every route converges. The view edit is
-    ///    there so the operator is not offered something that would be refused; this is what makes the
-    ///    refusal true.
-    ///
-    /// SCOPED to `isFinalizing` deliberately, and NOT widened to `requestFinish`'s
-    /// `!showFinalizeSheet, !showRotationReview` triple — the same scope decision, on the same grounds, as
-    /// `retryFailed`. Those two states put a modal sheet over the panel, and clearing from under a collection
-    /// sheet the operator has not confirmed yet is a legitimate abort with no write in flight, not a hazard.
-    /// (`isFinalizing` is also true for the finalize MOVE itself, where `showFinalizeSheet` is up — that is
-    /// covered here, and rightly: a Clear during the move races `executePlans`.) Driver Test 22 check 4
-    /// measures the refusal and check 6 measures its WIDTH.
-    ///
-    /// The refusal is SILENT (the button is disabled, so the state is visible before the press) and is a
-    /// WINDOW, not a ban: the window is the length of one regeneration write, and Clear works again after it.
-    /// This is the LAST entrant to the `staged`-implies-`finalized` argument at
-    /// `applyRotationReviewAndFinalize` — with `retryFailed` and `finalize` already refusing, that
-    /// enumeration is now closed by refusals rather than only by MainActor synchronicity.
-    ///
-    /// ⚠️ THE ONE ASYMMETRY WITH `retryFailed`, named because gating Clear is not the same decision as
-    /// gating a retry even though the guard is identical. **Clear is the operator's escape hatch** — the way
-    /// out of a session that has gone wrong — so a stuck `isFinalizing` costs more here than there: a retry
-    /// that stays disabled is an annoyance, a Clear that stays disabled strands the session. This was
-    /// checked rather than assumed, and the flag has no reachable stick: it is set true in exactly two
-    /// places, and both clear it immediately after their single `await`, with no branch, no `throw` and no
-    /// early `return` in between (`applyRotationReviewAndFinalize`'s Task tail, and `finalize`'s
-    /// `showFinalizeSheet = false; isFinalizing = false`). Neither `writeSegmentFiles` nor `executePlans`
-    /// is throwing, so neither await can unwind past its reset; the only non-clearing exit is
-    /// `guard let self else`, where a deallocated processor makes the flag moot. **What would break that:
-    /// adding any early `return` between one of those awaits and its `isFinalizing = false`.** If that ever
-    /// happens, this guard needs a timeout or a force-clear affordance, and `retryFailed`'s does not.
-    /// (Reasoned from the code — but from Swift control flow, not from hit-testing, which is the kind of
-    /// code read `W3.cap-r3-fu10` had to walk back.)
+    /// Keep sources and staging intact until any in-flight Finish write has been reconciled.
     func clearSession() {
-        guard !stagingManifestBlocked, !isFinalizing, prepareStagingDirectoryForClear() else {
-            if !stagingManifestBlocked {
-                session.statusMessage = "Could not locate the staging recovery folder, so nothing was cleared. Check the Backup Folder and try again."
-            }
+        guard !stagingManifestBlocked, !isFinalizing else { return }
+        guard prepareStagingDirectoryForClear() else {
+            session.statusMessage = "Could not locate the staging recovery folder, so nothing was cleared. Check the Backup Folder and try again."
             return
         }
         // Coordinate the two recovery rosters before moving sources. A prepared capture manifest keeps the
@@ -3656,8 +3531,11 @@ final class LiveCaptureProcessor: ObservableObject {
         pageTasks.removeAll()
         rotationReviewPages.removeAll()
         currentCollectionKey = "__unfiled__"
-        pendingFinish = false
-        finishRelayScanMessage = nil
+        stopWaitingForFinish()
+        finishNotice = nil
+        showRotationReview = false
+        showFinalizeSheet = false
+        drafts.removeAll()
         entitySettings = nil
         lockedDayFirst = nil
         lockedDateBounds = nil
@@ -3679,7 +3557,7 @@ final class LiveCaptureProcessor: ObservableObject {
     }
 
     nonisolated private static func pinCatalogueDestinations(
-        _ plans: [MovePlan], alreadyStaged: [StagedSegment], outputRoot: URL
+        _ plans: [MovePlan], alreadyStaged: [StagedSegment], outputRoot: URL, noteProgress: () -> Void
     ) throws -> [MovePlan] {
         let root = outputRoot.standardizedFileURL
         let rootInstance = UUID()
@@ -3690,9 +3568,11 @@ final class LiveCaptureProcessor: ObservableObject {
             reserved[path] = max(reserved[path, default: 0], destination.firstNumber + segment.numberedSlots - 1)
         }
         return try plans.map { plan in
+            try Task.checkCancellation()
             let folder = plan.folder.standardizedFileURL
             var last = max(reserved[folder.path, default: 0], CollectionNumbering.highestLeadingNumber(in: folder))
             let segments = try plan.segments.map { segment -> StagedSegment in
+                try Task.checkCancellation()
                 if let saved = segment.catalogueDestination {
                     guard saved.root == root, saved.folder == folder, saved.name == plan.name else {
                         throw ItemFacts.Unavailable.invalid(.root)
@@ -3710,6 +3590,8 @@ final class LiveCaptureProcessor: ObservableObject {
                     throw PreservationCopy.Failure.unverified
                 }
                 let pdfs = try records.enumerated().map { index, data in
+                    try Task.checkCancellation()
+                    noteProgress()
                     let record = try CatalogueRecord(json: data)
                     let filename = "\(CollectionNumbering.format(first + index)) \(plan.name).pdf"
                     let destination = folder.appendingPathComponent(filename)
@@ -3742,6 +3624,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let movedFiles: Int
         let filedGroupIds: Set<String>
         let allFiled: Bool
+        var stoppedEarly = false
         /// W47.ct-processor-capture — each filed segment's first PDF: its collection folder and file name, which
         /// a marker's container run starts at.
         var firstPDFs: [String: FiledPDF] = [:]
@@ -3758,14 +3641,15 @@ final class LiveCaptureProcessor: ObservableObject {
     private enum MoveResult { case moved, absent, failed }
 
     nonisolated private static func executePlans(_ plans: [MovePlan], fm: FileManager = .default,
-                                                requireCatalogue: Bool = true) -> FinalizeOutcome {
+                                                requireCatalogue: Bool = true, shouldStop: () -> Bool = { false }) -> FinalizeOutcome {
         var movedFiles = 0
         var failedMoves = 0
         var filedGroupIds = Set<String>()
         var firstPDFs: [String: FiledPDF] = [:]
         var filedNames: [String: Set<String>] = [:]
         var filedExports = Set<URL>()
-        var totalSegments = 0
+        let totalSegments = plans.reduce(0) { $0 + $1.segments.count }
+        var stoppedEarly = false
         var unreadImageOnlyPages = 0
         var noteLinkWarnings: [NoteLinkNotice] = []
         var tableCSVFailures: [(name: String, reason: String)] = []
@@ -3787,16 +3671,19 @@ final class LiveCaptureProcessor: ObservableObject {
             case .failed: failedMoves += 1; return false   // a real move error — the output is still in staging
             }
         }
-        for plan in plans {
+        filing: for plan in plans {
             if !requireCatalogue { try? fm.createDirectory(at: plan.folder, withIntermediateDirectories: true) }
             // ALWAYS continue numbering from the folder's existing max (not only when appending). A "new
             // collection" whose folder already holds numbered files — e.g. a Finish-again retry after a
             // partial finalize, or the operator reusing a name — must NOT restart at 000001 and collide with
             // (and overwrite) an already-filed file. `appending` no longer affects numbering; both paths are
             // now collision-proof.
-            var seq = CollectionNumbering.highestLeadingNumber(in: plan.folder, fm: fm)
+            var seq = requireCatalogue ? 0 : CollectionNumbering.highestLeadingNumber(in: plan.folder, fm: fm)
             for seg in plan.segments {
-                totalSegments += 1
+                if shouldStop() {
+                    stoppedEarly = true
+                    break filing
+                }
                 // An INCOMPLETE segment (a source page produced no PDF) is NEVER filed: skip it entirely so no
                 // partial output scatters to the destination and none of its source pages are deleted. Its
                 // staged files stay in `_processed` and it's marked failed (retryable) in finalizeSegment.
@@ -3950,7 +3837,7 @@ final class LiveCaptureProcessor: ObservableObject {
             summary += " Any remaining staged CSVs are in the Backup Folder."
         }
         return FinalizeOutcome(summary: summary, failedMoves: failedMoves, movedFiles: movedFiles,
-                               filedGroupIds: filedGroupIds, allFiled: allFiled, firstPDFs: firstPDFs,
+                               filedGroupIds: filedGroupIds, allFiled: allFiled, stoppedEarly: stoppedEarly, firstPDFs: firstPDFs,
                                filedNames: filedNames, filedExports: filedExports)
     }
 
@@ -4104,6 +3991,18 @@ final class LiveCaptureProcessor: ObservableObject {
         self.staged = staged
     }
 
+    /// Test-only ($0): pre-pin catalogue destinations before an async `finalize` so a collision fixture
+    /// can occupy the pinned companion path deterministically without racing `Task.detached`.
+    func _recoveryTestPinDestinations(into folder: URL) {
+        let outputRoot = Self.resolveOutputDirectory(outputDirectoryLocations)
+        let plan = MovePlan(folder: folder, name: folder.lastPathComponent, appending: true, segments: staged)
+        if let pinned = try? Self.pinCatalogueDestinations([plan], alreadyStaged: staged, outputRoot: outputRoot, noteProgress: {}),
+           let segs = pinned.first?.segments {
+            self.staged = segs
+            _ = persistManifest()
+        }
+    }
+
     /// Test-only ($0, W3.cap-r3-fu8): write the current manifest after a driver-created transient staging
     /// failure has cleared. The real failure path persists before it labels, while the directory is still
     /// deliberately unwritable; this second write creates the crash/relaunch input without fabricating the
@@ -4239,7 +4138,7 @@ final class LiveCaptureProcessor: ObservableObject {
     nonisolated static func _recoveryTestFinalizeMove(
         _ plans: [(folder: URL, name: String, appending: Bool,
                    segments: [(groupId: String, pdfURLs: [URL], imageURLs: [URL], complete: Bool)])],
-        fm: FileManager = .default
+        fm: FileManager = .default, shouldStop: () -> Bool = { false }
     ) -> (movedFiles: Int, failedMoves: Int, filedGroupIds: Set<String>, allFiled: Bool) {
         let mapped: [MovePlan] = plans.map { p in
             MovePlan(folder: p.folder, name: p.name, appending: p.appending,
@@ -4249,7 +4148,7 @@ final class LiveCaptureProcessor: ObservableObject {
                                        imageURLs: s.imageURLs, boxLabelText: nil,
                                        pagesComplete: s.complete) })
         }
-        let o = executePlans(mapped, fm: fm, requireCatalogue: false)
+        let o = executePlans(mapped, fm: fm, requireCatalogue: false, shouldStop: shouldStop)
         return (o.movedFiles, o.failedMoves, o.filedGroupIds, o.allFiled)
     }
 

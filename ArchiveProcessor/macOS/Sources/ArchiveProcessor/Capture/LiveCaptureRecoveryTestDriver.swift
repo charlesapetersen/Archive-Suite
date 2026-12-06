@@ -63,7 +63,7 @@ import ArchiveCore
 ///      deferred Apply is covered too) and withheld from the per-item menu, and only for the length of the
 ///      window (Test 21).
 ///  18. That window's throbber scrim BLOCKS the panel deliberately (W3.cap-r3-fu10), so it is up for exactly
-///      `isFinishingScrimUp` and for no other state — down when idle, down under either sheet, and back down
+///      `showsFinishPreparation` and for no other state — down when idle, down under either sheet, and back down
 ///      the moment the regeneration lands (Test 21 §3b). Only the COVERAGE is measurable here; whether the
 ///      scrim then absorbs the click is a pixel question for the VM GUI lane.
 ///  19. A CLEAR pressed in that same window (W3.cap-r3-fu11) refuses in BOTH halves at once — it neither
@@ -235,6 +235,25 @@ enum LiveCaptureRecoveryTestDriver {
              segments: [(groupId: "C", pdfURLs: [pdfC], imageURLs: [], complete: true)])
         ])
         check("all-present plan reports allFiled + the group filed", good.allFiled && good.filedGroupIds.contains("C"))
+
+        // Cancel during a document leaves a fully filed first group and byte-identical staging for the next.
+        let stopOut = tmp.appendingPathComponent("stop-out", isDirectory: true)
+        let firstPDFs = ["one", "two"].map { staging.appendingPathComponent($0 + ".pdf") }
+        let nextPDF = staging.appendingPathComponent("next.pdf")
+        let contents = Data("staged document".utf8)
+        for pdf in firstPDFs + [nextPDF] { try? contents.write(to: pdf) }
+        let firstOutput = stopOut.appendingPathComponent("000001 Stop.pdf")
+        let secondOutput = stopOut.appendingPathComponent("000002 Stop.pdf")
+        let stopped = LiveCaptureProcessor._recoveryTestFinalizeMove([
+            (folder: stopOut, name: "Stop", appending: false, segments: [
+                (groupId: "current", pdfURLs: firstPDFs, imageURLs: [], complete: true),
+                (groupId: "next", pdfURLs: [nextPDF], imageURLs: [], complete: true)
+            ])
+        ], shouldStop: { fm.fileExists(atPath: firstOutput.path) })
+        check("Finish cancellation stops between documents, preserving the remaining staging",
+              stopped.filedGroupIds == ["current"] && !stopped.allFiled && stopped.movedFiles == 2
+                  && (try? Data(contentsOf: secondOutput)) == contents
+                  && (try? Data(contentsOf: nextPDF)) == contents)
 
         // --- W21.e2e-fu2: the headless LAN E2E must receive the bearer its receiver actually authenticates;
         // the file-relay READY line remains on the six-character Drive token. These call the exact formatters
@@ -1114,7 +1133,7 @@ enum LiveCaptureRecoveryTestDriver {
         //      the right test instead of writing a clicking one and reading its 0 RED as coverage.
         //
         // Section 3b (fu10's own coverage check) adds six more — four MEASURED 2026-08-04 and two that are
-        // 0 RED by construction — all on `LiveCaptureProcessor.isFinishingScrimUp` unless noted:
+        // 0 RED by construction — all on `LiveCaptureProcessor.showsFinishPreparation` unless noted:
         //   S1 `!showFinalizeSheet` dropped → 1 RED, 3b (the finalize-move state would claim a scrim behind
         //      the sheet that is already the modality).
         //   S2 `!showRotationReview` dropped → 1 RED, 3b. A SPECIFICATION kill, not a reachability one — no

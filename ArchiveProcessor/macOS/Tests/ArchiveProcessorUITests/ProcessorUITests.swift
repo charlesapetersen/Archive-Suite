@@ -1158,21 +1158,26 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(notice.exists)
     }
 
-    func testFinishingScrimBlocksLiveCaptureKeyboardAndAccessibilityRoutes() throws {
+    func testFinishPreparationCanBeCancelled() throws {
         relaunch(extra: ["-APUITestLiveCaptureFinishingScrim"])
 
-        XCTAssertTrue(element("live.finishing-throbber").waitForExistence(timeout: 10),
-                      "the no-sheet regeneration state must render its finishing scrim")
+        let progress = element("live.finishing-throbber")
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
         let start = element("live.start")
-        XCTAssertTrue(start.exists, "the underlying Live Capture control must remain in the rendered panel")
-        // The assertion deliberately checks SwiftUI's enabled state, not only pointer hit-testing: disabled
-        // is the shared gate that excludes macOS keyboard navigation and VoiceOver activation behind the scrim.
-        XCTAssertFalse(start.isEnabled, "the finishing scrim must disable underlying keyboard/AX controls")
-        // W40.fix-processor-visual-polish: the card sits in the capture pane, clear of the control panel (centred
-        // on the window it straddled the divider).
-        XCTAssertGreaterThan(element("live.finishing-throbber").frame.minX, start.frame.maxX,
-                             "the finishing card must sit right of the control panel, in the capture pane")
-        attachScreenshot("processor-live-capture-finishing-scrim")
+        XCTAssertTrue(start.exists, "the underlying controls must stay visible")
+        XCTAssertFalse(start.isEnabled, "the protected controls must also be disabled for keyboard and accessibility")
+        let cancel = element("live.cancel-finish")
+        XCTAssertTrue(cancel.exists && cancel.isEnabled && cancel.isHittable,
+                      "Finish preparation must leave its own Cancel reachable")
+        attachScreenshot("processor-live-capture-finish-preparation")
+        cancel.click()
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: start)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+        XCTAssertFalse(progress.exists)
+        let notice = element("live.finish-notice")
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        let noticeText = (notice.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? notice.label
+        XCTAssertTrue(noticeText.contains("Finish cancelled"), "unexpected notice text: \(noticeText)")
     }
 
     /// W40.fix-processor-visual-polish: the name prompt takes typing at once (as an alert it opened with the focus on
@@ -1916,7 +1921,7 @@ final class ProcessorUITests: XCTestCase {
         func stage(backup: URL, previouslyUsedRelay: Bool) throws -> Set<Data> {
             try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
             let extra = ["-APUITestLiveCaptureFinishSettle", "-reviewRotation", "NO"]
-                + (previouslyUsedRelay ? ["-APUITestPreviouslyUsedRelay"] : [])
+                + (previouslyUsedRelay ? ["-APUITestPreviouslyUsedRelay", "-APUITestShortFinishWait"] : [])
             relaunch(extra: extra, environment: [
                 "ARCHIVEPROC_TEST_BACKUP_ROOT": backup.path,
                 "LIVECAPTURE_TESTOUT": outputDirectory.path,
@@ -1942,7 +1947,7 @@ final class ProcessorUITests: XCTestCase {
         let finalize = app.buttons["Finalize & move files"]
         XCTAssertTrue(finalize.waitForExistence(timeout: 10), "an idle relay report must not hold wired Finish")
         attachScreenshot("live-finish-wired-collection-naming")
-        app.sheets.firstMatch.buttons["Cancel"].click()
+        element("live.cancel-filing").click()
         XCTAssertEqual(try Set(files(in: wiredBackup, endingIn: ["jpg", "jpeg"]).map { try Data(contentsOf: $0) }), originals)
         element("live.finish").click()
         XCTAssertTrue(finalize.waitForExistence(timeout: 10), "Finish can be retried after cancelling collection naming")
@@ -1965,15 +1970,35 @@ final class ProcessorUITests: XCTestCase {
         let wait = element("live.finish-relay-wait")
         XCTAssertTrue(wait.waitForExistence(timeout: 10), "a previously used relay still needs a successful scan")
         let message = renderedText(of: wait)
-        XCTAssertTrue(message.contains("Waiting for Drive") && message.contains("restart the connection"), message)
+        XCTAssertTrue(message.contains("Drive") && message.contains("restart the connection"), message)
         XCTAssertFalse(finalize.exists)
+        let clear = element("live.clear")
+        XCTAssertTrue(clear.exists && clear.isEnabled && clear.isHittable)
+        let cancel = element("live.cancel-finish")
+        XCTAssertTrue(cancel.exists && cancel.isEnabled && cancel.isHittable)
         attachScreenshot("live-finish-relay-recovery")
-        element("live.cancel-finish").click()
+        app.typeKey(.escape, modifierFlags: [])
         let cancelled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: wait)
         XCTAssertEqual(XCTWaiter.wait(for: [cancelled], timeout: 5), .completed)
+        let notice = element("live.finish-notice")
+        XCTAssertTrue(notice.label.contains("Finish cancelled"), notice.label)
+
+        let finish = element("live.finish")
+        finish.click()
+        XCTAssertTrue(wait.waitForExistence(timeout: 5), "retry still waits until the receiver works")
+        XCTAssertTrue(notice.waitForExistence(timeout: 15), "a stalled Cloud check must time out")
+        XCTAssertTrue(notice.label.contains("timed out waiting for photos"), notice.label)
+        XCTAssertFalse(wait.exists)
+        XCTAssertFalse(finalize.exists, "timeout must never bypass the Cloud queue check")
+        XCTAssertTrue(clear.isEnabled && finish.isEnabled)
         XCTAssertEqual(try Set(files(in: relayBackup, endingIn: ["jpg", "jpeg"]).map { try Data(contentsOf: $0) }), kept)
-        element("live.finish").click()
-        XCTAssertTrue(wait.waitForExistence(timeout: 10), "retry still waits until the receiver works")
+        attachScreenshot("live-finish-relay-timeout")
+
+        app.buttons["Stop"].click()
+        finish.click()
+        XCTAssertTrue(wait.waitForExistence(timeout: 5), "stopping the watcher cannot clear the pending Drive check")
+        XCTAssertFalse(finalize.exists)
+        cancel.click()
     }
 
     func testFileRelayQuarantinesEmptyGroupInVM() throws {

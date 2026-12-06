@@ -39,12 +39,6 @@ struct LiveCaptureView: View {
     @State private var confirmingEmptyPaneClear = false
     @State private var driveConfigured = false
     @State private var showConnectionHelp = false
-    /// The control panel's width with its padding, so the finishing card centres on the capture pane rather than
-    /// the window: centred on the window it straddled the divider and cut the start off the pane's hint
-    /// (W40.fix-processor-visual-polish).
-    @State private var controlPanelWidth: CGFloat = 0
-    @Environment(\.colorScheme) private var colorScheme
-
     // W3.cap-r3-fu9 — the two per-item action sheets' targets are NOT `@State` here: they live on
     // `liveProc`, because the finish flow has to be able to see that one of them is up before it raises the
     // rotation review over it. The rationale (and the three ways SwiftUI could mishandle the concurrent
@@ -52,88 +46,20 @@ struct LiveCaptureView: View {
     // — it makes the wiring compile-enforced instead of something a later edit can quietly bypass.
 
     var body: some View {
-        HSplitView {
-            controlPanel
-                .frame(minWidth: 300, maxWidth: 360)
-                .padding()
-                .background(GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { controlPanelWidth = proxy.size.width }
-                        .onChange(of: proxy.size.width) { _, width in controlPanelWidth = width }
-                })
-            capturePanel
-                .padding()
-        }
-        // After rotation review, changed segments' PDFs regenerate before the collection-naming sheet
-        // appears — `isFinalizing` is true but no sheet is up, which used to look hung. Surface a throbber
-        // so the operator sees work is still happening. (During the finalize move itself the sheet is up
-        // with its own spinner, so this stays gated off then.)
-        //
-        // W3.cap-r3-fu10 — THIS SCRIM IS MEANT TO BLOCK INPUT. It shipped without saying so: `Color` is
-        // hit-testable and there was no `.allowsHitTesting(false)`, so it blocked as a side effect and the
-        // next reader could not tell an omission from a choice. The item asked for the INTENT to be decided
-        // and written down, so read the next paragraph as a decision (normative) and the one after it as the
-        // limits of what has actually been observed.
-        //
-        // DECIDED: frozen, not live, on three grounds. (1) This overlay stands in for the sheet that is not
-        // up yet — the comment above says so — and a sheet is modal, so freezing is what makes the whole
-        // `isFinalizing` window behave uniformly instead of splitting into a modal half and a live half.
-        // (2) Every MUTATING affordance under it is a hazard in this window: retry re-buys the OCR
-        // (`W3.cap-r3-fu7`), Clear Trashes the sources the detached write is still reading
-        // (`W3.cap-r3-fu11`), removing a photo strands a placeholder page (`W3.cap-r3-fu3`), and Finish is
-        // already `.disabled`. Three of those four now ALSO refuse at the model layer — `retryFailed`,
-        // `clearSession` and `finalize` — which is what the scrim being pointer-only makes necessary rather
-        // than redundant; `removePhoto` (`W3.cap-r3-fu3`) is the one still relying on this overlay alone. ⚠️ Not "nothing under it is worth reaching", which an earlier draft claimed
-        // and the adversarial pass refuted: `SegmentItem.actions(for:finalizing:)` deliberately KEEPS
-        // `.viewText`/`.revealFiles` while finalizing, and driver check 7 asserts it, so freezing takes two
-        // read-only affordances with it. That is accepted collateral, not an oversight — the window is short,
-        // the actions lose nothing by waiting, and passing clicks through to reach them would re-expose all
-        // four hazards above. It does mean check 7's preservation is, for the pointer, a statement about
-        // after the window rather than during it. (3) It is not a lock-out: the mode Picker is a sibling in
-        // `ContentView.mainContent`'s VStack — outside this view, so outside the frame this overlay is sized
-        // to, and `.ignoresSafeArea()` reclaims safe-area INSETS rather than a sibling's layout space. So the
-        // operator can still leave the tab.
-        //
-        // The overlay is still a pointer barrier, but a scrim alone does not constrain focus or accessibility.
-        // A presented sheet floats ABOVE
-        // the overlay — the predicate does not mention `rotationRetryTarget`, so the rotation sheet is up with the
-        // scrim uselessly behind it. Keyboard focus and accessibility activation similarly bypass hit testing.
-        // `W3.cap-r3-fu10-fu1` therefore disables the real split panel for this same narrow window, preserving
-        // the overlay above it. The VM test proves the throbber renders while the underlying Start control is
-        // visible but accessibility-disabled; that is the shared SwiftUI predicate for keyboard and AX
-        // activation, not merely a pointer inference. The model-layer guards remain the durable backstop.
-        .disabled(liveProc.isFinishingScrimUp)
-        .overlay {
-            if liveProc.isFinishingScrimUp {
-                ZStack(alignment: .top) {
-                    // 0.2 black barely showed on the dark appearance's dark grey; 0.45 reads as dimmed there.
-                    Color.black.opacity(colorScheme == .dark ? 0.45 : 0.2).ignoresSafeArea()
-                    VStack(spacing: 10) {
-                        ProgressView().controlSize(.large)
-                        Text("Finishing — processing segments…").font(.callout).foregroundStyle(.primary)
-                            // The VM UI test waits on this, then confirms the underlying Start control remains
-                            // visible but accessibility-disabled. It is the rendered counterpart of
-                            // `LiveCaptureProcessor.isFinishingScrimUp`.
-                            .accessibilityIdentifier("live.finishing-throbber")
-                    }
-                    .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    // In the capture pane (the leading padding moves its centre past the control panel and
-                    // the divider), below the pane's header and above its centred empty-state hint.
-                    .padding(.top, 110)
-                    .padding(.leading, controlPanelWidth + 1)
-                }
-                // The decision, in code rather than only in the comment: the whole overlay is one hit target.
-                // Same shape the app already uses to absorb clicks deliberately
-                // (`ManualSegmentTagView.swift:307`), minus its tap handler — there is nothing here to
-                // dismiss. ⚠️ The `.frame` is load-bearing, not decoration. A first draft claimed
-                // `.contentShape` alone would survive someone later removing the `Color`; it would not — the
-                // `Color` is the only greedy view in this ZStack, so without it the stack collapses to the
-                // padded throbber card and the hit target would shrink to that card. Pinning the frame open
-                // is what makes the claim true, so the blocking now survives both restyling AND removal.
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+        VStack(spacing: 0) {
+            if liveProc.isFinalizing || liveProc.pendingFinish || liveProc.finishReviewPending || liveProc.finishNotice != nil {
+                finishStatus
+                Divider()
             }
+            // Keep the panel in place. Clear, photo removal, and retries must wait until any write finishes.
+            HSplitView {
+                controlPanel
+                    .frame(minWidth: 300, maxWidth: 360)
+                    .padding()
+                capturePanel
+                    .padding()
+            }
+            .disabled(liveProc.isFinalizing)
         }
         .onAppear {
             SystemTagsProvider.shared.warmUp()   // prime subject autocomplete
@@ -156,8 +82,11 @@ struct LiveCaptureView: View {
         }
         // Auto-advancing tag card: pops up for each completed document segment as it arrives, and for each box or
         // folder marker once its label is read, then advances to the next.
-        .sheet(item: Binding(
-            get: { session.pendingTagGroup },
+        .sheet(item: Binding<CaptureGroup?>(
+            get: {
+                guard !liveProc.isFinalizing, !liveProc.showFinalizeSheet, !liveProc.showRotationReview else { return nil }
+                return session.pendingTagGroup
+            },
             // Dismissal is not a semantic action. Only the card's explicit Apply or Skip buttons may
             // resolve the group; treating Escape/click-outside as Skip silently discards typed metadata.
             set: { _ in }
@@ -175,7 +104,15 @@ struct LiveCaptureView: View {
             // (set in `onAppear`) for Save to write onto the new segment. Keying by the group gives each card
             // fresh state and a fresh `onAppear`.
             .id(group.id)
-            .safeAreaInset(edge: .top) { LiveTrainingNotice(liveProc: liveProc) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    LiveTrainingNotice(liveProc: liveProc)
+                    if liveProc.pendingFinish || liveProc.finishNotice != nil {
+                        finishStatus
+                        Divider()
+                    }
+                }
+            }
             .interactiveDismissDisabled(true)
         }
         .sheet(isPresented: $liveProc.showFinalizeSheet) {
@@ -515,35 +452,43 @@ struct LiveCaptureView: View {
 
     // MARK: Right — live grouped photos
 
-    /// W3.cap-r3-fu9-fu1 — the pending-Finish row: the throbber, the message saying what the finish is
-    /// waiting for, and the operator's way OUT of the wait.
-    ///
-    /// Extracted because it has TWO renderers with different surroundings — beside the Finish button in the
-    /// normal header, and alone when the Captured pane has been emptied out from under an armed finish (see
-    /// that call site for why the second one exists). A copy-paste would let the escape drift out of one of
-    /// them, which is the shape of the bug this item is fixing in the first place.
-    ///
-    /// ⚠️ WHICH HOLDS THE BUTTON ACTUALLY RESCUES, stated because the obvious reading is wrong. A finish can
-    /// be held by four things — an outstanding Mac tag card, in-flight OCR, the phone still draining, or
-    /// (since `W3.cap-r3-fu9`) a per-item sheet — and this button serves only the middle two, plus the
-    /// ≤1.5 s `perItemSheetGrace` tail. The other two hold the finish by putting a `.sheet` over this whole
-    /// panel, so the button is behind it and cannot be pressed; for those, dismissing the sheet IS the exit
-    /// (the tag card's Apply/Skip, the per-item sheet's own Cancel), and Clear was never reachable in that
-    /// state either. Do not "fix" that by adding a `.disabled` or a second button here — covering the tag
-    /// card would mean an affordance inside `SegmentTagCard` itself, which is a different item.
-    ///
-    /// Before this row had a Cancel at all, the only way out of the wait was **Clear**, which Trashes every
-    /// source photo of the session; re-tapping Finish is not one either (`requestFinish` just re-arms). See
-    /// `LiveCaptureProcessor.cancelPendingFinish` for exactly what cancelling does and does not undo — it
-    /// un-arms the wait, and nothing else: no OCR cancelled, no staged output dropped, no file touched.
-    ///
-    /// NOT given a `.disabled(liveProc.isFinalizing)` like Clear and Finish, and that is a decision rather
-    /// than an oversight: `pendingFinish` cannot be true alongside `isFinalizing` — `requestFinish` is the
-    /// only writer that raises it and it guards `!isFinalizing`, while both `isFinalizing = true` sites are
-    /// reached only with one of the finish flow's own modals already up. So this row never draws during a
-    /// regeneration, and the modifier would be dead code asserting a reachability that does not exist.
-    @ViewBuilder private var pendingFinishRow: some View {
-        ProgressView().controlSize(.small)
+    private var finishStatus: some View {
+        HStack(alignment: .center, spacing: 10) {
+            if liveProc.pendingFinish || liveProc.isFinalizing {
+                ProgressView().controlSize(.small)
+            }
+            if liveProc.isFinalizing {
+                Text(liveProc.finishStopRequested
+                     ? "Stopping Finish after the current document is safe…"
+                     : liveProc.finishPhase?.rawValue ?? "Preparing to finish…")
+                    .accessibilityIdentifier(liveProc.showsFinishPreparation ? "live.finishing-throbber" : "live.finish-in-progress")
+            } else if liveProc.pendingFinish {
+                finishWaitDescription
+            } else if liveProc.finishReviewPending {
+                Text(liveProc.showRotationReview ? "Review page rotation to continue Finish."
+                                                  : "Name the collections to continue Finish.")
+            } else if let notice = liveProc.finishNotice {
+                Text(notice).accessibilityIdentifier("live.finish-notice")
+            }
+            Spacer(minLength: 10)
+            if liveProc.pendingFinish || liveProc.isFinalizing || liveProc.finishReviewPending {
+                Button("Cancel finish") {
+                    if liveProc.isFinalizing { liveProc.stopFinishWork() }
+                    else if liveProc.pendingFinish { liveProc.cancelPendingFinish() }
+                    else { liveProc.cancelFinishReview() }
+                }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("live.cancel-finish")
+                .disabled(liveProc.finishStopRequested)
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
+    }
+
+    @ViewBuilder private var finishWaitDescription: some View {
         if session.relayPhonePendingCount > 0 || liveProc.finishWaitingForRelayScan {
             VStack(alignment: .leading, spacing: 2) {
                 if session.relayPhonePendingCount > 0 {
@@ -552,52 +497,23 @@ struct LiveCaptureView: View {
                     Text(message)
                 }
                 Text("If this continues, cancel Finish, check Drive sign-in, then restart the connection and try Finish again.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            .font(.caption).foregroundStyle(.primary)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("live.finish-relay-wait")
         } else if session.phonePendingActive {
-            Text("Finishing — the phone still has \(session.phonePendingCount) photo(s) to send. Waiting for them to arrive…")
-                .font(.caption).foregroundStyle(.primary)
+            Text("Waiting for the phone to send \(session.phonePendingCount) more photo(s).")
+        } else if session.pendingTagGroup != nil {
+            Text("Save or skip the current tag card to continue Finish.")
         } else if liveProc.processingCount > 0 {
-            Text("Finishing when processing completes (\(liveProc.processingCount) left). Keep shooting to add another segment; tap Finish again to include one you didn't tag.")
-                .font(.caption).foregroundStyle(.primary)
+            Text("Waiting for processing to finish (\(liveProc.processingCount) left).")
         } else {
-            Text("Finishing…").font(.caption).foregroundStyle(.primary)
+            Text("Preparing to finish…")
         }
-        Button("Cancel finish") { liveProc.cancelPendingFinish() }
-            .accessibilityIdentifier("live.cancel-finish")
-            .help("Stop waiting to finish. Nothing captured or processed is lost — the session stays open.")
     }
 
-    /// Clear resets BOTH panes as one (B1): `CaptureSession.clear()` empties the Captured pane (received
-    /// photos → Trash, recoverable) and the processing-side reset drops the Processing pane's in-memory
-    /// segment/staged state (also cancels any pending Finish + summary). No on-disk deletion beyond what
-    /// `session.clear()` already does; staged `_processed` output stays recoverable in the backup folder
-    /// (Recovery Core Directive intact).
-    ///
-    /// W3.cap-r3-fu11 — the two halves are ONE model call now, and it refuses while a finish is regenerating.
-    /// This used to read `session.clear(); liveProc.clearSessionState()`, which is a pair a refusal could
-    /// split — and the split is worse than either half: the sources go to the Trash while `staged` still lists
-    /// the segments pointing at them. The load-bearing guard is inside `clearSession()`; this `.disabled` is
-    /// the operator-facing half, so the affordance is visibly off rather than silently ignored. It is also the
-    /// only layer covering the KEYBOARD and VoiceOver routes: `W3.cap-r3-fu10` decided the throbber's scrim
-    /// freezes the panel, but a scrim stops the pointer and nothing else (`W3.cap-r3-fu10-fu1`). Matches the
-    /// Finish button, which was already gated — note the trap this came out of, since it cost one round of
-    /// mis-citation: Finish is the `.disabled(… || liveProc.isFinalizing)` in `liveFinishControls`, NOT this.
-    ///
-    /// Extracted from the header by `W3.cap-r3-fu12`, which draws it from a second place (the emptied pane).
-    /// The `.accessibilityIdentifier` is new with that item and is not decoration: no headless driver can read
-    /// this view, so the only thing that can ever prove the button DRAWS where it should is `W21.vmgui-d`'s
-    /// Processor GUI lane, and it needs something to press.
-    /// The `.help` is new with `W3.cap-r3-fu12` and came out of its adversarial pass, which pointed out that
-    /// this was the only button in the cluster without one — and that the label's one honest meaning in the
-    /// photos-present arm ("throw away the photos you can see") is exactly the meaning that is ABSENT in the
-    /// second arm, where `photos` is already empty and what Clear discards is the app's memory of processed,
-    /// paid-for segments. It sits immediately beside "Cancel finish", which costs nothing. So the tooltip says
-    /// what is dropped and what survives in the photos-present arm. In the emptied-pane arm, the button names
-    /// the staged-document count and confirms the action; that confirmation explicitly says the finish summary
-    /// is cleared too.
+    /// Clear coordinates both panes through one guarded model call. The empty-pane variant
+    /// confirms the processed work being discarded and explains where copies remain recoverable.
     @ViewBuilder private var clearButton: some View {
         Button {
             if session.photos.isEmpty {
@@ -664,23 +580,12 @@ struct LiveCaptureView: View {
         "This clears the current session, including processed Box/Folder markers and any in-progress status. Any received photos go to the Trash (recoverable). The finish summary, including which segments did not file, is cleared too. Processed PDFs remain in the Backup Folder's _processed folder, but are no longer offered for filing."
     }
 
-    /// Live mode, session active. Always show Finish so the user sees where the session ends — grayed with a
-    /// spinner while segments are still being OCR'd/tagged (so it's clear work is happening, not just a
-    /// "Clear" button), and enabled once at least one segment has finished (staged). If Finish is tapped while
-    /// segments are still processing, we WAIT for them (`pendingFinish`) so none are missing from the rotation
-    /// review, and any un-tagged/open segment is recovered.
-    ///
-    /// Extracted from the header by `W3.cap-r3-fu12` for the same reason `pendingFinishRow` was by
-    /// `W3.cap-r3-fu9-fu1`: it now has two call sites (photos present, and the emptied-but-unfiled pane), and a
-    /// copy-paste is how the two would drift apart. `processing` reads `liveProc.processingCount`, which since
-    /// fu12 excludes rows whose group has left the session — see that property: unfiltered, this spinner
-    /// becomes one that can never stop in the very state the second call site exists for.
+    /// Keep Finish visible while work is staged or processing. Pressing it again during a pending
+    /// Finish includes any segment added since the first press.
     @ViewBuilder private var liveFinishControls: some View {
         let processing = liveProc.processingCount > 0
         HStack(spacing: 8) {
-            if liveProc.pendingFinish {
-                pendingFinishRow
-            } else if processing && liveProc.staged.isEmpty {
+            if processing && liveProc.staged.isEmpty && !liveProc.pendingFinish {
                 ProgressView().controlSize(.small)
                 Text("Processing…").font(.caption).foregroundStyle(.primary)
             }
@@ -688,22 +593,8 @@ struct LiveCaptureView: View {
                 liveProc.requestFinish()
             }
             .prominentButtonStyle()
-            // Enabled once anything is captured (not only when staged): Finish also recovers an un-ended/
-            // un-tagged segment (completeAllOpenDocGroups). Kept TAPPABLE while a finish is pending so a
-            // newly-added, still-un-tagged segment can be recovered by re-tapping (no deadlock) — new photos
-            // extend the same pending finish rather than cancelling it. Only blocked during the actual file
-            // move (isFinalizing).
-            //
-            // `!liveProc.canFinish` was ADDED by `W3.cap-r3-fu12`'s adversarial pass, and it is the term that
-            // keeps this button from lying in the state that item newly draws it in: with a roster of nothing
-            // but an orphaned row, `finishSession` returns on its own `guard !staged.isEmpty` and the press
-            // does nothing at all — no sheet, no status line, one orphaned watchdog Task. See `canFinish` for
-            // why the second disjunct is `!session.groups.isEmpty`: it preserves exactly the recovery case the
-            // three lines above describe. ADDED to the existing terms rather than replacing them — the
-            // `statuses.isEmpty` term arguably implies it, but this is a money path and a derived-equivalence
-            // argument is not worth the trade for one `||`.
             .disabled(liveProc.statuses.isEmpty || liveProc.isFinalizing || liveProc.stagingRecoveryBlocked
-                      || liveProc.trainingWarning != nil || !liveProc.canFinish)
+                      || liveProc.trainingWarning != nil || liveProc.finishReviewPending || !liveProc.canFinish)
             .accessibilityIdentifier("live.finish")
         }
     }
@@ -715,7 +606,7 @@ struct LiveCaptureView: View {
                     .font(.headline)
                 Text("\(session.photos.count) photo\(session.photos.count == 1 ? "" : "s") · \(session.groups.count) group\(session.groups.count == 1 ? "" : "s")")
                     .font(.caption).foregroundStyle(.primary)
-                if session.phonePendingActive {
+                if session.phonePendingActive && !liveProc.pendingFinish {
                     Label("phone sending \(session.phonePendingCount)", systemImage: "iphone.and.arrow.forward")
                         .font(.caption).foregroundStyle(.orange)
                 }
@@ -736,48 +627,7 @@ struct LiveCaptureView: View {
                         liveFinishControls
                     }
                 } else if liveProc.hasUnfiledWork {
-                    // W3.cap-r3-fu12 — THE EMPTIED PANE, and the whole point of this arm: the cluster above is
-                    // gated on `!session.photos.isEmpty`, but the session's unfiled work is not. Delete every
-                    // received page with the per-thumbnail ✕ and the segments already OCR'd, tagged and written
-                    // to `_processed/` are still there — with, before this item, no Finish to file them and no
-                    // Clear to abandon them. The pane just said "Waiting for photos…". Recovery existed (shoot
-                    // one more photo and the cluster returns) but nothing said so.
-                    //
-                    // THE DECISION, since the item was filed as one rather than as a bug: the pane offers the
-                    // SAME two controls it always did. Finish, because the OCR behind those segments is already
-                    // BOUGHT and filing them is the only way the operator sees it — stranding paid work behind
-                    // an undiscoverable gesture is the money-path harm, and the button's own
-                    // `.disabled(liveProc.statuses.isEmpty …)` already keyed off the roster rather than the
-                    // photos, so the gate was the only thing in the way. Clear, because abandoning is the other
-                    // half of the same choice and an operator who cannot abandon is stuck. (Undo: delete this
-                    // arm and restore `else if liveProc.pendingFinish { HStack(spacing: 8) { pendingFinishRow } }`,
-                    // which is what `W3.cap-r3-fu9-fu1` shipped here.)
-                    //
-                    // It also un-strands a case the item did not name: a finish whose move PARTLY failed leaves
-                    // the failed groups in `statuses`/`staged` while `clearFiled` retires only the FILED
-                    // sources, so a pane emptied of the rest showed the green "Session complete" summary with
-                    // no way to re-Finish or discard what did not make it.
-                    //
-                    // ⚠️ TWO COSTS THIS ARM CARRIES, both found by the item's adversarial pass. (i) In that
-                    // same partial-finalize case, **Clear** wipes `finalizeSummary` — the only on-screen record
-                    // of what did not file — along with the roster. `W3.cap-r3-fu12-fu1` addressed that with a
-                    // count in the button label and a confirmation that says the summary is cleared too.
-                    // (ii) With "Review rotation" ON (default OFF), Finish from a ✕-emptied pane raises a
-                    // review over pages whose sources are all in the Trash, and
-                    // `applyRotationReviewAndFinalize`'s `allSatisfy { fileExists }` filter then discards every
-                    // correction SILENTLY and files the PDFs unrotated. Pre-existing — that filter's own
-                    // comment cites "the operator hit Clear before Finish", which is unreachable since Clear
-                    // also empties `staged` — but this arm promotes it from a two-step recovery to one tap.
-                    // Filed as `W3.cap-r3-fu12-fu2`, NOT fixed here: the fix belongs in `finishSession`'s page
-                    // seeding, which is the finalize path and wants its own Tier-2 gate.
-                    //
-                    // WHY THE SAME SUBVIEWS rather than a tailored copy: `W3.cap-r3-fu9-fu1` shipped its Cancel
-                    // button in two renderers, and its own comment warns that a copy-paste is how one of them
-                    // drifts. So both arms compose `clearButton`/`liveFinishControls`; the arms differ only in
-                    // WHEN they draw, never in what. `hasUnfiledWork` includes `pendingFinish`, so this arm
-                    // fires in every state fu9-fu1's did (that row is inside `liveFinishControls`) — and no
-                    // `session.processingMode` term is added on purpose: it would be the one thing that could
-                    // narrow fu9-fu1's escape back out of existence.
+                    // Removing the last thumbnail can leave staged work that still needs Finish or Clear.
                     clearButton
                     liveFinishControls
                 }
@@ -870,7 +720,7 @@ struct LiveCaptureView: View {
             }
         }
         .disabled(liveProc.stagingRecoveryBlocked)
-        .windowNavigation(liveProc.stagingRecoveryBlocked || liveProc.isFinishingScrimUp ? [:] : captureNavigation,
+        .windowNavigation(liveProc.stagingRecoveryBlocked || liveProc.isFinalizing ? [:] : captureNavigation,
                           contentFocused: capturedGroupsFocused, filterFocused: captureFilterFocused)
         .filePreviewSheet($capturePreview, onDismiss: focusCapturedGroups)
     }
@@ -903,6 +753,7 @@ struct LiveCaptureView: View {
             commands[.preview] = { capturePreview = photo.url }
         }
         if showsCaptureFilter { commands[.escape] = closeCaptureFilter }
+        else if liveProc.pendingFinish { commands[.escape] = liveProc.cancelPendingFinish }
         else if !session.photos.isEmpty && !capturedGroupsFocused { commands[.escape] = focusCapturedGroups }
         return commands
     }

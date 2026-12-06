@@ -21255,3 +21255,9 @@ the same three lines and landing them separately would silently revert part of t
   Reader passed its eight existing Segment Export tests and stripped the out-of-range link from actual Processor writer annotations. Export of the Processor fixtures stopped before publication because PDFKit changed the scan's extracted OCR text. `W49.reader-segment-processor-text-check` queues independent confirmation. ArchiveOCRBench includes the new panel.
   No migration written: nothing to migrate.
   <!-- /W49.note-link-final-check -->
+- [x] **W50.rc-live-finish-cancel-ux — Keep Live Capture responsive during Finish and Cloud drain [S-M]** · §Archive Suite 1.0 release readiness — W50.rc · SHIPPED 2026-12-06 (this commit)
+  Finish shows what it is waiting for and keeps the capture controls visible. Cancel and Escape return to an open session. A one-minute wait for photos or processing ends with a recovery message. Retrying a Cloud Finish still requires a fresh Drive check.
+  When updating staged output or filing, a stop request lets the current document reach a safe boundary before enabling Clear and retry. The Backup Folder retains the unfiled originals and staged output. A five-minute stall during Finish work requests the same safe stop.
+  Verified under the shared heavy-work lock with a clean Debug build, 100/100 ArchiveProcessorTests via xcrun xctest, 97/97 release-driver lint, full test-recovery.sh, and Tart VM ProcessorUITests/testFinishPreparationCanBeCancelled (0 crashes, visually audited).
+  No migration written: nothing to migrate.
+  <!-- /W50.rc-live-finish-cancel-ux -->

@@ -122,9 +122,10 @@ extension LiveCaptureRecoveryTestDriver {
         retryProc._recoveryTestArm(stagingDir: retryDir, config: makeConfig(retryOut),
                                    staged: [pendingSegment])
         let before = try? Data(contentsOf: workingPDF)
-        retryProc.finalize([draft("retry-pair", into: retryOut)])
+        retryProc._recoveryTestPinDestinations(into: retryOut)
         let foreign = Data("outside file must survive".utf8)
         try? foreign.write(to: finalCompanion)
+        retryProc.finalize([draft("retry-pair", into: retryOut)])
         await settle(retryProc)
         check("a companion-only collision keeps the staged PDF, its manifest and the occupying bytes",
               before != nil && (try? Data(contentsOf: workingPDF)) == before

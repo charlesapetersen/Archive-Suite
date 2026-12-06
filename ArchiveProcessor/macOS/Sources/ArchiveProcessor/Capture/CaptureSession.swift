@@ -812,7 +812,10 @@ final class CaptureSession: ObservableObject {
         automaticReceiversRequested = false
         LocalModelSupervisor.shared.liveCaptureEnded(self)
         stopConnectionTimer()
-        relayScanExpected = false
+        if processingMode == .live { liveProcessor.cancelPendingFinish() }
+        // Stopping the watcher cannot vouch for the final Cloud queue scan.
+        relayScanExpected = hasSeenRelayTraffic || !savedRelayReports.isEmpty
+        relayWatcherUnavailable = true
         phoneConnected = false
         server.stop()
         if forcedTestTransport == .fileRelay { fileRelay.stop() }
@@ -823,6 +826,7 @@ final class CaptureSession: ObservableObject {
     /// Relay receiver readiness (portless; called on the main actor). Mirrors the AUTOSTART READY line so
     /// the headless harness can discover the shared dir, but with no port/USBBridge (a watcher has neither).
     func relayReceiverDidStart(relayDir: String) {
+        relayWatcherUnavailable = false
         relayRunning = true
         statusMessage = "Live Capture relay watching \(relayDir) — photos arrive as the phone uploads."
         if ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1" {

@@ -64,16 +64,13 @@ struct ContentView: View {
         .onAppear {
             processor.captureSession = capture
 #if DEBUG
-            // The UI test needs the exact no-sheet regeneration window, but manufacturing it through a
-            // real finalize would write files. This explicit launch switch changes only the observed model
-            // flag: no receiver, OCR, Keychain, network, source, or output directory is touched.
             MoneyJourneyFixture.receiveScratchPhotosIfRequested(in: capture)
             ProcessorUITestConfiguration.receiveTrainingWarningPhotos(in: capture)
             ProcessorUITestConfiguration.receiveFinishSettlePhotos(in: capture)
             ProcessorUITestConfiguration.receiveLabelFallback(in: capture)
             if ProcessorUITestConfiguration.showsGemmaOffer { gemma.showOfferForUITest() }
             if ProcessorUITestConfiguration.showsLiveCaptureFinishingScrim {
-                capture.liveProcessor._uiTestShowFinishingScrim()
+                capture.liveProcessor._uiTestHoldFinishPreparation()
             }
             if ProcessorUITestConfiguration.showsLiveCaptureEmptyPaneClear {
                 capture.liveProcessor._uiTestShowEmptyPaneClear()
