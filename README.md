@@ -54,6 +54,8 @@ You can build just the apps you need, but the Suite is designed to be used toget
 
 The [five-minute Quick Start](docs/QUICK_START.md) uses a small Library of Congress sample
 to make a searchable PDF, open it in Reader and cite it in Notes.
+The [showcase mini-archives](docs/showcase-mini-archives/README.md) add Civil War correspondence,
+French constitutional dates, and a footnoted historical essay with a starter Notes library.
 
 ## Bring an existing archive
 

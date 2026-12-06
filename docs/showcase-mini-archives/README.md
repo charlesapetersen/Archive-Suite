@@ -1,0 +1,18 @@
+# Showcase mini-archives
+
+Use these Library of Congress sources to practice filing a box of correspondence, reading dates
+across calendars, or tracing a printed footnote into a research note.
+
+| Download | What you can try |
+| --- | --- |
+| [Civil War Correspondence](civil-war-correspondence.zip?raw=true) | Group two letters and a separate enclosure, see what each inherits from its folder labels, then triage the documents and export citations. |
+| [French Constitutional Dates](french-constitutional-dates.zip?raw=true) | Read two French decrees from 1802 and 1804 and match their printed French Republican dates to the dates shown in Reader. |
+| [Turner Frontier Footnotes](turner-frontier-footnotes.zip?raw=true) | Follow footnotes in the opening of Frederick Jackson Turner’s essay, then trace two passages in a starter extract back to the notes and PDF pages. |
+
+Unzip a download to a local folder in Finder and open **START HERE.md**. Each pack includes source
+credits, a ready-to-read **Archive** folder and a separate Notes library. Keep the unzipped folders
+together so the notes can find their pages. The exercises use working copies in a local folder and
+the reading paths work offline. Zotero is optional.
+
+For a first run with a single printed scan, use the [five-minute Quick Start](../QUICK_START.md)
+and its Gettysburg Address sample.
