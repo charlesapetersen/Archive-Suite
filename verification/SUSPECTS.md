@@ -1788,7 +1788,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/PDFGenerator.swift:148, :225-232, :1136, :1144`; `OCR/OCRProcessor+Types.swift:54`; `OCR/OCRProcessor+Pipeline.swift:2395-2402, :2427`; `OCR/OCRProcessor+Tagging.swift:1419`; `OCR/OCRProcessor+ReviewFlows.swift:1519`; `ManualReview/ProcessorManualReviewFiling.swift:449`.
 - **Suspected behaviour:** `mergeDocumentPDFs` hard-codes the switch on, the resume and regen requests take the `true` default, and manual review never reads it, so with the switch off every multi-page document is still linked (citations too) and resume links single files a fresh run would not; the page-kind gate and the one-page line cache apply only to single-page writes, so the merge re-reads every page at 280 DPI and the help text's "skips handwritten pages and labels" is false there.
 - **Would confirm it:** `TextLayerNoteLinkTests`: two per-page PDFs written with the switch off, then merged; count `/Link` annotations (non-zero today). Clear if zero and the deferred resume request carries the switch.
-- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+- **Status:** `fixed` — closed by `W49.proc-note-link-switch-verify` (this commit). Process Files, Live Capture and Manual Review carry the frozen output switch into assembly and regeneration. The enabled merge applies the page-kind gate and can reuse Vision lines for each component.
+- **Evidence:** Two unlinked components gained two links on the unpatched merge, and an unpatched deferred resume added one link despite its saved switch. The patched pair and mixed-form merges and deferred resume added zero links. The enabled control skipped the handwritten scan. [Unpatched and patched results](evidence/processor/W49.proc-note-link-switch-verify.md).
 
 ### S-089 · On the compression-fallback path the cached lines may be in the wrong coordinates
 
@@ -1796,7 +1797,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/PDFGenerator.swift:229-232, :249, :260-263, :713-737`.
 - **Suspected behaviour:** the cache is filled from the decoded image; when the compressed write fails the same lines go to `writeArchival`, whose page is a 612×792 frame with the image centred, so markers and lines no longer share coordinates and destinations shift by the frame offset.
 - **Would confirm it:** `TextLayerTestDriver`: `writeArchival` on a letter page with a landscape JPEG, once with `preReadLines` from the image and once with `[:]`; the links differ today. Clear if identical.
-- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+- **Status:** `fixed` — closed by `W49.proc-note-link-switch-verify` (this commit). The archival writer translates image-coordinate line boxes into the letter page before resolving notes. Compressed pages use the scan's full canvas.
+- **Evidence:** A raw cache moved the cold control's destination 116.79 PDF points down the page. The translated cache kept the same hit rectangle and landed on the same printed note as the uncached scan. [Unpatched and patched results](evidence/processor/W49.proc-note-link-switch-verify.md).
 
 ### S-090 · A Live Capture merge failure, or a single surviving page, may leave unlinked PDFs with no notice
 
@@ -1804,7 +1806,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Capture/LiveCaptureProcessor.swift:2083, :2100, :2163, :2189`.
 - **Suspected behaviour:** per-page linking is turned off from `pages.count`, the merge needs more than one PDF, and the merge's `catch` is empty; a page skipped by `holdsForOCR` or a failed merge leaves PDFs that `abb888000` now writes without the same-page links they had before.
 - **Would confirm it:** `writeSegmentFiles` with `doMerge`, two pages, the first page's OCR failed; the remaining PDF has no links and no note today. Clear if linked or noted.
-- **Status:** `open` — `W49.proc-note-link-switch-verify`.
+- **Status:** `fixed` — closed by `W49.proc-note-link-switch-verify` (this commit). Live Capture links a lone writable page when an OCR failure holds its sibling. When assembly fails after staging component PDFs, the staging record carries a note-link warning for each eligible PDF.
+- **Evidence:** Unpatched, the surviving page had no links and no warning. The patched checks also blocked the merge destination and verified both retained PDFs and the warning after a staging-record round trip. [Unpatched and patched results](evidence/processor/W49.proc-note-link-switch-verify.md).
 
 ### S-091 · `interpolateMissingAnchors` may point a marker at the previous note's continuation line
 

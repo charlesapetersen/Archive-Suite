@@ -2405,6 +2405,7 @@ extension OCRProcessor {
             // Regenerate only missing PDFs, off the main thread. Track failures so we don't
             // populate outputURLMap with phantom entries pointing at nonexistent files (M2 fix).
             var failedRegenURLs = Set<URL>()
+            let linkNotes = linksPrintedNotes
             if defersOutputWrites {
                 // Held back like the readings still to come, and written once after the reviews.
                 let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
@@ -2419,7 +2420,7 @@ extension OCRProcessor {
                         pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns,
                         textLayer: textLayerOptions, copySourceTags: passSourceTags,
                         catalogueIdentity: catalogueWriteIdentity(for: r.outputURL),
-                        exportTablesAsCSV: exportsTablesAsCSV,   // W49.proc-table-csv-verify (S-085)
+                        linkPrintedNotes: linkNotes, exportTablesAsCSV: exportsTablesAsCSV,
                         ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: r.outputURL))))
                 }
             } else if !toGenerate.isEmpty {
@@ -2438,12 +2439,14 @@ extension OCRProcessor {
                                             uniquingKeysWith: { first, _ in first })
                 let exportCSV = exportsTablesAsCSV   // W49.proc-table-csv-verify (S-085)
                 let ownedCSVs = writtenTableCSVs
-                let regen: (failed: Set<URL>, placeholders: Set<URL>, noteLinks: [URL: NoteLinkReport], csvs: [URL: TableCSVWrite])
+                let regen: (failed: Set<URL>, placeholders: Set<URL>, noteLinks: [URL: NoteLinkReport],
+                            scans: [URL: PDFNoteLinkWriter.Scan], csvs: [URL: TableCSVWrite])
                     = await PDFGenerator.runWorker(priority: .utility) { [toGenerate] in
                     let gen = PDFGenerator()
                     var failed = Set<URL>()
                     var placeholders = Set<URL>()
                     var noteLinks: [URL: NoteLinkReport] = [:]
+                    var scans: [URL: PDFNoteLinkWriter.Scan] = [:]
                     var csvs: [URL: TableCSVWrite] = [:]
                     for g in toGenerate {
                         guard !Task.isCancelled else { break }
@@ -2455,9 +2458,10 @@ extension OCRProcessor {
                                               localAgentModelName: localAgentModelName,
                                               pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions,
                                               sourceFormat: OutputForm.format(ofExtension: (g.fileName as NSString).pathExtension),
-                                              catalogueIdentity: identities[g.outputURL])
+                                              catalogueIdentity: identities[g.outputURL], linkPrintedNotes: linkNotes)
                             if outcome.imagePage.isPlaceholder { placeholders.insert(g.outputURL) }
                             noteLinks[g.outputURL] = outcome.noteLinks
+                            scans[g.outputURL] = outcome.noteScan
                             if exportCSV {
                                 csvs[g.outputURL] = Self.writeTableCSV(
                                     text: g.result.text, beside: g.outputURL,
@@ -2468,10 +2472,11 @@ extension OCRProcessor {
                             failed.insert(g.outputURL)
                         }
                     }
-                    return (failed, placeholders, noteLinks, csvs)
+                    return (failed, placeholders, noteLinks, scans, csvs)
                 }
                 guard !Task.isCancelled else { return }
                 failedRegenURLs = regen.failed
+                if runConfig.mergeDocuments { outputNoteScans = regen.scans }
                 for r in restores where regen.placeholders.contains(r.outputURL) {
                     recordImagePage(.placeholder, forSource: r.sourceURL)
                 }

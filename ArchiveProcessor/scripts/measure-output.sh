@@ -6,6 +6,8 @@
 # of the same files (packages/VisionOCRKit `visionocr-pdf`), and veraPDF on every output when it is installed.
 #
 #   scripts/measure-output.sh <in-dir> <out-dir>
+# OUTPUT_MEASURE_NOTE_LINK_MERGE=1 times the merge alone, cold and with the component PDFs' existing
+# Vision line cache. Supply an input directory containing one directory of scratch JPEGs per work.
 # OUTPUT_MEASURE_APP may name a scratch Debug app carrying the Release resources.
 # OUTPUT_MEASURE_PROFILE optionally restricts just that app and its children with sandbox-exec
 # (e.g. deny Homebrew reads to prove the bundled tools work). Never alters installed tools.
@@ -33,7 +35,9 @@ fi
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" OUTPUT_MEASURE=1 OUTPUT_MEASURE_IN="$in" \
     OUTPUT_MEASURE_OUT="$out/processor" OUTPUT_MEASURE_REPORT="$report" processor_test_start pid ${launch[@]+"${launch[@]}"} "$bin" >"$work/app.log" 2>&1
 
-for _ in $(seq 1 900); do
+wait_seconds=900
+if [ "${OUTPUT_MEASURE_NOTE_LINK_MERGE:-0}" = 1 ]; then wait_seconds=3600; fi
+for _ in $(seq 1 "$wait_seconds"); do
     [ -f "$report" ] && break
     sleep 1
 done
@@ -45,6 +49,7 @@ fi
 cat "$report"
 status=0
 grep -q '^ALL PASS$' "$report" || status=1
+if [ "${OUTPUT_MEASURE_NOTE_LINK_MERGE:-0}" = 1 ]; then exit "$status"; fi
 
 tool=../packages/VisionOCRKit/build/visionocr-pdf
 if [ -x "$tool" ]; then

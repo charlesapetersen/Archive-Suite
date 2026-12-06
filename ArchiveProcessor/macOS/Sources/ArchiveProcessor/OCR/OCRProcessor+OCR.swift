@@ -495,12 +495,14 @@ extension OCRProcessor {
             // merge copies those pages verbatim, so one undecodable page makes the merged output a
             // partially scan-less PDF and the operator has to be told.
             let layerOptions = textLayerOptions
+            let linkNotes = linksPrintedNotes
             let identity = catalogueWriteIdentity(for: outputURL)
             let assembly: (ok: Bool, anyPlaceholder: Bool, layerNotes: [String], noteLinks: NoteLinkReport)
                 = await PDFGenerator.runWorker(priority: .utility) {
                 let gen = PDFGenerator()
                 let fm = FileManager.default
                 var perPagePDFs: [URL] = []
+                var scans: [URL: PDFNoteLinkWriter.Scan] = [:]
                 var anyPlaceholder = false
                 var layerNotes: [String] = []
                 defer { for u in perPagePDFs { try? fm.removeItem(at: u) } }
@@ -512,7 +514,8 @@ extension OCRProcessor {
                             outputURL: tmp, originalFileName: originalName, gatewayDisplayName: gatewayName,
                             localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
                             pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf",
-                            linkPrintedNotes: false)  // the assembled book can distinguish local notes from backmatter
+                            linkPrintedNotes: linkNotes, deferNoteLinks: true)
+                        scans[tmp] = output.noteScan
                         if output.imagePage.isPlaceholder { anyPlaceholder = true }
                         let notes = output.layerLogNotes
                         if !notes.isEmpty {
@@ -521,7 +524,8 @@ extension OCRProcessor {
                         perPagePDFs.append(tmp)
                     }
                     let noteLinks = try gen.mergeDocumentPDFs(sourcePDFs: perPagePDFs, outputURL: outputURL,
-                                                               catalogueIdentity: identity)
+                                                               catalogueIdentity: identity, linkPrintedNotes: linkNotes,
+                                                               firstPageScans: scans)
                     return (true, anyPlaceholder, layerNotes, noteLinks)
                 } catch {
                     os_log(.error, "multi-page re-OCR PDF write failed for %{public}@: %{public}@",
@@ -1895,7 +1899,6 @@ extension OCRProcessor {
     func outputWriteRequest(imageURL: URL, source: URL, outputURL: URL, result: OCRResult, model: LLMModel,
                             runConfig: SessionProcessingConfig?) -> OutputWriteRequest {
         let pdfSettings = Self.pdfGenerationSettings(for: runConfig)
-        let linkNotes = activeResolvedSettings?.values[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
         return OutputWriteRequest(
             imageURL: imageURL, source: source, outputURL: outputURL, result: result, model: model,
             gatewayName: runConfig.map { $0.gateway?.displayName } ?? currentGateway?.displayName,
@@ -1905,8 +1908,13 @@ extension OCRProcessor {
                 ?? currentLocalAgent?.provenanceModelName,
             pdfImageMB: pdfSettings.imageMB, textColumns: pdfSettings.textColumns, textLayer: textLayerOptions,
             copySourceTags: passSourceTags, catalogueIdentity: catalogueWriteIdentity(for: outputURL),
-            linkPrintedNotes: linkNotes, exportTablesAsCSV: exportsTablesAsCSV,
+            linkPrintedNotes: linksPrintedNotes, exportTablesAsCSV: exportsTablesAsCSV,
             ownsTableCSV: writtenTableCSVs.contains(TableCSVExporter.csvURL(for: outputURL)))
+    }
+
+    /// Use the run's frozen setting, including the snapshot restored before a resume.
+    var linksPrintedNotes: Bool {
+        SettingsKey.linksPrintedNotes(activeResolvedSettings?.values)
     }
 
     /// The run's Export tables as CSV setting, as it resolved when the run started (a resume reads the saved one).
@@ -1937,11 +1945,12 @@ extension OCRProcessor {
                                                           // `imageURL` may be a converted copy without its camera tags.
                                                           photographed: CompressedPage.isCameraPhoto(r.source),
                                                           catalogueIdentity: r.catalogueIdentity,
-                                                          linkPrintedNotes: r.linkPrintedNotes, onStage: onStage)
+                                                          linkPrintedNotes: r.linkPrintedNotes,
+                                                          deferNoteLinks: r.deferNoteLinks, onStage: onStage)
             var outcome = OutputWriteOutcome(success: true, imagePage: output.imagePage, layer: output.layer,
                                              formFallback: output.formFallback, compression: output.compression,
                                              compressedNote: output.compressedNote,
-                                             noteLinks: output.noteLinks)
+                                             noteLinks: output.noteLinks, noteScan: output.noteScan)
             if r.copySourceTags, let sourceTags = try? MacOSTagger.readTags(from: r.source), !sourceTags.isEmpty {
                 // Copy-source pass-through (verbatim, label untouched) — see the note at the
                 // sibling pre-OCRed site. `copySourceTags` implies `.copySource`.
@@ -2012,6 +2021,9 @@ extension OCRProcessor {
             // Only set when the PDF was actually written — a failed write must not leave a
             // phantom entry pointing downstream consumers at a nonexistent file (M1 fix).
             outputURLMap[sourceURL] = r.outputURL
+            if activeRunConfig?.mergeDocuments ?? mergeDocuments {
+                outputNoteScans[r.outputURL] = written.noteScan
+            }
             // Written: tags go straight onto it from here on, starting with the last one a review held for it.
             let held = deferredOutputs.removeValue(forKey: r.outputURL)?.tags
             if let tags = written.tags, let jobIndex {

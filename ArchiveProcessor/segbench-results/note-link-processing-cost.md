@@ -1,8 +1,17 @@
 # W49.note-link-processing-cost — Before / After Processing Cost Benchmark
 
-Measured across the same 5 complete development works (660 total PDF pages) on Apple Silicon:
-- **Before (shipped):** `300 DPI / 3,600 px` rasterization + standalone dual-pass Vision (`.accurate` + `.fast`), no page-kind gate, no Settings toggle.
-- **After (`W49.note-link-processing-cost`):** `220 DPI / 2,600 px` rasterization (~48% fewer pixels), `PrintedNoteLinks.eligible(pageKind:)` gate (skips `.handwritten`, `.photograph`, box/folder labels -> **0 ms, 0 MB**), `SettingsKey.linkPrintedNotes` toggle on Output tab, and `cachedLines` reuse from `TextLayer.Lines` (skips redundant `.accurate` Vision pass).
+## Earlier detector timing
+
+The earlier Apple Silicon benchmark used the same five development works
+(660 scanned pages). Its 3.69× figure compares the cached single-page
+detector column with the original dual-Vision-pass column. The table
+records the historical 220 DPI / 2,600 px experiment. The current app
+caps each note-link raster at 280 DPI and a 3,200 px long edge.
+
+- **Before** used a 300 DPI / 3,600 px raster cap with standalone accurate
+  and fast Vision passes.
+- **After** added the output switch and page-kind gate. When Vision's
+  positioned lines were available the detector could skip its accurate pass.
 
 | Work (layout) | Pages | Before wall (s) | After cold 220 DPI (s) | After cached-lines 220 DPI (s) | Speedup (cached vs before) | Before RSS (MB) | After cached RSS (MB) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -13,4 +22,4 @@ Measured across the same 5 complete development works (660 total PDF pages) on A
 | no-note control (`UBSMGH6J`) | 13 | 5.88 | 5.76 | 2.27 | **2.59x** | 242.6 | 152.5 |
 | **Total (660 pp)** | **660** | **317.53** | **322.33** | **86.03** | **3.69x** | **823.0 max** | **751.8 max** |
 
-- **Handwritten / photograph / container / toggle-off pages:** **0.00 s**, **0.0 MB** (bypassed before any rasterization or Vision call).
+A disabled switch bypasses the note-link pass. Known handwritten scans, photographs and container labels skip note-link rasterization and recognition.

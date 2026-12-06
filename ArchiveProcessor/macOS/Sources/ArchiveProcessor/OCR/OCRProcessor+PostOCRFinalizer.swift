@@ -567,7 +567,7 @@ extension OCRProcessor {
                   job.status != .removed, outputURLMap[job.sourceURL] == entry.output else { continue }
             // Use the held reading and the rotation and class the reviews settled, as each write starts.
             var updated = held.request
-            if mergeFiles.contains(updated.source) { updated.linkPrintedNotes = false }
+            updated.deferNoteLinks = mergeFiles.contains(updated.source)
             if let current = job.result {
                 updated.result = updated.result.with(classification: current.classification,
                                                     rotationDegrees: current.rotationDegrees)

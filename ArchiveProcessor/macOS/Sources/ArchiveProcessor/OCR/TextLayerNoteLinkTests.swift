@@ -1,6 +1,9 @@
 #if DEBUG
+import AppKit
 import ArchiveCore
+import CoreText
 import Foundation
+import ImageIO
 import ProcessorCore
 import PDFKit
 import VisionOCRKit
@@ -18,6 +21,7 @@ extension TextLayerTestDriver {
         do {
             let work = try PDFGenerator.stagingDirectory(in: dir)
             defer { try? FileManager.default.removeItem(at: work) }
+            try noteLinkSwitchChecks(in: work)
             var ordinal = 0
             func generated(_ sources: [URL]) throws -> URL {
                 ordinal += 1
@@ -158,6 +162,151 @@ extension TextLayerTestDriver {
         } catch {
             check("note-link writer and assembly", false, error.localizedDescription)
         }
+    }
+
+    static let printedNoteText = [
+        "The first claim cites the archival record¹.",
+        "The second claim cites a published account².",
+        "The remainder of this paragraph is ordinary text.",
+        "1. Financial records from the city archive.",
+        "2. A published account of the investigation."
+    ]
+
+    /// Landscape ink centered on a portrait letter page leaves different image and PDF coordinates.
+    static func drawPrintedNotes(to url: URL) throws -> CGImage {
+        let width = 1600, height = 1050
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { throw PDFError.writeFailed }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        for (index, baseline) in [840, 760, 680, 215, 165].enumerated() {
+            let font = CTFontCreateWithName("Times-Roman" as CFString, index < 3 ? 52 : 35, nil)
+            let string = CFAttributedStringCreate(nil, printedNoteText[index] as CFString,
+                                                  [kCTFontAttributeName: font] as CFDictionary)!
+            context.textPosition = CGPoint(x: 125, y: baseline)
+            CTLineDraw(CTLineCreateWithAttributedString(string), context)
+        }
+        guard let image = context.makeImage(),
+              let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil)
+        else { throw PDFError.writeFailed }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.97] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { throw PDFError.writeFailed }
+        return image
+    }
+
+    static func linkAnnotations(in url: URL) throws -> [PDFAnnotation] {
+        guard let doc = PDFDocument(url: url) else { throw PDFError.sourceUnreadable(url) }
+        return (0..<doc.pageCount).flatMap { doc.page(at: $0)?.annotations.filter { $0.type == "Link" } ?? [] }
+    }
+
+    private static func noteLinkSwitchChecks(in work: URL) throws {
+        let jpeg = work.appendingPathComponent("printed-notes.jpg")
+        let pixels = try drawPrintedNotes(to: jpeg)
+        let reading = OCRResult(text: printedNoteText.joined(separator: "\n"), classification: .documentStart,
+                                errorMessage: nil, errorCode: nil)
+        let model = LLMModel.appleVisionModels[0]
+        let generator = PDFGenerator()
+        let components = try (1...2).map { ordinal in
+            let url = work.appendingPathComponent("switch-part-\(ordinal).pdf")
+            _ = try generator.generateOutput(imageURL: jpeg, result: reading, model: model, outputURL: url,
+                                             pageKind: .printed, textLayer: nil, linkPrintedNotes: false)
+            return url
+        }
+        try check("S-088 components written with switch off have no links",
+                  components.allSatisfy { try linkAnnotations(in: $0).isEmpty })
+        let merged = work.appendingPathComponent("switch-off-merge.pdf")
+        try generator.mergeDocumentPDFs(sourcePDFs: components, outputURL: merged, linkPrintedNotes: false)
+        let mergedCount = try linkAnnotations(in: merged).count
+        check("S-088 merge with switch off has no links", mergedCount == 0, "\(mergedCount) /Link annotations")
+
+        let searchable = work.appendingPathComponent("switch-part-searchable.pdf")
+        let searchableOutput = try generator.generateOutput(
+            imageURL: jpeg, result: reading, model: model, outputURL: searchable, pageKind: .printed,
+            textLayer: .init(straighten: false, searchableFor: ["*/*"]), linkPrintedNotes: false)
+        let mixed = work.appendingPathComponent("switch-off-mixed-merge.pdf")
+        try generator.mergeDocumentPDFs(sourcePDFs: [searchable, components[0]], outputURL: mixed,
+                                        linkPrintedNotes: false)
+        let mixedLinkCount = try linkAnnotations(in: mixed).count
+        check("S-088 a mixed searchable-and-paired merge adds no links with the switch off",
+              searchableOutput.form == .searchable && PDFDocument(url: mixed)?.pageCount == 3 && mixedLinkCount == 0)
+
+        let excluded = work.appendingPathComponent("handwritten.pdf")
+        _ = try generator.generateOutput(imageURL: jpeg, result: reading, model: model, outputURL: excluded,
+                                         pageKind: .handwritten, textLayer: nil, linkPrintedNotes: false)
+        let skipped = work.appendingPathComponent("gate-merge.pdf")
+        let report = try generator.mergeDocumentPDFs(sourcePDFs: [excluded, components[0]], outputURL: skipped,
+                                                      linkPrintedNotes: true)
+        let gate = PDFDocument(url: skipped)
+        check("S-088 enabled merge skips known handwriting without an unread-page warning",
+              gate?.page(at: 0)?.annotations.isEmpty == true
+                  && gate?.page(at: 2)?.annotations.contains { $0.type == "Link" } == true
+                  && !report.hasWarning)
+
+        guard let letter = PDFDocument(url: components[0]) else { throw PDFError.sourceUnreadable(components[0]) }
+        let imageLines = try PrintedNoteLinks.read(pixels, index: 0).lines
+        let cold = work.appendingPathComponent("letter-cold.pdf")
+        let cached = work.appendingPathComponent("letter-cached.pdf")
+        try PDFGenerator.writeArchival(letter, to: cold, linkPrintedNotes: true)
+        let height = CGFloat(pixels.height) / CGFloat(pixels.width) * 612 / 792
+        let frame = CGRect(x: 0, y: (1 - height) / 2, width: 1, height: height)
+        try PDFGenerator.writeArchival(letter, to: cached, linkPrintedNotes: true, imageRead: (imageLines, frame))
+        func destinations(in url: URL) throws -> [(bounds: CGRect, page: Int?, point: CGPoint?)] {
+            guard let document = PDFDocument(url: url), let page = document.page(at: 0) else {
+                throw PDFError.sourceUnreadable(url)
+            }
+            return page.annotations.filter { $0.type == "Link" }.map { link in
+                let target = link.destination ?? (link.action as? PDFActionGoTo)?.destination
+                return (link.bounds, target?.page.map(document.index(for:)), target?.point)
+            }
+        }
+        let coldLinks = try destinations(in: cold)
+        let cachedLinks = try destinations(in: cached)
+        check("S-089 the uncached letter PDF links a printed note", !coldLinks.isEmpty, "\(coldLinks.count) links")
+        let destinationsAgree = zip(coldLinks, cachedLinks).allSatisfy { first, second in
+            guard let a = first.point, let b = second.point else { return false }
+            // A raw-image OCR box and a rasterized PDF OCR box can fit the same ink slightly differently.
+            return first.page == 0 && second.page == first.page && abs(a.y - b.y) < 8 && abs(a.x - b.x) < 3
+        }
+        check("S-089 translated image cache links the same rectangles to the same lines on letter paper",
+              coldLinks.map(\.bounds) == cachedLinks.map(\.bounds) && destinationsAgree,
+              "uncached \(coldLinks.map { $0.point }), image-cache \(cachedLinks.map { $0.point })")
+
+        let live = work.appendingPathComponent("live", isDirectory: true)
+        try FileManager.default.createDirectory(at: live, withIntermediateDirectories: false)
+        let failed = OCRResult(text: nil, classification: nil, errorMessage: "test request failure", errorCode: "402")
+        let segment = LiveCaptureProcessor._testStageNoteLinkSegment(
+            [(work.appendingPathComponent("failed.jpg"), failed), (jpeg, reading)], in: live, model: model)
+        let survivingLinks = try segment.pdfURLs.flatMap { try linkAnnotations(in: $0) }
+        check("S-090 a held OCR failure keeps the segment incomplete with one staged PDF",
+              segment.pagesComplete == false && segment.pdfURLs.count == 1)
+        check("S-090 surviving staged PDF has note links or a persisted warning",
+              !survivingLinks.isEmpty || segment.unreadScanNotes?.contains(where: { $0.report.hasWarning }) == true,
+              "\(survivingLinks.count) links, warnings \(String(describing: segment.unreadScanNotes))")
+
+        let second = work.appendingPathComponent("printed-notes-second.jpg")
+        try FileManager.default.copyItem(at: jpeg, to: second)
+        let pair = [(jpeg, reading), (second, reading)]
+        let liveOffDir = work.appendingPathComponent("live-off", isDirectory: true)
+        try FileManager.default.createDirectory(at: liveOffDir, withIntermediateDirectories: false)
+        let liveOff = LiveCaptureProcessor._testStageNoteLinkSegment(pair, in: liveOffDir, model: model,
+                                                                    linkPrintedNotes: false)
+        let liveOffLinkCount = try liveOff.pdfURLs.flatMap { try linkAnnotations(in: $0) }.count
+        check("S-088 Live Capture merges with the switch off and adds no links",
+              liveOff.pagesComplete == true && liveOff.pdfURLs.count == 1
+                && liveOffLinkCount == 0 && liveOff.unreadScanNotes == nil)
+
+        let blocked = live.appendingPathComponent("printed-notes_merged.pdf", isDirectory: true)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        let recovered = LiveCaptureProcessor._testStageNoteLinkSegment(pair, in: live, model: model)
+        let restored = try JSONDecoder().decode(LiveCaptureProcessor.StagedSegment.self,
+                                               from: JSONEncoder().encode(recovered))
+        let warnings = restored.unreadScanNotes ?? []
+        check("S-090 an unwritable merge leaves both staged PDFs and persists the note-link warning",
+              restored.pagesComplete == true && restored.pdfURLs.count == 2
+                && warnings.map(\.name) == restored.pdfURLs.map(\.lastPathComponent)
+                && warnings.allSatisfy { $0.report.failure == .mergeUnavailable }
+                && LiveCaptureProcessor.noteLinkFilingNote(warnings).contains("could not be assembled"))
     }
 
     private static func noteLinkFailureChecks(copy: () throws -> URL) throws {

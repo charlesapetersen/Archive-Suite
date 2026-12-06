@@ -10,11 +10,6 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - Shortcuts: the Improve OCR Files action builds a link the app refuses (`file=` is not a parameter the request accepts)
   and reports the PDFs as queued; Open Folder in Processor loses its files when the Files tab is not showing and reports
   "Opened" when the intake refused them. (queued: W49.shortcuts-processor-intents-verify)
-- Output ▸ "Link printed footnotes and endnotes" off still links every multi-page document (the merge hard-codes it on),
-  every resumed or rotation-regenerated single file, and the citation links share the same switch; the merge route skips
-  the handwritten/photograph/label gate the help text promises and re-reads every page, so the measured speed-up applies
-  to single-page writes only; a Live Capture merge that fails leaves per-page PDFs unlinked with no notice.
-  (queued: W49.proc-note-link-switch-verify)
 - Note links can still be wrong in two narrow cases: a note with a second paragraph followed by a note whose number was
   not read, and a lone "(Berlin, 1958)" place-and-date in a book whose bibliography prints years in parentheses.
   (queued: W49.proc-note-link-residuals)
@@ -28,6 +23,14 @@ ones are listed here. [Record](../old/W49.proc-arch-review-20261204.md).
 - S-071 residue: tagging, classification and the external Gemma label reader on the user's own local server still run
   beside a resident or reading managed model; only the OCR stream takes the supervisor's turn.
   (queued: W49.proc-external-server-turns-verify)
+
+## FIXED (2026-12-06) — Merged and resumed PDFs ignored the printed-note link switch
+
+- Process Files, Live Capture and Manual Review honor the resolved output switch when writing or merging PDFs.
+  An enabled merge skips known handwritten scans and container labels and reuses positioned Vision lines when
+  available. The archival fallback places cached lines where the image sits on the letter page. Live Capture
+  links a lone surviving page after an OCR hold. A failed merge keeps the individual PDFs and reports the
+  deferred links at Finish. [Verification](../verification/evidence/processor/W49.proc-note-link-switch-verify.md) (accepted: fixed by W49.proc-note-link-switch-verify).
 
 ## FIXED (2026-12-06) — Live Capture omitted table CSVs
 

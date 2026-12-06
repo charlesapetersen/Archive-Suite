@@ -359,11 +359,20 @@ enum DeferredOutputContract {
         let builder = OCRProcessor()
         builder.taggingMode = .none
         builder.rotationMode = .off
-        let pair = Array(pages[0...1])
+        let notePage = input.appendingPathComponent("notes.jpg")
+        let notesOff = ResolvedSettingsSnapshot(
+            runID: UUID(), resolvedAt: Date(), collectionID: nil, projectID: nil, projectName: nil, macMemoryGB: 16,
+            values: [SettingsKey.linkPrintedNotes.rawValue: ResolvedSetting(value: .bool(false), layer: .general)])
+        guard (try? TextLayerTestDriver.drawPrintedNotes(to: notePage)) != nil else {
+            finish(results + ["FAIL: the resume note fixture could not be drawn"])
+            return
+        }
+        let pair = [notePage, pages[1]]
         guard await builder.beginCatalogueRun(outputRoot: resumeOut, sources: pair), let resumeCatalogue = builder.catalogueRun,
               pendingRun(builder, files: pair, output: resumeOut, completed: ["0": reading(10), "1": reading(11)],
                          paths: ["0": resumeCatalogue.workingRoot.appendingPathComponent("p01.pdf").path,
-                                 "1": resumeCatalogue.workingRoot.appendingPathComponent("p02.pdf").path]) != nil else {
+                                 "1": resumeCatalogue.workingRoot.appendingPathComponent("p02.pdf").path],
+                         settings: notesOff) != nil else {
             finish(results + ["FAIL: the interrupted run is set up in scratch"])
             return
         }
@@ -379,6 +388,11 @@ enum DeferredOutputContract {
                 && resumed.deferredOutputs.isEmpty && OCRProcessor.savedCatalogueRun() == nil
                 && !fm.fileExists(atPath: manifest.path),
               "\(filed.map(\.path)) — \(resumed.statusMessage)")
+        let resumedLinkCount = resumed.outputURLMap[notePage].flatMap {
+            try? TextLayerTestDriver.linkAnnotations(in: $0).count
+        }
+        check("S-088 a deferred resume honors the saved switch-off snapshot",
+              resumedLinkCount == 0, "\(String(describing: resumedLinkCount)) /Link annotations")
 
         // 7. S-056: an output still held after three write passes fails its job and records failedFiles.
         let s56Out = root.appendingPathComponent("s56", isDirectory: true)

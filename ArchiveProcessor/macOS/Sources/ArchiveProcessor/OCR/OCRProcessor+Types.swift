@@ -51,7 +51,8 @@ struct OutputWriteRequest: Sendable {
     let copySourceTags: Bool
     /// The identity a catalogue run's working PDF is written with (`catalogueWriteIdentity`); nil outside one.
     var catalogueIdentity: CataloguePDFIdentity? = nil
-    var linkPrintedNotes = true
+    let linkPrintedNotes: Bool
+    var deferNoteLinks = false
     var exportTablesAsCSV = false
     /// The output's CSV name is one this processor wrote before (`writtenTableCSVs`): a rewrite may replace it.
     var ownsTableCSV = false
@@ -69,6 +70,7 @@ struct OutputWriteOutcome: Sendable {
     var compression: String?
     var compressedNote: String?
     var noteLinks = NoteLinkReport()
+    var noteScan: PDFNoteLinkWriter.Scan?
     /// The table CSV the request asked for (`writeTableCSV`); nil when none was asked for.
     var tableCSV: TableCSVWrite?
 }

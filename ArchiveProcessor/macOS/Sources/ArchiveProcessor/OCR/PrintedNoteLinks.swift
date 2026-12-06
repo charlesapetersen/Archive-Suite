@@ -15,7 +15,7 @@ extension PrintedNoteLinks {
     }
 
     /// Accurate Vision reads headings and note text (skipped when `cachedLines` is reused from OCR/TextLayer).
-    /// Fast Vision locates individual superscript characters. Capped at 220 DPI / 2,600 px to halve peak bitmap RAM.
+    /// Fast Vision locates individual superscript characters. Capped at 280 DPI / 3,200 px.
     static func read(_ page: CGPDFPage, index: Int, cachedLines: [Line]? = nil) throws -> Page? {
         let crop = page.getBoxRect(.cropBox)
         let turned = page.rotationAngle % 180 != 0

@@ -1516,6 +1516,7 @@ extension OCRProcessor {
                     let (agentName, agentModel) = (currentLocalAgent?.provenanceDisplayName, currentLocalAgent?.provenanceModelName)
                     let layerOptions = textLayerOptions
                     let identity = catalogueWriteIdentity(for: outputURL)
+                    let linkNotes = linksPrintedNotes
                     let output = try await PDFGenerator.runWorker {
                         try pdfGen.generateOutput(
                             imageURL: imageURL,
@@ -1531,13 +1532,14 @@ extension OCRProcessor {
                             textLayer: layerOptions,
                             sourceFormat: OutputForm.format(ofExtension: source.pathExtension),
                             photographed: CompressedPage.isCameraPhoto(source),   // W42.stroke-weight-processor
-                            catalogueIdentity: identity
+                            catalogueIdentity: identity, linkPrintedNotes: linkNotes
                         )
                     }
                     recordImagePage(output.imagePage, forSource: source)
                     recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
                     recordNoteLinks(output.noteLinks, forSource: source)
+                    if pdfSettings.mergeDocuments { outputNoteScans[outputURL] = output.noteScan }
                 } catch is CancellationError {
                     return
                 } catch {

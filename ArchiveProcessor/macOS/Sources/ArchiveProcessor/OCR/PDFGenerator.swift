@@ -94,6 +94,8 @@ struct PDFGenerator {
         /// coarser, `CompressedPage`); nil otherwise.
         var compressedNote: String? = nil
         var noteLinks = NoteLinkReport()
+        /// For a later merge, in the coordinates of the scan actually written to this PDF.
+        var noteScan: PDFNoteLinkWriter.Scan?
 
         var layerLogNotes: [String] {
             let noLayer = layer.route == .textPage
@@ -143,7 +145,7 @@ struct PDFGenerator {
                         sourceDates: PDFSourceDates? = nil, pageKind: OCRPageKind? = nil,
                         textLayer: TextLayerOptions? = .standard, sourceFormat: String? = nil,
                         photographed: Bool? = nil, catalogueIdentity: CataloguePDFIdentity? = nil,
-                        linkPrintedNotes: Bool = true, textPageNotice: String? = nil,
+                        linkPrintedNotes: Bool = true, deferNoteLinks: Bool = false, textPageNotice: String? = nil,
                         onStage: (WriteStage) -> Void = { _ in }) throws -> Output {
         try Task.checkCancellation()
         let pdfDocument = PDFDocument()
@@ -157,9 +159,12 @@ struct PDFGenerator {
         var straightened: Double?
         // The searchable page's image and the lines its layer was written from, for its compression.
         var searchable: (image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?)?
+        var visionInk: TextLayer.Lines?
+        var imageFrame: CGRect?
         if let image = makeImagePageData(imageURL: imageURL, rotationDegrees: result.rotationDegrees, targetMB: pdfImageMB,
                                          straighten: textLayer?.straighten == true),
            let plain = PDFDocument(data: image.pdf)?.page(at: 0) {
+            imageFrame = image.frame
             straightened = image.straightenedDegrees
             var page = plain
             if let textLayer {
@@ -183,6 +188,7 @@ struct PDFGenerator {
                     }
                     if formFallback == nil {
                         let s = searchableImagePage(image, reading: result.text ?? "")
+                        visionInk = s.ink
                         if s.page != nil {
                             layered = (s.page, s.outcome)
                             form = .searchable
@@ -191,7 +197,8 @@ struct PDFGenerator {
                     }
                 }
                 if layered == nil {
-                    layered = layeredImagePage(image, reading: result.text, kind: placementKind, options: textLayer)
+                    layered = layeredImagePage(image, reading: result.text, kind: placementKind,
+                                               options: textLayer, visionInk: &visionInk)
                 }
                 if let layered {
                     layer = layered.outcome
@@ -218,16 +225,12 @@ struct PDFGenerator {
                                  sourceDates: catalogueIdentity == nil ? sourceDates : nil, pageKind: pageKind,
                                  straightenedDegrees: straightened)
 
-        // W49.note-link-processing-cost: gate note-linking by pageKind (skip handwritten pages and container labels)
-        // and reuse already-computed Vision lines when present to avoid a redundant accurate Vision pass.
-        let effectiveLinkNotes = linkPrintedNotes
-            && PrintedNoteLinks.eligible(pageKind: pageKind.flatMap { PageKindName(rawValue: $0.rawValue) })
-            && pageKind?.rawValue != "photograph"
-            && result.classification != .boxLabel && result.classification != .folderLabel
-        let preLines: TextLayer.Lines? = searchable?.ink ?? searchable?.lines
-        let cachedNoteLines: [Int: [PrintedNoteLinks.Line]] = preLines.map {
-            [0: PrintedNoteLinks.lines(from: $0)]
-        } ?? [:]
+        let scanEligible = !outcome.isPlaceholder && Self.allowsNoteScan(for: result, pageKind: pageKind)
+        let isLabel = result.classification == .boxLabel || result.classification == .folderLabel
+        let linkThisPage = linkPrintedNotes && !deferNoteLinks && scanEligible && !isLabel
+        let imageLines = scanEligible && !isLabel && linkPrintedNotes
+            ? visionInk.map(PrintedNoteLinks.lines(from:)) ?? [] : []
+        let compressedScan = Self.noteScan(imageLines, eligible: scanEligible)
 
         // The searchable form has no text page: its header goes to the XMP (`PDFHeaderCarrier`).
         var pageHeaders: [String?]?
@@ -240,13 +243,14 @@ struct PDFGenerator {
                                                         header: header.carried,
                                                         photographed: photographed ?? CompressedPage.isCameraPhoto(imageURL),
                                                         catalogueIdentity: catalogueIdentity,
-                                                        linkPrintedNotes: effectiveLinkNotes,
-                                                        preReadLines: cachedNoteLines,
+                                                        linkPrintedNotes: linkThisPage,
+                                                        noteScan: compressedScan,
                                                         to: outputURL)
                 compression = written.why
                 if written.why == nil {
                     return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
-                                  compressedNote: written.note, noteLinks: written.noteLinks)
+                                  compressedNote: written.note, noteLinks: written.noteLinks,
+                                  noteScan: compressedScan)
                 }
             }
         } else {
@@ -255,12 +259,42 @@ struct PDFGenerator {
         }
 
         try Task.checkCancellation()
+        let archivalScan = Self.noteScan(Self.pageLines(imageLines, in: imageFrame), eligible: scanEligible)
         let noteLinks = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,
                                                catalogueIdentity: catalogueIdentity,
-                                               linkPrintedNotes: effectiveLinkNotes && !outcome.isPlaceholder,
-                                               preReadLines: cachedNoteLines)
+                                               linkPrintedNotes: linkThisPage,
+                                               imageRead: searchable == nil ? nil
+                                                   : imageFrame.map { (lines: imageLines, frame: $0) })
         return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
-                      formFallback: formFallback, compression: compression, noteLinks: noteLinks)
+                      formFallback: formFallback, compression: compression, noteLinks: noteLinks,
+                      noteScan: archivalScan)
+    }
+
+    static func allowsNoteScan(for result: OCRResult, pageKind: OCRPageKind? = nil) -> Bool {
+        Self.allowsNoteLinks(kind: pageKind?.rawValue ?? result.pageReader?.readingKind?.rawValue
+                             ?? result.pageReader?.kind ?? result.imported?.kind, classification: nil)
+    }
+
+    private static func allowsNoteLinks(kind: String?, classification: String?) -> Bool {
+        let kindName = kind.flatMap(PageKindName.init(rawValue:))
+        return PrintedNoteLinks.eligible(pageKind: kindName) && kind != "photograph"
+            && kindName != .registers
+            && classification != DocumentClassification.boxLabel.displayName
+            && classification != DocumentClassification.folderLabel.displayName
+    }
+
+    private static func noteScan(_ lines: [PrintedNoteLinks.Line], eligible: Bool) -> PDFNoteLinkWriter.Scan? {
+        if !eligible { return .skip }
+        return lines.isEmpty ? nil : .cached(lines)
+    }
+
+    /// Vision reads the image before it is centered on a letter page. Translate those boxes into the PDF raster's
+    /// normalized top-left coordinates. Compressed pages fill their canvas and use the original image boxes.
+    private static func pageLines(_ lines: [PrintedNoteLinks.Line], in imageFrame: CGRect?) -> [PrintedNoteLinks.Line] {
+        guard let imageFrame else { return [] }
+        let transform = CGAffineTransform(a: imageFrame.width, b: 0, c: 0, d: imageFrame.height,
+                                          tx: imageFrame.minX, ty: imageFrame.minY)
+        return lines.map { .init(text: $0.text, box: $0.box.applying(transform)) }
     }
 
     /// W42.int-s5-compress — the searchable page written to `url` as Vision OCR writes its own (`CompressedPage`: the
@@ -273,7 +307,7 @@ struct PDFGenerator {
     private func writeCompressedSearchable(_ image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?,
                                            unplaced: Bool, reading: String, header: String?, photographed: Bool,
                                            catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool,
-                                           preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
+                                           noteScan: PDFNoteLinkWriter.Scan?,
                                            to url: URL) -> (why: String?, note: String?, noteLinks: NoteLinkReport) {
         let missing = CompressedPage.missingTools
         guard missing.isEmpty else { return (missing.joined(separator: " and ") + " not found", nil, .init()) }
@@ -307,7 +341,7 @@ struct PDFGenerator {
             let noteLinks = try SearchableArchival.write([page], pageHeaders: [header], to: url, budget: budget,
                                                          catalogueIdentity: catalogueIdentity,
                                                          linkPrintedNotes: linkPrintedNotes,
-                                                         preReadLines: preReadLines)
+                                                         noteScans: [0: noteScan].compactMapValues { $0 })
             return (nil, note, noteLinks)
         } catch {
             return (error.localizedDescription, nil, .init())
@@ -328,10 +362,11 @@ struct PDFGenerator {
     @discardableResult
     static func writeArchival(_ document: PDFDocument, to url: URL, pageHeaders: [String?]? = nil,
                               catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false,
-                              preReadLines: [Int: [PrintedNoteLinks.Line]] = [:]) throws -> NoteLinkReport {
+                              imageRead: (lines: [PrintedNoteLinks.Line], frame: CGRect)? = nil) throws -> NoteLinkReport {
         let count = document.pageCount
+        let scan = imageRead.flatMap { noteScan(pageLines($0.lines, in: $0.frame), eligible: true) }
         return try writeQuartz(to: url, pageCount: count, pageHeaders: pageHeaders, catalogueIdentity: catalogueIdentity,
-                        linkPrintedNotes: linkPrintedNotes, preReadLines: preReadLines) { context in
+                               linkPrintedNotes: linkPrintedNotes, noteScans: [0: scan].compactMapValues { $0 }) { context in
             for index in 0..<count {
                 try Task.checkCancellation()
                 autoreleasepool { drawArchivalPage(document.page(at: index)?.pageRef, in: context) }
@@ -371,7 +406,7 @@ struct PDFGenerator {
     @discardableResult
     private static func writeQuartz(to url: URL, pageCount: Int, pageHeaders: [String?]?,
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,
-                                    preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
+                                    noteScans: [Int: PDFNoteLinkWriter.Scan] = [:],
                                     draw: (CGContext) throws -> Void) throws -> NoteLinkReport {
         guard pageCount > 0, pageHeaders == nil || pageHeaders?.count == pageCount else { throw PDFError.writeFailed }
         let dir = try stagingDirectory(in: url.deletingLastPathComponent())
@@ -383,7 +418,7 @@ struct PDFGenerator {
                                                       catalogueIdentity: catalogueIdentity)
         let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(pageCount))
         let output = linkPrintedNotes
-            ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, preReadLines: preReadLines)
+            ? try PDFNoteLinkWriter.linkedCandidate(candidate, budget: budget, scans: noteScans)
             : (url: candidate, report: NoteLinkReport())
         try installArchival(output.url, at: url)
         return output.report
@@ -463,7 +498,8 @@ struct PDFGenerator {
     /// The image page with its searchable layer, or nil (and why) when it gets none. Never worse than the plain page:
     /// any failure keeps the image page without a layer, and the text page carries the text either way.
     private func layeredImagePage(_ image: ImagePageData, reading: String?, kind: PageKindName?,
-                                  options: TextLayerOptions) -> (page: PDFPage?, outcome: TextLayerOutcome) {
+                                  options: TextLayerOptions, visionInk: inout TextLayer.Lines?)
+        -> (page: PDFPage?, outcome: TextLayerOutcome) {
         let reading = reading.flatMap { $0.isEmpty ? nil : $0 }
         let requireAligned: Bool
         switch TextLayerRule.decide(kind: kind, reading: reading, placeHandOnImage: options.placeHandOnImage,
@@ -477,6 +513,7 @@ struct PDFGenerator {
         guard let cg = image.decoded(), cg.width > 0,
               let vision = TextLayer.visionLines(of: cg) else { return (nil, .textPage("Vision could not read the image")) }
         guard !vision.isEmpty else { return (nil, .textPage("Vision found no lines")) }
+        visionInk = vision
         let lines = TextLayer.aligned(vision, reading: reading, aspect: Double(cg.height) / Double(cg.width))
         if requireAligned, lines.placement != .aligned {
             return (nil, .textPage("the page's kind is unknown and the reading did not align with Vision's lines"))
@@ -519,7 +556,7 @@ struct PDFGenerator {
                     if let written = writeLayer(image, lines: lines), written.unplaced == 0,
                        OutputForm.holds(written.page.string ?? "", every: reading) {
                         return (written.page, TextLayerOutcome(route: .visionLinesAligned, reason: nil,
-                                                               lines: lines.lines.count, unplaced: 0), lines, nil)
+                                                               lines: lines.lines.count, unplaced: 0), lines, vision)
                     }
                     why = "some of the reading's words are not on Vision's lines"
                 }
@@ -1119,9 +1156,12 @@ struct PDFGenerator {
     /// to prevent silent page-drop in this no-undo path).
     /// Returns any warning from the merged file's note-link pass.
     @discardableResult
-    func mergeDocumentPDFs(sourcePDFs: [URL], outputURL: URL, catalogueIdentity: CataloguePDFIdentity? = nil) throws -> NoteLinkReport {
+    func mergeDocumentPDFs(sourcePDFs: [URL], outputURL: URL, catalogueIdentity: CataloguePDFIdentity? = nil,
+                           linkPrintedNotes: Bool = true, firstPageScans: [URL: PDFNoteLinkWriter.Scan] = [:])
+        throws -> NoteLinkReport {
         try Task.checkCancellation()
-        let (sources, pageHeaders) = try Self.mergeMetadata(sourcePDFs)
+        let (sources, pageHeaders, scans) = try Self.mergeMetadata(
+            sourcePDFs, linkPrintedNotes: linkPrintedNotes, firstPageScans: firstPageScans)
         let pageCount = sources.reduce(0) { $0 + $1.count }
         let mustKeepAnnotations = sources.contains(where: \.annotated)
         // Quartz supplies the pair-only path when there are no annotations to carry.
@@ -1131,7 +1171,7 @@ struct PDFGenerator {
                 return try SearchableArchival.write(sourcePDFs,
                                                     pageHeaders: pageHeaders ?? Array(repeating: nil, count: pageCount),
                                                     to: outputURL, budget: budget, catalogueIdentity: catalogueIdentity,
-                                                    linkPrintedNotes: true)
+                                                    linkPrintedNotes: linkPrintedNotes, noteScans: scans)
             } catch {
                 try Task.checkCancellation()
                 if mustKeepAnnotations { throw error }
@@ -1139,7 +1179,8 @@ struct PDFGenerator {
             }
         }
         return try Self.writeQuartz(to: outputURL, pageCount: pageCount, pageHeaders: pageHeaders,
-                                    catalogueIdentity: catalogueIdentity, linkPrintedNotes: true) { context in
+                                    catalogueIdentity: catalogueIdentity, linkPrintedNotes: linkPrintedNotes,
+                                    noteScans: scans) { context in
             for source in sources {
                 try Task.checkCancellation()
                 try autoreleasepool {
@@ -1167,9 +1208,12 @@ struct PDFGenerator {
         let annotated: Bool
     }
 
-    private static func mergeMetadata(_ sourcePDFs: [URL]) throws -> ([MergeSource], [String?]?) {
+    private static func mergeMetadata(
+        _ sourcePDFs: [URL], linkPrintedNotes: Bool, firstPageScans: [URL: PDFNoteLinkWriter.Scan]
+    ) throws -> ([MergeSource], [String?]?, [Int: PDFNoteLinkWriter.Scan]) {
         var sources: [MergeSource] = []
         var headers: [String?] = []
+        var scans: [Int: PDFNoteLinkWriter.Scan] = [:]
         var openImage: URL?
         for (n, url) in sourcePDFs.enumerated() {
             try Task.checkCancellation()
@@ -1181,6 +1225,25 @@ struct PDFGenerator {
                 if let carried, carried.count != count { throw PDFError.sourceUnreadable(url) }
                 let roles = carried.map { PDFPageRole.roles(carried: $0, pageCount: count) } ?? PDFPageRole.pairs(count)
                 if n < sourcePDFs.count - 1, roles.last == .image, openImage == nil { openImage = url }
+                if linkPrintedNotes {
+                    for index in roles.indices where roles[index] != .text {
+                        let mergedIndex = headers.count + index
+                        // Header fallback also gates PDFs written before a resumed run could retain in-memory lines.
+                        let header: PDFPageHeader?
+                        if roles[index] == .searchable {
+                            header = carried?[index].flatMap { PDFHeaderParser.parse($0).header }
+                        } else if roles.indices.contains(index + 1), roles[index + 1] == .text {
+                            header = doc.page(at: index + 1).flatMap { PDFHeaderParser.parse($0).header }
+                        } else {
+                            header = nil
+                        }
+                        if !allowsNoteLinks(kind: header?.kind?.rawValue, classification: header?.classification) {
+                            scans[mergedIndex] = .skip
+                        } else if index == 0 {
+                            scans[mergedIndex] = firstPageScans[url]
+                        }
+                    }
+                }
                 let annotated = (0..<count).contains { doc.page(at: $0)?.annotations.isEmpty == false }
                 sources.append(MergeSource(url: url, count: count, carried: carried, annotated: annotated))
                 headers.append(contentsOf: carried ?? Array(repeating: nil, count: count))
@@ -1189,7 +1252,7 @@ struct PDFGenerator {
         let pageHeaders: [String?]? = headers.contains { $0 != nil } ? headers : nil
         // A carried list would pair a trailing image with the next source's page.
         if pageHeaders != nil, let openImage { throw PDFError.sourceUnreadable(openImage) }
-        return (sources, pageHeaders)
+        return (sources, pageHeaders, scans)
     }
 }
 

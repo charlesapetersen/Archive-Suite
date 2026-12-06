@@ -8,7 +8,7 @@ import VisionOCRKit
 /// The optional printed-note pass can leave a usable PDF even when it could not finish.
 struct NoteLinkReport: Equatable, Sendable {
     enum Failure: String, Codable, Sendable {
-        case missingQPDF, unreadablePDF, scanTimedOut, patchFailed
+        case missingQPDF, unreadablePDF, scanTimedOut, patchFailed, mergeUnavailable
 
         var message: String {
             switch self {
@@ -16,6 +16,7 @@ struct NoteLinkReport: Equatable, Sendable {
             case .unreadablePDF: return "the PDF could not be opened for note linking"
             case .scanTimedOut: return "the scan for printed notes ran out of time"
             case .patchFailed: return "the new links could not be saved and verified"
+            case .mergeUnavailable: return "the pages could not be assembled for note linking"
             }
         }
     }
@@ -37,6 +38,11 @@ struct NoteLinkReport: Equatable, Sendable {
 
 /// Adds only verified, borderless intra-document links to a private PDF/A candidate.
 enum PDFNoteLinkWriter {
+    /// Scan policy at a zero-based physical PDF page index. An absent entry gets a fresh read.
+    enum Scan: Equatable, Sendable {
+        case skip
+        case cached([PrintedNoteLinks.Line])
+    }
     private struct ObjectGraph {
         let pages: [String]
         let objects: [String: [String: Any]]
@@ -85,21 +91,29 @@ enum PDFNoteLinkWriter {
 
     /// Keep the original staged PDF if the optional link pass fails. Cancellation stops publication.
     static func linkedCandidate(_ base: URL, budget: PDFChildBudget,
-                                preReadLines: [Int: [PrintedNoteLinks.Line]] = [:],
+                                scans: [Int: Scan] = [:],
                                 qpdf: URL? = CompressedPage.qpdf,
                                 read: ((CGPDFPage, Int) throws -> PrintedNoteLinks.Page?)? = nil)
         throws -> (url: URL, report: NoteLinkReport) {
         try Task.checkCancellation()
-        guard let qpdf else { return (base, NoteLinkReport(failure: .missingQPDF)) }
         guard let doc = PDFDocument(url: base), let ref = doc.documentRef else {
             return (base, NoteLinkReport(failure: .unreadablePDF))
         }
         let reader: (CGPDFPage, Int) throws -> PrintedNoteLinks.Page? = read ?? { scan, index in
-            try PrintedNoteLinks.read(scan, index: index, cachedLines: preReadLines[index])
+            let lines: [PrintedNoteLinks.Line]?
+            if case .cached(let cached)? = scans[index] { lines = cached } else { lines = nil }
+            return try PrintedNoteLinks.read(scan, index: index, cachedLines: lines)
         }
-        let scanIndices = PDFPageRole.roles(of: doc).enumerated().compactMap { $0.element == .text ? nil : $0.offset }
-        var remaining = scanIndices[...]
-        var evidence: [PrintedNoteLinks.Page] = []
+        let roles = PDFPageRole.roles(of: doc)
+        let scanIndices = roles.indices.filter { roles[$0] != .text }
+        let eligible = scanIndices.filter { scans[$0] != .skip }
+        guard !eligible.isEmpty else { return (base, .init()) }
+        guard let qpdf else { return (base, NoteLinkReport(failure: .missingQPDF)) }
+        var remaining = eligible[...]
+        // Skipped scans still occupy their physical positions in this book's notes and bibliography search.
+        var evidence = scanIndices.filter { scans[$0] == .skip }.map {
+            PrintedNoteLinks.Page(index: $0, lines: [], markers: [], raisedLabels: [], toPDF: .identity)
+        }
         var unread: Set<Int> = []
         do {
             while let index = remaining.first {

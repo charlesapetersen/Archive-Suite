@@ -24,7 +24,17 @@ enum OutputMeasureTestDriver {
               let output = env["OUTPUT_MEASURE_OUT"], let report = env["OUTPUT_MEASURE_REPORT"] else { return }
         didRun = true
         Task { @MainActor in
-            await run(input: URL(fileURLWithPath: input), output: URL(fileURLWithPath: output))
+            let input = URL(fileURLWithPath: input, isDirectory: true)
+            let output = URL(fileURLWithPath: output, isDirectory: true)
+            if env["OUTPUT_MEASURE_NOTE_LINK_MERGE"] == "1" {
+                do {
+                    lines = try await PDFGenerator.runWorker { try measureNoteLinkMerge(input: input, output: output) }
+                } catch {
+                    check("note-link merge measurement", false, error.localizedDescription)
+                }
+            } else {
+                await run(input: input, output: output)
+            }
             lines.append(failures == 0 ? "ALL PASS" : "FAILURES \(failures)")
             try? lines.joined(separator: "\n").appending("\n").write(toFile: report, atomically: true, encoding: .utf8)
         }
@@ -36,6 +46,59 @@ enum OutputMeasureTestDriver {
 
     private static func size(_ url: URL) -> Int {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? -1
+    }
+
+    /// One directory of scratch JPEGs per work, in scan order. Generate the real component PDFs once,
+    /// then time only the production merge using the same components for both arms.
+    nonisolated private static func measureNoteLinkMerge(input: URL, output: URL) throws -> [String] {
+        let fm = FileManager.default
+        try fm.createDirectory(at: output, withIntermediateDirectories: true)
+        let works = try fm.contentsOfDirectory(at: input, includingPropertiesForKeys: [.isDirectoryKey])
+            .filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard !works.isEmpty else { throw PDFError.sourceUnreadable(input) }
+
+        let generator = PDFGenerator()
+        let model = LLMModel.appleVisionModels[0]
+        let result = OCRResult(text: nil, classification: .documentStart, errorMessage: nil, errorCode: nil)
+        let layer = PDFGenerator.TextLayerOptions(straighten: false)
+        var report = ["MERGE\twork\tscans\tcached scans\tmode\tseconds"]
+        for work in works {
+            let images = try fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)
+                .filter { ["jpg", "jpeg"].contains($0.pathExtension.lowercased()) }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            guard !images.isEmpty else { throw PDFError.sourceUnreadable(work) }
+            let staging = try PDFGenerator.stagingDirectory(in: output)
+            defer { try? fm.removeItem(at: staging) }
+            var scans: [URL: PDFNoteLinkWriter.Scan] = [:]
+            let parts = try images.enumerated().map { index, image in
+                let pdf = staging.appendingPathComponent("\(index).pdf")
+                let written = try autoreleasepool {
+                    try generator.generateOutput(
+                        imageURL: image, result: result, model: model, outputURL: pdf, pageKind: .printed,
+                        textLayer: layer, linkPrintedNotes: true, deferNoteLinks: true)
+                }
+                guard written.imagePage == .embedded else { throw PDFError.sourceUnreadable(image) }
+                scans[pdf] = written.noteScan
+                return pdf
+            }
+            let merged = staging.appendingPathComponent("merged.pdf")
+            for (mode, cache) in [("cold", [:]), ("cached", scans)] {
+                let start = ProcessInfo.processInfo.systemUptime
+                let result = try generator.mergeDocumentPDFs(sourcePDFs: parts, outputURL: merged,
+                                                              linkPrintedNotes: true, firstPageScans: cache)
+                let seconds = ProcessInfo.processInfo.systemUptime - start
+                guard !result.hasWarning, PDFDocument(url: merged)?.pageCount == parts.count * 2 else {
+                    throw PDFError.writeFailed
+                }
+                let line = "MERGE\t\(work.lastPathComponent)\t\(parts.count)\t\(cache.count)\t\(mode)\t"
+                    + String(format: "%.2f", seconds)
+                report.append(line)
+                NSLog("%@", line)
+                try fm.removeItem(at: merged)
+            }
+        }
+        return report
     }
 
     static func run(input: URL, output: URL) async {

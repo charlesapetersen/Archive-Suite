@@ -154,7 +154,9 @@ enum ProcessorManualReviewFiling {
         let policy = try ProcessorManualReviewPolicy.frozen(in: draft)
         let sizing = SessionProcessingConfig.runSizing()
         let resolver = await SettingsLayerStore.shared.resolver(at: parent)
-        var textLayer = PDFGenerator.TextLayerOptions.from(resolver.resolveAll())
+        let settings = resolver.resolveAll()
+        let linkNotes = SettingsKey.linksPrintedNotes(settings)
+        var textLayer = PDFGenerator.TextLayerOptions.from(settings)
         // Each reviewed photo keeps its image page and separate text page.
         textLayer.searchableFor = []
         let id = UUID()
@@ -180,7 +182,8 @@ enum ProcessorManualReviewFiling {
             let name = filename(for: group, ordinal: offset + 1)
             let result = try await prepareGroup(group, filename: name, box: context.box, folder: context.folder,
                                                 sources: sources, input: input, workspace: working,
-                                                cache: draftDirectory, policy: policy, sizing: sizing, textLayer: textLayer)
+                                                cache: draftDirectory, policy: policy, sizing: sizing,
+                                                textLayer: textLayer, linkPrintedNotes: linkNotes)
             items.append(result.item)
             files.append(result.file)
         }
@@ -424,11 +427,12 @@ enum ProcessorManualReviewFiling {
     private static func prepareGroup(_ group: Group, filename: String, box: String?, folder: String?,
                                      sources: [UUID: ManualReviewSource], input: URL, workspace: URL,
                                      cache: URL, policy: ProcessorManualReviewPolicy, sizing: SessionProcessingConfig.RunSizing,
-                                     textLayer: PDFGenerator.TextLayerOptions) async throws
+                                     textLayer: PDFGenerator.TextLayerOptions, linkPrintedNotes: Bool) async throws
         -> (item: Item, file: PreparedFile) {
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
         let prepared = workspace.appendingPathComponent(identity.fileID.uuidString + ".pdf")
         var partURLs: [URL] = []
+        var scans: [URL: PDFNoteLinkWriter.Scan] = [:]
         defer { for part in partURLs { try? FileManager.default.removeItem(at: part) } }
         var sourcePages: [ProcessorCatalogueRecord.SourcePage] = []
         var originalCopies: [ProcessorPreservationFiling.LogicalPage] = []
@@ -465,8 +469,9 @@ enum ProcessorManualReviewFiling {
                 localAgentModelName: reading.status == .notRequested ? "OCR not requested" : nil,
                 pdfImageMB: sizing.pdfImageMB, textColumns: sizing.textColumns,
                 textLayer: reading.status == .read ? textLayer : nil,
-                linkPrintedNotes: false, textPageNotice: reading.status.textPageNotice
+                linkPrintedNotes: linkPrintedNotes, deferNoteLinks: true, textPageNotice: reading.status.textPageNotice
             )
+            scans[part] = output.noteScan
             guard !output.imagePage.isPlaceholder else { throw ProcessorManualReviewFailure.invalidPhoto(originalName) }
             let sourcePage = ProcessorCatalogueRecord.SourcePage(roles: ["image", "text"])
             sourcePages.append(sourcePage)
@@ -478,7 +483,8 @@ enum ProcessorManualReviewFiling {
         }
 
         let noteLinks = try PDFGenerator().mergeDocumentPDFs(
-            sourcePDFs: partURLs, outputURL: prepared, catalogueIdentity: identity)
+            sourcePDFs: partURLs, outputURL: prepared, catalogueIdentity: identity,
+            linkPrintedNotes: linkPrintedNotes, firstPageScans: scans)
         guard let pdf = PDFDocument(url: prepared), pdf.pageCount == sourcePages.count * 2,
               pdf.documentRef.flatMap(CataloguePDFIdentity.identity(in:)) == identity else {
             throw ProcessorManualReviewFailure.invalidPreparedPDF(filename)

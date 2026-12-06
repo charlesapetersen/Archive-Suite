@@ -527,7 +527,10 @@ final class LiveCaptureProcessor: ObservableObject {
         }
     }
 
-    func releaseSettingsSnapshot() { config = nil }
+    func releaseSettingsSnapshot() {
+        config = nil
+        lockedLinkPrintedNotes = nil
+    }
     /// W46.ent-feature-live — the layered settings the names policy reads (names ranked, "No names"), resolved for the
     /// session's output folder at its first finalize and kept for the session, as a Process Files run freezes them.
     /// Reset with the config and on Clear.
@@ -537,6 +540,7 @@ final class LiveCaptureProcessor: ObservableObject {
     /// reloads/relaunch until Clear, so one Live session never dates documents with two different numeric orders.
     private var lockedDayFirst: Bool?
     private var lockedDateBounds: SessionDateBounds?
+    private var lockedLinkPrintedNotes: Bool?
     /// W49.proc-gemma-external-switch (owner, 2026-11-26) — staged box/folder marker groups whose Gemma label read
     /// was deferred to Finish so local page-OCR sessions make at most one model switch per batch.
     private(set) var deferredGemmaLabelGroups: Set<String> = []
@@ -882,6 +886,7 @@ final class LiveCaptureProcessor: ObservableObject {
         for r in manifest.retained { retained[r.groupId] = r }   // enables the rotation review after resume
         if let savedDayFirst = manifest.sessionDayFirst { lockedDayFirst = savedDayFirst }
         lockedDateBounds = manifest.sessionDateBounds
+        lockedLinkPrintedNotes = manifest.linkPrintedNotes
         if let savedDeferred = manifest.deferredGemmaLabelGroups {
             deferredGemmaLabelGroups = Set(savedDeferred)
         }
@@ -1133,7 +1138,7 @@ final class LiveCaptureProcessor: ObservableObject {
         }
         // Persist the cleaned state BEFORE re-processing, so a crash mid-retry leaves a consistent
         // manifest (failed segments removed) rather than a half-updated one.
-        persistManifest()
+        persistManifest(retrying: !toReprocess.isEmpty)
         for gid in toReprocess {
             guard let group = session.groups.first(where: { $0.id == gid }) else { continue }
             for p in group.photos { photoIngested(p) }
@@ -1571,7 +1576,7 @@ final class LiveCaptureProcessor: ObservableObject {
         // it, so every PDF write and the manifest write failed: the segment staged with no output, and the
         // next Finish blamed the output folder. Re-create it at the one point every segment write passes.
         ensureStagingDirectory(stagingDir)
-        let linkPrintedNotes = liveSettings(config)[SettingsKey.linkPrintedNotes.rawValue]?.value.bool ?? true
+        let linkPrintedNotes = liveLinkPrintedNotes(config)
         let exportTablesAsCSV = liveSettings(config)[SettingsKey.exportTablesAsCSV.rawValue]?.value.bool ?? false
 
         var outcome = await Task.detached(priority: .userInitiated) { () -> StagedSegment in
@@ -1772,6 +1777,14 @@ final class LiveCaptureProcessor: ObservableObject {
             entitySettings = values
         }
         return entitySettings ?? [:]
+    }
+
+    /// Keep the session's switch across settings reloads, OCR retries, and staged regeneration.
+    private func liveLinkPrintedNotes(_ config: SessionProcessingConfig?) -> Bool {
+        if let lockedLinkPrintedNotes { return lockedLinkPrintedNotes }
+        let enabled = SettingsKey.linksPrintedNotes(config.map(liveSettings))
+        if config != nil { lockedLinkPrintedNotes = enabled }
+        return enabled
     }
 
     /// The session's effective numeric date order (`numericDatesDayFirst`), locked on first resolution.
@@ -2107,6 +2120,7 @@ final class LiveCaptureProcessor: ObservableObject {
         let fm = FileManager.default
         let pdfGen = PDFGenerator()
         var pdfURLs: [URL] = []
+        var scans: [URL: PDFNoteLinkWriter.Scan] = [:]
         var pdfReadings: [String?] = []
         var imageURLs: [URL] = []
         var placeholderSources: [URL] = []
@@ -2114,7 +2128,8 @@ final class LiveCaptureProcessor: ObservableObject {
         var layerNotes: [String] = []
         var unreadImageOnlyPages = 0
         var unreadScanNotes: [NoteLinkNotice] = []
-        let linkPerPage = linkPrintedNotes && Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: pages.count)
+        let writablePages = type == .document ? pages.filter { !holdsForOCR($0.result) }.count : pages.count
+        let defersNoteLinks = !Self.linkPrintedNotesPerPage(doMerge: doMerge, pageCount: writablePages)
         var cataloguePages: [(identity: CataloguePDFIdentity, page: ProcessorCatalogueRecord.SourcePage,
                               failed: Bool, quality: String?, intake: ProcessorPreservationFiling.Intake?)] = []
         // W3.cap-r1 — the app's OWN colour for this segment (the user's colour for a box/folder, if any;
@@ -2144,7 +2159,8 @@ final class LiveCaptureProcessor: ObservableObject {
                 localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
                 pdfImageMB: pdfImageMB, textColumns: textColumns, textLayer: textLayer,
                 // W42.stroke-weight-processor: a live capture is the phone's photo.
-                photographed: true, catalogueIdentity: identity, linkPrintedNotes: linkPerPage),
+                photographed: true, catalogueIdentity: identity, linkPrintedNotes: linkPrintedNotes,
+                deferNoteLinks: defersNoteLinks),
                 fm.fileExists(atPath: stagedPDF.path) else { continue }
             // W23.h5 — the PDF exists, but does it hold the SCAN? `.placeholder` means it doesn't, so this
             // page's source photo is the only copy of the image and finalize must keep it.
@@ -2167,6 +2183,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 untaggedOutputs.append(stagedPDF)
             }
             pdfURLs.append(stagedPDF)
+            scans[stagedPDF] = output.noteScan
             if exportTablesAsCSV { pdfReadings.append(settled.text) }
             let sourcePage = ProcessorCatalogueRecord.SourcePage(
                 roles: output.form == .searchable ? ["searchable"] : ["image", "text"])
@@ -2197,7 +2214,8 @@ final class LiveCaptureProcessor: ObservableObject {
             let mergedURL = stagingDir.appendingPathComponent(base + "_merged.pdf")
             do {
                 let mergedLinks = try pdfGen.mergeDocumentPDFs(sourcePDFs: pdfURLs, outputURL: mergedURL,
-                                                               catalogueIdentity: mergedIdentity)
+                                                               catalogueIdentity: mergedIdentity,
+                                                               linkPrintedNotes: linkPrintedNotes, firstPageScans: scans)
                 unreadScanNotes = []
                 if let details = mergedLinks.details() {
                     unreadScanNotes.append(NoteLinkNotice(name: mergedURL.lastPathComponent, report: mergedLinks))
@@ -2220,7 +2238,17 @@ final class LiveCaptureProcessor: ObservableObject {
                 for u in pdfURLs { try? fm.removeItem(at: u) }
                 pdfURLs = [mergedURL]
                 merged = true
-            } catch { /* keep the individual PDFs if merge fails */ }
+            } catch {
+                // The component PDFs remain staged and retain their own catalogue records and tags.
+                NSLog("ArchiveProcessor: Live Capture kept the individual PDFs after a merge error (%@)",
+                      error.localizedDescription)
+            }
+        }
+        if !merged && linkPrintedNotes && defersNoteLinks {
+            for pdf in pdfURLs where scans[pdf] != .skip {
+                let report = NoteLinkReport(failure: .mergeUnavailable)
+                unreadScanNotes.append(NoteLinkNotice(name: pdf.lastPathComponent, report: report))
+            }
         }
 
         // Wait for the merge verdict. Its output gets one CSV of the successful pages' readings,
@@ -2427,12 +2455,13 @@ final class LiveCaptureProcessor: ObservableObject {
         var clearToken: String? = nil
         var sessionDayFirst: Bool? = nil
         var sessionDateBounds: SessionDateBounds? = nil
+        var linkPrintedNotes: Bool? = nil
         var deferredGemmaLabelGroups: [String]? = nil
         let fingerprint: String
 
         init(staged: [StagedSegment], retained: [RetainedSegment], clearToken: String? = nil,
              sessionDayFirst: Bool? = nil, sessionDateBounds: SessionDateBounds? = nil,
-             deferredGemmaLabelGroups: [String]? = nil) {
+             deferredGemmaLabelGroups: [String]? = nil, linkPrintedNotes: Bool? = nil) {
             self.schemaVersion = Self.currentSchemaVersion
             self.staged = staged
             self.retained = retained
@@ -2440,20 +2469,23 @@ final class LiveCaptureProcessor: ObservableObject {
             self.sessionDayFirst = sessionDayFirst
             self.sessionDateBounds = sessionDateBounds
             self.deferredGemmaLabelGroups = deferredGemmaLabelGroups
+            self.linkPrintedNotes = linkPrintedNotes
             // An encoding failure must leave a record that fails closed on reload, never a valid digest for
             // placeholder bytes. The outer persist then also declines to write if those same values cannot
             // encode, but this keeps the integrity rule total.
             self.fingerprint = Self.fingerprint(schemaVersion: schemaVersion, staged: staged,
                                                 retained: retained, clearToken: clearToken,
                                                 sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
-                                                deferredGemmaLabelGroups: deferredGemmaLabelGroups) ?? ""
+                                                deferredGemmaLabelGroups: deferredGemmaLabelGroups,
+                                                linkPrintedNotes: linkPrintedNotes) ?? ""
         }
 
         var hasValidFingerprint: Bool {
             guard let expected = Self.fingerprint(schemaVersion: schemaVersion, staged: staged,
                                                   retained: retained, clearToken: clearToken,
                                                   sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
-                                                  deferredGemmaLabelGroups: deferredGemmaLabelGroups) else {
+                                                  deferredGemmaLabelGroups: deferredGemmaLabelGroups,
+                                                  linkPrintedNotes: linkPrintedNotes) else {
                 return false
             }
             return fingerprint == expected
@@ -2467,18 +2499,21 @@ final class LiveCaptureProcessor: ObservableObject {
             let sessionDayFirst: Bool?
             let sessionDateBounds: SessionDateBounds?
             let deferredGemmaLabelGroups: [String]?
+            let linkPrintedNotes: Bool?
         }
 
         private static func fingerprint(
             schemaVersion: Int, staged: [StagedSegment], retained: [RetainedSegment], clearToken: String?,
-            sessionDayFirst: Bool?, sessionDateBounds: SessionDateBounds?, deferredGemmaLabelGroups: [String]?
+            sessionDayFirst: Bool?, sessionDateBounds: SessionDateBounds?, deferredGemmaLabelGroups: [String]?,
+            linkPrintedNotes: Bool?
         ) -> String? {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
             let payload = FingerprintPayload(schemaVersion: schemaVersion, staged: staged,
                                              retained: retained, clearToken: clearToken,
                                              sessionDayFirst: sessionDayFirst, sessionDateBounds: sessionDateBounds,
-                                             deferredGemmaLabelGroups: deferredGemmaLabelGroups)
+                                             deferredGemmaLabelGroups: deferredGemmaLabelGroups,
+                                             linkPrintedNotes: linkPrintedNotes)
             guard let data = try? encoder.encode(payload) else { return nil }
             return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         }
@@ -2489,7 +2524,8 @@ final class LiveCaptureProcessor: ObservableObject {
         staged stagedOverride: [StagedSegment]? = nil,
         retained retainedOverride: [String: RetainedSegment]? = nil,
         clearToken: String? = nil,
-        synchronize: Bool = false
+        synchronize: Bool = false,
+        retrying: Bool = false
     ) -> Bool {
         guard !stagingManifestBlocked else { return false }
         let records = stagedOverride ?? staged
@@ -2500,9 +2536,12 @@ final class LiveCaptureProcessor: ObservableObject {
         // not whichever order retained records happened to be visited in this process.
         let retainedRecords = retainedValues.sorted { $0.groupId < $1.groupId }
         let deferredLabels = deferredGemmaLabelGroups.isEmpty ? nil : deferredGemmaLabelGroups.sorted()
+        // A retry can have an empty staging roster until its source photos are processed again.
+        let carriesNoteSetting = clearToken == nil && (!records.isEmpty || !retainedRecords.isEmpty || retrying)
         let manifest = StagingManifest(staged: records, retained: retainedRecords, clearToken: clearToken,
                                        sessionDayFirst: lockedDayFirst, sessionDateBounds: lockedDateBounds,
-                                       deferredGemmaLabelGroups: deferredLabels)
+                                       deferredGemmaLabelGroups: deferredLabels,
+                                       linkPrintedNotes: carriesNoteSetting ? lockedLinkPrintedNotes : nil)
         do {
             // A full Finish trashed the directory and the session went on (W40.fix-processor-after-finish-not-
             // processed). A backstop: `finalizeSegment` re-creates it before every write that reaches here, and
@@ -2846,6 +2885,7 @@ final class LiveCaptureProcessor: ObservableObject {
             // Use the exact inputs handed to the file writer again when labelling the regenerated record.
             let regenInputs = Dictionary(uniqueKeysWithValues: segments.map { ($0.groupId, $0) })
             let previousTablePDFs = Dictionary(uniqueKeysWithValues: self.staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
+            let linkNotes = self.liveLinkPrintedNotes(self.config)
             let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
                 segments.map { seg in
                     Self.writeSegmentFiles(groupId: seg.groupId, type: seg.type,
@@ -2865,6 +2905,7 @@ final class LiveCaptureProcessor: ObservableObject {
                                            dateIsUserSet: seg.dateIsUserSet ?? false,
                                            subjectsAreUserSet: seg.subjectsAreUserSet ?? false,
                                            keepPreservationCopies: seg.keepPreservationCopies ?? false,
+                                           linkPrintedNotes: linkNotes,
                                            exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
                                            previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
                 }
@@ -3143,6 +3184,7 @@ final class LiveCaptureProcessor: ObservableObject {
             let regenKeys = Dictionary(uniqueKeysWithValues: chosenRegen.map { ($0.groupId, liveCollectionKey(for: $0.groupId)) })
             let previousTablePDFs = Dictionary(uniqueKeysWithValues: staged.map { ($0.groupId, $0.pdfsWithTableCSV) })
             let startedGeneration = clearGeneration
+            let linkNotes = liveLinkPrintedNotes(config)
             Task { [weak self] in
                 let regenerated: [StagedSegment] = await Task.detached { () -> [StagedSegment] in
                     chosenRegen.map { seg in
@@ -3163,6 +3205,7 @@ final class LiveCaptureProcessor: ObservableObject {
                                                dateIsUserSet: seg.dateIsUserSet ?? false,
                                                subjectsAreUserSet: seg.subjectsAreUserSet ?? false,
                                                keepPreservationCopies: seg.keepPreservationCopies ?? false,
+                                               linkPrintedNotes: linkNotes,
                                                exportTablesAsCSV: seg.exportTablesAsCSV ?? false,
                                                previousTablePDFs: previousTablePDFs[seg.groupId] ?? [])
                     }
@@ -3612,6 +3655,7 @@ final class LiveCaptureProcessor: ObservableObject {
         entitySettings = nil
         lockedDayFirst = nil
         lockedDateBounds = nil
+        lockedLinkPrintedNotes = nil
         deferredGemmaLabelGroups.removeAll()
         chosenRedatedGroups.removeAll()
         // W3.cap-r3-fu9 — the per-item sheet targets are session state too, and they are now an INPUT to the
@@ -3974,6 +4018,19 @@ final class LiveCaptureProcessor: ObservableObject {
     nonisolated static func keptUnprocessedCount(_ kept: [StagedSegment]) -> Int {
         kept.filter { $0.pdfURLs.isEmpty || $0.pagesComplete == false }.count
     }
+
+#if DEBUG
+    nonisolated static func _testStageNoteLinkSegment(_ pages: [(URL, OCRResult)], in stagingDir: URL,
+                                                    model: LLMModel, linkPrintedNotes: Bool = true) -> StagedSegment {
+        writeSegmentFiles(groupId: "T", type: .document, collectionKey: "T", order: 0,
+                          pages: pages.map { PageWork(sourceURL: $0.0, result: $0.1, quality: nil) },
+                          baseTags: [], doMerge: true, model: model, gatewayName: nil, localAgentDisplayName: nil,
+                          localAgentModelName: nil, stagingDir: stagingDir, catalogueTags: GeneratedTags(),
+                          boxLabelText: nil, outputImageFile: false, pdfImageMB: 0, exportedImageMB: 0,
+                          textColumns: 1, taggingMode: .none, stampUnread: false,
+                          linkPrintedNotes: linkPrintedNotes)
+    }
+#endif
 
     /// Test-only ($0, no OCR/session): stage a real segment from real image files and report which source
     /// photos came back flagged as placeholder-backed (W23.h5). This closes the last link the two pure

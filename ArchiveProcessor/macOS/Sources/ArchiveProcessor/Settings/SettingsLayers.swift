@@ -227,6 +227,9 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     static let straightenReadingCopy = SettingsKey(rawValue: "straightenReadingCopy")
     /// W49.note-link-processing-cost: toggle for printed footnote/endnote link detection on output PDFs (on by default).
     static let linkPrintedNotes = SettingsKey(rawValue: "linkPrintedNotes")
+    static func linksPrintedNotes(_ settings: [String: ResolvedSetting]?) -> Bool {
+        settings?[linkPrintedNotes.rawValue]?.value.bool ?? linkPrintedNotes.defaultValue.bool ?? true
+    }
     /// W49.proc-table-csv: export form/table pages as a sibling RFC 4180 CSV alongside the output PDF (off by default).
     static let exportTablesAsCSV = SettingsKey(rawValue: "exportTablesAsCSV")
     /// Placement's one switch (note 05, the settings sheet's rules tab): handwritten text on the page image.

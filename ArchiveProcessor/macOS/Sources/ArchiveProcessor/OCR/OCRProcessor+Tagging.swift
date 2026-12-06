@@ -270,6 +270,7 @@ extension OCRProcessor {
         textPageOnlyOutputs = []
         searchableFormNotes = []
         noteLinkWarnings = []
+        outputNoteScans = [:]
         tableCSVFailures = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
@@ -1461,6 +1462,7 @@ extension OCRProcessor {
                         let (imageMB, columns) = (outputSettings.pdfImageMB, outputSettings.textColumns)
                         let layerOptions = textLayerOptions
                         let identity = catalogueWriteIdentity(for: outputURL)
+                        let linkNotes = linksPrintedNotes
                         let output = try await PDFGenerator.runWorker {
                             try PDFGenerator().generateOutput(
                                 imageURL: imageURL, result: updated, model: model, outputURL: outputURL,
@@ -1473,7 +1475,7 @@ extension OCRProcessor {
                                 textLayer: layerOptions,
                                 sourceFormat: OutputForm.format(ofExtension: source.pathExtension),
                                 photographed: CompressedPage.isCameraPhoto(source),   // W42.stroke-weight-processor
-                                catalogueIdentity: identity
+                                catalogueIdentity: identity, linkPrintedNotes: linkNotes
                             )
                         }
                         guard !Task.isCancelled else { return false }
@@ -1481,6 +1483,7 @@ extension OCRProcessor {
                         recordTextLayer(output.layer, formFallback: output.formFallback, compression: output.compression,
                                     compressedNote: output.compressedNote, forSource: source)
                         recordNoteLinks(output.noteLinks, forSource: source)
+                        if outputSettings.mergeDocuments { outputNoteScans[outputURL] = output.noteScan }
                     } catch is CancellationError {
                         return false
                     } catch {
@@ -2625,10 +2628,16 @@ extension OCRProcessor {
         tagWriter: MergedTagWriter? = nil
     ) async {
         let multiPageSegments = multiPageSegmentsForMerge(files: files)
+        defer { outputNoteScans.removeAll() }
         guard !multiPageSegments.isEmpty else { return }
 
         statusMessage = "Merging \(multiPageSegments.count) multi-page documents…"
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
+        let linkNotes = linksPrintedNotes
+        let skippedSources: Set<URL> = linkNotes ? Set(jobs.compactMap { job in
+            guard let result = job.result, !PDFGenerator.allowsNoteScan(for: result) else { return nil }
+            return job.sourceURL
+        }) : []
 
         for (segIdx, segment) in multiPageSegments.enumerated() {
             guard !Task.isCancelled else { return }
@@ -2654,8 +2663,14 @@ extension OCRProcessor {
                 let candidate = staging.appendingPathComponent("merged.pdf")
                 // A merged document is a file of its own: its own identity, in the one write (W49.proc-identity-at-write).
                 let identity = catalogueWriteIdentity(for: mergeDirectory.appendingPathComponent(baseName + "_merged.pdf"))
+                let scans = mergeInputs.reduce(into: [URL: PDFNoteLinkWriter.Scan]()) { scans, input in
+                    scans[input.derivative] = outputNoteScans[input.derivative]
+                        ?? (skippedSources.contains(input.intake) ? .skip : nil)
+                }
                 let noteLinks = try await PDFGenerator.runWorker(priority: .utility) {
-                    try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate, catalogueIdentity: identity)
+                    try PDFGenerator().mergeDocumentPDFs(sourcePDFs: sourcePDFs, outputURL: candidate,
+                                                         catalogueIdentity: identity, linkPrintedNotes: linkNotes,
+                                                         firstPageScans: scans)
                 }
                 guard !Task.isCancelled, segment.pdfURLs.compactMap({ outputURLMap[$0] }) == sourcePDFs,
                       mergeParent() == mergeDirectory else { return }
