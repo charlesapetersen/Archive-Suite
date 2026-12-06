@@ -5,8 +5,8 @@ import ArchiveNotesCore
 // NoteExport.swift — File ▸ Export… and File ▸ Print… for notes and extracts (W49.notes-export-print).
 //
 // A library is a package whose `.md` files sit in UUID folders, so before this a note could leave the app only
-// by copy and paste. Export writes each item as its own file in a folder the user chooses; Print sends the same
-// rendering to the print system.
+// by copy and paste. Export writes separate or combined documents in a folder the user chooses; Print sends
+// the same rendering to the print system.
 //
 // What it writes and where:
 //  * Only NEW files and folders, in the chosen folder. Nothing is ever replaced: a name already there gets
@@ -18,7 +18,7 @@ import ArchiveNotesCore
 //    inline-image read seam, so a reference that escapes the item's own `assets/` is never followed.
 //
 // Every format starts from one Markdown text per item (`NoteExportComposer.markdown`): the title, the date and
-// the tags, the leading prose, then each source block with a visible "Source:" line in place of its
+// the tags, saved Zotero references, the leading prose, then each source block with a visible "Source:" line in place of its
 // `<!-- block: -->` header, which other Markdown readers hide and Word would show as raw markup.
 
 /// The formats File ▸ Export… offers.
@@ -55,6 +55,19 @@ enum NoteExportFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum NoteExportGrouping: String {
+    case separate, listOrder, chronological
+
+    func ordered(_ sources: [NoteExportSource]) -> [NoteExportSource] {
+        guard self == .chronological else { return sources }
+        // Use the list's archival date key (including partial dates), with undated items last.
+        // Swift's stable sort preserves list order within the same date.
+        return sources.sorted {
+            ($0.item.sortDate ?? Int.max) < ($1.item.sortDate ?? Int.max)
+        }
+    }
+}
+
 /// One item as Export and Print read it: the stored item, its folder in the library (the base its `assets/`
 /// references resolve against) and the date as the list shows it.
 struct NoteExportSource: Sendable {
@@ -81,6 +94,9 @@ enum NoteExportComposer {
         if !meta.isEmpty { head += "\n\n" + meta.joined(separator: "  \n") }
 
         var parts = [head]
+        if !item.zotero.isEmpty {
+            parts.append("## Zotero References\n\n" + item.zotero.map(zoteroReferenceLine).joined(separator: "\n"))
+        }
         // A typed line shaped like a block header is held unescaped in memory; escaped again here, as the file
         // writes it, so it stays text instead of becoming a source chip (or a hidden comment in other readers).
         if let leading = trimmedTrailingNewlines(BlockParser.escapingHeaderLines(item.trailingBodyRaw ?? "")),
@@ -94,6 +110,18 @@ enum NoteExportComposer {
             }
         }
         return parts.joined(separator: "\n\n") + "\n"
+    }
+
+    private static func zoteroReferenceLine(_ reference: ZoteroRef) -> String {
+        let citation = reference.citation?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let cachedText = escapeInline(citation)
+        if let link = ZoteroSelectLink.parse(reference.selectLink)?.selectLink {
+            // The address stays visible on paper and is also a link in formats that support it.
+            return cachedText.isEmpty ? "- <\(link)>" : "- \(cachedText) <\(link)>"
+        }
+        let storedLink = reference.selectLink.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = escapeInline(storedLink.isEmpty ? reference.itemKey : storedLink)
+        return cachedText.isEmpty ? "- \(address)" : "- \(cachedText) \(address)"
     }
 
     /// The visible provenance line that stands in for a block's header: its label, page and link.
@@ -122,22 +150,12 @@ enum NoteExportComposer {
         }
     }
 
-    /// Every `![alt](path)` in `markdown`, in order, read with the editor's own grammar (`InlineImageMarkdown`).
-    static func imageReferences(in markdown: String) -> [(alt: String, path: String)] {
-        let ns = markdown as NSString
-        return InlineImageMarkdown.pattern.matches(in: markdown, range: NSRange(location: 0, length: ns.length))
-            .map { match in
-                (InlineImageMarkdown.unescapeAlt(ns.substring(with: match.range(at: 1))),
-                 InlineImageMarkdown.decodeDestination(ns.substring(with: match.range(at: 2))))
-            }
-    }
-
     /// Backslash-escape the characters that would turn a title, date or label into styling or a link.
     static func escapeInline(_ text: String) -> String {
         var out = ""
         for ch in text {
-            if "\\`*_[]<>#|".contains(ch) { out.append("\\") }
-            out.append(ch == "\n" || ch == "\r" ? " " : ch)
+            if "\\`*_[]<>#|&~".contains(ch) { out.append("\\") }
+            out.append(ch.isNewline ? " " : ch)
         }
         return out
     }
@@ -397,8 +415,7 @@ enum NoteExportDestination {
     }
 }
 
-/// Writes the files. Each item becomes one file named after its title; a Markdown note that has images becomes a
-/// folder holding the `.md` and an `assets/` folder, so its `assets/…` links keep working unchanged.
+/// Writes separate or combined documents. Markdown with images gets a folder with the document and its assets.
 @MainActor
 enum NoteExportWriter {
 
@@ -416,31 +433,38 @@ enum NoteExportWriter {
 
     /// Write every source into `folder` as `format`. Returns what was written, in order.
     static func export(_ sources: [NoteExportSource], as format: NoteExportFormat, into folder: URL,
-                       storeRoot: URL?, archiveRoots: [URL],
+                       storeRoot: URL?, archiveRoots: [URL], grouping: NoteExportGrouping = .separate,
                        fileManager: FileManager = .default) throws -> [URL] {
         if let why = NoteExportDestination.refusal(for: folder, storeRoot: storeRoot, archiveRoots: archiveRoots) {
             throw ExportError.refused(why)
         }
-        var written: [URL] = []
-        for source in sources {
-            let base = NoteExportComposer.fileName(for: source.displayTitle)
-            switch format {
-            case .markdown:
-                written.append(try writeMarkdown(source, base: base, into: folder, fileManager: fileManager))
-            case .pdf:
-                written.append(try writeNew(try NoteExportRenderer.pdfData([source]), base: base, ext: "pdf", into: folder))
-            case .plainText:
-                let text = NoteExportRenderer.plainText([source])
-                written.append(try writeNew(Data(text.utf8), base: base, ext: "txt", into: folder))
-            case .richText, .word:
-                let text = NoteExportRenderer.attributed([source], embedImages: false)
-                let type: NSAttributedString.DocumentType = format == .word ? .officeOpenXML : .rtf
-                let data = try text.data(from: NSRange(location: 0, length: text.length),
-                                         documentAttributes: [.documentType: type])
-                written.append(try writeNew(data, base: base, ext: format.fileExtension, into: folder))
-            }
+        if grouping != .separate, sources.count > 1 {
+            return [try write(grouping.ordered(sources), as: format, base: "Combined Notes", into: folder,
+                              fileManager: fileManager)]
         }
-        return written
+        return try sources.map { source in
+            let base = NoteExportComposer.fileName(for: source.displayTitle)
+            return try write([source], as: format, base: base, into: folder, fileManager: fileManager)
+        }
+    }
+
+    private static func write(_ sources: [NoteExportSource], as format: NoteExportFormat, base: String,
+                              into folder: URL, fileManager: FileManager) throws -> URL {
+        let data: Data
+        switch format {
+        case .markdown:
+            return try writeMarkdown(sources, base: base, into: folder, fileManager: fileManager)
+        case .pdf:
+            data = try NoteExportRenderer.pdfData(sources)
+        case .plainText:
+            data = Data(NoteExportRenderer.plainText(sources).utf8)
+        case .richText, .word:
+            let text = NoteExportRenderer.attributed(sources, embedImages: false)
+            let type: NSAttributedString.DocumentType = format == .word ? .officeOpenXML : .rtf
+            data = try text.data(from: NSRange(location: 0, length: text.length),
+                                 documentAttributes: [.documentType: type])
+        }
+        return try writeNew(data, base: base, ext: format.fileExtension, into: folder)
     }
 
     /// A free name for `base` in `folder`: "Name.ext", then "Name 2.ext", … The caller's write is what claims it.
@@ -481,35 +505,51 @@ enum NoteExportWriter {
         throw ExportError.noName(base)
     }
 
-    private static func writeMarkdown(_ source: NoteExportSource, base: String, into folder: URL,
+    private static func writeMarkdown(_ sources: [NoteExportSource], base: String, into folder: URL,
                                       fileManager: FileManager) throws -> URL {
-        let markdown = NoteExportComposer.markdown(source)
-        // Only the images this item owns: a reference outside its `assets/` (or a missing file) is left as written.
-        // Two spellings of one file (`assets/x.png`, `assets/./x.png`) are copied once, under each spelling's own
-        // path only when that path is new, so a second copy never meets the first.
+        let combined = sources.count > 1
         var assets: [(path: String, url: URL)] = []
-        var targets: Set<String> = []
-        for ref in NoteExportComposer.imageReferences(in: markdown) {
-            guard case .resolved(let url) = AssetPathResolver.resolve(ref.path, inItemDirectory: source.itemDirectory)
-            else { continue }
-            let target = ref.path.split(separator: "/").filter { $0 != "." }.joined(separator: "/").lowercased()
-            guard targets.insert(target).inserted else { continue }
-            assets.append((ref.path, url))
+        let documents = sources.enumerated().map { index, source in
+            let original = NoteExportComposer.markdown(source)
+            let markdown = NSMutableString(string: original)
+            let matches = InlineImageMarkdown.pattern.matches(
+                in: original, range: NSRange(location: 0, length: markdown.length))
+            let imageOffsets = combined && !matches.isEmpty ? MarkdownSourceExtensions.imageOffsets(in: original) : []
+            var targets: Set<String> = []
+            var combinedPaths: [URL: String] = [:]
+            var replacements: [(NSRange, String)] = []
+            for match in matches {
+                if combined, !imageOffsets.contains(match.range.location) { continue }
+                let range = match.range(at: 2)
+                let path = InlineImageMarkdown.decodeDestination(markdown.substring(with: range))
+                guard case .resolved(let url) = AssetPathResolver.resolve(path, inItemDirectory: source.itemDirectory),
+                      (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+                else { continue }
+                if !combined {
+                    let target = path.split(separator: "/").filter { $0 != "." }.joined(separator: "/")
+                    if targets.insert(target.lowercased()).inserted { assets.append((target, url)) }
+                } else {
+                    // Each note has its own namespace; distinct files with the same name also stay distinct.
+                    let target = combinedPaths[url] ??
+                        "assets/note-\(index + 1)/\(combinedPaths.count + 1)/\(url.lastPathComponent)"
+                    if combinedPaths.updateValue(target, forKey: url) == nil { assets.append((target, url)) }
+                    replacements.append((range, InlineImageMarkdown.destination(target)))
+                }
+            }
+            for (range, destination) in replacements.reversed() { markdown.replaceCharacters(in: range, with: destination) }
+            return markdown as String
         }
+        let markdown = documents.joined(separator: "\n---\n\n")
         guard !assets.isEmpty else {
             return try writeNew(Data(markdown.utf8), base: base, ext: "md", into: folder)
         }
         let noteFolder = try makeNewFolder(base, in: folder, fileManager: fileManager)
-        _ = try writeNew(Data(markdown.utf8), base: base, ext: "md", into: noteFolder)
         for asset in assets {
-            // The path passed the resolver's syntactic gate: `assets/`-rooted, no `..`, not absolute.
-            var target = noteFolder
-            for component in asset.path.split(separator: "/") where component != "." {
-                target.appendPathComponent(String(component))
-            }
+            let target = noteFolder.appendingPathComponent(asset.path)
             try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fileManager.copyItem(at: asset.url, to: target)
         }
+        _ = try writeNew(Data(markdown.utf8), base: base, ext: "md", into: noteFolder)
         return noteFolder
     }
 }

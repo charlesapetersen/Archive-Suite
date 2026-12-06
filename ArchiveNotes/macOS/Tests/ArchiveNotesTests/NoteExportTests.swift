@@ -90,6 +90,83 @@ struct NoteExportTests {
         #expect(NoteExportComposer.fileName(for: String(repeating: "x", count: 300)).count == 120)
     }
 
+    @Test func exportOptionsDefaultToSeparateAndOfferBothOrdersForMultipleItems() {
+        let single = NoteExportOptions(count: 1, initialFormat: .pdf)
+        #expect(!single.combine.isDescendant(of: single))
+        #expect(single.format == .pdf)
+        #expect(single.grouping == .separate)
+
+        let multiple = NoteExportOptions(count: 2, initialFormat: .markdown)
+        #expect(multiple.combine.isDescendant(of: multiple))
+        #expect(!multiple.order.isEnabled)
+        #expect(multiple.grouping == .separate)
+        multiple.combine.performClick(nil)
+        #expect(multiple.order.isEnabled)
+        #expect(multiple.grouping == .listOrder)
+        multiple.order.selectItem(withTitle: "Oldest First")
+        #expect(multiple.grouping == .chronological)
+        multiple.combine.performClick(nil)
+        #expect(!multiple.order.isEnabled)
+        #expect(multiple.grouping == .separate)
+    }
+
+    @Test func zoteroReferencesAppearInEveryExportFormatAndPrint() throws {
+        let scratch = try Scratch()
+        var note = item("References", leading: "The note body.")
+        let personalLink = "zotero://select/library/items/ABCDEFGH"
+        let groupLink = "zotero://select/groups/42/items/1234ABCD"
+        note.zotero = [
+            ZoteroRef(selectLink: personalLink, itemKey: "ABCDEFGH", library: .user,
+                      citation: "Jess Sue [ed.]. *Trade*\r\nPress."),
+            ZoteroRef(selectLink: groupLink, itemKey: "1234ABCD", library: .group(42), kind: .attachment,
+                      citation: "   "),
+        ]
+        let src = try source(note, in: scratch)
+        let expectedMarkdown = """
+            # References
+
+            Date: Mar 12, 1958
+
+            ## Zotero References
+
+            - Jess Sue \\[ed.\\]. \\*Trade\\* Press. <\(personalLink)>
+            - <\(groupLink)>
+
+            The note body.
+
+            """
+        #expect(NoteExportComposer.markdown(src) == expectedMarkdown)
+
+        for format in NoteExportFormat.allCases {
+            let urls = try NoteExportWriter.export([src], as: format, into: scratch.out,
+                                                   storeRoot: scratch.store, archiveRoots: [])
+            let url = try #require(urls.first)
+            let exported = try exportedText(url, as: format)
+            if format == .markdown {
+                #expect(exported == expectedMarkdown)
+            } else {
+                for phrase in ["Zotero References", "Jess Sue [ed.]. *Trade* Press.", "ABCDEFGH", "1234ABCD",
+                               "The note body."] {
+                    #expect(exported.contains(phrase), "\(format) should include \(phrase): \(exported)")
+                }
+            }
+        }
+        let print = NoteExportRenderer.attributed([src], embedImages: true)
+        #expect(print.string.contains("Jess Sue [ed.]. *Trade* Press."))
+        for address in [personalLink, groupLink] {
+            let range = (print.string as NSString).range(of: address)
+            try #require(range.location != NSNotFound)
+            #expect(print.attribute(.link, at: range.location, effectiveRange: nil) as? URL == URL(string: address))
+        }
+    }
+
+    @Test func zoteroReferenceWithAnEmptyLinkStillShowsItsKey() {
+        var note = item("Orphaned")
+        note.zotero = [ZoteroRef(selectLink: "", itemKey: "ABCDEFGH", library: .user)]
+        let src = NoteExportSource(item: note, itemDirectory: URL(fileURLWithPath: "/unused"), dateText: nil)
+        #expect(NoteExportComposer.markdown(src) == "# Orphaned\n\n## Zotero References\n\n- ABCDEFGH\n")
+    }
+
     // MARK: - Writing
 
     @Test func markdownWithoutImagesIsOneFile() throws {
@@ -164,8 +241,8 @@ struct NoteExportTests {
         for folder in [scratch.store, scratch.store.appendingPathComponent("items"), alias,
                        archive, archive.appendingPathComponent("Box 1")] {
             #expect(throws: NoteExportWriter.ExportError.self, "\(folder.path) must be refused") {
-                try NoteExportWriter.export(sources, as: .plainText, into: folder,
-                                            storeRoot: scratch.store, archiveRoots: [archive])
+                try NoteExportWriter.export(sources + sources, as: .plainText, into: folder,
+                                            storeRoot: scratch.store, archiveRoots: [archive], grouping: .listOrder)
             }
         }
         #expect(!FileManager.default.fileExists(atPath: archive.appendingPathComponent("Note.txt").path))
@@ -175,7 +252,81 @@ struct NoteExportTests {
         #expect(NoteExportDestination.refusal(for: sibling, storeRoot: scratch.store, archiveRoots: [archive]) == nil)
     }
 
+    @Test func combinesIntoOneDocumentInListOrderInEveryFormat() throws {
+        let scratch = try Scratch()
+        let sources = [try source(item("Second Title", leading: "Body of the second note."), in: scratch),
+                       try source(item("First Title", leading: "Body of the first note."), in: scratch)]
+        for format in NoteExportFormat.allCases {
+            let urls = try NoteExportWriter.export(sources, as: format, into: scratch.out,
+                                                   storeRoot: scratch.store, archiveRoots: [], grouping: .listOrder)
+            #expect(urls.map(\.lastPathComponent) == ["Combined Notes.\(format.fileExtension)"])
+            let text = try exportedText(try #require(urls.first), as: format)
+            let second = try #require(text.range(of: "Body of the second note."))
+            let first = try #require(text.range(of: "Body of the first note."))
+            #expect(second.lowerBound < first.lowerBound, "\(format) should follow list order")
+        }
+    }
+
+    @Test func chronologicalExportKeepsDateTiesInListOrderAndPutsUndatedItemsLast() throws {
+        let scratch = try Scratch()
+        var undated = item("Undated")
+        undated.date = nil
+        undated.datePrecision = nil
+        var old = item("Earliest")
+        old.date = "1902"
+        old.datePrecision = .year
+        let sources = try [undated, item("Tie B"), item("Tie A"), old].map { try source($0, in: scratch) }
+        let urls = try NoteExportWriter.export(sources, as: .markdown, into: scratch.out,
+                                               storeRoot: scratch.store, archiveRoots: [], grouping: .chronological)
+        let markdown = try exportedText(try #require(urls.first), as: .markdown)
+        #expect(markdown.split(separator: "\n").filter { $0.hasPrefix("# ") } ==
+                ["# Earliest", "# Tie B", "# Tie A", "# Undated"])
+    }
+
+    @Test func combinedMarkdownResolvesSameNamedImagesAgainstTheirOwnNotes() throws {
+        let scratch = try Scratch()
+        let file = "photo (1).png"
+        let code = "`![literal](<assets/\(file)>)`"
+        let first = item("First", leading: "É \(code) ![First](<assets/\(file)>) ![Repeat](<assets/./\(file)>)")
+        let second = item("Second", leading: "![Second](<assets/\(file)>) ![Missing](assets/missing.png)")
+        let otherImage = Data("second image fixture".utf8)
+        let sources = [try source(first, in: scratch, assets: [file: Self.png]),
+                       try source(second, in: scratch, assets: [file: otherImage])]
+        let firstExport = try NoteExportWriter.export(sources, as: .markdown, into: scratch.out,
+                                                       storeRoot: scratch.store, archiveRoots: [], grouping: .listOrder)
+        let secondExport = try NoteExportWriter.export(sources.reversed(), as: .markdown, into: scratch.out,
+                                                        storeRoot: scratch.store, archiveRoots: [], grouping: .listOrder)
+        #expect(scratch.names() == ["Combined Notes", "Combined Notes 2"])
+        for (exports, expected, repeatNote) in [(firstExport, [Self.png, otherImage], 1),
+                                               (secondExport, [otherImage, Self.png], 2)] {
+            let folder = try #require(exports.first)
+            #expect(scratch.names(folder) == ["Combined Notes.md", "assets"])
+            let markdown = try exportedText(folder.appendingPathComponent("Combined Notes.md"), as: .markdown)
+            #expect(markdown.contains("![Missing](assets/missing.png)"))
+            #expect(markdown.contains(code))
+            #expect(markdown.contains("![Repeat](<assets/note-\(repeatNote)/1/\(file)>)"))
+            for (index, bytes) in expected.enumerated() {
+                let path = "assets/note-\(index + 1)/1/\(file)"
+                #expect(markdown.contains("(<\(path)>)"))
+                #expect(try Data(contentsOf: folder.appendingPathComponent(path)) == bytes)
+            }
+        }
+    }
+
     // MARK: - The formats
+
+    private func exportedText(_ url: URL, as format: NoteExportFormat) throws -> String {
+        switch format {
+        case .markdown, .plainText:
+            return try String(contentsOf: url, encoding: .utf8)
+        case .richText, .word:
+            let type: NSAttributedString.DocumentType = format == .word ? .officeOpenXML : .rtf
+            return try NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil).string
+        case .pdf:
+            let pdf = try #require(PDFDocument(url: url))
+            return try #require(pdf.string)
+        }
+    }
 
     @Test func plainTextRichTextAndWordKeepTheTextAndMarkTheImages() throws {
         let scratch = try Scratch()
@@ -186,13 +337,7 @@ struct NoteExportTests {
             let url = try #require(try NoteExportWriter.export([src], as: format, into: scratch.out,
                                                                storeRoot: scratch.store, archiveRoots: []).first)
             #expect(url.pathExtension == format.fileExtension)
-            let text: String
-            switch format {
-            case .plainText: text = try String(contentsOf: url, encoding: .utf8)
-            default:
-                let type: NSAttributedString.DocumentType = format == .word ? .officeOpenXML : .rtf
-                text = try NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil).string
-            }
+            let text = try exportedText(url, as: format)
             for expected in ["Formats", "A bold claim.", "[Image: Map of Europe]", "Source: Box 1 · letter.pdf, p. 2",
                              "From the page.", "Mar 12, 1958"] {
                 #expect(text.contains(expected), "\(format) should contain “\(expected)”: \(text)")
@@ -288,13 +433,17 @@ struct NoteExportTests {
         try await org.load(storeRoot: scratch.store)
         let store = NoteStore(root: scratch.store)
         let model = NotesModel(organization: org, index: index, noteStore: store)
-        let first = item("First", leading: "one"), second = item("Second", leading: "two")
+        var first = item("First", leading: "one")
+        first.zotero = [ZoteroRef(selectLink: "zotero://select/library/items/ABCDEFGH", itemKey: "ABCDEFGH",
+                                 library: .user, citation: "Saved Zotero citation")]
+        let second = item("Second", leading: "two")
         _ = try await store.create(first)
         _ = try await store.create(second)
         let missing = UUID()
         let (sources, failed) = await model.exportSources(for: [second.id, missing, first.id])
         #expect(sources.map(\.item.title) == ["Second", "First"])
         #expect(sources[0].itemDirectory == NoteStore.itemDir(root: scratch.store, id: second.id))
+        #expect(sources.last.map(NoteExportComposer.markdown)?.contains("Saved Zotero citation") == true)
         #expect(failed == [missing.uuidString])
         #expect(model.storeRootURL == scratch.store)
         await index.close()

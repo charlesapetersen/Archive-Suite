@@ -108,6 +108,34 @@ enum MarkdownSourceExtensions {
         pattern: #"^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$"#
     )
 
+    /// Source offsets of real inline images, so combined Markdown can keep paths in code and escaped text literal.
+    static func imageOffsets(in markdown: String) -> Set<Int> {
+        guard markdown.contains("!["), let parser = cmark_parser_new(CMARK_OPT_FOOTNOTES) else { return [] }
+        defer { cmark_parser_free(parser) }
+        _ = registered
+        cmark_parser_attach_syntax_extension(parser, cmark_find_syntax_extension("table"))
+        let byteCount = markdown.utf8.count
+        markdown.withCString { cmark_parser_feed(parser, $0, byteCount) }
+        guard let root = cmark_parser_finish(parser) else { return [] }
+        defer { cmark_node_free(root) }
+        guard let iterator = cmark_iter_new(root) else { return [] }
+        defer { cmark_iter_free(iterator) }
+
+        let source = SourceLines(markdown)
+        var offsets: Set<Int> = []
+        while true {
+            let event = cmark_iter_next(iterator)
+            if event == CMARK_EVENT_DONE { break }
+            guard event == CMARK_EVENT_ENTER, let node = cmark_iter_get_node(iterator),
+                  cmark_node_get_type(node) == CMARK_NODE_IMAGE,
+                  let offset = source.offset(line: Int(cmark_node_get_start_line(node)),
+                                             byteColumn: Int(cmark_node_get_start_column(node)))
+            else { continue }
+            offsets.insert(offset)
+        }
+        return offsets
+    }
+
     static func prepare(_ markdown: String) -> Prepared {
         let hasTasks = markdown.contains("[ ]") || markdown.contains("[x]") || markdown.contains("[X]")
         let hasTables = markdown.contains("|") && markdown.contains("-")
@@ -267,15 +295,20 @@ enum MarkdownSourceExtensions {
             ranges = lines
         }
 
-        func tail(line: Int, byteColumn: Int) -> (text: String, offset: Int, length: Int)? {
+        func offset(line: Int, byteColumn: Int) -> Int? {
             guard line > 0, line <= ranges.count, byteColumn > 0 else { return nil }
             let range = ranges[line - 1]
             let value = text.substring(with: range)
             guard let byte = value.utf8.index(value.utf8.startIndex, offsetBy: byteColumn - 1,
                                              limitedBy: value.utf8.endIndex),
                   let start = String.Index(byte, within: value) else { return nil }
-            let offset = range.location + start.utf16Offset(in: value)
-            return (String(value[start...]), offset, NSMaxRange(range) - offset)
+            return range.location + start.utf16Offset(in: value)
+        }
+
+        func tail(line: Int, byteColumn: Int) -> (text: String, offset: Int, length: Int)? {
+            guard let offset = offset(line: line, byteColumn: byteColumn) else { return nil }
+            let length = NSMaxRange(ranges[line - 1]) - offset
+            return (text.substring(with: NSRange(location: offset, length: length)), offset, length)
         }
 
         func block(start: Int, end: Int, kind: MarkdownSourceBlock) -> Edit? {

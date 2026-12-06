@@ -20931,3 +20931,10 @@ the same three lines and landing them separately would silently revert part of t
   The Notes inspector reads matching extract passages from `extract_sources` when a note is selected. Indexing and edits replace the passage rows in the item transaction, and deleting an extract removes its rows. The cache migration adds the table and marks existing extracts for a one-time reindex from Markdown while preserving folder memberships and the source files.
   A single-match lookup used 28 SQLite instructions at both 2 and 5,002 extracts, with a 0.016 ms median at the larger size. The ArchiveNotes Debug build and the ArchiveNotes, ArchiveNotesCore, and ArchiveCore unit suites passed under the shared heavy-work lock. The app test verified that an interrupted backfill resumes on reopening.
   <!-- /W52.notes-extract-back-index -->
+
+- [x] **W52.notes-export-fixes — Include note-level Zotero references in Export and Print and offer combined export [S]** · §Broader historian adoption & 1.1 feature batch — W52 (owner, 2026-12-04) (lane: notes) (uses: build,vm) — Completed 2026-12-05 (this commit).
+  Markdown, Plain Text, RTF, Word, PDF and Print show the note's saved Zotero links and any cached citations. The export uses Zotero's saved citation text.
+  File ▸ Export… and Export Listed… offer **Combine into one file** when there are several items. The default is separate files. Combined exports can follow the current list or put the oldest dated items first, with undated items at the end. Combined Markdown keeps copied images beside the document and keeps same-named images from different notes distinct.
+  The Debug build and both unit suites passed under the shared heavy-work lock. ArchiveNotes reported 285 XCTest and 1,348 Swift Testing cases with one opt-in scale test skipped. ArchiveNotesCore passed all nine cases.
+  All five focused Tart VM tests passed. They checked the Combine control in the real export dialog, a chronological export of the current folder, separate Markdown and PDF exports, and the Print panel. The export and print screenshots were inspected.
+  <!-- /W52.notes-export-fixes -->

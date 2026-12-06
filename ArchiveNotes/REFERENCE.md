@@ -162,10 +162,11 @@ macOS/Sources/ArchiveNotes/
                                    only, off in the real app, out of Release) mechanically refuse a tag
                                    write outside scratch (W8-S2 §5)
     NoteExport.swift               File ▸ Export… / Print… (W49.notes-export-print): NoteExportComposer (one
-                                   Markdown text per item; a visible "Source:" line replaces each block header),
+                                   Markdown text per item, with saved Zotero references and visible source lines),
                                    NoteExportRenderer (attributed text, PDF via a print-to-temp job, images read
-                                   through AssetPathResolver), NoteExportWriter (only NEW files, never inside the
-                                   library or an archive folder — NoteExportDestination)
+                                   through AssetPathResolver), NoteExportWriter (separate or combined documents,
+                                   with per-note asset paths in combined Markdown; NoteExportDestination guards
+                                   all writes against the library and archive folders)
     ExtractBuilder.swift           @MainActor — selection/payload → note-passage Blocks + createExtract/
                                    append (snapshot copy via NoteStore.importAsset), defaultTitle
                                    (which is also the .md FILENAME, so its stripping pass resolves
@@ -403,8 +404,8 @@ macOS/Sources/ArchiveNotes/
                                    Open (also focuses the editor) / Reveal / Copy Link (W9.b9) / Duplicate
                                    (⌘D, DuplicateNoteFlow; W49.notes-polish-small) / New from Template / Set Quality +
                                    confirmed whole-item Delete; Export… / Print… of the clicked rows
-    NoteExportFlow.swift           The folder panel (format pop-up, remembered), alerts and print panel around
-                                   NoteExport; saves every open editor first (W49.notes-export-print)
+    NoteExportFlow.swift           The folder panel (remembered format, optional Combine into one file
+                                   in list or oldest-first order), alerts and print panel. Saves every open editor first.
                                    (W9.d2); Add/Move folder and scoped Remove — the a11y/keyboard drag path (W6-S5)
     NotesWindowAccessor.swift      NSViewRepresentable reaching the hosting NSWindow (restore/remember
                                    window size, DV-1 pattern; Reader's WindowAccessor is private)

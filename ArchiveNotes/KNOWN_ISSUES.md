@@ -7,6 +7,11 @@ Fixed, changed and verified entries, and the 2026-07 build-out logs, are archive
 [`KNOWN_ISSUES_HISTORY.md`](KNOWN_ISSUES_HISTORY.md) (W49.notes-docs-hygiene, 2026-11-25). This file keeps the
 open limits, any entry whose disposition is still `(queued: …)` or `(asked: …)`, and the build/test gotchas.
 
+## ✅ FIXED (W52.notes-export-fixes, 2026-12-05) — Note-level Zotero references in Export and Print
+
+Exports and printed notes now show the saved Zotero links and any cached citations from the note inspector.
+The output uses the citation text already saved in the library. (accepted: fixed in W52.notes-export-fixes)
+
 ## ⚠️ LIMIT (W40.fix-notes-choose-store, 2026-10-29; narrowed by W49.notes-store-format, 2026-11-20) — a library inside an archive no Suite app has used is not recognised
 
 The store is an `.archivenotes` library (File ▸ New Library… / Open Library…, owner call 24). Both refuse a

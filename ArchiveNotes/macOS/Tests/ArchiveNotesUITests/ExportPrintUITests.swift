@@ -1,12 +1,14 @@
 import XCTest
 
 /// W49.notes-export-print — File ▸ Export… and Print… (⌘P) in the VM. The folder panel runs out of process, so the
-/// app takes the folder and format from `-ANUITestExportPath` / `-ANUITestExportFormat` (DEBUG) and the rest of the
-/// route is the real one: the menu item, the selection it reads, the save of open edits and the writer. The export
+/// app takes the folder, format and grouping from DEBUG arguments. The rest of the route is the real one:
+/// the menu item, the selection it reads, the save of open edits and the writer. The export
 /// folder is a sibling of the scratch fixture (`AN-GUI-Export`), the one other path the runner may write.
 final class ExportPrintUITests: NotesFixtureUITestCase {
 
     private var exportFormat = "markdown"
+    private var exportGrouping = "separate"
+    private var usesFolderPanel = false
 
     static let exportPath: String = {
         URL(fileURLWithPath: canonicalFixturePath).deletingLastPathComponent()
@@ -14,7 +16,8 @@ final class ExportPrintUITests: NotesFixtureUITestCase {
     }()
 
     override var extraLaunchArguments: [String] {
-        ["-ANUITestExportPath", Self.exportPath, "-ANUITestExportFormat", exportFormat]
+        usesFolderPanel ? [] : ["-ANUITestExportPath", Self.exportPath, "-ANUITestExportFormat", exportFormat,
+                                "-ANUITestExportGrouping", exportGrouping]
     }
 
     private func freshExportFolder() throws {
@@ -88,6 +91,61 @@ final class ExportPrintUITests: NotesFixtureUITestCase {
         }
     }
 
+    func testFileMenuCombinesListedNotesInChronologicalOrder() throws {
+        exportGrouping = "chronological"
+        try freshExportFolder()
+        try withFixture {
+            XCTAssertTrue(mainWindow.waitForExistence(timeout: 10))
+            XCTAssertTrue(waitForIndexReady(timeout: 20))
+            let reading = mainWindow.descendants(matching: .any).matching(identifier: "an.sidebar.folder")
+                .matching(NSPredicate(format: "value ==[c] %@", "Reading")).firstMatch
+            XCTAssertTrue(reading.waitForExistence(timeout: 10))
+            reading.click()
+            let export = fileMenuItem("Export Listed…")
+            XCTAssertTrue(export.waitForExistence(timeout: 5))
+            XCTAssertTrue(export.isEnabled)
+            export.click()
+
+            let folder = URL(fileURLWithPath: Self.exportPath).appendingPathComponent("Combined Notes")
+            let document = folder.appendingPathComponent("Combined Notes.md")
+            XCTAssertTrue(pollUntil(timeout: 15) { FileManager.default.fileExists(atPath: document.path) },
+                          "the listed items should be in one Markdown document: \(exported())")
+            XCTAssertEqual(exported(), ["Combined Notes"])
+            let markdown = try String(contentsOf: document, encoding: .utf8)
+            let dated = try XCTUnwrap(markdown.range(of: "# Moore on Intel culture"))
+            let undated = try XCTUnwrap(markdown.range(of: "# My First Note"))
+            XCTAssertLessThan(dated.lowerBound, undated.lowerBound, "the dated note should come first")
+            XCTAssertFalse(markdown.contains("Lovelace paper"), "a note outside Reading should be omitted")
+            XCTAssertTrue(FileManager.default.fileExists(
+                atPath: folder.appendingPathComponent("assets/note-1/1/p1-thumb.png").path))
+        }
+    }
+
+    func testListedExportShowsCombineInTheFolderPanel() throws {
+        usesFolderPanel = true
+        try withFixture {
+            XCTAssertTrue(mainWindow.waitForExistence(timeout: 10))
+            XCTAssertTrue(waitForIndexReady(timeout: 20))
+            let export = fileMenuItem("Export Listed…")
+            XCTAssertTrue(export.waitForExistence(timeout: 5))
+            XCTAssertTrue(export.isEnabled)
+            export.click()
+
+            let checkbox = app.checkBoxes["an.export.combine"].firstMatch
+            let hasCheckbox = checkbox.waitForExistence(timeout: 8)
+            saveShot("combine-panel", XCUIScreen.main.screenshot())
+            XCTAssertTrue(hasCheckbox, "the Export Listed folder panel should offer Combine into one file")
+            guard hasCheckbox else { return }
+            let order = app.popUpButtons["an.export.order"].firstMatch
+            XCTAssertTrue(order.exists)
+            XCTAssertFalse(order.isEnabled, "order only applies to a combined export")
+            checkbox.click()
+            XCTAssertTrue(order.isEnabled)
+            saveShot("combine-enabled", XCUIScreen.main.screenshot())
+            app.typeKey(.escape, modifierFlags: [])
+        }
+    }
+
     /// File ▸ Print… opens the print panel on the note's window; Cancel prints nothing.
     func testPrintOpensThePrintPanel() throws {
         try withFixture {
@@ -113,9 +171,13 @@ final class ExportPrintUITests: NotesFixtureUITestCase {
     }
 
     private func shot(_ name: String, _ window: XCUIElement? = nil) {
+        saveShot(name, (window ?? mainWindow).screenshot())
+    }
+
+    private func saveShot(_ name: String, _ screenshot: XCUIScreenshot) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-export-\(name).png")
         do {
-            try (window ?? mainWindow).screenshot().pngRepresentation.write(to: url, options: .atomic)
+            try screenshot.pngRepresentation.write(to: url, options: .atomic)
             print("[shot] export-\(name): wrote \(url.path)")
         } catch {
             print("[shot] export-\(name): could not write \(url.path) — \(error)")

@@ -5,9 +5,8 @@ import AppKit
 @MainActor
 enum NoteExportFlow {
 
-    /// Ask for a folder and a format, then write `ids` there. A UI test names the folder and the format in its
-    /// launch arguments instead (`-ANUITestExportPath`, `-ANUITestExportFormat`), since the folder panel runs
-    /// out of process.
+    /// Ask for a folder, format and grouping, then write `ids` there. UI tests can supply those choices as
+    /// launch arguments because the folder panel runs out of process.
     static func export(_ ids: [UUID], model: NotesModel, registry: EditorFlushRegistry, archiveRoots: [URL]) async {
         guard !ids.isEmpty else { NSSound.beep(); return }
         let window = NSApp.keyWindow
@@ -18,15 +17,17 @@ enum NoteExportFlow {
                   window: window)
             return
         }
-        guard let (folder, format) = await chooseDestination(count: sources.count, window: window) else { return }
+        guard let (folder, format, grouping) = await chooseDestination(count: sources.count, window: window) else { return }
         UserDefaults.standard.set(format.rawValue, forKey: NoteExportFormat.defaultsKey)
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
         do {
             let written = try NoteExportWriter.export(sources, as: format, into: folder,
-                                                      storeRoot: model.storeRootURL, archiveRoots: archiveRoots)
-            let noun = written.count == 1 ? "item" : "items"
-            model.statusMessage = "Exported \(written.count) \(noun) as \(format.title) to “\(folder.lastPathComponent)”."
+                                                      storeRoot: model.storeRootURL, archiveRoots: archiveRoots,
+                                                      grouping: grouping)
+            let noun = sources.count == 1 ? "item" : "items"
+            let combined = sources.count > written.count ? " together" : ""
+            model.statusMessage = "Exported \(sources.count) \(noun)\(combined) as \(format.title) to “\(folder.lastPathComponent)”."
             if !failed.isEmpty {
                 alert("Some items could not be read and were not exported.", detail: failed.joined(separator: ", "),
                       window: window)
@@ -63,12 +64,15 @@ enum NoteExportFlow {
         }
     }
 
-    private static func chooseDestination(count: Int, window: NSWindow?) async -> (URL, NoteExportFormat)? {
+    private static func chooseDestination(count: Int, window: NSWindow?) async
+        -> (URL, NoteExportFormat, NoteExportGrouping)? {
 #if DEBUG
         if let path = UserDefaults.standard.string(forKey: "ANUITestExportPath"), !path.isEmpty {
             let format = UserDefaults.standard.string(forKey: "ANUITestExportFormat")
                 .flatMap(NoteExportFormat.init(rawValue:)) ?? NoteExportFormat.remembered()
-            return (URL(fileURLWithPath: path, isDirectory: true), format)
+            let grouping = UserDefaults.standard.string(forKey: "ANUITestExportGrouping")
+                .flatMap(NoteExportGrouping.init(rawValue:)) ?? .separate
+            return (URL(fileURLWithPath: path, isDirectory: true), format, grouping)
         }
 #endif
         let panel = NSOpenPanel()
@@ -79,21 +83,10 @@ enum NoteExportFlow {
         panel.prompt = "Export"
         panel.title = "Export"
         panel.message = count == 1
-            ? "Choose a folder for the exported item. Nothing already in the folder is replaced."
-            : "Choose a folder for the \(count) exported items, one file each. Nothing already in the folder is replaced."
-        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        for format in NoteExportFormat.allCases {
-            popup.addItem(withTitle: format.title)
-            popup.lastItem?.representedObject = format.rawValue
-        }
-        popup.selectItem(at: NoteExportFormat.allCases.firstIndex(of: NoteExportFormat.remembered()) ?? 0)
-        popup.setAccessibilityIdentifier("an.export.format")
-        let label = NSTextField(labelWithString: "Format:")
-        let row = NSStackView(views: [label, popup])
-        row.orientation = .horizontal
-        row.edgeInsets = NSEdgeInsets(top: 8, left: 16, bottom: 8, right: 16)
-        row.frame = NSRect(origin: .zero, size: row.fittingSize)
-        panel.accessoryView = row
+            ? "Choose a folder for the exported item."
+            : "Choose a folder for the \(count) exported items."
+        let options = NoteExportOptions(count: count, initialFormat: NoteExportFormat.remembered())
+        panel.accessoryView = options
         panel.isAccessoryViewDisclosed = true
 
         let response: NSApplication.ModalResponse
@@ -103,9 +96,7 @@ enum NoteExportFlow {
             response = panel.runModal()
         }
         guard response == .OK, let url = panel.url else { return nil }
-        let format = (popup.selectedItem?.representedObject as? String).flatMap(NoteExportFormat.init(rawValue:))
-            ?? .markdown
-        return (url, format)
+        return (url, options.format, options.grouping)
     }
 
     private static func alert(_ message: String, detail: String, window: NSWindow?) {
@@ -118,5 +109,56 @@ enum NoteExportFlow {
         } else {
             alert.runModal()
         }
+    }
+}
+
+/// The folder panel's accessory, with grouping controls only when multiple items can be combined.
+final class NoteExportOptions: NSStackView {
+    private let formatPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    let combine = NSButton(checkboxWithTitle: "Combine into one file", target: nil, action: nil)
+    let order = NSPopUpButton(frame: .zero, pullsDown: false)
+
+    var format: NoteExportFormat {
+        (formatPicker.selectedItem?.representedObject as? String).flatMap(NoteExportFormat.init(rawValue:)) ?? .markdown
+    }
+
+    var grouping: NoteExportGrouping {
+        guard combine.state == .on else { return .separate }
+        return order.indexOfSelectedItem == 1 ? .chronological : .listOrder
+    }
+
+    init(count: Int, initialFormat: NoteExportFormat) {
+        super.init(frame: .zero)
+        orientation = .vertical
+        alignment = .leading
+        spacing = 6
+        edgeInsets = NSEdgeInsets(top: 8, left: 16, bottom: 8, right: 16)
+
+        for format in NoteExportFormat.allCases {
+            formatPicker.addItem(withTitle: format.title)
+            formatPicker.lastItem?.representedObject = format.rawValue
+        }
+        formatPicker.selectItem(at: NoteExportFormat.allCases.firstIndex(of: initialFormat) ?? 0)
+        formatPicker.setAccessibilityIdentifier("an.export.format")
+        addArrangedSubview(NSStackView(views: [NSTextField(labelWithString: "Format:"), formatPicker]))
+
+        if count > 1 {
+            combine.setAccessibilityIdentifier("an.export.combine")
+            combine.target = self
+            combine.action = #selector(updateOrder)
+            order.addItems(withTitles: ["List Order", "Oldest First"])
+            order.setAccessibilityLabel("Order of combined items")
+            order.setAccessibilityIdentifier("an.export.order")
+            updateOrder()
+            addArrangedSubview(NSStackView(views: [combine, order]))
+        }
+        frame.size = fittingSize
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("Use init(count:initialFormat:)") }
+
+    @objc private func updateOrder() {
+        order.isEnabled = combine.state == .on
     }
 }
