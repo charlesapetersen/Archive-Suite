@@ -239,7 +239,7 @@ def loose_pass(expected, got, broken):
     return bool(expected) and not broken and [w for w in e if w] == [w for w in g if w]
 
 
-def score_layer(t, tl, lines, work, name):
+def score_layer(t, tl, lines, work, name, *, score_word_boxes=True):
     """Write `lines` with the lab writer (no image, the page's size), drag every scored truth line, run Find and
     read the layer's word boxes back for the word scores."""
     pdf, dj, do = work / f'{name}.pdf', work / f'{name}.drags.json', work / f'{name}.out.json'
@@ -256,8 +256,11 @@ def score_layer(t, tl, lines, work, name):
     got = {r['id']: r for r in json.loads(do.read_text())['lines']}
     tj.write_text(json.dumps({'page': t['page'], 'words': t['words']}))
     find = json.loads(run_tool([FUNCTIONAL, 'score', tj, pdf]))
-    run_tool([FUNCTIONAL, 'words', tj, pdf, hj])
-    ws = S.word_scores(t, json.loads(hj.read_text()))
+    word_scores = {}
+    if score_word_boxes:
+        run_tool([FUNCTIONAL, 'words', tj, pdf, hj])
+        ws = S.word_scores(t, json.loads(hj.read_text()))
+        word_scores = {k: ws[k] for k in ('f1@centre', 'matched@centre', 'hyp_words', 'truth_words', 'mcer@0.5')}
     per = []
     for L in scored:
         g = got.get(L['id'])
@@ -270,8 +273,7 @@ def score_layer(t, tl, lines, work, name):
     for f in (pdf, dj, do, jf, tj, hj):
         f.unlink(missing_ok=True)
     return {'lines': per, 'find_words': find['words'], 'found': find['found'], 'placed': find['placed'],
-            'f1@centre': ws['f1@centre'], 'matched@centre': ws['matched@centre'], 'hyp_words': ws['hyp_words'],
-            'truth_words': ws['truth_words'], 'mcer@0.5': ws['mcer@0.5'], 'unplaced': unplaced}
+            **word_scores, 'unplaced': unplaced}
 
 
 def page_arms(t, R):

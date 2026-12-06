@@ -72,6 +72,10 @@ It is kept current: a change that commits a measured OCR or segmentation result 
 commit (owner, 2026-10-15; the rule is in the root [`CLAUDE.md`](../CLAUDE.md)). Presentation ideas not yet
 built are in [`POTENTIAL_FEATURES.md`](POTENTIAL_FEATURES.md).
 
+The typed placement table compares ways of retaining words missed by the Apple Vision layer. It reports
+PDFKit line selection, page 1 Find recall, and recall with the highlight at the word, on the same cached
+pages and readings. [Measurement card](../ArchiveProcessor/segbench-results/place-print-vision-hybrid.md).
+
 Part 2 also reports the public/easier CREST and Lincoln segmentation boxes separately, from their frozen
 `public-segmentation/*-scores.json` files. Every supplied page was audited before collection; source gaps
 and ambiguous wrappers are disclosed beside the figures. W46.seg-lincoln-cloud-paid adds the completed

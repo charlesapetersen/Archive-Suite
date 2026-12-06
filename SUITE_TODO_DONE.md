@@ -21193,3 +21193,9 @@ the same three lines and landing them separately would silently revert part of t
   All 94 Android unit and Compose tests passed under the lock, and screenshots matched their goldens. [Build evidence and handoff for Android Drive sign-in](execution-plans/items/W50.rc-android-release.md#long-lived-key-release-apk-2026-12-06).
   No migration written: nothing to migrate.
   <!-- /W50.rc-android-release-apk-build -->
+
+- [x] **W52.place-print-vision-hybrid — Measure Vision-anchored retention of missing words on typed pages [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: segbench,processor) (uses: build) — Completed 2026-12-06 (this commit).
+  Ran three pure-Swift gap rules through PDFKit using all 40 reference readings and 39 usable Qwen3.6 27B replies, with Vision fallback checked on the failed reply. Nearest-gap retention gained 6.69 and 5.35 Find points and lost 1.57–1.82 points of strict line-drag pass across folded and unfolded line truth. Strict interpolation preserved every passing drag and gained only 0.09 Find points. The production change did not qualify. The $0 replay, 2,000-draw paired intervals and counts are in the [measurement card](ArchiveProcessor/segbench-results/place-print-vision-hybrid.md) and ArchiveOCRBench.
+  VisionOCRKit's SwiftPM release build and all 2,180 regression checks passed under the shared heavy-work lock. ArchiveOCRBench rebuilt and passed all 11 public-export tests.
+  No migration written: nothing to migrate.
+  <!-- /W52.place-print-vision-hybrid -->

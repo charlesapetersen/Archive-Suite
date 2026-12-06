@@ -84732,6 +84732,584 @@
   ],
   "bootstrap_rounds": 5000
  },
+ "vision_gap_placement": [
+  {
+   "reading": "Reference transcription",
+   "truth": "folded",
+   "candidate": "interpolated",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.19,
+    "candidate": 58.19,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 93.17,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.22,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 236,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Reference transcription",
+   "truth": "folded",
+   "candidate": "bracketed",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.19,
+    "candidate": 57.54,
+    "delta": -0.65,
+    "lo": -1.37,
+    "hi": -0.08
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 95.41,
+    "delta": 2.33,
+    "lo": 0.7,
+    "hi": 4.4
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.22,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.06
+   },
+   "extra_words": 224,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 6,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Reference transcription",
+   "truth": "folded",
+   "candidate": "nearest",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.19,
+    "candidate": 56.37,
+    "delta": -1.82,
+    "lo": -3.56,
+    "hi": -0.49
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 99.77,
+    "delta": 6.69,
+    "lo": 2.73,
+    "hi": 11.45
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.26,
+    "delta": 0.06,
+    "lo": 0.01,
+    "hi": 0.12
+   },
+   "extra_words": 775,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 15,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Reference transcription",
+   "truth": "unfolded",
+   "candidate": "interpolated",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.62,
+    "candidate": 56.62,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 93.17,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.22,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 236,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Reference transcription",
+   "truth": "unfolded",
+   "candidate": "bracketed",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.62,
+    "candidate": 56.07,
+    "delta": -0.54,
+    "lo": -1.12,
+    "hi": -0.08
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 95.41,
+    "delta": 2.33,
+    "lo": 0.7,
+    "hi": 4.4
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.22,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.06
+   },
+   "extra_words": 224,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 6,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Reference transcription",
+   "truth": "unfolded",
+   "candidate": "nearest",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.62,
+    "candidate": 55.03,
+    "delta": -1.59,
+    "lo": -3.24,
+    "hi": -0.39
+   },
+   "find": {
+    "baseline": 93.08,
+    "candidate": 99.77,
+    "delta": 6.69,
+    "lo": 2.73,
+    "hi": 11.45
+   },
+   "find_placed": {
+    "baseline": 89.2,
+    "candidate": 89.26,
+    "delta": 0.06,
+    "lo": 0.01,
+    "hi": 0.12
+   },
+   "extra_words": 775,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 15,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "folded",
+   "candidate": "interpolated",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 57.88,
+    "candidate": 57.88,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 93.44,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.62,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 232,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "folded",
+   "candidate": "bracketed",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 57.88,
+    "candidate": 57.54,
+    "delta": -0.34,
+    "lo": -0.79,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 95.51,
+    "delta": 2.17,
+    "lo": 0.48,
+    "hi": 4.1
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.6,
+    "delta": 0.01,
+    "lo": 0.0,
+    "hi": 0.02
+   },
+   "extra_words": 234,
+   "new_passing_drags": 2,
+   "lost_passing_drags": 5,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "folded",
+   "candidate": "nearest",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 57.88,
+    "candidate": 56.18,
+    "delta": -1.7,
+    "lo": -3.47,
+    "hi": -0.46
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 98.69,
+    "delta": 5.35,
+    "lo": 1.8,
+    "hi": 9.63
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.65,
+    "delta": 0.06,
+    "lo": 0.0,
+    "hi": 0.12
+   },
+   "extra_words": 835,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 17,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "unfolded",
+   "candidate": "interpolated",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 56.64,
+    "candidate": 56.64,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 93.44,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.62,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 232,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "unfolded",
+   "candidate": "bracketed",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 56.64,
+    "candidate": 56.3,
+    "delta": -0.34,
+    "lo": -0.79,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 95.51,
+    "delta": 2.17,
+    "lo": 0.48,
+    "hi": 4.1
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.6,
+    "delta": 0.01,
+    "lo": 0.0,
+    "hi": 0.02
+   },
+   "extra_words": 234,
+   "new_passing_drags": 2,
+   "lost_passing_drags": 5,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B",
+   "truth": "unfolded",
+   "candidate": "nearest",
+   "pages": 39,
+   "line_pass": {
+    "baseline": 56.64,
+    "candidate": 55.07,
+    "delta": -1.57,
+    "lo": -3.3,
+    "hi": -0.42
+   },
+   "find": {
+    "baseline": 93.34,
+    "candidate": 98.69,
+    "delta": 5.35,
+    "lo": 1.8,
+    "hi": 9.63
+   },
+   "find_placed": {
+    "baseline": 89.6,
+    "candidate": 89.65,
+    "delta": 0.06,
+    "lo": 0.0,
+    "hi": 0.12
+   },
+   "extra_words": 835,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 17,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "folded",
+   "candidate": "interpolated",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.0,
+    "candidate": 58.0,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 92.62,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.85,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 232,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "folded",
+   "candidate": "bracketed",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.0,
+    "candidate": 57.67,
+    "delta": -0.33,
+    "lo": -0.76,
+    "hi": 0.01
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 94.64,
+    "delta": 2.11,
+    "lo": 0.6,
+    "hi": 4.14
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.84,
+    "delta": 0.01,
+    "lo": 0.0,
+    "hi": 0.02
+   },
+   "extra_words": 234,
+   "new_passing_drags": 2,
+   "lost_passing_drags": 5,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "folded",
+   "candidate": "nearest",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 58.0,
+    "candidate": 56.34,
+    "delta": -1.66,
+    "lo": -3.37,
+    "hi": -0.46
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 97.74,
+    "delta": 5.22,
+    "lo": 1.81,
+    "hi": 9.77
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.89,
+    "delta": 0.06,
+    "lo": 0.0,
+    "hi": 0.13
+   },
+   "extra_words": 835,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 17,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "unfolded",
+   "candidate": "interpolated",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.27,
+    "candidate": 56.27,
+    "delta": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 92.62,
+    "delta": 0.09,
+    "lo": 0.0,
+    "hi": 0.27
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.85,
+    "delta": 0.02,
+    "lo": 0.0,
+    "hi": 0.07
+   },
+   "extra_words": 232,
+   "new_passing_drags": 0,
+   "lost_passing_drags": 0,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "unfolded",
+   "candidate": "bracketed",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.27,
+    "candidate": 55.94,
+    "delta": -0.33,
+    "lo": -0.76,
+    "hi": 0.01
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 94.64,
+    "delta": 2.11,
+    "lo": 0.6,
+    "hi": 4.14
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.84,
+    "delta": 0.01,
+    "lo": 0.0,
+    "hi": 0.02
+   },
+   "extra_words": 234,
+   "new_passing_drags": 2,
+   "lost_passing_drags": 5,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  },
+  {
+   "reading": "Qwen3.6 27B with Vision fallback",
+   "truth": "unfolded",
+   "candidate": "nearest",
+   "pages": 40,
+   "line_pass": {
+    "baseline": 56.27,
+    "candidate": 54.73,
+    "delta": -1.53,
+    "lo": -3.15,
+    "hi": -0.42
+   },
+   "find": {
+    "baseline": 92.53,
+    "candidate": 97.74,
+    "delta": 5.22,
+    "lo": 1.81,
+    "hi": 9.77
+   },
+   "find_placed": {
+    "baseline": 88.83,
+    "candidate": 88.89,
+    "delta": 0.06,
+    "lo": 0.0,
+    "hi": 0.13
+   },
+   "extra_words": 835,
+   "new_passing_drags": 1,
+   "lost_passing_drags": 17,
+   "unplaced_runs": 0,
+   "baseline_unplaced_runs": 0
+  }
+ ],
  "scorable_photos": [
   [
    "All scorable photos",

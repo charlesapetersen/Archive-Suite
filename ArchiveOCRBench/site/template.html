@@ -144,6 +144,13 @@ footer p { font-size: 13px; }
     </details>
   </section>
 
+  <section class="panel" id="typed-placement" hidden>
+    <div class="head"><h2>Find and line selection on typed pages</h2><span class="meta">Mac-local replay · $0</span></div>
+    <p class="note">Gap placement keeps the Apple Vision lines and adds runs for missing words. Find counts a hit anywhere on page 1. Find at the word also requires the highlight to touch the printed word. Values are means across pages. The 40-page Qwen replay uses Vision alone on the page with a failed reply.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Reading</th><th scope="col">Reference lines</th><th scope="col">Pages</th><th scope="col">Gap rule</th><th scope="col">Line drag</th><th scope="col">Find</th><th scope="col">Find at the word</th></tr></thead><tbody id="typed-placement-rows"></tbody></table></div>
+    <p class="note">Each cell compares the existing aligner to the trial and gives the paired 95% interval for the change in percentage points. <a href="https://github.com/charlesapetersen/Archive-Suite/blob/main/ArchiveProcessor/segbench-results/place-print-vision-hybrid.md">Measurement card and verdict</a></p>
+  </section>
+
   <div class="legend" aria-label="Chart legend">
     <span><i class="sw" style="background:var(--accent)"></i>Best value: nothing cheaper scores higher</span>
     <span><i class="sw" style="background:var(--other)"></i>Cloud panel</span>
@@ -746,6 +753,20 @@ footer p { font-size: 13px; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 const DATA = __DATA__;
+if (DATA.vision_gap_placement?.length) {
+  const rows = document.getElementById('typed-placement-rows');
+  function comparison(metric) {
+    return `${metric.baseline.toFixed(2)}% → ${metric.candidate.toFixed(2)}% (${metric.lo.toFixed(2)} to ${metric.hi.toFixed(2)} pp)`;
+  }
+  for (const row of DATA.vision_gap_placement) {
+    const tr = rows.insertRow();
+    for (const value of [row.reading, row.truth, row.pages, row.candidate,
+                         comparison(row.line_pass), comparison(row.find), comparison(row.find_placed)]) {
+      tr.insertCell().textContent = value;
+    }
+  }
+  document.getElementById('typed-placement').hidden = false;
+}
 const scorablePhotoRows = document.getElementById('scorable-photo-rows');
 for (const values of DATA.scorable_photos) {
   const row = scorablePhotoRows.insertRow();

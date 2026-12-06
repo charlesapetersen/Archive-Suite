@@ -2277,6 +2277,9 @@ def main():
     note_link_pilot = RESULTS / "gpt-note-link-vlm-pilot.json"
     if note_link_pilot.exists():
         built["note_link_vlm_pilot"] = json.loads(note_link_pilot.read_text())
+    vision_gap_placement = RESULTS / "place-print-vision-hybrid.json"
+    if vision_gap_placement.exists():
+        built["vision_gap_placement"] = json.loads(vision_gap_placement.read_text())["summary"]
     built["scorable_photos"] = table_after((RESULTS / "ocr-scorable-photos.md").read_text(), "## Matched accuracy")
     if CLAUDE_GATEWAY_OCR.exists():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())
