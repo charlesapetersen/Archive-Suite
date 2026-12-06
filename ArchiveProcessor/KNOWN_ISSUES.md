@@ -192,6 +192,10 @@ disagree, the proposal stays blank for review in Archive Reader.
 
 - A patch failure, expired scan budget, or unavailable qpdf could leave a readable PDF with missing links and no warning. Process Files, Live Capture, and Manual Review now keep the verified PDF and report the reason. When scanning stops early, the warning includes the remaining scan pages. Cancellation still stops publication. [Scratch reproduction and patched checks](../verification/evidence/processor/W49.proc-s112-verify.md). (accepted: fixed history, W49.proc-s112-verify)
 
+## FIXED (W49.proc-s117-verify) — Printed-note linking held both qpdf object graphs in memory
+
+- The writer releases the original qpdf object graph before reading the rewritten PDF. It keeps the page order and prior annotation counts needed to verify the new links. On the 500-page scratch PDF, median parent peak memory fell from 208.22 MiB to 198.98 MiB. [Scratch measurements and checks](../verification/evidence/processor/W49.proc-s117-verify.md). (accepted: fixed history, W49.proc-s117-verify)
+
 ## FIXED (W49.proc-fix-s067) — Adoption could verify a PDF changed after inventory
 
 - A same-size PDF edit could pass conversion and verification because the first content hash was taken during conversion. Inventory now records a SHA-256 fingerprint, conversion refuses a mismatch before preparing a new filing, and verification checks the current source and the filing against inventory. An inventory without a fingerprint must be rerun. The headless adoption regression covers an equal-length edit with Finder tags intact. [Original run](../old/W49.proc-arch-review-20261130.md#adoption-reproduction), [independent reproduction](../verification/evidence/processor/W49.proc-s067-verify.md). (accepted: fixed history, W49.proc-fix-s067)

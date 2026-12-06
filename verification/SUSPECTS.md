@@ -2027,7 +2027,8 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** OCR/PDFNoteLinkWriter.swift (`ObjectGraph`, `append`, `read`, `verify`); OCR/SearchableArchival.swift (`run`); VisionOCRKit/PDFChildBudget.swift (`capture`).
 - **Suspected behaviour:** `PDFNoteLinkWriter.read` requests `--json-key=qpdf` for the whole document, `PDFChildBudget.capture` reads stdout into `Data` uncapped, and `append` keeps `before` live across `after = try read(...)` and `verify` even though `verify` only needs `before.pages` and prior annotation counts on modified pages.
 - **Would confirm or clear it:** Generate synthetic PDFs with fixed link-bearing pages and growing ordinary object counts (e.g. 50/250/500 pages); measure captured JSON bytes and parent peak RSS during `PDFNoteLinkWriter.append` (links on vs. off), then release `before` after extracting its minimal verification snapshot.
-- **Status:** `open` — `W49.proc-s117-verify`.
+- **Status:** `fixed` — closed by `W49.proc-s117-verify` (this commit). Patch preparation drains the original qpdf object graph before read-back. Verification retains the original page order and prior annotation counts for modified pages.
+- **Evidence:** On the same 500-page synthetic PDF, median parent peak RSS during linking fell from 208.22 MiB to 198.98 MiB. Both qpdf captures remained about 6 MB each. Every linked run preserved the original annotations and verified the new link destinations. [Unpatched and patched results](evidence/processor/W49.proc-s117-verify.md).
 
 ### S-118 · Fast & Free preset leaves separate paid ocrPostCorrection armed
 

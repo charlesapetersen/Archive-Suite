@@ -145,11 +145,50 @@ enum PDFNoteLinkWriter {
                        qpdf: URL) throws -> URL {
         guard !links.isEmpty else { return base }
         guard let original = CGPDFDocument(base as CFURL) else { throw Failure.unreadable }
+        let dir = base.deletingLastPathComponent()
+        let patch = dir.appendingPathComponent("note-links.json")
+        let out = dir.appendingPathComponent("with-note-links.pdf")
+
+        // Drain the full pre-edit graph and temporary Foundation objects before rewriting or reading back.
+        let verification = try autoreleasepool {
+            try writePatch(links, original: original, base: base, to: patch, budget: budget, qpdf: qpdf)
+        }
+        guard let verification else { return base }
+        try SearchableArchival.run(qpdf, [base.path, "--update-from-json=" + patch.path, "--stream-data=preserve",
+                                         "--newline-before-endstream", out.path], budget: budget, allowWarnings: false)
+
+        try budget.check()
+        guard let made = CGPDFDocument(out as CFURL) else { throw Failure.unreadable }
+        let additions = verification.expected.mapValues(\.count)
+        if let diff = ReOCRPreservationCheck.appendedNoteLinkProblems(original: original, candidate: made,
+                                                                     additions: additions) {
+            throw Failure.verification(diff)
+        }
+        try autoreleasepool {
+            let after = try read(qpdf, out, budget)
+            try verify(verification.expected, before: verification.before, after: after)
+        }
+        return out
+    }
+
+    private struct VerificationSnapshot {
+        let pages: [String]
+        let annotationCounts: [Int: Int]
+    }
+
+    private struct PatchVerification {
+        let before: VerificationSnapshot
+        let expected: [Int: [[String: Any]]]
+    }
+
+    private static func writePatch(_ links: [PrintedNoteLinks.Link], original: CGPDFDocument, base: URL,
+                                   to patch: URL, budget: PDFChildBudget, qpdf: URL) throws -> PatchVerification? {
         let before = try read(qpdf, base, budget)
         guard original.numberOfPages == before.pages.count else { throw Failure.unreadable }
         var next = before.maxID + 1
         var patchObjects: [String: Any] = [:]
         var expected: [Int: [[String: Any]]] = [:]
+        var annotationCounts: [Int: Int] = [:]
         for (index, matches) in Dictionary(grouping: links, by: \.source) {
             guard before.pages.indices.contains(index), let page = original.page(at: index + 1),
                   let old = before.value(before.pages[index]) as? [String: Any] else { throw Failure.unreadable }
@@ -187,34 +226,22 @@ enum PDFNoteLinkWriter {
                 added.append(ref)
             }
             if !added.isEmpty {
+                annotationCounts[index] = entries.count
                 var updated = old
                 updated["/Annots"] = entries + added
                 patchObjects["obj:" + before.pages[index]] = ["value": updated]
             }
         }
-        guard !expected.isEmpty else { return base }
+        guard !expected.isEmpty else { return nil }
 
-        let dir = base.deletingLastPathComponent()
-        let patch = dir.appendingPathComponent("note-links.json")
-        let out = dir.appendingPathComponent("with-note-links.pdf")
         let update: [String: Any] = ["qpdf": [
             ["jsonversion": 2, "pushedinheritedpageresources": false, "calledgetallpages": false, "maxobjectid": next - 1],
             patchObjects,
         ]]
         try JSONSerialization.data(withJSONObject: update, options: .withoutEscapingSlashes)
             .write(to: patch, options: .withoutOverwriting)
-        try SearchableArchival.run(qpdf, [base.path, "--update-from-json=" + patch.path, "--stream-data=preserve",
-                                         "--newline-before-endstream", out.path], budget: budget, allowWarnings: false)
-
-        try budget.check()
-        guard let made = CGPDFDocument(out as CFURL) else { throw Failure.unreadable }
-        if let diff = ReOCRPreservationCheck.appendedNoteLinkProblems(original: original, candidate: made,
-                                                                     additions: expected.mapValues(\.count)) {
-            throw Failure.verification(diff)
-        }
-        let after = try read(qpdf, out, budget)
-        try verify(expected, before: before, after: after)
-        return out
+        let snapshot = VerificationSnapshot(pages: before.pages, annotationCounts: annotationCounts)
+        return PatchVerification(before: snapshot, expected: expected)
     }
 
     private static func read(_ qpdf: URL, _ pdf: URL, _ budget: PDFChildBudget) throws -> ObjectGraph {
@@ -241,12 +268,15 @@ enum PDFNoteLinkWriter {
                        y: min(max(leading.y, bounds.minY), bounds.maxY))
     }
 
-    private static func verify(_ expected: [Int: [[String: Any]]], before: ObjectGraph, after: ObjectGraph) throws {
+    private static func verify(_ expected: [Int: [[String: Any]]], before: VerificationSnapshot,
+                               after: ObjectGraph) throws {
         guard before.pages.count == after.pages.count else { throw Failure.unreadable }
         let destinations = Dictionary(uniqueKeysWithValues: zip(before.pages, after.pages))
         for (index, want) in expected {
             let all = try after.annotations(on: index)
-            guard all.count == (try before.annotations(on: index)).count + want.count else { throw Failure.unreadable }
+            guard let oldCount = before.annotationCounts[index], all.count == oldCount + want.count else {
+                throw Failure.unreadable
+            }
             for (entry, old) in zip(all.suffix(want.count), want) {
                 guard var actual = after.dictionary(entry), let wantedDest = old["/Dest"] as? [Any],
                       let oldTarget = wantedDest[0] as? String, let target = destinations[oldTarget],

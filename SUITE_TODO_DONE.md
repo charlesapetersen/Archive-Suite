@@ -21075,3 +21075,8 @@ the same three lines and landing them separately would silently revert part of t
   Verified the fake-Zotero HTTP contracts in ArchiveCore, Reader, and Notes, the CSL-JSON round trip through Zotero's importer, and three focused off-screen VM tests under the heavy lock. The Reader and Notes smoke suites, Processor Debug build and unit suite, and all 33 write-surface mutation checks passed.
   No migration written: nothing to migrate.
   <!-- /W52.zotero-reliable-bridge -->
+- [x] **W49.proc-s117-verify — Verify and fix S-117: printed-note linking holds two full qpdf object graphs in parent memory [S]** · §Archive Processor — pipeline simplification, unification & architecture (lane: processor) (uses: build) — Completed 2026-12-06 (this commit).
+  With links on in the 500-page scratch PDF, median parent peak memory fell from 208.22 MiB to 198.98 MiB. The writer releases the original qpdf graph before read-back and retains the original page order and annotation counts on modified pages. The same links and original annotations verified at all three fixture sizes. [Baseline and patched results](verification/evidence/processor/W49.proc-s117-verify.md).
+  The Debug build, focused note-link and text-layer checks, and all 64 Processor unit tests passed under the shared heavy-work lock. Independent Tier-2 review found no blocking issues.
+  No migration written: nothing to migrate.
+  <!-- /W49.proc-s117-verify -->
