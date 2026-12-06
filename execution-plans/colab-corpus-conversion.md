@@ -33,7 +33,7 @@
    - Every rolling batch checks `colab usage` before launching and stops automatically if cumulative spend would breach the cap.
 7. **Keep the 1-to-1 file & folder structure, Reader Smart Folders, and upgraded Page-1 searchable text layer:**
    - Preserve exact relative paths and folder hierarchy from `~/Desktop/Google Drive/Archival Photos/` (no automatic merging of PDFs), and preserve/carry over the owner's existing Archive Reader sidebar folder structure and Smart Folders (already filtered on `P10` + `Unread` + narrower criteria) so every Smart Folder populates immediately when opening the 2 TB root.
-   - Stage 4 writes 2-page PDF/A-2b through Archive Processor's unified `ArchiveCore`/`VisionOCRKit` assembly path: upright image on Page 1 **with the upgraded glyphless `Tz` + Vision-hybrid invisible searchable text layer**, full selectable OCR text on Page 2, printed footnote/endnote links, `W52.historical-dates-v2` date representation, XMP `identity`, `.archivesuite.json`, `Preservation/`, and `.archivesuite/containers.json`.
+   - Stage 4 writes 2-page PDF/A-2b through Archive Processor's unified `ArchiveCore`/`VisionOCRKit` assembly path: upright image on Page 1 with the shipped glyphless `Tz` invisible text layer where placement qualifies, full selectable OCR text on Page 2, printed footnote/endnote links, `W52.historical-dates-v2` date representation, XMP `identity`, `.archivesuite.json`, `Preservation/`, and `.archivesuite/containers.json`. Typed pages use the existing Vision line alignment. The [typed placement trial](../ArchiveProcessor/segbench-results/place-print-vision-hybrid.md) retained that alignment.
 8. **External-HD staging & lossless carry-forward (Phase 1 → Phase 2):**
    - Phase 1 builds a working test archive on the **2 TB external HD** while keeping `Archival Photos/` and `Archival Photos JPEGS/` strictly read-only, and **skips Stage 5** (no OneDrive move or internal-HD swap).
    - Phase 1 saves **`test-corpus-baseline.json`** (recording each converted file's source SHA-256, `document UUID`, `file UUID`, Reader root GUID, initial `.archivesuite.json` digest, and initial `.archivesuite/containers.json`).
@@ -75,7 +75,7 @@
 
 ### Stage 4 — Native Archive Assembly onto the 2 TB External HD (Mac, 0 units)
 - Parallelized, `caffeinate`-guarded, journaled Mac pass using Archive Suite's audited Swift/`ArchiveCore`/`VisionOCRKit` writers (`PDFGenerator`, `CataloguePairFiler`, `SPEC/catalogue.md`):
-  - 2-page PDF/A-2b at exact original relative paths (Page 1 upright image + upgraded glyphless `Tz` / Vision-hybrid invisible text layer; Page 2 full selectable OCR text + provenance header; printed note links; XMP `identity`; zero Finder tags).
+  - 2-page PDF/A-2b at exact original relative paths (upright image on Page 1, glyphless `Tz` invisible text where placement qualifies, and full selectable OCR text plus provenance header on Page 2), with printed note links, XMP `identity`, and zero Finder tags.
   - Adjacent `.archivesuite.json`, `Preservation/<document UUID>/<file UUID>/`, and `.archivesuite/containers.json`.
 - **Phase 1 closeout:** Write `test-corpus-baseline.json` (source SHA-256, `document UUID`, `file UUID`, Reader root GUID, initial `.archivesuite.json` digest, initial `.archivesuite/containers.json`) and run full automated `CatalogueReader` verification.
 
