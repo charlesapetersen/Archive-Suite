@@ -11,23 +11,38 @@
 </head>
 <body class="sheet">
 <header>
-  <div class="heading">
-    <h1>Archival photo review</h1>
-    <div class="save-tools">
-      <button id="backup" class="primary">Save Backup File</button>
-      <button id="restore">Load Previous Backup</button>
-      <input id="backup-file" type="file" accept=".json" hidden>
+  <div class="topbar">
+    <div class="topbar-left">
+      <p id="progress"></p>
+      <div class="help">
+        @@WHY@@
+        @@HOW@@
+        @@RULES@@
+        <a href="00_READ_ME_FIRST.html" target="_blank" rel="noopener">Guide</a>
+      </div>
     </div>
-    <p id="progress"></p>
-    <p id="save-status" role="status">Answers save here as you work.</p>
-  </div>
-  <div class="help">
-    @@WHY@@
-    @@HOW@@
-    @@RULES@@
-    <a href="00_READ_ME_FIRST.html" target="_blank" rel="noopener">Read Me First</a>
+    <div class="topbar-right">
+      <p id="save-status" role="status">Answers save automatically.</p>
+      <div class="save-tools">
+        <button id="backup" class="primary">Save Backup</button>
+        <button id="restore">Load Backup</button>
+        <input id="backup-file" type="file" accept=".json" hidden>
+      </div>
+    </div>
   </div>
 </header>
+<div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+  <div class="intro-card">
+    <h1 id="intro-title">Archival photo review</h1>
+    <p>Historians often work from long strings of photographs taken in an archive. Your judgments help keep each letter, report, or article together so researchers can find it.</p>
+    <p>Compare the <strong>Left</strong> and <strong>Right</strong> photos in order, then choose what the <strong>Right</strong> photo shows (New Document, Continuation, Box Label, Folder Label, or Not Sure). Your answers save automatically in this browser.</p>
+    <p class="intro-keys"><strong>Keyboard shortcuts:</strong> <kbd>1</kbd>–<kbd>5</kbd> answer &amp; advance · <kbd>←</kbd> <kbd>→</kbd> prev/next pair · <kbd>Z</kbd> undo · <kbd>U</kbd> next unanswered · <kbd>[</kbd> <kbd>]</kbd> peek page before/after · <kbd>N</kbd> note (<kbd>Esc</kbd> to exit)</p>
+    <div class="intro-actions">
+      <button id="start-review" type="button" class="primary">Start Reviewing</button>
+      <a class="button" href="00_READ_ME_FIRST.html" target="_blank" rel="noopener">Read Full Guide</a>
+    </div>
+  </div>
+</div>
 <main class="workspace">
   <section class="photos" aria-label="Photographs in order">
     <div class="photo-pair">
@@ -41,14 +56,16 @@
             <output id="left-zoom-level" class="zoom-level" for="left-zoom">100%</output>
             <button id="left-zoom-in" aria-label="Zoom in left photo">+</button>
             <button id="left-fit">Fit</button>
-            <button id="left-rotate">Rotate 90°</button>
+            <button id="left-rotate" aria-label="Rotate left photo 90 degrees">↻ 90°</button>
+          </div>
+          <div class="photo-context">
+            <button id="earlier" title="Temporarily view the photo taken right before the left photo for extra context">← Page before</button>
           </div>
         </div>
         <div class="viewer" aria-label="Left photograph. Drag to move after zooming.">
           <img id="left-image" alt="Left photograph" draggable="false">
           <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
         </div>
-        <button id="earlier">Show Earlier Photo</button>
       </section>
       <section class="photo-slot" aria-label="Right photograph">
         <div class="photo-bar">
@@ -59,35 +76,44 @@
             <output id="right-zoom-level" class="zoom-level" for="right-zoom">100%</output>
             <button id="right-zoom-in" aria-label="Zoom in right photo">+</button>
             <button id="right-fit">Fit</button>
-            <button id="right-rotate">Rotate 90°</button>
+            <button id="right-rotate" aria-label="Rotate right photo 90 degrees">↻ 90°</button>
+          </div>
+          <div class="photo-context">
+            <button id="later" title="Temporarily view the photo taken right after the right photo for extra context">Page after →</button>
           </div>
         </div>
         <div class="viewer" aria-label="Right photograph. Drag to move after zooming.">
           <img id="right-image" alt="Right photograph" draggable="false">
           <p class="image-error" hidden>Photo could not open. Unpack the whole folder and open the review again.</p>
         </div>
-        <button id="later">Show Later Photo</button>
       </section>
     </div>
   </section>
   <section class="answers" aria-label="Review choices">
-    <div id="timer-bar" class="timer" hidden>
-      <button id="timer">Start Timer</button>
-      <output id="elapsed" aria-label="Active time for this set">0:00</output>
-    </div>
-    <nav aria-label="Pair navigation">
-      <button id="back">Previous Pair</button>
-      <button id="next">Next Pair</button>
-      <button id="unanswered">Next Unanswered Pair</button>
-      <button id="check" hidden>Next Pair to Check</button>
-    </nav>
-    <h2 id="question">What does the right photo show?</h2>
     <p id="evidence" hidden></p>
-    <div id="choices"></div>
-    <button id="keep" hidden>Keep Other Suggestions in This Set</button>
-    <button id="undo" disabled>Undo Last Answer</button>
-    <label for="note">Add a Note <span>(optional)</span></label>
-    <textarea id="note" maxlength="2000" rows="2"></textarea>
+    <div class="answers-bar">
+      <div id="timer-bar" class="timer" hidden>
+        <button id="timer">Start Timer</button>
+        <output id="elapsed" aria-label="Active time for this set">0:00</output>
+      </div>
+      <nav aria-label="Pair navigation">
+        <button id="back" aria-label="Previous Pair" title="Previous pair (Left Arrow)">← Prev</button>
+        <button id="next" aria-label="Next Pair" title="Next pair (Right Arrow)">Next →</button>
+        <button id="unanswered" title="Jump to next unanswered pair (U)"><kbd>U</kbd> Unanswered</button>
+        <button id="check" hidden>Next to Check</button>
+      </nav>
+      <div class="choices-wrap">
+        <span id="question">Right:</span>
+        <div id="choices"></div>
+      </div>
+      <div class="answer-actions">
+        <button id="keep" hidden>Keep Suggestions</button>
+        <button id="undo" disabled title="Undo last answer (Z)"><kbd>Z</kbd> Undo</button>
+      </div>
+      <div class="note-wrap">
+        <textarea id="note" maxlength="2000" rows="1" placeholder="Note (N)…" aria-label="Add a note (optional)"></textarea>
+      </div>
+    </div>
   </section>
 </main>
 </body>

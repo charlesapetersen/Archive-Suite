@@ -12,6 +12,7 @@ const labels = {
   folder: "Folder Label",
   unsure: "Not Sure / Hard to Read"
 };
+const choiceKeys = ["new", "same", "box", "folder", "unsure"];
 const pairs = runs.flatMap((run, r) => run.map((_, p) => [r, p]));
 const paths = new Set(runs.flat(1).flatMap(item => item.photos));
 const storageKey = "archival-photo-review-" + packet;
@@ -22,6 +23,7 @@ let started = null;
 let undo = null;
 let earlier = false;
 let later = false;
+let advanceTimer = null;
 let storageNotice = "";
 
 function validBackup(value) {
@@ -124,8 +126,10 @@ function photos() {
   }
   $("earlier").disabled = !visible || item.left === 0;
   $("later").disabled = !visible || item.left + 2 >= item.photos.length;
-  $("earlier").textContent = earlier ? "Back to Left Photo" : "Show Earlier Photo";
-  $("later").textContent = later ? "Back to Right Photo" : "Show Later Photo";
+  $("earlier").textContent = earlier ? "Back to left photo" : "← Page before";
+  $("later").textContent = later ? "Back to right photo" : "Page after →";
+  $("earlier").setAttribute("aria-pressed", String(earlier));
+  $("later").setAttribute("aria-pressed", String(later));
 }
 
 function photoNumber(path) {
@@ -187,7 +191,15 @@ function show() {
   controls();
 }
 
+function clearAdvance() {
+  if (advanceTimer !== null) {
+    window.clearTimeout(advanceTimer);
+    advanceTimer = null;
+  }
+}
+
 function go(index) {
+  clearAdvance();
   if (index < 0 || index >= pairs.length) return;
   tick();
   state.position = index;
@@ -195,23 +207,33 @@ function go(index) {
   save();
 }
 
-function apply(changes) {
+function apply(changes, autoAdvance = false) {
+  clearAdvance();
   const [run] = current();
   undo = {position: state.position, run, changes: changes.map(([index]) => [index, currentRun().answers[index].choice])};
   for (const [index, choice] of changes) currentRun().answers[index].choice = choice;
   tick();
   save();
   controls();
+  if (autoAdvance && state.position < pairs.length - 1) {
+    const target = state.position + 1;
+    advanceTimer = window.setTimeout(() => {
+      advanceTimer = null;
+      go(target);
+    }, 120);
+  }
 }
 
-for (const [choice, label] of Object.entries(labels)) {
+choiceKeys.forEach((choice, idx) => {
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.choice = choice;
-  button.textContent = label;
-  button.onclick = () => apply([[current()[1], choice]]);
+  const kbd = document.createElement("kbd");
+  kbd.textContent = String(idx + 1);
+  button.append(kbd, " ", labels[choice]);
+  button.onclick = () => apply([[current()[1], choice]], true);
   $("choices").append(button);
-}
+});
 
 $("timer").onclick = () => {
   if (started !== null) pause();
@@ -290,11 +312,84 @@ $("backup-file").onchange = async () => {
 };
 
 document.querySelectorAll(".help details").forEach(detail => {
+  detail.open = false;
   detail.addEventListener("toggle", () => {
     if (detail.open) document.querySelectorAll(".help details[open]").forEach(other => {
       if (other !== detail) other.open = false;
     });
   });
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".help")) {
+    document.querySelectorAll(".help details[open]").forEach(detail => { detail.open = false; });
+  }
+});
+
+const introKey = "archival-photo-review-intro-" + packet;
+const intro = $("intro-overlay");
+if (intro && !state.updated) {
+  let seen = false;
+  try { seen = sessionStorage.getItem(introKey) === "1"; } catch {}
+  if (!seen) intro.hidden = false;
+}
+if ($("start-review")) {
+  $("start-review").onclick = () => {
+    intro.hidden = true;
+    try { sessionStorage.setItem(introKey, "1"); } catch {}
+  };
+}
+
+document.addEventListener("keydown", event => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const active = document.activeElement;
+  const inField = active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT" || active.isContentEditable);
+  if (inField) {
+    if (event.key === "Escape") {
+      active.blur();
+      event.preventDefault();
+    }
+    return;
+  }
+  if (intro && !intro.hidden) {
+    if (event.key === "Enter" || event.key === "Escape") {
+      $("start-review").click();
+      event.preventDefault();
+    }
+    return;
+  }
+  const key = event.key;
+  const lower = key.toLowerCase();
+  const ready = !usesTimer || started !== null;
+  if (key >= "1" && key <= "5") {
+    if (!ready) return;
+    apply([[current()[1], choiceKeys[Number(key) - 1]]], true);
+    event.preventDefault();
+  } else if (key === "ArrowLeft") {
+    if (!$("back").disabled) go(state.position - 1);
+    event.preventDefault();
+  } else if (key === "ArrowRight") {
+    if (!$("next").disabled) go(state.position + 1);
+    event.preventDefault();
+  } else if (lower === "u") {
+    if (!$("unanswered").disabled) go(seek(false));
+    event.preventDefault();
+  } else if (lower === "z") {
+    if (!$("undo").disabled) $("undo").click();
+    event.preventDefault();
+  } else if (key === "[") {
+    if (!$("earlier").disabled) $("earlier").click();
+    event.preventDefault();
+  } else if (key === "]") {
+    if (!$("later").disabled) $("later").click();
+    event.preventDefault();
+  } else if (lower === "n") {
+    if (!$("note").disabled) {
+      $("note").focus();
+      event.preventDefault();
+    }
+  } else if (key === "Escape") {
+    document.querySelectorAll(".help details[open]").forEach(detail => { detail.open = false; });
+  }
 });
 
 show();

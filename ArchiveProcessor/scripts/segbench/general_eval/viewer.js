@@ -74,11 +74,11 @@ class PhotoView {
     const sideways = turn % 180 !== 0;
     const width = sideways ? naturalHeight : naturalWidth;
     const height = sideways ? naturalWidth : naturalHeight;
-    const fit = Math.min((frameWidth - 20) / width, (frameHeight - 20) / height);
+    const fit = Math.min((frameWidth - 4) / width, (frameHeight - 4) / height);
     this.image.style.width = naturalWidth * fit + "px";
     this.image.style.height = naturalHeight * fit + "px";
-    const limitX = Math.max(0, (width * fit * zoom - frameWidth + 20) / 2);
-    const limitY = Math.max(0, (height * fit * zoom - frameHeight + 20) / 2);
+    const limitX = Math.max(0, (width * fit * zoom - frameWidth + 4) / 2);
+    const limitY = Math.max(0, (height * fit * zoom - frameHeight + 4) / 2);
     this.view.x = Math.min(limitX, Math.max(-limitX, this.view.x));
     this.view.y = Math.min(limitY, Math.max(-limitY, this.view.y));
     this.image.style.transform =
