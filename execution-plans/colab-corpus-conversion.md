@@ -28,7 +28,7 @@
      - **Free OCR budget safety valve:** Only if Stage 0 projects exceeding the phase's compute-unit cap, keep **Mac Apple Vision (0 units)** for clean, high-confidence typewritten pages above `ReadQualityFlag`'s cut and route only printed, low-confidence typed, handwritten, and mixed pages to Colab.
    - **Metadata routing:** Primary = **`google.colab.ai` Gemini 3.8 Flash** on Colab CPU (included in Google AI Ultra, `$0` API, ~0.1 units/hr); free automatic fallback (if proxy throttles or blocks headless `colab exec`) = open-weight **`Qwen3.5-9B` text-only on Colab L4** (`$0` API, using images only for Box/Folder labels and undated/ambiguous pages).
 6. **Hard compute-unit caps & `$0` API spend:**
-   - **Phase 1 (`W49.colab-corpus-convert`, `Unread` AND `P10`):** Hard cap **≤ 50 Colab compute units**, `$0` paid API. (Exact file count and unit projection measured in Stage 1/Stage 0; expected actual spend ~5–25 units depending on subset size.)
+   - **Phase 1 (`W49.colab-corpus-convert`, `Unread` AND `P10`):** Hard cap **≤ 50 Colab compute units**, `$0` paid API. Measured count (2026-12-05 via `mdfind`): **11,795 PDFs** (+ ~100–300 enclosing `Box`/`Folder` label photos, ~12,000 pages total; ~11.7% of corpus) → estimated **~21 – 32 compute units** with `google.colab.ai` metadata, or **~23 – 35 units** with L4 `Qwen3.5-9B` fallback metadata.
    - **Phase 2 (`W49.colab-corpus-convert-full`, full ~102k):** Target & hard cap **≤ 200 Colab compute units**, `$0` paid API.
    - Every rolling batch checks `colab usage` before launching and stops automatically if cumulative spend would breach the cap.
 7. **Keep the 1-to-1 file & folder structure, Reader Smart Folders, and upgraded Page-1 searchable text layer:**
@@ -93,7 +93,7 @@ Based on `ArchiveProcessor/scripts/segbench/institutional-compute/FARMSHARE_MEAS
 
 | Phase / Stage | Route | Est. Compute Units | Paid API Spend |
 |---|---|---:|---:|
-| **Phase 1 (`Unread` AND `P10`)** | Mac `PageKindClassifier` → L4 `Qwen3.5-9B` + A100 `Qwen3.6-27B` + free metadata | **≤ 50 units cap** *(est. ~5–25 units)* | **$0** |
+| **Phase 1 (`Unread` AND `P10`, 11,795 PDFs + labels ≈ 12k pages)** | Mac `PageKindClassifier` → L4 `Qwen3.5-9B` (~9–11 u) + A100 `Qwen3.6-27B` (~10–15 u) + free metadata (~1–5 u) + Stage 0 (~1–3 u) | **~21 – 35 units** *(≤ 50 cap)* | **$0** |
 | **Phase 2 (Full ~102k) — OCR Typed/Printed (~88–92k)** | `Qwen3.5-9B` on Colab L4 (~1.6 u/hr) | **~55 – 80 units** | **$0** |
 | **Phase 2 (Full ~102k) — OCR Hand/Hard Mixed (~10–12k)** | `Qwen3.6-27B-FP8` on Colab A100 (~7.5 u/hr) | **~75 – 95 units** | **$0** |
 | **Phase 2 (Full ~102k) — Broadsheets (if any)** | `GLM-OCR` + DocLayout-YOLO on Colab L4 | **~0 – 2 units** | **$0** |

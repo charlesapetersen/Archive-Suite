@@ -1,7 +1,7 @@
 # Execution plan — Import the personal DEVONthink database into Archive Notes
 
 **Status:** Promoted from 2.0 into **1.1** by the owner on December 5, 2026 (`W49.notes-devonthink-import`),
-sequenced right after the 102k corpus conversion (`W49.colab-corpus-convert`), the 1.1 Notes prerequisites
+sequenced right after the Phase 2 full 102k corpus conversion (`W49.colab-corpus-convert-full`), the 1.1 Notes prerequisites
 (`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chip-vertical-padding`,
 `W52.notes-copy-scannable-cite`), and the owner's confirmation (`W49.notes-devonthink-ready`) that the basic
 structure of Notes is settled. That condition comes from the August 1 instruction: *“We don't want to do that
@@ -628,8 +628,8 @@ is reconciled and this full plan is retained.
 ## 13. Owner sample review & upgraded converter reference (2026-12-05)
 
 On 2026-12-05, the owner tested the 136-item playable sample in Archive Notes and locked several concrete
-refinements before the full migration (which is now sequenced **after `W49.colab-corpus-convert`** so the
-102k archival corpus converts first):
+refinements before the full migration (which is now sequenced **after `W49.colab-corpus-convert-full`** so the
+full 102k archival corpus converts first):
 
 - **Reference converter saved in git:** [`ArchiveNotes/tools/devonthink-import/devonthink_to_notes.py`](../ArchiveNotes/tools/devonthink-import/devonthink_to_notes.py)
   (verified on the 136-item sample: 0 raw `file://`/`zotero://`/Scannable Cite strings left in prose,
@@ -665,3 +665,15 @@ refinements before the full migration (which is now sequenced **after `W49.colab
   - **Keep user numbered tags** (such as `1 Ideas`, `20 Biographical detail`, `30 Basic Timeline`) as normal
     subject tags; strip only `0 Note Excerpts`, `10 Good Note Excerpts` (→ 2★), and `12 Best Note Excerpts` (→ 3★).
   - Map decade aliases (`1920s`, `1950s`, `1960s`) to Archive Notes' native `date_precision: decade`.
+
+---
+
+## 14. Pre-import tag seeding & carry-forward of Phase 1 test-period Notes work (2026-12-05)
+
+Because the owner will use Archive Notes actively during the Phase 1 **`Unread` AND `P10`** corpus test (`W49.colab-corpus-convert`, ~11,795 files) *before* running the full DEVONthink import (`W49.notes-devonthink-import`, after `W49.colab-corpus-convert-full`):
+
+1. **Tag pre-seeding (`W49.notes-devonthink-tag-seed`):** Before the owner starts testing Notes on the `Unread`+`P10` subset, extract all user tags read-only from the DEVONthink database(s) (applying the §13 rules: skip Trash, keep user numbered tags, strip `0 Note Excerpts` / `10 Good Note Excerpts` / `12 Best Note Excerpts`) and pre-fill them into Archive Notes' tag vocabulary/autocomplete so tag chips match DEVONthink from day one.
+2. **Lossless carry-forward of test-period Notes work into the full import:**
+   - When `W49.notes-devonthink-import` builds the full migrated library, it must **never overwrite or strand** notes, excerpts, folders, tags, or `archivereader://` citations the owner created in Archive Notes during the `Unread`+`P10` test period.
+   - Instead, materialize the migrated DEVONthink records into a fresh staging library **and merge in 100% of the owner's test-period Archive Notes items, folders, and memberships** (preserving their note UUIDs, timestamps, Zotero citations, and `archivereader://` Reader links — which remain valid because `W49.colab-corpus-convert-full` preserves the Phase 1 Reader root GUID and document/file UUIDs).
+   - Deduplicate any seeded tag-vocabulary entries from `W49.notes-devonthink-tag-seed` cleanly against the imported DEVONthink tags, and verify in the §7 reconciliation report that **100% of test-period Notes items** and **100% of DEVONthink items** are present with zero collisions or dropped links.
